@@ -22,11 +22,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.games.hub.MainRoute
+import com.vayunmathur.games.hub.R
 import com.vayunmathur.games.hub.domain.KnownGames
 import com.vayunmathur.games.hub.ui.components.AchievementRow
 import com.vayunmathur.games.hub.ui.components.ActivityItemCard
@@ -38,19 +41,14 @@ import com.vayunmathur.games.hub.util.formatPlaytime
 import com.vayunmathur.games.hub.util.formatRelativeTime
 import com.vayunmathur.games.hub.viewmodel.GameHubViewModel
 import com.vayunmathur.library.ui.AppScaffold
-import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.Button
-import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.Card
-import com.vayunmathur.library.ui.IconNavigation
+import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.Scaffold
+import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.TopAppBar
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.sharedContainer
-import androidx.compose.ui.res.stringResource
-import com.vayunmathur.games.hub.R
 
 /** The game id whose detail offers the hub-hosted phone controller. */
 private const val KART_GAME_ID = "kart"
@@ -105,15 +103,33 @@ fun GameDetailScreen(
                         else Text(text = g.displayName.firstOrNull()?.uppercase() ?: "?", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
                     }
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(text = g.displayName, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                        g.description?.let { Text(text = it, style = MaterialTheme.typography.bodySmall) }
+                        Text(
+                            text = g.displayName,
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        g.description?.let {
+                            Text(
+                                text = it,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 4,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
                 }
             }
             // Never a dead disabled button: a missing game offers Install (its store listing).
             item {
                 Button(onClick = { openGame(g.packageName, g.displayName) }, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(if (isInstalled) R.string.play_1 else R.string.install_game, g.displayName))
+                    Text(
+                        stringResource(if (isInstalled) R.string.play_1 else R.string.install_game, g.displayName),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
             // Kart runs on TV with phones as controllers: the hub hosts the controller pad.
@@ -121,9 +137,9 @@ fun GameDetailScreen(
                 item { OutlinedButton(onClick = { backStack.add(MainRoute.PlayOnTv) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.play_on_tv)) } }
             }
             item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                StatCard(label = stringResource(com.vayunmathur.games.hub.R.string.playtime), value = formatPlaytime(g.totalPlaytimeMs), modifier = Modifier.weight(1f))
-                StatCard(label = stringResource(com.vayunmathur.games.hub.R.string.sessions), value = "${sessions.size}", modifier = Modifier.weight(1f))
-                StatCard(label = stringResource(com.vayunmathur.games.hub.R.string.last), value = g.lastPlayedAt?.let { formatRelativeTime(it) } ?: "Never", modifier = Modifier.weight(1f))
+                StatCard(label = stringResource(R.string.playtime), value = formatPlaytime(g.totalPlaytimeMs), modifier = Modifier.weight(1f))
+                StatCard(label = stringResource(R.string.sessions), value = "${sessions.size}", modifier = Modifier.weight(1f))
+                StatCard(label = stringResource(R.string.last), value = g.lastPlayedAt?.let { formatRelativeTime(it) } ?: stringResource(R.string.never), modifier = Modifier.weight(1f))
             } }
             dailyStreak?.takeIf { it.currentStreak > 0 || it.longestStreak > 0 }?.let { streak ->
                 item { StreakCard(currentStreak = streak.currentStreak, longestStreak = streak.longestStreak, modifier = Modifier.fillMaxWidth()) }
@@ -137,9 +153,23 @@ fun GameDetailScreen(
                 item { Text(stringResource(R.string.recent_sessions), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
                 items(sessions.take(10), key = { "session-${it.id}" }) { session ->
                     Card(modifier = Modifier.fillMaxWidth()) {
-                        Row(modifier = Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Text(text = formatRelativeTime(session.startTime), style = MaterialTheme.typography.bodySmall)
-                            Text(text = session.durationMs?.let { formatDurationMs(it) } ?: stringResource(R.string.session_in_progress), style = MaterialTheme.typography.labelSmall)
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = formatRelativeTime(session.startTime),
+                                style = MaterialTheme.typography.bodySmall,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Text(
+                                text = session.durationMs?.let { formatDurationMs(it) } ?: stringResource(R.string.session_in_progress),
+                                style = MaterialTheme.typography.labelSmall,
+                                maxLines = 1,
+                            )
                         }
                     }
                 }

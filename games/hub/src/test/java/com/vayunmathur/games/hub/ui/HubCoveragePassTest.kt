@@ -50,12 +50,12 @@ class HubCoveragePassTest {
         }
         rule.setContent { ProfileScreen(profileState(), actions) }
         rule.onNodeWithText("Grace").assertIsDisplayed()
-        rule.onNodeWithContentDescription("Person").performClick()
+        rule.onNodeWithContentDescription("Edit").performClick()
         rule.waitForIdle()
         rule.onNodeWithText("Edit profile").assertIsDisplayed()
         // Clear and retype the display name, pick a different avatar chip.
         rule.onNode(androidx.compose.ui.test.hasSetTextAction() and androidx.compose.ui.test.hasText("Display name")).performTextReplacement("Ada")
-        rule.onNodeWithText("person").performClick()
+        rule.onNodeWithText("Person").performClick()
         rule.onNodeWithText("Save").performClick()
         rule.waitForIdle()
         assertEquals("Ada", savedName)
@@ -68,7 +68,7 @@ class HubCoveragePassTest {
             override fun updateDisplayName(name: String) { savedName = name }
         }
         rule.setContent { ProfileScreen(profileState(), actions) }
-        rule.onNodeWithContentDescription("Person").performClick()
+        rule.onNodeWithContentDescription("Edit").performClick()
         rule.waitForIdle()
         rule.onNode(androidx.compose.ui.test.hasSetTextAction() and androidx.compose.ui.test.hasText("Display name")).performTextReplacement("Changed")
         rule.onNodeWithText("Cancel").performClick()
@@ -85,7 +85,7 @@ class HubCoveragePassTest {
             override fun updateAvatarSymbol(symbol: String?) { avatarCalls++ }
         }
         rule.setContent { ProfileScreen(profileState(), actions) }
-        rule.onNodeWithContentDescription("Person").performClick()
+        rule.onNodeWithContentDescription("Edit").performClick()
         rule.waitForIdle()
         rule.onNode(androidx.compose.ui.test.hasSetTextAction() and androidx.compose.ui.test.hasText("Display name")).performTextReplacement("   ")
         rule.onNodeWithText("Save").performClick()

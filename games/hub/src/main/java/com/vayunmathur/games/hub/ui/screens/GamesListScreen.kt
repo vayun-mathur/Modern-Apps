@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.games.hub.R
 import com.vayunmathur.games.hub.data.entities.HubGameEntity
@@ -24,14 +23,16 @@ import com.vayunmathur.games.hub.ui.components.GameCard
 import com.vayunmathur.games.hub.util.GamesListActions
 import com.vayunmathur.games.hub.util.GamesListUiState
 import com.vayunmathur.library.ui.AppScaffold
-import com.vayunmathur.library.ui.ScaffoldSearch
+import com.vayunmathur.library.ui.DropdownMenu
+import com.vayunmathur.library.ui.DropdownMenuItem
 import com.vayunmathur.library.ui.IconButton
+import com.vayunmathur.library.ui.IconCheck
 import com.vayunmathur.library.ui.IconMoreVert
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.R as UiR
+import com.vayunmathur.library.ui.ScaffoldSearch
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.util.sharedContainer
-import androidx.compose.ui.res.stringResource
 
 /** Kinds of game sort. */
 enum class GameSort { LAST_PLAYED, MOST_PLAYED, NAME, COMPLETION }
@@ -59,8 +60,9 @@ fun GamesListScreen(
     var sort by rememberSaveable { mutableStateOf(GameSort.LAST_PLAYED) }
     var showSortMenu by remember { mutableStateOf(false) }
 
-    val filteredSorted = remember(state.games, search, sort, state.achievementProgressByGame) {
-        var list = if (search.isBlank()) state.games else state.games.filter { it.displayName.contains(search, true) || it.gameId.contains(search, true) }
+    val query = search.trim()
+    val filteredSorted = remember(state.games, query, sort, state.achievementProgressByGame) {
+        val list = if (query.isEmpty()) state.games else state.games.filter { it.displayName.contains(query, true) || it.gameId.contains(query, true) }
         when (sort) {
             GameSort.LAST_PLAYED -> list.sortedByDescending { it.lastPlayedAt ?: 0L }
             GameSort.MOST_PLAYED -> list.sortedByDescending { it.totalPlaytimeMs }
@@ -82,20 +84,43 @@ fun GamesListScreen(
         actions = {
             IconButton(onClick = { showSortMenu = true }) { IconMoreVert() }
             DropdownMenu(expanded = showSortMenu, onDismissRequest = { showSortMenu = false }) {
-                DropdownMenuItem(text = { Text(stringResource(R.string.sort_last_played)) }, onClick = { sort = GameSort.LAST_PLAYED; showSortMenu = false })
-                DropdownMenuItem(text = { Text(stringResource(R.string.sort_most_played)) }, onClick = { sort = GameSort.MOST_PLAYED; showSortMenu = false })
-                DropdownMenuItem(text = { Text(stringResource(UiR.string.name)) }, onClick = { sort = GameSort.NAME; showSortMenu = false })
-                DropdownMenuItem(text = { Text(stringResource(R.string.sort_completion)) }, onClick = { sort = GameSort.COMPLETION; showSortMenu = false })
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.sort_last_played)) },
+                    trailingIcon = if (sort == GameSort.LAST_PLAYED) ({ IconCheck() }) else null,
+                    onClick = { sort = GameSort.LAST_PLAYED; showSortMenu = false },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.sort_most_played)) },
+                    trailingIcon = if (sort == GameSort.MOST_PLAYED) ({ IconCheck() }) else null,
+                    onClick = { sort = GameSort.MOST_PLAYED; showSortMenu = false },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(UiR.string.name)) },
+                    trailingIcon = if (sort == GameSort.NAME) ({ IconCheck() }) else null,
+                    onClick = { sort = GameSort.NAME; showSortMenu = false },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.sort_completion)) },
+                    trailingIcon = if (sort == GameSort.COMPLETION) ({ IconCheck() }) else null,
+                    onClick = { sort = GameSort.COMPLETION; showSortMenu = false },
+                )
             }
         },
     ) { padding ->
         LazyColumn(modifier = modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (filteredSorted.isEmpty() && search.isNotEmpty()) {
-                item { Text(text = stringResource(R.string.no_matching_games), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 32.dp)) }
+            if (filteredSorted.isEmpty() && query.isNotEmpty()) {
+                item {
+                    Text(
+                        text = stringResource(R.string.no_matching_games),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 32.dp),
+                    )
+                }
             }
             // First run: nothing has registered yet. Rather than a bare sentence, offer every
             // first-party game (the manifest <queries> list) with Play or Install.
-            if (state.games.isEmpty() && search.isEmpty()) {
+            if (state.games.isEmpty() && query.isEmpty()) {
                 item {
                     Text(
                         text = stringResource(R.string.no_games_registered_yet_install),

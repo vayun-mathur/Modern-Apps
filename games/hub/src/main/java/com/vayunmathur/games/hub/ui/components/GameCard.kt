@@ -87,14 +87,36 @@ fun GameCard(
             }
 
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(text = game.displayName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Text(text = if (isInstalled) stringResource(R.string.installed) else stringResource(R.string.not_installed), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    text = game.displayName,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = if (isInstalled) stringResource(R.string.installed) else stringResource(R.string.not_installed),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 if (game.totalPlaytimeMs > 0) {
-                    Text(stringResource(R.string.playtime_sessions, formatPlaytime(game.totalPlaytimeMs), game.totalSessions), style = MaterialTheme.typography.labelSmall)
+                    Text(
+                        stringResource(R.string.playtime_sessions, formatPlaytime(game.totalPlaytimeMs), game.totalSessions),
+                        style = MaterialTheme.typography.labelSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
                 achievementProgress?.let { (unlocked, total) ->
                     if (total > 0) {
-                        Text(stringResource(R.string.achievements_2, unlocked, total), style = MaterialTheme.typography.labelSmall)
+                        Text(
+                            stringResource(R.string.achievements_2, unlocked, total),
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                 }
                 // The streak line always occupies one line of labelSmall text so every

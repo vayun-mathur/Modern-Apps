@@ -19,6 +19,8 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -34,7 +36,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.games.hub.R
 import com.vayunmathur.games.hub.data.entities.YUU_EYE_COLORS
@@ -83,6 +88,14 @@ fun YuuEditorScreen(
     var category by remember { mutableStateOf(YuuCategory.Face) }
     var nameError by remember { mutableStateOf(false) }
 
+    val save = {
+        if (name.isBlank()) {
+            nameError = true
+        } else {
+            actions.onSave(name.trim(), draft.toConfig())
+        }
+    }
+
     AppScaffold(
         title = {
             OutlinedTextField(
@@ -94,20 +107,17 @@ fun YuuEditorScreen(
                 supportingText = if (nameError) {
                     { Text(stringResource(R.string.yuu_name_required)) }
                 } else null,
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.PersonName,
+                    imeAction = ImeAction.Done,
+                ),
+                keyboardActions = KeyboardActions(onDone = { save() }),
                 modifier = Modifier.fillMaxWidth(),
             )
         },
         onNavigateBack = actions::onDismiss,
         actions = {
-            IconButton(
-                onClick = {
-                    if (name.isBlank()) {
-                        nameError = true
-                    } else {
-                        actions.onSave(name, draft.toConfig())
-                    }
-                }
-            ) { IconSave() }
+            IconButton(onClick = save) { IconSave() }
         },
     ) { padding ->
         Column(
@@ -178,7 +188,7 @@ fun YuuEditorScreen(
             ) {
                 when (category) {
                     YuuCategory.Face -> FacePanel(draft)
-                    YuuCategory.Body -> BodyPanel()
+                    YuuCategory.Body -> BodyPanel(draft)
                     YuuCategory.Hair -> HairPanel(draft)
                     YuuCategory.Eyes -> EyesPanel(draft)
                     YuuCategory.Brows -> BrowsPanel(draft)
@@ -311,10 +321,7 @@ private fun PreviewSteppers(
         YuuCategory.Face -> listOf(
             TweakSpec(R.string.yuu_ear_size, { draft.earSize }, { draft.earSize = it }),
         )
-        YuuCategory.Body -> listOf(
-            TweakSpec(R.string.yuu_body_height, { draft.bodyHeight }, { draft.bodyHeight = it }),
-            TweakSpec(R.string.yuu_body_weight, { draft.bodyWeight }, { draft.bodyWeight = it }),
-        )
+        YuuCategory.Body -> emptyList()
         YuuCategory.Hair -> emptyList()
         YuuCategory.Eyes -> listOf(
             TweakSpec(R.string.yuu_eye_size, { draft.eyeSize }, { draft.eyeSize = it }),
@@ -341,25 +348,36 @@ private fun PreviewSteppers(
         verticalArrangement = Arrangement.Bottom,
     ) {
         rows.forEach { spec ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    stringResource(spec.labelRes),
-                    style = MaterialTheme.typography.labelSmall,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.width(72.dp),
-                )
-                Slider(
-                    value = spec.get(),
-                    onValueChange = { spec.set(it.coerceIn(0f, 1f)) },
-                    valueRange = 0f..1f,
-                    modifier = Modifier.weight(1f),
-                )
-            }
+            TweakSliderRow(spec.labelRes, spec.get(), spec.set)
         }
+    }
+}
+
+@Composable
+private fun TweakSliderRow(
+    labelRes: Int,
+    value: Float,
+    onValueChange: (Float) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            stringResource(labelRes),
+            style = MaterialTheme.typography.labelSmall,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.width(72.dp),
+        )
+        Slider(
+            value = value,
+            onValueChange = { onValueChange(it.coerceIn(0f, 1f)) },
+            valueRange = 0f..1f,
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 
@@ -507,16 +525,10 @@ private fun FacePanel(d: YuuDraft) {
 }
 
 @Composable
-private fun BodyPanel() {
+private fun BodyPanel(d: YuuDraft) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SectionLabel(stringResource(R.string.yuu_body_preview_hint))
-        Card(modifier = Modifier.fillMaxWidth()) {
-            Text(
-                stringResource(R.string.yuu_body_hint),
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(12.dp),
-            )
-        }
+        TweakSliderRow(R.string.yuu_body_height, d.bodyHeight) { d.bodyHeight = it }
+        TweakSliderRow(R.string.yuu_body_weight, d.bodyWeight) { d.bodyWeight = it }
     }
 }
 

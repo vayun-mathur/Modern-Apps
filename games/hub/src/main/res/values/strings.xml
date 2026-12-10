@@ -40,12 +40,12 @@
     <string name="all_games">All games</string>
     <!-- AchievementsScreen: Empty state when filter yields no results. Sentence -->
     <string name="no_matching_achievements">No matching achievements</string>
-    <!-- ActivityFeedScreen: Empty feed message with call to action to play games. Sentence with dash -->
-    <string name="no_activity_yet_start_playing_games_to_s">No activity yet — start playing games to see your feed!</string>
+    <!-- ActivityFeedScreen: Empty feed message. Short phrase -->
+    <string name="no_activity_yet_start_playing_games_to_s">No activity yet</string>
     <!-- DashboardScreen: Button to see all items in section (recent activity, continue playing). Verb phrase -->
     <string name="see_all">See all</string>
-    <!-- DashboardScreen: Empty activity card message. Sentence with dash -->
-    <string name="no_activity_yet_play_a_game">No activity yet — play a game!</string>
+    <!-- DashboardScreen: Empty activity card message. Short sentence -->
+    <string name="no_activity_yet_play_a_game">No activity yet — play a game</string>
     <!-- GameCard: Playtime and sessions summary. %1$s = formatted playtime e.g. 2h 15m, %2$s = session count e.g. 5. Noun phrase with bullet -->
     <string name="playtime_sessions">Playtime: <xliff:g id="playtime" example="2h 15m">%1$s</xliff:g> • <xliff:g id="sessions" example="5">%2$s</xliff:g> sessions</string>
     <!-- GameCard: Achievements progress. %1$s = unlocked count e.g. 3, %2$s = total count e.g. 10. Noun with fraction -->
@@ -72,18 +72,12 @@
     <string name="display_name">Display name</string>
     <!-- SettingsScreen: Section header for data management. Noun -->
     <string name="data">Data</string>
-    <!-- SettingsScreen: Explanation for clear hub cache button. Sentence, warns cached data removed and games will re-sync -->
     <!-- SettingsScreen: Button to clear cache. Verb phrase -->
     <string name="clear_cache">Clear cache</string>
-    <!-- SettingsScreen: Section header for about GameHub description. Noun phrase -->
-    <!-- SettingsScreen: Long description of GameHub purpose - aggregates achievements/playtime/activity via SDK mirrored cache, no leaderboards. Sentence -->
-    <!-- Settings: Package name. Noun -->
-    <!-- SettingsScreen: Confirmation dialog title for clear cache action. Verb phrase question -->
-    <string name="clear_cache_1">Clear cache?</string>
-    <!-- SettingsScreen: Confirmation dialog body warning deletion of all cached games/achievements/sessions/activity. Sentence -->
-    <string name="this_will_delete_all_cached_games_achiev">This will delete all cached games, achievements, sessions, and activity. Games will re-register on next launch.</string>
-    <!-- StreakIndicator: Text showing current streak with emoji. %1$s = streak days count as string e.g. 5. Noun phrase celebratory -->
-    <string name="day_streak"><xliff:g id="streak_days" example="5">%1$s</xliff:g> day streak 🔥</string>
+    <!-- SettingsScreen: Confirmation dialog body warning deletion of cached data. Short sentence -->
+    <string name="this_will_delete_all_cached_games_achiev">Deletes cached games, achievements, and activity.</string>
+    <!-- StreakIndicator: Text showing current streak. %1$s = streak days count as string e.g. 5. Noun phrase -->
+    <string name="day_streak"><xliff:g id="streak_days" example="5">%1$s</xliff:g> day streak</string>
     <!-- StreakIndicator: Longest streak display. %1$s = longest days count as string e.g. 12. Noun phrase -->
     <string name="longest_days">Longest: <xliff:g id="days" example="12">%1$s</xliff:g> days</string>
 
@@ -111,14 +105,14 @@
     <string name="play_1">Play <xliff:g id="game_name" example="Solitaire">%1$s</xliff:g></string>
     <!-- GameCard / GameDetailScreen: Button (and its TalkBack label) that opens a missing game's store listing. %1$s = game display name e.g. Solitaire. Verb phrase CTA -->
     <string name="install_game">Install <xliff:g id="game_name" example="Solitaire">%1$s</xliff:g></string>
-    <!-- Snackbar when Play/Install finds neither the game nor any app store. %1$s = game display name e.g. Solitaire. Sentence -->
-    <string name="game_unavailable"><xliff:g id="game_name" example="Solitaire">%1$s</xliff:g> isn\'t installed, and no app store was found to install it from.</string>
+    <!-- Snackbar when Play/Install finds neither the game nor any app store. %1$s = game display name e.g. Solitaire. Short sentence -->
+    <string name="game_unavailable"><xliff:g id="game_name" example="Solitaire">%1$s</xliff:g> isn\'t installed and no store was found.</string>
     <!-- GameDetailScreen: Badge for session currently in progress (no end time). Adjective phrase -->
     <string name="session_in_progress">In progress</string>
     <!-- GamesListScreen: Empty state when search query matches no games. Sentence -->
     <string name="no_matching_games">No matching games</string>
-    <!-- GamesListScreen: First-run message above the list of games to install. Two sentences: no games registered + instruction. Keep "No games registered" first (UI tests match it) -->
-    <string name="no_games_registered_yet_install">No games registered yet. Install a game below, then play it to track it here.</string>
+    <!-- GamesListScreen: First-run message above the list of games to install. Keep "No games registered" first (UI tests match it) -->
+    <string name="no_games_registered_yet_install">No games registered yet — play or install one below.</string>
     <!-- DashboardScreen: First-run button that opens the Games tab's install list. Verb phrase -->
     <string name="browse_games">Browse games</string>
     <!-- DiscoverGameCard: Short button label to install a missing game (Play reuses library/ui's "play"). Verb -->
@@ -139,22 +133,40 @@
     <string name="xp_2">XP</string>
     <string name="best_streak">Best streak</string>
     <string name="last">Last</string>
+    <!-- GameDetailScreen: Fallback value when a game has never been played. Adverb -->
+    <string name="never">Never</string>
+
+    <!-- ProfileScreen: Human-readable avatar option labels in the edit profile dialog. Nouns -->
+    <string name="avatar_person">Person</string>
+    <string name="avatar_controller">Controller</string>
+    <string name="avatar_trophy">Trophy</string>
+    <string name="avatar_shield">Shield</string>
+    <string name="avatar_star">Star</string>
+    <string name="avatar_bolt">Bolt</string>
+    <string name="avatar_fire">Fire</string>
+    <string name="avatar_rocket">Rocket</string>
+    <string name="avatar_diamond">Diamond</string>
+    <string name="avatar_face">Face</string>
+    <string name="avatar_idea">Idea</string>
+    <string name="avatar_book">Book</string>
+    <string name="avatar_badge">Badge</string>
+    <string name="avatar_rest">Rest</string>
 
     <!-- Kart detail: opens the hub-hosted phone controller for the TV game. -->
     <string name="play_on_tv">Play on TV</string>
     <!-- Dashboard: generic phone-as-controller entry; lists any TV game lobby on the LAN. -->
     <string name="connect_to_tv">Connect to TV</string>
     <!-- Dashboard: explains the generic controller entry. -->
-    <string name="connect_to_tv_subtitle">Use this phone as a controller for games on your TV</string>
+    <string name="connect_to_tv_subtitle">Use this phone as a TV controller</string>
 
     <!-- MainActivity / YuuScreen: Tab label and screen title for the Yuu avatar plaza (dev builds). Noun -->
     <string name="tab_yuu">Yuu</string>
     <!-- ControllerPad ("Play on TV", phone as a TV game controller). -->
-    <!-- Error after a failed connection to a TV. Sentence -->
-    <string name="pad_connect_failed">Couldn\'t reach that TV. Check you\'re on the same Wi-Fi and try again.</string>
-    <!-- Error when the local-network permission is denied. Sentences -->
-    <string name="pad_local_network_blocked">Local-network access is off, so no TVs can be found. Allow it when asked, or turn it on in system settings, then rescan.</string>
-    <!-- Status while searching for TVs. Sentence -->
+    <!-- Error after a failed connection to a TV. Short sentence -->
+    <string name="pad_connect_failed">Couldn\'t reach that TV — check Wi-Fi and retry.</string>
+    <!-- Error when the local-network permission is denied. Short sentence -->
+    <string name="pad_local_network_blocked">Allow local-network access in Settings, then rescan.</string>
+    <!-- Status while searching for TVs. Short phrase -->
     <string name="pad_looking">Looking for TVs on this Wi-Fi…</string>
     <!-- Under a found TV's name. %1$s = game name e.g. Kart. Phrase -->
     <string name="pad_hosting">Hosting <xliff:g id="game_name" example="Kart">%1$s</xliff:g></string>
@@ -166,24 +178,26 @@
     <string name="pad_full">Full</string>
     <!-- Button to search for TVs again. Verb -->
     <string name="pad_rescan">Rescan</string>
-    <!-- Pairing prompt. %1$d = number of digits e.g. 6. Imperative sentence -->
+    <!-- Pairing prompt. %1$d = number of digits e.g. 6. Short imperative -->
     <plurals name="pad_pin_prompt">
-        <item quantity="one">Type the <xliff:g id="digits" example="1">%1$d</xliff:g> digit showing on the TV.</item>
-        <item quantity="other">Type the <xliff:g id="digits" example="6">%1$d</xliff:g> digits showing on the TV.</item>
+        <item quantity="one">Enter the <xliff:g id="digits" example="1">%1$d</xliff:g> digit on the TV</item>
+        <item quantity="other">Enter the <xliff:g id="digits" example="6">%1$d</xliff:g> digits on the TV</item>
     </plurals>
+    <!-- Field label for the pairing code input. Noun phrase -->
+    <string name="pad_code_label">Pairing code</string>
     <!-- Button to submit the pairing code. Verb -->
     <string name="pad_pair">Pair</string>
-    <!-- After pairing: pick a lobby name. %1$d = seats already taken e.g. 2. Sentences -->
+    <!-- After pairing: seats already taken in lobby. %1$d = seats taken e.g. 2. Short phrase -->
     <plurals name="pad_paired_seats_taken">
-        <item quantity="one">Paired. Pick the name the lobby shows — <xliff:g id="seats" example="1">%1$d</xliff:g> seat taken.</item>
-        <item quantity="other">Paired. Pick the name the lobby shows — <xliff:g id="seats" example="2">%1$d</xliff:g> seats taken.</item>
+        <item quantity="one">Paired • <xliff:g id="seats" example="1">%1$d</xliff:g> seat taken</item>
+        <item quantity="other">Paired • <xliff:g id="seats" example="2">%1$d</xliff:g> seats taken</item>
     </plurals>
     <!-- Button to take a seat in the lobby. Verb phrase -->
     <string name="pad_join">Join game</string>
     <!-- Lobby roster. %1$s = comma-separated player names e.g. Ada, Grace. Phrase -->
     <string name="pad_lobby">Lobby: <xliff:g id="players" example="Ada, Grace">%1$s</xliff:g></string>
-    <!-- Shown while a race is running. Sentence -->
-    <string name="pad_race_live">Race is live — joins are locked until it ends.</string>
+    <!-- Shown while a race is running. Short phrase -->
+    <string name="pad_race_live">Race in progress — joining locked</string>
     <!-- Debug-ish readout of the last rumble. %1$d = milliseconds e.g. 120. Phrase -->
     <string name="pad_rumble">Rumble: <xliff:g id="ms" example="120">%1$d</xliff:g> ms</string>
     <!-- Button to leave the lobby. Verb -->
@@ -196,8 +210,8 @@
 
     <!-- YuuScreen: Empty state title when no Yuus exist yet. Sentence -->
     <string name="yuu_empty_title">No Yuus yet</string>
-    <!-- YuuScreen: Empty state body inviting creation. Sentence -->
-    <string name="yuu_empty_body">Tap + to create your first Yuu avatar!</string>
+    <!-- YuuScreen: Empty state body inviting creation. Short phrase -->
+    <string name="yuu_empty_body">Tap + to create a Yuu</string>
     <!-- YuuScreen: Overflow menu edit action. Verb -->
     <string name="yuu_edit">Edit</string>
     <!-- YuuScreen: Overflow menu duplicate action. Verb -->
@@ -246,11 +260,9 @@
     <string name="yuu_mole">Beauty mark</string>
     <string name="yuu_wrinkles">Wrinkles</string>
     <string name="yuu_blush">Blush</string>
-    <!-- YuuEditorScreen: Body category labels and hint. Noun phrases + sentence -->
+    <!-- YuuEditorScreen: Body category labels. Nouns -->
     <string name="yuu_body_height">Height</string>
     <string name="yuu_body_weight">Weight</string>
-    <string name="yuu_body_preview_hint">Body</string>
-    <string name="yuu_body_hint">Use the arrows on the preview to set height, and the unfold icons for weight.</string>
     <!-- Yuu pose gallery label. Noun -->
     <string name="yuu_pose">Pose</string>
 </resources>

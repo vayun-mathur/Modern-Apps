@@ -14,20 +14,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vayunmathur.games.hub.R
 import com.vayunmathur.games.hub.data.dao.AchievementWithProgress
 import com.vayunmathur.games.hub.domain.KnownGames
 import com.vayunmathur.games.hub.ui.components.AchievementRow
 import com.vayunmathur.games.hub.viewmodel.GameHubViewModel
 import com.vayunmathur.library.ui.AppScaffold
-import com.vayunmathur.library.ui.ScaffoldSearch
 import com.vayunmathur.library.ui.FilterChip
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.R as UiR
+import com.vayunmathur.library.ui.ScaffoldSearch
 import com.vayunmathur.library.ui.Text
-import androidx.compose.ui.res.stringResource
-import com.vayunmathur.games.hub.R
 
 /** Kinds of achievement filter. */
 enum class AchievementFilter { ALL, LOCKED, UNLOCKED }
@@ -55,12 +56,13 @@ fun AchievementsScreen(
             .sortedBy { KnownGames.displayName(it, gameNames[it]).lowercase() }
     }
 
-    val filtered = remember(allAchievements, search, statusFilter, gameFilter, gameNames) {
+    val query = search.trim()
+    val filtered = remember(allAchievements, query, statusFilter, gameFilter, gameNames) {
         var list = allAchievements
-        if (search.isNotBlank()) {
+        if (query.isNotEmpty()) {
             list = list.filter {
-                it.name.contains(search, true) || it.description.contains(search, true) ||
-                    nameOf(it.gameId).contains(search, true)
+                it.name.contains(query, true) || it.description.contains(query, true) ||
+                    nameOf(it.gameId).contains(query, true)
             }
         }
         list = when (statusFilter) {
@@ -89,13 +91,24 @@ fun AchievementsScreen(
                     LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         item { FilterChip(selected = gameFilter == null, onClick = { gameFilter = null }, label = { Text(stringResource(R.string.all_games)) }) }
                         items(gameIds, key = { it }) { gid ->
-                            FilterChip(selected = gameFilter == gid, onClick = { gameFilter = if (gameFilter == gid) null else gid }, label = { Text(nameOf(gid)) })
+                            FilterChip(
+                                selected = gameFilter == gid,
+                                onClick = { gameFilter = if (gameFilter == gid) null else gid },
+                                label = { Text(nameOf(gid), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            )
                         }
                     }
                 }
             }
             if (filtered.isEmpty()) {
-                item { Text(stringResource(R.string.no_matching_achievements), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(16.dp)) }
+                item {
+                    Text(
+                        stringResource(R.string.no_matching_achievements),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(16.dp),
+                    )
+                }
             }
             items(filtered, key = { "${it.gameId}:${it.achievementId}" }) { ach -> AchievementRow(item = ach, showGameTag = true, gameNames = gameNames) }
         }

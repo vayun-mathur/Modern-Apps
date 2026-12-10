@@ -145,16 +145,16 @@ class HubPagesCoverageTest {
         rule.setContent { DynamicTheme { ProfileScreen(ProfileUiState(playerName="Grace",avatarSymbol="bolt",level=2,title="Novice",totalXp=150,stats=CrossGameStats(totalPlaytimeMs=7200000,totalSessions=9,totalGames=3,totalAchievementsUnlocked=4,totalAchievements=12,longestStreak=6)), actions) } }
         rule.onNodeWithText("Grace").assertIsDisplayed()
         rule.onNodeWithText("Stats").assertIsDisplayed()
-        // open edit dialog via person icon button (content desc may vary) - click first icon button by text fallback: use all content descriptions
-        val descs = rule.onAllNodesWithContentDescription("Person", useUnmergedTree=true).fetchSemanticsNodes()
-        if (descs.isNotEmpty()) rule.onAllNodesWithContentDescription("Person", useUnmergedTree=true)[0].performClick() else rule.onRoot().performTouchInput{ swipeUp() }
+        // open edit dialog via edit icon button
+        val descs = rule.onAllNodesWithContentDescription("Edit", useUnmergedTree=true).fetchSemanticsNodes()
+        if (descs.isNotEmpty()) rule.onAllNodesWithContentDescription("Edit", useUnmergedTree=true)[0].performClick() else rule.onRoot().performTouchInput{ swipeUp() }
         rule.waitForIdle()
         if (rule.onAllNodesWithText("Edit profile").fetchSemanticsNodes().isNotEmpty()) {
             rule.onNodeWithText("Edit profile").assertIsDisplayed()
             // clear/retype name: select editable node
             rule.onAllNodesWithText("Grace")[0].performClick()
             // avatar chip toggle
-            if (rule.onAllNodesWithText("star").fetchSemanticsNodes().isNotEmpty()) rule.onAllNodesWithText("star")[0].performClick()
+            if (rule.onAllNodesWithText("Star").fetchSemanticsNodes().isNotEmpty()) rule.onAllNodesWithText("Star")[0].performClick()
             rule.onNodeWithText("Save").performClick()
             // blank protection is covered: if name untouched, Grace saved trimmed
             if (savedName!=null) assertTrue(savedName!!.isNotBlank())

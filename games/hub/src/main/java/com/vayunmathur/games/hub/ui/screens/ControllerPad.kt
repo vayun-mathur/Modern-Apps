@@ -5,7 +5,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -15,7 +18,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.games.hub.R
 import com.vayunmathur.games.hub.domain.KnownGames
 import com.vayunmathur.library.ui.Button
@@ -78,8 +83,11 @@ fun ControllerPad(
     onRescan: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val isSeated = state.clientState == ClientState.JOINED
     Column(
-        modifier = modifier.padding(Spacing.md),
+        modifier = modifier
+            .then(if (isSeated) Modifier else Modifier.verticalScroll(rememberScrollState()))
+            .padding(Spacing.md),
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
         when (state.clientState) {
@@ -112,7 +120,7 @@ private fun DiscoveryPane(
             color = MaterialTheme.colorScheme.error,
         )
     }
-    if (state.hosts.isEmpty()) {
+    if (state.hosts.isEmpty() && !state.localNetworkBlocked) {
         Text(
             stringResource(R.string.pad_looking),
             style = MaterialTheme.typography.bodyMedium,
@@ -122,16 +130,23 @@ private fun DiscoveryPane(
     state.hosts.forEach { host ->
         Row(
             Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Text(host.friendlyName, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    host.friendlyName,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 if (host.gameId.isNotEmpty()) {
                     Text(
                         stringResource(R.string.pad_hosting, KnownGames.displayName(host.gameId)),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
                 if (host.capacity > 0) {
@@ -141,6 +156,8 @@ private fun DiscoveryPane(
                         ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
                 if (host.track.isNotEmpty()) {
@@ -148,6 +165,8 @@ private fun DiscoveryPane(
                         host.track,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -171,6 +190,7 @@ private fun DiscoveryPane(
 @Composable
 private fun PinPane(onProveCode: (String) -> Unit) {
     var code by remember { mutableStateOf("") }
+    val submit = { if (ControllerPairCode.isWellFormed(code)) onProveCode(code) }
     Text(
         pluralStringResource(R.plurals.pad_pin_prompt, ControllerPairCode.DIGITS, ControllerPairCode.DIGITS),
         style = MaterialTheme.typography.bodyMedium,
@@ -178,12 +198,17 @@ private fun PinPane(onProveCode: (String) -> Unit) {
     OutlinedTextField(
         value = code,
         onValueChange = { next -> code = next.filter { it in '0'..'9' }.take(ControllerPairCode.DIGITS) },
+        label = { Text(stringResource(R.string.pad_code_label)) },
         modifier = Modifier.fillMaxWidth(),
         singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+        keyboardOptions = KeyboardOptions(
+            keyboardType = KeyboardType.NumberPassword,
+            imeAction = ImeAction.Done,
+        ),
+        keyboardActions = KeyboardActions(onDone = { submit() }),
     )
     Button(
-        onClick = { onProveCode(code) },
+        onClick = submit,
         enabled = ControllerPairCode.isWellFormed(code),
         modifier = Modifier.fillMaxWidth(),
     ) { Text(stringResource(R.string.pad_pair)) }
@@ -194,6 +219,7 @@ private fun NamePane(state: ControllerPadState, onJoin: (String) -> Unit) {
     val defaultName = stringResource(R.string.player)
     var name by remember { mutableStateOf(defaultName) }
     val seats = state.lobby.slots.size
+    val submit = { onJoin(name.trim().ifBlank { defaultName }) }
     Text(
         pluralStringResource(R.plurals.pad_paired_seats_taken, seats, seats),
         style = MaterialTheme.typography.bodyMedium,
@@ -201,11 +227,17 @@ private fun NamePane(state: ControllerPadState, onJoin: (String) -> Unit) {
     OutlinedTextField(
         value = name,
         onValueChange = { name = it.take(24) },
+        label = { Text(stringResource(R.string.display_name)) },
         modifier = Modifier.fillMaxWidth(),
         singleLine = true,
+        keyboardOptions = KeyboardOptions(
+            keyboardType = KeyboardType.PersonName,
+            imeAction = ImeAction.Done,
+        ),
+        keyboardActions = KeyboardActions(onDone = { submit() }),
     )
     Button(
-        onClick = { onJoin(name.ifBlank { defaultName }) },
+        onClick = submit,
         modifier = Modifier.fillMaxWidth(),
     ) { Text(stringResource(R.string.pad_join)) }
 }

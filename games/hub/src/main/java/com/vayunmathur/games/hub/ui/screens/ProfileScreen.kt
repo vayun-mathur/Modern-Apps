@@ -1,5 +1,6 @@
 package com.vayunmathur.games.hub.ui.screens
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -11,9 +12,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.FilterChip
-import com.vayunmathur.library.ui.R as UiR
-import com.vayunmathur.library.ui.IconPerson
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,12 +23,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.vayunmathur.games.hub.R
 import com.vayunmathur.games.hub.BuildConfig
+import com.vayunmathur.games.hub.R
 import com.vayunmathur.games.hub.data.entities.encode
 import com.vayunmathur.games.hub.ui.components.AvatarBadge
 import com.vayunmathur.games.hub.ui.components.AvatarIcon
@@ -34,25 +38,42 @@ import com.vayunmathur.games.hub.ui.components.StatCard
 import com.vayunmathur.games.hub.ui.components.XpProgressBar
 import com.vayunmathur.games.hub.ui.components.YuuPoseGallery
 import com.vayunmathur.games.hub.ui.yuu.PROFILE_SURFACE_ID
-import com.vayunmathur.library.avatar.components.YuuAvatar3D
 import com.vayunmathur.games.hub.util.ProfileActions
 import com.vayunmathur.games.hub.util.ProfileUiState
 import com.vayunmathur.games.hub.util.XpLevelCalculator
 import com.vayunmathur.games.hub.util.formatPlaytime
+import com.vayunmathur.library.avatar.components.YuuAvatar3D
 import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Card
+import com.vayunmathur.library.ui.CardDefaults
+import com.vayunmathur.library.ui.FilterChip
+import com.vayunmathur.library.ui.IconButton
+import com.vayunmathur.library.ui.IconEdit
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedTextField
+import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
-import androidx.compose.ui.res.stringResource
+
+private data class AvatarOption(val symbol: String, @StringRes val labelRes: Int)
 
 private val avatarOptions = listOf(
-    "person", "stadia_controller", "sports_esports", "emoji_events", "military_tech",
-    "star", "bolt", "local_fire_department", "rocket", "diamond",
-    "psychology", "lightbulb", "school", "workspace_premium", "king_bed"
+    AvatarOption("person", R.string.avatar_person),
+    AvatarOption("stadia_controller", R.string.avatar_controller),
+    AvatarOption("emoji_events", R.string.avatar_trophy),
+    AvatarOption("military_tech", R.string.avatar_shield),
+    AvatarOption("star", R.string.avatar_star),
+    AvatarOption("bolt", R.string.avatar_bolt),
+    AvatarOption("local_fire_department", R.string.avatar_fire),
+    AvatarOption("rocket", R.string.avatar_rocket),
+    AvatarOption("diamond", R.string.avatar_diamond),
+    AvatarOption("psychology", R.string.avatar_face),
+    AvatarOption("lightbulb", R.string.avatar_idea),
+    AvatarOption("school", R.string.avatar_book),
+    AvatarOption("workspace_premium", R.string.avatar_badge),
+    AvatarOption("king_bed", R.string.avatar_rest),
 )
 
 /**
@@ -76,11 +97,11 @@ fun ProfileScreen(
     AppScaffold(
         title = {},
         actions = {
-            androidx.compose.material3.IconButton(onClick = {
+            IconButton(onClick = {
                 editName = state.playerName ?: ""
-                selectedAvatar = state.avatarSymbol
+                selectedAvatar = if (state.avatarSymbol == "sports_esports") "stadia_controller" else state.avatarSymbol
                 showEditDialog = true
-            }) { IconPerson() }
+            }) { IconEdit() }
         },
     ) { padding ->
         LazyColumn(modifier = modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -105,7 +126,13 @@ fun ProfileScreen(
                         } else {
                             AvatarBadge(symbol = state.avatarSymbol, large = true)
                         }
-                        Text(text = state.playerName ?: stringResource(R.string.player), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                        Text(
+                            text = state.playerName ?: stringResource(R.string.player),
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                         // Level and title are shown once, in XpProgressBar's "Level N • <title>"
                         // header; separate title and "Level N" lines repeated both (#ux-audit).
                         XpProgressBar(totalXp = state.totalXp, modifier = Modifier.fillMaxWidth())
@@ -115,20 +142,20 @@ fun ProfileScreen(
             item { Text(stringResource(R.string.stats), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
             item {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    StatCard(label = stringResource(com.vayunmathur.games.hub.R.string.playtime), value = formatPlaytime(state.stats.totalPlaytimeMs), modifier = Modifier.weight(1f))
-                    StatCard(label = stringResource(com.vayunmathur.games.hub.R.string.sessions), value = "${state.stats.totalSessions}", modifier = Modifier.weight(1f))
+                    StatCard(label = stringResource(R.string.playtime), value = formatPlaytime(state.stats.totalPlaytimeMs), modifier = Modifier.weight(1f))
+                    StatCard(label = stringResource(R.string.sessions), value = "${state.stats.totalSessions}", modifier = Modifier.weight(1f))
                 }
             }
             item {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    StatCard(label = stringResource(com.vayunmathur.games.hub.R.string.achievements_for), value = "${state.stats.totalAchievementsUnlocked}/${state.stats.totalAchievements}", modifier = Modifier.weight(1f))
-                    StatCard(label = stringResource(com.vayunmathur.games.hub.R.string.tab_games), value = "${state.stats.totalGames}", modifier = Modifier.weight(1f))
+                    StatCard(label = stringResource(R.string.achievements_for), value = "${state.stats.totalAchievementsUnlocked}/${state.stats.totalAchievements}", modifier = Modifier.weight(1f))
+                    StatCard(label = stringResource(R.string.tab_games), value = "${state.stats.totalGames}", modifier = Modifier.weight(1f))
                 }
             }
             item {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    StatCard(label = stringResource(com.vayunmathur.games.hub.R.string.xp_2), value = "${state.totalXp}", modifier = Modifier.weight(1f))
-                    StatCard(label = stringResource(com.vayunmathur.games.hub.R.string.best_streak), value = "${state.stats.longestStreak}d", modifier = Modifier.weight(1f))
+                    StatCard(label = stringResource(R.string.xp_2), value = "${state.totalXp}", modifier = Modifier.weight(1f))
+                    StatCard(label = stringResource(R.string.best_streak), value = "${state.stats.longestStreak}d", modifier = Modifier.weight(1f))
                 }
             }
             item { Text(stringResource(R.string.level_table), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold) }
@@ -137,40 +164,75 @@ fun ProfileScreen(
                 val isCurrent = lvl == state.level
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = if (isCurrent) androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
-                    else androidx.compose.material3.CardDefaults.cardColors()
+                    colors = if (isCurrent) CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+                    else CardDefaults.cardColors()
                 ) {
-                    Row(modifier = Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(stringResource(R.string.level_2, lvl, XpLevelCalculator.title(lvl), if (isCurrent) stringResource(R.string.you) else ""), fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal)
-                        Text(stringResource(R.string.xp, lvlXp), style = MaterialTheme.typography.labelSmall)
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.level_2, lvl, XpLevelCalculator.title(lvl), if (isCurrent) stringResource(R.string.you) else ""),
+                            fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(stringResource(R.string.xp, lvlXp), style = MaterialTheme.typography.labelSmall, maxLines = 1)
                     }
                 }
             }
         }
 
         if (showEditDialog) {
+            val closeDialog = {
+                showEditDialog = false
+                editName = ""
+                selectedAvatar = null
+            }
+            val saveProfile = {
+                if (editName.isNotBlank()) actions.updateDisplayName(editName.trim())
+                actions.updateAvatarSymbol(selectedAvatar)
+                closeDialog()
+            }
             AlertDialog(
-                onDismissRequest = { showEditDialog = false; editName = "" },
+                onDismissRequest = closeDialog,
                 title = { Text(stringResource(R.string.edit_profile)) },
                 text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        OutlinedTextField(value = editName, onValueChange = { editName = it }, label = { Text(stringResource(R.string.display_name)) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.PersonName))
+                    Column(
+                        modifier = Modifier.verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        OutlinedTextField(
+                            value = editName,
+                            onValueChange = { editName = it },
+                            label = { Text(stringResource(R.string.display_name)) },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.PersonName,
+                                imeAction = ImeAction.Done,
+                            ),
+                            keyboardActions = KeyboardActions(onDone = { saveProfile() }),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
                         Text(stringResource(R.string.avatar), style = MaterialTheme.typography.labelMedium)
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            items(avatarOptions) { sym ->
-                                FilterChip(selected = selectedAvatar == sym, onClick = { selectedAvatar = if (selectedAvatar == sym) null else sym }, label = { Text(sym) }, leadingIcon = { AvatarIcon(symbol = sym) })
+                            items(avatarOptions, key = { it.symbol }) { option ->
+                                FilterChip(
+                                    selected = selectedAvatar == option.symbol,
+                                    onClick = { selectedAvatar = if (selectedAvatar == option.symbol) null else option.symbol },
+                                    label = { Text(stringResource(option.labelRes)) },
+                                    leadingIcon = { AvatarIcon(symbol = option.symbol) },
+                                )
                             }
                         }
                     }
                 },
                 confirmButton = {
-                    Button(onClick = {
-                        if (editName.isNotBlank()) actions.updateDisplayName(editName.trim())
-                        actions.updateAvatarSymbol(selectedAvatar)
-                        showEditDialog = false; editName = ""
-                    }) { Text(stringResource(UiR.string.save)) }
+                    Button(onClick = saveProfile) { Text(stringResource(UiR.string.save)) }
                 },
-                dismissButton = { TextButton(onClick = { showEditDialog = false; editName = "" }) { Text(stringResource(UiR.string.cancel)) } }
+                dismissButton = { TextButton(onClick = closeDialog) { Text(stringResource(UiR.string.cancel)) } }
             )
         }
     }
