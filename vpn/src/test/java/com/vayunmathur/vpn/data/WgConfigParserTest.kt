@@ -165,6 +165,32 @@ class WgConfigParserTest {
         assertEquals(1234, VpnConfig(peerEndpoint = "  vpn.example.com:1234  ").endpointPort())
     }
 
+    @Test fun caseInsensitiveSectionsBlankKeysKeepaliveAndEndpointEdgeCases() {
+        // Lowercase [interface]/[peer] sections parse, and mixed-case duplicate [peer] is still rejected.
+        val lower = "[interface]\nPrivateKey = priv=\n[peer]\nPublicKey = pub=\nPersistentKeepalive = off\n"
+        val parsed = WgConfigParser.parse(lower).getOrThrow()
+        assertEquals(0, parsed.peerKeepalive)
+        val mixedDup = "[Interface]\nPrivateKey = priv=\n[Peer]\nPublicKey = a=\n[peer]\nPublicKey = b=\n"
+        assertTrue(WgConfigParser.parse(mixedDup).isFailure)
+
+        // Blank PrivateKey / PublicKey values must be rejected.
+        assertTrue(WgConfigParser.parse("[Interface]\nPrivateKey =   \n[Peer]\nPublicKey = pub=\n").isFailure)
+        assertTrue(WgConfigParser.parse("[Interface]\nPrivateKey = priv=\n[Peer]\nPublicKey = \n").isFailure)
+
+        // Negative or oversized keepalives clamp to 0..65535 instead of storing negatives or truncating u16.
+        assertEquals(0, WgConfigParser.parse("[Interface]\nPrivateKey = p=\n[Peer]\nPublicKey = k=\nPersistentKeepalive = -5\n").getOrThrow().peerKeepalive)
+        assertEquals(65535, WgConfigParser.parse("[Interface]\nPrivateKey = p=\n[Peer]\nPublicKey = k=\nPersistentKeepalive = 100000\n").getOrThrow().peerKeepalive)
+
+        // Endpoint port edge cases: numeric overflow (> Long.MAX_VALUE) rejected; bare numeric host or bracketed IPv6 without port keeps default 51820.
+        assertTrue(endpointHasInvalidPort("vpn.example.com:99999999999999999999999"))
+        assertTrue(endpointHasInvalidPort("[2001:db8::1]:99999999999999999999999"))
+        assertTrue(!endpointHasInvalidPort("[2001:db8::0]"))
+        assertEquals(51820, VpnConfig(peerEndpoint = "[2001:db8::0]").endpointPort())
+        assertTrue(!endpointHasInvalidPort("0"))
+        assertEquals(51820, VpnConfig(peerEndpoint = "12345").endpointPort())
+        assertTrue(!endpointHasInvalidPort("2001:db8::0"))
+    }
+
     @Test fun entityModelRoundTripAndDefaults() {
         val cfg = VpnConfig(id = 5, name = "n", privateKey = "a", publicKey = "b", address = "c", dns = "d", mtu = 1400, peerPublicKey = "e", peerPresharedKey = "f", peerAllowedIPs = "g", peerEndpoint = "h:1", peerKeepalive = 9, lastUsed = 42)
         assertEquals(cfg, cfg.toEntity().toModel())

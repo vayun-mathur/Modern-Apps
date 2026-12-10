@@ -43,7 +43,7 @@ fun ConfigDetailPage(backStack: NavBackStack<Route>, vm: VpnViewModel, id: Long)
  */
 @Composable
 internal fun ConfigDetailContent(cfg: com.vayunmathur.vpn.data.VpnConfig, onNavigateBack: () -> Unit) {
-    var exportText by remember { mutableStateOf<String?>(null) }
+    var exportText by remember(cfg.id) { mutableStateOf<String?>(null) }
     val id = cfg.id
 
     DetailScaffold(

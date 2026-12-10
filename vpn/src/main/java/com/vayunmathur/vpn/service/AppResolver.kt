@@ -8,6 +8,7 @@ import android.os.SystemClock
 import com.vayunmathur.library.log.Log
 import java.net.InetAddress
 import java.net.InetSocketAddress
+import java.net.UnknownHostException
 
 /**
  * Resolves UID and package info from a parsed packet using ConnectivityManager.getConnectionOwnerUid().
@@ -111,14 +112,22 @@ class AppResolver(private val context: Context) {
     }
 
     /** Builds an address from a numeric literal only — never let this hit the resolver. */
-    private fun socketAddress(ip: String, port: Int): InetSocketAddress? = try {
-        InetSocketAddress(InetAddress.getByName(ip), port)
-    } catch (expected: IllegalArgumentException) {
-        Log.status(TAG, "bad address $ip:$port", expected)
-        null
-    } catch (expected: SecurityException) {
-        Log.status(TAG, "blocked address $ip:$port", expected)
-        null
+    private fun socketAddress(ip: String, port: Int): InetSocketAddress? {
+        if (ip.isEmpty() || !ip.all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' || it == '.' || it == ':' }) {
+            return null
+        }
+        return try {
+            InetSocketAddress(InetAddress.getByName(ip), port)
+        } catch (expected: UnknownHostException) {
+            Log.status(TAG, "unparseable address $ip:$port", expected)
+            null
+        } catch (expected: IllegalArgumentException) {
+            Log.status(TAG, "bad address $ip:$port", expected)
+            null
+        } catch (expected: SecurityException) {
+            Log.status(TAG, "blocked address $ip:$port", expected)
+            null
+        }
     }
 
     private fun describe(uid: Int): ResolvedApp {

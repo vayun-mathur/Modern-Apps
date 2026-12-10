@@ -34,35 +34,41 @@ object SniParser {
      * @return domain or null
      */
     fun extractSni(packet: ByteArray, payloadOffset: Int, payloadLen: Int): String? {
-        if (payloadLen < MIN_PACKET_LEN) return null
-        if (payloadOffset + payloadLen > packet.size) return null
+        if (payloadOffset < 0 || payloadLen < MIN_PACKET_LEN) return null
+        val payloadEnd = payloadOffset + payloadLen
+        if (payloadEnd > packet.size) return null
         return runCatching {
-            val hsStart = skipTlsRecordHeader(packet, payloadOffset) ?: return null
-            val (bodyStart, bodyEnd) = handshakeBody(packet, hsStart) ?: return null
-            val extStart = skipClientHelloFixed(packet, bodyStart, bodyEnd) ?: return null
-            scanExtensions(packet, extStart, bodyEnd)
+            val (hsStart, recordEnd) = skipTlsRecordHeader(packet, payloadOffset, payloadEnd) ?: return null
+            val (bodyStart, bodyEnd) = handshakeBody(packet, hsStart, recordEnd) ?: return null
+            val (extStart, extEnd) = skipClientHelloFixed(packet, bodyStart, bodyEnd) ?: return null
+            scanExtensions(packet, extStart, extEnd)
         }.getOrNull()
     }
 
-    private fun skipTlsRecordHeader(p: ByteArray, pos: Int): Int? {
+    private fun skipTlsRecordHeader(p: ByteArray, pos: Int, limit: Int): Pair<Int, Int>? {
         // TLS record: [0]=0x16 (handshake), [1..2]=version, [3..4]=length
+        if (pos + TLS_RECORD_HEADER_LEN > limit) return null
         if (uByte(p, pos) != TLS_HANDSHAKE_RECORD) return null
-        return pos + TLS_RECORD_HEADER_LEN
+        val recordLen = u16(p, pos + 3)
+        val hsStart = pos + TLS_RECORD_HEADER_LEN
+        val recordEnd = hsStart + recordLen
+        if (recordEnd > limit) return null
+        return hsStart to recordEnd
     }
 
-    private fun handshakeBody(p: ByteArray, pos: Int): Pair<Int, Int>? {
-        if (pos >= p.size) return null
+    private fun handshakeBody(p: ByteArray, pos: Int, limit: Int): Pair<Int, Int>? {
+        if (pos + HANDSHAKE_HEADER_LEN > limit) return null
         // Handshake: [0]=msgType 1=ClientHello, then 3-byte length
         if (uByte(p, pos) != CLIENT_HELLO_MSG) return null
         val hsLen = u24(p, pos + 1)
         if (hsLen < MIN_HANDSHAKE_LEN) return null
         val body = pos + HANDSHAKE_HEADER_LEN
         val end = body + hsLen
-        if (end > p.size) return null
+        if (end > limit) return null
         return body to end
     }
 
-    private fun skipClientHelloFixed(p: ByteArray, pos: Int, end: Int): Int? {
+    private fun skipClientHelloFixed(p: ByteArray, pos: Int, end: Int): Pair<Int, Int>? {
         // ClientHello: version(2) + random(32) + sessionIdLen(1) ...
         var cur = pos + CLIENT_HELLO_VERSION_LEN + CLIENT_HELLO_RANDOM_LEN
         if (cur >= end) return null
@@ -75,8 +81,8 @@ object SniParser {
         val extLen = u16(p, cur)
         cur += 2
         val extEnd = cur + extLen
-        if (extEnd > end || extEnd > p.size) return null
-        return cur
+        if (extEnd > end) return null
+        return cur to extEnd
     }
 
     private fun scanExtensions(p: ByteArray, extStart: Int, limit: Int): String? {
@@ -98,8 +104,11 @@ object SniParser {
     private fun scanServerNames(p: ByteArray, pos: Int, extLen: Int): String? {
         // server_name list: 2 bytes list length, then entries
         if (extLen < MIN_NAME_LIST_LEN) return null
-        var sniPos = pos + MIN_NAME_LIST_LEN
-        val listEnd = pos + extLen
+        val listLen = u16(p, pos)
+        val sniPosStart = pos + MIN_NAME_LIST_LEN
+        if (listLen > extLen - MIN_NAME_LIST_LEN) return null
+        var sniPos = sniPosStart
+        val listEnd = sniPosStart + listLen
         while (sniPos + SNI_ENTRY_HEADER_LEN <= listEnd) {
             val nameType = uByte(p, sniPos)
             val nameLen = u16(p, sniPos + SNI_NAME_LEN_OFF)

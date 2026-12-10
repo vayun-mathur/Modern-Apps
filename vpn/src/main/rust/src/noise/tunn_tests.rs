@@ -178,3 +178,47 @@ fn tunn_reset_clears_sessions() {
     let p: Packet = wg_packet_of(out);
     assert_eq!(p.as_bytes()[0], 1);
 }
+
+#[test]
+fn get_queued_packets_does_not_spin_without_session_and_drains_after_handshake() {
+    let (mut a, mut b) = make_tunn_pair();
+    let mut mtu = MtuWatcher::new(1280);
+    // Queue two packets before any session is established.
+    let init = a
+        .handle_outgoing_packet(Packet::from_bytes(BytesMut::from(&b"first"[..])), Some(&mut mtu))
+        .expect("first packet initiates handshake");
+    assert!(a
+        .handle_outgoing_packet(Packet::from_bytes(BytesMut::from(&b"second"[..])), Some(&mut mtu))
+        .is_none());
+
+    // Calling get_queued_packets / pop_queued_packet with no session must return empty immediately
+    // (previously re-queued in an infinite loop) and preserve the queued packets.
+    assert!(a.get_queued_packets(&mut mtu).is_empty());
+    assert!(a.pop_queued_packet(Some(&mut mtu)).is_none());
+
+    // Complete handshake A <-> B.
+    let resp = match b.handle_incoming_packet(wg_packet_of(init).try_into_wg().unwrap()) {
+        TunnResult::WriteToNetwork(r) => r,
+        other => panic!("expected HandshakeResp, got {other:?}"),
+    };
+    let ka = match a.handle_incoming_packet(wg_packet_of(resp).try_into_wg().unwrap()) {
+        TunnResult::WriteToNetwork(k) => k,
+        other => panic!("expected keepalive, got {other:?}"),
+    };
+    assert!(matches!(
+        b.handle_incoming_packet(wg_packet_of(ka).try_into_wg().unwrap()),
+        TunnResult::WriteToTunnel(p) if p.is_empty()
+    ));
+
+    // Now queued packets drain in FIFO order and decrypt cleanly at B.
+    let mut decoded = Vec::new();
+    while let Some(wg) = a.pop_queued_packet(Some(&mut mtu)) {
+        match b.handle_incoming_packet(wg_packet_of(wg).try_into_wg().unwrap()) {
+            TunnResult::WriteToTunnel(p) => decoded.push(p.as_bytes().to_vec()),
+            other => panic!("expected decrypted payload, got {other:?}"),
+        }
+    }
+    assert_eq!(decoded.len(), 2);
+    assert_eq!(&decoded[0][..5], b"first");
+    assert_eq!(&decoded[1][..6], b"second");
+}

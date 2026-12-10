@@ -12,9 +12,10 @@ use jni::objects::{JByteArray, JClass, JString};
 use jni::sys::{jbyteArray, jlong, jstring};
 use jni::{Env, EnvUnowned};
 use jni_bridge::jni_fn;
+use parking_lot::Mutex;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, OnceLock};
 
 type Handle = u64;
 struct Entry {
@@ -81,6 +82,18 @@ fn rs_to_js(env: &mut Env, s: &str) -> jstring {
     env.new_string(s).map(|j| j.into_raw()).unwrap_or(std::ptr::null_mut())
 }
 
+fn parse_keepalive(keepalive: i32) -> Option<u16> {
+    if keepalive <= 0 {
+        None
+    } else {
+        Some(u16::try_from(keepalive).unwrap_or(u16::MAX))
+    }
+}
+
+fn valid_handle(handle: jlong) -> Option<Handle> {
+    u64::try_from(handle).ok().filter(|&h| h > 0)
+}
+
 #[no_mangle]
 pub extern "system" fn Java_com_vayunmathur_vpn_util_VpnNative_init<'l>(
     _env: EnvUnowned<'l>,
@@ -96,7 +109,7 @@ jni_fn! { Java_com_vayunmathur_vpn_util_VpnNative_generatePrivateKey -> jstring;
 jni_fn! { Java_com_vayunmathur_vpn_util_VpnNative_derivePublicKey -> jstring; (_class: JClass<'l>, priv_j: JString<'l>) |env| {
     let ps = js_to_rs(env, &priv_j);
     let Some(pb) = decode_key(&ps) else {
-        return Ok(std::ptr::null_mut());
+        return Ok(rs_to_js(env, ""));
     };
     let secret = x25519_dalek::StaticSecret::from(pb);
     Ok(rs_to_js(env, &b64e(x25519_dalek::PublicKey::from(&secret).as_bytes())))
@@ -116,7 +129,7 @@ jni_fn! { Java_com_vayunmathur_vpn_util_VpnNative_newTunnel -> jlong; (_class: J
         Ok(p) => p,
         Err(()) => return Ok(-3),
     };
-    let ka = if keepalive <= 0 { None } else { Some(keepalive as u16) };
+    let ka = parse_keepalive(keepalive);
     let sec = x25519_dalek::StaticSecret::from(priv_b);
     let pubk = x25519_dalek::PublicKey::from(peer_b);
     let table = noise::index_table::IndexTable::from_os_rng();
@@ -126,7 +139,7 @@ jni_fn! { Java_com_vayunmathur_vpn_util_VpnNative_newTunnel -> jlong; (_class: J
     ));
     let tunn = noise::Tunn::new(sec, pubk, psk, ka, table.clone(), rl.clone());
     let h = NEXT.fetch_add(1, Ordering::Relaxed);
-    reg().lock().unwrap().insert(h, Entry { tunn, _table: table, _rl: rl });
+    reg().lock().insert(h, Entry { tunn, _table: table, _rl: rl });
     Ok(h as jlong)
 } }
 
@@ -136,13 +149,18 @@ pub extern "system" fn Java_com_vayunmathur_vpn_util_VpnNative_freeTunnel<'l>(
     _class: JClass<'l>,
     handle: jlong,
 ) {
-    reg().lock().unwrap().remove(&(handle as u64));
+    if let Some(h) = valid_handle(handle) {
+        reg().lock().remove(&h);
+    }
 }
 
 jni_fn! { Java_com_vayunmathur_vpn_util_VpnNative_formatHandshakeInit -> jbyteArray; (_class: JClass<'l>, handle: jlong) |env| {
     let null = std::ptr::null_mut();
-    let mut guard = reg().lock().unwrap();
-    let e = match guard.get_mut(&(handle as u64)) {
+    let Some(h) = valid_handle(handle) else {
+        return Ok(null);
+    };
+    let mut guard = reg().lock();
+    let e = match guard.get_mut(&h) {
         Some(x) => x,
         None => return Ok(null),
     };
@@ -155,12 +173,15 @@ jni_fn! { Java_com_vayunmathur_vpn_util_VpnNative_formatHandshakeInit -> jbyteAr
 
 jni_fn! { Java_com_vayunmathur_vpn_util_VpnNative_consumeIncomingPacketDetailed -> jbyteArray; (_class: JClass<'l>, handle: jlong, bytes: JByteArray<'l>) |env| {
     let null = std::ptr::null_mut();
+    let Some(h) = valid_handle(handle) else {
+        return Ok(null);
+    };
     let slice = match env.convert_byte_array(&bytes) {
         Ok(b) => b,
         Err(_) => return Ok(null),
     };
-    let mut guard = reg().lock().unwrap();
-    let e = match guard.get_mut(&(handle as u64)) {
+    let mut guard = reg().lock();
+    let e = match guard.get_mut(&h) {
         Some(x) => x,
         None => return Ok(null),
     };
@@ -190,14 +211,35 @@ jni_fn! { Java_com_vayunmathur_vpn_util_VpnNative_consumeIncomingPacketDetailed 
     Ok(env.byte_array_from_slice(&out).map(|a| a.into_raw()).unwrap_or(null))
 } }
 
+jni_fn! { Java_com_vayunmathur_vpn_util_VpnNative_drainQueuedPacket -> jbyteArray; (_class: JClass<'l>, handle: jlong) |env| {
+    let null = std::ptr::null_mut();
+    let Some(h) = valid_handle(handle) else {
+        return Ok(null);
+    };
+    let mut guard = reg().lock();
+    let e = match guard.get_mut(&h) {
+        Some(x) => x,
+        None => return Ok(null),
+    };
+    let mut mtu = tun::MtuWatcher::new(1280);
+    let Some(kind) = e.tunn.pop_queued_packet(Some(&mut mtu)) else {
+        return Ok(null);
+    };
+    let out: packet::Packet = kind.into();
+    Ok(env.byte_array_from_slice(out.as_bytes()).map(|a| a.into_raw()).unwrap_or(null))
+} }
+
 jni_fn! { Java_com_vayunmathur_vpn_util_VpnNative_encapsulate -> jbyteArray; (_class: JClass<'l>, handle: jlong, ip_bytes: JByteArray<'l>) |env| {
     let null = std::ptr::null_mut();
+    let Some(h) = valid_handle(handle) else {
+        return Ok(null);
+    };
     let slice = match env.convert_byte_array(&ip_bytes) {
         Ok(b) => b,
         Err(_) => return Ok(null),
     };
-    let mut guard = reg().lock().unwrap();
-    let e = match guard.get_mut(&(handle as u64)) {
+    let mut guard = reg().lock();
+    let e = match guard.get_mut(&h) {
         Some(x) => x,
         None => return Ok(null),
     };
@@ -212,8 +254,11 @@ jni_fn! { Java_com_vayunmathur_vpn_util_VpnNative_encapsulate -> jbyteArray; (_c
 
 jni_fn! { Java_com_vayunmathur_vpn_util_VpnNative_tickTimersDetailed -> jbyteArray; (_class: JClass<'l>, handle: jlong) |env| {
     let null = std::ptr::null_mut();
-    let mut guard = reg().lock().unwrap();
-    let e = match guard.get_mut(&(handle as u64)) {
+    let Some(h) = valid_handle(handle) else {
+        return Ok(null);
+    };
+    let mut guard = reg().lock();
+    let e = match guard.get_mut(&h) {
         Some(x) => x,
         None => return Ok(null),
     };
@@ -229,8 +274,11 @@ jni_fn! { Java_com_vayunmathur_vpn_util_VpnNative_tickTimersDetailed -> jbyteArr
 } }
 
 jni_fn! { Java_com_vayunmathur_vpn_util_VpnNative_getStats -> jstring; (_class: JClass<'l>, handle: jlong) |env| {
-    let guard = reg().lock().unwrap();
-    let e = match guard.get(&(handle as u64)) {
+    let Some(h) = valid_handle(handle) else {
+        return Ok(std::ptr::null_mut());
+    };
+    let guard = reg().lock();
+    let e = match guard.get(&h) {
         Some(x) => x,
         None => return Ok(std::ptr::null_mut()),
     };
@@ -328,5 +376,19 @@ mod tests {
         let unpadded = b64.trim_end_matches('=');
         assert_eq!(unpadded.len(), 43);
         assert_eq!(decode_key(unpadded), Some(key));
+    }
+
+    #[test]
+    fn parse_keepalive_clamps_instead_of_truncating_u16() {
+        assert_eq!(crate::parse_keepalive(-10), None);
+        assert_eq!(crate::parse_keepalive(0), None);
+        assert_eq!(crate::parse_keepalive(25), Some(25));
+        assert_eq!(crate::parse_keepalive(65535), Some(65535));
+        // Previously `65536 as u16` wrapped to 0 (disabling keepalive) and `65537 as u16` wrapped to 1s.
+        assert_eq!(crate::parse_keepalive(65536), Some(u16::MAX));
+        assert_eq!(crate::parse_keepalive(100_000), Some(u16::MAX));
+        assert_eq!(crate::valid_handle(-1), None);
+        assert_eq!(crate::valid_handle(0), None);
+        assert_eq!(crate::valid_handle(42), Some(42));
     }
 }

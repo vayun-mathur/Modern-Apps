@@ -105,12 +105,13 @@ object MavpnParser {
     /** Reads the whole ZIP into memory under the size/count caps, or throws [MavpnFormatException]. */
     internal fun unzip(bytes: ByteArray): Map<String, ByteArray> {
         val entries = LinkedHashMap<String, ByteArray>()
+        var seenEntries = 0
         var total = 0L
         ZipInputStream(ByteArrayInputStream(bytes)).use { zip ->
             while (true) {
                 val entry = zip.nextEntry ?: break
                 try {
-                    if (entries.size >= MAX_ENTRIES) {
+                    if (++seenEntries > MAX_ENTRIES) {
                         throw MavpnFormatException("Too many entries (limit $MAX_ENTRIES)")
                     }
                     val name = checkedEntryName(entry.name)
@@ -180,9 +181,24 @@ object MavpnParser {
 
     /** Numeric endpoint ports must be real UDP ports; absent/non-numeric suffixes keep the default-port behaviour. */
     private fun endpointHasInvalidPort(endpoint: String): Boolean {
-        val port = endpoint.trim().substringAfterLast(':').toLongOrNull() ?: return false
+        val ep = endpoint.trim()
+        val portStr = if (ep.startsWith("[")) {
+            val close = ep.indexOf(']')
+            if (close > 0) {
+                if (close + 1 < ep.length && ep[close + 1] == ':') ep.substring(close + 2).trim() else null
+            } else {
+                ep.substringAfterLast(':', "").takeIf { ':' in ep }?.trim()
+            }
+        } else {
+            val first = ep.indexOf(':')
+            if (first < 0 || first != ep.lastIndexOf(':')) null else ep.substring(first + 1).trim()
+        } ?: return false
+        if (!numericPortPattern.matches(portStr)) return false
+        val port = portStr.toLongOrNull() ?: return true
         return port !in 1..65535
     }
+
+    private val numericPortPattern = Regex("[+-]?\\d+")
 
     private fun checkFormat(format: String) {
         val parts = format.split('/')
@@ -231,9 +247,11 @@ fun flagEmoji(countryCode: String): String {
 
 /** Localised country name for [countryCode] in [locale] (the platform locale by default). */
 fun countryDisplayName(countryCode: String, locale: Locale = Locale.getDefault()): String {
-    val name = Locale.Builder().setRegion(countryCode.uppercase(Locale.ROOT)).build()
-        .getDisplayCountry(locale)
-    return name.ifBlank { countryCode.uppercase(Locale.ROOT) }
+    val code = countryCode.uppercase(Locale.ROOT)
+    val name = runCatching {
+        Locale.Builder().setRegion(code).build().getDisplayCountry(locale)
+    }.getOrNull()
+    return name?.ifBlank { code } ?: code
 }
 
 private const val REGIONAL_INDICATOR_BASE = 0x1F1E6

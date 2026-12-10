@@ -92,10 +92,6 @@ class VpnTunnelService : VpnService() {
         private const val DEFAULT_SESSION_NAME = "WireGuard"
         private const val MIN_MTU = 1280
         private const val MAX_MTU = 1500
-        private const val IPV4_CIDR_DEFAULT = 32
-        private const val IPV6_CIDR_DEFAULT = 128
-        private const val DEFAULT_ROUTE_MASK = 0
-        private const val IPV6_DEFAULT_ROUTE = "::"
         private const val FLUSH_INTERVAL_MS = 1500L
         private const val PUMP_DELAY_MS = 10L
         private const val TIMER_INTERVAL_MS = 100L
@@ -117,6 +113,7 @@ class VpnTunnelService : VpnService() {
         }
     }
 
+    private val stateLock = Any()
     private var tunPfd: ParcelFileDescriptor? = null
     private var job: Job? = null
     private var restoreJob: Job? = null
@@ -146,27 +143,29 @@ class VpnTunnelService : VpnService() {
                 // system will not wait for it before enforcing the background-start timeout.
                 Log.status(TAG, "onStartCommand system start — attempting Always-On restore")
                 goForeground(notification("VPN (WireGuard/gotatun)", "Connecting…"))
-                if (job?.isActive != true) {
-                    val restoreGeneration = activeGeneration.addAndFetch(1L)
-                    restoreJob?.cancel()
-                    restoreJob = scope.launch {
-                        try {
-                            val all = VpnDatabase.get(this@VpnTunnelService).vpnConfigDao().getAll()
-                            if (activeGeneration.load() != restoreGeneration) return@launch
-                            val lastUsed = all.maxByOrNull { it.lastUsed }
-                            if (lastUsed != null) {
-                                Log.status(TAG, "Always-On restoring ${lastUsed.name}")
-                                startVpn(lastUsed.toModel())
-                            } else {
-                                Log.status(TAG, "Always-On restore: no configs found")
+                synchronized(stateLock) {
+                    if (job?.isActive != true) {
+                        val restoreGeneration = activeGeneration.addAndFetch(1L)
+                        restoreJob?.cancel()
+                        restoreJob = scope.launch {
+                            try {
+                                val all = VpnDatabase.get(this@VpnTunnelService).vpnConfigDao().getAll()
+                                if (activeGeneration.load() != restoreGeneration) return@launch
+                                val lastUsed = all.maxByOrNull { it.lastUsed }
+                                if (lastUsed != null) {
+                                    Log.status(TAG, "Always-On restoring ${lastUsed.name}")
+                                    startVpn(lastUsed.toModel(), restoreGeneration)
+                                } else {
+                                    Log.status(TAG, "Always-On restore: no configs found")
+                                    stopVpn(restoreGeneration)
+                                }
+                            } catch (expected: SQLiteException) {
+                                Log.error(TAG, "Always-On restore failed", expected)
+                                stopVpn(restoreGeneration)
+                            } catch (expected: IllegalStateException) {
+                                Log.error(TAG, "Always-On restore failed", expected)
                                 stopVpn(restoreGeneration)
                             }
-                        } catch (expected: SQLiteException) {
-                            Log.error(TAG, "Always-On restore failed", expected)
-                            stopVpn(restoreGeneration)
-                        } catch (expected: IllegalStateException) {
-                            Log.error(TAG, "Always-On restore failed", expected)
-                            stopVpn(restoreGeneration)
                         }
                     }
                 }
@@ -211,8 +210,7 @@ class VpnTunnelService : VpnService() {
     }
 
     private fun closeTunPfd() {
-        val pfd = tunPfd
-        tunPfd = null
+        val pfd = synchronized(stateLock) { tunPfd.also { tunPfd = null } }
         try {
             pfd?.close()
         } catch (expected: IOException) {
@@ -220,40 +218,58 @@ class VpnTunnelService : VpnService() {
         }
     }
 
-    private fun startVpn(config: VpnConfig) {
-        restoreJob?.cancel()
-        restoreJob = null
-        val generation = activeGeneration.addAndFetch(1L)
-        val previousJob = job
-        // Tear down the previous tunnel without stopSelf()/stopForeground() so switching
-        // keeps the foreground service alive and awaits old TUN/UDP/native release.
-        stopFlag.store(true)
-        previousJob?.cancel()
-        flushJob?.cancel()
-        flushJob = null
-        closeTunPfd()
-        publishState(configId = config.id, configName = config.name, running = false, connecting = true)
-        goForeground(notification("VPN (WireGuard/gotatun) — ${config.name}", config.peerEndpoint))
+    private fun tryAttachTunPfd(pfd: ParcelFileDescriptor, generation: Long): Boolean = synchronized(stateLock) {
+        if (activeGeneration.load() != generation) return false
+        tunPfd = pfd
+        true
+    }
 
-        job = scope.launch {
-            previousJob?.join()
-            if (activeGeneration.load() != generation) return@launch
-            stopFlag.store(false)
-            runTunnel(config, generation)
+    internal fun startVpn(config: VpnConfig, expectedGeneration: Long? = null) {
+        val (generation, previousJob) = synchronized(stateLock) {
+            if (expectedGeneration != null && activeGeneration.load() != expectedGeneration) return
+            restoreJob?.cancel()
+            restoreJob = null
+            val gen = activeGeneration.addAndFetch(1L)
+            val prev = job
+            // Tear down the previous tunnel without stopSelf()/stopForeground() so switching
+            // keeps the foreground service alive and awaits old TUN/UDP/native release.
+            stopFlag.store(true)
+            prev?.cancel()
+            flushJob?.cancel()
+            flushJob = null
+            publishState(configId = config.id, configName = config.name, running = false, connecting = true)
+            gen to prev
+        }
+        closeTunPfd()
+        goForeground(notification("VPN (WireGuard/gotatun) — ${config.name}", config.peerEndpoint))
+        synchronized(stateLock) {
+            if (activeGeneration.load() != generation) return
+            job = scope.launch {
+                previousJob?.join()
+                val ready = synchronized(stateLock) {
+                    if (activeGeneration.load() != generation) false else {
+                        stopFlag.store(false)
+                        true
+                    }
+                }
+                if (ready) runTunnel(config, generation)
+            }
         }
     }
 
     private fun stopVpn(expectedGeneration: Long? = null) {
-        if (expectedGeneration != null && activeGeneration.load() != expectedGeneration) return
-        activeGeneration.addAndFetch(1L)
-        restoreJob?.cancel()
-        restoreJob = null
-        stopFlag.store(true)
-        job?.cancel()
-        job = null
-        flushJob?.cancel()
-        flushJob = null
-        publishState(configId = null, configName = "", running = false, connecting = false)
+        synchronized(stateLock) {
+            if (expectedGeneration != null && activeGeneration.load() != expectedGeneration) return
+            activeGeneration.addAndFetch(1L)
+            restoreJob?.cancel()
+            restoreJob = null
+            stopFlag.store(true)
+            job?.cancel()
+            job = null
+            flushJob?.cancel()
+            flushJob = null
+            publishState(configId = null, configName = "", running = false, connecting = false)
+        }
         closeTunPfd()
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
@@ -309,18 +325,22 @@ class VpnTunnelService : VpnService() {
                 stopVpn(generation)
                 return
             }
-            if (!isCurrentGeneration()) { closeQuietly(pfd); return }
-            tunPfd = pfd
+            if (!tryAttachTunPfd(pfd, generation)) { closeQuietly(pfd); return }
             val channel = openUdpChannel(endpoint) ?: run {
                 closeQuietly(pfd)
-                if (isCurrentGeneration()) tunPfd = null
+                synchronized(stateLock) { if (tunPfd === pfd) tunPfd = null }
                 stopVpn(generation)
                 return
             }
             tracker.setDnsCache(dnsCache)
             appResolver = AppResolver(this@VpnTunnelService)
             logDao = VpnDatabase.get(this@VpnTunnelService).connectionLogDao()
-            if (!isCurrentGeneration()) { closeQuietly(channel); closeQuietly(pfd); return }
+            if (!isCurrentGeneration()) {
+                closeQuietly(channel)
+                closeQuietly(pfd)
+                synchronized(stateLock) { if (tunPfd === pfd) tunPfd = null }
+                return
+            }
             publishState(configId = config.id, configName = config.name, running = true, connecting = false)
             startFlushJob()
             try {
@@ -330,14 +350,7 @@ class VpnTunnelService : VpnService() {
             }
         }
 
-        fun parseCsvCidrs(csv: String): List<Pair<String, Int>> =
-            csv.split(',').map { it.trim() }.filter { it.isNotEmpty() }.mapNotNull { cidr ->
-                val parts = cidr.split('/')
-                val ip = parts[0].trim()
-                val mask = parts.getOrNull(1)?.trim()?.toIntOrNull()
-                    ?: if (ip.contains(':')) IPV6_CIDR_DEFAULT else IPV4_CIDR_DEFAULT
-                ip to mask
-            }
+        fun parseCsvCidrs(csv: String): List<Pair<String, Int>> = parseCsvCidrsHelper(csv)
 
         suspend fun buildTun(): ParcelFileDescriptor? {
             val localAddrs = parseCsvCidrs(config.address.ifBlank { DEFAULT_TUN_ADDRESS })
@@ -381,27 +394,8 @@ class VpnTunnelService : VpnService() {
             }
         }
 
-        // IPv6 leak guard. Our own default AllowedIPs is "0.0.0.0/0, ::/0", but plenty of
-        // real .conf files from IPv4-only providers say just "0.0.0.0/0". Android only
-        // diverts the families it has a route for, so on a dual-stack network every IPv6
-        // connection would keep using the physical interface while the user believes they
-        // are tunnelled — a silent deanonymisation, not a degraded experience.
-        //
-        // Claiming ::/0 without an IPv6 address on the tun means IPv6 source-address
-        // selection fails and connections fail immediately, so Happy Eyeballs falls back to
-        // IPv4 through the tunnel. Traffic is blocked rather than leaked. Only applied when
-        // the config routes a v4 default and names no v6 route at all: a config that
-        // deliberately splits (say 10.0.0.0/8 only) is left exactly as written.
-        fun withLeakGuard(allowed: List<Pair<String, Int>>): List<Pair<String, Int>> {
-            val routes = allowed.toMutableList()
-            val hasV6Route = allowed.any { (ip, _) -> ip.contains(':') }
-            val hasV4Default = allowed.any { (ip, mask) -> mask == DEFAULT_ROUTE_MASK && !ip.contains(':') }
-            if (hasV4Default && !hasV6Route) {
-                Log.status(TAG, "AllowedIPs has no IPv6 route; adding ::/0 to guard IPv6 leaks")
-                routes.add(IPV6_DEFAULT_ROUTE to DEFAULT_ROUTE_MASK)
-            }
-            return routes
-        }
+        fun withLeakGuard(allowed: List<Pair<String, Int>>): List<Pair<String, Int>> =
+            withLeakGuardHelper(allowed)
 
         fun addRoutes(b: Builder, routes: List<Pair<String, Int>>) {
             for ((ip, mask) in routes) {
@@ -514,7 +508,9 @@ class VpnTunnelService : VpnService() {
                     }
                 }
             }
-            flushJob = sessionFlushJob
+            synchronized(stateLock) {
+                if (isCurrentGeneration()) flushJob = sessionFlushJob else sessionFlushJob?.cancel()
+            }
         }
 
         suspend fun flushOnce() {
@@ -688,11 +684,14 @@ class VpnTunnelService : VpnService() {
             if (tagged.isEmpty()) return
             val tag = tagged[0].toInt()
             val payload = tagged.copyOfRange(1, tagged.size)
-            if (payload.isEmpty()) return
             when (tag) {
-                TAG_SEND_UDP -> writeUdp(channel, payload)
-                TAG_INJECT_TUN -> injectToTun(tunOut, payload)
+                TAG_SEND_UDP -> if (payload.isNotEmpty()) writeUdp(channel, payload)
+                TAG_INJECT_TUN -> if (payload.isNotEmpty()) injectToTun(tunOut, payload)
                 TAG_KEEPALIVE -> { /* keepalive absorbed */ }
+            }
+            while (true) {
+                val queued = VpnNative.drainQueuedPacket(handle) ?: break
+                if (queued.isNotEmpty()) writeUdp(channel, queued)
             }
         }
 
@@ -715,7 +714,7 @@ class VpnTunnelService : VpnService() {
 
         fun fireTimers(channel: DatagramChannel, lastTimer: Long): Long {
             val now = System.currentTimeMillis()
-            if (now - lastTimer < TIMER_INTERVAL_MS) return lastTimer
+            if (now >= lastTimer && now - lastTimer < TIMER_INTERVAL_MS) return lastTimer
             try {
                 val t = VpnNative.tickTimersDetailed(handle)
                 if (t != null && t.isNotEmpty() && t[0].toInt() == TAG_SEND_UDP) {
@@ -737,15 +736,13 @@ class VpnTunnelService : VpnService() {
                 Log.status(TAG, "final flush", expected)
             }
             sessionFlushJob?.cancel()
-            if (flushJob === sessionFlushJob) {
-                flushJob = null
+            synchronized(stateLock) {
+                if (flushJob === sessionFlushJob) flushJob = null
+                if (tunPfd === pfd) tunPfd = null
             }
             sessionFlushJob = null
             closeQuietly(channel)
             closeQuietly(pfd)
-            if (tunPfd === pfd) {
-                tunPfd = null
-            }
             // Only clear service-wide state and stop the service if no newer
             // tunnel session has already replaced this one.
             if (isCurrentGeneration()) {

@@ -133,4 +133,18 @@ class DnsCacheAndTrackerTest {
         assertTrue(a !== ConnectionTracker.getOrCreate())
         ConnectionTracker.clearGlobal()
     }
+
+    @Test fun dnsCacheRespectsPayloadLengthAndRejectsCorruptResponseName() {
+        val c = DnsCache()
+        val q = dnsQuery(0x5555, "bounded.example.com")
+        val qp = parsed(dstPort = 53, srcPort = 40000, payload = q)
+        assertEquals("bounded.example.com", c.onPacket(qp, packetFor(qp, q)))
+        // Response placed inside a larger packet buffer with payloadLength truncated before the A record IP
+        // must NOT read past payloadOffset + payloadLength into the trailing bytes.
+        val r = dnsResponse(0x5555, "bounded.example.com", byteArrayOf(198.toByte(), 51, 100, 7))
+        val fullBuf = packetFor(parsed(dstPort = 40000, srcPort = 53, payload = r), r)
+        val truncParsed = PacketInspector.ParsedPacket(17, "UDP", "8.8.8.8", "10.0.0.2", 53, 40000, 28, r.size - 2, 28 + r.size - 2)
+        c.onPacket(truncParsed, fullBuf)
+        assertNull(c.get("198.51.100.7"))
+    }
 }

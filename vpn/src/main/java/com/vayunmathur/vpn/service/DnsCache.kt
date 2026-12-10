@@ -45,8 +45,9 @@ class DnsCache(private val maxSize: Int = 1500) {
     fun onPacket(parsed: PacketInspector.ParsedPacket, packet: ByteArray): String? {
         // Need UDP payload
         if (parsed.protocol != "UDP") return null
-        if (parsed.payloadLength < DNS_HEADER_LEN) return null
-        if (parsed.payloadOffset + parsed.payloadLength > packet.size) return null
+        if (parsed.payloadOffset < 0 || parsed.payloadLength < DNS_HEADER_LEN) return null
+        val payloadEnd = parsed.payloadOffset + parsed.payloadLength
+        if (payloadEnd > packet.size) return null
 
         val payloadOff = parsed.payloadOffset
         val isQuery = parsed.srcPort != DNS_PORT && parsed.dstPort == DNS_PORT
@@ -54,8 +55,8 @@ class DnsCache(private val maxSize: Int = 1500) {
 
         return try {
             when {
-                isQuery -> handleDnsQuery(packet, payloadOff)
-                isResponse -> handleDnsResponse(packet, payloadOff)
+                isQuery -> handleDnsQuery(packet, payloadOff, payloadEnd)
+                isResponse -> handleDnsResponse(packet, payloadOff, payloadEnd)
                 else -> null
             }
         } catch (_: Exception) {
@@ -63,17 +64,18 @@ class DnsCache(private val maxSize: Int = 1500) {
         }
     }
 
-    private fun handleDnsQuery(packet: ByteArray, off: Int): String? {
+    private fun handleDnsQuery(packet: ByteArray, off: Int, limit: Int): String? {
         // DNS header: [0..1] txid, [2..11] flags+counts, [12..] QNAME
         val txId = u16(packet, off + TX_ID_OFF)
         val qdCount = u16(packet, off + QD_COUNT_OFF)
         var pos = off + DNS_HEADER_LEN
         val domains = mutableListOf<String>()
-        repeat(qdCount.coerceAtMost(MAX_QUESTIONS)) {
-            val decoded = decodeName(packet, pos, off) ?: return@repeat
+        for (i in 0 until qdCount.coerceAtMost(MAX_QUESTIONS)) {
+            val decoded = decodeName(packet, pos, off, limit) ?: break
+            val nextPos = decoded.end + QUESTION_TAIL_LEN
+            if (nextPos > limit) break
             if (decoded.name.isNotBlank()) domains.add(decoded.name)
-            // QTYPE(2) + QCLASS(2)
-            pos = decoded.end + QUESTION_TAIL_LEN
+            pos = nextPos
         }
         if (domains.isEmpty()) return null
         evictTxIdIfFull()
@@ -81,7 +83,7 @@ class DnsCache(private val maxSize: Int = 1500) {
         return domains.firstOrNull()
     }
 
-    private fun handleDnsResponse(packet: ByteArray, off: Int): String? {
+    private fun handleDnsResponse(packet: ByteArray, off: Int, limit: Int): String? {
         val txId = u16(packet, off + TX_ID_OFF)
         val anCount = u16(packet, off + AN_COUNT_OFF)
         if (anCount == 0) return null
@@ -89,39 +91,54 @@ class DnsCache(private val maxSize: Int = 1500) {
         val queryDomains = txIdToDomains[txId] ?: return null
         val responseDomain = queryDomains.firstOrNull() ?: return null
 
-        val answersStart = skipQuestions(packet, off) ?: return null
-        scanAnswers(packet, answersStart, off, anCount, responseDomain)
+        val answersStart = skipQuestions(packet, off, limit) ?: return null
+        scanAnswers(packet, answersStart, off, limit, anCount, responseDomain)
         txIdToDomains.remove(txId)
         return responseDomain
     }
 
-    private fun skipQuestions(packet: ByteArray, off: Int): Int? {
+    private fun skipQuestions(packet: ByteArray, off: Int, limit: Int): Int? {
         var pos = off + DNS_HEADER_LEN
         val qdCount = u16(packet, off + QD_COUNT_OFF)
-        repeat(qdCount.coerceAtMost(MAX_QUESTIONS)) {
-            val decoded = decodeName(packet, pos, off) ?: return@repeat
+        if (qdCount > MAX_QUESTIONS) return null
+        for (i in 0 until qdCount) {
+            val decoded = decodeName(packet, pos, off, limit) ?: return null
             pos = decoded.end + QUESTION_TAIL_LEN
+            if (pos > limit) return null
         }
         return pos
     }
 
-    private fun scanAnswers(packet: ByteArray, start: Int, base: Int, anCount: Int, domain: String) {
+    private fun scanAnswers(
+        packet: ByteArray,
+        start: Int,
+        base: Int,
+        limit: Int,
+        anCount: Int,
+        domain: String,
+    ) {
         var pos = start
         // Parse answers for A/AAAA
         repeat(anCount.coerceAtMost(MAX_ANSWERS)) {
-            pos = scanOneAnswer(packet, pos, base, domain) ?: return
+            pos = scanOneAnswer(packet, pos, base, limit, domain) ?: return
         }
     }
 
-    private fun scanOneAnswer(packet: ByteArray, pos: Int, base: Int, domain: String): Int? {
-        if (pos + RR_FIXED_LEN >= packet.size) return null
-        val nameEnd = decodeName(packet, pos, base)?.end ?: return pos + RR_FIXED_LEN
+    private fun scanOneAnswer(
+        packet: ByteArray,
+        pos: Int,
+        base: Int,
+        limit: Int,
+        domain: String,
+    ): Int? {
+        if (pos >= limit) return null
+        val nameEnd = decodeName(packet, pos, base, limit)?.end ?: return null
         var cur = nameEnd
-        if (cur + RR_FIXED_LEN > packet.size) return null
+        if (cur + RR_FIXED_LEN > limit) return null
         val rtype = u16(packet, cur + RTYPE_OFF)
         val rdLength = u16(packet, cur + RDLENGTH_OFF)
         cur += RR_FIXED_LEN
-        if (cur + rdLength > packet.size) return null
+        if (cur + rdLength > limit) return null
         if (rtype == TYPE_A && rdLength == IPV4_LEN) {
             recordAddress(packet, cur, IPV4_LEN, domain)
         } else if (rtype == TYPE_AAAA && rdLength == IPV6_LEN) {
@@ -142,9 +159,9 @@ class DnsCache(private val maxSize: Int = 1500) {
      * Decodes DNS QNAME at [startPos] with compression pointer support (0xC0).
      * Returns name plus position after the name.
      */
-    private fun decodeName(packet: ByteArray, startPos: Int, packetOffset: Int): DecodedName? {
+    private fun decodeName(packet: ByteArray, startPos: Int, packetOffset: Int, limit: Int): DecodedName? {
         val state = NameDecodeState(startPos)
-        while (state.pos < packet.size) {
+        while (state.pos < limit) {
             if (!state.budget.consume()) return null
             val lenByte = uByte(packet, state.pos)
             when {
@@ -154,17 +171,17 @@ class DnsCache(private val maxSize: Int = 1500) {
                 }
 
                 isPointer(lenByte) -> {
-                    if (!state.followPointer(packet, packetOffset)) return null
+                    if (!state.followPointer(packet, packetOffset, limit)) return null
                 }
 
                 lenByte < MAX_LABEL_LEN -> {
-                    if (!state.readLabel(packet)) return null
+                    if (!state.readLabel(packet, limit)) return null
                 }
 
                 else -> return null
             }
         }
-        return state.finishIfComplete()
+        return null
     }
 
     private fun isPointer(lenByte: Int): Boolean = lenByte and POINTER_MASK == POINTER_MASK
@@ -194,18 +211,13 @@ class DnsCache(private val maxSize: Int = 1500) {
             return DecodedName(labels.joinToString(DOMAIN_SEPARATOR), finalPos)
         }
 
-        fun finishIfComplete(): DecodedName? {
-            if (labels.isEmpty()) return null
-            return finish()
-        }
-
-        fun followPointer(packet: ByteArray, packetOffset: Int): Boolean {
-            if (pos + 1 >= packet.size) return false
+        fun followPointer(packet: ByteArray, packetOffset: Int, limit: Int): Boolean {
+            if (pos + 1 >= limit) return false
             val lenByte = packet[pos].toInt() and BYTE_MASK
             val pointer = (lenByte and POINTER_VALUE_MASK shl BYTE_SHIFT) or
                 (packet[pos + 1].toInt() and BYTE_MASK)
             val target = packetOffset + pointer
-            if (target < packetOffset || target >= packet.size) return false
+            if (target < packetOffset + DNS_HEADER_LEN || target >= limit) return false
             if (!jumped) {
                 jumpEndPos = pos + POINTER_LEN
             }
@@ -214,10 +226,10 @@ class DnsCache(private val maxSize: Int = 1500) {
             return true
         }
 
-        fun readLabel(packet: ByteArray): Boolean {
+        fun readLabel(packet: ByteArray, limit: Int): Boolean {
             val labelLen = packet[pos].toInt() and BYTE_MASK
             pos++
-            if (pos + labelLen > packet.size) return false
+            if (pos + labelLen > limit) return false
             val label = runCatching {
                 String(packet, pos, labelLen, Charsets.UTF_8)
             }.getOrNull() ?: return false

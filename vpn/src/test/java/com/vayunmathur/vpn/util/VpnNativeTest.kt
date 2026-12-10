@@ -68,4 +68,55 @@ class VpnNativeTest {
             if (handle > 0) VpnNative.freeTunnel(handle)
         }
     }
+
+    @Test fun derivePublicKeyReturnsEmptyStringNotNullAndQueuedPacketsDrainAfterHandshake() {
+        assertTrue(nativeAvailable(), "host vpn_wireguard lib unavailable: cargoBuildHost must produce libvpn_wireguard for JVM tests")
+        // Invalid private key must return empty string, never Java null for a non-nullable Kotlin String.
+        assertEquals("", VpnNative.derivePublicKey("not-a-valid-key"))
+
+        val privA = VpnNative.generatePrivateKey()
+        val pubA = VpnNative.derivePublicKey(privA)
+        val privB = VpnNative.generatePrivateKey()
+        val pubB = VpnNative.derivePublicKey(privB)
+        // Oversized keepalive (> 65535) clamps instead of truncating to 0.
+        val a = VpnNative.newTunnel(privA, pubB, "", 65536)
+        val b = VpnNative.newTunnel(privB, pubA, "", 0)
+        assertTrue(a > 0 && b > 0)
+        try {
+            val pkt1 = byteArrayOf(0x45, 0, 0, 20, 1, 2, 3, 4, 64, 17, 0, 0, 10, 0, 0, 2, 8, 8, 8, 8)
+            val pkt2 = byteArrayOf(0x45, 0, 0, 20, 5, 6, 7, 8, 64, 17, 0, 0, 10, 0, 0, 2, 1, 1, 1, 1)
+            // Encapsulate before handshake: first returns HandshakeInit, second queues and returns null.
+            val init = VpnNative.encapsulate(a, pkt1)
+            assertNotNull(init)
+            assertNull(VpnNative.encapsulate(a, pkt2))
+            // No session yet -> drainQueuedPacket returns null without losing packets.
+            assertNull(VpnNative.drainQueuedPacket(a))
+
+            // Complete handshake: B handles init -> returns resp; A handles resp -> returns keepalive.
+            val respTagged = VpnNative.consumeIncomingPacketDetailed(b, init)
+            assertNotNull(respTagged)
+            val resp = respTagged.copyOfRange(1, respTagged.size)
+            val kaTagged = VpnNative.consumeIncomingPacketDetailed(a, resp)
+            assertNotNull(kaTagged)
+            val ka = kaTagged.copyOfRange(1, kaTagged.size)
+            VpnNative.consumeIncomingPacketDetailed(b, ka)
+
+            // Both queued packets now drain and decrypt at B.
+            val q1 = VpnNative.drainQueuedPacket(a)
+            val q2 = VpnNative.drainQueuedPacket(a)
+            assertNotNull(q1)
+            assertNotNull(q2)
+            assertNull(VpnNative.drainQueuedPacket(a))
+
+            val dec1 = VpnNative.consumeIncomingPacketDetailed(b, q1)
+            val dec2 = VpnNative.consumeIncomingPacketDetailed(b, q2)
+            assertNotNull(dec1)
+            assertNotNull(dec2)
+            assertEquals(2, dec1[0].toInt())
+            assertEquals(2, dec2[0].toInt())
+        } finally {
+            VpnNative.freeTunnel(a)
+            VpnNative.freeTunnel(b)
+        }
+    }
 }

@@ -182,7 +182,9 @@ impl TimeStamper {
     /// Create a new [`TimeStamper`]
     pub fn new() -> TimeStamper {
         TimeStamper {
-            duration_at_start: SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap(),
+            duration_at_start: SystemTime::now()
+                .duration_since(SystemTime::UNIX_EPOCH)
+                .unwrap_or(Duration::ZERO),
             instant_at_start: Instant::now(),
         }
     }
@@ -256,7 +258,7 @@ impl std::fmt::Debug for NoiseParams {
             .field("peer_static_public", &self.peer_static_public)
             .field("static_shared", &"<redacted>")
             .field("sending_mac1_key", &self.sending_mac1_key)
-            .field("preshared_key", &self.preshared_key)
+            .field("preshared_key", &self.preshared_key.as_ref().map(|_| "<redacted>"))
             .finish()
     }
 }

@@ -164,4 +164,16 @@ class SniParserTest {
             SniParser.extractSni(buf, 0, buf.size) // must not throw
         }
     }
+
+    @Test
+    fun respectsPayloadEndAndNegativeOffsetAndSniListLength() {
+        val hello = clientHello(listOf("bounded.example.com"))
+        // Negative offset must be rejected.
+        assertNull(SniParser.extractSni(hello, -1, hello.size))
+        // Truncated payloadLen inside a larger backing array must NOT read trailing bytes past payloadOffset + payloadLen.
+        assertNull(SniParser.extractSni(hello, 0, hello.size - 1))
+        // Exact slice inside a larger array succeeds.
+        val padded = ByteArray(20) + hello + ByteArray(64) { 0x55 }
+        assertEquals("bounded.example.com", SniParser.extractSni(padded, 20, hello.size))
+    }
 }

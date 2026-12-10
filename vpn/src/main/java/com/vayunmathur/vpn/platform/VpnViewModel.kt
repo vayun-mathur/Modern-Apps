@@ -35,6 +35,7 @@ import com.vayunmathur.vpn.service.AppResolver
 import com.vayunmathur.vpn.service.ConnectionTracker
 import com.vayunmathur.vpn.service.VpnTunnelService
 import com.vayunmathur.vpn.util.VpnNative
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -127,14 +128,18 @@ class VpnViewModel(
      */
     private fun backfillAppNames() {
         viewModelScope.launch(Dispatchers.IO) {
-            runCatching {
+            try {
                 val resolver = AppResolver(getApplication<Application>())
                 for (uid in logDao.unnamedUids()) {
                     val app = resolver.resolveUid(uid)
                     val pkg = app.packageName ?: continue
                     logDao.nameUid(uid, pkg, app.appLabel)
                 }
-            }.onFailure { Log.status("VpnVM", "backfillAppNames", it) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.status("VpnVM", "backfillAppNames", e)
+            }
         }
     }
 
@@ -251,6 +256,8 @@ class VpnViewModel(
                     VpnNative.derivePublicKey(imp.privateKey)
                 }.getOrNull() ?: ""
                 val nameFromFile = uri.lastPathSegment
+                    ?.substringAfterLast('/')
+                    ?.substringAfterLast(':')
                     ?.substringBeforeLast('.')
                     ?.takeIf { it.isNotBlank() }
                     ?: endpointHostOf(imp.peerEndpoint).ifBlank { "Imported Tunnel" }

@@ -48,7 +48,7 @@ fun ParsedMavpnServer<WgQuickImport>.toVpnConfig(
         id = previous?.id ?: 0,
         name = "$provider — ${entry.city}",
         privateKey = imp.privateKey,
-        publicKey = runCatching { derivePublicKey(imp.privateKey) }.getOrDefault(""),
+        publicKey = runCatching { derivePublicKey(imp.privateKey) }.getOrNull().orEmpty(),
         address = imp.address,
         dns = imp.dns,
         mtu = imp.mtu,
@@ -95,10 +95,11 @@ object MavpnBundleStore {
     fun save(context: Context, bundleId: String, bundle: MavpnBundle<WgQuickImport>, manifestJson: String) {
         val dir = bundleDir(context, bundleId)
         val serversDir = File(dir, "servers").apply { mkdirs() }
+        val serversPrefix = serversDir.canonicalPath + File.separator
         File(dir, "manifest.json").writeText(manifestJson)
         for (server in bundle.servers) {
             val target = File(serversDir, File(server.entry.file).name)
-            check(target.canonicalPath.startsWith(serversDir.canonicalPath)) { "Server file escapes bundle dir" }
+            check(target.canonicalPath.startsWith(serversPrefix)) { "Server file escapes bundle dir" }
             target.writeText(server.confText)
         }
     }
@@ -120,12 +121,17 @@ object MavpnBundleStore {
 
     fun delete(filesDir: File, bundleId: String): Boolean =
         runCatching {
+            val bundlesRoot = File(filesDir, "mavpn-bundles")
             val dir = bundleDir(filesDir, bundleId)
+            val rootPrefix = bundlesRoot.canonicalPath + File.separator
+            if (!dir.canonicalPath.startsWith(rootPrefix)) return@runCatching false
             dir.deleteRecursively()
             !dir.exists()
         }.getOrDefault(false)
 
-    private fun safeSegment(raw: String): String =
-        raw.map { char -> if (char.isLetterOrDigit() || char in "._-") char else '-' }
-            .joinToString("").ifBlank { "bundle" }
+    private fun safeSegment(raw: String): String {
+        val cleaned = raw.map { char -> if (char.isLetterOrDigit() || char in "._-") char else '-' }
+            .joinToString("")
+        return if (cleaned.isBlank() || cleaned == "." || cleaned == "..") "bundle" else cleaned
+    }
 }

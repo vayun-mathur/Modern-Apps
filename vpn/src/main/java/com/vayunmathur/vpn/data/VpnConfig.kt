@@ -65,14 +65,14 @@ object WgConfigParser {
         val line = raw.trim()
         if (isComment(line)) return cur
         if (isSectionHeader(line)) {
-            val name = line.removeSurrounding("[", "]").trim()
+            val name = line.removeSurrounding("[", "]").trim().lowercase()
             // The tunnel model (VpnConfig + VpnNative.newTunnel) is single-peer, but
             // wg-quick allows one [Peer] section per peer. Reusing one map for a
             // second [Peer] would merge both peers into one: keys the second peer
             // omits (AllowedIPs, PresharedKey, …) would be inherited from the first,
             // silently connecting to one peer with the other's routes. Reject
             // multi-peer configs instead of importing a merged, wrong tunnel.
-            if (name == "Peer" && !seenSections.add(name)) {
+            if (name == "peer" && !seenSections.add(name)) {
                 error("Multiple [Peer] sections are not supported (single-peer tunnel)")
             }
             seenSections.add(name)
@@ -116,8 +116,8 @@ object WgConfigParser {
     }
 
     private fun buildImport(sections: Map<String, Map<String, String>>): WgQuickImport {
-        val iface = sections["Interface"] ?: error("Missing [Interface]")
-        val peer = sections["Peer"] ?: error("Missing [Peer]")
+        val iface = sections["interface"] ?: error("Missing [Interface]")
+        val peer = sections["peer"] ?: error("Missing [Peer]")
         val peerEndpoint = peer["endpoint"] ?: ""
         // A numeric port outside 1..65535 can never connect: storing it would
         // report a successful import for a tunnel that fails at start.
@@ -125,16 +125,23 @@ object WgConfigParser {
             error("Invalid Peer Endpoint port (must be $MIN_ENDPOINT_PORT-$MAX_ENDPOINT_PORT)")
         }
         return WgQuickImport(
-            privateKey = iface["privatekey"] ?: error("Missing PrivateKey"),
+            privateKey = iface["privatekey"]?.takeIf { it.isNotBlank() } ?: error("Missing PrivateKey"),
             address = iface["address"] ?: "",
             dns = iface["dns"] ?: "",
             mtu = iface["mtu"]?.toIntOrNull() ?: 1280,
-            peerPublicKey = peer["publickey"] ?: error("Missing Peer PublicKey"),
+            peerPublicKey = peer["publickey"]?.takeIf { it.isNotBlank() } ?: error("Missing Peer PublicKey"),
             peerPresharedKey = peer["presharedkey"] ?: "",
             peerAllowedIps = peer["allowedips"] ?: "0.0.0.0/0, ::/0",
             peerEndpoint = peerEndpoint,
-            peerKeepalive = peer["persistentkeepalive"]?.toIntOrNull() ?: 25,
+            peerKeepalive = parseKeepalive(peer["persistentkeepalive"]),
         )
+    }
+
+    private fun parseKeepalive(raw: String?): Int {
+        val trimmed = raw?.trim() ?: return DEFAULT_KEEPALIVE
+        if (trimmed.equals("off", ignoreCase = true)) return 0
+        val parsed = trimmed.toIntOrNull() ?: return DEFAULT_KEEPALIVE
+        return parsed.coerceIn(0, MAX_ENDPOINT_PORT)
     }
 
     fun toWgQuick(c: VpnConfig): String = buildString {
@@ -168,21 +175,44 @@ fun endpointHostOf(peerEndpoint: String): String {
     }
     return ep.substringBefore(':').trim()
 }
-fun VpnConfig.endpointPort(): Int = peerEndpoint.trim().substringAfterLast(':').toIntOrNull() ?: DEFAULT_WG_PORT
+fun VpnConfig.endpointPort(): Int = extractPortString(peerEndpoint)?.toIntOrNull() ?: DEFAULT_WG_PORT
 
 /**
  * Whether [peerEndpoint] carries a numeric port outside the UDP port range.
  * An absent or non-numeric suffix is not invalid here: [endpointPort] falls
  * back to the default WireGuard port for those, as it always has. A numeric
- * suffix that parses but is out of range (0, -1, 65536, 99999, …) names a
- * port no socket can use, so callers must reject it instead of storing it or
+ * suffix that is out of range (0, -1, 65536, 99999, or overflows 64-bit) names
+ * a port no socket can use, so callers must reject it instead of storing it or
  * handing it to `InetSocketAddress`, which throws for such ports.
  */
 fun endpointHasInvalidPort(peerEndpoint: String): Boolean {
-    val port = peerEndpoint.trim().substringAfterLast(':').toLongOrNull() ?: return false
+    val portStr = extractPortString(peerEndpoint) ?: return false
+    if (!NUMERIC_PORT_REGEX.matches(portStr)) return false
+    val port = portStr.toLongOrNull() ?: return true
     return port !in MIN_ENDPOINT_PORT..MAX_ENDPOINT_PORT
 }
 
+private fun extractPortString(peerEndpoint: String): String? {
+    val ep = peerEndpoint.trim()
+    if (ep.startsWith("[")) {
+        val close = ep.indexOf(']')
+        if (close > 0) {
+            return if (close + 1 < ep.length && ep[close + 1] == ':') {
+                ep.substring(close + 2).trim()
+            } else {
+                null
+            }
+        }
+    }
+    val firstColon = ep.indexOf(':')
+    if (firstColon < 0) return null
+    val lastColon = ep.lastIndexOf(':')
+    if (firstColon != lastColon) return null
+    return ep.substring(lastColon + 1).trim()
+}
+
+private val NUMERIC_PORT_REGEX = Regex("[+-]?\\d+")
+private const val DEFAULT_KEEPALIVE = 25
 private const val DEFAULT_WG_PORT = 51820
 private const val MIN_ENDPOINT_PORT = 1
 private const val MAX_ENDPOINT_PORT = 65535

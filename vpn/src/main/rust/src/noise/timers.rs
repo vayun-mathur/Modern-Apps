@@ -203,7 +203,7 @@ impl<R: rand::Rng + Send> Tunn<R> {
 
     fn update_session_timers(&mut self, time_now: Duration) {
         for (i, t) in self.timers.session_timers.iter_mut().enumerate() {
-            if time_now - *t > REJECT_AFTER_TIME {
+            if time_now.saturating_sub(*t) > REJECT_AFTER_TIME {
                 self.sessions[i] = None;
                 *t = time_now;
             }
@@ -229,19 +229,19 @@ impl<R: rand::Rng + Send> Tunn<R> {
         }
 
         if self.handshake.has_cookie()
-            && now - self.timers[TimeCookieReceived] >= COOKIE_EXPIRATION_TIME
+            && now.saturating_sub(self.timers[TimeCookieReceived]) >= COOKIE_EXPIRATION_TIME
         {
             self.handshake.clear_cookie();
         }
 
-        if now - session_established >= REJECT_AFTER_TIME * 3 {
+        if now.saturating_sub(session_established) >= REJECT_AFTER_TIME * 3 {
             self.handshake.set_expired();
             self.clear_all();
             return Err(WireGuardError::ConnectionExpired);
         }
 
         if let Some(time_init_sent) = self.handshake.timer() {
-            if now - handshake_started >= REKEY_ATTEMPT_TIME {
+            if now.saturating_sub(handshake_started) >= REKEY_ATTEMPT_TIME {
                 self.handshake.set_expired();
                 self.clear_all();
                 return Err(WireGuardError::ConnectionExpired);
@@ -252,12 +252,12 @@ impl<R: rand::Rng + Send> Tunn<R> {
         } else {
             if self.timers.is_initiator() {
                 if session_established < data_sent
-                    && now - session_established >= self.timers.rekey_after_time
+                    && now.saturating_sub(session_established) >= self.timers.rekey_after_time
                 {
                     handshake_required = true;
                 }
                 if session_established < data_received
-                    && now - session_established
+                    && now.saturating_sub(session_established)
                         >= REJECT_AFTER_TIME - KEEPALIVE_TIMEOUT - REKEY_TIMEOUT
                 {
                     handshake_required = true;

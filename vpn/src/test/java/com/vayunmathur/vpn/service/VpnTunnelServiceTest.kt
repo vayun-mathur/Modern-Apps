@@ -88,6 +88,18 @@ class VpnTunnelServiceTest {
         assertEquals(guarded, s.withLeakGuard(listOf("0.0.0.0" to 0, "::" to 0)))
         // Split tunnel (no v4 default): unchanged
         assertEquals(listOf("10.0.0.0" to 8), s.withLeakGuard(listOf("10.0.0.0" to 8)))
+        // Split-default IPv4 full tunnel (0.0.0.0/1 + 128.0.0.0/1) also gains ::/0 leak guard
+        assertEquals(
+            listOf("0.0.0.0" to 1, "128.0.0.0" to 1, "::" to 0),
+            s.withLeakGuard(listOf("0.0.0.0" to 1, "128.0.0.0" to 1)),
+        )
+        // IPv6-only full tunnel (::/0) gains 0.0.0.0/0 IPv4 leak guard
+        assertEquals(listOf("::" to 0, "0.0.0.0" to 0), s.withLeakGuard(listOf("::" to 0)))
+        // Malformed CIDRs (non-numeric mask, out-of-range mask, empty IP, extra slashes) are dropped, not coerced to /32
+        assertEquals(
+            listOf("10.0.0.1" to 24),
+            s.parseCsvCidrs("10.0.0.1/24, 10.0.0.2/abc, 10.0.0.3/33, 10.0.0.4/-1, fd00::1/129, /24, 10.0.0.5/24/8"),
+        )
     }
 
     @Test fun resolveEndpointVariants() {
@@ -164,6 +176,9 @@ class VpnTunnelServiceTest {
             val t0 = System.currentTimeMillis()
             assertEquals(t0, s.fireTimers(channel, t0))
             assertTrue(s.fireTimers(channel, 0L) >= t0)
+            // Backward wall-clock jump (lastTimer in the future) must recover instead of stalling timers forever.
+            val recovered = s.fireTimers(channel, Long.MAX_VALUE)
+            assertTrue(recovered < Long.MAX_VALUE && recovered >= t0)
             s.sendHandshakeInit(channel, endpoint)
             // routeIncoming with garbage WG bytes: native returns null, no crash
             s.routeIncoming(byteArrayOf(9, 9, 9), channel, tempChannel())
@@ -312,4 +327,21 @@ class VpnTunnelServiceTest {
             oldSession.tracker.clear()
         }
     } }
+
+    @Test fun staleRestoreGenerationCannotClobberNewerConnect() {
+        val svc = service()
+        try {
+            val active = VpnConfig(id = 10, name = "UserChoice", peerEndpoint = "127.0.0.1:51820")
+            VpnTunnelService.publishState(configId = 10L, configName = "UserChoice", running = true, connecting = false)
+            // Calling startVpn with a stale expectedGeneration (e.g. an Always-On restore whose DB read
+            // finished after the user already connected another tunnel) must be ignored atomically.
+            svc.startVpn(VpnConfig(id = 1, name = "StaleRestore", peerEndpoint = "127.0.0.1:51820"), expectedGeneration = 999L)
+            assertEquals(10L, VpnTunnelService.runningConfigId)
+            assertEquals("UserChoice", VpnTunnelService.runningConfigName)
+            assertTrue(VpnTunnelService.isRunning)
+        } finally {
+            VpnTunnelService.publishState(configId = null, configName = "", running = false, connecting = false)
+            svc.onDestroy()
+        }
+    }
 }

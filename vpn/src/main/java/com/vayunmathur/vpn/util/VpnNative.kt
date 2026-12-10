@@ -59,6 +59,12 @@ object VpnNative {
     /** Encapsulates a plaintext IP packet (from TUN) into an encrypted WG packet to send over UDP */
     @JvmStatic external fun encapsulate(handle: Long, ipPacket: ByteArray): ByteArray?
 
+    /**
+     * Dequeues and encapsulates one packet queued before the session completed its handshake.
+     * Returns null once the queue is empty or while no session is established.
+     */
+    @JvmStatic external fun drainQueuedPacket(handle: Long): ByteArray?
+
     /** Called every ~100 ms to fire keepalives/rekeys. Returns [tag||payload] or null */
     @JvmStatic external fun tickTimersDetailed(handle: Long): ByteArray?
 

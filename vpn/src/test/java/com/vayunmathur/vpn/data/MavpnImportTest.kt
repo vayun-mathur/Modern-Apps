@@ -129,6 +129,15 @@ class MavpnImportTest {
             MavpnBundleStore.delete(filesDir, "../outside.txt")
             assertTrue(outside.exists())
             assertEquals("keep", outside.readText())
+            // "." and ".." must never escape mavpn-bundles/ or wipe filesDir / sibling bundles.
+            val prefsFile = File(filesDir, "datastore_default.preferences_pb").apply { writeText("prefs") }
+            val sibling = MavpnBundleStore.bundleDir(filesDir, "real-bundle").apply { mkdirs() }
+            File(sibling, "manifest.json").writeText("{}")
+            MavpnBundleStore.delete(filesDir, "..")
+            MavpnBundleStore.delete(filesDir, ".")
+            assertTrue(prefsFile.exists())
+            assertTrue(sibling.exists())
+            assertTrue(outside.exists())
         } finally {
             root.deleteRecursively()
         }

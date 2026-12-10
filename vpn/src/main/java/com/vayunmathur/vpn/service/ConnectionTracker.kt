@@ -124,15 +124,17 @@ class ConnectionTracker {
         packageName: String?,
         appLabel: String,
     ) {
-        existing.timestampLast = now
-        if (direction == Direction.TX) {
-            existing.txBytes += bytes
-        } else {
-            existing.rxBytes += bytes
+        synchronized(existing) {
+            existing.timestampLast = now
+            if (direction == Direction.TX) {
+                existing.txBytes += bytes
+            } else {
+                existing.rxBytes += bytes
+            }
+            if (domain != null && existing.domain == null) existing.domain = domain
+            upgradeAttribution(existing, uid, packageName, appLabel)
+            existing.dirty = true
         }
-        if (domain != null && existing.domain == null) existing.domain = domain
-        upgradeAttribution(existing, uid, packageName, appLabel)
-        existing.dirty = true
     }
 
     private fun upgradeAttribution(
@@ -160,28 +162,12 @@ class ConnectionTracker {
         if (flows.isEmpty()) return emptyList()
         val batch = mutableListOf<ConnectionLogEntity>()
         for ((_, agg) in flows) {
-            if (agg.dirty) {
-                batch.add(
-                    ConnectionLogEntity(
-                        id = agg.id,
-                        timestampStart = agg.timestampStart,
-                        timestampLast = agg.timestampLast,
-                        uid = agg.uid,
-                        packageName = agg.packageName,
-                        appLabel = agg.appLabel,
-                        protocol = agg.protocol,
-                        localIp = agg.localIp,
-                        localPort = agg.localPort,
-                        remoteIp = agg.remoteIp,
-                        remotePort = agg.remotePort,
-                        domain = agg.domain,
-                        txBytes = agg.txBytes,
-                        rxBytes = agg.rxBytes,
-                        requestCount = agg.requestCount,
-                    )
-                )
+            val entity = synchronized(agg) {
+                if (!agg.dirty) return@synchronized null
                 agg.dirty = false
+                agg.toEntity()
             }
+            if (entity != null) batch.add(entity)
         }
         return batch
     }
@@ -194,7 +180,7 @@ class ConnectionTracker {
                 remotePort = e.remotePort,
                 localPort = e.localPort,
             )
-            flows[key]?.id = e.id
+            flows[key]?.let { agg -> synchronized(agg) { agg.id = e.id } }
         }
     }
 
@@ -203,26 +189,26 @@ class ConnectionTracker {
     }
 
     fun snapshot(): List<ConnectionLogEntity> {
-        return flows.values.map {
-            ConnectionLogEntity(
-                id = it.id,
-                timestampStart = it.timestampStart,
-                timestampLast = it.timestampLast,
-                uid = it.uid,
-                packageName = it.packageName,
-                appLabel = it.appLabel,
-                protocol = it.protocol,
-                localIp = it.localIp,
-                localPort = it.localPort,
-                remoteIp = it.remoteIp,
-                remotePort = it.remotePort,
-                domain = it.domain,
-                txBytes = it.txBytes,
-                rxBytes = it.rxBytes,
-                requestCount = it.requestCount,
-            )
-        }
+        return flows.values.map { agg -> synchronized(agg) { agg.toEntity() } }
     }
+
+    private fun MutableAgg.toEntity() = ConnectionLogEntity(
+        id = id,
+        timestampStart = timestampStart,
+        timestampLast = timestampLast,
+        uid = uid,
+        packageName = packageName,
+        appLabel = appLabel,
+        protocol = protocol,
+        localIp = localIp,
+        localPort = localPort,
+        remoteIp = remoteIp,
+        remotePort = remotePort,
+        domain = domain,
+        txBytes = txBytes,
+        rxBytes = rxBytes,
+        requestCount = requestCount,
+    )
 
     /** Shared constants and helpers for ConnectionTracker. */
     companion object {

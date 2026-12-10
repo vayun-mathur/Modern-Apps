@@ -325,12 +325,30 @@ impl<R: rand::Rng + Send> Tunn<R> {
 
     pub fn get_queued_packets(&mut self, tun_mtu: &mut MtuWatcher) -> Vec<WgKind> {
         let mut out = Vec::new();
-        while let Some(packet) = self.dequeue_packet() {
-            if let Some(wg) = self.handle_outgoing_packet(packet, Some(tun_mtu)) {
-                out.push(wg);
-            }
+        while let Some(wg) = self.pop_queued_packet(Some(tun_mtu)) {
+            out.push(wg);
         }
         out
+    }
+
+    /// Dequeues and encapsulates one queued packet if a session is currently active.
+    /// Returns `None` without losing the packet when no session is established or the
+    /// active session's counter is exhausted (preventing re-queue spin loops).
+    pub fn pop_queued_packet(&mut self, tun_mtu: Option<&mut MtuWatcher>) -> Option<WgKind> {
+        if self.sessions[self.current % N_SESSIONS].is_none() {
+            return None;
+        }
+        let mut packet = self.dequeue_packet()?;
+        if let Some(tun_mtu) = tun_mtu {
+            packet = pad_to_x16(packet, tun_mtu);
+        }
+        match self.encapsulate_with_session(packet) {
+            Ok(wg) => Some(wg.into()),
+            Err(packet) => {
+                self.packet_queue.push_front(packet);
+                None
+            }
+        }
     }
 
     fn queue_packet(&mut self, packet: Packet) {

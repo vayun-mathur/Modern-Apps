@@ -151,4 +151,34 @@ class MavpnParserTest {
         assertTrue(parse(ByteArray(0)).isFailure)
         assertTrue(parse("not a zip".encodeToByteArray()).isFailure)
     }
+
+    @Test fun rejectsDirectoryEntryFloodAndOverflowEndpointPortAndBadCountryDisplayName() {
+        // Directory-only entries must count toward MAX_ENTRIES (prevents ZIP entry-count bomb).
+        val out = ByteArrayOutputStream()
+        ZipOutputStream(out).use { zip ->
+            for (i in 0..MavpnParser.MAX_ENTRIES) {
+                zip.putNextEntry(ZipEntry("d$i/"))
+                zip.closeEntry()
+            }
+            zip.putNextEntry(ZipEntry("manifest.json"))
+            zip.write(manifest().encodeToByteArray())
+            zip.closeEntry()
+            zip.putNextEntry(ZipEntry("servers/de-1.conf"))
+            zip.write(conf.encodeToByteArray())
+            zip.closeEntry()
+        }
+        assertTrue(parse(out.toByteArray()).isFailure)
+
+        // Port overflowing 64-bit integer must still be rejected.
+        val overflowText = manifest(
+            servers = """[{"id":"de-1","country":"DE","city":"Frankfurt","file":"servers/de-1.conf",""" +
+                """"endpoint":"override.example:99999999999999999999999"}]""",
+        )
+        assertTrue(parse(bundle(manifestText = overflowText)).isFailure)
+
+        // Malformed region codes must fall back gracefully instead of throwing IllformedLocaleException.
+        assertEquals("INVALID", countryDisplayName("invalid"))
+        assertEquals("", countryDisplayName(""))
+        assertEquals("U", countryDisplayName("u"))
+    }
 }

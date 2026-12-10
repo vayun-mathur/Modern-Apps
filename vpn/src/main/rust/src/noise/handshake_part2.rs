@@ -94,6 +94,8 @@ mod tests {
         assert!(dbg.contains("redacted"));
         params.set_preshared_key(Some([9u8; 32]));
         assert_eq!(params.preshared_key, Some([9u8; 32]));
+        let psk_dbg = format!("{:?}", params);
+        assert!(!psk_dbg.contains("[9, 9, 9"), "Debug leaked raw preshared_key: {psk_dbg}");
         let new_priv = x25519::StaticSecret::from([43u8; 32]);
         let new_pub = x25519::PublicKey::from(&new_priv);
         params.set_static_private(new_priv, new_pub);
