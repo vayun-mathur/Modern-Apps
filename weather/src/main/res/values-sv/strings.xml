@@ -3,7 +3,6 @@
     <string name="app_name">Väder</string>
     <string name="weather_widget_description">Aktuell tid, datum och väder i en överblick – tryck för prognosen</string>
     <string name="no_locations_yet">Inga platser ännu</string>
-    <string name="add_a_city_or_use_your_current_location">Lägg till en stad eller använd din aktuella plats för att se prognosen.</string>
     <string name="add_location">Lägg till plats</string>
     <string name="use_current_location">Använd aktuell plats</string>
     <string name="locating">Hämtar plats…</string>
@@ -12,7 +11,6 @@
     <string name="locations">Platser</string>
     <string name="set_units">Enheter</string>
     <string name="search_location">Sök plats</string>
-    <string name="city_name_hint">Stadens namn</string>
     <string name="no_matches">Inga träffar</string>
     <string name="confirm_delete">Bekräfta borttagning</string>
     <string name="couldn_t_determine_location">Det gick inte att fastställa platsen</string>

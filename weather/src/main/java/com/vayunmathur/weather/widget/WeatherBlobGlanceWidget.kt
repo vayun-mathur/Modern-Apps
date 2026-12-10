@@ -152,7 +152,7 @@ private fun BlobWeatherBlock(weather: WidgetWeather?, tempColor: Color) {
 
     if (weather == null) {
         Text(
-            text = "—",
+            text = context.getString(R.string.weather_no_data),
             style = TextStyle(
                 color = ColorProvider(tempColor),
                 fontSize = 54.sp,

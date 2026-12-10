@@ -12,16 +12,24 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.vayunmathur.library.ui.IconButton
+import com.vayunmathur.library.ui.IconClose
 import com.vayunmathur.library.ui.IconSearch
 import com.vayunmathur.library.ui.ListItem
 import com.vayunmathur.library.ui.ListItemDefaults
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedTextField
+import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.weather.R
@@ -45,6 +53,7 @@ fun SearchLocationContent(
     tempUnit: TemperatureUnit,
     onPick: (GeocodingResult) -> Unit,
 ) {
+    val keyboard = LocalSoftwareKeyboardController.current
     Surface(
         shape = MaterialTheme.shapes.extraLarge,
         color = MaterialTheme.colorScheme.surfaceContainer,
@@ -59,21 +68,42 @@ fun SearchLocationContent(
                 stringResource(R.string.search_location),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             Spacer(Modifier.height(12.dp))
             OutlinedTextField(
                 value = query,
                 onValueChange = onQueryChange,
-                placeholder = { Text(stringResource(R.string.city_name_hint)) },
+                placeholder = { Text(stringResource(UiR.string.search)) },
                 leadingIcon = { IconSearch() },
+                trailingIcon = if (query.isNotEmpty()) {
+                    {
+                        IconButton(onClick = { onQueryChange("") }) {
+                            IconClose()
+                        }
+                    }
+                } else {
+                    null
+                },
                 singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(8.dp))
-            Box(modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp, max = 320.dp)) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f, fill = false)
+                    .heightIn(min = 80.dp, max = 320.dp),
+            ) {
                 when {
                     searching && results.isEmpty() -> {
-                        Text("Loading…", modifier = Modifier.align(Alignment.Center))
+                        Text(
+                            stringResource(R.string.loading),
+                            modifier = Modifier.align(Alignment.Center),
+                        )
                     }
                     query.isNotBlank() && results.isEmpty() && !searching -> {
                         Text(
@@ -89,10 +119,22 @@ fun SearchLocationContent(
                                     colors = ListItemDefaults.colors(
                                         containerColor = MaterialTheme.colorScheme.surfaceContainer,
                                     ),
-                                    content = { Text(r.name) },
+                                    content = {
+                                        Text(
+                                            r.name,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    },
                                     supportingContent = {
                                         val parts = listOfNotNull(r.admin1, r.country).filter { it.isNotBlank() }
-                                        if (parts.isNotEmpty()) Text(parts.joinToString(", "))
+                                        if (parts.isNotEmpty()) {
+                                            Text(
+                                                parts.joinToString(", "),
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
                                     },
                                     trailingContent = {
                                         if (temps.containsKey(r.id)) {
@@ -104,7 +146,10 @@ fun SearchLocationContent(
                                                 )
                                             }
                                         } else {
-                                            Text("Loading…")
+                                            Text(
+                                                stringResource(R.string.weather_no_data),
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
                                         }
                                     },
                                     modifier = Modifier

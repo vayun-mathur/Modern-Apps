@@ -3,7 +3,6 @@
     <string name="app_name">Ilmaennustus</string>
     <string name="search_location">Otsi asukohta</string>
     <string name="confirm_delete">Kinnita kustutamine</string>
-    <string name="city_name_hint">Linna või koha nimi</string>
     <string name="add_location">Lisa asukoht</string>
     <string name="weather_widget_description">Ilmateave ja kellaaeg ühe vaatena - klõpsa ja vaata ennustust</string>
     <string name="no_matches">Vasteid pole</string>
@@ -13,7 +12,6 @@
     <string name="feels_like">Tundub nagu <xliff:g id="temp" example="26°C">%1$s</xliff:g></string>
     <string name="dew_point">Kastepunkt</string>
     <string name="no_locations_yet">Ühtegi asukohta pole veel salvestatud</string>
-    <string name="add_a_city_or_use_your_current_location">Ennustuse nägemiseks lisa linn või luba tuvastada praegust asukohta.</string>
     <string name="use_current_location">Kasuta praegust asukohta</string>
     <string name="locating">Tuvastan asukohta…</string>
     <string name="detect_your_device_s_current_location_au">Tuvasta automaatselt oma seadme praegune asukoht ja lisa oma loendisse</string>

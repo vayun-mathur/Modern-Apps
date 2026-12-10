@@ -4,10 +4,8 @@
     <string name="weather_widget_description">Aktuální čas, datum a počasí na první pohled - klepnutím zobrazíte předpověď</string>
     <string name="search_location">Hledat místo</string>
     <string name="confirm_delete">Potvrdit smazání</string>
-    <string name="city_name_hint">Název města</string>
     <string name="add_location">Přidat místo</string>
     <string name="no_locations_yet">Zatím žádné místa</string>
-    <string name="add_a_city_or_use_your_current_location">Přidejte město nebo použijte vaši aktuální polohu pro zobrazení předpovědi.</string>
     <string name="use_current_location">Použít aktuální polohu</string>
     <string name="locating">Hledání…</string>
     <string name="detect_your_device_s_current_location_au">Automaticky detekovat aktuální polohu zařízení a přidat ji do seznamu</string>

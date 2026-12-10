@@ -92,6 +92,7 @@ private fun DewPointRow(dewPointCelsius: Double, tempUnit: TemperatureUnit) {
             style = MaterialTheme.typography.labelLarge,
             maxLines = 2,
             softWrap = true,
+            overflow = TextOverflow.Ellipsis,
             color = MaterialTheme.colorScheme.onSurface,
         )
     }

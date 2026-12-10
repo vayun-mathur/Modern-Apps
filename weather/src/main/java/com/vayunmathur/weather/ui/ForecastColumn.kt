@@ -6,14 +6,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
-import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.ErrorState
+import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.friendlyErrorMessage
+import com.vayunmathur.weather.R
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -62,13 +64,43 @@ internal fun ForecastColumn(
     /** False in the expanded layout, whose locations panel is permanent (no drawer to toggle). */
     drawerToggleEnabled: Boolean = true,
 ) {
-    var graphMetric by remember { mutableStateOf<WeatherMetric?>(null) }
+    var graphMetric by remember(state.location.id) { mutableStateOf<WeatherMetric?>(null) }
 
     val forecast = state.forecast
     val selected = state.selected
     val scrollState = rememberScrollState()
 
-    // Caller uses a raw Scaffold (no refresh slot), so refresh is shown as progress text here.
+    if (forecast == null) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            MainSearchBar(
+                paddingValues = paddingValues,
+                drawerState = drawerState,
+                activeLocation = state.location,
+                drawerToggleEnabled = drawerToggleEnabled,
+            )
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(bottom = paddingValues.calculateBottomPadding()),
+                contentAlignment = Alignment.Center,
+            ) {
+                val error = state.error
+                if (error != null) {
+                    ErrorState(
+                        title = stringResource(R.string.error_load_forecast),
+                        message = friendlyErrorMessage(error),
+                        retryLabel = stringResource(UiR.string.retry),
+                        onRetry = { actions.refreshAll(force = true) },
+                    )
+                } else {
+                    Text(stringResource(R.string.loading))
+                }
+            }
+        }
+        return
+    }
+
     Box(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize().verticalScroll(scrollState)) {
             MainSearchBar(
@@ -77,23 +109,6 @@ internal fun ForecastColumn(
                 activeLocation = state.location,
                 drawerToggleEnabled = drawerToggleEnabled,
             )
-
-            if (forecast == null) {
-                Box(modifier = Modifier.fillMaxSize().padding(top = 64.dp), contentAlignment = Alignment.TopCenter) {
-                    val error = state.error
-                    if (error != null) {
-                        ErrorState(
-                            title = "Could not load forecast",
-                            message = friendlyErrorMessage(error),
-                            retryLabel = "Retry",
-                            onRetry = { actions.refreshAll(force = true) },
-                        )
-                    } else {
-                        Text("Loading\u2026")
-                    }
-                }
-                return@Column
-            }
 
             val current = forecast.current
             val daily = forecast.daily
@@ -270,7 +285,7 @@ internal fun ForecastColumn(
         }
 
         val gm = graphMetric
-        if (gm != null && forecast != null) {
+        if (gm != null) {
             MetricGraphSheet(
                 title = stringResource(gm.title),
                 points = metricSeries(forecast, gm, selected),

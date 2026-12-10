@@ -44,7 +44,7 @@ class WeatherJourneyTest {
         device.wait(Until.findObject(By.text("Add a location")), 10_000)!!.click()
         assertNotNull(
             "search never opened",
-            device.wait(Until.findObject(By.text("City name")), 15_000),
+            device.wait(Until.findObject(By.text("Search")), 15_000),
         )
         val fields = device.wait(Until.findObjects(By.clazz("android.widget.EditText")), 10_000)
         val field = fields!!.first()

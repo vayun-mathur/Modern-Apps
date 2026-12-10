@@ -3,7 +3,6 @@
     <string name="app_name">天気</string>
     <string name="weather_widget_description">現在の時間、日付と天気を一目で - タップして天気予報を開く</string>
     <string name="no_locations_yet">場所がありません</string>
-    <string name="add_a_city_or_use_your_current_location">天気予報を見るには、都市を追加するか現在の位置を使用します。</string>
     <string name="add_location">場所を追加</string>
     <string name="use_current_location">現在の場所を使用</string>
     <string name="locating">位置情報を取得中…</string>
@@ -11,7 +10,6 @@
     <string name="current_location">現在地</string>
     <string name="locations">場所</string>
     <string name="search_location">場所を検索</string>
-    <string name="city_name_hint">都市の名前</string>
     <string name="no_matches">都市が見つかりません</string>
     <string name="confirm_delete">削除を確認</string>
     <string name="couldn_t_determine_location">位置を取得できません</string>

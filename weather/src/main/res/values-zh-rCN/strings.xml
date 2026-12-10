@@ -3,10 +3,8 @@
     <string name="app_name">天气</string>
     <string name="search_location">搜索位置</string>
     <string name="confirm_delete">确认删除</string>
-    <string name="city_name_hint">城市名称</string>
     <string name="add_location">添加位置</string>
     <string name="weather_widget_description">一览当前时间、日期和天气 - 点按即可查看天气预报</string>
-    <string name="add_a_city_or_use_your_current_location">添加城市或使用当前位置查看天气预报。</string>
     <string name="locations">位置</string>
     <string name="summary_winds_noticeable">今天风力较明显。</string>
     <string name="not_enough_data_to_plot">数据不足，无法绘制。</string>

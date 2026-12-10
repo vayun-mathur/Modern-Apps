@@ -52,6 +52,14 @@ fun formatWind(kph: Double, unit: WindUnit): String = when {
     else -> "${(kph * 0.621371).roundToInt()} mph"
 }
 
+/** Human-readable summary of the active display units for Settings. */
+fun formatUnitsSummary(temp: TemperatureUnit, wind: WindUnit, pressure: PressureUnit): String {
+    val t = if (temp == TemperatureUnit.Fahrenheit) "°F" else "°C"
+    val w = if (wind == WindUnit.Mph) "mph" else "km/h"
+    val p = if (pressure == PressureUnit.InHg) "inHg" else "hPa"
+    return "$t, $w, $p"
+}
+
 fun roundCoord(value: Double): Double = round(value * 10000.0) / 10000.0
 
 /** 16-point compass labels, indexed clockwise from North. */

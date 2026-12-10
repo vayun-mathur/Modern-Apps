@@ -2,11 +2,9 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="confirm_delete">Confirmer la suppression</string>
     <string name="add_location">Ajouter un lieu</string>
-    <string name="city_name_hint">Nom de la ville</string>
     <string name="search_location">Rechercher un lieu</string>
     <string name="app_name">Météo</string>
     <string name="weather_widget_description">L\'heure, la date et la météo du moment en un coup d\'œil - appuyez pour consulter les prévisions</string>
-    <string name="add_a_city_or_use_your_current_location">Ajoutez une ville ou utilisez votre position actuelle pour consulter les prévisions.</string>
     <string name="locations">Lieux</string>
     <string name="summary_winds_noticeable">Le vent se fera sentir aujourd’hui.</string>
     <string name="not_enough_data_to_plot">Pas assez de données pour afficher le graphique.</string>

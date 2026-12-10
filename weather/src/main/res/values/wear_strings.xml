@@ -2,10 +2,8 @@
 <!-- Watch-experience strings for the single merged Weather APK (ui/Wear*).
      The phone strings.xml already owns app_name, so it is not repeated here. -->
 <resources>
-<string name="wear_empty">No weather synced yet. Open Weather on your phone to sync this watch.</string>
-<string name="wear_locations">Locations</string>
+<string name="wear_empty">Open Weather on phone to sync.</string>
 <string name="wear_hourly">Next hours</string>
 <string name="wear_daily">Outlook</string>
-<string name="wear_truncated">Showing primary locations only</string>
-<string name="wear_back">Back</string>
+<string name="wear_truncated">Primary locations only</string>
 </resources>

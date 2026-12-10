@@ -12,6 +12,8 @@ import androidx.car.app.model.Row
 import androidx.car.app.model.Template
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
+import com.vayunmathur.library.ui.R as UiR
+import com.vayunmathur.weather.R
 import com.vayunmathur.weather.data.SavedLocation
 import com.vayunmathur.weather.domain.TemperatureUnit
 import com.vayunmathur.weather.domain.compassDirection
@@ -57,14 +59,14 @@ class WeatherCarDetailScreen(
     override fun onGetTemplate(): Template {
         val location = state.locations?.firstOrNull { it.id == locationId }
         if (location == null) {
-            return MessageTemplate.Builder("That location is no longer saved.")
-                .setTitle("Weather")
+            return MessageTemplate.Builder(carContext.getString(R.string.car_location_removed))
+                .setTitle(carContext.getString(R.string.app_name))
                 .setHeaderAction(Action.BACK)
                 .build()
         }
         val snapshot = state.forecastFor(locationId)
         if (snapshot == null) {
-            return MessageTemplate.Builder("Loading forecast…")
+            return MessageTemplate.Builder(carContext.getString(R.string.loading))
                 .setTitle(location.name)
                 .setHeaderAction(Action.BACK)
                 .setLoading(true)
@@ -79,7 +81,7 @@ class WeatherCarDetailScreen(
         addDayRows(pane, snapshot)
 
         return PaneTemplate.Builder(pane.build())
-            .setTitle(location.name.ifBlank { "Current location" })
+            .setTitle(location.name.ifBlank { carContext.getString(R.string.current_location) })
             .setHeaderAction(Action.BACK)
             .build()
     }
@@ -178,7 +180,7 @@ class WeatherCarDetailScreen(
     }
 
     private fun dayLabelFor(isoDate: String, currentTime: String?): String {
-        if (currentTime?.substringBefore('T') == isoDate) return "Today"
+        if (currentTime?.substringBefore('T') == isoDate) return carContext.getString(UiR.string.today)
         return runCatching {
             LocalDate.parse(isoDate).dayOfWeek
                 .getDisplayName(TextStyle.FULL, Locale.getDefault())

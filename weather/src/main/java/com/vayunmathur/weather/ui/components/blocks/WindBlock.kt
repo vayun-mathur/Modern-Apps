@@ -68,6 +68,8 @@ fun WindBlock(current: Current, unit: WindUnit) {
                     modifier = Modifier.alignByBaseline(),
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             Text(

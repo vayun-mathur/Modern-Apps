@@ -10,8 +10,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.CircleShape
 import com.vayunmathur.library.ui.IconBack
 import com.vayunmathur.library.ui.FilledTonalIconButton
 import com.vayunmathur.library.ui.MaterialTheme
@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.weather.R
@@ -138,7 +139,18 @@ fun WeatherMapPage(
                 )
             }
             if (state.loading) {
-                Text("Loading\u2026")
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
+                    tonalElevation = 2.dp,
+                ) {
+                    Text(
+                        text = stringResource(R.string.loading),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    )
+                }
             }
         }
 
@@ -160,6 +172,8 @@ fun WeatherMapPage(
                         text = formatInstantInZone(currentIso, userZone, use24Hour),
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                     val region = state.regionTz
                     val regionZone = region?.timezone?.let {
@@ -171,6 +185,8 @@ fun WeatherMapPage(
                             text = formatInstantInZone(currentIso, regionZone, use24Hour) + abbrev,
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 } else {
@@ -178,6 +194,8 @@ fun WeatherMapPage(
                         text = stringResource(UiR.string.time),
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
                 if (times.size > 1) {

@@ -12,6 +12,7 @@ import androidx.car.app.model.Row
 import androidx.car.app.model.RowSection
 import androidx.car.app.model.SectionedItemTemplate
 import androidx.car.app.model.Template
+import com.vayunmathur.weather.R
 import com.vayunmathur.weather.domain.TemperatureUnit
 import com.vayunmathur.weather.domain.formatTemperatureCompact
 import com.vayunmathur.weather.domain.weatherConditionForCode
@@ -48,18 +49,18 @@ class WeatherCarLocationsScreen(
     override fun onGetTemplate(): Template {
         val locations = state.locations
         if (locations == null) {
-            return MessageTemplate.Builder("Loading saved locations…")
+            return MessageTemplate.Builder(carContext.getString(R.string.loading))
                 .setLoading(true)
                 .build()
         }
         if (locations.isEmpty()) {
             val builder = MessageTemplate.Builder(
-                "No saved locations yet. Add places in the weather app on your phone.",
-            ).setTitle("Weather")
+                carContext.getString(R.string.car_no_locations),
+            ).setTitle(carContext.getString(R.string.app_name))
             if (state.permissionDenied) {
                 builder.addAction(
                     Action.Builder()
-                        .setTitle("Retry location permission")
+                        .setTitle(carContext.getString(R.string.car_allow_location))
                         .setOnClickListener { requestPermissionAgain() }
                         .build(),
                 )
@@ -87,7 +88,7 @@ class WeatherCarLocationsScreen(
             .addSection(section.build())
             .setHeader(
                 androidx.car.app.model.Header.Builder()
-                    .setTitle("Weather")
+                    .setTitle(carContext.getString(R.string.app_name))
                     .build(),
             )
             .build()
@@ -104,7 +105,7 @@ class WeatherCarLocationsScreen(
         }
         return ListTemplate.Builder()
             .setSingleList(list.build())
-            .setTitle("Weather")
+            .setTitle(carContext.getString(R.string.app_name))
             .setHeaderAction(Action.APP_ICON)
             .build()
     }
@@ -117,7 +118,7 @@ class WeatherCarLocationsScreen(
         val forecast = snapshot?.forecast
         val current = forecast?.current
         val title = if (location.isCurrent) {
-            "${location.name.ifBlank { "Current location" }} · Here"
+            "${location.name.ifBlank { carContext.getString(R.string.current_location) }} · Here"
         } else {
             location.name
         }
@@ -134,7 +135,7 @@ class WeatherCarLocationsScreen(
                 row.setImage(conditionIcon(current.weatherCode, current.isDay == 1), Row.IMAGE_TYPE_ICON)
             }
         } else {
-            row.addText("Loading forecast…")
+            row.addText(carContext.getString(R.string.loading))
         }
         if (forecast != null) {
             row.setBrowsable(true)

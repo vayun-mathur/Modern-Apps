@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vayunmathur.weather.domain.TemperatureUnit
@@ -63,6 +64,8 @@ fun CurrentWeatherCard(
                 text = stringResource(condition.label),
                 color = MaterialTheme.colorScheme.onSurface,
                 style = MaterialTheme.typography.titleLargeEmphasized,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
         Text(
@@ -70,12 +73,16 @@ fun CurrentWeatherCard(
             color = MaterialTheme.colorScheme.primary,
             fontSize = 136.sp,
             fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            softWrap = false,
         )
         if (apparentTemperature != null) {
             Text(
                 text = stringResource(R.string.feels_like, formatTemperatureCompact(apparentTemperature, tempUnit)),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.titleLargeEmphasized,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
         Spacer(Modifier.height(6.dp))
@@ -89,6 +96,8 @@ fun CurrentWeatherCard(
                     text = stringResource(R.string.max_min, formatTemperatureCompact(high, tempUnit), formatTemperatureCompact(low, tempUnit)),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.titleLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }

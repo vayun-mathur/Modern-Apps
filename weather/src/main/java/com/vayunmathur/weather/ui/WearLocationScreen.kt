@@ -29,6 +29,7 @@ import androidx.wear.compose.material.LocalContentColor
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
 import com.vayunmathur.library.ui.IconMobileArrowRight
+import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.wearlink.wearOpenOnPhoneItem
 import com.vayunmathur.library.wearlink.weather.WearWeatherLocation
 import com.vayunmathur.weather.R
@@ -92,9 +93,11 @@ internal fun WearLocationContent(
         } else {
             item {
                 Text(
-                    text = location.name.ifBlank { "Location" },
+                    text = location.name.ifBlank { stringResource(UiR.string.location) },
                     style = MaterialTheme.typography.title3,
                     textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
                 )
             }
@@ -104,14 +107,19 @@ internal fun WearLocationContent(
                         text = "${wearTemp(c.temperatureC, tempUnit)} ${wearConditionLabel(c.weatherCode)}",
                         style = MaterialTheme.typography.title2,
                         textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
                     )
                 }
                 item {
+                    val feelsText = stringResource(R.string.feels_like, wearTemp(c.apparentTemperatureC, tempUnit))
                     Text(
-                        text = "Feels ${wearTemp(c.apparentTemperatureC, tempUnit)} · ${c.humidityPercent}% · ${wearWind(c.windSpeedKmh, windUnit)}",
+                        text = "$feelsText · ${c.humidityPercent}% · ${wearWind(c.windSpeedKmh, windUnit)}",
                         style = MaterialTheme.typography.body2,
                         textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
                     )
                 }

@@ -1,13 +1,11 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- App name: launcher label and system widget owner title. Noun -->
     <string name="app_name">Weather</string>
-    <!-- Glance widget metadata description shown in widget picker — what widget does. Full sentence -->
-    <string name="weather_widget_description">Current time, date, and weather at a glance - tap for the forecast</string>
+    <!-- Glance widget metadata description shown in widget picker — what widget does. Short phrase -->
+    <string name="weather_widget_description">Current time, date, and weather</string>
 
     <!-- Empty state headline when no cities saved. Noun phrase -->
     <string name="no_locations_yet">No locations yet</string>
-    <!-- Subtitle explaining onboarding: add city or use device location to see forecast -->
-    <string name="add_a_city_or_use_your_current_location">Add a city or use your current location to see the forecast.</string>
     <!-- Primary CTA button when empty to add first city. Verb phrase -->
     <string name="add_location">Add a location</string>
     <!-- Button / Tab label for using device location (GPS). Verb phrase -->
@@ -15,8 +13,8 @@
     <!-- Button label while requesting location permission / GPS fix. Verb present participle with ellipsis -->
     <string name="locating">Locating…</string>
 
-    <!-- Supporting text explaining automatic device location detection and adding to list -->
-    <string name="detect_your_device_s_current_location_au">Detect your device\'s current location automatically and add it to your list</string>
+    <!-- Supporting text explaining automatic device location detection -->
+    <string name="detect_your_device_s_current_location_au">Detect automatically</string>
     <!-- Default label for device current location row. Noun phrase -->
     <string name="current_location">Current location</string>
 
@@ -26,12 +24,20 @@
     <string name="set_units">Units</string>
     <!-- Search dialog title and bottom bar button to open search. Verb phrase -->
     <string name="search_location">Search location</string>
-    <!-- TextField placeholder/hint for entering city name. Noun phrase -->
-    <string name="city_name_hint">City name</string>
     <!-- Empty search results when query yields no city matches. Noun phrase -->
     <string name="no_matches">No matches</string>
     <!-- Bottom sheet confirmation button for delete action. Verb phrase -->
     <string name="confirm_delete">Confirm delete</string>
+    <!-- Progress label while loading forecast or search results. Verb present participle with ellipsis -->
+    <string name="loading">Loading…</string>
+    <!-- Error title when forecast fails to load. Short phrase -->
+    <string name="error_load_forecast">Could not load forecast</string>
+    <!-- Android Auto empty state when no locations are saved. Short sentence -->
+    <string name="car_no_locations">Add locations on your phone.</string>
+    <!-- Android Auto action button to request location permission. Short verb phrase -->
+    <string name="car_allow_location">Allow location</string>
+    <!-- Android Auto message when a previously opened location was deleted. Short sentence -->
+    <string name="car_location_removed">Location removed.</string>
     <!-- Toast error when LocationProvider fails to obtain fix -->
     <string name="couldn_t_determine_location">Couldn\'t determine location</string>
     <!-- Toast error when user denies location permission -->
@@ -196,36 +202,36 @@
     <string name="summary_title">Summary</string>
     <!-- Fallback when current WMO code unavailable, sentence fragment used as condition placeholder. Noun phrase lowercased in sentence -->
     <string name="summary_mixed_conditions">mixed conditions</string>
-    <!-- Sentence template: Expect {condition} throughout the day. %1$s = condition phrase e.g. light rain, must fit grammar "Expect %s throughout the day." -->
-    <string name="summary_expect_conditions">Expect <xliff:g id="conditions" example="light rain">%1$s</xliff:g> throughout the day.</string>
+    <!-- Sentence template: Expect {condition}. %1$s = condition phrase e.g. light rain -->
+    <string name="summary_expect_conditions">Expect <xliff:g id="conditions" example="light rain">%1$s</xliff:g>.</string>
     <!-- Sentence template: daily high/low temps. %1$s = high e.g. 24°C, %2$s = low e.g. 12°C -->
     <string name="summary_high_low">High <xliff:g id="high" example="24°C">%1$s</xliff:g>, low <xliff:g id="low" example="12°C">%2$s</xliff:g>.</string>
     <!-- Warning: rain highly likely today -->
-    <string name="summary_rain_likely">Rain is likely — bring an umbrella.</string>
+    <string name="summary_rain_likely">Rain likely.</string>
     <!-- Warning: showers possible later -->
-    <string name="summary_showers_possible">Showers are possible later on.</string>
+    <string name="summary_showers_possible">Possible showers.</string>
     <!-- Warning: slight chance of rain threshold -->
-    <string name="summary_slight_chance_rain">A slight chance of rain.</string>
+    <string name="summary_slight_chance_rain">Slight chance of rain.</string>
     <!-- Warning: noticeable wind today -->
-    <string name="summary_winds_noticeable">Winds will be noticeable today.</string>
+    <string name="summary_winds_noticeable">Windy.</string>
 
     <!-- Widget: empty state dash when no weather cached yet. Symbol, not translatable content but kept in strings.xml per lint -->
     <string name="weather_no_data">—</string>
     <!-- Widget: temperature format for glance widget. %1$d = rounded Celsius temperature integer -->
     <string name="weather_temp_format"><xliff:g id="temp" example="22">%1$d</xliff:g>°</string>
-    <!-- Blob widget description shown in widget picker. Full sentence -->
-    <string name="weather_blob_widget_description">Weather in an organic blob - big temperature with icon, dark teal background</string>
+    <!-- Blob widget description shown in widget picker. Short phrase -->
+    <string name="weather_blob_widget_description">Compact temperature and condition</string>
 
     <!-- Settings: refresh section heading. Noun -->
     <string name="settings_refresh">Refresh</string>
     <!-- Settings: background refresh toggle title. Noun phrase -->
     <string name="settings_background_refresh">Background refresh</string>
-    <!-- Settings: background refresh toggle description. Full sentence -->
-    <string name="settings_background_refresh_description">Update saved locations every hour in the background.</string>
+    <!-- Settings: background refresh toggle description. Short phrase -->
+    <string name="settings_background_refresh_description">Refresh saved locations hourly</string>
     <!-- Settings: display section heading. Noun -->
     <string name="settings_display">Display</string>
     <!-- Settings: current units info title. Noun phrase -->
     <string name="settings_current_units">Current units</string>
-    <!-- Settings: units action description. Full sentence -->
-    <string name="settings_units_description">Units follow your device\'s regional preferences.</string>
+    <!-- Settings: units action description. Short phrase -->
+    <string name="settings_units_description">Device regional settings</string>
 </resources>

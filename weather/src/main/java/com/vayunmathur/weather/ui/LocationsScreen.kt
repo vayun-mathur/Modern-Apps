@@ -1,5 +1,6 @@
 package com.vayunmathur.weather.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -7,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.IconBack
@@ -21,6 +21,7 @@ import com.vayunmathur.library.ui.ListItemDefaults
 import com.vayunmathur.library.ui.LazyListScaffold
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.ModalBottomSheet
+import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TopAppBar
 import com.vayunmathur.library.ui.TopAppBarDefaults
@@ -28,7 +29,6 @@ import com.vayunmathur.library.ui.SheetValue
 import com.vayunmathur.library.ui.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,19 +38,15 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.weather.R
-import com.vayunmathur.weather.Route
 import com.vayunmathur.weather.data.SavedLocation
 import com.vayunmathur.weather.ui.components.LocationItem
 import com.vayunmathur.weather.ui.components.UseDeviceLocationCard
-import com.vayunmathur.weather.platform.LocationRow
 import com.vayunmathur.weather.platform.LocationsUiState
 import com.vayunmathur.weather.platform.WeatherActions
-import com.vayunmathur.weather.platform.WeatherViewModel
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import com.vayunmathur.library.ui.ReorderableItem
@@ -126,6 +122,8 @@ fun LocationsScreen(
                         stringResource(R.string.locations),
                         color = MaterialTheme.colorScheme.onSurface,
                         style = MaterialTheme.typography.titleLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 },
                 navigationIcon = {
@@ -154,13 +152,21 @@ fun LocationsScreen(
                 ) {
                     IconSearch()
                     Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.search_location))
+                    Text(
+                        stringResource(R.string.search_location),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
-                Button(
+                OutlinedButton(
                     onClick = { openRegionalUnitsSettings(context) },
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text(stringResource(R.string.set_units))
+                    Text(
+                        stringResource(R.string.set_units),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         },
@@ -229,23 +235,30 @@ fun LocationsScreen(
                     modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 ListItem(
                     colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
                     leadingContent = {
-                        IconDelete(tint = MaterialTheme.colorScheme.onSurface)
+                        IconDelete(tint = MaterialTheme.colorScheme.error)
                     },
-                    content = { Text(stringResource(UiR.string.delete), color = MaterialTheme.colorScheme.onSurface) },
-                    modifier = Modifier.padding(horizontal = 8.dp),
+                    content = {
+                        Text(
+                            stringResource(R.string.confirm_delete),
+                            color = MaterialTheme.colorScheme.error,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            actions.deleteLocation(sheetLocation)
+                            longPressedLocation = null
+                        }
+                        .padding(horizontal = 8.dp),
                 )
-                Spacer(Modifier.height(4.dp))
-                com.vayunmathur.library.ui.TextButton(
-                    onClick = {
-                        actions.deleteLocation(sheetLocation)
-                        longPressedLocation = null
-                    },
-                    modifier = Modifier.padding(start = 16.dp),
-                ) { Text(stringResource(R.string.confirm_delete)) }
             }
         }
     }

@@ -46,12 +46,12 @@ fun SearchLocationPage(backStack: NavBackStack<Route>, viewModel: WeatherViewMod
     val tempUnit = rememberTempUnit()
 
     LaunchedEffect(Unit) {
-        snapshotFlow { query }
+        snapshotFlow { query.trim() }
             .debounce(300)
             .distinctUntilChanged()
             .flatMapLatest { q ->
                 flow {
-                    if (q.isBlank()) {
+                    if (q.isEmpty()) {
                         emit(emptyList<GeocodingResult>())
                     } else {
                         searching = true

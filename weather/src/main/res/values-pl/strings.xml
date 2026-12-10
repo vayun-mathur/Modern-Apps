@@ -3,11 +3,9 @@
     <string name="app_name">Pogoda</string>
     <string name="search_location">Wyszukaj lokalizację</string>
     <string name="confirm_delete">Potwierdź usunięcie</string>
-    <string name="city_name_hint">Nazwa miasta</string>
     <string name="add_location">Dodaj lokalizację</string>
     <string name="weather_widget_description">Aktualny czas, data i pogoda na pierwszy rzut oka - dotknij, aby zobaczyć prognozę</string>
     <string name="no_locations_yet">Nie dodano jeszcze lokalizacji</string>
-    <string name="add_a_city_or_use_your_current_location">Dodaj miasto lub użyj swojej bieżącej lokalizacji, aby zobaczyć prognozę pogody.</string>
     <string name="use_current_location">Użyj bieżącej lokalizacji</string>
     <string name="locating">Lokalizowanie…</string>
     <string name="detect_your_device_s_current_location_au">Automatycznie wykryj aktualną lokalizację swojego urządzenia i dodaj ją do listy</string>

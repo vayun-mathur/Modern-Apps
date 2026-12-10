@@ -10,6 +10,7 @@ import com.vayunmathur.library.ui.settingsBinding
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.weather.R
 import com.vayunmathur.weather.Route
+import com.vayunmathur.weather.domain.formatUnitsSummary
 import com.vayunmathur.weather.platform.DisplayUnits
 import com.vayunmathur.weather.platform.WeatherViewModel
 import com.vayunmathur.weather.platform.rememberDisplayUnits
@@ -64,7 +65,7 @@ internal fun SettingsContent(
         Section(stringResource(R.string.settings_display)) {
             Info(
                 title = stringResource(R.string.settings_current_units),
-                value = "${units.temperature}, ${units.wind}, ${units.pressure}",
+                value = formatUnitsSummary(units.temperature, units.wind, units.pressure),
             )
             Action(
                 title = stringResource(R.string.set_units),

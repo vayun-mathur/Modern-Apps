@@ -4,7 +4,6 @@
     <string name="app_name">الطقس</string>
     <string name="weather_widget_description">الوقت الحالي، التاريخ والطقس في لمحة - اضغط للتوقعات</string>
     <string name="no_locations_yet">لا مواقع بعد</string>
-    <string name="add_a_city_or_use_your_current_location">أضف مدينة أو استخدم موقعك الحالي للاطلاع على التوقعات.</string>
     <string name="add_location">إضافة موقع</string>
     <string name="locating">جارٍ تحديد الموقع…</string>
     <string name="detect_your_device_s_current_location_au">اكتشاف الموقع الحالي لجهازك تلقائيًا وإضافته إلى قائمتك</string>
@@ -12,7 +11,6 @@
     <string name="locations">المواقع</string>
     <string name="set_units">الوحدات</string>
     <string name="search_location">البحث عن موقع</string>
-    <string name="city_name_hint">اسم المدينة</string>
     <string name="no_matches">لا يطابق</string>
     <string name="confirm_delete">تأكيد الحذف</string>
     <string name="couldn_t_determine_location">تعذّر تحديد الموقع</string>

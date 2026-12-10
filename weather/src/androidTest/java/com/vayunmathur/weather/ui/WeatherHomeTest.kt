@@ -115,7 +115,7 @@ class WeatherHomeTest {
         private const val SHORT_TIMEOUT_MS = 5_000L
         private const val EMPTY_STATE_HEADLINE = "No locations yet"
         private const val ADD_LOCATION_BUTTON = "Add a location"
-        private const val SEARCH_FIELD_HINT = "City name"
+        private const val SEARCH_FIELD_HINT = "Search"
         private const val NO_MATCHES_LABEL = "No matches"
         private const val EDIT_TEXT_CLASS = "android.widget.EditText"
         private const val NONSENSE_QUERY = "zzzqqqx"

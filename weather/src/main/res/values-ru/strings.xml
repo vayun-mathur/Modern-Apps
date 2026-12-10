@@ -3,7 +3,6 @@
     <string name="app_name">Погода</string>
     <string name="weather_widget_description">Текущее время, дата и погода — нажмите, чтобы посмотреть прогноз</string>
     <string name="no_locations_yet">Пока нет локаций</string>
-    <string name="add_a_city_or_use_your_current_location">Добавьте город или укажите ваше текущее местоположение, чтобы посмотреть прогноз погоды.</string>
     <string name="add_location">Добавить местоположение</string>
     <string name="use_current_location">Использовать текущее местоположение</string>
     <string name="locating">Поиск местоположения…</string>
@@ -11,7 +10,6 @@
     <string name="current_location">Моё местоположение</string>
     <string name="locations">Локации</string>
     <string name="search_location">Поиск местоположения</string>
-    <string name="city_name_hint">Название города</string>
     <string name="no_matches">Совпадений нет</string>
     <string name="confirm_delete">Подтвердите удаление</string>
     <string name="couldn_t_determine_location">Не удалось определить местоположение</string>

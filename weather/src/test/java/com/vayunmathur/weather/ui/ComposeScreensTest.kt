@@ -94,7 +94,7 @@ class ComposeScreensTest {
             )
         }
         rule.onNodeWithText("Could not load forecast").assertIsDisplayed()
-        rule.onNodeWithText("Something went wrong. Try again.").assertIsDisplayed()
+        rule.onNodeWithText("Something went wrong.").assertIsDisplayed()
     }
 
     @Test fun forecastColumnSelected() {

@@ -120,7 +120,7 @@ class PagesTest {
         val backStack = NavBackStack<Route>(arrayOf(Route.Home(), Route.SearchLocation))
         rule.setContent { SearchLocationPage(backStack, vm) }
         rule.onNodeWithText("Search location").assertIsDisplayed()
-        rule.onNodeWithText("City name").performTextInput("Ber")
+        rule.onNodeWithText("Search").performTextInput("Ber")
         rule.mainClock.advanceTimeBy(3_000)
         rule.waitForIdle()
         assertTrue(backStack.backStack.size == 2)
