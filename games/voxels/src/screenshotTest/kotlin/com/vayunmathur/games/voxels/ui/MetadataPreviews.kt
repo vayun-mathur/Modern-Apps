@@ -6,6 +6,7 @@ import com.android.tools.screenshot.PreviewTest
 import com.vayunmathur.games.voxels.data.GameSettings
 import com.vayunmathur.games.voxels.data.WorldInfo
 import com.vayunmathur.games.voxels.data.WorldMeta
+import com.vayunmathur.library.ui.DynamicTheme
 
 /** Landscape phone (the game's orientation), roughly 2340x1080 at xxhdpi. */
 private const val PHONE_LANDSCAPE = "spec:width=891dp,height=411dp,dpi=420"
@@ -121,6 +122,19 @@ class MetadataPreviews {
     fun Preview8Settings() {
         VoxelsTheme {
             SettingsSheet(settings = GameSettings(), onChange = {}, onClose = {})
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "9-loading", device = PHONE_LANDSCAPE, group = "phone")
+    @Composable
+    fun Preview9Loading() {
+        DynamicTheme {
+            VoxelsLoadingScreen(
+                isOnline = true,
+                onCreate = {},
+                onHostOnline = {},
+            )
         }
     }
 }

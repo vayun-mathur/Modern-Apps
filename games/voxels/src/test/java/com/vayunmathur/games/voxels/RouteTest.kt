@@ -5,8 +5,21 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlinx.serialization.json.Json
 
 class RouteTest {
+    @Test fun `loading route serializes and resolves in place to worlds`() {
+        val encoded = Json.encodeToString(Route.serializer(), Route.Loading)
+        assertEquals(Route.Loading, Json.decodeFromString(Route.serializer(), encoded))
+
+        val stack = NavBackStack<Route>(arrayOf(Route.Loading))
+        stack.resolveLoading(Route.Loading, Route.Worlds)
+        assertEquals(listOf<Route>(Route.Worlds), stack.backStack)
+
+        val withCreator = NavBackStack<Route>(arrayOf(Route.Loading, Route.CreateWorld))
+        withCreator.resolveLoading(Route.Loading, Route.Worlds)
+        assertEquals(listOf<Route>(Route.Worlds, Route.CreateWorld), withCreator.backStack)
+    }
     @Test fun `game stack starts on the world it was opened for`() {
         val stack = NavBackStack<Route>(arrayOf(Route.Game("world-7")))
         assertEquals(Route.Game("world-7"), stack.last())

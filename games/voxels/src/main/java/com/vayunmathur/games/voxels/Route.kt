@@ -6,9 +6,10 @@ import kotlinx.serialization.Serializable
 /**
  * Typed destinations for the menu and the game.
  *
- * The menu ([com.vayunmathur.games.voxels.platform.MenuActivity]) hosts
- * [Worlds] and [CreateWorld] on a back stack; playing a world still
- * starts the game Activity by Intent.
+ * The menu ([com.vayunmathur.games.voxels.platform.MenuActivity]) starts on
+ * [Loading] while saved worlds load from disk, then resolves to [Worlds] and
+ * pushes [CreateWorld] over it; playing a world still starts the game Activity
+ * by Intent.
  *
  * Inside the game, [Game] is the root of a second stack and the
  * full-screen screens that used to be six `*Open` booleans are overlay
@@ -21,6 +22,10 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 sealed interface Route : NavKey {
+    /** Startup loading hold while saved worlds load from disk. */
+    @Serializable
+    data object Loading : Route
+
     /** The saved-world list: the menu's root destination. */
     @Serializable
     data object Worlds : Route

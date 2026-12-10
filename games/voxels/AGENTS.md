@@ -5,7 +5,7 @@
 _Install: ./install games/voxels (dev by default)._
 - Gradle: :games:voxels / dir: games/voxels/
 - Package roots present: ui, data, platform, network
-- Entry files: MainActivity.kt + platform/MenuActivity.kt (menu/world select) + Route.kt (menu: Route.Worlds / CreateWorld; game: Route.Game(worldId) + Inventory/Furnace/Chest/Stonecutter/Trade/Settings overlays)
+- Entry files: MainActivity.kt + platform/MenuActivity.kt (menu/world select) + Route.kt (menu: Route.Loading / Worlds / CreateWorld; game: Route.Game(worldId) + Inventory/Furnace/Chest/Stonecutter/Trade/Settings overlays)
 - Deps: :library:network, :library:e2ee-p2p
 - Metadata: metadata_data/games-voxels.md (present)
 - Rust: yes / screenshotTest: hand-committed
@@ -16,7 +16,7 @@ Host: `api.maproj.org` (Cloudflare FIRST_PARTY pins). Server checkout: `../locat
 ## Overview
 **Purpose:** Voxel sandbox on a hand-written Rust + Vulkan engine — infinite procedural worlds (25 biomes, villages), crafting/fishing/trading, saves, optional E2EE multiplayer through an untrusted relay. English plus 9 partially translated locales (13 locale files are empty and fall back to English; never machine-translate).
 **NOT a standard MA game:** `ui/` is thin Compose chrome (menus, inventory, hotbar, joystick) over `VoxelSurfaceView`; the world, physics and rendering live in Rust behind `platform/VoxelsNative`. Multiplayer sync (`network/VoxelsSync`) reuses the everysync E2EE-relay pattern.
-**Entry points:** `MainActivity.kt` → `platform/MenuActivity.kt` (`parseJoinLink`-style world invites live here, mirroring everysync) → `ui/VoxelSurfaceView.kt` → `platform/VoxelsNative.kt` → `data/WorldManager.kt`.
+**Entry points:** `MainActivity.kt` (starts directly on `Route.Game(worldId)`) → `platform/MenuActivity.kt` (starts on `Route.Loading` via `rememberLoadingNavBackStack` + `LoadingPage()` until `WorldManager.listWorlds` finishes off the main thread, then resolves to `Route.Worlds`; `parseJoinLink`-style world invites live here, mirroring everysync) → `ui/VoxelsLoadingScreen.kt` → `ui/VoxelSurfaceView.kt` → `platform/VoxelsNative.kt` → `data/WorldManager.kt`.
 **Gotchas:**
 - Screenshots are hand-committed (Layoutlib can't render Vulkan) — never expect `:metadata` to regenerate them
 - Engine bugs are Rust bugs — scope Kotlin-side work to `ui/`/`platform/` glue unless the trace crosses JNI
@@ -35,6 +35,7 @@ Host: `api.maproj.org` (Cloudflare FIRST_PARTY pins). Server checkout: `../locat
 - com/vayunmathur/games/voxels/data/WorldManager.kt
 - com/vayunmathur/games/voxels/network/VoxelsSync.kt — relay sync (everysync pattern)
 ### ui/ — menus, inventory, HUD (thin chrome over the engine)
+- com/vayunmathur/games/voxels/ui/VoxelsLoadingScreen.kt — stateless startup loading screen for `Route.Loading` (menu header and world actions inside `AppScaffold(isRefreshing = true, refreshEnabled = false)` over a clean empty body)
 - com/vayunmathur/games/voxels/ui/VoxelSurfaceView.kt
 - com/vayunmathur/games/voxels/ui/MenuScreens.kt
 - com/vayunmathur/games/voxels/ui/InventoryScreen.kt

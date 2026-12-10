@@ -28,11 +28,13 @@ import com.vayunmathur.games.voxels.R
 import com.vayunmathur.games.voxels.Route
 import com.vayunmathur.games.voxels.ui.MenuScreen
 import com.vayunmathur.games.voxels.ui.ShareOnlineDialog
+import com.vayunmathur.games.voxels.ui.VoxelsLoadingScreen
 import com.vayunmathur.games.voxels.ui.WorldCreatorScreen
 import com.vayunmathur.library.ui.DynamicTheme
 import com.vayunmathur.library.util.AppMessages
+import com.vayunmathur.library.util.LoadingPage
 import com.vayunmathur.library.util.MainNavigation
-import com.vayunmathur.library.util.rememberNavBackStack
+import com.vayunmathur.library.util.rememberLoadingNavBackStack
 import com.vayunmathur.library.util.rememberIsOnline
 import com.vayunmathur.games.voxels.domain.playerSuffix
 import com.vayunmathur.games.voxels.network.JoinRequests
@@ -91,8 +93,10 @@ class MenuActivity : ComponentActivity() {
         return worldId to ownerId
     }
 
-    private fun localWorlds() = WorldManager.listWorlds(this).filter { !it.meta.online }
-    private fun onlineWorldList() = WorldManager.onlineWorlds(this)
+    private fun loadWorldLists(): Pair<List<WorldInfo>, List<WorldInfo>> {
+        val (shared, local) = WorldManager.listWorlds(this).partition { it.meta.online }
+        return local to shared
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -107,24 +111,51 @@ class MenuActivity : ComponentActivity() {
             DynamicTheme {
                 val scope = rememberCoroutineScope()
                 val online by rememberIsOnline()
-                // Which menu screen is showing is a destination, not a flag: the creator is
-                // pushed over the world list, so Back (system or the creator's Cancel) pops
-                // back to the list. Playing a world still starts MainActivity by Intent.
-                val backStack = rememberNavBackStack<Route>(Route.Worlds)
-                var worlds by remember { mutableStateOf(localWorlds()) }
-                var onlineWorlds by remember { mutableStateOf(onlineWorldList()) }
+                var worlds by remember { mutableStateOf<List<WorldInfo>>(emptyList()) }
+                var onlineWorlds by remember { mutableStateOf<List<WorldInfo>>(emptyList()) }
+                var hasLoadedWorlds by remember { mutableStateOf(false) }
+                // Which menu screen is showing is a destination, not a flag: startup holds on
+                // Route.Loading until saved worlds finish loading from disk, then resolves to
+                // Route.Worlds; the creator is pushed over the world list, so Back pops back.
+                // Playing a world still starts MainActivity by Intent.
+                val backStack = rememberLoadingNavBackStack<Route>(
+                    loading = Route.Loading,
+                    ready = hasLoadedWorlds,
+                    target = { Route.Worlds },
+                )
                 var deviceId by remember { mutableStateOf("") }
                 var shareTarget by remember { mutableStateOf<WorldInfo?>(null) }
                 var requests by remember { mutableStateOf<List<VoxelsSync.JoinRequest>>(emptyList()) }
 
                 val ctx = this@MenuActivity
-                fun reload() { worlds = localWorlds(); onlineWorlds = onlineWorldList() }
+                fun reload() {
+                    val (local, shared) = loadWorldLists()
+                    worlds = local
+                    onlineWorlds = shared
+                }
+                val hostOnlineWorld: () -> Unit = {
+                    scope.launch {
+                        val ok = withContext(Dispatchers.IO) { runCatching { VoxelsSync.init(this@MenuActivity) }.getOrDefault(false) }
+                        if (!ok) { toast(getString(R.string.invite_failed)); return@launch }
+                        deviceId = VoxelsSync.deviceId
+                        val worldId = VoxelsSync.newWorldId()
+                        val keyB64 = Base64.encode(VoxelsSync.newWorldKey())
+                        val world = WorldManager.createOnlineWorld(
+                            this@MenuActivity, getString(R.string.host_online_world),
+                            Random.nextInt(), worldId, keyB64, deviceId, System.currentTimeMillis(),
+                        )
+                        reload()
+                        play(world)
+                    }
+                }
 
                 // Pulls the inbox (from 0): folds invites into the shared-world list and surfaces
                 // join requests for worlds this device owns (minus already-approved/denied ones).
                 val refreshInbox: suspend () -> Unit = {
                     requests = JoinRequests.refresh(ctx, acceptInvites = true)
-                    reload()
+                    val (local, shared) = withContext(Dispatchers.IO) { loadWorldLists() }
+                    worlds = local
+                    onlineWorlds = shared
                 }
                 // Keep pulling while the menu is on screen, so new invites and join requests show up
                 // without pressing Refresh.
@@ -136,8 +167,13 @@ class MenuActivity : ComponentActivity() {
                 }
 
                 LaunchedEffect(resumeTick) {
-                    worlds = localWorlds()
-                    onlineWorlds = onlineWorldList()
+                    try {
+                        val (local, shared) = withContext(Dispatchers.IO) { loadWorldLists() }
+                        worlds = local
+                        onlineWorlds = shared
+                    } finally {
+                        hasLoadedWorlds = true
+                    }
                 }
                 // Provision the sync identity in the background so the device id shows and invites
                 // can be received even before hosting anything.
@@ -165,6 +201,13 @@ class MenuActivity : ComponentActivity() {
 
                 Box(Modifier.fillMaxSize()) {
                     MainNavigation(backStack) {
+                        entry<Route.Loading>(metadata = LoadingPage()) {
+                            VoxelsLoadingScreen(
+                                isOnline = online,
+                                onCreate = { backStack.add(Route.CreateWorld) },
+                                onHostOnline = hostOnlineWorld,
+                            )
+                        }
                         entry<Route.CreateWorld> {
                             WorldCreatorScreen(
                                 onBack = { backStack.pop() },
@@ -189,21 +232,7 @@ class MenuActivity : ComponentActivity() {
                                     reload()
                                 },
                                 onCreate = { backStack.add(Route.CreateWorld) },
-                                onHostOnline = {
-                                    scope.launch {
-                                        val ok = withContext(Dispatchers.IO) { runCatching { VoxelsSync.init(this@MenuActivity) }.getOrDefault(false) }
-                                        if (!ok) { toast(getString(R.string.invite_failed)); return@launch }
-                                        deviceId = VoxelsSync.deviceId
-                                        val worldId = VoxelsSync.newWorldId()
-                                        val keyB64 = Base64.encode(VoxelsSync.newWorldKey())
-                                        val world = WorldManager.createOnlineWorld(
-                                            this@MenuActivity, getString(R.string.host_online_world),
-                                            Random.nextInt(), worldId, keyB64, deviceId, System.currentTimeMillis(),
-                                        )
-                                        reload()
-                                        play(world)
-                                    }
-                                },
+                                onHostOnline = hostOnlineWorld,
                                 onRefresh = {
                                     scope.launch { refreshInbox() }
                                 },
