@@ -4,7 +4,7 @@
 
     <!-- Foreground service -->
     <string name="share_notification_channel_name">Receiving</string>
-    <string name="share_notification_channel_desc">Shown while this device can accept nearby transfers</string>
+    <string name="share_notification_channel_desc">Shown while ready to receive</string>
     <string name="share_notification_title_receiving">Ready to receive</string>
     <string name="share_notification_title_sending">Sending files</string>
     <string name="share_notification_text">Visible to nearby devices</string>
@@ -45,41 +45,35 @@
     <string name="share_tile_no_permission">Needs notification permission</string>
 
     <!-- Send screen -->
-    <string name="share_permission_rationale">Nearby Share needs Bluetooth, Wi-Fi, and notification permissions to discover devices and transfer files.</string>
+    <string name="share_permission_rationale">Allow Bluetooth, Wi-Fi, and notifications</string>
     <string name="share_nearby_devices">Nearby devices</string>
     <string name="share_scan">Scan</string>
-    <string name="share_scanning">Scanning for nearby devices…</string>
-    <string name="share_no_devices">No devices found. Tap Scan while the other device is visible.</string>
+    <string name="share_scanning">Scanning…</string>
+    <string name="share_no_devices">No devices found</string>
     <string name="share_no_files_selected">No files selected</string>
     <plurals name="share_files_selected">
         <item quantity="one">%1$d file selected</item>
         <item quantity="other">%1$d files selected</item>
     </plurals>
+    <string name="share_more_files">+%1$d more</string>
     <string name="share_pick_files">Pick files</string>
     <string name="share_add_files">Add files</string>
-    <plurals name="share_select_device">
-        <item quantity="one">Select a device above to send %1$d file.</item>
-        <item quantity="other">Select a device above to send %1$d files.</item>
-    </plurals>
-    <string name="share_send_tip">Tip: share from any app via the system share sheet — Share will appear as a target. Or pick files here and then Scan.</string>
     <string name="share_source_wifi">Wi-Fi</string>
     <string name="share_source_bluetooth">Bluetooth</string>
     <string name="share_source_both">Wi-Fi • Bluetooth</string>
-    <string name="share_ble_only">BLE peer — TCP endpoint via mDNS once visible</string>
-    <string name="share_waiting_for_address">Waiting for network address — keep the peer visible and scanning.</string>
+    <string name="share_waiting_for_address">Waiting for network…</string>
     <string name="share_sending_to">Sending to %1$s</string>
     <string name="share_connecting">Connecting…</string>
     <string name="share_waiting_for_accept">Waiting for recipient to accept…</string>
     <string name="share_sending_kb">Sending… %1$d KB</string>
-    <string name="share_sent">Sent!</string>
+    <string name="share_sent">Sent</string>
     <string name="share_send_failed">Send failed</string>
     <string name="share_unknown_state">Unknown state</string>
-    <string name="share_nothing_selected">Pick files before choosing a device.</string>
+    <string name="share_nothing_selected">Pick files first</string>
 
     <!-- Share-sheet popup -->
     <string name="share_popup_title">Send to a nearby device</string>
-    <string name="share_popup_no_devices">No devices found yet. Keep the other device visible.</string>
-    <string name="share_popup_permission_needed">Nearby Share needs Bluetooth and Wi-Fi permissions to find nearby devices.</string>
+    <string name="share_popup_permission_needed">Bluetooth and Wi-Fi permissions required</string>
 
     <!-- AirDrop -->
     <string name="share_source_airdrop">AirDrop</string>

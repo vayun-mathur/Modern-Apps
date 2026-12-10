@@ -46,10 +46,6 @@
     </plurals>
     <string name="share_pick_files">Vali faile</string>
     <string name="share_add_files">Lisa faile</string>
-    <plurals name="share_select_device">
-        <item quantity="one">%1$d faili saatmiseks vali ülalt seade.</item>
-        <item quantity="other">%1$d faili saatmiseks vali ülalt seade.</item>
-    </plurals>
     <string name="share_source_wifi">WiFi</string>
     <string name="share_source_both">WiFi • Bluetooth</string>
     <string name="share_source_bluetooth">Bluetooth</string>
@@ -69,10 +65,7 @@
     <string name="share_transfer_failed">Failide edastamine ei õnnestunud</string>
     <string name="share_tile_no_permission">Vajab õigust näidata teavitusi</string>
     <string name="share_permission_rationale">Seadmete tuvastamiseks ja failide edastamiseks eeldab funktsionaalsus „Lähikonnas jagamine“ Bluetoothi ja WiFi kasutamise ning teavituste kuvamise õigusi.</string>
-    <string name="share_send_tip">Soovitus: süsteemse jagamisliidese abil saad jagada ükspuha mis rakendusest, selleks lihtsalt vali see jagamisrakendus sihtrakendusena. Alati saad ka siin valida failid ja otsida jagatavaid seadmeid.</string>
     <string name="share_waiting_for_address">Ootan võrguaadressi tuvastamist - hoia teine osapool nähtavana ja jätka otsimist.</string>
-    <string name="share_popup_no_devices">Ühtegi seadet pole veel leidunud. Hoia muud seadmed leitavas olekus.</string>
     <string name="share_airdrop_failed">AirDropi kasutamine ei õnnestunud: %1$s</string>
     <string name="share_popup_permission_needed">Seadmete tuvastamiseks eeldab funktsionaalsus „Lähikonnas jagamine“ Bluetoothi ja WiFi kasutamise õigusi.</string>
-    <string name="share_ble_only">BLE-ühenduse partnerseade — TCP-ühenduse otspunkt mDNS-i kaudu, kui see on nähtav</string>
 </resources>

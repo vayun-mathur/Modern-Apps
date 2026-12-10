@@ -39,7 +39,7 @@ class SharePopupAndActivitiesTest {
         rule.setContent {
             SharePopupContent(uiState = SendUiState(), actions = FakeActions(), permissionsDenied = true, onDismiss = {})
         }
-        rule.onNodeWithText("Nearby Share needs", substring = true).assertIsDisplayed()
+        rule.onNodeWithText("Bluetooth and Wi-Fi permissions required").assertIsDisplayed()
     }
 
     @Test

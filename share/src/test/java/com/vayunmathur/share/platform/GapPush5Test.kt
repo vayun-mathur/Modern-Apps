@@ -164,7 +164,7 @@ class GapPush5Test {
             )
         }
         rule.onNodeWithText("• alpha.txt").assertIsDisplayed()
-        rule.onNodeWithText("Scanning for nearby devices", substring = true).assertIsDisplayed()
+        rule.onNodeWithText("Scanning…").assertIsDisplayed()
     }
 
     @Test

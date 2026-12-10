@@ -2,13 +2,8 @@ package com.vayunmathur.share.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -16,23 +11,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.ModalBottomSheet
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.rememberModalBottomSheetState
 import com.vayunmathur.library.ui.rememberMultiplePermissionRequest
 import com.vayunmathur.share.R
-import com.vayunmathur.share.platform.SendUiState
-import com.vayunmathur.share.platform.ShareActions
 import com.vayunmathur.share.platform.SharePermissions
 import com.vayunmathur.share.platform.ShareViewModel
+
+private const val MAX_POPUP_PREVIEW_FILES = 3
 
 /**
  * The share-sheet target's UI: pick a device, watch the transfer, that is all.
@@ -59,9 +51,9 @@ fun SharePopupSheet(viewModel: ShareViewModel, onDismiss: () -> Unit) {
         actions = viewModel,
         permissionsDenied = permissionsDenied,
         onDismiss = onDismiss,
+        onRequestPermissions = requestPermissions,
     )
 }
-
 
 /** Read-only: what is being sent was decided in the app the user shared from. */
 @Composable
@@ -72,12 +64,26 @@ internal fun OutgoingFilesSummary(displayNames: List<String>, count: Int) {
                 if (count == 0) stringResource(R.string.share_no_files_selected)
                 else pluralStringResource(R.plurals.share_files_selected, count, count),
                 style = MaterialTheme.typography.titleSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
-            displayNames.forEach { name ->
+            displayNames.take(MAX_POPUP_PREVIEW_FILES).forEach { name ->
                 Text(
                     "• $name",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.outline,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            val extraCount = displayNames.size - MAX_POPUP_PREVIEW_FILES
+            if (extraCount > 0) {
+                Text(
+                    stringResource(R.string.share_more_files, extraCount),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -86,10 +92,9 @@ internal fun OutgoingFilesSummary(displayNames: List<String>, count: Int) {
 
 @Composable
 internal fun ScanningRow() {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            stringResource(R.string.share_scanning),
-            style = MaterialTheme.typography.bodyMedium,
-        )
-    }
+    Text(
+        stringResource(R.string.share_scanning),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }

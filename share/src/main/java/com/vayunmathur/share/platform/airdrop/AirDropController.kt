@@ -156,7 +156,7 @@ class AirDropController(
     }
 
     suspend fun send(device: NearbyDevice, files: List<File>, onProgress: (Long, Long) -> Unit): AirDropSender.Result {
-        val peer = peers[device.endpointId] ?: return AirDropSender.Result.Failed("receiver is no longer listed")
+        val peer = peers[device.endpointId] ?: return AirDropSender.Result.Failed("Device unavailable")
         val link = acquire()
         return try {
             sender.send(peer, link, files, onProgress)

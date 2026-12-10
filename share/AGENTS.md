@@ -28,11 +28,10 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - Receive path must work with the app closed; never assume an Activity context there
 
 ## Key files
-### Root — UI entry + share-sheet entry
+### Root — UI entry
 - com/vayunmathur/share/MainActivity.kt
 - com/vayunmathur/share/Navigation.kt
 - com/vayunmathur/share/Route.kt
-- com/vayunmathur/share/SharePopupActivity.kt — share-sheet entry
 ### domain/protocol/ — session model
 - com/vayunmathur/share/domain/protocol/ShareSession.kt
 ### network/transport/ — encrypted TCP
@@ -56,8 +55,15 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 ### protocol/ — Rust bridge
 - com/vayunmathur/share/protocol/ShareNative.kt
 ### ui/ — popup sheet + send screen
+- com/vayunmathur/share/ui/SharePopupActivity.kt — share-sheet entry
 - com/vayunmathur/share/ui/SharePopupSheet.kt
+- com/vayunmathur/share/ui/SharePopupContent.kt
+- com/vayunmathur/share/ui/ShareSendPage.kt
 - com/vayunmathur/share/ui/ShareSendScreen.kt
+- com/vayunmathur/share/ui/ShareSendContent.kt
+- com/vayunmathur/share/ui/DeviceRow.kt
+- com/vayunmathur/share/ui/OutgoingFilesCard.kt
+- com/vayunmathur/share/ui/TransferCard.kt
 
 ## Verify (this module only)
 ```

@@ -30,7 +30,7 @@ class ShareUiStatesTest {
     @Test
     fun `scanning with no devices shows scanning card`() {
         rule.setContent { ShareSendContent(uiState = SendUiState(isScanning = true), actions = FakeActions()) }
-        rule.onNodeWithText("Scanning for nearby devices", substring = true).assertIsDisplayed()
+        rule.onNodeWithText("Scanning…").assertIsDisplayed()
     }
 
     @Test
