@@ -87,7 +87,10 @@ class SpentState(context: Context) {
         prefs.edit { putStringSet(KEY_SPENT, spent() + packageName) }
     }
 
-    fun hasSpent(packageName: String): Boolean = packageName in spent()
+    fun hasSpent(packageName: String): Boolean {
+        pruneToToday()
+        return packageName in spent()
+    }
 
     /** Forget one package's spent mark, e.g. when its timer is deleted. */
     fun clear(packageName: String) {

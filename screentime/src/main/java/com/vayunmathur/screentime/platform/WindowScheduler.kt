@@ -105,7 +105,7 @@ class WindowScheduler(private val context: Context) {
     private companion object {
         const val REQUEST_WINDDOWN = 12
         const val REQUEST_MIDNIGHT = 13
-        const val MINUTES_IN_WEEK = 7 * 24 * 60
+        const val MINUTES_IN_WEEK = 7 * 24 * 60 + 2 * 60
     }
 }
 

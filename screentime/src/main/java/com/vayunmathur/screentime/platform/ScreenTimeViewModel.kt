@@ -209,7 +209,7 @@ class ScreenTimeViewModel(app: Application) : AndroidViewModel(app) {
             }
             detailPackage.value?.let { pkg ->
                 val detailFresh = history.forPackage(periodValue, anchor, pkg)
-                if (period.value == periodValue && anchorDate.value == anchor) {
+                if (period.value == periodValue && anchorDate.value == anchor && detailPackage.value == pkg) {
                     detailHistory.value = detailFresh
                 }
             }

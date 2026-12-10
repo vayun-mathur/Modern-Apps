@@ -3,6 +3,7 @@ package com.vayunmathur.screentime.platform
 import android.app.PendingIntent
 import android.app.usage.UsageStatsManager
 import android.content.Context
+import androidx.core.content.edit
 import com.vayunmathur.library.log.Log
 import androidx.core.content.getSystemService
 import com.vayunmathur.screentime.data.AppTimer
@@ -35,9 +36,15 @@ class AppTimers(private val context: Context) {
     /** Register an observer for every timed app, replacing any previous registration. */
     fun sync(timers: List<AppTimer>) {
         val usage = usage ?: return
+        val desiredPackages = timers.map { it.packageName }.toSet()
+        // Unregister observers for timers that were removed or became spent so stale
+        // platform observers cannot fire later in the day.
+        val stale = registeredPackages() - desiredPackages
+        for (packageName in stale) unregister(packageName)
         for (timer in timers) {
             register(usage, timer.packageName, timer.dailyLimitMinutes)
         }
+        rememberRegistered(desiredPackages)
     }
 
     fun unregister(packageName: String) {
@@ -45,6 +52,18 @@ class AppTimers(private val context: Context) {
         val method = unregisterMethod ?: return
         runCatching { method.invoke(usage, observerId(packageName)) }
             .onFailure { Log.status(TAG, "could not unregister the observer for $packageName", it) }
+        rememberRegistered(registeredPackages() - packageName)
+    }
+
+    private fun registeredPackages(): Set<String> =
+        context.applicationContext
+            .getSharedPreferences(OBSERVER_PREFS, Context.MODE_PRIVATE)
+            .getStringSet(KEY_REGISTERED, emptySet()) ?: emptySet()
+
+    private fun rememberRegistered(packages: Set<String>) {
+        context.applicationContext
+            .getSharedPreferences(OBSERVER_PREFS, Context.MODE_PRIVATE)
+            .edit { putStringSet(KEY_REGISTERED, packages) }
     }
 
     private fun register(usage: UsageStatsManager, packageName: String, minutes: Int) {
@@ -146,6 +165,9 @@ class AppTimers(private val context: Context) {
     private fun observerId(packageName: String): Int = packageName.hashCode()
 
     private companion object {
+        const val OBSERVER_PREFS = "screentime_observers"
+        const val KEY_REGISTERED = "registered"
+
         val registerMethod: java.lang.reflect.Method? by lazy {
             systemApi(
                 "registerAppUsageObserver",

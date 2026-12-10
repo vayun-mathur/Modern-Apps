@@ -161,7 +161,7 @@ class UsageHistory(private val context: Context) {
         val events = runCatching { usage.queryEvents(queryStart, end) }.getOrElse {
             Log.status(TAG, "no usage events; is PACKAGE_USAGE_STATS granted?", it)
             return emptyList()
-        }
+        } ?: return emptyList()
         val raw = ArrayList<FgEvent>()
         val event = UsageEvents.Event()
         while (events.hasNextEvent()) {
@@ -236,7 +236,7 @@ internal fun buildIntervals(
             }
         }
     }
-    open.forEach { (key, from) -> intervals.add(Triple(key.first, from, end)) }
+    open.forEach { (key, from) -> if (end > from) intervals.add(Triple(key.first, from, end)) }
     return intervals
 }
 

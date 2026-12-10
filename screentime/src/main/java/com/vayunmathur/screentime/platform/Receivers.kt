@@ -35,7 +35,7 @@ class TimerReachedReceiver : BroadcastReceiver() {
             } catch (e: Exception) {
                 Log.error(TAG, "could not enforce the timer for $packageName", e)
             } finally {
-                pending.finish()
+                pending?.finish()
             }
         }
     }
@@ -72,7 +72,7 @@ class ScheduleReceiver : BroadcastReceiver() {
             } catch (e: Exception) {
                 Log.error(TAG, "schedule reconcile failed", e)
             } finally {
-                pending.finish()
+                pending?.finish()
             }
         }
     }
@@ -104,7 +104,7 @@ class TimeChangedReceiver : BroadcastReceiver() {
             } catch (e: Exception) {
                 Log.error(TAG, "time-change reconcile failed", e)
             } finally {
-                pending.finish()
+                pending?.finish()
             }
         }
     }
