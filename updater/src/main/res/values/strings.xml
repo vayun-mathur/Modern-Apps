@@ -14,17 +14,17 @@
     <string name="check_now">Check now</string>
 
     <string name="auto_install">Install updates automatically</string>
-    <string name="auto_install_desc">Signed OS updates are on by default. Download and apply updates in the background, then restart when the device is idle. Applies at the next scheduled check.</string>
+    <string name="auto_install_desc">Install in the background and restart when idle</string>
 
     <string name="metered_allowed">Use mobile data</string>
-    <string name="metered_allowed_desc">Allow automatic updates over a metered connection. A full update can be over a gigabyte. Applies at the next scheduled check.</string>
+    <string name="metered_allowed_desc">Allow downloads on metered networks (1+ GB)</string>
 
     <!-- Notification channel: the ongoing progress of a download and installation. -->
     <string name="channel_progress">Installing updates</string>
-    <string name="channel_progress_desc">Progress while a system update downloads and installs.</string>
+    <string name="channel_progress_desc">System update download and install progress</string>
     <!-- Notification channel: one-off results, e.g. an update finished or failed. -->
     <string name="channel_result">Update status</string>
-    <string name="channel_result_desc">Whether a system update is waiting, finished or failed.</string>
+    <string name="channel_result_desc">System update status and failure alerts</string>
 
     <!-- Progress notification titles, shown one at a time on a single notification. -->
     <string name="notify_preparing">Preparing system update…</string>
@@ -34,7 +34,7 @@
 
     <!-- Notification shown once the update is installed and only a restart is left. -->
     <string name="notify_reboot_title">Restart to finish updating</string>
-    <string name="notify_reboot_text">Build <xliff:g id="build" example="2026090700">%1$s</xliff:g> is ready. Your device will restart when you are not using it.</string>
+    <string name="notify_reboot_text">Build <xliff:g id="build" example="2026090700">%1$s</xliff:g> ready; restarts when idle</string>
     <!-- Action button on the restart notification. -->
     <string name="notify_restart_now">Restart now</string>
 
@@ -46,6 +46,6 @@
     <string name="notify_failed_title">System update failed</string>
 
     <!-- Failure reasons, shown in the notification body. -->
-    <string name="error_unknown_build">The running build could not be identified.</string>
-    <string name="error_no_package">No update package has been published for this build.</string>
+    <string name="error_unknown_build">Could not identify current build</string>
+    <string name="error_no_package">No update package for this build</string>
 </resources>

@@ -287,7 +287,7 @@ object OtaDownloader {
                 val rangeStart = parsePartialRangeStart(connection.getHeaderField("Content-Range"))
                 if (rangeStart != null && rangeStart != requestedOffset) {
                     return Stream.Error(
-                        "the OTA server returned mismatched range start $rangeStart (expected $requestedOffset)",
+                        "mismatched range start $rangeStart (expected $requestedOffset)",
                     )
                 }
             }

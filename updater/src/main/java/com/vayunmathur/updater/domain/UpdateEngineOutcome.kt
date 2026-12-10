@@ -98,8 +98,8 @@ object UpdateEngineOutcome {
         PAYLOAD_TIMESTAMP_ERROR -> "the package is older than the installed build"
         // Written, but the slot will not be switched — rebooting boots the OLD build. Treated
         // as a failure precisely so nothing reports success and reboots into no change.
-        UPDATED_BUT_NOT_ACTIVE -> "the update was written but the new slot was not activated"
-        NOT_ENOUGH_SPACE -> "there was not enough space to apply the update"
+        UPDATED_BUT_NOT_ACTIVE -> "update written, but new slot was not activated"
+        NOT_ENOUGH_SPACE -> "not enough space to apply the update"
         DEVICE_CORRUPTED -> "the device reported corrupted storage"
         else -> "update_engine reported error $code"
     }

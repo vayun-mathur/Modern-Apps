@@ -1,6 +1,7 @@
 package com.vayunmathur.updater.ui
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -68,10 +69,11 @@ class UpdaterScreenTest {
     }
 
     @Test
-    fun `checking replaces the button with progress`() {
+    fun `checking hides the check button without redundant loading text`() {
         setScreen(UpdaterUiState(currentBuild = "2026090500", checking = true))
         rule.onNodeWithText("Checking for updates…").assertIsDisplayed()
         rule.onNodeWithText("Check now").assertDoesNotExist()
+        rule.onNodeWithText("Loading…").assertDoesNotExist()
     }
 
     @Test
@@ -118,5 +120,18 @@ class UpdaterScreenTest {
         assertEquals(true, metered)
         switches[0].performClick()
         assertEquals(false, auto)
+    }
+
+    @Test
+    fun `mobile data toggle is disabled when auto-install is off`() {
+        var metered: Boolean? = null
+        setScreen(
+            UpdaterUiState(currentBuild = "2026090500", autoInstall = false, meteredAllowed = false),
+            onMetered = { metered = it },
+        )
+        val switches = rule.onAllNodes(androidx.compose.ui.test.isToggleable())
+        switches[1].assertIsNotEnabled()
+        switches[1].performClick()
+        assertEquals(null, metered)
     }
 }

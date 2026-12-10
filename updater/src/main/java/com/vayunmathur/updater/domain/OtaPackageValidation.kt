@@ -56,14 +56,12 @@ object OtaPackageValidation {
         // the artifact disagree, which is either a broken publish or a swapped file.
         if (metadata.postTimestamp != expected.buildDateUtcSeconds) {
             return Result.Rejected(
-                "timestamp does not match server metadata " +
-                    "(package=${metadata.postTimestamp} server=${expected.buildDateUtcSeconds})",
+                "timestamp mismatch (package=${metadata.postTimestamp}, server=${expected.buildDateUtcSeconds})",
             )
         }
         if (metadata.postBuildIncremental != expected.targetBuild) {
             return Result.Rejected(
-                "build does not match server metadata " +
-                    "(package=${metadata.postBuildIncremental} server=${expected.targetBuild})",
+                "build mismatch (package=${metadata.postBuildIncremental}, server=${expected.targetBuild})",
             )
         }
         return null
