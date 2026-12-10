@@ -158,9 +158,12 @@ fun TextTranslatePage(
         if (!translationAvailable) return@LaunchedEffect
         delay(TRANSLATE_DEBOUNCE_MS)
         isTranslating = true
-        val translated = viewModel.translate(requestedInput).orEmpty()
+        val translated = try {
+            viewModel.translate(requestedInput).orEmpty()
+        } finally {
+            isTranslating = false
+        }
         outputText = translated
-        isTranslating = false
         if (translated.isNotBlank()) {
             outputInput = requestedInput
             outputSource = requestedSource

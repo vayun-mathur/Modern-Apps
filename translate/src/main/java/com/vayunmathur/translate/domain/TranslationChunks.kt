@@ -132,7 +132,10 @@ private fun splitLongSentence(sentence: String, maxChars: Int): List<String> {
     var rest = sentence
     while (rest.length > maxChars) {
         val window = rest.substring(0, maxChars)
-        val cut = window.lastIndexOf(' ').takeIf { it > 0 } ?: maxChars
+        var cut = window.lastIndexOf(' ').takeIf { it > 0 } ?: maxChars
+        if (cut == maxChars && cut > 1 && rest[cut - 1].isHighSurrogate()) {
+            cut -= 1
+        }
         val piece = rest.substring(0, cut).trim()
         if (piece.isNotEmpty()) pieces += piece
         rest = rest.substring(cut).trimStart()

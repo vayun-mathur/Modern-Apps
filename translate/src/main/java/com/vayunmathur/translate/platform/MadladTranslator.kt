@@ -4,6 +4,7 @@ import android.content.Context
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ml.MadladHandle
 import com.vayunmathur.translate.domain.TranslationEngine
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -35,6 +36,7 @@ class MadladTranslator(private val context: Context) : TranslationEngine {
     private val lock = Mutex()
     private var model: MadladHandle? = null
     private var attempts = 0
+    @Volatile
     private var closed = false
 
     override suspend fun isAvailable(): Boolean = withContext(Dispatchers.Default) {
@@ -55,6 +57,8 @@ class MadladTranslator(private val context: Context) : TranslationEngine {
                 val handle = ensure() ?: return@withContext null
                 try {
                     handle.translate(text, tag)?.ifBlank { null }
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     Log.error(TAG, "translate failed", e)
                     null

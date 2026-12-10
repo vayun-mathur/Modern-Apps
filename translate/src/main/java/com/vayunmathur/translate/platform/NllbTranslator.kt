@@ -7,6 +7,7 @@ import com.vayunmathur.translate.domain.Languages
 import com.vayunmathur.translate.domain.TranslationEngine
 import com.vayunmathur.translate.domain.detectLanguageCode
 import com.vayunmathur.translate.domain.translateInChunks
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -45,6 +46,7 @@ class NllbTranslator(private val context: Context) : TranslationEngine {
     private val lock = Mutex()
     private var model: NllbHandle? = null
     private var attempts = 0
+    @Volatile
     private var closed = false
 
     override suspend fun isAvailable(): Boolean = withContext(Dispatchers.Default) {
@@ -76,6 +78,8 @@ class NllbTranslator(private val context: Context) : TranslationEngine {
                     translateInChunks(text) { chunk ->
                         handle.translate(chunk, source, target)
                     }
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     Log.error(TAG, "translate failed", e)
                     null

@@ -52,6 +52,8 @@ interface SpeechRecognizerEngine {
 class AndroidSpeechRecognizer(private val context: Context) : SpeechRecognizerEngine {
 
     private var recognizer: SpeechRecognizer? = null
+    private var sessionId: Long = 0L
+    private var activeSessionId: Long = 0L
 
     override fun isAvailable(): Boolean = SpeechRecognizer.isRecognitionAvailable(context)
 
@@ -74,9 +76,12 @@ class AndroidSpeechRecognizer(private val context: Context) : SpeechRecognizerEn
         // last session was cleared, which surfaced as "recognizer busy" on rapid taps;
         // cancel() resets the service's session synchronously before we start a new one.
         val sr = recognizer ?: SpeechRecognizer.createSpeechRecognizer(context).also { recognizer = it }
+        activeSessionId = 0L
         try { sr.cancel() } catch (ignored: Exception) {
             // Best-effort session reset; a torn-down recognizer needs no cancel.
         }
+        val thisSession = ++sessionId
+        activeSessionId = thisSession
 
         // Captured so the listener's onEndOfSpeech() override can call the callback: an
         // unqualified onEndOfSpeech() inside the override would resolve to the override
@@ -111,20 +116,26 @@ class AndroidSpeechRecognizer(private val context: Context) : SpeechRecognizerEn
 
             // Capture has ended; an offline model now transcribes before onResults.
             override fun onEndOfSpeech() {
+                if (activeSessionId != thisSession) return
                 notifyEndOfSpeech()
             }
 
             override fun onError(error: Int) {
+                if (activeSessionId != thisSession) return
+                activeSessionId = 0L
                 onError(describeError(error))
             }
 
             override fun onPartialResults(partialResults: Bundle?) {
+                if (activeSessionId != thisSession) return
                 firstResult(partialResults)?.let(onPartial)
             }
 
             // Always terminal: deliver the settled text (blank if the model returned
             // nothing usable) so the caller can reliably reset its listening state.
             override fun onResults(results: Bundle?) {
+                if (activeSessionId != thisSession) return
+                activeSessionId = 0L
                 onFinal(firstResult(results).orEmpty())
             }
 
@@ -135,10 +146,16 @@ class AndroidSpeechRecognizer(private val context: Context) : SpeechRecognizerEn
             sr.startListening(intent)
         } catch (e: SecurityException) {
             Log.error(TAG, "startListening failed", e)
-            onError("Could not start speech recognition")
+            if (activeSessionId == thisSession) {
+                activeSessionId = 0L
+                onError("Could not start speech recognition")
+            }
         } catch (e: Exception) {
             Log.error(TAG, "startListening failed", e)
-            onError("Could not start speech recognition")
+            if (activeSessionId == thisSession) {
+                activeSessionId = 0L
+                onError("Could not start speech recognition")
+            }
         }
     }
 
@@ -150,6 +167,7 @@ class AndroidSpeechRecognizer(private val context: Context) : SpeechRecognizerEn
         }
     }
     override fun destroy() {
+        activeSessionId = 0L
         try {
             recognizer?.destroy()
         } catch (ignored: Exception) {

@@ -52,6 +52,7 @@ class TtsSpeaker(context: Context) {
     init {
         tts = TextToSpeech(context.applicationContext) { status ->
             val queued = synchronized(this) {
+                if (tts == null) return@TextToSpeech
                 ready = status == TextToSpeech.SUCCESS
                 if (!ready) Log.status(TAG, "TextToSpeech init failed: $status")
                 pending.also { pending = null }

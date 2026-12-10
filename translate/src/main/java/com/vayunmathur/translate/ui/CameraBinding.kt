@@ -31,8 +31,10 @@ import com.vayunmathur.translate.platform.TranslateViewModel
 import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.AtomicLong
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.concurrent.ExecutorService
@@ -153,12 +155,19 @@ internal fun CameraBinding(
                     inFlight.store(false)
                     return@setAnalyzer
                 }
+                if (!scope.isActive) {
+                    frozenBmp.recycle()
+                    inFlight.store(false)
+                    return@setAnalyzer
+                }
                 scope.launch {
                     try {
                         frozenFrame.value = withContext(Dispatchers.Default) {
                             cropAndRotate(frozenBmp, frozenCrop, frozenRotation)
                                 .also { if (it !== frozenBmp) frozenBmp.recycle() }
                         }
+                    } catch (e: CancellationException) {
+                        throw e
                     } catch (e: Exception) {
                         Log.error(TAG, "Frozen frame capture failed", e)
                     } finally {
@@ -192,6 +201,11 @@ internal fun CameraBinding(
                 val frameHeight = proxy.height
                 val rowStride = plane.rowStride
                 val pixelStride = plane.pixelStride
+                if (!scope.isActive) {
+                    proxy.close()
+                    inFlight.store(false)
+                    return@setAnalyzer
+                }
                 scope.launch {
                     try {
                         val result = viewModel.ocr.recognizeDetailedBuffer(
@@ -211,6 +225,8 @@ internal fun CameraBinding(
                             // Bitmap exists on this path. It is captured
                             // once when the user pauses (above).
                         }
+                    } catch (e: CancellationException) {
+                        throw e
                     } catch (e: Exception) {
                         Log.error(TAG, "Frame analysis failed", e)
                     } finally {
@@ -239,6 +255,11 @@ internal fun CameraBinding(
             }
             // Only the state writes belong on the main thread; the rotate is a
             // full-frame copy and OCR suspends onto Dispatchers.Default itself.
+            if (!scope.isActive) {
+                bmp.recycle()
+                inFlight.store(false)
+                return@setAnalyzer
+            }
             scope.launch {
                 try {
                     // Cropping to the viewport before OCR means the boxes come back in
@@ -255,6 +276,8 @@ internal fun CameraBinding(
                         OverlayBox(box.corners.map { Offset(it.x, it.y) }, box.text)
                     }
                     frozenFrame.value = upright
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     Log.error(TAG, "Frame analysis failed", e)
                 } finally {

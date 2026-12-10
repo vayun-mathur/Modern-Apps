@@ -2,11 +2,13 @@ package com.vayunmathur.translate.platform
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 /**
  * The translator load state machine: [TranslatorLoadState.Loading] only while
@@ -63,7 +65,14 @@ class TranslatorLoader(private val loadAttempt: suspend () -> Boolean) {
         val ready = try {
             loadAttempt()
         } catch (e: CancellationException) {
-            guard.withLock { if (inFlight === deferred) inFlight = null }
+            withContext(NonCancellable) {
+                guard.withLock {
+                    if (inFlight === deferred) inFlight = null
+                    if (_state.value == TranslatorLoadState.Loading) {
+                        _state.value = TranslatorLoadState.Failed
+                    }
+                }
+            }
             deferred.cancel()
             throw e
         } catch (e: Throwable) {
