@@ -2,7 +2,9 @@ package com.vayunmathur.games.logicgate.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -12,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.games.logicgate.R
 import com.vayunmathur.games.logicgate.domain.model.Gate
@@ -46,6 +49,7 @@ fun SelectionBar(
     if (label != null) lastLabel = label
     BannerVisibility(visible = label != null, modifier = modifier) {
         Surface(
+            modifier = Modifier.padding(horizontal = Spacing.md),
             shape = CircleShape,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             shadowElevation = 4.dp,
@@ -55,10 +59,22 @@ fun SelectionBar(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
             ) {
-                Text(lastLabel, style = MaterialTheme.typography.titleSmall)
+                Text(
+                    lastLabel,
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
                 TextButton(onClick = actions::deleteSelection) {
                     IconDelete(tint = MaterialTheme.colorScheme.error)
-                    Text(stringResource(R.string.lg_delete), color = MaterialTheme.colorScheme.error)
+                    Spacer(Modifier.width(Spacing.xs))
+                    Text(
+                        stringResource(R.string.lg_delete),
+                        color = MaterialTheme.colorScheme.error,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
                 }
                 IconButton(onClick = { actions.select(null) }) { IconClose() }
             }

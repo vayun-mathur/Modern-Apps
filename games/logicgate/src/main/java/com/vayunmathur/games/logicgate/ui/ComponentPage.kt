@@ -9,6 +9,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import com.vayunmathur.games.logicgate.R
 import com.vayunmathur.games.logicgate.Route
 import com.vayunmathur.games.logicgate.platform.LogicViewModel
 import com.vayunmathur.library.ui.MaterialTheme
@@ -30,7 +32,7 @@ fun ComponentPage(
             Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
             contentAlignment = Alignment.Center,
         ) {
-            Text("Loading\u2026")
+            Text(stringResource(R.string.lg_loading))
         }
         return
     }

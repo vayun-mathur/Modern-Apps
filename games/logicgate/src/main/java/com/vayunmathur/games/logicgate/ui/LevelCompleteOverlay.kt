@@ -3,6 +3,7 @@ package com.vayunmathur.games.logicgate.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.games.logicgate.R
 import com.vayunmathur.games.logicgate.domain.levels.LevelDef
@@ -37,7 +38,12 @@ fun LevelCompleteOverlay(
         )
         if (level.unlocks.isNotEmpty()) {
             val chips = level.unlocks.map { chipLabel(it) }.joinToString()
-            Text(stringResource(R.string.lg_new_chips, chips), color = MaterialTheme.colorScheme.primary)
+            Text(
+                stringResource(R.string.lg_new_chips, chips),
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }

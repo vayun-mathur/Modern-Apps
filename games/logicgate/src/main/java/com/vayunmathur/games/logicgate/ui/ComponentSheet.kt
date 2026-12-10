@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.games.logicgate.R
 import com.vayunmathur.games.logicgate.domain.model.Board
 import com.vayunmathur.games.logicgate.domain.model.CustomChip
@@ -101,7 +102,12 @@ fun ComponentSheet(
             )
             if (groups.size > 1 || groups.singleOrNull() != group) {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                    items(groups) { g -> AssistChip(onClick = { group = g }, label = { Text(g) }) }
+                    items(groups) { g ->
+                        AssistChip(
+                            onClick = { group = g },
+                            label = { Text(g, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        )
+                    }
                 }
             }
             Text(stringResource(R.string.lg_component_pins), style = MaterialTheme.typography.titleMedium)

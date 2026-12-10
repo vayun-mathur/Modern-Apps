@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.games.logicgate.R
 import com.vayunmathur.games.logicgate.platform.ComponentCard
 import com.vayunmathur.games.logicgate.platform.SandboxUiState
@@ -75,6 +76,8 @@ fun SandboxScreen(
                         group,
                         style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(top = Spacing.lg),
                     )
                 }
@@ -91,7 +94,12 @@ private fun ComponentRow(
 ) {
     Card(onClick = { onOpen(card.id) }, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(Spacing.md)) {
-            Text(card.name, style = MaterialTheme.typography.titleMedium)
+            Text(
+                card.name,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             Text(
                 card.cost?.let {
                     pluralStringResource(
@@ -105,6 +113,8 @@ private fun ComponentRow(
                     ?: pluralStringResource(R.plurals.lg_component_broken, card.outputs, card.inputs, card.outputs),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }

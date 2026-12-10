@@ -88,7 +88,13 @@ fun ChipTray(
                         FilterChip(
                             selected = section == current,
                             onClick = { selectedKey = groupKey(section.group) },
-                            label = { Text(groupLabel(section.group)) },
+                            label = {
+                                Text(
+                                    groupLabel(section.group),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            },
                         )
                     }
                 }
@@ -150,7 +156,7 @@ private fun ChipCard(
                 // A minimum, not a fixed height: at large font scales the card grows instead of
                 // clipping its text.
                 .heightIn(min = CARD_HEIGHT)
-                .widthIn(min = CARD_MIN_WIDTH)
+                .widthIn(min = CARD_MIN_WIDTH, max = CARD_MAX_WIDTH)
                 .onGloballyPositioned { coords = it }
                 .semantics { contentDescription = description }
                 .pointerInput(chip.id) {
@@ -223,3 +229,4 @@ private fun ChipCard(
 
 private val CARD_HEIGHT = 52.dp
 private val CARD_MIN_WIDTH = 64.dp
+private val CARD_MAX_WIDTH = 148.dp

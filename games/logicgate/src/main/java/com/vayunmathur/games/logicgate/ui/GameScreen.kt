@@ -27,6 +27,7 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import com.vayunmathur.games.logicgate.R
@@ -218,6 +219,7 @@ private fun TrashOverlay(
             contentAlignment = Alignment.Center,
         ) {
             Row(
+                Modifier.padding(horizontal = Spacing.md),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
             ) {
@@ -226,6 +228,8 @@ private fun TrashOverlay(
                     stringResource(if (trash.hovering) R.string.lg_release_to_delete else R.string.lg_drag_to_delete),
                     color = MaterialTheme.colorScheme.onError,
                     style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -253,6 +257,8 @@ private fun DragGhost(
             label,
             Modifier.padding(horizontal = Spacing.md, vertical = Spacing.sm),
             style = MaterialTheme.typography.labelLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }

@@ -5,11 +5,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -77,6 +75,7 @@ fun TestPanel(
                     .clickable { expanded = !expanded }
                     .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
             ) {
                 val (text, color) =
                     when {
@@ -102,8 +101,12 @@ fun TestPanel(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
-                Text(stringResource(R.string.lg_cost, state.cost), style = MaterialTheme.typography.labelLarge)
-                Spacer(Modifier.width(Spacing.sm))
+                Text(
+                    stringResource(R.string.lg_cost, state.cost),
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1,
+                    softWrap = false,
+                )
                 StarRating(state.stars, size = 16.dp)
                 if (expanded) IconKeyboardArrowDown() else IconKeyboardArrowUp()
             }
@@ -127,6 +130,7 @@ private fun SandboxStatus(
         Row(
             Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
             Text(
                 stringResource(R.string.lg_sandbox_status),
@@ -136,7 +140,12 @@ private fun SandboxStatus(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            Text(stringResource(R.string.lg_cost, state.cost), style = MaterialTheme.typography.labelLarge)
+            Text(
+                stringResource(R.string.lg_cost, state.cost),
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+                softWrap = false,
+            )
         }
     }
 }
@@ -179,23 +188,28 @@ private fun ProbeControls(
             )
             return@Row
         }
-        IconButton(onClick = { actions.probe(probe - 1) }, enabled = probe > 0) { IconKeyboardArrowLeft() }
-        val title =
-            state.verify
-                ?.cases
-                ?.getOrNull(probe)
-                ?.title
-                .orEmpty()
-        Text(
-            if (state.level?.isSequential == true) stringResource(R.string.lg_tick, probe + 1, title) else title,
-            style = MaterialTheme.typography.labelLarge,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = false),
-        )
-        IconButton(onClick = { actions.probe(probe + 1) }, enabled = probe + 1 < total) { IconKeyboardArrowRight() }
-        Spacer(Modifier.weight(1f))
-        TextButton(onClick = { actions.probe(null) }) { Text(stringResource(R.string.lg_back_to_live)) }
+        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = { actions.probe(probe - 1) }, enabled = probe > 0) { IconKeyboardArrowLeft() }
+            val title =
+                state.verify
+                    ?.cases
+                    ?.getOrNull(probe)
+                    ?.title
+                    .orEmpty()
+            Text(
+                if (state.level?.isSequential == true) stringResource(R.string.lg_tick, probe + 1, title) else title,
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            IconButton(onClick = { actions.probe(probe + 1) }, enabled = probe + 1 < total) {
+                IconKeyboardArrowRight()
+            }
+        }
+        TextButton(onClick = { actions.probe(null) }) {
+            Text(stringResource(R.string.lg_back_to_live), maxLines = 1, softWrap = false)
+        }
     }
 }
 

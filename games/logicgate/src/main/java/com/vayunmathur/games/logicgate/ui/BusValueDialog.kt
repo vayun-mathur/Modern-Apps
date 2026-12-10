@@ -3,8 +3,12 @@ package com.vayunmathur.games.logicgate.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -14,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.games.logicgate.R
 import com.vayunmathur.games.logicgate.domain.model.Pin
@@ -45,9 +50,16 @@ fun BusValueDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.lg_done)) } },
-        title = { Text(stringResource(R.string.lg_set_value, pin.name)) },
+        title = {
+            Text(
+                stringResource(R.string.lg_set_value, pin.name),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
         text = {
             Column(
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(Spacing.md),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -57,15 +69,26 @@ fun BusValueDialog(
                         "${formatValue(current, pin.width)}  ·  $current",
                         style = MaterialTheme.typography.headlineSmall,
                         fontFamily = FontFamily.Monospace,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                     IconButton(onClick = { set(current + 1) }) { IconKeyboardArrowRight() }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.xs, Alignment.CenterHorizontally),
+                ) {
                     for (bit in pin.width - 1 downTo 0) {
                         val on = (current shr bit) and 1 == 1
+                        val bitModifier =
+                            if (pin.width > 4) {
+                                Modifier.weight(1f).height(BIT_SIZE)
+                            } else {
+                                Modifier.size(BIT_SIZE)
+                            }
                         Surface(
                             onClick = { set(current xor (1 shl bit)) },
-                            modifier = Modifier.size(BIT_SIZE),
+                            modifier = bitModifier,
                             shape = RoundedCornerShape(Spacing.xs),
                             color =
                                 if (on) {
