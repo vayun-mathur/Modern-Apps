@@ -8,6 +8,10 @@ import kotlinx.serialization.Serializable
 /** Navigation destinations for the wallet app. */
 sealed interface Route : NavKey {
     @Serializable
+    /** Startup placeholder shown while initial passes load from Room. */
+    data object Loading : Route
+
+    @Serializable
     /** Stored pass list. */
     data object PassList : Route
 

@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -30,10 +31,19 @@ class WalletViewModel(
     private val repository = WalletRepository.get(app)
     private val files = PkPassFiles(app, repository)
 
+    private val _hasLoaded = MutableStateFlow(false)
+
+    /**
+     * Flips true once Room emits the initial passes snapshot (even when empty),
+     * so `Route.Loading` never resolves to a premature empty state.
+     */
+    val hasLoaded: StateFlow<Boolean> = _hasLoaded.asStateFlow()
+
     val passes: StateFlow<List<Pass>> =
         repository
             .observePasses()
             .map { orderPasses(it, { p -> p.relevantDate }, { p -> p.expirationDate }, System.currentTimeMillis()) }
+            .onEach { _hasLoaded.value = true }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     private val _importRequests = MutableStateFlow<List<Uri>>(emptyList())

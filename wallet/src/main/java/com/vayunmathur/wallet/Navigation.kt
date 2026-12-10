@@ -12,16 +12,23 @@ import com.vayunmathur.library.ui.rememberMessenger
 import com.vayunmathur.library.util.DialogPage
 import com.vayunmathur.library.util.ListDetailPage
 import com.vayunmathur.library.util.ListPage
+import com.vayunmathur.library.util.LoadingPage
 import com.vayunmathur.library.util.MainNavigation
-import com.vayunmathur.library.util.rememberNavBackStack
+import com.vayunmathur.library.util.rememberLoadingNavBackStack
 import com.vayunmathur.wallet.platform.WalletViewModel
 import com.vayunmathur.wallet.ui.DeletePassDialog
 import com.vayunmathur.wallet.ui.PassDetailScreen
 import com.vayunmathur.wallet.ui.PassListScreen
+import com.vayunmathur.wallet.ui.WalletLoadingScreen
 
 @Composable
 fun Navigation(viewModel: WalletViewModel) {
-    val backStack = rememberNavBackStack<Route>(Route.PassList)
+    val hasLoaded by viewModel.hasLoaded.collectAsStateWithLifecycle()
+    val backStack = rememberLoadingNavBackStack<Route>(
+        loading = Route.Loading,
+        ready = hasLoaded,
+        target = { Route.PassList },
+    )
     val passes by viewModel.passes.collectAsStateWithLifecycle()
     val importRequests by viewModel.importRequests.collectAsStateWithLifecycle()
     val messages by viewModel.messages.collectAsStateWithLifecycle()
@@ -49,17 +56,21 @@ fun Navigation(viewModel: WalletViewModel) {
         rememberLauncherForActivityResult(
             ActivityResultContracts.OpenDocument(),
         ) { uri: Uri? -> if (uri != null) viewModel.requestImport(listOf(uri)) }
+    val launchImport = {
+        picker.launch(
+            arrayOf("application/vnd.apple.pkpass", "application/octet-stream", "*/*"),
+        )
+    }
 
     MainNavigation(backStack) {
+        entry<Route.Loading>(metadata = LoadingPage()) {
+            WalletLoadingScreen(onImport = launchImport)
+        }
         entry<Route.PassList>(metadata = ListPage()) {
             PassListScreen(
                 passes = passes,
                 decodeFields = viewModel::decodeFields,
-                onImport = {
-                    picker.launch(
-                        arrayOf("application/vnd.apple.pkpass", "application/octet-stream", "*/*"),
-                    )
-                },
+                onImport = launchImport,
                 onPassClick = { pass -> backStack.add(Route.PassDetail(pass.id)) },
             )
         }

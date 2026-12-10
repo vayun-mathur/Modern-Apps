@@ -18,8 +18,8 @@ _Install: ./install wallet (dev by default)._
 - Pure domain parser reads pass.json (boardingPass/eventTicket/coupon/generic/storeCard, front and back fields, barcode, relevant/expiration dates, colours, organisation, logo text)
 - Trust is manifest-only: VerifiedManifest when a signature file is present and every manifest.json SHA-1 matches the file bytes, otherwise UnsignedOrInvalid. The Apple certificate chain is never verified and the UI badge says so
 - Room Pass rows (serial + passTypeIdentifier unique), list grouped by kind with upcoming relevant dates first, detail with large ZXing barcode/QR, expired styling, share of the original file, delete that also removes the stored file
-**Architecture / data-flow:** `MainActivity` VIEW/SEND intents and the picker (owned in `Navigation`) queue URIs on `platform/WalletViewModel`; `data/PkPassFiles` reads and unzips the bundle, `domain/PkPassParser` parses and verifies it purely, and `data/WalletRepository` stores the row over Room. `ui/` list/detail/delete-dialog screens are stateless over the ViewModel flows.
-**Entry points + reading order:** `Route` (`PassList` / `PassDetail(id)` / `DeletePass(id)`) → `MainActivity.kt` → `Navigation.kt` → `platform/WalletViewModel.kt` → `data/PkPassFiles.kt` → `domain/PkPassParser.kt`.
+**Architecture / data-flow:** `MainActivity` VIEW/SEND intents and the picker (owned in `Navigation`) queue URIs on `platform/WalletViewModel`; `data/PkPassFiles` reads and unzips the bundle, `domain/PkPassParser` parses and verifies it purely, and `data/WalletRepository` stores the row over Room. `Navigation` starts on `Route.Loading` (`rememberLoadingNavBackStack` + `LoadingPage()`) until `WalletViewModel.hasLoaded` flips true on the first Room passes emission (even when empty), then resolves to `Route.PassList`. `ui/` loading/list/detail/delete-dialog screens are stateless over the ViewModel flows.
+**Entry points + reading order:** `Route` (`Loading` / `PassList` / `PassDetail(id)` / `DeletePass(id)`) → `MainActivity.kt` → `Navigation.kt` → `platform/WalletViewModel.kt` → `data/PkPassFiles.kt` → `domain/PkPassParser.kt`.
 **Gotchas:**
 - Never claim Apple signature verification: no certificate chain is checked, only manifest SHA-1 hashes plus the presence of a signature file
 - The phone UI never mentions the watch companion; wear sync is silent background work
@@ -64,7 +64,8 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/wallet/ui/WearMainActivity.kt — watch entry (WearShellActivity)
 - com/vayunmathur/wallet/ui/WearRoute.kt, WearPassListScreen.kt, WearPassDetailScreen.kt
 - com/vayunmathur/wallet/data/WearWalletStore.kt — watch cache (persisted snapshot)
-### ui/ — list, detail, barcode, delete dialog
+### ui/ — loading, list, detail, barcode, delete dialog
+- com/vayunmathur/wallet/ui/WalletLoadingScreen.kt — stateless startup loading screen for `Route.Loading` (app bar, import FAB, scaffold refresh indicator, empty body)
 - com/vayunmathur/wallet/ui/PassListScreen.kt
 - com/vayunmathur/wallet/ui/PassDetailScreen.kt
 - com/vayunmathur/wallet/ui/PassBarcode.kt
