@@ -72,7 +72,7 @@ fun HomeScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {
-            val active = uiState.game?.takeIf { !it.isWon }
+            val active = uiState.game?.takeIf { !it.isWon && !it.isGameOver }
             ExpandVisibility(visible = active != null) {
                 if (active != null) {
                     Button(

@@ -337,7 +337,7 @@ private fun ActionBar(
             onClick = {
                 // A finished puzzle has nothing to lose; only confirm mid-game,
                 // when giving up records a loss.
-                if (!game.isWon) {
+                if (!ended) {
                     confirmGiveUp = true
                 } else {
                     actions.giveUp()

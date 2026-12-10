@@ -112,6 +112,7 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application),
     }
 
     private var saveJob: Job? = null
+    private var generateJob: Job? = null
 
     /** Debounced save on every state change; the write reads the latest state at fire time. */
     private fun scheduleSaveInProgress() {
@@ -178,7 +179,7 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application),
     }
 
 
-    fun hasActiveGame(): Boolean = _uiState.value.game?.isWon == false
+    fun hasActiveGame(): Boolean = _uiState.value.game?.let { !it.isWon && !it.isGameOver } == true
 
     fun getStats(config: GameConfig) = statsRepository.getStats(config.size, config.difficulty)
 
@@ -191,13 +192,14 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application),
      * screen shows a spinner instead of freezing while a 9x9 Expert is dug.
      */
     fun newGame(config: GameConfig) {
+        generateJob?.cancel()
         history.clear()
         madeMistake = false
         winRecorded = false
         rejectionAttempt = 0
         _elapsedSeconds.value = 0
         _uiState.value = SudokuUiState(generating = true)
-        viewModelScope.launch {
+        generateJob = viewModelScope.launch {
             val puzzle = withContext(Dispatchers.Default) {
                 SudokuGenerator.generate(config.size, config.difficulty, Random.Default)
             }
@@ -420,8 +422,14 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application),
 
     /** Abandons an unfinished puzzle, which breaks the win streak for that variant. */
     override fun giveUp() {
-        val game = _uiState.value.game ?: return
-        if (!game.isWon) statsRepository.recordGameLost(game.size, game.difficulty)
+        generateJob?.cancel()
+        saveJob?.cancel()
+        val game = _uiState.value.game
+        if (game == null) {
+            _uiState.value = SudokuUiState()
+            return
+        }
+        if (!game.isWon && !game.isGameOver) statsRepository.recordGameLost(game.size, game.difficulty)
         history.clear()
         _elapsedSeconds.value = 0
         _uiState.value = SudokuUiState()
