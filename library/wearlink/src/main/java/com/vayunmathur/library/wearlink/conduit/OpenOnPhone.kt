@@ -64,6 +64,7 @@ object OpenOnPhoneContract {
             "camera",
             "email",
             "securemail",
+            "wallet",
         )
 
     /** True for the `/<appId>/open-on-phone` conduit message path. */

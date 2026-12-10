@@ -1,0 +1,48 @@
+
+package com.vayunmathur.wallet.data
+
+import android.content.Context
+import com.vayunmathur.library.room.RoomRepository
+import com.vayunmathur.wallet.domain.PassBarcode
+import com.vayunmathur.wallet.domain.PassField
+import kotlinx.coroutines.flow.Flow
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.Json
+
+/** Single owner of the wallet Room database. */
+open class WalletRepository internal constructor(
+    context: Context,
+) : RoomRepository<WalletDatabase>(context, WalletDatabase::class, DB_NAME) {
+    private val dao: PassDao get() = db.passDao()
+    private val json = Json { ignoreUnknownKeys = true }
+    private val fieldListSerializer = ListSerializer(PassField.serializer())
+
+    open fun observePasses(): Flow<List<Pass>> = dao.observeAll()
+
+    open fun observePass(id: String): Flow<Pass?> = dao.observeById(id)
+
+    open suspend fun getPass(id: String): Pass? = dao.byId(id)
+
+    open suspend fun getPasses(): List<Pass> = dao.all()
+
+    open suspend fun upsertPass(pass: Pass) = dao.upsert(pass)
+
+    open suspend fun deletePass(id: String) = dao.deleteById(id)
+
+    fun encodeFields(fields: List<PassField>): String = json.encodeToString(fieldListSerializer, fields)
+
+    fun decodeFields(text: String): List<PassField> =
+        runCatching { json.decodeFromString(fieldListSerializer, text) }.getOrDefault(emptyList())
+
+    fun encodeBarcode(barcode: PassBarcode?): Pair<String, String> =
+        (barcode?.format.orEmpty()) to (barcode?.message.orEmpty())
+
+    companion object {
+        @Volatile private var instance: WalletRepository? = null
+
+        fun get(context: Context): WalletRepository =
+            instance ?: synchronized(this) {
+                instance ?: WalletRepository(context).also { instance = it }
+            }
+    }
+}
