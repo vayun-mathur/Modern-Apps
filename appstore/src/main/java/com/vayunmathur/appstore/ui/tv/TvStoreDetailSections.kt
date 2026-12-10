@@ -6,10 +6,10 @@ import com.vayunmathur.appstore.platform.reason
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -68,19 +68,25 @@ internal fun TvStoreDetailBody(
         }
         if (app.description.isNotBlank() && app.description != app.summary) {
             var expanded by remember(app.packageName) { mutableStateOf(false) }
+            var hasOverflow by remember(app.packageName) { mutableStateOf(false) }
             Text(
                 text = rememberDescriptionText(app.description, MaterialTheme.colorScheme.primary),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.9f),
                 maxLines = if (expanded) Int.MAX_VALUE else 5,
                 overflow = TextOverflow.Ellipsis,
+                onTextLayout = { result ->
+                    if (!expanded) hasOverflow = result.hasVisualOverflow
+                },
             )
-            TvButton(
-                text = stringResource(
-                    if (expanded) R.string.action_show_less else R.string.action_read_more,
-                ),
-                onClick = { expanded = !expanded },
-            )
+            if (hasOverflow || expanded) {
+                TvButton(
+                    text = stringResource(
+                        if (expanded) R.string.action_show_less else R.string.action_read_more,
+                    ),
+                    onClick = { expanded = !expanded },
+                )
+            }
         }
         if (app.whatsNew?.isNotBlank() == true) {
             TvStoreDetailBlock(title = stringResource(R.string.detail_whats_new)) {
@@ -132,20 +138,20 @@ private fun TvStoreDetailChips(app: UnifiedApp, modifier: Modifier = Modifier) {
     val hasCategories = app.categories.isNotEmpty() || app.antiFeatures.isNotEmpty()
     val hasFlags = app.containsAds || app.reproducible
     if (!hasCategories && !hasFlags) return
-    Row(
+    LazyRow(
         modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (app.reproducible) {
-            TvBadge(text = stringResource(R.string.chip_reproducible))
+            item("reproducible") { TvBadge(text = stringResource(R.string.chip_reproducible)) }
         }
-        app.categories.take(CHIP_LIMIT).forEach { TvBadge(text = it) }
+        items(app.categories.distinct().take(CHIP_LIMIT), key = { "cat-$it" }) { TvBadge(text = it) }
         if (app.containsAds) {
-            TvBadge(text = stringResource(R.string.chip_contains_ads))
+            item("ads") { TvBadge(text = stringResource(R.string.chip_contains_ads)) }
         }
         // F-Droid's anti-feature labels are the honest part of its listings and
         // there is no reason to bury them; they are flagged rather than hidden.
-        app.antiFeatures.take(CHIP_LIMIT).forEach { TvBadge(text = it) }
+        items(app.antiFeatures.distinct().take(CHIP_LIMIT), key = { "af-$it" }) { TvBadge(text = it) }
     }
 }
 

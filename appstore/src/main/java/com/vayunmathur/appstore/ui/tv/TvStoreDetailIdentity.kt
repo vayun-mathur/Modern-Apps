@@ -53,12 +53,16 @@ internal fun TvStoreDetailIdentity(
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
         )
         app.author?.let {
             Text(
                 text = it,
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -181,7 +185,7 @@ private fun TvStoreDetailStats(app: UnifiedApp, modifier: Modifier = Modifier) {
     if (cells.isEmpty()) return
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
         cells.forEach { (label, value) ->
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     text = value,
                     style = MaterialTheme.typography.titleMedium,

@@ -49,7 +49,7 @@ class SourcesPageAllDisabledTest {
 
         rule.setContent { SourcesPage(viewModel = vm) }
 
-        rule.onNodeWithText("Every source is switched off", substring = true)
+        rule.onNodeWithText("All sources are off", substring = true)
             .assertIsDisplayed()
     }
 }

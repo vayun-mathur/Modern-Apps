@@ -86,6 +86,8 @@ fun AppTile(
                     stringResource(R.string.installed),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 else -> RatingLabel(app)
             }

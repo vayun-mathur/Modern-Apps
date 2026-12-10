@@ -80,6 +80,12 @@ internal fun TvStoreUpdatesScreen(
             title = stringResource(R.string.all_apps_up_to_date),
             body = stringResource(R.string.updates_empty_message),
             icon = { IconCheck() },
+            action = {
+                TvButton(
+                    text = stringResource(R.string.action_check_again),
+                    onClick = onCheckForUpdates,
+                )
+            },
         )
         return
     }

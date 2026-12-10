@@ -134,6 +134,25 @@ class TvStoreScreensTest {
     }
 
     @Test
+    fun `library empty filter keeps source chips visible`() {
+        val state = TvLibraryUiState(
+            apps = emptyList(),
+            filter = SourceFilter.ACCRESCENT,
+            counts = mapOf(SourceFilter.ALL to 1, SourceFilter.ACCRESCENT to 0),
+        )
+        rule.setContent {
+            TvStoreLibraryScreen(
+                state = state,
+                onFilterChange = {},
+                onAppClick = {},
+            )
+        }
+
+        rule.onNodeWithText("All (1)").assertExists()
+        rule.onNodeWithText("Nothing matches this filter").assertExists()
+    }
+
+    @Test
     fun `detail renders the app identity`() {
         val state = TvDetailUiState(app = app("com.example.app", "Example"))
         rule.setContent { TvStoreDetailScreen(state = state, onInstall = {}) }

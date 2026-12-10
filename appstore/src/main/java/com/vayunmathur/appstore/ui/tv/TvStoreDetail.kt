@@ -112,7 +112,10 @@ internal fun TvStoreDetailScreen(
                 onOpen = { onOpen(app.packageName) },
                 onUninstall = onOpenUninstallDialog,
                 onDismissFailure = { onDismissFailure(app.packageName) },
-                modifier = Modifier.weight(DETAIL_IDENTITY_WEIGHT).fillMaxHeight(),
+                modifier = Modifier
+                    .weight(DETAIL_IDENTITY_WEIGHT)
+                    .fillMaxHeight()
+                    .verticalScroll(rememberScrollState()),
             )
             TvStoreDetailBody(
                 state = state,

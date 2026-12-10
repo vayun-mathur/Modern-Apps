@@ -81,6 +81,7 @@ fun LibraryScreen(
                     title = stringResource(R.string.library_empty_title),
                     message = stringResource(R.string.library_empty_message),
                     icon = { IconPackage() },
+                    modifier = Modifier.fillMaxSize().padding(bottom = padding.calculateBottomPadding()),
                 )
             } else {
                 LazyColumn(

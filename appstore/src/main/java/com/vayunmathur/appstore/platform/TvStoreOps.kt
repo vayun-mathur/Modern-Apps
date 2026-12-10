@@ -93,17 +93,18 @@ internal fun TvStoreViewModel.setSearchImpl(query: String) {
         searchPlayErrorFlow.value = ""
         try {
             val enabled = enabledSourcesFlow.value
+            val trimmed = query.trim()
 
-            val local = catalog.searchLocal(query).filter { it.source in enabled }
-            searchResultsFlow.value = SearchRanking.rank(local, query) { it.searchCandidate() }
+            val local = catalog.searchLocal(trimmed).filter { it.source in enabled }
+            searchResultsFlow.value = SearchRanking.rank(local, trimmed) { it.searchCandidate() }
 
             // Accrescent has no search RPC: client-side over the listings already cached
             // from the home carousel, so no extra network round-trip.
             val accrescentResults =
-                if (AppSource.ACCRESCENT in enabled) accrescent.search(query) else emptyList()
+                if (AppSource.ACCRESCENT in enabled) accrescent.search(trimmed) else emptyList()
             // Play may refuse (429): the auth state records the refusal and the local half
             // stays on screen — surfaced above the list, never as a silent gap.
-            val remote = if (AppSource.PLAYSTORE in enabled) play.search(query) else emptyList()
+            val remote = if (AppSource.PLAYSTORE in enabled) play.search(trimmed) else emptyList()
             searchPlayErrorFlow.value = (play.authState.value as? PlayAuthState.Error)
                 ?.let { context.getString(R.string.play_unavailable, context.friendlyErrorMessage(it.message)) }
                 .orEmpty()
@@ -111,7 +112,7 @@ internal fun TvStoreViewModel.setSearchImpl(query: String) {
                 (local + remote + accrescentResults)
                     .sortedBy { it.source.priority }
                     .distinctBy { it.packageName },
-                query,
+                trimmed,
             ) { it.searchCandidate() }
             hasSearchedFlow.value = true
         } finally {

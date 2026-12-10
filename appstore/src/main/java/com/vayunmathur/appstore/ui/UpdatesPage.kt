@@ -1,37 +1,16 @@
 package com.vayunmathur.appstore.ui
-import com.vayunmathur.appstore.R
-import android.text.format.DateUtils
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.res.pluralStringResource
-import com.vayunmathur.library.ui.EmptyState
-import com.vayunmathur.library.ui.IconCheck
-import com.vayunmathur.library.ui.IconDownload
-import com.vayunmathur.library.ui.Scaffold
-import com.vayunmathur.appstore.platform.UpdatesUiState
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.ui.Modifier
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
+import com.vayunmathur.appstore.R
 import com.vayunmathur.appstore.data.UnifiedApp
 import com.vayunmathur.appstore.data.installer.InstallStage
 import com.vayunmathur.appstore.platform.AppStoreViewModel
+import com.vayunmathur.appstore.platform.UpdatesUiState
 import com.vayunmathur.library.ui.Button
-import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
 
 /** Binds [AppStoreViewModel] to the stateless [UpdatesScreen]. */
@@ -44,19 +23,6 @@ fun UpdatesPage(viewModel: AppStoreViewModel, onAppClick: (UnifiedApp) -> Unit) 
         if (state.lastCheckedAt == 0L) viewModel.checkForUpdates()
     }
     UpdatesScreen(state = state, actions = viewModel, onAppClick = onAppClick)
-}
-
-
-@Composable
-private fun SectionHeader(title: String, subtitle: String) {
-    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-        Text(title, style = MaterialTheme.typography.titleSmall)
-        Text(
-            subtitle,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
 }
 
 @Composable

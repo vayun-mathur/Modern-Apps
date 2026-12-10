@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.appstore.data.UnifiedApp
 import com.vayunmathur.appstore.platform.AppStoreViewModel
@@ -103,6 +104,8 @@ fun SearchScreen(
                     playError,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.error,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                 )
             }
@@ -117,7 +120,7 @@ fun SearchScreen(
                 state.results.isEmpty() && state.isSearching -> Loading()
 
                 state.results.isEmpty() && state.hasSearched -> EmptyState(
-                    title = stringResource(R.string.search_no_results_title, state.query),
+                    title = stringResource(R.string.search_no_results_title, state.query.trim()),
                     message = stringResource(R.string.search_no_results_message),
                     icon = { IconSearch() },
                 )

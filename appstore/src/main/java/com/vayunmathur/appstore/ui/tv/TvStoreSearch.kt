@@ -5,10 +5,11 @@ import com.vayunmathur.appstore.platform.TvSearchUiState
 import com.vayunmathur.appstore.platform.TvStoreViewModel
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items as lazyRowItems
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.runtime.Composable
@@ -19,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
@@ -108,6 +110,8 @@ internal fun TvStoreSearchScreen(
                     text = playError,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.error,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -122,11 +126,11 @@ private fun TvStoreSearchFilters(
     onFilterChange: (SourceFilter) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
+    LazyRow(
         modifier.fillMaxWidth().padding(vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        for (entry in SourceFilter.entries) {
+        lazyRowItems(SourceFilter.entries.toList(), key = { it.name }) { entry ->
             TvChip(
                 label = stringResource(entry.labelRes()),
                 selected = filter == entry,
@@ -155,7 +159,7 @@ private fun LazyGridScope.tvSearchResults(
             }
         state.results.isEmpty() -> tvFullWidth(key = "no-results") {
             TvEmptyState(
-                title = stringResource(R.string.search_no_results_title, state.query),
+                title = stringResource(R.string.search_no_results_title, state.query.trim()),
                 body = stringResource(R.string.search_no_results_message),
                 icon = { IconPackage() },
             )

@@ -29,6 +29,7 @@ internal fun AppStoreViewModel.setSearchImpl(query: String) {
         delay(AppStoreViewModel.SEARCH_DEBOUNCE_MS)
         isSearchingFlow.value = true
         searchPlayErrorFlow.value = ""
+        val trimmed = query.trim()
         // The persisted choice, not the flow's optimistic default: a search fired on a
         // cold start must not query a source the user switched off (#845).
         val enabled = settings.readEnabledSources()
@@ -37,21 +38,21 @@ internal fun AppStoreViewModel.setSearchImpl(query: String) {
         // there is no reason to make the user wait on Play before seeing anything.
         // Filtered to enabled sources: the Room cache can still hold a disabled
         // source's rows before the startup purge lands.
-        val local = catalog.searchLocal(query).filter { it.source in enabled }
-        searchResultsFlow.value = rank(local, query)
+        val local = catalog.searchLocal(trimmed).filter { it.source in enabled }
+        searchResultsFlow.value = rank(local, trimmed)
 
         // Accrescent search is client-side over the listings already cached from the home
         // carousel (its API has no search RPC), so it adds no network round-trip here.
         val accrescentResults =
-            if (AppSource.ACCRESCENT in enabled) accrescent.search(query) else emptyList()
+            if (AppSource.ACCRESCENT in enabled) accrescent.search(trimmed) else emptyList()
         // Play may refuse (429 Too Many Requests, issue #797): withApi records the refusal
         // on authState after cycling the account once, and the local half stays on screen.
-        val remote = if (AppSource.PLAYSTORE in enabled) play.search(query) else emptyList()
+        val remote = if (AppSource.PLAYSTORE in enabled) play.search(trimmed) else emptyList()
         val playError = (play.authState.value as? PlayAuthState.Error)
             ?.let { context.getString(R.string.play_unavailable, context.friendlyErrorMessage(it.message)) }
             .orEmpty()
         searchPlayErrorFlow.value = playError
-        searchResultsFlow.value = rank(merge(local, remote, accrescentResults), query)
+        searchResultsFlow.value = rank(merge(local, remote, accrescentResults), trimmed)
         isSearchingFlow.value = false
         hasSearchedFlow.value = true
     }

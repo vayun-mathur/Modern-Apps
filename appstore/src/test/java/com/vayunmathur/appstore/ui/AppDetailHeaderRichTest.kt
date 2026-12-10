@@ -92,13 +92,26 @@ class AppDetailHeaderRichTest {
     fun `description expands and collapses`() {
         val long = app(
             summary = "Short summary",
-            description = "A very long description that goes on and on about the app.",
+            description = (1..8).joinToString("\n") {
+                "Line $it of a very long description that goes on and on about the app."
+            },
         )
         rule.setContent { AppDetailDescription(app = long) }
         rule.onNodeWithText("Short summary").assertIsDisplayed()
-        assertTrue(exists("A very long description"))
+        assertTrue(exists("Line 1 of a very long description"))
         rule.onNodeWithText("Read more", substring = true).performClick()
         assertTrue(exists("Show less"))
+    }
+
+    @Test
+    fun `short description hides read more toggle`() {
+        val short = app(
+            summary = "Short summary",
+            description = "Brief one-line description.",
+        )
+        rule.setContent { AppDetailDescription(app = short) }
+        rule.onNodeWithText("Brief one-line description.").assertIsDisplayed()
+        assertTrue(!exists("Read more"))
     }
 
     @Test

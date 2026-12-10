@@ -65,12 +65,16 @@ internal fun AppDetailHeader(state: AppDetailUiState) {
                 app.name,
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
             app.author?.let {
                 Text(
                     it,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             Row(
@@ -192,20 +196,24 @@ internal fun AppDetailDescription(app: UnifiedApp) {
             )
         }
         if (app.description.isNotBlank() && app.description != app.summary) {
+            val formatted = rememberDescriptionText(app.description, MaterialTheme.colorScheme.primary)
+            val isLong = formatted.text.count { it == '\n' } >= 4 || formatted.text.length > 200
             Text(
-                rememberDescriptionText(app.description, MaterialTheme.colorScheme.primary),
+                formatted,
                 style = MaterialTheme.typography.bodyMedium,
-                maxLines = if (expanded) Int.MAX_VALUE else 5,
+                maxLines = if (expanded || !isLong) Int.MAX_VALUE else 5,
                 overflow = TextOverflow.Ellipsis,
             )
-            TextButton(onClick = { expanded = !expanded }) {
-                Text(
-                    stringResource(
-                        if (expanded) R.string.action_show_less else R.string.action_read_more
+            if (isLong) {
+                TextButton(onClick = { expanded = !expanded }) {
+                    Text(
+                        stringResource(
+                            if (expanded) R.string.action_show_less else R.string.action_read_more
+                        )
                     )
-                )
-                Spacer(Modifier.width(4.dp))
-                if (expanded) IconKeyboardArrowUp() else IconKeyboardArrowDown()
+                    Spacer(Modifier.width(4.dp))
+                    if (expanded) IconKeyboardArrowUp() else IconKeyboardArrowDown()
+                }
             }
         }
     }

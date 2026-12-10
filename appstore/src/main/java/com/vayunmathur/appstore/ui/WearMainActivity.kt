@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
@@ -133,6 +134,8 @@ internal fun WearStoreContent(
                 stringResource(R.string.app_name),
                 style = MaterialTheme.typography.title3,
                 textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
             )
         }
@@ -188,8 +191,8 @@ private fun WearRowChip(
     Chip(
         onClick = onClick,
         enabled = tappable,
-        label = { Text(name, maxLines = 1) },
-        secondaryLabel = { Text(label, maxLines = 2) },
+        label = { Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        secondaryLabel = { Text(label, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         colors = if (tappable) {
             ChipDefaults.primaryChipColors()
         } else {

@@ -84,7 +84,7 @@ class TvMainActivityTest {
         // compose rule's waitUntil does not pump it, so idle it per poll.
         composeRule.waitUntil(timeoutMillis = 15_000) {
             org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
-            composeRule.onAllNodesWithText("Apps you install are listed here", substring = true)
+            composeRule.onAllNodesWithText("Installed apps from enabled sources appear here", substring = true)
                 .fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithText("Sources").performSemanticsAction(SemanticsActions.RequestFocus)

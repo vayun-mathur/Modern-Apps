@@ -51,7 +51,7 @@ class TvStoreSourcesScreenTest {
         rule.setContent {
             TvStoreSourcesScreen(enabledSources = emptySet(), autoInstallUpdates = true)
         }
-        assertTrue(exists("Every source is switched off"))
+        assertTrue(exists("All sources are off"))
         assertTrue(exists("Modern Apps"))
     }
 
@@ -64,7 +64,7 @@ class TvStoreSourcesScreenTest {
             )
         }
         assertTrue(exists("Modern Apps"))
-        assertTrue(!exists("Every source is switched off"))
+        assertTrue(!exists("All sources are off"))
     }
 
     @Test

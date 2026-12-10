@@ -7,10 +7,11 @@ import com.vayunmathur.appstore.platform.refreshInstalled
 import com.vayunmathur.appstore.platform.setLibraryFilter
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items as lazyRowItems
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -60,7 +61,7 @@ internal fun TvStoreLibraryScreen(
     onFilterChange: (SourceFilter) -> Unit = {},
     onAppClick: (UnifiedApp) -> Unit = {},
 ) {
-    if (state.apps.isEmpty()) {
+    if (state.apps.isEmpty() && state.filter == SourceFilter.ALL && state.counts.values.all { it == 0 }) {
         TvEmptyState(
             title = stringResource(R.string.library_empty_title),
             body = stringResource(R.string.library_empty_message),
@@ -73,11 +74,11 @@ internal fun TvStoreLibraryScreen(
             TvScreenHeader(title = stringResource(R.string.nav_library))
         }
         tvFullWidth(key = "filters") {
-            Row(
+            LazyRow(
                 Modifier.fillMaxWidth().padding(vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                for (entry in SourceFilter.entries) {
+                lazyRowItems(SourceFilter.entries.toList(), key = { it.name }) { entry ->
                     val count = state.counts[entry] ?: 0
                     TvChip(
                         label = stringResource(
@@ -91,15 +92,25 @@ internal fun TvStoreLibraryScreen(
                 }
             }
         }
-        items(state.apps, key = { it.packageName }) { app ->
-            TvStoreAppCard(
-                app = app,
-                onClick = { onAppClick(app) },
-                installedIcon = state.installedIcons[app.packageName],
-                isInstalled = true,
-                stage = null,
-                versionLabel = app.versionName,
-            )
+        if (state.apps.isEmpty()) {
+            tvFullWidth(key = "empty") {
+                TvEmptyState(
+                    title = stringResource(R.string.library_empty_title),
+                    body = stringResource(R.string.library_empty_message),
+                    icon = { IconPackage() },
+                )
+            }
+        } else {
+            items(state.apps, key = { it.packageName }) { app ->
+                TvStoreAppCard(
+                    app = app,
+                    onClick = { onAppClick(app) },
+                    installedIcon = state.installedIcons[app.packageName],
+                    isInstalled = true,
+                    stage = null,
+                    versionLabel = app.versionName,
+                )
+            }
         }
     }
 }

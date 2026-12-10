@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.appstore.data.AppSource
@@ -24,6 +25,7 @@ import com.vayunmathur.appstore.data.UnifiedApp
 import com.vayunmathur.appstore.data.installer.InstallStage
 import com.vayunmathur.appstore.data.security.TrustProfile
 import com.vayunmathur.appstore.data.security.VerificationResult
+import com.vayunmathur.library.wearlink.appstore.PhoneWearState
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.FilledTonalButton
@@ -62,7 +64,7 @@ internal fun AppInstallActions(
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             when {
                 busy -> Button(onClick = {}, enabled = false, modifier = Modifier.weight(1f)) {
-                    Text(stageLabel(stage))
+                    Text(stageLabel(stage), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
 
                 state.isArchived -> {
@@ -72,7 +74,7 @@ internal fun AppInstallActions(
                     ) {
                         IconUnarchive()
                         Spacer(Modifier.width(8.dp))
-                        Text(stringResource(R.string.action_restore))
+                        Text(stringResource(R.string.action_restore), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
 
@@ -80,10 +82,10 @@ internal fun AppInstallActions(
                     Button(onClick = { actions.install(app) }, modifier = Modifier.weight(1f)) {
                         IconDownload()
                         Spacer(Modifier.width(8.dp))
-                        Text(stringResource(R.string.action_update))
+                        Text(stringResource(R.string.action_update), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     FilledTonalButton(onClick = { actions.openApp(app.packageName) }) {
-                        Text(stringResource(UiR.string.open))
+                        Text(stringResource(UiR.string.open), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
 
@@ -92,7 +94,7 @@ internal fun AppInstallActions(
                         onClick = { actions.openApp(app.packageName) },
                         modifier = Modifier.weight(1f),
                     ) {
-                        Text(stringResource(UiR.string.open))
+                        Text(stringResource(UiR.string.open), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     // Archiving (API 35+) frees the APK's space but keeps
                     // the app's data; it restores from this same page.
@@ -110,7 +112,7 @@ internal fun AppInstallActions(
                 ) {
                     IconDownload()
                     Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.action_install))
+                    Text(stringResource(R.string.action_install), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -171,32 +173,32 @@ internal fun AppWearSection(
                 else -> {
                     Text(
                         when (state.wearState) {
-                            com.vayunmathur.library.wearlink.appstore.PhoneWearState.SENDING ->
-                                stringResource(R.string.wear_sending)
-                            com.vayunmathur.library.wearlink.appstore.PhoneWearState.ON_WATCH ->
-                                stringResource(R.string.wear_on_watch)
-                            com.vayunmathur.library.wearlink.appstore.PhoneWearState.INSTALL_REQUESTED ->
-                                stringResource(R.string.wear_install_requested)
-                            com.vayunmathur.library.wearlink.appstore.PhoneWearState.INSTALLED ->
-                                stringResource(R.string.wear_installed)
-                            com.vayunmathur.library.wearlink.appstore.PhoneWearState.FAILED ->
-                                stringResource(
-                                    R.string.wear_failed,
-                                    state.wearMessage ?: "",
-                                )
+                            PhoneWearState.SENDING -> stringResource(R.string.wear_sending)
+                            PhoneWearState.ON_WATCH -> stringResource(R.string.wear_on_watch)
+                            PhoneWearState.INSTALL_REQUESTED -> stringResource(R.string.wear_install_requested)
+                            PhoneWearState.INSTALLED -> stringResource(R.string.wear_installed)
+                            PhoneWearState.FAILED ->
+                                state.wearMessage?.takeIf { it.isNotBlank() }?.let {
+                                    stringResource(R.string.wear_failed, it)
+                                } ?: stringResource(R.string.wear_failed_generic)
                             else -> stringResource(R.string.wear_not_sent)
                         },
                         style = MaterialTheme.typography.bodySmall,
                     )
                     when (state.wearState) {
-                        com.vayunmathur.library.wearlink.appstore.PhoneWearState.ON_WATCH ->
-                            FilledTonalButton(
-                                onClick = { actions.requestWatchInstall(app.packageName) },
-                            ) { Text(stringResource(R.string.wear_request_install)) }
-                        com.vayunmathur.library.wearlink.appstore.PhoneWearState.SENDING -> Unit
-                        else -> FilledTonalButton(
-                            onClick = { actions.sendToWatch(app) },
-                        ) { Text(stringResource(R.string.wear_send)) }
+                        PhoneWearState.ON_WATCH -> FilledTonalButton(
+                            onClick = { actions.requestWatchInstall(app.packageName) },
+                        ) {
+                            Text(
+                                stringResource(R.string.wear_request_install),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        PhoneWearState.SENDING -> Unit
+                        else -> FilledTonalButton(onClick = { actions.sendToWatch(app) }) {
+                            Text(stringResource(R.string.wear_send), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
                     }
                 }
             }
@@ -266,7 +268,7 @@ internal fun AppDetailLinks(app: UnifiedApp, actions: AppDetailActions) {
             ) {
                 IconGlobe()
                 Spacer(Modifier.width(8.dp))
-                Text(stringResource(label))
+                Text(stringResource(label), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         if (app.source == AppSource.PLAYSTORE) {
@@ -274,7 +276,7 @@ internal fun AppDetailLinks(app: UnifiedApp, actions: AppDetailActions) {
                 onClick = { actions.openInPlayStore(app.packageName) },
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text(stringResource(R.string.view_in_play_store))
+                Text(stringResource(R.string.view_in_play_store), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }

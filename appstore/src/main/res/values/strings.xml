@@ -6,10 +6,9 @@
     <string name="installed">Installed</string>
     <string name="installed_2">Installed %1$s</string>
     <string name="uninstall_3">Uninstall %1$s?</string>
-    <string name="this_will_uninstall_you_can_reinstall_la">%1$s will be removed. You can install it again any time.</string>
-    <!-- Sources page, under the title. Explains that the list is fixed but each entry can be switched off. -->
+    <string name="this_will_uninstall_you_can_reinstall_la">Remove %1$s. You can reinstall it anytime.</string>
     <!-- Sources page, warning shown when the user has switched every source off. -->
-    <string name="sources_all_disabled">Every source is switched off, so there is nothing to browse, search or update from.</string>
+    <string name="sources_all_disabled">All sources are off. Turn one on to browse apps.</string>
 
     <!-- Bottom navigation. -->
     <string name="nav_home">Home</string>
@@ -32,23 +31,23 @@
     <string name="action_browse">Browse</string>
     <!-- Browse page: the section's full catalogue came back empty. -->
     <string name="browse_empty_title">Nothing here yet</string>
-    <string name="browse_empty_message">Sync your sources to fill this up, or search for an app by name.</string>
+    <string name="browse_empty_message">Sync sources or search for an app.</string>
     <string name="section_modern_apps">From Modern Apps</string>
-    <string name="section_modern_apps_subtitle">Built in this repo and signed with the same key as this store</string>
+    <string name="section_modern_apps_subtitle">Built and signed by Modern Apps</string>
     <string name="section_play_top_charts">Top on the Play Store</string>
     <string name="section_modern_apps_recent">New from Modern Apps</string>
-    <string name="section_modern_apps_recent_subtitle">The newest builds from this repo</string>
+    <string name="section_modern_apps_recent_subtitle">Latest releases</string>
     <string name="section_proprietary_recent">New in Proprietary</string>
-    <string name="section_proprietary_recent_subtitle">The newest builds from the Play mirror</string>
+    <string name="section_proprietary_recent_subtitle">Latest from the Play mirror</string>
     <string name="section_fdroid_recent">New on F-Droid</string>
-    <string name="section_fdroid_recent_subtitle">The newest builds on F-Droid</string>
+    <string name="section_fdroid_recent_subtitle">Latest on F-Droid</string>
     <string name="section_izzy_recent">New on IzzyOnDroid</string>
-    <string name="section_izzy_recent_subtitle">The newest reproduced builds on IzzyOnDroid</string>
-    <string name="section_category_subtitle">Apps from the offline catalogue in this category</string>
+    <string name="section_izzy_recent_subtitle">Latest reproducible builds</string>
+    <string name="section_category_subtitle">Apps in this category</string>
     <string name="section_accrescent">On Accrescent</string>
-    <string name="section_accrescent_subtitle">Developer-signed apps from Accrescent\'s signed app list</string>
+    <string name="section_accrescent_subtitle">Developer-signed apps</string>
     <string name="home_empty_title">Nothing here yet</string>
-    <string name="home_empty_message">Sync your sources to fill this up, or search for an app by name.</string>
+    <string name="home_empty_message">Sync sources or search for an app.</string>
     <string name="updates_banner_subtitle">Tap to review and install</string>
     <string name="sync_in_progress">Syncing…</string>
     <string name="sync_step_fdroid">Checking F-Droid builds…</string>
@@ -56,47 +55,47 @@
     <string name="sync_step_modern_apps">Checking Modern Apps…</string>
     <string name="sync_step_proprietary">Checking proprietary mirror…</string>
     <plurals name="sync_done"><item quantity="one">Catalogue updated — %1$d app</item><item quantity="other">Catalogue updated — %1$d apps</item></plurals>
-    <string name="sync_failed_all">No source would sync. Your existing catalogue is unchanged.</string>
-    <string name="sync_failed_fdroid">F-Droid didn\'t sync. Its existing apps are unchanged.</string>
-    <string name="sync_failed_izzy">IzzyOnDroid didn\'t sync. Its existing apps are unchanged.</string>
-    <string name="sync_failed_modern_apps">Modern Apps didn\'t sync. Its existing apps are unchanged.</string>
-    <string name="sync_failed_proprietary">The proprietary mirror didn\'t sync. Its existing apps are unchanged.</string>
+    <string name="sync_failed_all">Couldn\'t sync sources.</string>
+    <string name="sync_failed_fdroid">Couldn\'t sync F-Droid.</string>
+    <string name="sync_failed_izzy">Couldn\'t sync IzzyOnDroid.</string>
+    <string name="sync_failed_modern_apps">Couldn\'t sync Modern Apps.</string>
+    <string name="sync_failed_proprietary">Couldn\'t sync Proprietary.</string>
     <!-- Message after tapping Sync sources with every source switched off. -->
-    <string name="sync_all_sources_off">Nothing to sync — every source is switched off.</string>
+    <string name="sync_all_sources_off">All sources are off.</string>
     <string name="play_unavailable">Play Store results unavailable: %1$s</string>
     <!-- Status line under the top bar while the store is waiting out a Play Store rate limit. -->
-    <string name="play_rate_limited">Play Store is limiting requests — waiting before trying again…</string>
+    <string name="play_rate_limited">Play Store rate limited — waiting…</string>
 
     <!-- Search. -->
-    <string name="search_prompt_title">Search every source at once</string>
-    <string name="search_prompt_message">Modern Apps and F-Droid answer straight from this phone; Play results follow a moment later.</string>
+    <string name="search_prompt_title">Search apps</string>
+    <string name="search_prompt_message">Search by app or package name.</string>
     <string name="search_failed_title">Search failed</string>
     <string name="search_no_results_title">No results for \"%1$s\"</string>
-    <string name="search_no_results_message">Try a shorter query, or part of the package name.</string>
+    <string name="search_no_results_message">Try a different name or package ID.</string>
 
     <!-- Library. -->
     <string name="library_empty_title">Nothing matches this filter</string>
-    <string name="library_empty_message">Apps you install are listed here, grouped by the source that offers them.</string>
+    <string name="library_empty_message">Installed apps from enabled sources appear here.</string>
 
     <string name="update_all">Update all (%1$d)</string>
     <string name="action_check_again">Check again</string>
     <string name="all_apps_up_to_date">Everything is up to date</string>
-    <string name="updates_empty_message">Sources are checked in the background every twelve hours on Wi-Fi.</string>
+    <string name="updates_empty_message">Checks every 12 hours on Wi-Fi.</string>
     <string name="updates_checking">Checking for updates…</string>
     <string name="updates_last_checked">Last checked %1$s</string>
-    <string name="updates_notification_body">Open the App Store to review and install them.</string>
-    <string name="updates_confirm_notification_body">Android only lets the store update apps it installed, so these need your tap. Open the App Store to install them.</string>
+    <string name="updates_notification_body">Tap to review and install.</string>
+    <string name="updates_confirm_notification_body">Tap to confirm and install updates.</string>
     <string name="updates_channel_name">App updates</string>
-    <string name="updates_channel_description">Tells you when apps you installed here have a newer version.</string>
+    <string name="updates_channel_description">Notifications for available app updates.</string>
     <string name="setting_auto_install_updates_title">Automatically install updates</string>
-    <string name="setting_auto_install_updates_summary">Third-party APKs are off by default. When on, updates install when found. When off, they wait for a tap. Store-installed apps update silently; the rest just notify. Applies at the next scheduled check.</string>
+    <string name="setting_auto_install_updates_summary">Install store app updates automatically; others notify.</string>
     <!-- Sources page, background update-check status card. -->
     <string name="setting_update_check_title">Background update checks</string>
     <string name="setting_update_check_last">Last checked %1$s</string>
     <string name="setting_update_check_never">Never checked yet</string>
-    <string name="setting_update_check_active">Scheduled — checks run in the background every twelve hours on Wi-Fi</string>
-    <string name="setting_update_check_inactive">Not scheduled — the system stopped the background checks, so updates only arrive while the store is open. Reopening the store reschedules them.</string>
-    <string name="setting_update_check_restricted">Background activity is restricted for this app, so the system may skip its checks. Allow background activity in system Settings to keep them running.</string>
+    <string name="setting_update_check_active">Scheduled — every 12 hours on Wi-Fi</string>
+    <string name="setting_update_check_inactive">Not scheduled — reopen App Store to resume.</string>
+    <string name="setting_update_check_restricted">Background activity restricted in system Settings.</string>
     <plurals name="updates_count">
         <item quantity="one">%1$d update available</item>
         <item quantity="other">%1$d updates available</item>
@@ -121,29 +120,30 @@
         <item quantity="other">Updated %1$d apps</item>
     </plurals>
     <!-- Message after Update all when some apps failed. %3$s is the reason the first one gave. -->
-    <string name="updates_batch_partial">Updated %1$d of %2$d. The rest failed: %3$s</string>
+    <string name="updates_batch_partial">Updated %1$d of %2$d; failed: %3$s</string>
     <!-- Header over updates for apps installed by another store: listed for an explicit
         tap, never part of Update all. -->
     <string name="updates_foreign_title">Installed elsewhere</string>
-    <string name="updates_foreign_subtitle">Update all skips these — tap Update on one to update it here.</string>
+    <string name="updates_foreign_subtitle">Tap Update individually to update here.</string>
 
     <!-- Install actions and progress. -->
     <string name="action_install">Install</string>
     <string name="action_update">Update</string>
     <string name="action_restore">Restore</string>
-    <string name="archived_data_kept">Archived — the app is removed but its data is kept on this device</string>
+    <string name="archived_data_kept">Archived — app data kept on device</string>
     <string name="action_dismiss">Dismiss</string>
     <!-- Wear OS sync (detail screen, shown only when a watch is connected).
          Installs are never silent: the watch always asks its wearer to confirm. -->
     <string name="wear_title">On your watch</string>
     <string name="wear_send">Send to watch</string>
     <string name="wear_sending">Sending to watch…</string>
-    <string name="wear_on_watch">On the watch — open the App Store there to install it.</string>
-    <string name="wear_install_requested">Install requested — tap Install on the watch and confirm there.</string>
-    <string name="wear_installed">Installed on the watch.</string>
+    <string name="wear_on_watch">On watch — open App Store there to install.</string>
+    <string name="wear_install_requested">Install requested — confirm on watch.</string>
+    <string name="wear_installed">Installed on watch.</string>
     <string name="wear_request_install">Ask watch to install</string>
-    <string name="wear_not_sent">Not sent to the watch yet.</string>
+    <string name="wear_not_sent">Not sent to watch.</string>
     <string name="wear_failed">Watch sync failed: %1$s</string>
+    <string name="wear_failed_generic">Watch sync failed.</string>
     <string name="action_read_more">Read more</string>
     <string name="action_show_less">Show less</string>
     <string name="stage_preparing">Preparing…</string>
@@ -166,7 +166,7 @@
     <string name="install_confirm_title">Update ready for %1$s</string>
     <string name="install_confirm_body">Tap to confirm the update.</string>
     <string name="install_confirm_channel_name">Install confirmations</string>
-    <string name="install_confirm_channel_description">Asks you to confirm an update that arrived while the store was in the background.</string>
+    <string name="install_confirm_channel_description">Prompts to confirm background app updates.</string>
     <string name="uninstaller_unavailable">Couldn\'t open the uninstaller</string>
     <string name="share_app_text">%1$s — %2$s</string>
 
@@ -217,7 +217,7 @@
     <!-- TV rail: Updates tab label with the pending count baked in, e.g. "Updates · 3". -->
     <string name="tv_updates_with_count">Updates · %1$d</string>
     <!-- TV search hub. -->
-    <string name="tv_search_prompt_tv">Modern Apps and F-Droid answer straight from this TV; Play results follow a moment later.</string>
+    <string name="tv_search_prompt_tv">Search by app or package name.</string>
     <!-- TV detail and hero secondary action. -->
     <string name="tv_detail_screenshots">Screenshots</string>
 </resources>
