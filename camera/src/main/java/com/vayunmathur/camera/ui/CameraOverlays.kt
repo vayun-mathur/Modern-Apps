@@ -13,6 +13,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -29,6 +31,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
@@ -113,35 +116,42 @@ internal fun NightModeButton(
             text = stringResource(R.string.night),
             color = if (active) Color.White else Color(0xFFBBBBBB),
             fontSize = 13.sp,
-            fontWeight = if (active) FontWeight.Bold else FontWeight.Normal
+            fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun QrResultOverlay(text: String, onDismiss: () -> Unit, context: Context, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
             .padding(16.dp)
-            .background(
-                MaterialTheme.colorScheme.surfaceContainer,
-                RoundedCornerShape(16.dp)
-            )
+            .background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(16.dp))
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
             stringResource(R.string.qr_result),
             style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurface
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
         Text(
             text,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 4,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(vertical = 8.dp)
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
             if (Patterns.WEB_URL.matcher(text).matches()) {
                 Button(onClick = {
                     val url = if (!text.startsWith("http")) "https://$text" else text
@@ -153,17 +163,17 @@ internal fun QrResultOverlay(text: String, onDismiss: () -> Unit, context: Conte
                         AppMessages.show(context.getString(R.string.no_app_to_open_url))
                     }
                 }) {
-                    Text(stringResource(R.string.open_url))
+                    Text(stringResource(R.string.open_url), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
             FilledTonalButton(onClick = {
                 val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 clipboard.setPrimaryClip(ClipData.newPlainText("QR", text))
             }) {
-                Text(stringResource(R.string.copy_text))
+                Text(stringResource(R.string.copy_text), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             TextButton(onClick = onDismiss) {
-                Text(stringResource(android.R.string.cancel))
+                Text(stringResource(android.R.string.cancel), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -200,12 +210,14 @@ internal fun FidoQrCard(text: String, onDismiss: () -> Unit, context: Context, m
         },
         modifier = modifier.padding(16.dp)
     ) {
-        Text(stringResource(labelRes))
+        Text(
+            stringResource(labelRes),
+            modifier = Modifier.weight(1f, fill = false),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
         IconClose(
-            modifier = Modifier
-                .padding(start = 8.dp)
-                .size(18.dp)
-                .clickable(onClick = onDismiss),
+            modifier = Modifier.padding(start = 8.dp).size(18.dp).clickable(onClick = onDismiss),
             tint = MaterialTheme.colorScheme.onPrimary
         )
     }
@@ -232,12 +244,14 @@ internal fun EsimQrCard(text: String, onDismiss: () -> Unit, context: Context, m
         },
         modifier = modifier.padding(16.dp)
     ) {
-        Text(stringResource(R.string.add_esim))
+        Text(
+            stringResource(R.string.add_esim),
+            modifier = Modifier.weight(1f, fill = false),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
         IconClose(
-            modifier = Modifier
-                .padding(start = 8.dp)
-                .size(18.dp)
-                .clickable(onClick = onDismiss),
+            modifier = Modifier.padding(start = 8.dp).size(18.dp).clickable(onClick = onDismiss),
             tint = MaterialTheme.colorScheme.onPrimary
         )
     }

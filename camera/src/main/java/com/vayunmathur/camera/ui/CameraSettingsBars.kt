@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vayunmathur.camera.R
@@ -80,6 +81,8 @@ internal fun HorizontalSettingSlider(
             color = Color.White,
             fontSize = 13.sp,
             fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            softWrap = false,
             modifier = Modifier.width(40.dp),
             textAlign = TextAlign.End
         )
@@ -159,7 +162,9 @@ internal fun ExposureTimeBar(
                 .background(
                     if (isManual) Color(0xFF3C3C3C) else Color.Transparent,
                     CircleShape
-                ),
+                )
+                .clip(CircleShape)
+                .clickable { onIndexChange(0) },
             contentAlignment = Alignment.Center
         ) {
             IconTimer(Modifier.size(20.dp), Color.White)
@@ -177,10 +182,12 @@ internal fun ExposureTimeBar(
             )
         )
         Text(
-            text = stops[selectedIndex].label,
+            text = if (selectedIndex == 0) stringResource(R.string.auto) else stops[selectedIndex].label,
             color = Color.White,
             fontSize = 13.sp,
             fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.width(64.dp),
             textAlign = TextAlign.End
         )
@@ -217,6 +224,8 @@ internal fun IsoBar(
                 text = stringResource(R.string.not_available),
                 color = Color.White,
                 fontSize = 13.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
                 textAlign = TextAlign.Center
             )
@@ -239,6 +248,8 @@ internal fun IsoBar(
             color = Color.White,
             fontSize = 13.sp,
             fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.width(56.dp),
             textAlign = TextAlign.End
         )

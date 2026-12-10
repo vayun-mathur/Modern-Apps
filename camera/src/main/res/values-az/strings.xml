@@ -16,7 +16,6 @@
     <string name="codec_hevc_description">Daha səmərəli</string>
     <string name="codec_av1_label">AV1</string>
     <string name="codec_av1_description">Ən səmərəli</string>
-    <string name="settings_audio_source">Audio giriş mənbəyi</string>
     <string name="qr_result">QR kodu</string>
     <string name="open_url">URL aç</string>
     <string name="no_app_to_open_url">Heç bir tətbiq bu linki aça bilmir</string>

@@ -24,7 +24,6 @@
     <string name="processing_panorama_u2026">Töötlen panoraamfotot…</string>
     <string name="auto">Automaatne</string>
     <string name="night_2">Öö %1$s%%</string>
-    <string name="settings_audio_source">Helisisend</string>
     <string name="settings_mirror_front">Peegepilt selfie jaoks</string>
     <string name="settings_mirror_front_description">Peegelda esikaamera pilti selfie jaoks nii eelvaates, kui salvestatud failides</string>
     <string name="qr_scanning_paused">QR-koodi skaneerimine on peatatud</string>
@@ -47,7 +46,6 @@
     <string name="settings_noise_reduction_description">Vähenda müra fotodel ja videotes (lülita välja, kui soovid säilitada algseid üksikasju)</string>
     <string name="settings_edge_sharpening">Äärte teravdamine</string>
     <string name="settings_edge_sharpening_description">Teravda fotode ja videote servi (lülita välja, kui soovid loomulikku välimust)</string>
-    <string name="settings_motion_duration">Foto+Video tüüpi sisu esituse kestus</string>
     <plurals name="motion_duration">
         <item quantity="one">%1$d sekund</item>
         <item quantity="other">%1$d sekundit</item>

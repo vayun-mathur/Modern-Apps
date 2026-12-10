@@ -16,7 +16,6 @@
     <string name="codec_hevc_description">Effektivare</string>
     <string name="codec_av1_label">AV1</string>
     <string name="codec_av1_description">Mest effektiv</string>
-    <string name="settings_audio_source">Ljudingångskälla</string>
     <string name="qr_result">QR-kod</string>
     <string name="open_url">Öppna URL</string>
     <string name="no_app_to_open_url">Ingen app kan öppna länken</string>
@@ -40,7 +39,6 @@
     <string name="settings_noise_reduction_description">Minska brus i foton och videor (stäng av för obehandlade detaljer)</string>
     <string name="settings_edge_sharpening">Kantskärpning</string>
     <string name="settings_edge_sharpening_description">Gör kanterna skarpare i foton och videor (stäng av för ett naturligt utseende)</string>
-    <string name="settings_motion_duration">Längd på rörligt foto</string>
     <plurals name="motion_duration">
         <item quantity="one">%1$d sekund</item>
         <item quantity="other">%1$d sekunder</item>

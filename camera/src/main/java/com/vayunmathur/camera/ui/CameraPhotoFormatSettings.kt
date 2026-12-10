@@ -69,11 +69,17 @@ fun CameraPhotoFormatSettings(
                         },
                         text = {
                             Column {
-                                Text(stringResource(format.labelRes))
+                                Text(
+                                    stringResource(format.labelRes),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
                                 Text(
                                     stringResource(format.descriptionRes),
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
                         },

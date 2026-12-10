@@ -96,7 +96,11 @@ fun CameraPostProcessingSettings(
                                 motionExpanded = false
                             },
                             text = {
-                                Text(motionSettingLabel(duration))
+                                Text(
+                                    motionSettingLabel(duration),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
                             },
                             selectedLeadingIcon = { IconCheck() },
                         )

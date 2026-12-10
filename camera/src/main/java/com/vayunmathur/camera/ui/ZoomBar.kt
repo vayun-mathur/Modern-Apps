@@ -176,6 +176,8 @@ internal fun ZoomBar(
                     color = if (isSelected) Color.White else Color(0xFFBBBBBB),
                     fontSize = 13.sp,
                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                    maxLines = 1,
+                    softWrap = false,
                     modifier = Modifier.rotate(iconRotation),
                 )
             }

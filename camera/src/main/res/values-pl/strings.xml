@@ -24,7 +24,6 @@
     <string name="app_name">Aparat</string>
     <string name="codec_hevc_label">H.265 / HEVC</string>
     <string name="open_gallery">Galeria</string>
-    <string name="settings_audio_source">Źródło sygnału dźwieku</string>
     <string name="settings_mirror_front">Lustrzane odbicie selfie</string>
     <string name="settings_mirror_front_description">Lustrzane odbicie podglądu z przedniego aparatu oraz zapisanych zdjęć selfie</string>
     <string name="qr_scanning_paused">Skanowanie kodów QR wstrzymane</string>
@@ -47,7 +46,6 @@
     <string name="settings_noise_reduction_description">Łagodzi szumy na zdjęciach i filmach (wyłącz, aby zachować surowe detale)</string>
     <string name="settings_edge_sharpening">Wyostrzanie krawędzi</string>
     <string name="settings_edge_sharpening_description">Wyostrza krawędzie na zdjęciach i filmach (wyłącz, aby uzyskać naturalny wygląd)</string>
-    <string name="settings_motion_duration">Długość zdjęcia w ruchu</string>
     <plurals name="motion_duration">
         <item quantity="one">%1$d sekunda</item>
         <item quantity="few">%1$d sekundy</item>

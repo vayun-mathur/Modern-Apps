@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vayunmathur.camera.R
@@ -92,9 +93,11 @@ internal fun BoxScope.CameraPreviewOverlays(
             text = stringResource(R.string.night_2, strength),
             color = Color.White,
             fontSize = 12.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .padding(top = 56.dp)
+                .padding(top = 56.dp, start = 16.dp, end = 16.dp)
                 .background(Color(0x66000000), RoundedCornerShape(12.dp))
                 .padding(horizontal = 10.dp, vertical = 4.dp)
         )
@@ -108,9 +111,11 @@ internal fun BoxScope.CameraPreviewOverlays(
             text = stringResource(R.string.qr_scanning_paused),
             color = Color.White,
             fontSize = 12.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .padding(top = 84.dp)
+                .padding(top = 84.dp, start = 16.dp, end = 16.dp)
                 .background(Color(0x66000000), RoundedCornerShape(12.dp))
                 .padding(horizontal = 10.dp, vertical = 4.dp)
         )

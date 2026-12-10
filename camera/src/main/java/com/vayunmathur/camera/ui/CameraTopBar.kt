@@ -129,6 +129,8 @@ internal fun CameraTopBar(
                     color = Color.White,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    softWrap = false,
                     modifier = Modifier
                         .rotate(iconRotation)
                         .semantics { contentDescription = aspectLabel },
@@ -170,7 +172,15 @@ internal fun CameraTopBar(
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     IconTimer(Modifier.size(14.dp).rotate(iconRotation), Color.White)
-                    Text(timerLabel, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, lineHeight = 10.sp)
+                    Text(
+                        timerLabel,
+                        color = Color.White,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        lineHeight = 10.sp,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
                 }
             }
         }

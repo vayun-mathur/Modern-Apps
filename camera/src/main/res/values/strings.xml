@@ -7,15 +7,12 @@
     <string name="mode_portrait">Portrait</string>
     <string name="mode_panorama">Pano</string>
     <string name="mode_photosphere">Sphere</string>
-    <string name="mode_qr">QR</string>
     <string name="mode_video">Video</string>
     <string name="mode_slo_mo">Slo-Mo</string>
     <string name="mode_cinematic">Cinematic</string>
     <string name="mode_timelapse">Timelapse</string>
     <!-- TopBar / Auto night: night mode button shown in low light -->
     <string name="night">Night</string>
-
-    <!-- TopBar: flash cycle states -->
 
     <!-- TopBar / ShutterRow controls -->
     <!-- ShutterRow: thumbnail button that opens last photo in gallery. Noun. Accessibility label -->
@@ -25,13 +22,9 @@
     <!-- Full-screen permission gate when CAMERA and RECORD_AUDIO not granted -->
     <string name="grant_camera_permission">Grant Camera Permission</string>
 
-    <!-- TopBar settings strip: timer, aspect ratio, flash categories -->
-
     <!-- Aspect ratio -->
     <!-- Setting category and TopBar contentDescription for aspect ratio picker -->
     <string name="settings_aspect_ratio">Aspect Ratio</string>
-
-    <!-- Flash setting category in settings row -->
 
     <!-- Location / Geotagging settings -->
     <!-- SettingsPage: section title for location tagging -->
@@ -42,26 +35,23 @@
     <!-- SettingsPage: section title for selfie (front camera) mirroring -->
     <string name="settings_mirror_front">Selfie mirroring</string>
     <!-- SettingsPage: summary explaining front-camera mirroring toggle -->
-    <string name="settings_mirror_front_description">Mirror the front camera preview and saved selfies</string>
-
-    <!-- SettingsPage: section title for the Camera2 engine toggle -->
-    <!-- SettingsPage: summary explaining the Camera2 engine toggle -->
+    <string name="settings_mirror_front_description">Mirror front camera preview and selfies</string>
 
     <!-- Post-processing toggles (SettingsPage, issue #662) -->
     <!-- SettingsPage: section title for noise-reduction toggle -->
     <string name="settings_noise_reduction">Noise reduction</string>
     <!-- SettingsPage: summary explaining noise-reduction toggle -->
-    <string name="settings_noise_reduction_description">Soften noise in photos and video (turn off for raw detail)</string>
+    <string name="settings_noise_reduction_description">Soften noise in photos and video</string>
     <!-- SettingsPage: section title for edge-sharpening toggle -->
     <string name="settings_edge_sharpening">Edge sharpening</string>
     <!-- SettingsPage: summary explaining edge-sharpening toggle -->
-    <string name="settings_edge_sharpening_description">Sharpen edges in photos and video (turn off for a natural look)</string>
+    <string name="settings_edge_sharpening_description">Sharpen edges in photos and video</string>
 
     <!-- Messenger note when a bind-time setting is changed mid-recording: it is saved
          and takes effect on the next recording, the current one continues untouched -->
     <string name="setting_applies_after_recording">Saved — applies after this recording</string>
     <!-- Messenger note when a mode/lens switch is tapped mid-recording and blocked -->
-    <string name="switch_blocked_while_recording">Stop the recording first to switch</string>
+    <string name="switch_blocked_while_recording">Stop recording first to switch</string>
     <!-- One-line note at record start when low storage forced a lower recording bitrate -->
     <string name="lower_bitrate_low_storage">Lower bitrate: low storage</string>
     <!-- One-line note at record start when thermal throttling forced a lower recording bitrate -->
@@ -89,19 +79,13 @@
     <string name="photo_format_jpeg_label">JPEG</string>
     <string name="photo_format_jpeg_description">Most compatible</string>
     <string name="photo_format_avif_label">AVIF</string>
-    <string name="photo_format_avif_description">Smaller files, slower to save; Motion Photos stay JPEG</string>
+    <string name="photo_format_avif_description">Smaller files, slower to save</string>
 
     <!-- Motion-Photo settings (SettingsPage, issue #712) -->
-    <!-- SettingsPage: section header for the motion-photo on/off toggle -->
+    <!-- SettingsPage: section header for the motion-photo picker -->
     <string name="settings_motion_photo">Motion photo</string>
-    <!-- SettingsPage: summary explaining the motion-photo toggle -->
-    <string name="settings_motion_photo_description">Save a short clip with each photo</string>
-    <!-- SettingsPage: reason shown under the disabled motion-photo dropdown when AVIF is the effective format -->
-    <string name="settings_motion_photo_requires_jpeg">Motion Photo needs JPEG</string>
     <!-- SettingsPage: Off entry of the single motion-photo dropdown -->
     <string name="settings_motion_photo_off">Off</string>
-    <!-- SettingsPage: section header for motion-photo clip-length selection -->
-    <string name="settings_motion_duration">Motion photo length</string>
     <!-- Motion-Photo duration: clip length in seconds. %1$d = seconds -->
     <plurals name="motion_duration">
         <item quantity="one">%1$d second</item>
@@ -113,8 +97,6 @@
     <string name="settings_audio_input_device">Audio input device</string>
     <!-- SettingsPage: audio input button when no device is explicitly chosen; the platform route at record time applies -->
     <string name="settings_audio_input_device_unselected">System route at recording</string>
-    <!-- SettingsPage (locale fallback): legacy header name kept for translations -->
-    <string name="settings_audio_source">Audio input device</string>
 
     <!-- QR code detection overlay -->
     <!-- QrResultOverlay: header title when QR code detected -->
@@ -125,7 +107,6 @@
     <string name="sign_in_with_passkey">Sign in with a passkey</string>
     <!-- FidoQrCard: button when the FIDO QR carries no request-type hint. Verb. -->
     <string name="use_passkey">Use a passkey</string>
-    <!-- QrResultOverlay: header title when an eSIM activation code QR is detected -->
     <!-- QrResultOverlay: button to hand an eSIM activation code to the system LPA. Verb. -->
     <string name="add_esim">Add eSIM</string>
     <!-- Toast error when no LPA can handle the eSIM activation intent -->
@@ -151,7 +132,6 @@
     <string name="qr_scanning_paused">QR scanning paused</string>
 
     <!-- Pro / manual controls -->
-    <!-- CameraScreen: slider label for portrait blur/bokeh strength -->
     <!-- Shown when ISO values not available. Abbreviation for Not Available -->
     <string name="not_available">N/A</string>
     <!-- ShutterRow overlay: counts burst shots taken while holding shutter. %1$d = shot count -->
@@ -174,7 +154,7 @@
     <!-- CameraPreviewBox: bind-failure detail under the title, above the Retry button -->
     <string name="camera_bind_failed_message">Try again, or switch lens or mode.</string>
     <!-- Messenger note when a video recording fails to start or finalize -->
-    <string name="camera_recording_failed">Recording failed — nothing was saved. Try again.</string>
+    <string name="camera_recording_failed">Recording failed — nothing was saved</string>
 
 
     <!-- Save location settings (SettingsPage) -->

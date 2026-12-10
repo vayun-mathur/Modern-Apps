@@ -80,6 +80,7 @@ internal fun ShutterRow(
                 Box(
                     modifier = Modifier
                         .size(48.dp)
+                        .clip(CircleShape)
                         .background(Color(0xFF3C3C3C), CircleShape)
                         .clickable(onClick = onPauseResume),
                     contentAlignment = Alignment.Center
@@ -161,6 +162,7 @@ internal fun ShutterRow(
                 Box(
                     modifier = Modifier
                         .size(48.dp)
+                        .clip(CircleShape)
                         .background(Color.White, CircleShape)
                         .clickable(onClick = onSnapshot),
                     contentAlignment = Alignment.Center
@@ -175,6 +177,7 @@ internal fun ShutterRow(
                 Box(
                     modifier = Modifier
                         .size(48.dp)
+                        .clip(CircleShape)
                         .background(Color(0xFF3C3C3C), CircleShape)
                         .clickable(onClick = onFlipCamera),
                     contentAlignment = Alignment.Center

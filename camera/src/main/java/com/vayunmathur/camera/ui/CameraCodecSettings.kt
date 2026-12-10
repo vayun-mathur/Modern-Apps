@@ -89,11 +89,17 @@ fun CameraCodecSettings(
                                 },
                                 text = {
                                     Column {
-                                        Text(stringResource(codec.labelRes))
+                                        Text(
+                                            stringResource(codec.labelRes),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
                                         Text(
                                             stringResource(codec.descriptionRes),
                                             style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
                                         )
                                     }
                                 },
@@ -147,12 +153,18 @@ fun CameraCodecSettings(
                             },
                             text = {
                                 Column {
-                                    Text(option.label)
+                                    Text(
+                                        option.label,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
                                     option.description?.let { description ->
                                         Text(
                                             description,
                                             style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
                                         )
                                     }
                                 }

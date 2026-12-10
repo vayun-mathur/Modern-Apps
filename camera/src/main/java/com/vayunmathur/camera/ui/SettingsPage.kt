@@ -36,7 +36,6 @@ import com.vayunmathur.camera.platform.PhotoFormat
 import com.vayunmathur.camera.platform.VideoCodec
 import com.vayunmathur.camera.platform.camera2.AudioInputDeviceOption
 import com.vayunmathur.camera.platform.camera2.AudioInputDeviceSelection
-import com.vayunmathur.camera.platform.requestedStillFormat
 import com.vayunmathur.camera.data.SafDocuments
 import com.vayunmathur.camera.data.SaveTarget
 import com.vayunmathur.camera.data.clearSaveTreeUri
@@ -323,14 +322,22 @@ private fun SaveLocationSection(
                         .weight(1f)
                         .padding(end = 4.dp),
                 ) {
-                    Text(stringResource(R.string.settings_save_location_choose))
+                    Text(
+                        stringResource(R.string.settings_save_location_choose),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
                 TextButton(
                     onClick = onReset,
                     enabled = treeUri != null,
                     modifier = Modifier.padding(start = 4.dp),
                 ) {
-                    Text(stringResource(R.string.settings_save_location_reset))
+                    Text(
+                        stringResource(R.string.settings_save_location_reset),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }

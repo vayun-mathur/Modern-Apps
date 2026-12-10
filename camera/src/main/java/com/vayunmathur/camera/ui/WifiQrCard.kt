@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.camera.R
 import com.vayunmathur.camera.domain.WifiQrConfig
@@ -59,9 +60,17 @@ internal fun WifiQrCard(
                 .size(18.dp),
             tint = MaterialTheme.colorScheme.onPrimary,
         )
-        Column {
-            Text(config.ssid)
-            Text(stringResource(R.string.connect_to_wifi))
+        Column(modifier = Modifier.weight(1f, fill = false)) {
+            Text(
+                config.ssid,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                stringResource(R.string.connect_to_wifi),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
         IconClose(
             modifier = Modifier
