@@ -428,10 +428,11 @@ class OfficeViewModel(application: Application) : AndroidViewModel(application) 
      */
     val onlineEnabled: StateFlow<Boolean> = onlineEnabledMutable.asStateFlow()
 
+    internal val hasLoadedMutable = MutableStateFlow(false)
+    val hasLoaded: StateFlow<Boolean> = hasLoadedMutable.asStateFlow()
+
     init {
-        viewModelScope.launch(Dispatchers.IO) {
-            onlineEnabledMutable.value = hasOnlineIdentity()
-        }
+        viewModelScope.launch(Dispatchers.IO) { loadInitialState() }
     }
 
     // Identity + presence + live channel live in OfficeViewModelSyncA.kt.

@@ -193,7 +193,32 @@ class Slice4Pass2OnlineHomeTest {
         rule.onNodeWithText("paper text").assertExists()
     }
 
+    @Test fun officeTabsShowsLoadingRouteWithTabChrome() {
+        val viewModel = vm()
+        rule.setContent {
+            OfficeTabs(
+                backStack = com.vayunmathur.library.util.NavBackStack(arrayOf(Route.Loading)),
+                viewModel = viewModel,
+                onOpenDocument = {},
+                onNavigateEditor = {},
+                onOpenOnlineDoc = {},
+            )
+        }
+        rule.onNodeWithText(str(R.string.app_name)).assertExists()
+        rule.onNodeWithText("Offline").assertExists()
+        rule.onNodeWithText("Online").assertExists()
+        val deadline = System.currentTimeMillis() + 5_000
+        while (!viewModel.hasLoaded.value && System.currentTimeMillis() < deadline) {
+            Thread.sleep(20)
+        }
+        assertTrue(viewModel.hasLoaded.value)
+    }
+
     @Test fun officeRoutesSerializeRoundTrip() {
+        assertEquals(
+            Route.Loading,
+            Json.decodeFromString(Route.serializer(), Json.encodeToString(Route.serializer(), Route.Loading)),
+        )
         assertEquals(
             Route.OfflineEditor("content://x"),
             Json.decodeFromString(Route.serializer(), Json.encodeToString(Route.serializer(), Route.OfflineEditor("content://x"))),

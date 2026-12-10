@@ -24,6 +24,7 @@ import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.RouteTab
 import com.vayunmathur.library.ui.TabbedPagerScaffold
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.util.LoadingPage
 import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.SiblingPage
@@ -56,8 +57,12 @@ internal fun OfficeTabs(
             RouteTab(Route.OfflineHome, "Offline") { IconHome() },
             RouteTab(Route.OnlineHome, "Online") { IconDownload() },
         ),
+        loadingRoute = Route.Loading,
     ) {
         MainNavigation(backStack) {
+            entry<Route.Loading>(metadata = LoadingPage()) {
+                OfficeLoadingScreen()
+            }
             entry<Route.OfflineHome>(metadata = SiblingPage()) {
                 InitialScreen(
                     viewModel = viewModel,

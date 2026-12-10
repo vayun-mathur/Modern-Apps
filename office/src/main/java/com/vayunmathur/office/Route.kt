@@ -6,6 +6,8 @@ import kotlinx.serialization.Serializable
 /** Top-level navigation routes for the Office app (shared nav framework). */
 @Serializable
 sealed interface Route : NavKey {
+    /** Startup loading screen shown until initial local state resolves. */
+    @Serializable data object Loading : Route
     /** Offline home tab (sibling route, the start destination). */
     @Serializable data object OfflineHome : Route
     /** Online cloud-docs home tab (sibling route). */

@@ -21,7 +21,7 @@ Host: `api.maproj.org` (Cloudflare FIRST_PARTY pins). Server checkout: `../locat
 - Native Rust formula engine + document CRDT (`OfficeNative`); online collaboration is E2EE with no accounts — the relay only forwards ciphertext
 - Opens files shared from other apps or `office://join` collaboration links
 **Architecture / data-flow:** Root-level document chrome + `ui/` type-specific views over the `util/OfficeViewModel*` family (split per surface: documents, text, sheet, slides, tables, sync A/B/C, export) backed by `:library:ui`'s `OdfDocument` model; sync goes through `util/OfficeSync` + `util/DocumentTreeCrdt` to the E2EE relay. `onCreateBeforeContent`: `NetworkClient.init(FIRST_PARTY)` → load settings → split join-links from document URIs; `Content()` roots the `OfficeRoute` (`OfflineHome` / `OnlineHome` / `OfflineEditor` / `OnlineEditor`) graph and fires `initSync`.
-**Entry points + reading order:** `Route` in Route.kt (`OfflineHome` / `OnlineHome` / `OfflineEditor(uri)` / `OnlineEditor(docId)` plus the `DeleteOnlineDocumentDialog`, `GoToSlideDialog` and `SlideshowDialog` dialog routes) → `MainActivity.kt` → `Navigation.kt` (`OfficeTabs` + `officeDialogEntries`) → `OfficeDocumentPane.kt`.
+**Entry points + reading order:** `Route` in Route.kt (`Loading` / `OfflineHome` / `OnlineHome` / `OfflineEditor(uri)` / `OnlineEditor(docId)` plus the `DeleteOnlineDocumentDialog`, `GoToSlideDialog` and `SlideshowDialog` dialog routes) → `MainActivity.kt` → `Navigation.kt` (`rememberLoadingNavBackStack` resolves `Route.Loading` to `Route.OfflineHome` once `OfficeViewModel.hasLoaded` flips true after local state hydration, preserving file-open `OfflineEditor` intents in `extra`; `OfficeTabs` keeps the tab bar visible via `loadingRoute = Route.Loading` and registers `OfficeLoadingScreen` with `LoadingPage()` + `officeDialogEntries`) → `OfficeDocumentPane.kt`.
 **Gotchas:**
 - Display names must come from `OpenableColumns.DISPLAY_NAME`, not the URI path — `DocumentImporter` routes by extension and content URIs often have extensionless ids
 - The document "paper" stays light in dark mode by design (`OfficeLightTheme`); dark mode inverts luminance via a color matrix, never the model colors
@@ -100,6 +100,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/office/ui/OfficeTextFormat.kt
 - com/vayunmathur/office/ui/OfficeCellFormat.kt
 - com/vayunmathur/office/ui/OfficeEditorWideLayout.kt
+- com/vayunmathur/office/ui/OfficeLoadingScreen.kt — stateless startup loading screen for `Route.Loading`
 - com/vayunmathur/office/ui/OfficeBottomBar.kt
 - com/vayunmathur/office/ui/CommentDialog.kt
 - com/vayunmathur/office/ui/ChartEditorDialog.kt

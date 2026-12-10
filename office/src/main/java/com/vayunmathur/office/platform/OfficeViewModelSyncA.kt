@@ -41,6 +41,27 @@ internal fun OfficeViewModel.hasOnlineIdentity(): Boolean {
         ds.getString("officeDeviceId") != null
 }
 
+/** Loads initial local state (online identity and cached online index) and marks [OfficeViewModel.hasLoaded]. */
+internal suspend fun OfficeViewModel.loadInitialState() {
+    try {
+        val ds = DataStoreUtils.getInstance(getApplication())
+        val enabled = ds.getByteArrayAwait("officeKemPub") != null &&
+            ds.getByteArrayAwait("officeDsaPub") != null &&
+            ds.getStringAwait("officeDeviceId") != null
+        onlineEnabledMutable.value = enabled
+        if (enabled) {
+            onlineDocsMutable.value = ds.getStringAwait("officeDocsIndex")
+                ?.let { runCatching { syncJson.decodeFromString<List<OfficeDocMeta>>(it) }.getOrNull() }
+                ?: emptyList()
+            pendingRequestsMutable.value = ds.getStringAwait("officePendingRequests")
+                ?.let { runCatching { syncJson.decodeFromString<List<OfficeSync.JoinRequest>>(it) }.getOrNull() }
+                ?: emptyList()
+        }
+    } finally {
+        hasLoadedMutable.value = true
+    }
+}
+
 /** User opted into online sharing: generates keys + device id and registers the device. */
 fun OfficeViewModel.enableOnlineSharing() {
     if (onlineEnabled.value) return

@@ -17,7 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.util.rememberNavBackStack
+import com.vayunmathur.library.util.rememberLoadingNavBackStack
 import com.vayunmathur.office.platform.OfficeViewModel
 import com.vayunmathur.office.platform.clearDocument
 import com.vayunmathur.office.platform.initSync
@@ -35,8 +35,12 @@ fun Navigation(viewModel: OfficeViewModel, activity: MainActivity, intentUri: Ur
     var documentUri by rememberSaveable { mutableStateOf(intentUri) }
     var handledIntentSeq by rememberSaveable { mutableIntStateOf(intentSeq) }
     val state by viewModel.state.collectAsState()
-    val backStack = rememberNavBackStack<Route>(
-        if (intentUri != null) Route.OfflineEditor(intentUri.toString()) else Route.OfflineHome
+    val hasLoaded by viewModel.hasLoaded.collectAsState()
+    val backStack = rememberLoadingNavBackStack<Route>(
+        loading = Route.Loading,
+        ready = hasLoaded,
+        target = { Route.OfflineHome },
+        extra = if (intentUri != null) listOf(Route.OfflineEditor(intentUri.toString())) else emptyList(),
     )
 
     LaunchedEffect(Unit) { viewModel.initSync() }

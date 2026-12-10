@@ -202,7 +202,7 @@ private val SamplePresentation = OdfDocument.Presentation(
  * is not collected as a screenshot test. Previews must also be class members, not top-level
  * functions. Order comes from the function names (Preview1…, Preview2…).
  *
- * Coverage: `OfflineHome`, the three offline editor bodies (text/sheet/slides,
+ * Coverage: `Loading`, `OfflineHome`, the three offline editor bodies (text/sheet/slides,
  * the renderable form of `OfflineEditor`), the outline drawer,
  * `OnlineHome` in its disabled state, the `OnlineEditor` document body, and
  * the three dialog routes (delete-online-document, go-to-slide, slideshow)
@@ -358,6 +358,23 @@ class MetadataPreviews {
     @Composable
     fun Preview12SlideshowDialog() {
         Paper { SlideshowDialogContent(slides = SamplePresentation.slides, startIndex = 0, onSlideChange = {}, onDismiss = {}) }
+    }
+
+    @PreviewTest
+    @Preview(name = "13-loading", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview13Loading() {
+        DynamicTheme(darkTheme = true) {
+            val tabs = listOf(
+                PagerTab("Offline", { IconHome() }) { OfficeLoadingScreen() },
+                PagerTab("Online", { IconDownload() }) { Box(Modifier.fillMaxSize()) },
+            )
+            TabbedPagerScaffold(
+                tabs = tabs,
+                pagerState = rememberPagerState(initialPage = 0, pageCount = { tabs.size }),
+                tabStyle = TabStyle.BottomNav,
+            )
+        }
     }
 
 }
