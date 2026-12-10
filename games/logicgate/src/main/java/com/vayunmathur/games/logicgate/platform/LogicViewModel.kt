@@ -20,8 +20,10 @@ import com.vayunmathur.games.logicgate.domain.model.PinChips
 import com.vayunmathur.games.logicgate.domain.model.pinRemap
 import com.vayunmathur.games.logicgate.domain.model.remapChipPins
 import com.vayunmathur.games.logicgate.domain.sim.Scoring
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -70,10 +72,16 @@ class LogicViewModel
         private var completed: Set<String> = emptySet()
         private var fitToken = 0
         private var justCreated: String? = null
+        private var openJob: Job? = null
+        private val componentsLoaded = CompletableDeferred<Unit>()
 
         init {
             viewModelScope.launch {
-                setCustoms(withContext(io) { components.load() }, save = false)
+                try {
+                    setCustoms(withContext(io) { components.load() }, save = false)
+                } finally {
+                    componentsLoaded.complete(Unit)
+                }
                 refreshProgression()
                 withContext(io) { achievementsManager.checkExistingAchievements() }
             }
@@ -82,39 +90,55 @@ class LogicViewModel
         fun dismissAchievement() = achievementsManager.dismissNotification()
 
         fun openLevel(id: String) {
-            if (game.value?.level?.id == id) return
+            if (game.value?.level?.id == id && game.value?.catalog === _catalog.value) return
             val level = LevelRegistry[id] ?: return
+            openJob?.cancel()
             editor.open(null)
-            viewModelScope.launch {
-                val saved = withContext(io) { circuits.load(id) }
-                val firstVisit = withContext(io) { progress.markBriefSeen(id) }
-                val catalog = _catalog.value
-                val circuit = (saved ?: Circuit.forLevel(level.io)).sanitized(level.io, catalog.lookup(level.io))
-                val chips = levelChips(level, catalog)
-                val state =
-                    GameUiState(
-                        mode = EditorMode.Level(level),
-                        board = Board(circuit, level.io),
-                        catalog = catalog,
-                        chips = chips,
-                        manualInputs = List(level.inputs.size) { 0 },
-                        tray = ChipGroups.sections(chips, catalog),
-                        defaultGroup = TrayGroup.Builtin(level.chapter),
-                        bestCost =
-                            _progression.value.levels
-                                .firstOrNull { it.id == id }
-                                ?.bestCost,
-                        showBrief = firstVisit,
-                        fitToken = ++fitToken,
-                        nextLevelId = LevelRegistry.next(id)?.id,
-                    )
-                editor.open(state.copy(cost = cost(state, circuit)))
-            }
+            openJob =
+                viewModelScope.launch {
+                    componentsLoaded.await()
+                    val saved = withContext(io) { circuits.load(id) }
+                    val firstVisit = withContext(io) { progress.markBriefSeen(id) }
+                    val catalog = _catalog.value
+                    val circuit = (saved ?: Circuit.forLevel(level.io)).sanitized(level.io, catalog.lookup(level.io))
+                    val chips = levelChips(level, catalog)
+                    val state =
+                        GameUiState(
+                            mode = EditorMode.Level(level),
+                            board = Board(circuit, level.io),
+                            catalog = catalog,
+                            chips = chips,
+                            manualInputs = List(level.inputs.size) { 0 },
+                            tray = ChipGroups.sections(chips, catalog),
+                            defaultGroup = TrayGroup.Builtin(level.chapter),
+                            bestCost =
+                                _progression.value.levels
+                                    .firstOrNull { it.id == id }
+                                    ?.bestCost,
+                            showBrief = firstVisit,
+                            fitToken = ++fitToken,
+                            nextLevelId = LevelRegistry.next(id)?.id,
+                        )
+                    editor.open(state.copy(cost = cost(state, circuit)))
+                }
         }
 
         /** Opens sandbox component [id] in the editor. */
         fun openComponent(id: String) {
-            if (game.value?.sandbox?.id == id) return
+            if (game.value?.sandbox?.id == id && game.value?.catalog === _catalog.value) return
+            openJob?.cancel()
+            if (!componentsLoaded.isCompleted) {
+                openJob =
+                    viewModelScope.launch {
+                        componentsLoaded.await()
+                        openComponentNow(id)
+                    }
+                return
+            }
+            openComponentNow(id)
+        }
+
+        private fun openComponentNow(id: String) {
             val catalog = _catalog.value
             val chip = catalog.custom(id) ?: return
             val pins = chip.board.io
@@ -150,7 +174,10 @@ class LogicViewModel
 
         /** Deletes component [id]; any copies of it on other boards drop out as unknown chips. */
         fun deleteComponent(id: String) {
-            if (game.value?.sandbox?.id == id) editor.open(null)
+            if (game.value?.sandbox?.id == id) {
+                openJob?.cancel()
+                editor.open(null)
+            }
             setCustoms(_catalog.value.customs.filterNot { it.id == id })
         }
 
@@ -176,6 +203,7 @@ class LogicViewModel
                     }
                 }
             setCustoms(customs)
+            editor.update { if (it.sandbox?.id == chip.id) it.copy(catalog = _catalog.value) else it }
             if (remap != null) {
                 viewModelScope.launch(io) { circuits.rewriteAll { it.remapChipPins(chip.id, remap) } }
             }

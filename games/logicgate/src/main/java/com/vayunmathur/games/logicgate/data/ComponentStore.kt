@@ -9,9 +9,11 @@ import com.vayunmathur.library.util.DataStoreUtils
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -45,18 +47,30 @@ class ComponentStore(
     private val ds = DataStoreUtils.getInstance(context)
     private val scope = CoroutineScope(SupervisorJob() + dispatcher)
     private val json = Json { ignoreUnknownKeys = true }
+    private val lock = Any()
+    private var latest: List<ComponentDto>? = null
     private var pending: Job? = null
 
-    suspend fun load(): List<CustomChip> = decode(ds.getStringAwait(KEY)).map { it.toDomain() }
+    suspend fun load(): List<CustomChip> =
+        (synchronized(lock) { latest } ?: decode(ds.getStringAwait(KEY))).map { it.toDomain() }
 
     fun save(components: List<CustomChip>) {
-        pending?.cancel()
-        pending =
-            scope.launch {
-                delay(SAVE_DEBOUNCE_MS)
-                val dto = components.map { it.toDto() }
-                ds.updateString(KEY) { json.encodeToString(dto) }
-            }
+        val dto = components.map { it.toDto() }
+        synchronized(lock) {
+            latest = dto
+            pending?.cancel()
+            pending =
+                scope.launch {
+                    delay(SAVE_DEBOUNCE_MS)
+                    val snapshot = synchronized(lock) { latest } ?: return@launch
+                    withContext(NonCancellable) {
+                        ds.updateString(KEY) { json.encodeToString(snapshot) }
+                    }
+                    synchronized(lock) {
+                        if (latest === snapshot) latest = null
+                    }
+                }
+        }
     }
 
     private fun decode(raw: String?): List<ComponentDto> {

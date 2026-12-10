@@ -191,8 +191,16 @@ data class Circuit(
     }
 
     private fun withLevelIo(io: LevelIo): Circuit {
-        val inIdx = nodes.filterIsInstance<LevelInput>().map { it.index }.toSet()
-        val outIdx = nodes.filterIsInstance<LevelOutput>().map { it.index }.toSet()
+        val seenIn = HashSet<Int>()
+        val seenOut = HashSet<Int>()
+        val pruned =
+            nodes.filter { n ->
+                when (n) {
+                    is LevelInput -> n.index in io.inputs.indices && seenIn.add(n.index)
+                    is LevelOutput -> n.index in io.outputs.indices && seenOut.add(n.index)
+                    is Gate -> true
+                }
+            }
         val fresh = forLevel(io)
         // A stale save can carry a nextId that is already taken by an existing node; fresh
         // level pins must be allocated above every id present, never on top of one.
@@ -200,7 +208,7 @@ data class Circuit(
         val missing =
             fresh.nodes
                 .filter {
-                    (it is LevelInput && it.index !in inIdx) || (it is LevelOutput && it.index !in outIdx)
+                    (it is LevelInput && it.index !in seenIn) || (it is LevelOutput && it.index !in seenOut)
                 }.map { n ->
                     val id = NodeId(next++)
                     when (n) {
@@ -209,10 +217,6 @@ data class Circuit(
                         is Gate -> n
                     }
                 }
-        val pruned =
-            nodes.filterNot {
-                (it is LevelInput && it.index >= io.inputs.size) || (it is LevelOutput && it.index >= io.outputs.size)
-            }
         return copy(nodes = pruned + missing, nextId = next)
     }
 

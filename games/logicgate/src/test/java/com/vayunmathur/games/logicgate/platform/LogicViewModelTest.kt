@@ -76,8 +76,15 @@ class LogicViewModelTest {
         val first = vm.game.value!!
         assertEquals("and", first.nextLevelId)
         assertTrue(first.chips.isNotEmpty())
-        vm.openLevel("not") // same level: no-op
+        vm.openLevel("not") // same level and unchanged catalog: no-op
         assertTrue(vm.game.value === first || vm.game.value?.fitToken == first.fitToken)
+        // Creating a component changes the catalog, so reopening the same level refreshes its tray.
+        val customId = vm.createComponent("Helper", "")
+        vm.openLevel("not")
+        await("not reloaded with new component") {
+            vm.game.value?.chips?.any { it.id == customId } == true
+        }
+        vm.deleteComponent(customId)
         vm.openLevel("and")
         await("and open") {
             vm.game.value

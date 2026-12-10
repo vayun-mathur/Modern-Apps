@@ -133,4 +133,47 @@ class SimulatorTest {
         assertEquals(listOf(5, 0, 12), result.cases.map { it.actual?.get(4) })
         assertTrue(result.cases.all { it.actual?.get(5) == 1 })
     }
+
+    @Test
+    fun deepChainDoesNotStackOverflowScheduler() {
+        val io = LevelIo(listOf(Pin("a")), listOf(Pin("o")))
+        val lookup = Chips.lookup(io)
+        var c = Circuit.forLevel(io)
+        val inputId = c.nodes.filterIsInstance<LevelInput>().first().id
+        val outputId = c.nodes.filterIsInstance<LevelOutput>().first().id
+        var prev = PinRef(inputId, PinSide.OUT, 0)
+        // 4,000 chained NOT gates would overflow a recursive Tarjan DFS on typical JVM stacks.
+        val depth = 4_000
+        repeat(depth) {
+            val (nextCircuit, id) = c.addGate(Chips.NOT, Point(0f, 0f))
+            c = nextCircuit.connect(prev, PinRef(id, PinSide.IN, 0), lookup)!!
+            prev = PinRef(id, PinSide.OUT, 0)
+        }
+        c = c.connect(prev, PinRef(outputId, PinSide.IN, 0), lookup)!!
+        val sim = Simulator(c, io)
+        // Even number of inverters preserves the input bit without oscillating.
+        val step = sim.step(intArrayOf(1))
+        assertTrue(step.oscillating.isEmpty())
+        assertContentEquals(intArrayOf(1), step.outputs)
+    }
+
+    @Test
+    fun sanitizedDeduplicatesDuplicateLevelIoNodes() {
+        val io = LevelIo(listOf(Pin("a")), listOf(Pin("o")))
+        val lookup = Chips.lookup(io)
+        val dup =
+            Circuit(
+                nodes =
+                    listOf(
+                        LevelInput(com.vayunmathur.games.logicgate.domain.model.NodeId(0), 0, Point(0f, 0f)),
+                        LevelInput(com.vayunmathur.games.logicgate.domain.model.NodeId(1), 0, Point(0f, 50f)),
+                        LevelOutput(com.vayunmathur.games.logicgate.domain.model.NodeId(2), 0, Point(400f, 0f)),
+                        LevelOutput(com.vayunmathur.games.logicgate.domain.model.NodeId(3), 0, Point(400f, 50f)),
+                    ),
+                nextId = 4,
+            )
+        val clean = dup.sanitized(io, lookup)
+        assertEquals(1, clean.nodes.count { it is LevelInput })
+        assertEquals(1, clean.nodes.count { it is LevelOutput })
+    }
 }

@@ -90,13 +90,15 @@ class CircuitStore(
         levelId: String,
         circuit: Circuit,
     ) {
-        synchronized(lock) { latest[levelId] = circuit.toDto() }
-        flush?.cancel()
-        flush =
-            scope.launch {
-                delay(SAVE_DEBOUNCE_MS)
-                writePending()
-            }
+        synchronized(lock) {
+            latest[levelId] = circuit.toDto()
+            flush?.cancel()
+            flush =
+                scope.launch {
+                    delay(SAVE_DEBOUNCE_MS)
+                    writePending()
+                }
+        }
     }
 
     /** Applies [transform] to every saved draft, e.g. to follow a component whose pins moved. */
@@ -105,9 +107,15 @@ class CircuitStore(
         // rewrite reads them; a flush still inside its debounce is cancelled and drained below.
         // Joining a cancelled flush rethrows its CancellationException, which belongs to the
         // flush and must not cancel this coroutine: swallow it unless we are cancelled ourselves.
-        flush?.cancel()
+        val activeFlush =
+            synchronized(lock) {
+                flush.also {
+                    it?.cancel()
+                    flush = null
+                }
+            }
         try {
-            flush?.join()
+            activeFlush?.join()
         } catch (_: CancellationException) {
             coroutineContext.ensureActive()
         }

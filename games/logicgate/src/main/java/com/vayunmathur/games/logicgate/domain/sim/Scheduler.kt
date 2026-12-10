@@ -36,28 +36,56 @@ internal object Scheduler {
         val sccs = mutableListOf<List<Int>>()
         var counter = 0
 
-        fun visit(v: Int) {
-            index[v] = counter
-            low[v] = counter
+        fun visit(start: Int) {
+            // Iterative Tarjan DFS so deep chains (e.g. after composite inlining) never
+            // overflow the JVM call stack.
+            val dfsNode = IntArray(adj.size)
+            val dfsEdge = IntArray(adj.size)
+            var top = 0
+
+            index[start] = counter
+            low[start] = counter
             counter++
-            stack.addLast(v)
-            onStack[v] = true
-            for (w in adj[v]) {
-                if (index[w] < 0) {
-                    visit(w)
-                    low[v] = minOf(low[v], low[w])
-                } else if (onStack[w]) {
-                    low[v] = minOf(low[v], index[w])
+            stack.addLast(start)
+            onStack[start] = true
+            dfsNode[0] = start
+            dfsEdge[0] = 0
+
+            while (top >= 0) {
+                val v = dfsNode[top]
+                val ei = dfsEdge[top]
+                val neighbors = adj[v]
+                if (ei < neighbors.size) {
+                    dfsEdge[top] = ei + 1
+                    val w = neighbors[ei]
+                    if (index[w] < 0) {
+                        index[w] = counter
+                        low[w] = counter
+                        counter++
+                        stack.addLast(w)
+                        onStack[w] = true
+                        top++
+                        dfsNode[top] = w
+                        dfsEdge[top] = 0
+                    } else if (onStack[w]) {
+                        low[v] = minOf(low[v], index[w])
+                    }
+                } else {
+                    if (low[v] == index[v]) {
+                        val scc = mutableListOf<Int>()
+                        do {
+                            val w = stack.removeLast()
+                            onStack[w] = false
+                            scc += w
+                        } while (w != v)
+                        sccs += scc
+                    }
+                    top--
+                    if (top >= 0) {
+                        val parent = dfsNode[top]
+                        low[parent] = minOf(low[parent], low[v])
+                    }
                 }
-            }
-            if (low[v] == index[v]) {
-                val scc = mutableListOf<Int>()
-                do {
-                    val w = stack.removeLast()
-                    onStack[w] = false
-                    scc += w
-                } while (w != v)
-                sccs += scc
             }
         }
     }

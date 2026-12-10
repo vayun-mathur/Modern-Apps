@@ -67,6 +67,7 @@ class Simulator(
         val index = HashMap<NodeId, Int>()
         nodes.forEachIndexed { i, n -> index[n.id] = i }
         inSrc = Array(nodes.size) { IntArray(inPins[it].size) { -1 } }
+        val activeEdges = mutableListOf<Pair<Int, Int>>()
         for (w in board.circuit.wires) {
             val src = index[w.from.node] ?: continue
             val dst = index[w.to.node] ?: continue
@@ -77,6 +78,7 @@ class Simulator(
             // simulate differently in a level than it does in its editor.
             if (inSrc[dst][w.to.index] == -1) {
                 inSrc[dst][w.to.index] = outBase[src] + w.from.index
+                activeEdges += src to dst
             }
         }
         scratch = Array(nodes.size) { IntArray(inPins[it].size) }
@@ -84,21 +86,11 @@ class Simulator(
             if (n is LevelOutput && n.index in outputNodes.indices) outputNodes[n.index] = i
         }
         stateOnly = nodes.indices.filter { specs[it]?.isStateOnly == true }.toIntArray()
-        val order = Scheduler.groups(nodes.size, edges(index, board.circuit), stateOnly.toSet())
+        val order = Scheduler.groups(nodes.size, activeEdges, stateOnly.toSet())
         groups = order.map { it.first }
         cyclic = BooleanArray(order.size) { order[it].second }
         reset()
     }
-
-    private fun edges(
-        index: Map<NodeId, Int>,
-        circuit: Circuit,
-    ): List<Pair<Int, Int>> =
-        circuit.wires.mapNotNull { w ->
-            val a = index[w.from.node] ?: return@mapNotNull null
-            val b = index[w.to.node] ?: return@mapNotNull null
-            a to b
-        }
 
     fun reset() {
         values.fill(0)

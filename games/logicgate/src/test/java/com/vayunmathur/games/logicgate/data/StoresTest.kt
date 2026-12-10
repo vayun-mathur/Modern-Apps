@@ -86,7 +86,9 @@ class StoresTest {
             await("components cleared") { runBlocking { store.load() }.isEmpty() }
             val chip = CustomChip("custom:test-1", "My Gate", "Group", Board.Empty)
             store.save(listOf(chip))
-            await("component saved") { runBlocking { store.load() }.isNotEmpty() }
+            // load() must see the pending unsaved edit immediately before the 400ms debounce fires.
+            assertEquals(listOf("custom:test-1"), store.load().map { it.id })
+            await("component saved") { runBlocking { ComponentStore(ctx, Dispatchers.IO).load() }.isNotEmpty() }
             val loaded = store.load()
             assertEquals(1, loaded.size)
             assertEquals("My Gate", loaded.first().name)
