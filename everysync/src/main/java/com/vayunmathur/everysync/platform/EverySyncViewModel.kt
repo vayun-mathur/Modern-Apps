@@ -171,9 +171,12 @@ class EverySyncViewModel(app: Application) : AndroidViewModel(app) {
      * stable abort codes (see `VaultSyncAbort`) to user-facing strings. Null
      * when there is no error. Never includes key material or record contents.
      */
-    fun syncErrorText(accountName: String): String? {
-        val config = store.get(accountName) ?: return null
-        val error = config.lastSyncError ?: return null
+    fun syncErrorText(accountName: String): String? =
+        formatSyncError(store.get(accountName)?.lastSyncError)
+
+    /** Maps a persisted `lastSyncError` (including `VaultSyncAbort` codes) to user-facing text. */
+    fun formatSyncError(error: String?): String? {
+        if (error == null) return null
         val app = getApplication<Application>()
         return when {
             CH_PULL_TRANSPORT in error -> app.getString(R.string.sync_error_pull_failed)
@@ -237,6 +240,12 @@ class EverySyncViewModel(app: Application) : AndroidViewModel(app) {
             _computingCode.value = false
             if (code == null) announce(R.string.safety_code_failed)
         }
+    }
+
+    /** Clears the last computed safety code so reopening a share dialog starts fresh. */
+    fun clearSafetyCode() {
+        _safetyCode.value = null
+        _computingCode.value = false
     }
 
     /** Roles the share dialog offers for a vault data type. */

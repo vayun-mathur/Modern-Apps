@@ -4,8 +4,10 @@
 
     <!-- AccountsScreen: TopAppBar title for accounts list home screen -->
     <string name="accounts_title">EverySync</string>
-    <!-- AccountsScreen empty state / AccountDetail fallback: Message when no accounts added yet. Includes + hint -->
-    <string name="no_accounts">No accounts yet. Tap + to add one.</string>
+    <!-- AccountsScreen empty state: Message when no accounts added yet -->
+    <string name="no_accounts">No accounts yet</string>
+    <!-- AccountDetailScreen: Fallback when the requested account no longer exists -->
+    <string name="account_not_found">Account not found</string>
     <!-- AccountDetailScreen: Button to trigger immediate sync for this account. Verb phrase -->
     <string name="sync_now">Sync now</string>
     <!-- AccountsScreen: Row status showing sync currently in progress -->
@@ -38,8 +40,14 @@
     <string name="vault_create_contacts">Contacts vault</string>
     <!-- VaultSharingSection: Button creating a calendar vault. Verb + noun -->
     <string name="vault_create_calendar">Calendar vault</string>
-    <!-- VaultSharingSection: Empty state when no vaults exist yet. Full sentence -->
-    <string name="vaults_empty">No vaults yet. Name one above to create an end-to-end encrypted vault.</string>
+    <!-- VaultSharingSection: Empty state when no vaults exist yet -->
+    <string name="vaults_empty">No vaults yet</string>
+    <!-- VaultRow / SnapshotSection / RestoreSnapshotDialog: Display labels for vault data types -->
+    <string name="type_contacts">Contacts</string>
+    <string name="type_calendar">Calendar</string>
+    <string name="type_passwords">Passwords</string>
+    <string name="type_notes">Notes</string>
+    <string name="type_todos">Todos</string>
     <!-- VaultRow: Button opening the share dialog. Verb -->
     <string name="vault_share">Share</string>
     <!-- VaultSharingSection: Chooser title for the share-link sheet. Noun phrase -->
@@ -60,11 +68,15 @@
     <string name="join_request_sent">Join request sent</string>
     <!-- Join-link flow: Snackbar when the join request fails. Short error -->
     <string name="join_request_failed">Could not send join request</string>
+    <!-- Vault inbox: Snackbar when another device requests access to a vault -->
+    <string name="join_request_received">Join request received</string>
 
     <!-- SettingsScreen: TopAppBar title for global settings -->
     <string name="settings_title">Settings</string>
     <!-- SettingsScreen: Label for global sync interval in minutes field -->
     <string name="global_interval">Sync interval (minutes)</string>
+    <!-- SettingsScreen: Validation hint when sync interval is below minimum -->
+    <string name="interval_min_hint">Minimum 15 minutes</string>
     <!-- SettingsScreen: Switch label to restrict syncing to Wi-Fi only -->
     <string name="wifi_only">Sync on Wi-Fi only</string>
     <!-- SettingsScreen: Section header for conflict resolution policy radios -->
@@ -77,14 +89,14 @@
     <string name="conflict_local">Prefer device</string>
 
     <!-- AccountsScreen PermissionsChecker: Rationale text explaining why contacts/calendar permission needed -->
-    <string name="need_permissions">EverySync needs contacts and calendar access to sync your vaults.</string>
+    <string name="need_permissions">Allow contacts and calendar access to sync.</string>
 
     <!-- SyncErrorBanner: user-facing text for stable abort codes (see VaultSyncAbort). No key material, no contents -->
-    <string name="sync_error_pull_failed">Could not reach the sync server. Nothing was changed — will retry automatically.</string>
-    <string name="sync_error_undecryptable">The server data could not be unlocked with this vault key. Nothing was changed — check the vault key epoch.</string>
-    <string name="sync_error_local_read">Could not read local data (the app may be locked). Nothing was changed — will retry automatically.</string>
-    <string name="sync_error_relay_unavailable">The sync server is unavailable. Nothing was changed — will retry automatically.</string>
-    <string name="sync_error_hint">Sync paused safely: no data was deleted. It resumes on the next sync.</string>
+    <string name="sync_error_pull_failed">Could not reach sync server</string>
+    <string name="sync_error_undecryptable">Could not unlock vault; check vault key</string>
+    <string name="sync_error_local_read">Could not read local data (app may be locked)</string>
+    <string name="sync_error_relay_unavailable">Sync server unavailable</string>
+    <string name="sync_error_hint">No data changed; resumes on next sync.</string>
 
     <!-- SnapshotSection: header + description for daily encrypted recovery snapshots -->
     <string name="snapshots_title">Recovery snapshots</string>
@@ -95,14 +107,14 @@
     </plurals>
     <string name="snapshot_restore">Restore</string>
     <string name="snapshot_take_now">Back up now</string>
-    <string name="snapshots_empty">No snapshots yet. Snapshots are taken daily and before sync is turned off.</string>
+    <string name="snapshots_empty">No snapshots yet</string>
     <string name="snapshot_restore_title">Restore snapshot?</string>
     <!-- SnapshotSection restore confirm: %1$s = date, %2$s = vault type -->
-    <string name="snapshot_restore_confirm">Replay <xliff:g id="date" example="Oct 13, 2026">%1$s</xliff:g> (<xliff:g id="type" example="passwords">%2$s</xliff:g>) through sync? Newer edits still win where they conflict.</string>
+    <string name="snapshot_restore_confirm">Restore <xliff:g id="date" example="Oct 13, 2026">%1$s</xliff:g> (<xliff:g id="type" example="Passwords">%2$s</xliff:g>)? Newer edits are kept.</string>
     <!-- ViewModel announce: %1$d = restored record count -->
     <plurals name="snapshot_restored">
-        <item quantity="one">Restored <xliff:g id="count" example="42">%1$d</xliff:g> record. Reconciling with the server…</item>
-        <item quantity="other">Restored <xliff:g id="count" example="42">%1$d</xliff:g> records. Reconciling with the server…</item>
+        <item quantity="one">Restored <xliff:g id="count" example="42">%1$d</xliff:g> record. Syncing…</item>
+        <item quantity="other">Restored <xliff:g id="count" example="42">%1$d</xliff:g> records. Syncing…</item>
     </plurals>
-    <string name="snapshot_restore_failed">Could not restore that snapshot.</string>
+    <string name="snapshot_restore_failed">Could not restore snapshot</string>
 </resources>

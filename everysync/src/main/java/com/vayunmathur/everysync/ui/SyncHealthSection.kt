@@ -1,9 +1,17 @@
 package com.vayunmathur.everysync.ui
 
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.everysync.R
+import com.vayunmathur.library.ui.Card
+import com.vayunmathur.library.ui.CardDefaults
+import com.vayunmathur.library.ui.IconWarning
 import com.vayunmathur.library.ui.ListItem
+import com.vayunmathur.library.ui.ListItemDefaults
+import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
 
 /**
@@ -14,9 +22,25 @@ import com.vayunmathur.library.ui.Text
  */
 @Composable
 fun SyncErrorBanner(errorText: String) {
-    ListItem(
-        headlineContent = { Text(errorText) },
-        supportingContent = { Text(stringResource(R.string.sync_error_hint)) },
-    )
+    val contentColor = MaterialTheme.colorScheme.onErrorContainer
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.errorContainer,
+            contentColor = contentColor,
+        ),
+    ) {
+        ListItem(
+            leadingContent = { IconWarning() },
+            headlineContent = { Text(errorText) },
+            supportingContent = { Text(stringResource(R.string.sync_error_hint)) },
+            colors = ListItemDefaults.colors(
+                containerColor = Color.Transparent,
+                leadingIconColor = contentColor,
+                headlineColor = contentColor,
+                supportingColor = contentColor,
+            ),
+        )
+    }
 }
 

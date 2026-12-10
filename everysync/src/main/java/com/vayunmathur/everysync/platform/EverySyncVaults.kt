@@ -2,6 +2,7 @@ package com.vayunmathur.everysync.platform
 
 import android.app.Application
 import androidx.lifecycle.viewModelScope
+import com.vayunmathur.everysync.R
 import com.vayunmathur.everysync.data.VaultMeta
 import com.vayunmathur.everysync.data.VaultStore
 import com.vayunmathur.everysync.data.readKey
@@ -327,7 +328,7 @@ class EverySyncVaults(private val viewModel: EverySyncViewModel) {
         val key = requestsKey(vaultId)
         val current = loadRequests(vaultId).filterNot { it.requesterId == requesterId }
         ds.setString(key, inboxJson.encodeToString(current + StoredRequest(requesterId, name)))
-        AppMessages.show("Join request received")
+        AppMessages.show(app.getString(R.string.join_request_received))
         refreshVault(vaultId)
     }
 

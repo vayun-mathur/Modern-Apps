@@ -124,7 +124,7 @@ class FullE2eTest {
     private companion object {
         private const val CONTENT_TIMEOUT_MS = 15_000L
         private const val GATE_TIMEOUT_MS = 5_000L
-        private const val NO_ACCOUNTS_TEXT = "No accounts yet. Tap + to add one."
+        private const val NO_ACCOUNTS_TEXT = "No accounts yet"
         private const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
         private const val SETTINGS_DESC = "Settings"
         private const val SETTINGS_TITLE = "Settings"

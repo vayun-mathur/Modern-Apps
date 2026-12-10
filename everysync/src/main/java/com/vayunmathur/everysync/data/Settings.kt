@@ -14,7 +14,7 @@ object Settings {
     private const val KEY_WIFI_ONLY = "wifi_only"
     private const val KEY_CONFLICT = "conflict_policy"
     private const val DEFAULT_INTERVAL_MINUTES = 60L
-    private const val MIN_INTERVAL_MINUTES = 15L
+    const val MIN_INTERVAL_MINUTES = 15L
 
     fun intervalMinutes(context: Context): Long =
         DataStoreUtils.getInstance(context).getLong(KEY_INTERVAL) ?: DEFAULT_INTERVAL_MINUTES

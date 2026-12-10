@@ -1,21 +1,21 @@
 package com.vayunmathur.everysync.ui
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.everysync.R
+import com.vayunmathur.everysync.platform.dataTypeLabelRes
 import com.vayunmathur.everysync.sync.SnapshotStore.SnapshotMeta
 import com.vayunmathur.library.ui.DateString
+import com.vayunmathur.library.ui.DetailSection
 import com.vayunmathur.library.ui.ListItem
+import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedButton
-import com.vayunmathur.library.ui.SettingsSection
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.is24Hour
 import kotlin.time.Instant
@@ -35,15 +35,27 @@ fun SnapshotSection(
 ) {
     val context = LocalContext.current
 
-    SettingsSection(title = stringResource(R.string.snapshots_title)) {
+    DetailSection(
+        title = stringResource(R.string.snapshots_title),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
         OutlinedButton(
             onClick = onSnapshotNow,
             enabled = !restoring,
             modifier = Modifier.fillMaxWidth(),
-        ) { Text(stringResource(R.string.snapshot_take_now)) }
-        Spacer(Modifier.height(8.dp))
+        ) {
+            Text(
+                stringResource(R.string.snapshot_take_now),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
         if (snapshots.isEmpty()) {
-            Text(stringResource(R.string.snapshots_empty))
+            Text(
+                stringResource(R.string.snapshots_empty),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
         Column {
             snapshots.forEach { snapshot ->
@@ -51,24 +63,39 @@ fun SnapshotSection(
                     Instant.fromEpochMilliseconds(snapshot.dayEpochMs),
                     is24Hour(context),
                 )
+                val typeLabel = dataTypeLabelRes(snapshot.dataType)?.let { stringResource(it) }
+                    ?: snapshot.dataType
                 ListItem(
-                    headlineContent = { Text(day) },
+                    headlineContent = {
+                        Text(
+                            day,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
                     supportingContent = {
                         Text(
                             pluralStringResource(
                                 R.plurals.snapshot_row,
                                 snapshot.recordCount,
-                                snapshot.dataType,
+                                typeLabel,
                                 snapshot.recordCount,
                             ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     },
                     trailingContent = {
                         OutlinedButton(
                             onClick = { onRestoreRequest(snapshot) },
                             enabled = !restoring,
-                            modifier = Modifier.fillMaxWidth(0.4f),
-                        ) { Text(stringResource(R.string.snapshot_restore)) }
+                        ) {
+                            Text(
+                                stringResource(R.string.snapshot_restore),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     },
                 )
             }

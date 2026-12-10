@@ -1,7 +1,19 @@
 package com.vayunmathur.everysync.platform
 
+import com.vayunmathur.everysync.R
 import com.vayunmathur.everysync.provider.DataType
+import com.vayunmathur.everysync.provider.E2eeProvider
 import com.vayunmathur.everysync.sync.SnapshotStore.SnapshotMeta
+
+/** Maps a vault/snapshot data-type key to its display-label string resource, or null if unknown. */
+fun dataTypeLabelRes(dataType: String): Int? = when (dataType) {
+    E2eeProvider.CH_CONTACTS -> R.string.type_contacts
+    E2eeProvider.CH_CALENDAR -> R.string.type_calendar
+    E2eeProvider.CH_PASSWORDS -> R.string.type_passwords
+    E2eeProvider.CH_NOTES -> R.string.type_notes
+    E2eeProvider.CH_TODOS -> R.string.type_todos
+    else -> null
+}
 
 /**
  * The UI contract between the screens and whatever drives them.
@@ -120,6 +132,9 @@ interface AccountDetailActions {
 
     /** Computes the out-of-band safety code for [recipientId]. */
     fun computeSafetyCode(recipientId: String) {}
+
+    /** Clears any computed safety code when the share dialog closes. */
+    fun clearSafetyCode() {}
 
     /** Roles offerable for [dataType] — passwords exclude viewer (read-only still discloses secrets). */
     fun offerableRoles(dataType: String): List<String> = emptyList()
