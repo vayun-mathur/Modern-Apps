@@ -34,7 +34,12 @@ Every other watch app reaches the phone through `WearLinkClientNode`.
   `:library:wearlink`, shared with `:watch`; route key is the first
   path segment.
 - The status screen renders `ConduitRuntime.state` (link state,
-  registered apps, per-app counters).
+  registered apps, per-app counters). `WearMainActivity` starts on
+  `WearRoute.Loading` (`ui/WatchWearLoadingContent`) until
+  `ConduitService.hasLoaded` (for `WearRoute.Status`) or
+  `WatchFacesBridge.hasLoaded` (for `WearRoute.Faces` launches) emits,
+  then resolves in place so neither screen flashes an empty state before
+  initial service or PackageManager data lands.
 - Media controls are a separate experience: `ui/MediaControlsActivity`
   (own launcher labelled "Media controls" via
   `@string/media_controls_label` with its own play/pause adaptive icon

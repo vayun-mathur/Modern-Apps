@@ -11,9 +11,12 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -26,6 +29,7 @@ import androidx.wear.compose.material.SwipeToDismissBox
 import com.vayunmathur.library.wearlink.WearBackStack
 import com.vayunmathur.library.wearlink.WearLinkPermissions
 import com.vayunmathur.library.wearlink.conduit.ConduitRuntime
+import com.vayunmathur.watch.wear.R
 import com.vayunmathur.watch.wear.platform.MediaControlsNotifier
 import com.vayunmathur.watch.wear.service.ConduitService
 import com.vayunmathur.watch.wear.service.MediaControlsBridge
@@ -50,7 +54,7 @@ class WearMainActivity : ComponentActivity() {
         requestMissingPermissions()
         ConduitService.start(this)
         WatchFacesBridge.start(this)
-        val initialRoute = if (intent.getBooleanExtra(EXTRA_SHOW_FACES, false)) {
+        val targetRoute = if (intent.getBooleanExtra(EXTRA_SHOW_FACES, false)) {
             WearRoute.Faces
         } else {
             WearRoute.Status
@@ -59,13 +63,24 @@ class WearMainActivity : ComponentActivity() {
             MaterialTheme {
                 Scaffold {
                     Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colors.background)) {
-                        val backStack = rememberSaveable(saver = wearBackStackSaver()) {
-                            WearBackStack(initialRoute)
+                        val conduitLoaded by ConduitService.hasLoaded.collectAsState()
+                        val facesLoaded by WatchFacesBridge.hasLoaded.collectAsState()
+                        val hasLoaded = if (targetRoute == WearRoute.Faces) facesLoaded else conduitLoaded
+                        var backStack by rememberSaveable(stateSaver = wearBackStackSaver(targetRoute)) {
+                            mutableStateOf(
+                                WearBackStack(if (hasLoaded) targetRoute else WearRoute.Loading),
+                            )
                         }
                         var navRevision by remember { mutableIntStateOf(0) }
+                        LaunchedEffect(hasLoaded) {
+                            if (hasLoaded && backStack.current == WearRoute.Loading) {
+                                backStack = WearBackStack(targetRoute)
+                                navRevision++
+                            }
+                        }
                         // Read navRevision so Compose recomposes on back-stack mutations.
-                        val currentRoute = remember(navRevision) { backStack.current }
-                        val canPop = remember(navRevision) { backStack.depth > 1 }
+                        val currentRoute = remember(navRevision, backStack) { backStack.current }
+                        val canPop = remember(navRevision, backStack) { backStack.depth > 1 }
                         BackHandler(enabled = canPop) {
                             if (backStack.pop()) navRevision++
                         }
@@ -89,6 +104,15 @@ class WearMainActivity : ComponentActivity() {
                                     )
                                 } else {
                                     when (currentRoute) {
+                                        WearRoute.Loading ->
+                                            WatchWearLoadingContent(
+                                                titleRes =
+                                                    if (targetRoute == WearRoute.Faces) {
+                                                        R.string.watch_faces
+                                                    } else {
+                                                        R.string.app_name
+                                                    },
+                                            )
                                         WearRoute.Status ->
                                             WatchWearStatusScreen(
                                                 onOpenFaces = {
@@ -138,11 +162,11 @@ class WearMainActivity : ComponentActivity() {
         /** Open the face list instead of status (picker fallback trampoline). */
         const val EXTRA_SHOW_FACES = "showFaces"
 
-        private fun wearBackStackSaver() = listSaver<WearBackStack<WearRoute>, String>(
+        private fun wearBackStackSaver(fallback: WearRoute) = listSaver<WearBackStack<WearRoute>, String>(
             save = { stack -> stack.entries.map { it.key } },
             restore = { keys ->
                 val routes = keys.map { WearRoute.fromKey(it) }
-                WearBackStack(routes.firstOrNull() ?: WearRoute.Status).apply {
+                WearBackStack(routes.firstOrNull() ?: fallback).apply {
                     routes.drop(1).forEach { navigate(it) }
                 }
             },

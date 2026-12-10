@@ -32,6 +32,7 @@ fun WatchFacesContent(
     state: WatchFacesState,
     onSelectFace: (String) -> Unit,
     onOpenPicker: () -> Unit,
+    hasLoaded: Boolean = true,
 ) {
     val listState = rememberScalingLazyListState()
     Box(modifier = Modifier.fillMaxSize()) {
@@ -50,16 +51,18 @@ fun WatchFacesContent(
                 }
             }
             if (state.faces.isEmpty()) {
-                item {
-                    Text(
-                        stringResource(R.string.faces_none),
-                        style = MaterialTheme.typography.caption1,
-                        color = MaterialTheme.colors.onSurfaceVariant,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-                        textAlign = TextAlign.Center,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                if (hasLoaded) {
+                    item {
+                        Text(
+                            stringResource(R.string.faces_none),
+                            style = MaterialTheme.typography.caption1,
+                            color = MaterialTheme.colors.onSurfaceVariant,
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             } else {
                 items(state.faces, key = { it.component }) { face ->

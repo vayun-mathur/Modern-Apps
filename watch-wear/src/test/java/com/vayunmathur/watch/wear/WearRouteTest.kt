@@ -18,7 +18,15 @@ class WearRouteTest {
     }
 
     @Test
+    fun `loading is a distinct wear route`() {
+        assertEquals(WearRoute.Loading, WearRoute.Loading)
+        assertTrue(WearRoute.Loading != WearRoute.Status)
+        assertTrue(WearRoute.Loading != WearRoute.Faces)
+    }
+
+    @Test
     fun `route key round-trips and unknown key falls back to status`() {
+        assertEquals(WearRoute.Loading, WearRoute.fromKey(WearRoute.Loading.key))
         assertEquals(WearRoute.Status, WearRoute.fromKey(WearRoute.Status.key))
         assertEquals(WearRoute.Faces, WearRoute.fromKey(WearRoute.Faces.key))
         assertEquals(WearRoute.Status, WearRoute.fromKey(null))

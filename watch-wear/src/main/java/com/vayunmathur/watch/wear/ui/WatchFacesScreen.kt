@@ -13,6 +13,7 @@ import com.vayunmathur.watch.wear.service.WatchFacesBridge
 @Composable
 fun WatchFacesScreen() {
     val state by WatchFacesBridge.state.collectAsState()
+    val hasLoaded by WatchFacesBridge.hasLoaded.collectAsState()
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -25,6 +26,7 @@ fun WatchFacesScreen() {
     }
     WatchFacesContent(
         state = state,
+        hasLoaded = hasLoaded,
         onSelectFace = { component -> WatchFacesBridge.openPicker(component) },
         onOpenPicker = { WatchFacesBridge.openPicker("") },
     )

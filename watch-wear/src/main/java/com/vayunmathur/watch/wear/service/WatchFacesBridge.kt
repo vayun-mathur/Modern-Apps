@@ -57,6 +57,11 @@ object WatchFacesBridge {
     private val _state = MutableStateFlow(WatchFacesState())
     val state: StateFlow<WatchFacesState> = _state.asStateFlow()
 
+    private val _hasLoaded = MutableStateFlow(false)
+
+    /** Flips true after the first watch-face PackageManager enumeration completes, even when empty. */
+    val hasLoaded: StateFlow<Boolean> = _hasLoaded.asStateFlow()
+
     @Volatile private var node: WearLinkClientNode? = null
     @Volatile private var observingLink = false
     @Volatile private var publisherStarted = false
@@ -151,6 +156,7 @@ object WatchFacesBridge {
             generation = generation.incrementAndGet(),
         )
         _state.value = next
+        _hasLoaded.value = true
         publishChannel.trySend(next)
     }
 

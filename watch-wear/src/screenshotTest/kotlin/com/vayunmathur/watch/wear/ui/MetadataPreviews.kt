@@ -76,4 +76,20 @@ class MetadataPreviews {
             }
         }
     }
+
+    @PreviewTest
+    @Preview(name = "3-loading-round", device = ROUND, group = "wear")
+    @Composable
+    fun Preview3LoadingRound() {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .clip(CircleShape)
+                .background(MaterialTheme.colors.background),
+        ) {
+            MaterialTheme {
+                WatchWearLoadingContent()
+            }
+        }
+    }
 }
