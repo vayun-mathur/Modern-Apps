@@ -1,19 +1,14 @@
 package com.vayunmathur.web.ui
 
-import androidx.compose.ui.res.stringResource
-import com.vayunmathur.web.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,33 +16,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.AlertDialog
-import com.vayunmathur.library.ui.Card
-import com.vayunmathur.library.ui.CardDefaults
 import com.vayunmathur.library.ui.Checkbox
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
-import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconCamera
-import com.vayunmathur.library.ui.IconClose
-import com.vayunmathur.library.ui.IconDelete
 import com.vayunmathur.library.ui.IconGlobe
 import com.vayunmathur.library.ui.IconLocationOn
 import com.vayunmathur.library.ui.IconMic
-import com.vayunmathur.library.ui.IconNavigation
-import com.vayunmathur.library.ui.LazyListScaffold
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
-import com.vayunmathur.library.ui.TopAppBar
 import com.vayunmathur.library.util.NavBackStack
+import com.vayunmathur.web.R
 import com.vayunmathur.web.Route
-import com.vayunmathur.web.data.SitePermission
-import com.vayunmathur.web.data.StorageInfo
 import com.vayunmathur.web.platform.BrowserUtils
 import com.vayunmathur.web.platform.SitePermissionType
 import com.vayunmathur.web.platform.WebViewModel
@@ -62,14 +48,23 @@ fun PermissionPromptSheet(
     onGrant: (List<SitePermissionType>) -> Unit,
     onDeny: () -> Unit,
 ) {
-    var selected by remember { mutableStateOf(types.toSet()) }
+    var selected by remember(origin, types) { mutableStateOf(types.toSet()) }
 
     AlertDialog(
         onDismissRequest = onDeny,
         title = { Text(stringResource(R.string.allow_to_access, BrowserUtils.hostFromUrl(origin))) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(origin, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(
+                    origin,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 types.forEach { t ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         when (t) {
@@ -79,7 +74,13 @@ fun PermissionPromptSheet(
                             SitePermissionType.NOTIFICATIONS -> IconGlobe()
                         }
                         Spacer(Modifier.width(12.dp))
-                        Text(t.displayName, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                        Text(
+                            t.displayName,
+                            style = MaterialTheme.typography.bodyMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
                         Checkbox(checked = t in selected, onCheckedChange = { checked ->
                             selected = if (checked) selected + t else selected - t
                         })
@@ -103,10 +104,18 @@ internal fun GeolocationPromptSheet(
         onDismissRequest = onDeny,
         title = { Text(stringResource(R.string.allow_location)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 Text(stringResource(R.string.wants_to_know_your_location, BrowserUtils.hostFromUrl(origin)))
-                Text(origin, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(stringResource(R.string.uses_system_location_services_private_ta), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    origin,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         },
         confirmButton = { TextButton(onClick = onAllow) { Text(stringResource(R.string.allow)) } },
@@ -139,10 +148,19 @@ internal fun FileChooserSheet(
         onDismissRequest = onCancel,
         title = { Text(stringResource(R.string.choose_files)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 Text(stringResource(R.string.select_files_to_upload))
                 if (mimeTypes.isNotEmpty()) {
-                    Text(stringResource(R.string.accepted, mimeTypes.joinToString()), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        stringResource(R.string.accepted, mimeTypes.joinToString()),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         },

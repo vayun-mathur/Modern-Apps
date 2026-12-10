@@ -20,7 +20,6 @@
     <string name="allow">Consenti</string>
     <string name="block">Blocca</string>
     <string name="allow_location">Consentire la posizione?</string>
-    <string name="uses_system_location_services_private_ta">Utilizza i servizi di localizzazione del sistema. Le schede private non concedono mai la posizione.</string>
     <string name="choose_files">Scegli file</string>
     <string name="select_files_to_upload">Seleziona i file da caricare.</string>
     <string name="pick_files">Scegli i file</string>
@@ -38,9 +37,6 @@
     <string name="no_history_yet">Ancora nessuna cronologia</string>
     <string name="clear_history">Cancellare la cronologia?</string>
     <string name="this_will_permanently_delete_your_browsi">Questa operazione eliminerà definitivamente la tua cronologia di navigazione.</string>
-    <string name="icon">icona: %1$s</string>
-    <string name="theme">tema: %1$s</string>
-    <string name="blank_new_tab_tap_the_address_pill_to_se">Nuova scheda vuota - tocca la pillo degli indirizzi per cercare. URL intero visibile nella pillola. Ricarica/cancella all\'interno della scheda della barra di ricerca espansa.</string>
     <plurals name="tabs">
         <item quantity="one">%1$s scheda</item>
         <item quantity="many">%1$s schede</item>

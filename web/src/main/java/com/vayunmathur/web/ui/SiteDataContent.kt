@@ -13,11 +13,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.CardDefaults
+import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconClose
@@ -67,10 +69,9 @@ fun SiteDataContent(
     ) {
         if (storages.isEmpty() && permissions.isEmpty()) {
             item {
-                Text(
-                    stringResource(R.string.no_site_data_yet_cookies_localstorage_in),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                EmptyState(
+                    title = stringResource(R.string.no_site_data_yet_cookies_localstorage_in),
+                    modifier = Modifier.fillParentMaxSize(),
                 )
             }
         }
@@ -109,11 +110,11 @@ private fun StorageInfoCard(info: StorageInfo, onClearStorage: (String) -> Unit)
             }
             @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (info.cookieCount > 0) ChipBadge("${info.cookieCount} cookies")
+                if (info.cookieCount > 0) ChipBadge(pluralStringResource(R.plurals.cookies, info.cookieCount, info.cookieCount))
                 if (info.hasLocalStorage) ChipBadge("localStorage")
                 if (info.hasIndexedDb) ChipBadge("IndexedDB")
                 if (info.hasServiceWorker) ChipBadge("ServiceWorker")
-                if (info.estimatedBytes > 0) ChipBadge("${info.estimatedBytes / 1024} KB")
+                if (info.estimatedBytes > 0) ChipBadge(stringResource(R.string.kilobytes, (info.estimatedBytes / 1024).coerceAtLeast(1)))
             }
         }
     }
@@ -127,12 +128,17 @@ private fun PermissionInfoCard(perm: SitePermission, onRevokePermission: (String
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(BrowserUtils.hostFromUrl(perm.origin), style = MaterialTheme.typography.titleSmall)
+            Text(
+                BrowserUtils.hostFromUrl(perm.origin),
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                PermRow("Camera", perm.cameraAllowed) { onRevokePermission(perm.origin, SitePermissionType.CAMERA) }
-                PermRow("Microphone", perm.microphoneAllowed) { onRevokePermission(perm.origin, SitePermissionType.MICROPHONE) }
-                PermRow("Location", perm.locationAllowed) { onRevokePermission(perm.origin, SitePermissionType.LOCATION) }
-                PermRow("Notifications", perm.notificationsAllowed) { onRevokePermission(perm.origin, SitePermissionType.NOTIFICATIONS) }
+                PermRow(stringResource(UiR.string.permission_name_camera), perm.cameraAllowed) { onRevokePermission(perm.origin, SitePermissionType.CAMERA) }
+                PermRow(stringResource(UiR.string.permission_name_microphone), perm.microphoneAllowed) { onRevokePermission(perm.origin, SitePermissionType.MICROPHONE) }
+                PermRow(stringResource(UiR.string.permission_name_location), perm.locationAllowed) { onRevokePermission(perm.origin, SitePermissionType.LOCATION) }
+                PermRow(stringResource(UiR.string.permission_name_notifications), perm.notificationsAllowed) { onRevokePermission(perm.origin, SitePermissionType.NOTIFICATIONS) }
             }
             if (perm.cameraAllowed == null && perm.microphoneAllowed == null && perm.locationAllowed == null && perm.notificationsAllowed == null) {
                 Text(stringResource(R.string.no_permissions_set), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -145,7 +151,13 @@ private fun PermissionInfoCard(perm: SitePermission, onRevokePermission: (String
 private fun PermRow(label: String, allowed: Boolean?, onClear: () -> Unit) {
     if (allowed == null) return
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text("$label: ${if (allowed) "Allowed" else "Blocked"}", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+        Text(
+            stringResource(if (allowed) R.string.permission_status_allowed else R.string.permission_status_blocked, label),
+            style = MaterialTheme.typography.bodySmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
         TextButton(onClick = onClear) { Text(stringResource(UiR.string.clear)) }
     }
 }

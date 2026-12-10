@@ -79,7 +79,7 @@ fun SearchTextResults(
         if (loadingMore) {
             item {
                 Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-                    Text("Loading…")
+                    Text(stringResource(R.string.loading))
                 }
             }
         } else {

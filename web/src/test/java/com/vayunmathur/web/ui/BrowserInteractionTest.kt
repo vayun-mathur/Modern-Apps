@@ -161,7 +161,8 @@ class BrowserInteractionTest {
             QuickAccess(bookmarks = emptyList(), history = emptyList(), onOpenUrl = {})
         }
         rule.waitForIdle()
-        assertTrue(rule.onAllNodes(hasText("address pill", substring = true)).fetchSemanticsNodes().isNotEmpty())
+        rule.onNodeWithText("New tab").assertIsDisplayed()
+        rule.onNodeWithText("Search or enter address").assertIsDisplayed()
     }
 
     private class FakePermissionRequest(

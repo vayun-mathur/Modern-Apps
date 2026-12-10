@@ -32,7 +32,6 @@
     <string name="allow">سماح</string>
     <string name="block">حظر</string>
     <string name="allow_location">السماح بالموقع الجغرافي؟</string>
-    <string name="uses_system_location_services_private_ta">يستخدم خدمات تحديد الموقع في النظام. علامات التبويب الخاصة لا تمنح الوصول للموقع الجغرافي أبدًا.</string>
     <string name="choose_files">اختر ملفات</string>
     <string name="select_files_to_upload">حدد الملفات لتحميلها.</string>
     <string name="pick_files">اختر ملفات</string>
@@ -50,8 +49,6 @@
     <string name="no_history_yet">لا سجل بعد</string>
     <string name="clear_history">مسح السجل؟</string>
     <string name="this_will_permanently_delete_your_browsi">سيؤدي هذا إلى حذف سجل التصفح الخاص بك نهائيًا.</string>
-    <string name="icon">الأيقونة: %1$s</string>
-    <string name="theme">السمة: %1$s</string>
     <plurals name="tabs">
         <item quantity="zero">(%1$s) لا علامات تبويب</item>
         <item quantity="one">%1$s علامة تبويب واحدة</item>
@@ -105,7 +102,6 @@
     <string name="link_copied">تم نسخ الرابط</string>
     <string name="toolbar_at_bottom">شريط الأدوات في الأسفل</string>
     <string name="keeps_the_address_bar_within_thumb_reach">يُبقي شريط العنوان في متناول الإبهام</string>
-    <string name="blank_new_tab_tap_the_address_pill_to_se">علامة تبويب جديدة فارغة — اضغط على شريط العنوان للبحث. عنوان URL الكامل مرئي في الشريط. إعادة التحميل/المسح المباشر داخل بطاقة شريط البحث الموسعة.</string>
     <plurals name="entries">
         <item quantity="zero">لا إدخالات (%1$s)</item>
         <item quantity="one">%1$s إدخال</item>
@@ -120,7 +116,6 @@
     <string name="cleartext_blocked_message">تم طلب %1$s عبر HTTP عادي. الاتصالات غير المشفرة مسموحة فقط للأجهزة على شبكتك المحلية.</string>
     <string name="local_network_title">السماح بالوصول للشبكة المحلية؟</string>
     <string name="local_network_message">%1$s يبدو كأنه جهاز على شبكتك. يحتاج أندرويد لإذن الشبكة المحلية قبل أن هذه الصفحة تتمكن من التحميل.</string>
-    <string name="shortcuts_launch_pwaactivity_standalone">تقوم الاختصارات بتشغيل WebView مستقل لـ PwaActivity (معالجة الأذونات، التنزيلات و تمكين ملفات تعريف الارتباط الطرف الثالث). تؤدي الإزالة هنا لحذف إدخال قاعدة البيانات؛ يجب إزالة أيقونة المشغّل المثبتة عبر الضغط المطول إذا كانت مثبتة بالفعل.</string>
     <string name="shields_fingerprint_desc">يقم بعشوائية قراءات canvas, WebGL, الصوت و الخط</string>
     <plurals name="pwas">
         <item quantity="zero">لا تطبيقات ويب تقدميّة (%1$s)</item>

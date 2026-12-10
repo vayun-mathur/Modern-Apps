@@ -29,7 +29,6 @@
     <string name="allow">Luba</string>
     <string name="block">Blokeeri</string>
     <string name="allow_location">Kas lubad asukohta tuvastada?</string>
-    <string name="uses_system_location_services_private_ta">Kasutab süsteemi asukohateenuseid. Iialgi ei toimi privaatses vahekaardis.</string>
     <string name="choose_files">Vali failid</string>
     <string name="select_files_to_upload">Vali üleslaaditavad failid.</string>
     <string name="pick_files">Nopi failid</string>
@@ -47,8 +46,6 @@
     <string name="no_history_yet">Ajalugu veel pole logitud</string>
     <string name="clear_history">Kas kustutad ajalookirjed?</string>
     <string name="this_will_permanently_delete_your_browsi">Järgnevaga kustutad kogu oma veebisirvimise ajaloo.</string>
-    <string name="icon">ikoon: %1$s</string>
-    <string name="theme">kujundus: %1$s</string>
     <plurals name="tabs">
         <item quantity="one">%1$s vahekaart</item>
         <item quantity="other">%1$s vahekaarti</item>
@@ -100,10 +97,8 @@
     </plurals>
     <string name="allow_to_access">Kas lubad ligipääsu: %1$s?</string>
     <string name="accepted">Kinnitatud: %1$s</string>
-    <string name="blank_new_tab_tap_the_address_pill_to_se">Tühi uus vahekaart - otsinguks klõpsa aadressiriba. Aadressiribal on näha täielik võrguaadress. Uuestilaadimine ja tühjendamine toimuvad laienenud otsinguriba kaardil.</string>
     <string name="bookmarks_inside_will_also_be_deleted">Järjehoidjad kustutatakse ka siit: „%1$s“.</string>
     <string name="open_a_site_and_tap_menu_install_app_add">Ava veebisait ja klõpsa valikut „Menüü“ → „Paigalda rakendus“ / „Lisa avalehele“. Sellega muutub sait avatavaks ilma brauseri nuppudeta.</string>
-    <string name="shortcuts_launch_pwaactivity_standalone">Otselingid avavad saidid justkui rakendusena ilma brauserinuppudeta. Siit eemaldamine ka kustutab ta; Kinnitatud käivitusikooni saad eemaldada pika vajutusega.</string>
     <string name="copy_link">Kopeeri link</string>
     <string name="open_in_new_tab">Ava uuel vahekaardil</string>
     <string name="link_copied">Link on kopeeritud</string>

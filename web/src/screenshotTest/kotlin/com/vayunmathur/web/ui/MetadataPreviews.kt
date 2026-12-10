@@ -321,7 +321,7 @@ class MetadataPreviews {
         DynamicTheme(darkTheme = true) {
             ConfirmDialog(
                 title = "Clear history?",
-                message = "This will permanently delete your browsing history.",
+                message = "Delete all browsing history.",
                 confirmLabel = "Clear",
                 dismissLabel = "Cancel",
                 destructive = true,
@@ -372,7 +372,7 @@ class MetadataPreviews {
         DynamicTheme(darkTheme = true) {
             ConfirmDialog(
                 title = "Clear browsing data?",
-                message = "This clears cookies, cache, storage, history and downloads.",
+                message = "Deletes cookies, cache, history, and site data; tabs stay open.",
                 confirmLabel = "Clear",
                 dismissLabel = "Cancel",
                 destructive = true,

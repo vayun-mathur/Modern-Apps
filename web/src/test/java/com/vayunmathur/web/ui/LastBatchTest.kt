@@ -165,7 +165,7 @@ class LastBatchTest {
         await("renamed install") { v.installedSites.value.any { it.url == "https://rename.example/app" } }
     }
 
-    @Test fun installedSitesScrollToFooter() {
+    @Test fun installedSitesDisplaysEntriesWithoutFooterProse() {
         val v = vm()
         runBlocking {
             stores.installed.upsert(com.vayunmathur.web.data.InstalledSite(id = "foot1", url = "https://foot.example", title = "FootApp", origin = "https://foot.example"))
@@ -173,10 +173,10 @@ class LastBatchTest {
         await("installed") { v.installedSites.value.isNotEmpty() }
         rule.setContent { InstalledSitesPage(v, NavBackStack(arrayOf<Route>(Route.Browser))) }
         rule.waitForIdle()
-        rule.onNode(hasScrollAction()).performScrollToNode(hasText("Shortcuts open", substring = true))
-        rule.onNodeWithText("Shortcuts open", substring = true).performClick()
+        rule.onNodeWithText("FootApp").performClick()
         rule.waitForIdle()
-        assertTrue(rule.onAllNodes(hasText("without browser controls", substring = true)).fetchSemanticsNodes().isNotEmpty())
+        assertTrue(rule.onAllNodes(hasText("foot.example", substring = true)).fetchSemanticsNodes().isNotEmpty())
+        assertTrue(rule.onAllNodes(hasText("without browser controls", substring = true)).fetchSemanticsNodes().isEmpty())
     }
 
     @Test fun browserPageNavigateFromEditorViaImeSearch() {

@@ -5,7 +5,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -14,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -126,9 +131,9 @@ internal fun BrowserMenu(
         if (activeTab != null && !isNewTabActive) {
             val pwa = viewModel.getPwaInfo(activeTab.id)
             val pinSupported = PwaHelper.isPinSupported(context)
-            val label = if (pwa?.hasManifest == true) "Install app" else "Add to Home screen"
+            val labelRes = if (pwa?.hasManifest == true) R.string.install_app else R.string.add_to_home_screen
             DropdownMenuItem(
-                text = { Text(label) },
+                text = { Text(stringResource(labelRes)) },
                 onClick = {
                     onDismiss()
                     onShowInstallDialog()
@@ -137,7 +142,8 @@ internal fun BrowserMenu(
             )
         }
         DropdownMenuItem(
-            text = { Text(if (isCurrentBookmarked) "Remove bookmark" else "Add bookmark") },
+            text = { Text(stringResource(if (isCurrentBookmarked) R.string.remove_bookmark else R.string.add_bookmark)) },
+            enabled = activeTab?.url?.isNotBlank() == true,
             onClick = {
                 onDismiss()
                 activeTab?.let { tab ->
@@ -175,56 +181,64 @@ internal fun InstallAppDialog(
     val defaultTitle = PwaHelper.displayTitle(pwa, fallbackTitle, url)
     var draftTitle by remember(url, defaultTitle) { mutableStateOf(defaultTitle) }
 
+    val submitInstall: () -> Unit = {
+        val finalTitle = draftTitle.trim()
+        if (finalTitle.isNotEmpty()) {
+            onDismiss()
+            if (tabId != null && BrowserUtils.isWebUrl(url)) {
+                viewModel.installAsPwa(
+                    tabId = tabId,
+                    url = url,
+                    pwaInfo = pwa?.copy(name = finalTitle) ?: PwaInfo(
+                        name = finalTitle,
+                        origin = BrowserUtils.originFromUrl(url),
+                        startUrl = url
+                    )
+                )
+            }
+        }
+    }
+
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (pwa?.hasManifest == true) "Install app?" else "Add to Home screen?") },
+        title = { Text(stringResource(if (pwa?.hasManifest == true) R.string.install_app_confirm else R.string.add_to_home_screen_confirm)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
                 Text(
-                    if (pwa?.hasManifest == true)
-                        "This site has a web manifest — install as standalone app."
-                    else
-                        "Create pinned shortcut that opens in standalone mode (PwaActivity). Works for any site via best icon (apple-touch-icon, 192x192).",
-                    style = MaterialTheme.typography.bodyMedium
+                    stringResource(
+                        if (pwa?.hasManifest == true) R.string.install_app_description
+                        else R.string.add_to_home_screen_description,
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
                 )
                 Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceVariant, modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(BrowserUtils.prettyUrl(url), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        if (pwa?.iconUrl != null) {
-                            Text(stringResource(R.string.icon, pwa.iconUrl.take(64)), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                        if (pwa?.themeColor != null) {
-                            Text(stringResource(R.string.theme, pwa.themeColor), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
+                    Text(
+                        BrowserUtils.prettyUrl(url),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(12.dp),
+                    )
                 }
                 OutlinedTextField(
                     value = draftTitle,
                     onValueChange = { draftTitle = it },
                     label = { Text(stringResource(R.string.app_name_2)) },
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { submitInstall() }),
                     modifier = Modifier.fillMaxWidth()
                 )
             }
         },
         confirmButton = {
             TextButton(
-                onClick = {
-                    val finalTitle = draftTitle.ifBlank { defaultTitle }
-                    onDismiss()
-                    if (tabId != null && BrowserUtils.isWebUrl(url)) {
-                        viewModel.installAsPwa(
-                            tabId = tabId,
-                            url = url,
-                            pwaInfo = pwa?.copy(name = finalTitle) ?: PwaInfo(
-                                name = finalTitle,
-                                origin = BrowserUtils.originFromUrl(url),
-                                startUrl = url
-                            )
-                        )
-                    }
-                },
-                enabled = draftTitle.isNotBlank() || defaultTitle.isNotBlank()
+                onClick = submitInstall,
+                enabled = draftTitle.isNotBlank()
             ) { Text(stringResource(UiR.string.add)) }
         },
         dismissButton = {

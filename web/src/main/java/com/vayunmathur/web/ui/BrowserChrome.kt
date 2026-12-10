@@ -177,7 +177,14 @@ private fun DisplayOnlyAddressPill(
             onValueChange = {},
             readOnly = true,
             textStyle = MaterialTheme.typography.bodyMedium,
-            placeholder = { Text(stringResource(R.string.search_with_engine_or_enter_address, SearchEngine.effective(searchEngine).displayName), style = MaterialTheme.typography.bodyMedium) },
+            placeholder = {
+                Text(
+                    stringResource(R.string.search_with_engine_or_enter_address, SearchEngine.effective(searchEngine).displayName),
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
             singleLine = true,
             shape = RoundedCornerShape(28.dp),
             modifier = Modifier.fillMaxWidth().height(ChromeControlHeight)

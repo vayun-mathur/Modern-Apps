@@ -31,9 +31,9 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
-import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconClose
@@ -107,7 +107,14 @@ internal fun OmniboxEditor(
                 // field keeps the Material field's natural height,
                 // which holds bodyMedium comfortably.
                 textStyle = MaterialTheme.typography.bodyMedium,
-                placeholder = { Text(stringResource(R.string.search_with_engine_or_enter_address, SearchEngine.effective(viewModel.searchEngine).displayName), style = MaterialTheme.typography.bodyMedium) },
+                placeholder = {
+                    Text(
+                        stringResource(R.string.search_with_engine_or_enter_address, SearchEngine.effective(viewModel.searchEngine).displayName),
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
                 leadingIcon = { IconSearch() },
                 trailingIcon = if (fieldValue.text.isNotEmpty()) {
                     {
@@ -124,8 +131,9 @@ internal fun OmniboxEditor(
                     imeAction = ImeAction.Search,
                 ),
                 keyboardActions = KeyboardActions(onSearch = {
-                    if (fieldValue.text.isNotBlank()) {
-                        onNavigate(fieldValue.text)
+                    val trimmed = fieldValue.text.trim()
+                    if (trimmed.isNotEmpty()) {
+                        onNavigate(trimmed)
                     }
                 })
             )

@@ -9,18 +9,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.HorizontalDivider
 import com.vayunmathur.library.ui.ListItem
@@ -28,7 +27,6 @@ import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.ModalBottomSheet
 import com.vayunmathur.library.ui.RadioButton
 import com.vayunmathur.library.ui.R as UiR
-import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Switch
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
@@ -70,11 +68,20 @@ fun ShieldsPanel(
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
-            Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 16.dp),
+            Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .navigationBarsPadding()
+                .padding(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             Column(Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) {
-                Text(stringResource(R.string.shields_for_host, host), style = MaterialTheme.typography.titleMedium)
+                Text(
+                    stringResource(R.string.shields_for_host, host),
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 Text(
                     if (effective.level == ShieldLevel.OFF) {
                         stringResource(R.string.shields_down)
@@ -101,7 +108,7 @@ fun ShieldsPanel(
                         onClick = { update { it.copy(level = level) } },
                     )
                     Spacer(Modifier.width(12.dp))
-                    Column {
+                    Column(Modifier.weight(1f)) {
                         Text(stringResource(level.titleRes), style = MaterialTheme.typography.bodyMedium)
                         Text(
                             stringResource(level.descriptionRes),
@@ -142,10 +149,10 @@ fun ShieldsPanel(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 TextButton(onClick = { viewModel.updateSiteShields(host, ShieldsSettings()) }) {
-                    Text(stringResource(R.string.shields_reset_site))
+                    Text(stringResource(R.string.shields_reset_site), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 TextButton(onClick = { onReload(); onDismiss() }) {
-                    Text(stringResource(R.string.shields_reload_to_apply))
+                    Text(stringResource(R.string.shields_reload_to_apply), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }

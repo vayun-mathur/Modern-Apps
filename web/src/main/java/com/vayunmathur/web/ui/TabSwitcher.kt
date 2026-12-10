@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.vayunmathur.library.ui.HorizontalFlick
@@ -114,7 +115,7 @@ fun TabSwitcher(
     Box(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background.copy(alpha = 0.98f))) {
         Column(Modifier.fillMaxSize()) {
             TopAppBar(
-                title = { Text(pluralStringResource(R.plurals.tabs, tabs.size, tabs.size)) },
+                title = { Text(pluralStringResource(R.plurals.tabs, tabs.size, tabs.size), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = { IconButton(onClick = onDismiss) { IconClose() } },
                 actions = { IconButton(onClick = onNewTab) { IconAdd() } }
             )
@@ -199,10 +200,10 @@ fun TabSwitcher(
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedButton(onClick = onNewWindow, modifier = Modifier.weight(1f)) {
-                                Text(stringResource(R.string.new_window))
+                                Text(stringResource(R.string.new_window), maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                             OutlinedButton(onClick = onNewIncognitoWindow, modifier = Modifier.weight(1f)) {
-                                Text(stringResource(R.string.new_incognito_window))
+                                Text(stringResource(R.string.new_incognito_window), maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                         OutlinedButton(

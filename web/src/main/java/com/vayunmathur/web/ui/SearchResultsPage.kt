@@ -1,12 +1,7 @@
 package com.vayunmathur.web.ui
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -15,17 +10,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.DesktopMaxWidthContainer
-import com.vayunmathur.library.ui.EmptyState
+import com.vayunmathur.library.ui.ErrorState
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
-import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.RouteTab
 import com.vayunmathur.library.ui.SwipeRouteHost
 import com.vayunmathur.library.ui.Text
@@ -80,11 +71,6 @@ fun SearchResultsPage(
     modifier: Modifier = Modifier,
     initialKind: WebSearchKind = WebSearchKind.TEXT,
 ) {
-    val siblings: List<Route> = listOf(
-        Route.SearchText(query),
-        Route.SearchImages(query),
-        Route.SearchNews(query),
-    )
     val backStack = remember(query) {
         NavBackStack(arrayOf(searchRouteFor(query, initialKind)))
     }
@@ -97,7 +83,7 @@ fun SearchResultsPage(
             RouteTab(Route.SearchNews(query), stringResource(R.string.search_tab_news)),
         ),
         modifier = modifier,
-        topBar = { TopAppBar(title = { Text(query) }) },
+        topBar = { TopAppBar(title = { Text(query, maxLines = 1, overflow = TextOverflow.Ellipsis) }) },
     ) {
         MainNavigation(backStack = backStack) {
             entry<Route.SearchText>(metadata = SiblingPage()) {
@@ -225,25 +211,12 @@ private fun SearchErrorState(
     message: String,
     onRetry: () -> Unit,
 ) {
-    Column(
-        Modifier.fillMaxSize().padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        EmptyState(title = stringResource(R.string.search_failed))
-        if (message.isNotBlank()) {
-            Spacer(Modifier.height(8.dp))
-            Text(
-                message,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        Spacer(Modifier.height(16.dp))
-        Button(onClick = onRetry) { Text(stringResource(R.string.retry)) }
-    }
+    ErrorState(
+        title = stringResource(R.string.search_failed),
+        message = message.takeIf { it.isNotBlank() },
+        retryLabel = stringResource(R.string.retry),
+        onRetry = onRetry,
+    )
 }
 
 /** Appends page 2+ results onto the accumulated [previous] response, dropping duplicates. */

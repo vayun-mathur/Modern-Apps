@@ -35,7 +35,6 @@
     <string name="allow">Tillåt</string>
     <string name="block">Blockera</string>
     <string name="allow_location">Tillåt platsåtkomst?</string>
-    <string name="uses_system_location_services_private_ta">Använder systemets platstjänster. Privata flikar beviljar aldrig platsåtkomst.</string>
     <string name="choose_files">Välj filer</string>
     <string name="select_files_to_upload">Välj filer att ladda upp.</string>
     <string name="pick_files">Välj filer</string>
@@ -52,9 +51,6 @@
     <string name="no_history_yet">Ingen historik ännu</string>
     <string name="clear_history">Rensa historiken?</string>
     <string name="this_will_permanently_delete_your_browsi">Detta tar permanent bort din webbhistorik.</string>
-    <string name="icon">ikon: %1$s</string>
-    <string name="theme">tema: %1$s</string>
-    <string name="blank_new_tab_tap_the_address_pill_to_se">Tom ny flik. Tryck på adressfältet för att söka. Hela URL:en visas i fältet. Ladda om och rensa finns i det utökade SearchBar-kortet.</string>
     <plurals name="tabs">
         <item quantity="one">%1$s flik</item>
         <item quantity="other">%1$s flikar</item>
@@ -77,7 +73,6 @@
     <string name="accepted">Godkänd: %1$s</string>
     <string name="no_site_data_yet_cookies_localstorage_in">Ingen webbplatsdata ännu. Cookies, localStorage, IndexedDB och behörigheter sparas mellan inläsningar i WebView-profilkatalogen. Privata flikar undantas.</string>
     <string name="open_a_site_and_tap_menu_install_app_add">Öppna en webbplats och tryck på Meny → Installera app/Lägg till på startskärmen. Då skapas en fäst genväg som startar PwaActivity fristående, utan webbläsargränssnitt. Ikonen använder den bästa ikonen i 192x192 eller apple-touch-icon; annars används en bokstavsbricka.</string>
-    <string name="shortcuts_launch_pwaactivity_standalone">Genvägar startar PwaActivity som en fristående WebView med behörighetshantering, hämtningar och tredjepartscookies aktiverade. Om du tar bort den här raderas databasposten; en redan fäst startskärmsikon måste tas bort genom att hålla ned den.</string>
     <string name="bookmarks_inside_will_also_be_deleted">Bokmärken i \"%1$s\" tas också bort.</string>
     <string name="share_link">Dela länk</string>
     <string name="clear_all_tabs">Stäng alla flikar</string>

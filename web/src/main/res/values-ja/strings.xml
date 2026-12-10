@@ -32,7 +32,6 @@
     <string name="allow">許可</string>
     <string name="block">ブロック</string>
     <string name="allow_location">位置情報の使用を許可しますか?</string>
-    <string name="uses_system_location_services_private_ta">システムの位置情報サービスを使用します。プライベートタブは位置情報の使用を許可しません。</string>
     <string name="choose_files">ファイルを選択</string>
     <string name="select_files_to_upload">アップロードするファイルを選択します。</string>
     <string name="pick_files">ファイルを選択</string>
@@ -50,9 +49,6 @@
     <string name="no_history_yet">履歴がありません</string>
     <string name="clear_history">履歴を消去しますか?</string>
     <string name="this_will_permanently_delete_your_browsi">これによりブラウジング履歴が永久に削除されます。</string>
-    <string name="icon">アイコン: %1$s</string>
-    <string name="theme">テーマ: %1$s</string>
-    <string name="blank_new_tab_tap_the_address_pill_to_se">空白の新しいタブ — 検索するにはアドレスバーをタップしてください。URLの全てがアドレスバーで表示されます。再読み込みや消去は拡張検索バーカード内で行います。</string>
     <plurals name="tabs">
         <item quantity="other">%1$s 個のタブ</item>
     </plurals>
@@ -71,7 +67,6 @@
     <string name="accepted">許可: %1$s</string>
     <string name="no_site_data_yet_cookies_localstorage_in">サイトデータがありません。Cookie、localStorage、IndexedDBと権限はWebViewのプロファイルディレクトリ内での再読み込み後も保持されます。プライベートタブは対象外です。</string>
     <string name="open_a_site_and_tap_menu_install_app_add">ウェブサイトを開き、「メニュー」→「アプリをインストール / ホームスクリーンに追加」をタップします。PwaActivityスタンドアローン (ブラウザのインターフェースなし) で起動するピン留めされたショートカットが作成されます。アイコンは最適な192x192のアイコンまたはapple-touch-iconが使用され、失敗した場合は文字タイルが使用されます。</string>
-    <string name="shortcuts_launch_pwaactivity_standalone">ショートカットはPwaActivityスタンドアローンのWebView (操作、ダウンロード、サードパーティー cookie が有効化)で起動します。「ここを削除」はデータベースのエントリを削除します。その場合、ピン留めされたランチャーアイコンは長押しで削除する必要があります。</string>
     <string name="bookmarks_inside_will_also_be_deleted">ブックマーク「%1$s」も削除されました。</string>
     <string name="share_link">リンクを共有</string>
     <string name="clear_all_tabs">すべてのタブを閉じる</string>

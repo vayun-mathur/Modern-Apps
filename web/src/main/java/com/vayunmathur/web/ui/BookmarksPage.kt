@@ -146,7 +146,7 @@ internal fun BookmarksScreen(
                                         selectedFolder = folder.id
                                     }
                                 },
-                                label = { Text(folder.name) }
+                                label = { Text(folder.name, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                             )
                             if (showFolderMenu) {
                                 DropdownMenu(expanded = true, onDismissRequest = { showFolderMenu = false }) {
@@ -161,8 +161,6 @@ internal fun BookmarksScreen(
                             }
                         }
                     }
-                    // Additional helper: for each folder, add a long-press detector overlay using Box with combinedClickable
-                    // This section intentionally minimal — folder deletion also accessible via settings.
                 }
             }
 
@@ -171,11 +169,12 @@ internal fun BookmarksScreen(
             } else if (filtered.isEmpty() && bookmarks.isEmpty()) {
                 EmptyState(
                     title = stringResource(R.string.no_bookmarks_yet),
+                    modifier = Modifier.fillMaxSize(),
                 )
             } else if (filtered.isEmpty()) {
                 EmptyState(
                     title = stringResource(R.string.no_bookmarks_in_this_folder),
-                    modifier = Modifier.fillMaxSize().padding(24.dp),
+                    modifier = Modifier.fillMaxSize(),
                 )
             } else {
                 LazyColumn(

@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.CardDefaults
 import com.vayunmathur.library.ui.DesktopMaxWidthContainer
+import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.HorizontalDivider
 import com.vayunmathur.library.ui.IconSearch
 import com.vayunmathur.library.ui.ListItem
@@ -84,7 +85,7 @@ internal fun OmniboxSuggestions(
                             )
                         },
                         leadingContent = { IconSearch() },
-                        modifier = Modifier.clickable { onNavigate(currentDraft) }
+                        modifier = Modifier.clickable { onNavigate(currentDraft.trim()) }
                     )
                 }
                 item { HorizontalDivider(Modifier.padding(vertical = 4.dp)) }
@@ -169,6 +170,14 @@ internal fun QuickAccess(
     modifier: Modifier = Modifier,
     faviconFor: (String) -> android.graphics.Bitmap? = { null },
 ) {
+    if (bookmarks.isEmpty() && history.isEmpty()) {
+        EmptyState(
+            title = stringResource(R.string.new_tab),
+            message = stringResource(R.string.search_or_enter_address),
+            modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+        )
+        return
+    }
     LazyColumn(
         modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -179,7 +188,8 @@ internal fun QuickAccess(
                 androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(end = 16.dp)) {
                     items(bookmarks, key = { it.id }) { bm ->
                         Card(
-                            modifier = Modifier.width(140.dp).clickable { onOpenUrl(bm.url) },
+                            onClick = { onOpenUrl(bm.url) },
+                            modifier = Modifier.width(140.dp),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
                         ) {
                             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -215,14 +225,6 @@ internal fun QuickAccess(
                     }
                 }
             }
-        }
-        item {
-            Text(
-                stringResource(R.string.blank_new_tab_tap_the_address_pill_to_se),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 16.dp)
-            )
         }
     }
 }

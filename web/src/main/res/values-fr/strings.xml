@@ -19,13 +19,9 @@
     <string name="permissions">Autorisations</string>
     <string name="choose_files">Choisir des fichiers</string>
     <string name="select_files_to_upload">Sélectionnez les fichiers à téléverser.</string>
-    <string name="icon">icône : %1$s</string>
     <string name="clear_history">Effacer l’historique ?</string>
-    <string name="uses_system_location_services_private_ta">Utilise les services de localisation du système. Les onglets privés n’autorisent jamais l’accès à la position.</string>
-    <string name="shortcuts_launch_pwaactivity_standalone">Les raccourcis lancent PwaActivity dans une WebView autonome avec la gestion des autorisations, les téléchargements et les cookies tiers activés. La suppression ici efface l’entrée de la base de données ; si l’icône est déjà épinglée au lanceur, elle doit être retirée par un appui prolongé.</string>
     <string name="new_folder">Nouveau dossier</string>
     <string name="allow_location">Autoriser l’accès à la position ?</string>
-    <string name="theme">thème : %1$s</string>
     <string name="downloads">Téléchargements</string>
     <string name="sites_permission_grants">%1$s sites • %2$s autorisations accordées</string>
     <string name="cache_mode">Mode du cache</string>
@@ -50,7 +46,6 @@
     <string name="privacy_data">Confidentialité et données</string>
     <string name="open_a_site_and_tap_menu_install_app_add">Ouvrez un site et appuyez sur Menu → Installer l’application / Ajouter à l’écran d’accueil. Cela crée un raccourci épinglé qui lance PwaActivity en mode autonome, sans interface du navigateur. La meilleure icône 192 × 192 ou apple-touch-icon est utilisée ; à défaut, une tuile avec une lettre s’affiche.</string>
     <string name="new_private_tab">Nouvel onglet privé</string>
-    <string name="blank_new_tab_tap_the_address_pill_to_se">Nouvel onglet vide — appuyez sur la barre d’adresse pour effectuer une recherche. L’URL complète y est visible. Les commandes d’actualisation et d’effacement se trouvent dans la carte développée de la barre de recherche.</string>
     <string name="delete_bookmark">Supprimer le favori ?</string>
     <string name="bookmarks_inside_will_also_be_deleted">Les favoris contenus dans « %1$s » seront également supprimés.</string>
     <string name="search_or_enter_address">Rechercher ou saisir une adresse</string>

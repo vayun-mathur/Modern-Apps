@@ -19,13 +19,9 @@
     <string name="permissions">权限</string>
     <string name="choose_files">选择文件</string>
     <string name="select_files_to_upload">选择要上传的文件。</string>
-    <string name="icon">图标：%1$s</string>
     <string name="clear_history">清除历史记录？</string>
-    <string name="uses_system_location_services_private_ta">使用系统位置信息服务。私密标签页永远不会授予位置权限。</string>
-    <string name="shortcuts_launch_pwaactivity_standalone">快捷方式将启动独立的 PwaActivity WebView（支持权限处理、下载和第三方 Cookie）。在此处移除将删除数据库条目；如果已固定，必须通过长按来移除固定的启动器图标。</string>
     <string name="new_folder">新建文件夹</string>
     <string name="allow_location">允许使用位置信息？</string>
-    <string name="theme">主题：%1$s</string>
     <string name="downloads">下载</string>
     <string name="sites_permission_grants">%1$s 个网站 • %2$s 项权限授予</string>
     <string name="cache_mode">缓存模式</string>
@@ -46,7 +42,6 @@
     <string name="privacy_data">隐私和数据</string>
     <string name="open_a_site_and_tap_menu_install_app_add">打开一个网站，点击菜单 → 安装应用 / 添加到主屏幕。这将创建一个固定快捷方式，用于独立启动 PwaActivity（无浏览器界面）。图标将优先使用最佳的 192×192 图标或 apple-touch-icon；如果没有，则回退为字母图标。</string>
     <string name="new_private_tab">新私密标签页</string>
-    <string name="blank_new_tab_tap_the_address_pill_to_se">空白新标签页 — 点击地址栏进行搜索。地址栏中显示完整网址。在展开的搜索栏卡片中可直接刷新/清除实时内容。</string>
     <string name="delete_bookmark">删除书签？</string>
     <string name="bookmarks_inside_will_also_be_deleted">“%1$s”中的书签也将被删除。</string>
     <string name="search_or_enter_address">搜索或输入地址</string>

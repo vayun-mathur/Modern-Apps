@@ -3,15 +3,13 @@ package com.vayunmathur.web.ui
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.runtime.Composable
@@ -28,11 +26,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.image.compose.AsyncImage
-import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.EmptyState
+import com.vayunmathur.library.ui.ErrorState
 import com.vayunmathur.library.ui.friendlyError
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedButton
@@ -102,7 +99,7 @@ fun SearchImageResults(
     }
     when {
         loading && items.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text("Loading…")
+            Text(stringResource(R.string.loading))
         }
         errorState != null && items.isEmpty() -> SearchImageErrorState(
             message = errorState.error.orEmpty(),
@@ -131,7 +128,7 @@ fun SearchImageResults(
                 )
             }
             if (!loading) {
-                item {
+                item(span = { GridItemSpan(maxLineSpan) }) {
                     Box(Modifier.fillMaxWidth().padding(8.dp), contentAlignment = Alignment.Center) {
                         OutlinedButton(onClick = { load(imgPage + 1) }) {
                             Text(stringResource(R.string.search_more_results))
@@ -148,23 +145,10 @@ private fun SearchImageErrorState(
     message: String,
     onRetry: () -> Unit,
 ) {
-    Column(
-        Modifier.fillMaxSize().padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        EmptyState(title = stringResource(R.string.search_failed))
-        if (message.isNotBlank()) {
-            Spacer(Modifier.height(8.dp))
-            Text(
-                message,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        Spacer(Modifier.height(16.dp))
-        Button(onClick = onRetry) { Text(stringResource(R.string.retry)) }
-    }
+    ErrorState(
+        title = stringResource(R.string.search_failed),
+        message = message.takeIf { it.isNotBlank() },
+        retryLabel = stringResource(R.string.retry),
+        onRetry = onRetry,
+    )
 }

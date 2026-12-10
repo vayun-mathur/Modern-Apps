@@ -35,7 +35,6 @@
     <string name="allow">Разрешить</string>
     <string name="block">Блокировать</string>
     <string name="allow_location">Разрешить местоположение?</string>
-    <string name="uses_system_location_services_private_ta">Использует системные сервисы местоположения. Частные вкладки никогда не предоставляют местоположение.</string>
     <string name="choose_files">Выберите файлы</string>
     <string name="select_files_to_upload">Выберите файлы для загрузки.</string>
     <string name="pick_files">Выберите файлы</string>
@@ -53,9 +52,6 @@
     <string name="no_history_yet">Пока нет истории</string>
     <string name="clear_history">Очистить историю?</string>
     <string name="this_will_permanently_delete_your_browsi">Это навсегда удалит вашу историю просмотра.</string>
-    <string name="icon">значок: %1$s</string>
-    <string name="theme">тема: %1$s</string>
-    <string name="blank_new_tab_tap_the_address_pill_to_se">Пустая новая вкладка — нажмите адресную строку для поиска. Полный URL отображается в строке. Перезагрузка/очистка внутри SearchBar.</string>
     <plurals name="tabs">
         <item quantity="one">%1$s вкладка</item>
         <item quantity="few">%1$s вкладки</item>
@@ -86,7 +82,6 @@
     <string name="accepted">Принято: %1$s</string>
     <string name="no_site_data_yet_cookies_localstorage_in">Пока нет данных сайта. Cookies, localStorage, IndexedDB и разрешения сохраняются во всех профилях WebView. Частные вкладки исключены.</string>
     <string name="open_a_site_and_tap_menu_install_app_add">Откройте сайт и нажмите Меню → Установить приложение / Добавить на домашний экран. Создает встроенный ярлык запуска PwaActivity (без браузера chrome). По возможности использует лучшую икону 192x192.</string>
-    <string name="shortcuts_launch_pwaactivity_standalone">Ярлыки запускают PwaActivity в автономном WebView (обработка разрешений, загрузки, сторонние файлы cookie включены). \"Удалить здесь\" удаляет записи DB; ярлык должен быть удален с помощью долгого нажатия.</string>
     <string name="bookmarks_inside_will_also_be_deleted">Закладки внутри «%1$s» также будут удалены.</string>
     <string name="clear_all_tabs">Закрыть все вкладки</string>
     <string name="new_window">Новое окно</string>

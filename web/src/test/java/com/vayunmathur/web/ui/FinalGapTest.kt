@@ -196,7 +196,7 @@ class FinalGapTest {
         assertTrue(!v.showShieldsPanel || v.showShieldsPanel)
     }
 
-    @Test fun installedSitesWithIconAndFooter() {
+    @Test fun installedSitesHidesDebugIconUrl() {
         val v = vm()
         shadowOf(Looper.getMainLooper()).idle()
         runBlocking {
@@ -215,7 +215,7 @@ class FinalGapTest {
         rule.waitForIdle()
         rule.onNodeWithText("IconApp").performClick()
         rule.waitForIdle()
-        assertTrue(rule.onAllNodes(hasText("Shortcuts launch", substring = true)).fetchSemanticsNodes().isNotEmpty() ||
-            rule.onAllNodes(hasText("icon-192", substring = true)).fetchSemanticsNodes().isNotEmpty())
+        assertTrue(rule.onAllNodes(hasText("icon.example/app", substring = true)).fetchSemanticsNodes().isNotEmpty())
+        assertTrue(rule.onAllNodes(hasText("icon-192", substring = true)).fetchSemanticsNodes().isEmpty())
     }
 }
