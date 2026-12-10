@@ -370,6 +370,10 @@ class ComposeScreensTest {
 
     @Test fun routeSerialization() {
         val json = Json { ignoreUnknownKeys = true }
+        assertEquals(
+            Route.Loading,
+            json.decodeFromString(Route.serializer(), json.encodeToString(Route.serializer(), Route.Loading)),
+        )
         // Default Home carries no selection (null -> first saved location).
         val home = json.encodeToString(Route.serializer(), Route.Home())
         assertEquals(Route.Home(), json.decodeFromString(Route.serializer(), home))
@@ -387,5 +391,42 @@ class ComposeScreensTest {
         assertEquals("Berlin", decoded.name)
         assertEquals("Temperature", decoded.metric)
         assertEquals(Route.SearchLocation, json.decodeFromString(Route.serializer(), json.encodeToString(Route.serializer(), Route.SearchLocation)))
+        assertEquals(
+            Route.Settings,
+            json.decodeFromString(Route.serializer(), json.encodeToString(Route.serializer(), Route.Settings)),
+        )
+    }
+
+    @Test fun weatherLoadingScreenKeepsChromeAndOmitsEmptyState() {
+        rule.setContent { WeatherLoadingScreen() }
+        rule.onNodeWithText("Weather").assertIsDisplayed()
+        rule.onNodeWithText("No locations yet").assertDoesNotExist()
+        rule.onNodeWithText("Add location").assertDoesNotExist()
+    }
+
+    @Test fun navigationHoldsOnLoadingUntilSavedLocationsEmit() {
+        val app = androidx.test.core.app.ApplicationProvider
+            .getApplicationContext<android.app.Application>()
+        runCatching {
+            androidx.work.WorkManager.initialize(app, androidx.work.Configuration.Builder().build())
+        }
+        val repo = com.vayunmathur.weather.platform.FakeRepository(app)
+        val vm = com.vayunmathur.weather.platform.WeatherViewModel(app, repo)
+        val deadline = System.currentTimeMillis() + 8_000
+        while (!vm.hasLoaded.value && System.currentTimeMillis() < deadline) {
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+            Thread.sleep(20)
+        }
+        assertTrue(vm.hasLoaded.value)
+        vm.setHasLoadedForTest(false)
+        rule.setContent { com.vayunmathur.weather.Navigation(vm) }
+        rule.waitForIdle()
+        rule.onNodeWithText("Weather").assertIsDisplayed()
+        rule.onNodeWithText("No locations yet").assertDoesNotExist()
+        vm.setHasLoadedForTest(true)
+        rule.waitUntil(timeoutMillis = 8000) {
+            runCatching { rule.onNodeWithText("No locations yet").assertIsDisplayed(); true }
+                .getOrDefault(false)
+        }
     }
 }

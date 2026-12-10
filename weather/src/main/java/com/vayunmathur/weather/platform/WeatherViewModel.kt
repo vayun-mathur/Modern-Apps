@@ -70,8 +70,18 @@ class WeatherViewModel(
         viewModelScope.launch { prefs.setBackgroundRefresh(enabled) }
     }
 
-    val savedLocations: StateFlow<List<SavedLocation>?> = repository.locations
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    private val locationsFlow = repository.locations
+    private val _savedLocations = MutableStateFlow<List<SavedLocation>?>(null)
+    val savedLocations: StateFlow<List<SavedLocation>?> = _savedLocations.asStateFlow()
+
+    private val _hasLoaded = MutableStateFlow(false)
+
+    /**
+     * Flips true once Room emits its initial saved-locations snapshot (and
+     * hydrates any cached forecast for the first location), even when no
+     * locations are saved yet. Never inferred from `isNotEmpty()`.
+     */
+    val hasLoaded: StateFlow<Boolean> = _hasLoaded.asStateFlow()
 
     private val _forecasts = MutableStateFlow<Map<Long, ForecastUiState>>(emptyMap())
     val forecasts: StateFlow<Map<Long, ForecastUiState>> = _forecasts.asStateFlow()
@@ -109,6 +119,20 @@ class WeatherViewModel(
     }
 
     init {
+        viewModelScope.launch {
+            locationsFlow.collect { list ->
+                _savedLocations.value = list
+                if (!_hasLoaded.value) {
+                    try {
+                        list.firstOrNull()?.let { first ->
+                            runCatching { hydrateFromCache(first) }
+                        }
+                    } finally {
+                        _hasLoaded.value = true
+                    }
+                }
+            }
+        }
         // The hourly worker follows the background-refresh setting: schedule
         // while it is on, cancel while it is off (the default is on).
         viewModelScope.launch {
@@ -121,6 +145,10 @@ class WeatherViewModel(
             }
         }
         com.vayunmathur.weather.sync.WearWeatherSync.get(application).start()
+    }
+
+    internal fun setHasLoadedForTest(loaded: Boolean) {
+        _hasLoaded.value = loaded
     }
 
     fun ensureForecast(location: SavedLocation, force: Boolean = false) {

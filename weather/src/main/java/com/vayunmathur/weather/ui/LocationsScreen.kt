@@ -171,7 +171,7 @@ fun LocationsScreen(
             }
         },
     ) {
-        val showDeviceLocationCard = localData.none { it.location.isCurrent }
+        val showDeviceLocationCard = state.hasLoaded && localData.none { it.location.isCurrent }
         if (showDeviceLocationCard) {
             item {
                 UseDeviceLocationCard(

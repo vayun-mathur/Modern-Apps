@@ -48,6 +48,7 @@ fun MainSearchBar(
      * on screen can satisfy.
      */
     drawerToggleEnabled: Boolean = true,
+    placeholderText: String = "••••",
 ) {
     val scope = rememberCoroutineScope()
     val toggleDrawer = {
@@ -63,7 +64,7 @@ fun MainSearchBar(
                 append(", "); append(loc.country)
             }
         }
-    } ?: "••••"
+    } ?: placeholderText
 
     Surface(
         color = getSearchBarColor(),

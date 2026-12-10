@@ -17,7 +17,7 @@ _Install: ./install weather (dev by default)._
 - Metric blocks + graphs per location; Open-Meteo vector map tiles via the Rust core (`domain/map/OmTilesNative`)
 - Two Glance widgets (standard + blob); `GetWeather`/`GetWeatherByName` current-conditions and `GetForecast` capped multi-day/hourly assistant intents
 **Architecture / data-flow:** `ui/` home/map/locations → `platform/WeatherViewModel` (+ `WeatherUiContract`) → `data/WeatherRepository` over Room + `network/WeatherApi`; all weather reads come from the static R2 packs (`network/WxStatic`: `run.wxp`/`hist/<day>.wxp`/`geo.wxp` + `latest.json` manifest on `static.maproj.org/wx/v1/`), computed on device by `domain/wx/`; the map samples the same run tiles (no `.om`/`data_spatial` read); place search is the on-device `places.db.br` catalogue; `domain/` holds pure unit/metric/WMO formatting + map metadata; widgets read the same repository snapshot.
-**Entry points + reading order:** `Route` → `MainActivity.kt` → `Navigation.kt` → `ui/HomePage.kt` → `platform/WeatherViewModel.kt` → `data/WeatherRepository.kt` → `network/WeatherApi.kt`.
+**Entry points + reading order:** `Route` → `MainActivity.kt` → `Navigation.kt` (`rememberLoadingNavBackStack` with `LoadingPage()` rendering `ui/WeatherLoadingScreen.kt` until `WeatherViewModel.hasLoaded` emits after initial Room locations/cache hydrate, then `Route.Home`) → `ui/HomePage.kt` → `platform/WeatherViewModel.kt` → `data/WeatherRepository.kt` → `network/WeatherApi.kt`.
 
 ## One APK, two form factors (phone + watch)
 This module is the single Weather APK for phones and watches: same
@@ -59,7 +59,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 ### Root — entry + navigation
 - com/vayunmathur/weather/MainActivity.kt
 - com/vayunmathur/weather/Navigation.kt
-- com/vayunmathur/weather/Route.kt (`Home` / `SearchLocation` / `Settings` / `WeatherMap`)
+- com/vayunmathur/weather/Route.kt (`Loading` / `Home` / `SearchLocation` / `Settings` / `WeatherMap`)
 ### data/ — cache + repository + refresh
 - com/vayunmathur/weather/data/WeatherDatabase.kt
 - com/vayunmathur/weather/data/WeatherRepository.kt
@@ -102,6 +102,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/weather/intents/GetWeatherByNameIntent.kt
 - com/vayunmathur/weather/intents/GetForecastIntent.kt — validated `WeatherForecastQuery` contract: named place resolves saved places first, then the catalogue (or an explicit coordinate pair); returns at most 5 days + 12 hourly summary entries, never raw series
 ### ui/ + ui/components/ + blocks/ — home, map, locations, metric blocks
+- com/vayunmathur/weather/ui/WeatherLoadingScreen.kt — stateless startup loading screen for `Route.Loading` (responsive drawer/side-panel chrome, floating search bar, scaffold refresh indicator, clean empty body)
 - com/vayunmathur/weather/ui/SettingsPage.kt — settings (library `SettingsPage` DSL only) + stateless `SettingsContent` for previews
 - com/vayunmathur/weather/ui/HomePage.kt
 - com/vayunmathur/weather/ui/ForecastColumn.kt

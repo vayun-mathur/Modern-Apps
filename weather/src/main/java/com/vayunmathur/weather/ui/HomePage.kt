@@ -60,10 +60,12 @@ fun HomePage(
     val locations = viewModel.savedLocations.collectAsState().value
 
     if (locations == null) {
-        // Room hasn't answered yet. Hold a plain surface rather than falling
-        // through to EmptyHome, which would flash the location chooser on
-        // every cold start before the saved rows arrive.
-        AppScaffold(topBar = {}, containerColor = MaterialTheme.colorScheme.surfaceContainerHigh) {}
+        // Room hasn't answered yet. Render the same home-chrome loading screen
+        // as Route.Loading rather than falling through to EmptyHome.
+        WeatherLoadingScreen(
+            onSearchLocation = { backStack.add(Route.SearchLocation) },
+            onOpenSettings = { backStack.add(Route.Settings) },
+        )
         return
     }
 

@@ -7,6 +7,10 @@ import kotlinx.serialization.Serializable
 /** Contract for route. */
 @Serializable
 sealed interface Route : NavKey {
+    /** Startup loading destination shown until saved locations and cached forecast hydrate from Room. */
+    @Serializable
+    data object Loading : Route
+
     /**
      * Home forecast for [locationId]. Null (the start destination and any
      * restored entry without a selection) means the first saved location;

@@ -479,6 +479,15 @@ class MetadataPreviews {
     }
 
     @PreviewTest
+    @Preview(name = "8-loading", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview8Loading() {
+        DynamicTheme(darkTheme = true) {
+            WeatherLoadingScreen()
+        }
+    }
+
+    @PreviewTest
     @Preview(name = "4-expanded", device = EXPANDED, group = "large-tablet", showSystemUi = true)
     @Composable
     fun Preview4Expanded() {
