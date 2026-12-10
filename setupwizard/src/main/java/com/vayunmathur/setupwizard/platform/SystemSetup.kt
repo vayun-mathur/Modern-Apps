@@ -61,7 +61,7 @@ class SystemSetup(context: Context) {
      * skip Wi-Fi and the clock on a first boot.
      */
     val isPrimaryUser: Boolean by lazy {
-        val users = appContext.getSystemService(UserManager::class.java)
+        val users = appContext.getSystemService(UserManager::class.java) ?: return@lazy true
         hidden("UserManager.isSystemUser", true) {
             UserManager::class.java.getMethod("isSystemUser").invoke(users) as Boolean
         }
@@ -384,9 +384,11 @@ class SystemSetup(context: Context) {
      * the user does after setup is not swipe back into it.
      */
     fun finishAllTasks(activity: Activity) {
-        activity.getSystemService(ActivityManager::class.java)?.appTasks?.forEach {
-            it.finishAndRemoveTask()
-        }
+        runCatching {
+            activity.getSystemService(ActivityManager::class.java)?.appTasks?.forEach {
+                it.finishAndRemoveTask()
+            }
+        }.onFailure { Log.status(TAG, "could not finish all setup tasks", it) }
     }
 
     /**
@@ -394,11 +396,13 @@ class SystemSetup(context: Context) {
      * 999; left enabled it would keep winning HOME resolution against the launcher.
      */
     fun disableSelf() {
-        appContext.packageManager.setApplicationEnabledSetting(
-            appContext.packageName,
-            PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-            PackageManager.DONT_KILL_APP,
-        )
+        runCatching {
+            appContext.packageManager.setApplicationEnabledSetting(
+                appContext.packageName,
+                PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                PackageManager.DONT_KILL_APP,
+            )
+        }.onFailure { Log.status(TAG, "could not disable setupwizard package", it) }
     }
 
     private companion object {
@@ -423,5 +427,11 @@ private inline fun <T> hidden(what: String, fallback: T, block: () -> T): T = tr
     block()
 } catch (e: ReflectiveOperationException) {
     Log.status(TAG, "$what unavailable or failed on this build", e)
+    fallback
+} catch (e: SecurityException) {
+    Log.status(TAG, "$what refused on this build", e)
+    fallback
+} catch (e: RuntimeException) {
+    Log.status(TAG, "$what failed on this build", e)
     fallback
 }

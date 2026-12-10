@@ -234,9 +234,12 @@ class SetupViewModel(app: Application) : AndroidViewModel(app) {
         // through MainActivity's setup-complete path (which re-runs this), not restart
         // a finished setup at Welcome.
         system.clearSetupProgress()
-        system.finishAllTasks(activity)
-        activity.finish()
+        // Restore the status bar and disable the wizard before finishing tasks so an
+        // early process teardown cannot drop the user onto the launcher with the shade
+        // permanently locked down.
         system.setStatusBarHiddenForSetup(false)
         system.disableSelf()
+        system.finishAllTasks(activity)
+        activity.finish()
     }
 }

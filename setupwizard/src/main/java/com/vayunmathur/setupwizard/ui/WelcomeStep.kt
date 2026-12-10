@@ -21,8 +21,11 @@ internal fun WelcomeStep(
 ) {
     val context = LocalContext.current
     LaunchedEffect(Unit) { viewModel.onEnterWelcome() }
-    val canCall = Build.VERSION.SDK_INT >= 33 &&
+    val canCall = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         context.packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY_CALLING)
+    } else {
+        context.packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY)
+    }
     WelcomeScreen(
         state = state,
         languages = viewModel::availableLanguages,

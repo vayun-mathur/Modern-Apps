@@ -33,4 +33,12 @@ class SystemSetupTest {
             )
         }
     }
+
+    @Test fun `disableSelf and finishAllTasks complete without throwing`() {
+        val system = SystemSetup(app)
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        system.finishAllTasks(activity)
+        system.disableSelf()
+        assertTrue(true)
+    }
 }
