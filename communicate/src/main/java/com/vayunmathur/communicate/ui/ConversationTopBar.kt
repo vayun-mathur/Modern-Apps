@@ -35,7 +35,9 @@ internal fun ConversationTitle(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.sharedText("communicate-thread-title-$threadId"),
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .sharedText("communicate-thread-title-$threadId"),
             )
             LineBadge(line, modifier = Modifier.padding(start = 8.dp))
         }

@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.communicate.R
 import com.vayunmathur.communicate.data.rcs.e2e.RcsE2E
@@ -72,13 +73,20 @@ fun RcsVerifyScreen(
                 ListItem(
                     content = { Text("Your safety number", fontWeight = FontWeight.SemiBold) },
                     supportingContent = {
-                        Text(state?.first ?: "No published key yet — start an encrypted chat first")
+                        Text(state?.first ?: "No published key yet")
                     },
                 )
                 ListItem(
-                    content = { Text(peerE164, fontWeight = FontWeight.SemiBold) },
+                    content = {
+                        Text(
+                            peerE164,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
                     supportingContent = {
-                        Text(state?.second ?: "No key received yet — ask them to start an encrypted chat")
+                        Text(state?.second ?: "No key received yet")
                     },
                 )
                 ListItem(

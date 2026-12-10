@@ -26,10 +26,9 @@ internal fun SignalRegistrationStepScaffold(
     onBack: () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    DetailScaffold(title = "Register Signal", isRefreshing = busy) {
+    DetailScaffold(title = "Register Signal", onNavigateBack = onBack, isRefreshing = busy) {
         Text(
-            "Registers this number as the PRIMARY Signal device. This will link Signal to this app — " +
-                "use a test number.",
+            "Registers as your primary Signal device.",
             style = MaterialTheme.typography.bodySmall,
         )
         content()

@@ -32,7 +32,7 @@ class W5Pass2ScreensTest {
         var backed = false
         rule.setContent { DynamicTheme { WhatsAppRegistrationNumberScreen(onBack = { backed = true }, onCodeRequested = { _, _ -> }) } }
         rule.onNodeWithText("Register WhatsApp").assertIsDisplayed()
-        rule.onNodeWithText("Registers this number as the PRIMARY WhatsApp device.", substring = true).assertIsDisplayed()
+        rule.onNodeWithText("Registers as primary device and logs out other phones.", substring = true).assertIsDisplayed()
         rule.onNodeWithText("CC").assertIsDisplayed()
         rule.onNodeWithText("Phone number").assertIsDisplayed()
         rule.onNodeWithText("Request SMS code").assertIsNotEnabled()
@@ -51,7 +51,7 @@ class W5Pass2ScreensTest {
         var backed = false
         rule.setContent { DynamicTheme { WhatsAppBackupImportScreen(onBack = { backed = true }) } }
         rule.onNodeWithText("Import WhatsApp backup").assertIsDisplayed()
-        rule.onNodeWithText("Select a msgstore.db.crypt15 file and enter its 64-character hex backup key.").assertIsDisplayed()
+        rule.onNodeWithText("Select a .crypt15 backup and enter its 64-hex key.").assertIsDisplayed()
         rule.onNodeWithText("Choose .crypt15 file").assertIsDisplayed()
         rule.onNodeWithText("Import").assertIsNotEnabled()
         // Even a full-length key cannot enable import without a picked file, and

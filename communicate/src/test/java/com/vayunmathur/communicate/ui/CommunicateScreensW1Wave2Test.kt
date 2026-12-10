@@ -173,7 +173,7 @@ class CommunicateScreensW1Wave2Test {
         }
         rule.onNodeWithText("+14155550101").assertIsDisplayed()
         rule.onNodeWithText("call me back").assertIsDisplayed()
-        rule.onNodeWithText("No audio attached to this voicemail").assertIsDisplayed()
+        rule.onNodeWithText("No audio available").assertIsDisplayed()
         rule.onNodeWithText("+14155550102").performClick()
         assertEquals(listOf(2L), toggled.map { it.id })
     }

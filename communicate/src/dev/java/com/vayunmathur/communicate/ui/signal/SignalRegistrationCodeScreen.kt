@@ -14,6 +14,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import com.vayunmathur.communicate.data.signal.SignalLineSession
 import com.vayunmathur.communicate.data.signal.registration.RegistrationHttpClient
@@ -63,7 +64,7 @@ fun SignalRegistrationCodeScreen(
             onValueChange = { code = it.filter(Char::isDigit) },
             label = { Text("6-digit code") },
             singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done),
             modifier = Modifier.fillMaxWidth(),
         )
         Button(

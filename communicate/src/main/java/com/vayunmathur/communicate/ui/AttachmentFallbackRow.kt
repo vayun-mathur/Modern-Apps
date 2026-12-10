@@ -41,7 +41,13 @@ internal fun AttachmentFallbackRow(
         ) {
             IconAttachment()
             Spacer(Modifier.size(6.dp))
-            Text(attachment.mimeType, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                attachment.mimeType,
+                fontSize = 13.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
         }
     }
 }

@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
@@ -55,9 +56,19 @@ internal fun WearCallLogContent(snapshot: com.vayunmathur.library.wearlink.commu
             items(snapshot.calls, key = { it.key }) { call ->
                 Chip(
                     onClick = {}, enabled = false,
-                    label = { Text(call.displayName.ifBlank { call.phoneNumber }, maxLines = 1) },
+                    label = {
+                        Text(
+                            call.displayName.ifBlank { call.phoneNumber },
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
                     secondaryLabel = {
-                        Text("${call.line} · ${call.type} · ${call.durationSeconds}s", maxLines = 1)
+                        Text(
+                            "${call.line} · ${call.type} · ${call.durationSeconds}s",
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     },
                     colors = ChipDefaults.secondaryChipColors(),
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),

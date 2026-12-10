@@ -9,6 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
@@ -65,11 +66,12 @@ internal fun WearConversationListContent(
                         Text(
                             "${stringResource(R.string.wear_new_message)}: ${newMessage.displayName}",
                             maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     },
                     secondaryLabel = {
                         if (newMessage.snippet.isNotBlank()) {
-                            Text(newMessage.snippet, maxLines = 1)
+                            Text(newMessage.snippet, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     },
                     colors = ChipDefaults.primaryChipColors(),
@@ -128,6 +130,7 @@ internal fun WearConversationListContent(
                         Text(
                             thread.displayName.ifBlank { thread.address },
                             maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     },
                     secondaryLabel = {
@@ -139,7 +142,7 @@ internal fun WearConversationListContent(
                                 " · ${thread.snippet}"
                             else -> "${thread.line} · ${thread.snippet}"
                         }
-                        Text(detail, maxLines = 1)
+                        Text(detail, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     },
                     colors = ChipDefaults.secondaryChipColors(),
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),

@@ -104,6 +104,7 @@ private fun VoicemailRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     fontWeight = if (entry.isRead) FontWeight.Medium else FontWeight.Bold,
+                    modifier = Modifier.weight(1f, fill = false),
                 )
                 LineBadge(entry.line, modifier = Modifier.padding(start = 6.dp), subscriptionId = entry.subscriptionId)
             }

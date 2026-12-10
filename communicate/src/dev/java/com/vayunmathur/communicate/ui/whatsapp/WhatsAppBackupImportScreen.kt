@@ -8,7 +8,9 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,20 +52,20 @@ fun WhatsAppBackupImportScreen(onBack: () -> Unit) {
         }
     }
 
-    DetailScaffold(title = "Import WhatsApp backup", isRefreshing = busy) {
-        Text("Select a msgstore.db.crypt15 file and enter its 64-character hex backup key.")
+    DetailScaffold(title = "Import WhatsApp backup", onNavigateBack = onBack, isRefreshing = busy) {
+        Text("Select a .crypt15 backup and enter its 64-hex key.")
 
         OutlinedButton(
             onClick = { picker.launch(arrayOf("*/*")) },
             modifier = Modifier.fillMaxWidth(),
-        ) { Text(pickedName ?: "Choose .crypt15 file") }
+        ) { Text(pickedName ?: "Choose .crypt15 file", maxLines = 1, overflow = TextOverflow.Ellipsis) }
 
         OutlinedTextField(
             value = keyHex,
             onValueChange = { keyHex = it.trim().filter { c -> c.isLetterOrDigit() } },
             label = { Text("64-hex backup key") },
             singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Done),
             modifier = Modifier.fillMaxWidth(),
         )
 
@@ -75,7 +77,7 @@ fun WhatsAppBackupImportScreen(onBack: () -> Unit) {
                 scope.launch {
                     val key = runCatching { hexToBytes(keyHex) }.getOrNull()
                     if (key == null || key.size != 32) {
-                        status = "Invalid key (need 64 hex chars = 32 bytes)"
+                        status = "Invalid 64-hex key"
                         busy = false
                         return@launch
                     }

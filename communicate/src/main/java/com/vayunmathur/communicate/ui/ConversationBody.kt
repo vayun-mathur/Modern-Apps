@@ -1,7 +1,11 @@
 package com.vayunmathur.communicate.ui
 
 import android.Manifest
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -13,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.vayunmathur.communicate.R
 import com.vayunmathur.communicate.data.CommunicateLine
 import com.vayunmathur.communicate.data.CommunicateRepository
@@ -59,52 +64,63 @@ fun ConversationBody(
             null
         }
     }
-    safetyNumber?.let { (number, keyHex) ->
-        SafetyNumberBanner(
-            safetyNumber = number,
-            onAccept = {
-                scope.launch {
-                    val ok = CommunicateRepository.acceptSignalIdentity(context, remoteId, address, keyHex)
-                    if (ok) {
-                        safetyNumber = null
-                        onRefresh()
-                    } else {
-                        AppMessages.show(safetyNumberFailedMessage)
+    Column(
+        modifier = Modifier
+            .padding(padding)
+            .fillMaxSize(),
+    ) {
+        safetyNumber?.let { (number, keyHex) ->
+            SafetyNumberBanner(
+                safetyNumber = number,
+                onAccept = {
+                    scope.launch {
+                        val ok = CommunicateRepository.acceptSignalIdentity(context, remoteId, address, keyHex)
+                        if (ok) {
+                            safetyNumber = null
+                            onRefresh()
+                        } else {
+                            AppMessages.show(safetyNumberFailedMessage)
+                        }
+                    }
+                },
+            )
+        }
+        RcsEncryptionBanner(
+            line = line,
+            remoteId = remoteId,
+            address = address,
+            refresh = refresh,
+        )
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+        ) {
+            // Google Voice threads don't require the default-SMS role or READ_SMS; only SIM does.
+            if (line == CommunicateLine.GoogleVoice) {
+                MessagesList(PaddingValues(0.dp), refresh) {
+                    CommunicateRepository.loadSmsMessagesMerged(context, thread)
+                }
+            } else {
+                DefaultSmsGate(modifier = Modifier.fillMaxSize()) { roleRevision ->
+                    PermissionGate(
+                        permission = Manifest.permission.READ_SMS,
+                        message = stringResource(R.string.permission_sms_message),
+                        modifier = Modifier.fillMaxSize(),
+                    ) { permissionRevision ->
+                        val messages = androidx.compose.runtime.produceState<List<com.vayunmathur.communicate.data.SmsMessage>?>(
+                            initialValue = null,
+                            thread.threadId,
+                            roleRevision,
+                            permissionRevision,
+                            refresh,
+                        ) {
+                            value = withContext(Dispatchers.IO) { CommunicateRepository.loadSmsMessagesMerged(context, thread) }
+                        }
+                        MessagesContent(PaddingValues(0.dp), messages.value)
                     }
                 }
-            },
-            modifier = Modifier.padding(padding),
-        )
-    }
-    RcsEncryptionBanner(
-        line = line,
-        remoteId = remoteId,
-        address = address,
-        refresh = refresh,
-        modifier = Modifier.padding(padding),
-    )
-    // Google Voice threads don't require the default-SMS role or READ_SMS; only SIM does.
-    if (line == CommunicateLine.GoogleVoice) {
-        MessagesList(padding, refresh) {
-            CommunicateRepository.loadSmsMessagesMerged(context, thread)
-        }
-        return
-    }
-    DefaultSmsGate(modifier = Modifier.padding(padding)) { roleRevision ->
-        PermissionGate(
-            permission = Manifest.permission.READ_SMS,
-            message = stringResource(R.string.permission_sms_message),
-            modifier = Modifier.padding(padding),
-        ) { permissionRevision ->
-            val messages = androidx.compose.runtime.produceState<List<com.vayunmathur.communicate.data.SmsMessage>?>(
-                initialValue = null,
-                thread.threadId,
-                roleRevision,
-                permissionRevision,
-                refresh) {
-                value = withContext(Dispatchers.IO) { CommunicateRepository.loadSmsMessagesMerged(context, thread) }
             }
-            MessagesContent(padding, messages.value)
         }
     }
 }

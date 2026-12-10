@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -18,6 +20,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
@@ -96,15 +100,22 @@ internal fun WearReplyContent(
                     onValueChange = { draft = it },
                     textStyle = textStyle,
                     cursorBrush = SolidColor(MaterialTheme.colors.primary),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                    keyboardActions = KeyboardActions(
+                        onSend = {
+                            val trimmed = draft.trim()
+                            if (canSend && trimmed.isNotEmpty()) onSend(trimmed)
+                        },
+                    ),
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
         }
         item {
             Chip(
-                onClick = { onSend(draft) },
+                onClick = { onSend(draft.trim()) },
                 enabled = canSend && draft.isNotBlank(),
-                label = { Text(stringResource(R.string.wear_send), maxLines = 1) },
+                label = { Text(stringResource(R.string.wear_send), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 icon = { IconSend(tint = LocalContentColor.current) },
                 colors = ChipDefaults.primaryChipColors(),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
@@ -114,7 +125,7 @@ internal fun WearReplyContent(
             Chip(
                 onClick = { onSend(canned) },
                 enabled = canSend,
-                label = { Text(canned, maxLines = 1) },
+                label = { Text(canned, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 colors = ChipDefaults.secondaryChipColors(),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
             )

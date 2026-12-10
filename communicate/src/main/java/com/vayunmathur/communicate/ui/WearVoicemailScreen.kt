@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
@@ -65,7 +66,7 @@ internal fun WearVoicemailContent(
                         if (!voicemail.isRead) onMarkRead(voicemail)
                     },
                     enabled = !voicemail.isRead,
-                    label = { Text(voicemail.phoneNumber, maxLines = 1) },
+                    label = { Text(voicemail.phoneNumber, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     secondaryLabel = {
                         val state = if (voicemail.isRead) "" else " · unread"
                         val text = "${voicemail.line} · ${voicemail.durationSeconds}s$state" +
@@ -74,7 +75,7 @@ internal fun WearVoicemailContent(
                             } else {
                                 ""
                             }
-                        Text(text, maxLines = 1)
+                        Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     },
                     colors = ChipDefaults.secondaryChipColors(),
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),

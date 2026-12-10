@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -19,6 +21,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.communicate.R
 import com.vayunmathur.communicate.data.rcs.RcsDatabase
@@ -85,7 +90,14 @@ fun RcsGroupMembersScreen(
                 }
                 for (member in members) {
                     ListItem(
-                        content = { Text(member, fontWeight = FontWeight.SemiBold) },
+                        content = {
+                            Text(
+                                member,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
                         trailingContent = {
                             IconButton(onClick = {
                                 scope.launch {
@@ -104,6 +116,22 @@ fun RcsGroupMembersScreen(
                         },
                     )
                 }
+                val submitMember = {
+                    val peer = newMember.trim()
+                    if (peer.isNotEmpty()) {
+                        scope.launch {
+                            val ok = withContext(Dispatchers.IO) {
+                                addRcsMember(context, conversationId, peer)
+                            }
+                            AppMessages.show(
+                                if (ok) memberAddedMessage
+                                else memberAddFailedMessage,
+                            )
+                            if (ok) newMember = ""
+                            refresh++
+                        }
+                    }
+                }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -117,22 +145,16 @@ fun RcsGroupMembersScreen(
                         modifier = Modifier.weight(1f),
                         placeholder = { Text("+15551234567") },
                         singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Phone,
+                            imeAction = ImeAction.Done,
+                        ),
+                        keyboardActions = KeyboardActions(onDone = { submitMember() }),
                     )
-                    Button(onClick = {
-                        val peer = newMember.trim()
-                        if (peer.isEmpty()) return@Button
-                        scope.launch {
-                            val ok = withContext(Dispatchers.IO) {
-                                addRcsMember(context, conversationId, peer)
-                            }
-                            AppMessages.show(
-                                if (ok) memberAddedMessage
-                                else memberAddFailedMessage,
-                            )
-                            if (ok) newMember = ""
-                            refresh++
-                        }
-                    }) {
+                    Button(
+                        enabled = newMember.isNotBlank(),
+                        onClick = submitMember,
+                    ) {
                         Text(stringResource(R.string.rcs_member_add))
                     }
                 }

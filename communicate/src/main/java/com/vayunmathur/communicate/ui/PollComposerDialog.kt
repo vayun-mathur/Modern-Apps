@@ -6,6 +6,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -15,9 +18,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import com.vayunmathur.communicate.R
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconClose
+import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
@@ -42,12 +47,17 @@ fun PollComposerDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.poll_new)) },
         text = {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                androidx.compose.material3.OutlinedTextField(
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                OutlinedTextField(
                     value = question,
                     onValueChange = { question = it },
                     label = { Text(stringResource(R.string.poll_question)) },
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(Modifier.height(Spacing.md))
@@ -58,11 +68,14 @@ fun PollComposerDialog(
                             .padding(bottom = Spacing.sm),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        androidx.compose.material3.OutlinedTextField(
+                        OutlinedTextField(
                             value = value,
                             onValueChange = { options[index] = it },
                             label = { Text(stringResource(R.string.poll_option, index + 1)) },
                             singleLine = true,
+                            keyboardOptions = KeyboardOptions(
+                                imeAction = if (index == options.lastIndex) ImeAction.Done else ImeAction.Next,
+                            ),
                             modifier = Modifier.weight(1f),
                         )
                         // Never below two: a poll with one choice is not a poll.

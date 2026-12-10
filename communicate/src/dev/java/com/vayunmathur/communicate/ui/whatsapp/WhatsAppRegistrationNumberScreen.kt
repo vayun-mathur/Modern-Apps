@@ -17,6 +17,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.communicate.data.whatsapp.registration.RegistrationHttpClient
@@ -64,7 +65,7 @@ fun WhatsAppRegistrationNumberScreen(
                 onValueChange = { cc = it.filter(Char::isDigit) },
                 label = { Text("CC") },
                 singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Next),
                 modifier = Modifier.width(90.dp),
             )
             OutlinedTextField(
@@ -72,8 +73,8 @@ fun WhatsAppRegistrationNumberScreen(
                 onValueChange = { number = it.filter(Char::isDigit) },
                 label = { Text("Phone number") },
                 singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                modifier = Modifier.fillMaxWidth(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Done),
+                modifier = Modifier.weight(1f),
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -82,7 +83,7 @@ fun WhatsAppRegistrationNumberScreen(
                 onClick = {
                     run {
                         val r = withContext(Dispatchers.IO) { client.requestCode(cc, number, "sms") }
-                        status = "code: ${r.status}${r.reason?.let { " ($it)" } ?: ""}${r.param?.let { " param=$it" } ?: ""} raw=${r.raw.take(800)}"
+                        status = "code: ${r.status}${r.reason?.let { " ($it)" } ?: ""}${r.param?.let { " param=$it" } ?: ""}"
                         if (r.ok) onCodeRequested(cc, number)
                     }
                 },
@@ -92,7 +93,7 @@ fun WhatsAppRegistrationNumberScreen(
                 onClick = {
                     run {
                         val r = withContext(Dispatchers.IO) { client.requestCode(cc, number, "voice") }
-                        status = "code: ${r.status}${r.reason?.let { " ($it)" } ?: ""}${r.param?.let { " param=$it" } ?: ""} raw=${r.raw.take(800)}"
+                        status = "code: ${r.status}${r.reason?.let { " ($it)" } ?: ""}${r.param?.let { " param=$it" } ?: ""}"
                         if (r.ok) onCodeRequested(cc, number)
                     }
                 },
@@ -104,7 +105,7 @@ fun WhatsAppRegistrationNumberScreen(
             onClick = {
                 run {
                     val r = withContext(Dispatchers.IO) { client.checkExist(cc, number) }
-                    status = "exist: ${r.status}${r.reason?.let { " ($it)" } ?: ""}${r.param?.let { " param=$it" } ?: ""} raw=${r.raw.take(800)}"
+                    status = "exist: ${r.status}${r.reason?.let { " ($it)" } ?: ""}${r.param?.let { " param=$it" } ?: ""}"
                 }
             },
         ) { Text("Check number (no SMS)") }

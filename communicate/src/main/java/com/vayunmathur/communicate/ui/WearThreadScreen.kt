@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
@@ -95,7 +96,7 @@ internal fun WearThreadContent(
     onDeleteThread: () -> Unit = {},
     onBack: () -> Unit,
 ) {
-    var confirmingDelete by remember { mutableStateOf(false) }
+    var confirmingDelete by remember(thread?.key) { mutableStateOf(false) }
 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -106,6 +107,8 @@ internal fun WearThreadContent(
                     .ifBlank { stringResource(R.string.app_name) },
                 style = MaterialTheme.typography.title3,
                 textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
             )
         }

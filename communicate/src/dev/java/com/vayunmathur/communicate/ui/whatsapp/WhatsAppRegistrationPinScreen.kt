@@ -13,6 +13,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import com.vayunmathur.communicate.data.whatsapp.WhatsAppLineSession
 import com.vayunmathur.communicate.data.whatsapp.registration.RegistrationHttpClient
@@ -57,13 +58,13 @@ fun WhatsAppRegistrationPinScreen(
     }
 
     WhatsAppRegistrationStepScaffold(busy = busy, status = status, onBack = onBack) {
-        Text("This number has two-step verification. Enter the PIN.")
+        Text("Enter your two-step verification PIN.")
         OutlinedTextField(
             value = pin,
             onValueChange = { pin = it.filter(Char::isDigit) },
             label = { Text("2FA PIN") },
             singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done),
             modifier = Modifier.fillMaxWidth(),
         )
         Button(

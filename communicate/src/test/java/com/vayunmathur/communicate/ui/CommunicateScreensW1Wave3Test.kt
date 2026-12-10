@@ -235,7 +235,7 @@ class CommunicateScreensW1Wave3Test {
             EncryptedChatBanner(pending = true)
         }
         rule.onNodeWithText("Safety number changed", substring = true).assertIsDisplayed()
-        rule.onAllNodesWithText("Accept new safety number", substring = true)[0].performClick()
+        rule.onAllNodesWithText("Accept safety number", substring = true)[0].performClick()
         assertEquals(1, accepted)
     }
 

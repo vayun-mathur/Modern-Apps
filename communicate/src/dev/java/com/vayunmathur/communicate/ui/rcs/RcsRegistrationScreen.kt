@@ -97,6 +97,7 @@ fun RcsRegistrationScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Button(
+                        enabled = !probing,
                         onClick = {
                             scope.launch {
                                 RcsProvisioning.probe(context)
@@ -108,6 +109,7 @@ fun RcsRegistrationScreen(
                         Text(stringResource(R.string.rcs_retry))
                     }
                     OutlinedButton(
+                        enabled = !probing,
                         onClick = {
                             scope.launch {
                                 probing = true
@@ -145,7 +147,7 @@ fun RcsRegistrationScreen(
             Spacer(Modifier.height(8.dp))
             Text(
                 if (lastUrl.isNullOrBlank()) {
-                    "No carrier RCS config URL (common on MVNO/Jibe carriers — delegate creation attempted anyway)"
+                    "No carrier config URL"
                 } else {
                     "Config server: $lastUrl"
                 },
@@ -199,13 +201,13 @@ private fun statusSubtitle(
 }
 
 private fun reasonText(reason: RcsUnavailableReason): String = when (reason) {
-    RcsUnavailableReason.NoEntitlementUrl -> "carrier did not provision RCS (no config URL)"
-    RcsUnavailableReason.NoCarrierPrivilege -> "carrier blocked IMS access (no carrier privilege for this SIM)"
-    RcsUnavailableReason.NotSupported -> "device does not support single registration"
+    RcsUnavailableReason.NoEntitlementUrl -> "not provisioned by carrier"
+    RcsUnavailableReason.NoCarrierPrivilege -> "blocked by carrier"
+    RcsUnavailableReason.NotSupported -> "not supported on device"
     RcsUnavailableReason.NoSubscription -> "no active subscription"
     RcsUnavailableReason.ProvisioningRequired -> "carrier provisioning required"
     RcsUnavailableReason.UceDisabled -> "capability exchange disabled"
-    RcsUnavailableReason.TransportDenied -> "carrier denied the RCS feature tags"
+    RcsUnavailableReason.TransportDenied -> "denied by carrier"
     RcsUnavailableReason.ServiceUnavailable -> "IMS service unavailable"
     RcsUnavailableReason.Unknown -> "unknown error"
 }

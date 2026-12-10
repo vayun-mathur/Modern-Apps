@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.communicate.R
 import com.vayunmathur.communicate.data.googlevoice.GoogleVoiceClient
@@ -66,8 +67,14 @@ fun AccountsScreen(
         Card(modifier = Modifier.fillMaxWidth()) {
             ListItem(
                 leadingContent = { IconCall() },
-                content = { Text(stringResource(R.string.account_sim), fontWeight = FontWeight.SemiBold) },
-                supportingContent = { Text(stringResource(R.string.account_sim)) },
+                content = {
+                    Text(
+                        stringResource(R.string.account_sim),
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
             )
         }
 
@@ -76,7 +83,12 @@ fun AccountsScreen(
                 ListItem(
                     leadingContent = { IconPerson() },
                     content = {
-                        Text(stringResource(R.string.account_google_voice), fontWeight = FontWeight.SemiBold)
+                        Text(
+                            stringResource(R.string.account_google_voice),
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     },
                     supportingContent = {
                         Text(
@@ -85,6 +97,8 @@ fun AccountsScreen(
                             } else {
                                 stringResource(R.string.gv_not_signed_in)
                             },
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     },
                 )
@@ -115,14 +129,6 @@ fun AccountsScreen(
             }
         }
 
-        if (signedIn && number == null) {
-            Text(
-                stringResource(R.string.gv_number_unknown),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-
         // Signal primary line (dev-only; hidden in the release variant).
         if (com.vayunmathur.communicate.data.signal.SignalFeature.enabled) {
             val sigAccount = rememberSignalAccount()
@@ -132,9 +138,20 @@ fun AccountsScreen(
                 Column(modifier = Modifier.padding(bottom = 8.dp)) {
                     ListItem(
                         leadingContent = { IconPerson() },
-                        content = { Text("Signal", fontWeight = FontWeight.SemiBold) },
+                        content = {
+                            Text(
+                                stringResource(R.string.account_signal),
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
                         supportingContent = {
-                            Text(if (sigSignedIn) (sigNumber ?: "Registered") else "Not registered")
+                            Text(
+                                if (sigSignedIn) (sigNumber ?: "Registered") else "Not registered",
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                         },
                     )
                     Column(
@@ -150,7 +167,7 @@ fun AccountsScreen(
                                     }
                                 },
                                 modifier = Modifier.fillMaxWidth(),
-                            ) { Text("Sign out") }
+                            ) { Text(stringResource(R.string.gv_sign_out)) }
                         } else {
                             Button(onClick = onRegisterSignal, modifier = Modifier.fillMaxWidth()) {
                                 Text("Register")
@@ -168,9 +185,20 @@ fun AccountsScreen(
                 Column(modifier = Modifier.padding(bottom = 8.dp)) {
                     ListItem(
                         leadingContent = { IconPerson() },
-                        content = { Text("RCS", fontWeight = FontWeight.SemiBold) },
+                        content = {
+                            Text(
+                                stringResource(R.string.account_rcs),
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
                         supportingContent = {
-                            Text(rcsStatusText)
+                            Text(
+                                rcsStatusText,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                         },
                     )
                     Column(
@@ -191,9 +219,20 @@ fun AccountsScreen(
                 Column(modifier = Modifier.padding(bottom = 8.dp)) {
                     ListItem(
                         leadingContent = { IconPerson() },
-                        content = { Text("WhatsApp", fontWeight = FontWeight.SemiBold) },
+                        content = {
+                            Text(
+                                stringResource(R.string.account_whatsapp),
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
                         supportingContent = {
-                            Text(if (waSignedIn) (waNumber ?: "Registered") else "Not registered")
+                            Text(
+                                if (waSignedIn) (waNumber ?: "Registered") else "Not registered",
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                         },
                     )
                     Column(
@@ -209,7 +248,7 @@ fun AccountsScreen(
                                     }
                                 },
                                 modifier = Modifier.fillMaxWidth(),
-                            ) { Text("Sign out") }
+                            ) { Text(stringResource(R.string.gv_sign_out)) }
                         } else {
                             Button(onClick = onRegisterWhatsApp, modifier = Modifier.fillMaxWidth()) {
                                 Text("Register")

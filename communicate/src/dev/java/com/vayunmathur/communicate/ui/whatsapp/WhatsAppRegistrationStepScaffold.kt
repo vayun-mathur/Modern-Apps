@@ -26,10 +26,9 @@ internal fun WhatsAppRegistrationStepScaffold(
     onBack: () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    DetailScaffold(title = "Register WhatsApp", isRefreshing = busy) {
+    DetailScaffold(title = "Register WhatsApp", onNavigateBack = onBack, isRefreshing = busy) {
         Text(
-            "Registers this number as the PRIMARY WhatsApp device. This will log WhatsApp out " +
-                "on the number's real phone — use a test number.",
+            "Registers as primary device and logs out other phones.",
             style = MaterialTheme.typography.bodySmall,
         )
         content()

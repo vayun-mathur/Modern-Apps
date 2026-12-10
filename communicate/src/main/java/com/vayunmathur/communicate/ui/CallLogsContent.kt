@@ -88,6 +88,7 @@ private fun CallLogRow(entry: CommunicateCallLogEntry, onClick: () -> Unit, onDe
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     fontWeight = if (entry.type == CommunicateCallType.Missed) FontWeight.Bold else FontWeight.Medium,
+                    modifier = Modifier.weight(1f, fill = false),
                 )
                 LineBadge(entry.line, modifier = Modifier.padding(start = 6.dp), subscriptionId = entry.subscriptionId)
             }
@@ -104,6 +105,8 @@ private fun CallLogRow(entry: CommunicateCallLogEntry, onClick: () -> Unit, onDe
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant
                     },
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         },

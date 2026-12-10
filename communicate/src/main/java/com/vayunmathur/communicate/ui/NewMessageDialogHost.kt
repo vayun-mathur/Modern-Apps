@@ -68,17 +68,14 @@ fun NewMessageDialogHost(
                 when (choice.category) {
                     CommunicateLine.WhatsApp -> {
                         if (!CommunicateRepository.isWhatsAppConnected()) {
-                            AppMessages.show(
-                                "WhatsApp isn't connected — the number may be logged out or banned. " +
-                                    "Re-register in Accounts.",
-                            )
+                            AppMessages.show("WhatsApp isn't connected. Re-register in Accounts.")
                             return@launch
                         }
                         val groupJid = withContext(Dispatchers.IO) {
                             CommunicateRepository.createWhatsAppGroup(context, subject, contacts)
                         }
                         if (groupJid == null) {
-                            AppMessages.show("Couldn't create the group (server rejected it)")
+                            AppMessages.show("Couldn't create group")
                         } else {
                             onOpenThread(
                                 SmsThread(
@@ -102,7 +99,7 @@ fun NewMessageDialogHost(
                             CommunicateRepository.createSignalGroup(context, subject, contacts)
                         }
                         if (groupId == null) {
-                            AppMessages.show("Couldn't create the Signal group (server rejected it)")
+                            AppMessages.show("Couldn't create Signal group")
                         } else {
                             onOpenThread(
                                 SmsThread(
@@ -127,7 +124,7 @@ fun NewMessageDialogHost(
                             CommunicateRepository.getOrCreateSmsGroupThreadId(context, contacts)
                         }
                         if (groupThreadId == null) {
-                            AppMessages.show("Couldn't create the group thread")
+                            AppMessages.show("Couldn't create group")
                         } else {
                             onOpenThread(
                                 SmsThread(
@@ -179,7 +176,7 @@ fun NewMessageDialogHost(
                         }
                         onOpenThread(thread)
                     }
-                    else -> AppMessages.show("Groups aren't supported on this line")
+                    else -> AppMessages.show("Groups not supported on this line")
                 }
             }
         },

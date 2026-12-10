@@ -13,6 +13,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import com.vayunmathur.communicate.data.whatsapp.WhatsAppLineSession
 import com.vayunmathur.communicate.data.whatsapp.registration.RegistrationHttpClient
@@ -63,7 +64,7 @@ fun WhatsAppRegistrationCodeScreen(
             onValueChange = { code = it.filter(Char::isDigit) },
             label = { Text("6-digit code") },
             singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done),
             modifier = Modifier.fillMaxWidth(),
         )
         Button(
@@ -71,7 +72,7 @@ fun WhatsAppRegistrationCodeScreen(
             onClick = {
                 run {
                     val r = withContext(Dispatchers.IO) { client.register(cc, number, code) }
-                    status = "register: ${r.status}${r.reason?.let { " ($it)" } ?: ""}${r.param?.let { " param=$it" } ?: ""} raw=${r.raw.take(800)}"
+                    status = "register: ${r.status}${r.reason?.let { " ($it)" } ?: ""}${r.param?.let { " param=$it" } ?: ""}"
                     val auth = r.auth
                     when {
                         r.ok && auth != null -> {

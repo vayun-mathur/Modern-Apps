@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -25,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.google.i18n.phonenumbers.PhoneNumberUtil
@@ -38,6 +40,7 @@ import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.FilterChip
 import com.vayunmathur.library.ui.IconClose
 import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
@@ -121,12 +124,13 @@ internal fun NewMessagePicker(
                     }
                 }
                 if (groupMode) {
-                    androidx.compose.material3.OutlinedTextField(
+                    OutlinedTextField(
                         value = groupName,
                         onValueChange = { groupName = it },
                         modifier = Modifier.fillMaxWidth(),
                         placeholder = { Text("Group name (optional)") },
                         singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                     )
                     Spacer(Modifier.size(6.dp))
                     // Closed-loop MLS encryption, RCS groups only (dev-gated,
@@ -175,17 +179,18 @@ internal fun NewMessagePicker(
                         Spacer(Modifier.size(6.dp))
                     }
                 }
-                androidx.compose.material3.OutlinedTextField(
+                OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
                     modifier = Modifier.fillMaxWidth(),
-                    placeholder = { Text("Search name or number") },
+                    placeholder = { Text("Search") },
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 )
                 Spacer(Modifier.size(8.dp))
                 PermissionGate(
                     permission = Manifest.permission.READ_CONTACTS,
-                    message = "Allow contacts access to pick a recipient.",
+                    message = stringResource(R.string.permission_contacts_message),
                 ) { rev ->
                     val contacts by produceState(initialValue = emptyList<CommunicateContact>(), rev) {
                         value = withContext(Dispatchers.IO) { CommunicateRepository.loadContacts(context) }
@@ -212,7 +217,7 @@ internal fun NewMessagePicker(
                                 }
                             }
                         }
-                        items(filtered, key = { it.id }) { c ->
+                        items(filtered, key = { "${it.id}-${it.phoneNumber}" }) { c ->
                             val isSel = if (groupMode) selectedContacts.any { it.first == c.phoneNumber } else null
                             ContactPickRow(title = c.name, subtitle = c.phoneNumber, selected = isSel) {
                                 if (groupMode) toggleContact(
@@ -238,11 +243,11 @@ internal fun NewMessagePicker(
                     enabled = selected != null && selectedContacts.size >= 1,
                 ) { Text("Create") }
             } else {
-                TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.clear)) }
+                TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) }
             }
         },
         dismissButton = if (groupMode) {
-            { TextButton(onClick = onDismiss) { Text("Cancel") } }
+            { TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) } }
         } else {
             null
         },

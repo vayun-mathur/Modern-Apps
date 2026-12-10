@@ -8,40 +8,40 @@
     <string name="conversation_title">Conversation</string>
     <string name="permission_title">Permission needed</string>
     <string name="default_app_title">Default app needed</string>
-    <string name="default_sms_message">Set Communicate as your default SMS app to read and manage messages here.</string>
-    <string name="default_dialer_message">Set Communicate as your default phone app to use the dialer and call history here.</string>
-    <string name="default_role_unavailable">This device does not offer that default app role.</string>
+    <string name="default_sms_message">Set as your default SMS app to manage messages.</string>
+    <string name="default_dialer_message">Set as your default phone app to use the dialer.</string>
+    <string name="default_role_unavailable">Unavailable on this device.</string>
     <string name="become_default_sms">Set as default SMS</string>
     <string name="become_default_dialer">Set as default phone</string>
-    <string name="permission_contacts_message">Allow Contacts to show people you can call.</string>
-    <string name="permission_sms_message">Allow SMS access to show conversations stored on this phone.</string>
+    <string name="permission_contacts_message">Allow Contacts to show your contacts.</string>
+    <string name="permission_sms_message">Allow SMS access to view conversations.</string>
     <string name="permission_call_logs_message">Allow Call log access to show recent calls.</string>
     <string name="grant_permission">Grant permission</string>
     <string name="empty_messages">No conversations yet</string>
-    <string name="empty_messages_hint">Tap + to start a conversation. Use the person icon to add or manage accounts.</string>
+    <string name="empty_messages_hint">Tap + to start a conversation.</string>
     <string name="empty_contacts">No contacts found</string>
     <string name="empty_contacts_for_digits">No contacts match those keys</string>
     <string name="empty_call_logs">No recent calls found</string>
     <string name="empty_voicemails">No voicemails yet</string>
-    <string name="empty_voicemails_setup">Your carrier hasn\'t delivered any visual voicemails here yet. If your carrier supports it, they\'ll appear here automatically.</string>
+    <string name="empty_voicemails_setup">Carrier visual voicemails will appear here.</string>
     <!-- Voicemail row duration in seconds, e.g. "42 sec". -->
     <plurals name="voicemail_duration">
         <item quantity="one">%1$d sec</item>
         <item quantity="other">%1$d sec</item>
     </plurals>
-    <string name="voicemail_no_audio">No audio attached to this voicemail</string>
-    <string name="voicemail_play_failed">Couldn\'t play this voicemail</string>
-    <string name="voicemail_mark_read_failed">Couldn\'t update this voicemail</string>
+    <string name="voicemail_no_audio">No audio available</string>
+    <string name="voicemail_play_failed">Couldn\'t play voicemail</string>
+    <string name="voicemail_mark_read_failed">Couldn\'t update voicemail</string>
     <string name="delete_voicemail_title">Delete voicemail?</string>
-    <string name="delete_voicemail_message">This will remove this voicemail from your inbox.</string>
-    <string name="permission_voicemail_message">Allow Call log access to show your visual voicemails.</string>
-    <string name="permission_write_call_log_message">Allow call-log write access to mark voicemails read and delete them.</string>
+    <string name="delete_voicemail_message">Remove this voicemail from your inbox.</string>
+    <string name="permission_voicemail_message">Allow Call log access to view voicemails.</string>
+    <string name="permission_write_call_log_message">Allow Call log access to manage voicemails.</string>
     <!-- Rationale shown (messenger) when a call start triggers a microphone / camera+microphone request. -->
-    <string name="permission_call_audio_message">Allow microphone access so the other person can hear you.</string>
-    <string name="permission_call_video_message">Allow camera and microphone access so the other person can see and hear you.</string>
+    <string name="permission_call_audio_message">Allow microphone access for calls.</string>
+    <string name="permission_call_video_message">Allow camera and microphone for video calls.</string>
     <!-- Messenger explanation when that request is denied: the call is not started/answered. -->
-    <string name="call_not_started_no_audio_permission">Call not started: allow microphone access to make or answer calls.</string>
-    <string name="call_not_started_no_video_permission">Video call not started: allow camera and microphone access to make or answer video calls.</string>
+    <string name="call_not_started_no_audio_permission">Allow microphone access to call.</string>
+    <string name="call_not_started_no_video_permission">Allow camera and microphone for video calls.</string>
     <string name="new_message">New message</string>
     <string name="phone_number">Phone number</string>
     <!-- Long-press 1 with no carrier voicemail pilot stored (issue #899). -->
@@ -91,11 +91,11 @@
     <string name="gv_send_failed">Couldn\'t send via Google Voice</string>
     <string name="gv_action_failed">Google Voice action failed</string>
     <string name="gv_sync_channel_name">Google Voice receive</string>
-    <string name="gv_sync_channel_desc">Keeps Google Voice calls and messages available in the background.</string>
+    <string name="gv_sync_channel_desc">Background Google Voice sync.</string>
     <string name="gv_incoming_channel_name">Google Voice messages</string>
     <string name="gv_incoming_channel_desc">New Google Voice message alerts.</string>
-    <string name="gv_sync_notification_title">Google Voice receive active</string>
-    <string name="gv_sync_notification_text">Listening for calls and checking for new messages</string>
+    <string name="gv_sync_notification_title">Google Voice active</string>
+    <string name="gv_sync_notification_text">Listening for calls and messages</string>
     <string name="notification_action_stop">Stop</string>
     <!-- Notification channel title for incoming SIM SMS/MMS messages -->
     <string name="sms_incoming_channel_name">Text messages</string>
@@ -117,24 +117,24 @@
     <string name="call_state_ended">Call ended</string>
     <string name="gv_call_channel_name">Google Voice calls</string>
     <string name="gv_incoming_call_channel_name">Incoming Google Voice calls</string>
-    <string name="gv_incoming_call_channel_desc">Full-screen alerts for incoming Google Voice calls.</string>
+    <string name="gv_incoming_call_channel_desc">Incoming Google Voice calls.</string>
     <string name="gv_ongoing_call">Ongoing Google Voice call</string>
     <string name="regular_call_channel_name">Phone calls</string>
-    <string name="regular_call_channel_desc">Call controls for regular phone calls.</string>
+    <string name="regular_call_channel_desc">Ongoing phone call controls.</string>
 
     <!-- Signal line -->
     <string name="account_signal">Signal</string>
     <string name="delete_conversation_title">Delete conversation?</string>
-    <string name="delete_conversation_message">This will delete the conversation and its messages.</string>
+    <string name="delete_conversation_message">Deletes this conversation and its messages.</string>
     <string name="delete_call_log_title">Delete call?</string>
-    <string name="delete_call_log_message">This will remove this entry from your call history.</string>
+    <string name="delete_call_log_message">Removes this entry from call history.</string>
     <string name="delete_failed">Delete failed</string>
     <string name="signal_safety_number_changed_title">Safety number changed</string>
-    <string name="signal_safety_number_changed_body">This contact\'s Signal identity key changed. Messages to them will fail until you verify it. This can mean they reinstalled, or that someone is intercepting.</string>
-    <string name="signal_safety_number_verify_prompt">Compare this number with them in person or over a call you trust before accepting.</string>
-    <string name="signal_safety_number_accept">Accept new safety number</string>
-    <string name="signal_safety_number_accept_failed">Could not accept the new safety number</string>
-    <string name="call_failed">Could not start the call</string>
+    <string name="signal_safety_number_changed_body">Verify this contact\'s new safety number before messaging.</string>
+    <string name="signal_safety_number_verify_prompt">Verify this number with them before accepting.</string>
+    <string name="signal_safety_number_accept">Accept safety number</string>
+    <string name="signal_safety_number_accept_failed">Couldn\'t accept safety number</string>
+    <string name="call_failed">Couldn\'t start call</string>
     <!-- Shared by the WhatsApp and Signal call UI; call_state_incoming is Google Voice specific. -->
     <string name="call_state_connecting">Connecting…</string>
     <string name="call_state_incoming_generic">Incoming call</string>
@@ -143,18 +143,18 @@
     <string name="call_screen_share">Share screen</string>
     <string name="contact_create_new">Create new contact</string>
     <string name="contact_add_to_existing">Add to existing contact</string>
-    <string name="deep_link_group_unsupported">Group invite links are not supported yet</string>
+    <string name="deep_link_group_unsupported">Group invite links aren\'t supported</string>
     <string name="attach_media">Photo or video</string>
     <string name="attach_file">File</string>
     <string name="attach_poll">Poll</string>
     <string name="attach_contact">Contact</string>
-    <string name="contact_share_failed">Could not share that contact</string>
+    <string name="contact_share_failed">Couldn\'t share contact</string>
     <string name="poll_new">New poll</string>
     <string name="poll_question">Question</string>
     <string name="poll_option">Option %1$d</string>
     <string name="poll_add_option">Add option</string>
     <string name="poll_create">Create</string>
-    <string name="poll_send_failed">Could not create the poll</string>
+    <string name="poll_send_failed">Couldn\'t create poll</string>
     <string name="account_whatsapp">WhatsApp</string>
 
     <!-- RCS single-registration line -->
@@ -162,33 +162,33 @@
     <string name="rcs_not_available">RCS unavailable</string>
     <string name="rcs_available">RCS connected</string>
     <string name="rcs_provisioning">Checking RCS availability…</string>
-    <string name="rcs_fallback_sms">Contact isn\'t RCS-capable — sent via SMS instead</string>
+    <string name="rcs_fallback_sms">Sent via SMS (RCS unavailable)</string>
     <string name="rcs_status_title">RCS status</string>
     <string name="rcs_retry">Retry</string>
     <string name="rcs_probe">Run availability check</string>
     <string name="rcs_start_encrypted">Start encrypted chat</string>
-    <string name="rcs_encrypted_started">Encrypted chat requested — messages lock once the peer joins</string>
+    <string name="rcs_encrypted_started">Encrypted chat requested</string>
     <string name="rcs_encrypted_failed">Couldn\'t start encrypted chat</string>
     <string name="rcs_encrypted_group_toggle">Encrypted group</string>
-    <string name="rcs_encrypted_group_hint">Only members running this app can read messages. Set up once everyone\'s keys arrive.</string>
-    <string name="rcs_encrypted_banner">🔒 Encrypted — only members can read these messages</string>
-    <string name="rcs_encrypted_pending">🔒 Waiting for members\' keys — messages send plaintext until then</string>
-    <string name="rcs_session_invite">📞 Incoming chat session — open to join</string>
+    <string name="rcs_encrypted_group_hint">End-to-end encrypted once keys arrive.</string>
+    <string name="rcs_encrypted_banner">🔒 End-to-end encrypted</string>
+    <string name="rcs_encrypted_pending">🔒 Waiting for keys (unencrypted)</string>
+    <string name="rcs_session_invite">Incoming chat — tap to join</string>
     <string name="rcs_verify_title">Verify contact</string>
     <string name="rcs_verify_mark">Mark verified</string>
     <string name="rcs_verify_clear">Clear verification</string>
     <string name="rcs_verify_done">Contact verified</string>
-    <string name="rcs_verify_no_key">No key from this contact yet</string>
+    <string name="rcs_verify_no_key">No key yet</string>
     <string name="rcs_verify_cleared">Verification cleared</string>
     <string name="rcs_group_members_title">Group members</string>
     <string name="rcs_member_add">Add</string>
     <string name="rcs_member_added">Invite sent</string>
-    <string name="rcs_member_add_failed">Couldn\'t invite (not RCS-capable?)</string>
+    <string name="rcs_member_add_failed">Couldn\'t invite member</string>
     <string name="rcs_member_removed">Member removed</string>
     <string name="rcs_member_remove_failed">Couldn\'t remove member</string>
     <string name="rcs_typing">typing…</string>
     <string name="inapp_ongoing_call">Ongoing call</string>
     <string name="inapp_call_channel_name">Calls</string>
     <string name="inapp_incoming_call_channel_name">Incoming calls</string>
-    <string name="inapp_incoming_call_channel_desc">Ringing for WhatsApp and Signal calls</string>
+    <string name="inapp_incoming_call_channel_desc">Incoming WhatsApp and Signal calls.</string>
 </resources>

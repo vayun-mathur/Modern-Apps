@@ -108,7 +108,7 @@ class RcsSlice3Pass2UiTest {
         // Probe button runs the availability check; without IMS it reports
         // through the messenger and the config-URL line appears afterwards.
         rule.onNodeWithText("Run availability check").performClick()
-        waitForText("No carrier RCS config URL (common on MVNO/Jibe carriers — delegate creation attempted anyway)")
+        waitForText("No carrier config URL")
         assertEquals(0, back)
     }
 

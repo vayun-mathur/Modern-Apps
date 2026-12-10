@@ -59,7 +59,7 @@ fun SignalRegistrationCaptchaScreen(
 
     SignalRegistrationStepScaffold(busy = busy, status = status, onBack = onBack) {
         Text(
-            "Signal requires a captcha to continue. Complete the challenge below.",
+            "Complete the captcha to continue.",
             style = MaterialTheme.typography.bodySmall,
         )
         SignalCaptchaWebView(

@@ -69,7 +69,7 @@ class Y1RegistrationScreensTest {
         var backs = 0
         rule.setContent { SignalRegistrationNumberScreen(onBack = { backs++ }, onCaptchaRequired = { _, _, _ -> }, onCodeRequested = { _, _ -> }) }
         rule.onNodeWithText("Register Signal").assertIsDisplayed()
-        rule.onNodeWithText("PRIMARY Signal device", substring = true).assertIsDisplayed()
+        rule.onNodeWithText("primary Signal device", substring = true).assertIsDisplayed()
         rule.onNodeWithText("Request SMS code").assertIsNotEnabled()
         rule.onNodeWithText("Voice").assertIsNotEnabled()
         rule.onNodeWithText("Check number (no SMS)").assertIsNotEnabled()
@@ -107,7 +107,7 @@ class Y1RegistrationScreensTest {
         var backs = 0
         rule.setContent { WhatsAppRegistrationNumberScreen(onBack = { backs++ }, onCodeRequested = { _, _ -> }) }
         rule.onNodeWithText("Register WhatsApp").assertIsDisplayed()
-        rule.onNodeWithText("log WhatsApp out", substring = true).assertIsDisplayed()
+        rule.onNodeWithText("logs out other phones", substring = true).assertIsDisplayed()
         rule.onNodeWithText("Request SMS code").assertIsNotEnabled()
         rule.onNodeWithText("Check number (no SMS)").assertIsNotEnabled()
         rule.onNodeWithText("Phone number").performTextInput("4155552671")
@@ -129,7 +129,7 @@ class Y1RegistrationScreensTest {
         var backs = 0
         rule.setContent { WhatsAppBackupImportScreen(onBack = { backs++ }) }
         rule.onNodeWithText("Import WhatsApp backup").assertIsDisplayed()
-        rule.onNodeWithText("msgstore.db.crypt15", substring = true).assertIsDisplayed()
+        rule.onNodeWithText(".crypt15 backup", substring = true).assertIsDisplayed()
         rule.onNodeWithText("Choose .crypt15 file").assertIsDisplayed()
         rule.onNodeWithText("Import").assertIsNotEnabled()
         // A full 64-hex key alone is not enough (no file picked yet).

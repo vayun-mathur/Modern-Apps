@@ -11,6 +11,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.communicate.data.call.InAppCallPhase
 import com.vayunmathur.communicate.data.call.InAppCallState
@@ -43,12 +45,18 @@ internal fun CallHeader(state: InAppCallState, showMonogram: Boolean) {
         state.peerName,
         style = MaterialTheme.typography.headlineMedium,
         fontWeight = FontWeight.SemiBold,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        textAlign = TextAlign.Center,
     )
     Spacer(Modifier.height(Spacing.sm))
     Text(
         callStatusText(state),
         style = MaterialTheme.typography.bodyLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        textAlign = TextAlign.Center,
     )
     if (state.phase == InAppCallPhase.Active && state.connectedAtMs > 0L) {
         Spacer(Modifier.height(Spacing.xs))
