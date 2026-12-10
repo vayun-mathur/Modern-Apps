@@ -53,12 +53,19 @@ class PricingSheetComposeTest {
         // Expand Portugal to see carriers.
         composeRule.onNodeWithText("Portugal").performClick()
         composeRule.onNodeWithText("MEO", substring = true).assertIsDisplayed()
-        // Filter down to France only.
-        composeRule.onNode(hasSetTextAction()).performTextInput("fran")
+        // Filter down to France only (including surrounding whitespace).
+        composeRule.onNode(hasSetTextAction()).performTextInput(" fran ")
         composeRule.onNodeWithText("France").assertIsDisplayed()
         // No matches state.
         composeRule.onNode(hasSetTextAction()).performTextReplacement("zzzz")
         composeRule.onNodeWithText("No matches").assertIsDisplayed()
+    }
+
+    @Test fun pricingRefreshingHidesPrematureEmptyError() {
+        composeRule.setContent {
+            DynamicTheme { PricingScreen(state = EsimUiState(ratesRefreshing = true), onRefresh = {}) }
+        }
+        composeRule.onNodeWithText("No rates yet").assertDoesNotExist()
     }
 
     @Test fun pricingExpandWithoutCarriersShowsFallback() {
@@ -67,8 +74,7 @@ class PricingSheetComposeTest {
             DynamicTheme { PricingScreen(state = EsimUiState(rates = rates), onRefresh = {}) }
         }
         composeRule.onNodeWithText("France").performClick()
-        composeRule.onNodeWithText(
-            "Carrier breakdown unavailable — charged at $3.00 / GB.").assertIsDisplayed()
+        composeRule.onNodeWithText("Charged at $3.00 / GB").assertIsDisplayed()
     }
 
     @Test fun cardSheetValidCardPays() {
@@ -82,13 +88,15 @@ class PricingSheetComposeTest {
         }
         composeRule.onAllNodesWithText("Pay $10.00")[0].assertIsDisplayed()
         composeRule.onNodeWithText("Card number").performTextInput("4242424242424242")
-        composeRule.onNodeWithText("Expiry").performTextInput("12/99")
+        composeRule.onNodeWithText("Expiry").performTextInput("1299")
         composeRule.onNodeWithText("CVC").performTextInput("123")
         composeRule.onNode(
             androidx.compose.ui.test.hasText("Pay $10.00") and
                 androidx.compose.ui.test.hasClickAction()).performClick()
-        assertTrue(paid != null, "valid card should pay")
-        assertEquals("4242424242424242", paid!!.number.replace(" ", ""))
+        val card = checkNotNull(paid) { "valid card should pay" }
+        assertEquals("4242424242424242", card.number.replace(" ", ""))
+        assertEquals(12, card.expMonth)
+        assertEquals(2099, card.expYear)
     }
 
     @Test fun cardSheetInvalidCardShowsErrors() {
@@ -102,7 +110,7 @@ class PricingSheetComposeTest {
         composeRule.onNodeWithText("Card number").performTextInput("1234")
         composeRule.onAllNodesWithText("Pay $5.00")[0].assertIsDisplayed()
         // Error text appears once the field has been touched.
-        composeRule.onNodeWithText("That card number doesn't look right.", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText("Invalid card number.", substring = true).assertIsDisplayed()
     }
 
     @Test fun navigationRendersTabsOffline() {

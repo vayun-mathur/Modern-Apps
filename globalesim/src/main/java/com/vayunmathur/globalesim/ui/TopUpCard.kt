@@ -1,5 +1,6 @@
 package com.vayunmathur.globalesim.ui
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -18,8 +20,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.vayunmathur.globalesim.R
@@ -31,9 +36,10 @@ import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.OutlinedTextField
+import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.R as UiR
+import com.vayunmathur.library.ui.rememberMessenger
 
 /**
  * Custom-amount top-up: any dollar amount from $5 to $20, paid by card or
@@ -50,14 +56,19 @@ fun TopUpCard(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val focus = LocalFocusManager.current
+    val messenger = rememberMessenger()
+    val noAppFound = stringResource(UiR.string.no_app_found)
     var amountText by rememberSaveable { mutableStateOf("") }
     val amountCents = remember(amountText) { QuoteMath.parseAmountCents(amountText) }
     val amountOk = amountCents != null && amountCents in PAYMENT_MIN_CENTS..PAYMENT_MAX_CENTS
     val inputError: String? = when {
         amountText.isBlank() -> null
         amountCents == null -> stringResource(R.string.topup_invalid_amount)
-        amountCents < PAYMENT_MIN_CENTS -> stringResource(R.string.topup_minimum_payment, QuoteMath.formatCents(PAYMENT_MIN_CENTS))
-        amountCents > PAYMENT_MAX_CENTS -> stringResource(R.string.topup_max_payment, QuoteMath.formatCents(PAYMENT_MAX_CENTS))
+        amountCents < PAYMENT_MIN_CENTS ->
+            stringResource(R.string.topup_minimum_payment, QuoteMath.formatCents(PAYMENT_MIN_CENTS))
+        amountCents > PAYMENT_MAX_CENTS ->
+            stringResource(R.string.topup_max_payment, QuoteMath.formatCents(PAYMENT_MAX_CENTS))
         else -> null
     }
     Card(modifier.fillMaxWidth()) {
@@ -66,7 +77,11 @@ fun TopUpCard(
                 value = amountText,
                 onValueChange = { amountText = it },
                 label = { Text(stringResource(R.string.topup_amount_label)) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Decimal,
+                    imeAction = ImeAction.Done,
+                ),
+                keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
                 singleLine = true,
                 isError = inputError != null,
                 modifier = Modifier.fillMaxWidth(),
@@ -76,6 +91,8 @@ fun TopUpCard(
                     inputError,
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodySmall,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(top = 4.dp),
                 )
             }
@@ -88,7 +105,11 @@ fun TopUpCard(
                     enabled = !busy && amountOk,
                     modifier = Modifier.weight(1f),
                 ) {
-                    Text(stringResource(R.string.card_topup))
+                    Text(
+                        stringResource(R.string.card_topup),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
                 BadgedBox(badge = "+5%", modifier = Modifier.weight(1f)) {
                     Button(
@@ -96,7 +117,11 @@ fun TopUpCard(
                         enabled = !busy && amountOk && pendingInvoiceUrl == null,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Text(stringResource(R.string.crypto_topup))
+                        Text(
+                            stringResource(R.string.crypto_topup),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                 }
             }
@@ -107,17 +132,29 @@ fun TopUpCard(
                 ) {
                     OutlinedButton(
                         onClick = {
-                            context.startActivity(Intent(Intent.ACTION_VIEW, pendingInvoiceUrl.toUri()))
+                            try {
+                                context.startActivity(Intent(Intent.ACTION_VIEW, pendingInvoiceUrl.toUri()))
+                            } catch (_: ActivityNotFoundException) {
+                                messenger.show(noAppFound)
+                            }
                         },
                         modifier = Modifier.weight(1f),
                     ) {
-                        Text(stringResource(R.string.reopen_checkout))
+                        Text(
+                            stringResource(R.string.reopen_checkout),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                     OutlinedButton(
                         onClick = onClearCryptoInvoice,
                         modifier = Modifier.weight(1f),
                     ) {
-                        Text(stringResource(UiR.string.cancel))
+                        Text(
+                            stringResource(UiR.string.cancel),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                 }
             }
@@ -142,6 +179,7 @@ private fun BadgedBox(
             Text(
                 badge,
                 style = MaterialTheme.typography.labelSmall,
+                maxLines = 1,
                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
             )
         }

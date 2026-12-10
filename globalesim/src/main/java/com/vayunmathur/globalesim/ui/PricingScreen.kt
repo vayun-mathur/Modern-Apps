@@ -2,7 +2,6 @@ package com.vayunmathur.globalesim.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,11 +18,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.globalesim.R
 import com.vayunmathur.globalesim.domain.QuoteMath
 import com.vayunmathur.globalesim.platform.EsimUiState
-import com.vayunmathur.library.ui.ScaffoldSearch
 import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.ExpandVisibility
 import com.vayunmathur.library.ui.IconSim
@@ -32,9 +31,10 @@ import com.vayunmathur.library.ui.ListItem
 import com.vayunmathur.library.ui.ListItemDefaults
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedButton
+import com.vayunmathur.library.ui.R as UiR
+import com.vayunmathur.library.ui.ScaffoldSearch
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.animatedColor
 import com.vayunmathur.library.ui.animatedDp
 
@@ -51,12 +51,16 @@ fun PricingScreen(
     onRefresh: () -> Unit,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
+    val trimmedQuery = query.trim()
     val expanded = remember { mutableStateListOf<String>() }
-    val filtered = remember(state.rates, query) {
-        if (query.isBlank()) state.rates
-        else state.rates.filter {
-            it.countryName.contains(query, ignoreCase = true) ||
-                it.countryCode.contains(query, ignoreCase = true)
+    val filtered = remember(state.rates, trimmedQuery) {
+        if (trimmedQuery.isEmpty()) {
+            state.rates
+        } else {
+            state.rates.filter {
+                it.countryName.contains(trimmedQuery, ignoreCase = true) ||
+                    it.countryCode.contains(trimmedQuery, ignoreCase = true)
+            }
         }
     }
 
@@ -66,21 +70,33 @@ fun PricingScreen(
             onQueryChange = { query = it },
             placeholder = stringResource(UiR.string.search),
         ),
+        isRefreshing = state.ratesRefreshing,
+        onRefresh = onRefresh,
         horizontalPadding = 8.dp,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        if (filtered.isEmpty()) {
+        if (filtered.isEmpty() && !(state.ratesRefreshing && trimmedQuery.isEmpty())) {
             item(key = "pricing-empty") {
-                if (query.isBlank()) {
+                if (trimmedQuery.isEmpty()) {
                     EmptyState(
                         title = stringResource(R.string.no_rates_yet),
+                        modifier = Modifier.fillParentMaxSize(),
                         message = stringResource(R.string.rates_load_failed),
                         icon = { IconSim() },
-                        action = { OutlinedButton(onClick = onRefresh) { Text(stringResource(UiR.string.retry)) } },
+                        action = {
+                            OutlinedButton(onClick = onRefresh) {
+                                Text(
+                                    stringResource(UiR.string.retry),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        },
                     )
                 } else {
                     EmptyState(
                         title = stringResource(R.string.no_matches),
+                        modifier = Modifier.fillParentMaxSize(),
                         message = stringResource(R.string.no_matches_hint),
                         icon = { IconSim() },
                     )
@@ -115,10 +131,19 @@ fun PricingScreen(
                                     text = rate.countryName,
                                     style = MaterialTheme.typography.bodyLarge,
                                     fontWeight = FontWeight.Medium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             },
                             supportingContent = {
-                                Text(stringResource(R.string.price_from_per_gb, QuoteMath.formatCents(rate.pricePerGbUsdCents)))
+                                Text(
+                                    stringResource(
+                                        R.string.price_from_per_gb,
+                                        QuoteMath.formatCents(rate.pricePerGbUsdCents),
+                                    ),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
                             },
                             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                         )
@@ -140,6 +165,8 @@ fun PricingScreen(
                                                         R.string.carrier_breakdown_unavailable,
                                                         QuoteMath.formatCents(rate.pricePerGbUsdCents),
                                                     ),
+                                                    maxLines = 2,
+                                                    overflow = TextOverflow.Ellipsis,
                                                 )
                                             },
                                             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
@@ -147,9 +174,22 @@ fun PricingScreen(
                                     } else {
                                         rate.networks.forEach { net ->
                                             ListItem(
-                                                content = { Text(net.operator) },
+                                                content = {
+                                                    Text(
+                                                        net.operator,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis,
+                                                    )
+                                                },
                                                 supportingContent = {
-                                                    Text(stringResource(R.string.price_per_gb, QuoteMath.formatCents(net.pricePerGbUsdCents)))
+                                                    Text(
+                                                        stringResource(
+                                                            R.string.price_per_gb,
+                                                            QuoteMath.formatCents(net.pricePerGbUsdCents),
+                                                        ),
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis,
+                                                    )
                                                 },
                                                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                                             )

@@ -95,7 +95,7 @@ class EsimViewModelTest {
         assertFalse(vm.state.loading)
         assertNull(vm.state.profile)
         assertEquals(
-            "No connection. Check your internet and try again.", vm.state.message)
+            "Offline or connection failed.", vm.state.message)
         assertTrue(vm.state.rates.isEmpty())
     }
 
@@ -129,7 +129,7 @@ class EsimViewModelTest {
         vm.startCardPurchase(1_000L, publishableKey = "pk_test") { keyCallback = it }
         assertTrue(await("action fails offline") { !vm.state.loading && vm.state.message != null }, "state=${vm.state}")
         assertEquals(
-            "No connection. Check your internet and try again.", vm.state.message)
+            "Offline or connection failed.", vm.state.message)
         assertNull(vm.state.pendingClientSecret)
         assertNull(keyCallback)
 
@@ -138,7 +138,7 @@ class EsimViewModelTest {
         vm.startCryptoPurchase(1_000L) { invoiceReady = it }
         assertTrue(await("action fails offline") { !vm.state.loading && vm.state.message != null }, "state=${vm.state}")
         assertEquals(
-            "No connection. Check your internet and try again.", vm.state.message)
+            "Offline or connection failed.", vm.state.message)
         assertNull(vm.state.pendingInvoiceUrl)
         assertNull(invoiceReady)
     }
@@ -148,7 +148,7 @@ class EsimViewModelTest {
         vm.claim("  some-sim-id  ")
         assertTrue(await("action fails offline") { !vm.state.loading && vm.state.message != null }, "state=${vm.state}")
         assertEquals(
-            "No connection. Check your internet and try again.", vm.state.message)
+            "Offline or connection failed.", vm.state.message)
         // SIM ID is not adopted on failure.
         assertTrue(vm.state.simId != "some-sim-id")
 
@@ -164,7 +164,7 @@ class EsimViewModelTest {
         vm.refreshStatus()
         assertTrue(await("refreshStatus settles") { !vm.state.loading }, "state=${vm.state}")
         vm.refreshRates()
-        assertTrue(await("rates settle empty") { vm.state.rates.isEmpty() })
+        assertTrue(await("rates settle empty") { !vm.state.ratesRefreshing && vm.state.rates.isEmpty() })
     }
 
     @Test fun creditWatchPollsInBackground() {

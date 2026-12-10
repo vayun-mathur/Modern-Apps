@@ -20,6 +20,15 @@ object CardValidation {
         val cvc: String,
     )
 
+    /** Typed validation errors so UI can map to localized string resources. */
+    enum class CardFieldError {
+        NON_DIGITS,
+        INVALID_NUMBER,
+        INVALID_EXPIRY,
+        EXPIRED,
+        INVALID_CVC,
+    }
+
     private val DIGITS = Regex("""^\d+$""")
     private val EXPIRY = Regex("""^\s*(\d{1,2})\s*/\s*(\d{2}|\d{4})\s*$""")
 
@@ -48,16 +57,22 @@ object CardValidation {
         return sum % 10 == 0
     }
 
-    fun numberError(raw: String): String? = when {
+    fun numberErrorCode(raw: String): CardFieldError? = when {
         raw.isBlank() -> null
         else -> {
             val digits = cleanNumber(raw)
             when {
-                digits == null -> "Enter the card number without letters."
-                !passesLuhn(digits) -> "That card number doesn't look right."
+                digits == null -> CardFieldError.NON_DIGITS
+                !passesLuhn(digits) -> CardFieldError.INVALID_NUMBER
                 else -> null
             }
         }
+    }
+
+    fun numberError(raw: String): String? = when (numberErrorCode(raw)) {
+        CardFieldError.NON_DIGITS -> "Digits only."
+        CardFieldError.INVALID_NUMBER -> "Invalid card number."
+        else -> null
     }
 
     /** Parse "MM/YY" or "MM/YYYY" to (month, full year); null when malformed. */
@@ -71,20 +86,32 @@ object CardValidation {
         return month to year
     }
 
-    fun expiryError(raw: String, now: Calendar = Calendar.getInstance()): String? {
+    fun expiryErrorCode(raw: String, now: Calendar = Calendar.getInstance()): CardFieldError? {
         if (raw.isBlank()) return null
-        val (month, year) = parseExpiry(raw) ?: return "Use MM/YY, like 08/28."
+        val (month, year) = parseExpiry(raw) ?: return CardFieldError.INVALID_EXPIRY
         val nowYear = now.get(Calendar.YEAR)
         val nowMonth = now.get(Calendar.MONTH) + 1
         if (year < nowYear || (year == nowYear && month < nowMonth)) {
-            return "That card has expired."
+            return CardFieldError.EXPIRED
         }
         return null
     }
 
-    fun cvcError(raw: String): String? = when {
+    fun expiryError(raw: String, now: Calendar = Calendar.getInstance()): String? =
+        when (expiryErrorCode(raw, now)) {
+            CardFieldError.INVALID_EXPIRY -> "Use MM/YY."
+            CardFieldError.EXPIRED -> "Card expired."
+            else -> null
+        }
+
+    fun cvcErrorCode(raw: String): CardFieldError? = when {
         raw.isBlank() -> null
-        raw.length !in 3..4 || !DIGITS.matches(raw) -> "The 3–4 digit code on the card."
+        raw.length !in 3..4 || !DIGITS.matches(raw) -> CardFieldError.INVALID_CVC
+        else -> null
+    }
+
+    fun cvcError(raw: String): String? = when (cvcErrorCode(raw)) {
+        CardFieldError.INVALID_CVC -> "Enter 3–4 digits."
         else -> null
     }
 

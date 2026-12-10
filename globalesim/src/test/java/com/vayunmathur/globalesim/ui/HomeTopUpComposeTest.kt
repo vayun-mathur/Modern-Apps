@@ -58,10 +58,10 @@ class HomeTopUpComposeTest {
         composeRule.onNodeWithText("One global eSIM for 200+ countries").assertIsDisplayed()
         composeRule.onNodeWithText("$3 one-time setup fee").assertIsDisplayed()
         composeRule.onNodeWithText("Top up amount (USD)").assertIsDisplayed()
-        composeRule.onAllNodes(hasSetTextAction())[1].performTextInput("sim-abc")
-        composeRule.onNodeWithText("sim-abc").assertExists()
+        composeRule.onAllNodes(hasSetTextAction())[1].performTextInput("  sim-abc  ")
+        composeRule.onNodeWithText("  sim-abc  ").assertExists()
         composeRule.onNode(
-            androidx.compose.ui.test.hasText("Claim on this phone") and
+            androidx.compose.ui.test.hasText("Claim eSIM") and
                 androidx.compose.ui.test.hasClickAction())
             .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         assertEquals("sim-abc", claimed)
@@ -70,7 +70,7 @@ class HomeTopUpComposeTest {
     @Test fun pendingCreditShowsCreatingMessage() {
         home(EsimUiState(statusLoaded = true, pendingCreditCents = 500L))
         composeRule.onNodeWithText("Payment received").assertIsDisplayed()
-        composeRule.onNodeWithText("Creating your eSIM. This page updates on its own.").assertIsDisplayed()
+        composeRule.onNodeWithText("Creating your eSIM…").assertIsDisplayed()
     }
 
     @Test fun profileShowsBalanceAndActions() {
@@ -95,7 +95,7 @@ class HomeTopUpComposeTest {
                 profile = ProfileDto(iccid = "1", status = "unknown", walletUsdCents = 0L),
                 pendingCreditCents = 200L))
         composeRule.onNodeWithText("—").assertIsDisplayed()
-        composeRule.onNodeWithText("$2.00 on its way. No need to pay again.").assertIsDisplayed()
+        composeRule.onNodeWithText("$2.00 on its way").assertIsDisplayed()
     }
 
     private fun assertStatusLabel(status: String, label: String) {
@@ -160,12 +160,12 @@ class HomeTopUpComposeTest {
         }
         // Too small.
         composeRule.onNode(hasSetTextAction()).performTextInput("3")
-        composeRule.onNodeWithText("Minimum $5.00 payment.").assertIsDisplayed()
+        composeRule.onNodeWithText("Minimum $5.00.").assertIsDisplayed()
         // Valid amount enables both rails.
         composeRule.onNode(hasSetTextAction()).performTextReplacement("12.50")
-        composeRule.onNodeWithText("Card topup").performClick()
+        composeRule.onNodeWithText("Card").performClick()
         assertEquals(1250L, card)
-        composeRule.onNodeWithText("Crypto topup").performClick()
+        composeRule.onNodeWithText("Crypto").performClick()
         assertEquals(1250L, crypto)
     }
 
@@ -181,7 +181,7 @@ class HomeTopUpComposeTest {
         composeRule.onNode(hasSetTextAction()).performTextInput("abc")
         // Non-numeric input filters to blank through QuoteMath parsing; type digits beyond max.
         composeRule.onNode(hasSetTextAction()).performTextReplacement("25")
-        composeRule.onNodeWithText("$20.00 max payment.").assertIsDisplayed()
+        composeRule.onNodeWithText("Maximum $20.00.").assertIsDisplayed()
     }
 
     @Test fun topUpPendingInvoiceRow() {

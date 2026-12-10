@@ -17,14 +17,18 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.globalesim.R
 import com.vayunmathur.globalesim.domain.CardValidation
+import com.vayunmathur.globalesim.domain.CardValidation.CardFieldError
 import com.vayunmathur.globalesim.domain.CardValidation.ValidCard
 import com.vayunmathur.globalesim.domain.QuoteMath
 import com.vayunmathur.library.ui.Button
@@ -57,41 +61,46 @@ fun CardPaymentSheet(
             Text(
                 stringResource(R.string.pay_amount, QuoteMath.formatCents(amountCents)),
                 style = MaterialTheme.typography.titleLarge,
-            )
-            Text(
-                stringResource(R.string.card_credit_hint),
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.padding(top = 2.dp),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             var number by rememberSaveable { mutableStateOf("") }
-            var expiry by rememberSaveable { mutableStateOf("") }
+            var expiry by rememberSaveable(stateSaver = TextFieldValue.Saver) {
+                mutableStateOf(TextFieldValue())
+            }
             var cvc by rememberSaveable { mutableStateOf("") }
             // Validate only after interaction, like TopUpCard's amount field.
             var touched by rememberSaveable { mutableStateOf(false) }
-            val numberError = remember(number, touched) {
-                if (touched) CardValidation.numberError(number) else null
+            val numberErrorCode = remember(number, touched) {
+                if (touched) CardValidation.numberErrorCode(number) else null
             }
-            val expiryError = remember(expiry, touched) {
-                if (touched) CardValidation.expiryError(expiry) else null
+            val expiryErrorCode = remember(expiry.text, touched) {
+                if (touched) CardValidation.expiryErrorCode(expiry.text) else null
             }
-            val cvcError = remember(cvc, touched) {
-                if (touched) CardValidation.cvcError(cvc) else null
+            val cvcErrorCode = remember(cvc, touched) {
+                if (touched) CardValidation.cvcErrorCode(cvc) else null
             }
-            val validCard = remember(number, expiry, cvc) {
-                CardValidation.validCard(number, expiry, cvc)
+            val numberError = numberErrorCode?.let { cardErrorText(it) }
+            val expiryError = expiryErrorCode?.let { cardErrorText(it) }
+            val cvcError = cvcErrorCode?.let { cardErrorText(it) }
+            val validCard = remember(number, expiry.text, cvc) {
+                CardValidation.validCard(number, expiry.text, cvc)
             }
             val focus = LocalFocusManager.current
             val fieldsEnabled = !busy && !confirming
             OutlinedTextField(
                 value = number,
-                onValueChange = { number = it.filter { c -> c.isDigit() || c == ' ' }.take(23); touched = true },
+                onValueChange = {
+                    number = it.filter { c -> c.isDigit() || c == ' ' }.take(23)
+                    touched = true
+                },
                 label = { Text(stringResource(R.string.card_number_label)) },
-                placeholder = { Text("4242 4242 4242 4242") },
+                placeholder = { Text("0000 0000 0000 0000") },
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Number,
                     imeAction = ImeAction.Next,
                 ),
-                keyboardActions = KeyboardActions(onNext = { focus.moveFocus(FocusDirection.Down) }),
+                keyboardActions = KeyboardActions(onNext = { focus.moveFocus(FocusDirection.Next) }),
                 singleLine = true,
                 enabled = fieldsEnabled,
                 isError = numberError != null,
@@ -104,14 +113,17 @@ fun CardPaymentSheet(
             ) {
                 OutlinedTextField(
                     value = expiry,
-                    onValueChange = { expiry = it.take(7); touched = true },
+                    onValueChange = { incoming ->
+                        expiry = formatExpiryField(expiry.text, incoming)
+                        touched = true
+                    },
                     label = { Text(stringResource(R.string.expiry_label)) },
                     placeholder = { Text(stringResource(R.string.expiry_placeholder)) },
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Number,
                         imeAction = ImeAction.Next,
                     ),
-                    keyboardActions = KeyboardActions(onNext = { focus.moveFocus(FocusDirection.Down) }),
+                    keyboardActions = KeyboardActions(onNext = { focus.moveFocus(FocusDirection.Next) }),
                     singleLine = true,
                     enabled = fieldsEnabled,
                     isError = expiryError != null,
@@ -120,7 +132,10 @@ fun CardPaymentSheet(
                 )
                 OutlinedTextField(
                     value = cvc,
-                    onValueChange = { cvc = it.filter { c -> c.isDigit() }.take(4); touched = true },
+                    onValueChange = {
+                        cvc = it.filter { c -> c.isDigit() }.take(4)
+                        touched = true
+                    },
                     label = { Text(stringResource(R.string.cvc_label)) },
                     placeholder = { Text("123") },
                     visualTransformation = PasswordVisualTransformation(),
@@ -145,8 +160,54 @@ fun CardPaymentSheet(
                 enabled = !paying && validCard != null,
                 modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
             ) {
-                Text(if (confirming) stringResource(R.string.confirming) else stringResource(R.string.pay_amount, QuoteMath.formatCents(amountCents)))
+                Text(
+                    if (paying) {
+                        stringResource(R.string.confirming)
+                    } else {
+                        stringResource(R.string.pay_amount, QuoteMath.formatCents(amountCents))
+                    },
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
+    }
+}
+
+@Composable
+private fun cardErrorText(error: CardFieldError): String = when (error) {
+    CardFieldError.NON_DIGITS -> stringResource(R.string.card_number_digits_only)
+    CardFieldError.INVALID_NUMBER -> stringResource(R.string.card_number_invalid)
+    CardFieldError.INVALID_EXPIRY -> stringResource(R.string.card_expiry_format)
+    CardFieldError.EXPIRED -> stringResource(R.string.card_expiry_expired)
+    CardFieldError.INVALID_CVC -> stringResource(R.string.card_cvc_invalid)
+}
+
+/**
+ * Filter expiry input to digits and at most one `/` (max 7 chars) and
+ * auto-insert `/` after the two-digit month when entering digits on a
+ * numeric keypad without a slash key.
+ */
+private fun formatExpiryField(previousText: String, incoming: TextFieldValue): TextFieldValue {
+    val sb = StringBuilder(7)
+    var seenSlash = false
+    for (c in incoming.text) {
+        if (sb.length >= 7) break
+        if (c.isDigit()) {
+            sb.append(c)
+        } else if (c == '/' && !seenSlash) {
+            seenSlash = true
+            sb.append(c)
+        }
+    }
+    val filtered = sb.toString()
+    if (!seenSlash && filtered.length > previousText.length && filtered.length >= 3) {
+        val formatted = filtered.take(2) + "/" + filtered.drop(2)
+        return TextFieldValue(formatted, TextRange(formatted.length))
+    }
+    return if (filtered != incoming.text) {
+        TextFieldValue(filtered, TextRange(incoming.selection.start.coerceAtMost(filtered.length)))
+    } else {
+        incoming
     }
 }

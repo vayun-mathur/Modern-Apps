@@ -1,20 +1,22 @@
 package com.vayunmathur.globalesim.platform
 
 import android.app.Application
+import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.stripe.android.PaymentConfiguration
+import com.vayunmathur.globalesim.R
 import com.vayunmathur.globalesim.data.AnonymousIdStore
 import com.vayunmathur.globalesim.data.StripeKeyStore
+import com.vayunmathur.globalesim.domain.upgradeCheckoutUrl
 import com.vayunmathur.globalesim.network.EsimApi
 import com.vayunmathur.globalesim.network.ProfileDto
 import com.vayunmathur.globalesim.network.RateDto
 import com.vayunmathur.globalesim.network.StatusResponse
-import com.vayunmathur.globalesim.domain.upgradeCheckoutUrl
-import java.io.IOException
+import com.vayunmathur.library.ui.friendlyError
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
@@ -28,6 +30,7 @@ data class EsimUiState(
     val loading: Boolean = false,
     val statusLoaded: Boolean = false,
     val refreshing: Boolean = false,
+    val ratesRefreshing: Boolean = false,
     /** This install's account id, shown to the user as the "SIM ID". */
     val simId: String? = null,
     val profile: ProfileDto? = null,
@@ -186,9 +189,10 @@ class EsimViewModel(app: Application) : AndroidViewModel(app) {
 
     fun refreshRates() {
         viewModelScope.launch {
+            state = state.copy(ratesRefreshing = true)
             runSuspendCatching { EsimApi.rates() }
-                .onSuccess { state = state.copy(rates = it.rates) }
-                .onFailure { state = state.copy(message = friendly(it)) }
+                .onSuccess { state = state.copy(rates = it.rates, ratesRefreshing = false) }
+                .onFailure { state = state.copy(ratesRefreshing = false, message = friendly(it)) }
         }
     }
 
@@ -244,14 +248,14 @@ class EsimViewModel(app: Application) : AndroidViewModel(app) {
                     state = state.copy(
                         loading = false,
                         pendingInvoiceUrl = secureUrl,
-                        message = if (it.existing) "Reopened your open crypto checkout." else null,
+                        message = if (it.existing) text(R.string.crypto_checkout_reopened) else null,
                     )
                     watchForCredit(crypto = true)
                     onInvoiceReady(secureUrl)
                 }
                 .onFailure {
-                    val message = if (it is EsimApi.ApiError && it.statusCode == 409) {
-                        "A crypto payment is already starting."
+                    val message = if (it is EsimApi.ApiError && it.statusCode == HTTP_CONFLICT) {
+                        text(R.string.crypto_payment_in_progress)
                     } else {
                         paymentError(it)
                     }
@@ -273,6 +277,7 @@ class EsimViewModel(app: Application) : AndroidViewModel(app) {
     /** Adopt the SIM ID copied from another phone as this phone's account id. */
     fun claim(simId: String) {
         val id = simId.trim()
+        if (id.isEmpty()) return
         viewModelScope.launch {
             state = state.copy(loading = true)
             runSuspendCatching { EsimApi.claim(id, accountId()) }
@@ -284,15 +289,15 @@ class EsimViewModel(app: Application) : AndroidViewModel(app) {
                         loading = false,
                         pendingInvoiceUrl = null,
                         pendingClientSecret = null,
-                        message = "eSIM claimed on this phone.",
+                        message = text(R.string.esim_claimed),
                     )
                     loadStatus()
                 }
                 .onFailure {
                     val message = when ((it as? EsimApi.ApiError)?.statusCode) {
-                        400 -> "That doesn't look like a SIM ID."
-                        404 -> "No eSIM found for that SIM ID."
-                        409 -> "This phone already has an eSIM."
+                        HTTP_BAD_REQUEST -> text(R.string.invalid_sim_id)
+                        HTTP_NOT_FOUND -> text(R.string.sim_id_not_found)
+                        HTTP_CONFLICT -> text(R.string.esim_already_on_phone)
                         else -> friendly(it)
                     }
                     state = state.copy(loading = false, message = message)
@@ -300,11 +305,10 @@ class EsimViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-
     /** One credit-watch poll; returns true when the watch should stop. */
     private suspend fun pollCreditOnce(started: TimeSource.Monotonic.ValueTimeMark): Boolean {
         if (started.elapsedNow() >= CREDIT_WATCH_TIMEOUT) {
-            state = state.copy(message = "Payment not detected yet. Pull down to check again later.")
+            state = state.copy(message = text(R.string.payment_not_detected))
             return true
         }
         delay(if (started.elapsedNow() < FAST_POLL_WINDOW) FAST_POLL else SLOW_POLL)
@@ -316,23 +320,20 @@ class EsimViewModel(app: Application) : AndroidViewModel(app) {
         }
         return applyStatus(status)
     }
+
     private fun paymentError(t: Throwable): String = when ((t as? EsimApi.ApiError)?.statusCode) {
-        HTTP_BAD_REQUEST -> "Payments must be between $5 and $20."
+        HTTP_BAD_REQUEST -> text(R.string.payment_amount_bounds)
         else -> friendly(t)
     }
 
-    private fun friendly(t: Throwable): String = when (val code = (t as? EsimApi.ApiError)?.statusCode) {
-        null -> if (t is IOException) "No connection. Check your internet and try again." else "Something went wrong."
-        HTTP_TOO_MANY_REQUESTS -> "Too many requests. Try again in a minute."
-        in HTTP_SERVER_ERROR_FIRST..HTTP_SERVER_ERROR_LAST -> "Service unavailable. Try again shortly."
-        else -> "Request failed ($code)."
-    }
+    private fun friendly(t: Throwable): String = getApplication<Application>().friendlyError(t)
+
+    private fun text(@StringRes id: Int): String = getApplication<Application>().getString(id)
 
     private companion object {
         const val HTTP_BAD_REQUEST = 400
-        const val HTTP_TOO_MANY_REQUESTS = 429
-        const val HTTP_SERVER_ERROR_FIRST = 500
-        const val HTTP_SERVER_ERROR_LAST = 599
+        const val HTTP_NOT_FOUND = 404
+        const val HTTP_CONFLICT = 409
         val FAST_POLL = 2.seconds
         val SLOW_POLL = 10.seconds
         val FAST_POLL_WINDOW = 2.minutes

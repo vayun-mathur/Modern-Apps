@@ -24,15 +24,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.vayunmathur.globalesim.R
-import com.vayunmathur.globalesim.network.ProfileDto
 import com.vayunmathur.globalesim.domain.QuoteMath
 import com.vayunmathur.globalesim.domain.buildActivationCode
+import com.vayunmathur.globalesim.network.ProfileDto
 import com.vayunmathur.globalesim.platform.EsimUiState
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Card
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.Text
@@ -69,6 +71,8 @@ fun HomeScreen(
 ) {
     val messenger = rememberMessenger()
     val context = LocalContext.current
+    val noEsimInstaller = stringResource(R.string.no_esim_installer)
+    val simIdCopied = stringResource(R.string.sim_id_copied)
     // Amount chosen in TopUpCard; the host shows the sheet and confirms.
     var sheetAmountCents by rememberSaveable { mutableStateOf<Long?>(null) }
     CardPaymentHost(
@@ -86,9 +90,7 @@ fun HomeScreen(
         isRefreshing = state.refreshing || !state.statusLoaded,
         onRefresh = onRefresh,
     ) { padding ->
-        androidx.compose.foundation.layout.Box(
-            modifier = Modifier.fillMaxSize(),
-        ) {
+        DesktopMaxWidthContainer {
             Column(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding).padding(16.dp),
             ) {
@@ -96,11 +98,26 @@ fun HomeScreen(
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp)) {
                         when {
-                            !state.statusLoaded -> Text("Loading…")
+                            !state.statusLoaded -> Text(
+                                stringResource(R.string.loading),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                             profile == null && state.pendingCreditCents > 0 -> {
-                                Text(stringResource(R.string.payment_received), style = MaterialTheme.typography.titleMedium)
+                                Text(
+                                    stringResource(R.string.payment_received),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
                                 Text(
                                     stringResource(R.string.creating_esim),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.padding(top = 4.dp),
                                 )
                             }
@@ -148,26 +165,34 @@ fun HomeScreen(
                                     try {
                                         context.startActivity(intent)
                                     } catch (_: ActivityNotFoundException) {
-                                        messenger.show(context.getString(R.string.no_esim_installer))
+                                        messenger.show(noEsimInstaller)
                                     }
                                 }
                             },
                             enabled = activationCode != null,
                             modifier = Modifier.weight(1f),
                         ) {
-                            Text(stringResource(R.string.install_esim))
+                            Text(
+                                stringResource(R.string.install_esim),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                         }
                         OutlinedButton(
                             onClick = {
                                 state.simId?.let {
                                     copySimId(context, it)
-                                    messenger.show(context.getString(R.string.sim_id_copied))
+                                    messenger.show(simIdCopied)
                                 }
                             },
                             enabled = state.simId != null,
                             modifier = Modifier.weight(1f),
                         ) {
-                            Text(stringResource(R.string.copy_sim_id))
+                            Text(
+                                stringResource(R.string.copy_sim_id),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                         }
                     }
                 }
@@ -179,20 +204,34 @@ fun HomeScreen(
 /** Setup terms for a phone with no eSIM yet. The $3 fee gets its own line. */
 @Composable
 private fun SetupTerms() {
-    Text(stringResource(R.string.setup_headline), style = MaterialTheme.typography.titleMedium)
+    Text(
+        stringResource(R.string.setup_headline),
+        style = MaterialTheme.typography.titleMedium,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+    )
     Text(
         stringResource(R.string.setup_subtitle),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
         modifier = Modifier.padding(top = 4.dp),
     )
     Text(
         stringResource(R.string.setup_fee_title),
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.primary,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
         modifier = Modifier.padding(top = 12.dp),
     )
     Text(
         stringResource(R.string.setup_fee_detail),
         style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
         modifier = Modifier.padding(top = 2.dp),
     )
 }
@@ -204,6 +243,8 @@ private fun BalanceSummary(profile: ProfileDto, stale: Boolean, pendingCreditCen
     Text(
         if (unknown) "—" else QuoteMath.formatCents(profile.walletUsdCents),
         style = MaterialTheme.typography.headlineMedium,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
     )
     Text(
         if (stale && !unknown) {
@@ -212,12 +253,17 @@ private fun BalanceSummary(profile: ProfileDto, stale: Boolean, pendingCreditCen
             stringResource(R.string.balance_with_status, statusLabel(profile.status))
         },
         style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
     )
     if (pendingCreditCents > 0) {
         Text(
             stringResource(R.string.pending_credit_on_its_way, QuoteMath.formatCents(pendingCreditCents)),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.primary,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = 4.dp),
         )
     }

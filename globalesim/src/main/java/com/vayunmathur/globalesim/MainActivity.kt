@@ -34,13 +34,14 @@ class MainActivity : MaActivity() {
         val paymentLauncher = PaymentLauncher.create(this) { result ->
             when (result) {
                 is PaymentResult.Completed -> {
-                    viewModel.notifyMessage("Payment complete — credit lands shortly.")
+                    viewModel.notifyMessage(getString(R.string.payment_complete))
                     viewModel.finishCardPurchase(true)
                 }
                 is PaymentResult.Canceled -> viewModel.finishCardPurchase(false)
                 is PaymentResult.Failed ->
                     viewModel.finishCardPurchaseWithError(
-                        result.throwable.localizedMessage ?: "Payment failed",
+                        result.throwable.localizedMessage?.takeIf { it.isNotBlank() }
+                            ?: getString(R.string.payment_failed),
                     )
             }
         }
