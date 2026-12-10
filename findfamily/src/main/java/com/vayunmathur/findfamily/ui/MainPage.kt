@@ -105,6 +105,7 @@ import com.vayunmathur.findfamily.BuildConfig
 import com.vayunmathur.findfamily.Route
 import com.vayunmathur.findfamily.data.LocationSource
 import com.vayunmathur.findfamily.data.LocationValue
+import com.vayunmathur.findfamily.data.RequestStatus
 import com.vayunmathur.findfamily.data.TemporaryLink
 import com.vayunmathur.findfamily.data.User
 import com.vayunmathur.findfamily.data.Waypoint
@@ -190,9 +191,19 @@ fun MainPage(
     val globalSharingEnabled by ffViewModel.globalSharingEnabled.collectAsState()
     val crowdFindingEnabled by ffViewModel.crowdFindingEnabled.collectAsState()
 
-    val connectedUsers by ffViewModel.connectedUsers.collectAsState()
-    val awaitingRequestUsers by ffViewModel.awaitingRequestUsers.collectAsState()
-    val usersByLocationName by ffViewModel.usersByLocationName.collectAsState()
+    val users by ffViewModel.users.collectAsState()
+    val connectedUsers = remember(users) {
+        users.filter {
+            it.requestStatus == RequestStatus.MUTUAL_CONNECTION ||
+                it.requestStatus == RequestStatus.AWAITING_RESPONSE
+        }
+    }
+    val awaitingRequestUsers = remember(users) {
+        users.filter { it.requestStatus == RequestStatus.AWAITING_REQUEST }
+    }
+    val usersByLocationName = remember(users) {
+        users.groupBy({ it.locationName }, { it.name })
+    }
     val userPositions by ffViewModel.latestLocationByUser.collectAsState()
 
     val context = LocalContext.current
@@ -203,7 +214,6 @@ fun MainPage(
 
     // The selected contact (from the sheet route on top of the stack),
     // resolved from the full user list. Drives the map highlight.
-    val users by ffViewModel.users.collectAsState()
     val selectedUser = selectedUserId?.let { id -> users.firstOrNull { it.id == id } }
 
     val (familyActions, mainActions) = rememberMainPageActions(
@@ -216,6 +226,7 @@ fun MainPage(
 
     val state = MainPageUiState(
         usingGpsFallback = usingGpsFallback,
+        isLoading = topRoute is Route.Loading,
         selectedUserId = selectedUserId,
         selectedWaypointId = selectedWaypointId,
         canFindNearby = selectedUserId != null && selfUserId != 0L && selectedUserId != selfUserId &&
@@ -264,7 +275,7 @@ fun MainPage(
                 onUserClick = { userId ->
                     ffViewModel.mapState.clearHistoricalPosition()
                     backStack.pushOrReplace(Route.PersonSheet(userId)) {
-                        it is Route.PersonSheet || it is Route.WaypointSheet
+                        it is Route.Loading || it is Route.PersonSheet || it is Route.WaypointSheet
                     }
                 },
                 onMapClick = {

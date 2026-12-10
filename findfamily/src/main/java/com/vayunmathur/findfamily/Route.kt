@@ -8,7 +8,11 @@ import kotlinx.serialization.Serializable
 /** Navigation destinations for FindFamily's single-activity graph. */
 sealed interface Route: NavKey {
     @Serializable
-    /** Map home destination and the single persistent host: its bottom panel shows the family list, and overlay routes ([PersonSheet]/[WaypointSheet]/[FirstRunSheet]) deliver their panel content into its sheet. */
+    /** Startup loading overlay shown in [MainPage]'s bottom panel while initial Room data loads over the live map. */
+    data object Loading: Route
+
+    @Serializable
+    /** Map home destination and the single persistent host: its bottom panel shows the family list, and overlay routes ([Loading]/[PersonSheet]/[WaypointSheet]/[FirstRunSheet]) deliver their panel content into its sheet. */
     data object MainPage: Route
 
     @Serializable

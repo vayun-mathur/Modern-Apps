@@ -6,6 +6,7 @@ import androidx.compose.runtime.LaunchedEffect
 import com.vayunmathur.findfamily.domain.AddInvite
 import com.vayunmathur.findfamily.platform.FindFamilyViewModel
 import com.vayunmathur.findfamily.platform.Platform
+import com.vayunmathur.findfamily.ui.FindFamilyLoadingSheet
 import com.vayunmathur.findfamily.ui.FirstRunSheet
 import com.vayunmathur.findfamily.ui.MainPage
 import com.vayunmathur.findfamily.ui.PersonSheet
@@ -22,6 +23,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.findfamily.ui.rememberNotificationPermissionAction
 import com.vayunmathur.library.ui.ConfirmDialog
 import com.vayunmathur.library.ui.rememberMessenger
@@ -29,7 +31,7 @@ import com.vayunmathur.library.ui.dialog.DatePickerDialog
 import com.vayunmathur.library.util.DialogPage
 import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.OverlayPage
-import com.vayunmathur.library.util.rememberNavBackStack
+import com.vayunmathur.library.util.rememberOverlayLoadingNavBackStack
 import kotlin.time.Clock
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -49,13 +51,19 @@ fun Navigation(
     onFirstRunFinished: () -> Unit = {},
     showPermissionUpgrade: Boolean = false,
 ) {
-    val backStack = rememberNavBackStack<Route>(Route.MainPage)
+    val hasLoaded by ffViewModel.hasLoaded.collectAsStateWithLifecycle()
+    val backStack = rememberOverlayLoadingNavBackStack<Route>(
+        host = Route.MainPage,
+        loading = Route.Loading,
+        ready = hasLoaded,
+    )
 
-    // Staged first-run sheet, first-run users only. The effect keys on
-    // showFirstRun only, so dismissing the sheet ("Later") does not re-push
-    // it in the same launch; it returns on the next launch until finished.
-    LaunchedEffect(showFirstRun) {
-        if (showFirstRun && backStack.backStack.lastOrNull() !is Route.FirstRunSheet) {
+    // Staged first-run sheet, first-run users only. Wait until initial Room
+    // data has loaded so FirstRunSheet never pops over Route.Loading before
+    // family state is known; once loaded, dismissing ("Later") does not
+    // re-push it in the same launch.
+    LaunchedEffect(hasLoaded, showFirstRun) {
+        if (hasLoaded && showFirstRun && backStack.backStack.lastOrNull() !is Route.FirstRunSheet) {
             backStack.add(Route.FirstRunSheet)
         }
     }
@@ -89,12 +97,13 @@ fun Navigation(
     }
 
     // A tapped no-show notification opens the watched person's sheet over
-    // the map. The expected place rides along in the alert itself; selection
-    // holds one destination, and the person is what the sheet showed first
-    // before this refactor too.
-    LaunchedEffect(noShowTarget) {
-        if (noShowTarget != null) {
-            backStack.add(Route.PersonSheet(noShowTarget.first))
+    // the map once initial Room data has loaded so it never stacks over
+    // Route.Loading or opens before the watched user is available.
+    LaunchedEffect(hasLoaded, noShowTarget) {
+        if (hasLoaded && noShowTarget != null) {
+            backStack.pushOrReplace(Route.PersonSheet(noShowTarget.first)) {
+                it is Route.Loading || it is Route.PersonSheet || it is Route.WaypointSheet
+            }
             onNoShowTargetConsumed()
         }
     }
@@ -102,6 +111,12 @@ fun Navigation(
     MainNavigation(backStack) {
         entry<Route.MainPage> {
             MainPage(platform, backStack, ffViewModel)
+        }
+        // Startup loading overlay: keeps MainPage (and its live map) mounted
+        // while rendering the loading indicator inside the bottom sheet until
+        // Room emits the first users snapshot.
+        entry<Route.Loading>(metadata = OverlayPage()) {
+            FindFamilyLoadingSheet()
         }
         // Person/waypoint routes are overlay panels on the one persistent
         // MainPage host: OverlayPage keeps MainPage composed underneath in

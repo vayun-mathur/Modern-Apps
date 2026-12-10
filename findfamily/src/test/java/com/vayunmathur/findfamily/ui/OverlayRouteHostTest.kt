@@ -4,7 +4,10 @@ package com.vayunmathur.findfamily.ui
 
 import androidx.compose.material3.Text
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -24,6 +27,7 @@ import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.OverlayPage
 import com.vayunmathur.library.util.rememberNavBackStack
+import com.vayunmathur.library.util.rememberOverlayLoadingNavBackStack
 import kotlin.time.Clock
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -149,5 +153,65 @@ class OverlayRouteHostTest {
         assertEquals(0, mapDisposes, "map slot must not dispose across the overlay pop")
         assertSame(sheetBefore, capturedSheetState, "the sheet state object must survive the pop")
         assertEquals(liftBefore, capturedSheetState!!.liftPx, 1f, "sheet must still rest at its peek after the pop")
+    }
+
+    @Test
+    fun loadingOverlayKeepsMapMountedAndHidesEmptyPromptUntilReady() {
+        var mapEntries = 0
+        var mapDisposes = 0
+        var ready by mutableStateOf(false)
+        var capturedSheetState: FreeHeightSheetState? = null
+
+        rule.setContent {
+            val stack = rememberOverlayLoadingNavBackStack<Route>(
+                host = Route.MainPage,
+                loading = Route.Loading,
+                ready = ready,
+            )
+            val sheetState = rememberFreeHeightSheetState()
+            capturedSheetState = sheetState
+            val state = MainPageUiState(
+                isLoading = stack.backStack.lastOrNull() is Route.Loading,
+                familyList = FamilyListUiState(),
+            )
+            DynamicTheme {
+                MainNavigation(backStack = stack) {
+                    entry<Route.MainPage> {
+                        MainPageContent(
+                            state = state,
+                            familyActions = FamilyListActions.Noop,
+                            actions = MainPageActions.Noop,
+                            sheetState = sheetState,
+                            map = {
+                                DisposableEffect(Unit) {
+                                    mapEntries++
+                                    onDispose { mapDisposes++ }
+                                }
+                                Text("LIVE-MAP")
+                            },
+                        )
+                    }
+                    entry<Route.Loading>(metadata = OverlayPage()) {
+                        FindFamilyLoadingSheet()
+                    }
+                }
+            }
+        }
+        rule.waitForIdle()
+
+        // While loading: live map stays mounted, empty-state text is hidden.
+        rule.onNodeWithText("LIVE-MAP").assertIsDisplayed()
+        assertEquals(1, mapEntries)
+        assertEquals(0, rule.onAllNodesWithText("No family yet", substring = true).fetchSemanticsNodes().size)
+        val sheetBefore = capturedSheetState
+
+        // Once ready flips true: loading overlay dismisses and reveals empty family list without remounting map.
+        rule.runOnIdle { ready = true }
+        rule.waitForIdle()
+        rule.onNodeWithText("LIVE-MAP").assertIsDisplayed()
+        assertTrue(rule.onAllNodesWithText("No family yet", substring = true).fetchSemanticsNodes().isNotEmpty())
+        assertEquals(1, mapEntries, "map must stay mounted across loading dismissal")
+        assertEquals(0, mapDisposes, "map must not dispose across loading dismissal")
+        assertSame(sheetBefore, capturedSheetState)
     }
 }

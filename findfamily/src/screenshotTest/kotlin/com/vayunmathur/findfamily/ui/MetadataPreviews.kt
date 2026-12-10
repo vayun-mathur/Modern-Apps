@@ -172,7 +172,7 @@ class MetadataPreviews {
      * attribution moves to "© OpenStreetMap contributors · Protomaps" in the same change.
      */
     @Composable
-    private fun StaticMapBackdrop() {
+    private fun StaticMapBackdrop(showMarker: Boolean = true) {
         val mapImage = remember {
             val stream = MetadataPreviews::class.java.getResourceAsStream("/preview_map_sf.png")
                 ?: error("preview_map_sf.png missing from screenshotTest resources")
@@ -185,9 +185,11 @@ class MetadataPreviews {
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop,
             )
-            // Sample person marker over the map point the mosaic is centered on.
-            Box(Modifier.align(Alignment.Center)) {
-                UserPicture(maya, 64.dp)
+            if (showMarker) {
+                // Sample person marker over the map point the mosaic is centered on.
+                Box(Modifier.align(Alignment.Center)) {
+                    UserPicture(maya, 64.dp)
+                }
             }
             Text(
                 text = "© CARTO © OpenStreetMap",
@@ -476,6 +478,22 @@ class MetadataPreviews {
                 dismissLabel = stringResource(R.string.permission_upgrade_dialog_dismiss),
                 onConfirm = {},
                 onDismiss = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "16-loading", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview16Loading() {
+        DynamicTheme(darkTheme = true) {
+            // Route.Loading is an overlay panel in MainPage's sheet over the live map.
+            MainPageContent(
+                state = MainPageUiState(isLoading = true),
+                familyActions = FamilyListActions.Noop,
+                actions = MainPageActions.Noop,
+                map = { StaticMapBackdrop(showMarker = false) },
+                overlayContent = { FindFamilyLoadingSheet() },
             )
         }
     }

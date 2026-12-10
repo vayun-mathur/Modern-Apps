@@ -134,7 +134,7 @@ fun MainPageContent(
         // makes the sheet re-probe how tall the new content may grow instead
         // of capping it at the old. The ids are the route's arguments, read
         // as data for the map — the panel itself comes from the route entry.
-        contentKey = state.selectedUserId ?: state.selectedWaypointId,
+        contentKey = state.selectedUserId ?: state.selectedWaypointId ?: state.isLoading,
         sheetContent = {
             MainSheetContent(
                 state = state,

@@ -40,6 +40,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -85,7 +86,16 @@ class FindFamilyViewModel(
     // DB-backed exposed flows
     // ------------------------------------------------------------------
 
+    private val _hasLoaded = MutableStateFlow(false)
+
+    /**
+     * Flips true once Room emits the initial users snapshot (even when empty),
+     * so `Route.Loading` never resolves to a premature empty family list.
+     */
+    val hasLoaded: StateFlow<Boolean> = _hasLoaded.asStateFlow()
+
     val users: StateFlow<List<User>> = repository.users
+        .onEach { _hasLoaded.value = true }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val waypoints: StateFlow<List<Waypoint>> = repository.waypoints

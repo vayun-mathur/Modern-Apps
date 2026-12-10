@@ -134,6 +134,8 @@ interface PersonActions {
 data class MainPageUiState(
     val usingGpsFallback: Boolean = false,
     val familyList: FamilyListUiState = FamilyListUiState(),
+    /** True while `Route.Loading` is the active overlay panel over the live map. */
+    val isLoading: Boolean = false,
     /** Person of the `Route.PersonSheet` overlay on top (map highlight/camera), or null. */
     val selectedUserId: Long? = null,
     /** Waypoint of the `Route.WaypointSheet` overlay on top (0 = new place), or null. */

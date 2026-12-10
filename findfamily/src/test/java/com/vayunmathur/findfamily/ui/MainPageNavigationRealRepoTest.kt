@@ -98,6 +98,7 @@ class MainPageNavigationRealRepoTest {
         deepLinkUwbPeerId: Long? = null,
         deepLinkAddInvite: AddInvite? = null,
         noShowTarget: Pair<Long, Long?>? = null,
+        showFirstRun: Boolean = false,
     ) {
         rule.setContent {
             val backOwner = LocalOnBackPressedDispatcherOwner.current
@@ -109,6 +110,7 @@ class MainPageNavigationRealRepoTest {
                     deepLinkUwbPeerId = deepLinkUwbPeerId,
                     deepLinkAddInvite = deepLinkAddInvite,
                     noShowTarget = noShowTarget,
+                    showFirstRun = showFirstRun,
                 )
             }
         }
@@ -119,12 +121,21 @@ class MainPageNavigationRealRepoTest {
     @Test fun mainPageShowsSeededFamily() = runBlocking {
         seedFamily()
         composeNavigation()
+        assertTrue(vm.hasLoaded.value)
         assertTrue(rule.onAllNodesWithText("Alice", substring = true).fetchSemanticsNodes().isNotEmpty())
     }
 
     @Test fun mainPageWithEmptyLibraryRenders() {
         composeNavigation()
         rule.waitForIdle()
+        assertTrue(vm.hasLoaded.value)
+    }
+
+    @Test fun firstRunSheetPushesAfterInitialLoad() {
+        composeNavigation(showFirstRun = true)
+        rule.waitForIdle()
+        assertTrue(vm.hasLoaded.value)
+        assertTrue(rule.onAllNodesWithText("Share location with family", substring = true).fetchSemanticsNodes().isNotEmpty())
     }
 
     @Test fun missingFeaturesDialogIsPushed() {

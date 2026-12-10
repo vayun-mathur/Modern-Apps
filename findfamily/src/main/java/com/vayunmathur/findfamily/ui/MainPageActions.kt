@@ -173,14 +173,14 @@ internal fun rememberMainPageActions(
             override fun selectUser(userId: Long) {
                 ffViewModel.mapState.clearHistoricalPosition()
                 backStack.pushOrReplace(Route.PersonSheet(userId)) {
-                    it is Route.PersonSheet || it is Route.WaypointSheet
+                    it is Route.Loading || it is Route.PersonSheet || it is Route.WaypointSheet
                 }
             }
 
             override fun beginEditWaypoint(waypoint: Waypoint) {
                 ffViewModel.beginEditWaypoint(waypoint)
                 backStack.pushOrReplace(Route.WaypointSheet(waypoint.id)) {
-                    it is Route.PersonSheet || it is Route.WaypointSheet
+                    it is Route.Loading || it is Route.PersonSheet || it is Route.WaypointSheet
                 }
             }
 
@@ -228,7 +228,7 @@ internal fun rememberMainPageActions(
         override fun beginCreateWaypoint() {
             ffViewModel.mapState.beginCreateWaypoint()
             backStack.pushOrReplace(Route.WaypointSheet(0L)) {
-                it is Route.PersonSheet || it is Route.WaypointSheet
+                it is Route.Loading || it is Route.PersonSheet || it is Route.WaypointSheet
             }
         }
         override fun addLink() { backStack.add(Route.AddLinkDialog) }
