@@ -68,7 +68,32 @@ function Normalize-CheckModule([string]$M) {
   return $M.ToLowerInvariant()
 }
 
-# all = app + library convention modules (both apply dev.detekt; pure-JVM
+function Get-CheckModuleFsPath([string]$Mod) {
+  $CheckSettings = Join-Path $CheckRoot 'settings.gradle.kts'
+  if (Test-Path -LiteralPath $CheckSettings) {
+    $CheckTarget = "project(`":$Mod`").projectDir"
+    foreach ($CheckLine in [System.IO.File]::ReadLines($CheckSettings)) {
+      if ($CheckLine.Contains($CheckTarget) -and ($CheckLine -match 'file\("([^"]+)"\)')) {
+        return $Matches[1].Replace('\', '/').Trim('/')
+      }
+    }
+  }
+  return $Mod.Replace(':', '/')
+}
+
+function Get-CheckFsPathToModule([string]$FsPath) {
+  $CheckSettings = Join-Path $CheckRoot 'settings.gradle.kts'
+  if (Test-Path -LiteralPath $CheckSettings) {
+    foreach ($CheckLine in [System.IO.File]::ReadLines($CheckSettings)) {
+      if ($CheckLine -match 'project\(":([^"]+)"\)\.projectDir\s*=\s*file\("([^"]+)"\)') {
+        if ($Matches[2].Replace('\', '/').Trim('/') -eq $FsPath) { return $Matches[1] }
+      }
+    }
+  }
+  return $FsPath.Replace('/', ':')
+}
+
+# all = app + wear + library convention modules (all apply dev.detekt; pure-JVM
 # modules like youpipe:extractor do not, so they are excluded here but still
 # accepted when named explicitly and left for Gradle to report on).
 function Get-CheckAllModuleDirs {
@@ -77,11 +102,11 @@ function Get-CheckAllModuleDirs {
   if (-not (Test-Path -LiteralPath $CheckSettings)) { return $CheckFound }
   foreach ($CheckLine in [System.IO.File]::ReadLines($CheckSettings)) {
     if ($CheckLine -match 'include\(":([^"]+)"\)') {
-      $CheckP = $Matches[1].Replace(':', '/')
+      $CheckP = Get-CheckModuleFsPath $Matches[1]
       if (-not $CheckP) { continue }
       $CheckBuild = Join-Path $CheckRoot "$CheckP/build.gradle.kts"
       if ((Test-Path -LiteralPath $CheckBuild) -and
-          (Select-String -LiteralPath $CheckBuild -Pattern 'common-conventions-(app|library)' -Quiet)) {
+          (Select-String -LiteralPath $CheckBuild -Pattern 'common-conventions-(app|library|wear)' -Quiet)) {
         $CheckFound += $CheckP
       }
     }
@@ -150,7 +175,7 @@ foreach ($CheckRaw in $args) {
       }
     }
   }
-  $CheckFs = $CheckNorm.Replace(':', '/')
+  $CheckFs = Get-CheckModuleFsPath $CheckNorm
   if (-not (Test-Path -LiteralPath (Join-Path $CheckRoot "$CheckFs/build.gradle.kts"))) {
     [Console]::Error.WriteLine("Error: unknown module '$CheckRaw' (-> $CheckFs/, no build.gradle.kts).")
     exit 1
@@ -164,7 +189,7 @@ if ($CheckMods.Count -eq 0) {
 
 $CheckTasks = @()
 foreach ($CheckMod in $CheckMods) {
-  $CheckGmod = $CheckMod.Replace('/', ':')
+  $CheckGmod = Get-CheckFsPathToModule $CheckMod
   $CheckTasks += ":${CheckGmod}:detekt"
   $CheckTasks += ":${CheckGmod}:lint"
 }
@@ -229,10 +254,13 @@ foreach ($CheckMod in $CheckMods) {
   }
 }
 $CheckCargoRc = 0
-$CheckCargoBin = Get-CheckCargoBin
-if (-not $CheckCargoBin) {
-  [Console]::Error.WriteLine('Error: cargo not found (install Rust or set CARGO_HOME).')
-  exit 1
+$CheckCargoBin = ''
+if (($CheckRootCrates.Count -gt 0) -or ($CheckStandaloneDirs.Count -gt 0)) {
+  $CheckCargoBin = Get-CheckCargoBin
+  if (-not $CheckCargoBin) {
+    [Console]::Error.WriteLine('Error: cargo not found (install Rust or set CARGO_HOME).')
+    exit 1
+  }
 }
 if ($CheckRootCrates.Count -gt 0) {
   Write-Output ''
@@ -244,13 +272,16 @@ if ($CheckRootCrates.Count -gt 0) {
   Push-Location -LiteralPath $CheckRoot
   try {
     & $CheckCargoBin check --locked @CheckCargoArgs
-    $CheckCargoRc = $LASTEXITCODE
+    $CheckStepRc = $LASTEXITCODE
   }
   finally {
     Pop-Location
     $ErrorActionPreference = $CheckPrevPref
   }
-  if ($CheckCargoRc -ne 0) { Write-Output "Warning: cargo check (workspace) reported failures (exit $CheckCargoRc)." }
+  if ($CheckStepRc -ne 0) {
+    $CheckCargoRc = $CheckStepRc
+    Write-Output "Warning: cargo check (workspace) reported failures (exit $CheckStepRc)."
+  }
 }
 foreach ($CheckRdir in $CheckStandaloneDirs) {
   Write-Output ''
@@ -260,13 +291,16 @@ foreach ($CheckRdir in $CheckStandaloneDirs) {
   Push-Location -LiteralPath $CheckRdir
   try {
     & $CheckCargoBin check --locked
-    $CheckCargoRc = $LASTEXITCODE
+    $CheckStepRc = $LASTEXITCODE
   }
   finally {
     Pop-Location
     $ErrorActionPreference = $CheckPrevPref
   }
-  if ($CheckCargoRc -ne 0) { Write-Output "Warning: cargo check ($CheckRdir) reported failures (exit $CheckCargoRc)." }
+  if ($CheckStepRc -ne 0) {
+    $CheckCargoRc = $CheckStepRc
+    Write-Output "Warning: cargo check ($CheckRdir) reported failures (exit $CheckStepRc)."
+  }
 }
 if (($CheckRootCrates.Count -eq 0) -and ($CheckStandaloneDirs.Count -eq 0)) {
   Write-Output 'No Rust crates in scope; cargo step skipped.'

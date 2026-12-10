@@ -6,50 +6,85 @@
 set -u
 # Under systemd-run JAVA_HOME may be unset and `java` resolves to JVM 8,
 # which Gradle rejects. Prefer JDK 21, else any installed 17+.
-if [ -z "${JAVA_HOME:-}" ] || ! "$JAVA_HOME/bin/java" -version 2>&1 | grep -Eq '"(1[7-9]|2[0-9])'; then
+if [ -z "${JAVA_HOME:-}" ] || [ ! -x "$JAVA_HOME/bin/java" ] || ! "$JAVA_HOME/bin/java" -version 2>&1 | grep -Eq '"(1[7-9]|2[0-9])'; then
   for cand in /home/vayun/maos/prebuilts/jdk/jdk21/linux-x86 /usr/lib/jvm/java-17-openjdk-17.0.20.1.1-1.2.el9.x86_64 /usr/lib/jvm/java-17-openjdk; do
     if [ -x "$cand/bin/java" ]; then export JAVA_HOME="$cand"; break; fi
   done
 fi
+repo_root=$(git rev-parse --show-toplevel 2>/dev/null)
+[ -n "$repo_root" ] && cd "$repo_root" || exit 0
 branch=$(git rev-parse --abbrev-ref HEAD 2>/dev/null)
 case "$branch" in
   main|master) ;;
   *) exit 0 ;;
 esac
-mods=$(git diff --cached --name-only 2>/dev/null | awk -F/ '
-  {
-    if ($1=="games" && NF>=2) print $1"/"$2;
-    else if ($1=="library" && NF>=2) print $1"/"$2;
-    else if ($1=="sdk" && NF>=2) print $1"/"$2;
-    else if ($1=="watch-faces" && NF>=2) print $1"/"$2;
-    else print $1;
-  }' | sort -u)
-tasks=""
-for m in $mods; do
+[ -f settings.gradle.kts ] || exit 0
+
+# Resolve each staged path (including both sides of cross-module renames) to
+# its longest matching Gradle projectDir declared in settings.gradle.kts.
+TASKS=()
+while IFS=$'\t' read -r m g; do
+  [ -n "$m" ] && [ -n "$g" ] || continue
   [ -f "$m/build.gradle.kts" ] || continue
-  remapped=$(grep -E 'project\(":[^"]+"\)\.projectDir' settings.gradle.kts 2>/dev/null \
-    | sed -nE 's/.*project\(":([^"]+)"\).*file\("([^"]+)"\).*/\2 \1/p' \
-    | awk -v p="$m" '$1 == p { print $2; exit }')
-  if [ -n "$remapped" ]; then
-    g="$remapped"
-  else
-    g="$(echo "$m" | tr / :)"
-    # settings.gradle.kts Gradle keys: wear apps nest as :watch:wear, not :watch-wear
-    case "$m" in *-wear) g="${g%-wear}:wear" ;; esac
+  if grep -Eq 'common-conventions-(app|wear)|com\.android\.application|libs\.plugins\.android\.application' "$m/build.gradle.kts" 2>/dev/null; then
+    TASKS+=(":${g}:lintVitalRelease")
+  elif grep -Eq 'common-conventions-library|com\.android\.library' "$m/build.gradle.kts" 2>/dev/null; then
+    TASKS+=(":${g}:lint")
   fi
-  # Non-app modules: gate on :lint if the module has one, else skip (pure
-  # infra like lint-rules/build-logic carries no lint task at all).
-  if [ "$g" = "lint-rules" ] || [ "$g" = "build-logic" ]; then
-    continue
-  elif grep -Eq 'common-conventions-library|java-library|kotlin\("jvm"\)|org.jetbrains.kotlin.jvm' "$m/build.gradle.kts" 2>/dev/null; then
-    tasks="$tasks :${g}:lint"
-  else
-    tasks="$tasks :${g}:lintVitalRelease"
-  fi
-done
-if [ -n "$tasks" ]; then
-  echo "pre-commit: release lint for staged modules:$tasks"
-  if ! ./gradlew $tasks --console=plain -q; then
+done < <(
+  git -c core.quotePath=false diff --cached --name-only --no-renames 2>/dev/null | awk '
+    FNR == NR {
+      line = $0
+      gsub(/\/\*([^*]|\*+[^*\/])*\*+\//, "", line)
+      if (in_blk) {
+        if (sub(/^.*\*\//, "", line)) in_blk = 0
+        else next
+      }
+      if (index(line, "/*") > 0) {
+        sub(/\/\*.*$/, "", line)
+        in_blk = 1
+      }
+      sub(/\/\/.*/, "", line)
+      if (match(line, /include\([^)]+\)/)) {
+        rest = substr(line, RSTART, RLENGTH)
+        while (match(rest, /":[^"]+"/)) {
+          s = substr(rest, RSTART + 2, RLENGTH - 3)
+          d = s; gsub(/:/, "/", d)
+          if (!(s in override_dir)) mod_dir[s] = d
+          rest = substr(rest, RSTART + RLENGTH)
+        }
+      }
+      if (match(line, /project\(":[^"]+"\)\.projectDir[[:space:]]*=[[:space:]]*file\("[^"]+"\)/)) {
+        s = substr(line, RSTART, RLENGTH)
+        k = s; sub(/^project\(":/, "", k); sub(/"\).*/, "", k)
+        d = s; sub(/.*file\("/, "", d); sub(/"\)$/, "", d)
+        gsub(/\\/, "/", d); sub(/^\/+/, "", d); sub(/\/+$/, "", d)
+        override_dir[k] = d
+        mod_dir[k] = d
+      }
+      next
+    }
+    {
+      path = $0
+      if (path == "") next
+      best_len = -1; best_dir = ""; best_key = ""
+      for (k in mod_dir) {
+        d = mod_dir[k]
+        if (path == d || index(path, d "/") == 1) {
+          if (length(d) > best_len) {
+            best_len = length(d); best_dir = d; best_key = k
+          }
+        }
+      }
+      if (best_len >= 0 && !seen[best_dir]++) {
+        print best_dir "\t" best_key
+      }
+    }
+  ' settings.gradle.kts - | sort -u
+)
+if [ "${#TASKS[@]}" -gt 0 ]; then
+  echo "pre-commit: release lint for staged modules: ${TASKS[*]}"
+  if ! ./gradlew "${TASKS[@]}" --console=plain -q; then
     echo "pre-commit: REJECTED — release lint failed for a staged module. Fix it before this commit lands on main." >&2
     exit 1
   fi

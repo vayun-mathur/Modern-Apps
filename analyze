@@ -16,9 +16,11 @@ TYPE=""; MODULE=""; NOLIB=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
     -h|--help|help)
-      sed -n '2,/^set -euo/p' "$SCRIPT_DIR/analyze" | sed 's/^# \{0,1\}//' | head -n -1; exit 0;;
+      sed -n '2,/^set -euo/p' "$SCRIPT_DIR/analyze" | sed 's/^# \{0,1\}//' | sed '$d'; exit 0;;
     package|module|ram|structure) TYPE="$1"; shift;;
-    -m|--module) MODULE="${2:?--module needs a value}"; shift 2;;
+    -m|--module)
+      if [[ $# -lt 2 ]]; then echo "Error: --module needs a value." >&2; exit 1; fi
+      MODULE="$2"; shift 2;;
     --nolib|-nolib) NOLIB=1; shift;;
     *) echo "Error: unknown arg '$1'." >&2; exit 1;;
   esac
@@ -27,22 +29,24 @@ done
 
 if [[ "$TYPE" == "ram" ]]; then
   command -v adb >/dev/null 2>&1 || { echo "Error: adb not found." >&2; exit 1; }
-  adb devices | grep -q $'\tdevice$' || { echo "Error: no authorized device (adb devices)." >&2; exit 1; }
+  adb devices | tr -d '\r' | grep -q $'\tdevice$' || { echo "Error: no authorized device (adb devices)." >&2; exit 1; }
   echo "Fetching RAM metrics via adb..."
   adb shell dumpsys meminfo 2>/dev/null \
-    | grep -Eo '^[[:space:]]*[0-9,]+[[:space:]]+(K|kB|KB|K:):?[[:space:]]*[A-Za-z0-9_.\-:+]+ \(pid [0-9]+' \
+    | tr -d '\r' \
+    | (grep -Eo '^[[:space:]]*[0-9,]+[[:space:]]*(K|kB|KB|K:):?[[:space:]]+[A-Za-z0-9_.:+-]+ \(pid [0-9]+' || true) \
     | awk '{
         kb=$1; gsub(/,/,"",kb)
-        # $2 is unit (maybe "K:"), name is $(NF-2), pid is $NF
+        # $1 may be "100,000K:" or "100,000" followed by unit; name is $(NF-2), pid is $NF
         pid=$NF; name=$(NF-2)
-        bytes=kb*1024
+        bytes=(kb + 0)*1024
         # keep max per pid (dumpsys repeats processes across sections)
         if (!(pid in max) || bytes > max[pid]) { max[pid]=bytes; pname[pid]=name }
       } END {
         total=0
         for (p in max) { total+=max[p]; printf "%s\t%s\t%d\n", p, pname[p], max[p] }
-        printf "TOTAL\tTOTAL RUNNING PROCESS RAM\t%d\n", total | "sort -t \"\t\" -k3 -nr"
+        printf "TOTAL\tTOTAL RUNNING PROCESS RAM\t%d\n", total
       }' \
+    | sort -t $'\t' -k3 -nr \
     | awk -F'\t' '{
         b=$3
         if (b>=1073741824) m=sprintf("%.2f GB", b/1073741824); else m=sprintf("%.2f MB", b/1048576)
@@ -51,23 +55,45 @@ if [[ "$TYPE" == "ram" ]]; then
   exit 0
 fi
 
+# Normalize optional -m value: allow colon notation and strip leading/trailing slashes.
+MOD_NORM=""
+if [[ -n "$MODULE" ]]; then
+  MOD_NORM="$(printf '%s' "$MODULE" | sed -e 's|^[/:]*||' -e 's|[/:]*$||' | tr ':' '/')"
+fi
+
 # file list: all .kt under a src/ dir, optionally one module, optionally no library/
-mapfile -t FILES < <(
+FILES=()
+while IFS= read -r f; do
+  rel="${f#"$SCRIPT_DIR"/}"
+  if [[ $NOLIB -eq 1 && ( "$rel" == library/* ) ]]; then
+    continue
+  fi
+  if [[ -n "$MOD_NORM" ]]; then
+    mod_prefix="${rel%%/src/*}"
+    if [[ "$mod_prefix" != "$MOD_NORM" && "$mod_prefix" != */"$MOD_NORM" ]]; then
+      continue
+    fi
+  fi
+  FILES+=("$f")
+done < <(
   find "$SCRIPT_DIR" -path '*/src/*' -name '*.kt' \
-    -not -path '*/build/*' -not -path '*/target/*' -not -path '*/.git/*' 2>/dev/null \
-  | { if [[ $NOLIB -eq 1 ]]; then grep -v '/library/'; else cat; fi; } \
-  | { if [[ -n "$MODULE" ]]; then grep -E "/${MODULE}/src/"; else cat; fi; }
+    -not -path '*/build/*' -not -path '*/target/*' -not -path '*/.git/*' 2>/dev/null
 )
 [[ ${#FILES[@]} -gt 0 ]] || { echo "No Kotlin files found${MODULE:+ in module: $MODULE}." >&2; exit 1; }
 
 case "$TYPE" in
   package)
-    # group by containing directory name
+    # group by containing directory
     printf '%-50s %s\n' "PACKAGE(dir)" "LINES"
-    for d in $(for f in "${FILES[@]}"; do dirname "$f"; done | sort -u); do
-      n=0; for f in "${FILES[@]}"; do [[ "$(dirname "$f")" == "$d" ]] && n=$((n + $(wc -l <"$f"))); done
-      printf '%-50s %s\n' "$(basename "$d")" "$n"
-    done | sort -k2 -rn
+    declare -A DL
+    for f in "${FILES[@]}"; do
+      d="$(dirname "$f")"
+      n=$(wc -l <"$f")
+      DL["$d"]=$(( ${DL["$d"]:-0} + n ))
+    done
+    for d in "${!DL[@]}"; do
+      printf '%s\t%d\n' "$(basename "$d")" "${DL[$d]}"
+    done | sort -t $'\t' -k2 -rn | awk -F'\t' '{ printf "%-50s %s\n", $1, $2 }'
     ;;
   module)
     # group by module = directory holding src/
@@ -77,12 +103,13 @@ case "$TYPE" in
       rest="${f#"$SCRIPT_DIR"/}"; mod="${rest%%/src/*}"
       n=$(wc -l <"$f"); ML["$mod"]=$(( ${ML["$mod"]:-0} + n ))
     done
-    total=0; out=""
+    total=0
     for m in "${!ML[@]}"; do
-      out+="$(printf '%-30s %s\n' "$m" "${ML[$m]}")"
+      printf '%s\t%d\n' "$m" "${ML[$m]}"
+    done | sort -t $'\t' -k2 -rn | awk -F'\t' '{ printf "%-30s %s\n", $1, $2 }'
+    for m in "${!ML[@]}"; do
       total=$((total + ML[$m]))
     done
-    printf '%s\n' "$out" | sort -k2 -rn
     echo ""; printf '%-30s %s\n' "TOTAL" "$total"
     ;;
   structure)
@@ -96,11 +123,13 @@ case "$TYPE" in
       idx=-1; for i in "${!segs[@]}"; do [[ "${segs[$i]}" == "$mod" ]] && { idx=$i; break; }; done
       if [[ $idx -ge 0 && $((idx+1)) -lt ${#segs[@]} ]]; then pkg="${segs[$((idx+1))]}"; else pkg="$(basename "$f")"; fi
       key="$pkg"
-      [[ " ${PKGMODS[$key]:-} " != *" $mod "* ]] && PKGMODS[$key]="${PKGMODS[$key]:-} $mod"
+      [[ " ${PKGMODS[$key]:-} " != *" $mod "* ]] && PKGMODS["$key"]="${PKGMODS[$key]:-} $mod"
     done
     for p in "${!PKGMODS[@]}"; do
-      mods="$(echo "${PKGMODS[$p]}" | xargs)"; n=$(echo "$mods" | wc -w)
-      printf '%-20s %-8s %s\n' "$p" "$n" "$(echo "$mods" | tr ' ' ',')"
+      read -ra mod_arr <<< "${PKGMODS[$p]}"
+      n=${#mod_arr[@]}
+      joined="$(IFS=','; echo "${mod_arr[*]}")"
+      printf '%-20s %-8s %s\n' "$p" "$n" "$joined"
     done | sort -k2 -rn -k1
     ;;
 esac

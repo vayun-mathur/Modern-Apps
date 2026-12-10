@@ -66,10 +66,12 @@ def rel(path):
 
 def walk_files(exts):
     for dirpath, dirnames, filenames in os.walk(ROOT):
-        dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS]
+        dirnames[:] = sorted(d for d in dirnames if d not in SKIP_DIRS)
         for name in sorted(filenames):
             if name.endswith(exts):
-                yield os.path.join(dirpath, name)
+                full = os.path.join(dirpath, name)
+                if os.path.isfile(full):
+                    yield full
 
 
 def is_data_path(rpath):
@@ -78,24 +80,35 @@ def is_data_path(rpath):
 
 # ---------------------------------------------------------------- wear ----
 def strip_comments(text):
-    """Remove // and /* */ comments, respecting Kotlin strings/chars."""
+    """Remove // and /* */ comments, respecting Kotlin strings/chars/backticks."""
     out = []
     i, n = 0, len(text)
     while i < n:
         if text.startswith('"""', i):
             j = text.find('"""', i + 3)
-            j = n if j < 0 else j + 3
+            if j < 0:
+                j = n
+            else:
+                j += 3
+                while j < n and text[j] == '"':
+                    j += 1
             out.append(text[i:j]); i = j
         elif text[i] == '"':
             j = i + 1
             while j < n and text[j] != '"':
                 j += 2 if text[j] == "\\" else 1
-            out.append(text[i:j + 1]); i = j + 1
+            end = min(j + 1, n)
+            out.append(text[i:end]); i = end
         elif text[i] == "'":
             j = i + 1
             while j < n and text[j] != "'":
                 j += 2 if text[j] == "\\" else 1
-            out.append(text[i:j + 1]); i = j + 1
+            end = min(j + 1, n)
+            out.append(text[i:end]); i = end
+        elif text[i] == "`":
+            j = text.find("`", i + 1)
+            end = n if j < 0 else j + 1
+            out.append(text[i:end]); i = end
         elif text.startswith("//", i):
             j = text.find("\n", i)
             i = n if j < 0 else j
@@ -108,36 +121,81 @@ def strip_comments(text):
                     depth -= 1; j += 2
                 else:
                     j += 1
-            out.append(" "); i = j
+            out.append("\n" if "\n" in text[i:j] else " "); i = j
         else:
             out.append(text[i]); i += 1
     return "".join(out)
 
 
-TOKEN_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*|\d[\w.]*|[^\w\s]")
+TOKEN_RE = re.compile(
+    r'"""[\s\S]*?"""+'
+    r'|"(?:\\.|[^"\\])*"'
+    r"|'(?:\\.|[^'\\])*'"
+    r"|`[^`\n]*`"
+    r"|[A-Za-z_][A-Za-z0-9_]*"
+    r"|\d[\w.]*"
+    r"|[^\w\s]"
+)
+
+
+def _drop_package_import_lines(text):
+    """Drop top-level package/import lines without stripping inside raw strings."""
+    out = []
+    in_raw = False
+    for line in text.splitlines():
+        if not in_raw and re.match(r"\s*(package|import)\s", line):
+            continue
+        out.append(line)
+        # Track odd/even triple-quote transitions on this line outside normal strings.
+        i, n = 0, len(line)
+        while i < n:
+            if in_raw:
+                j = line.find('"""', i)
+                if j < 0:
+                    break
+                i = j + 3
+                while i < n and line[i] == '"':
+                    i += 1
+                in_raw = False
+            elif line.startswith('"""', i):
+                in_raw = True
+                i += 3
+            elif line[i] == '"':
+                i += 1
+                while i < n and line[i] != '"':
+                    i += 2 if line[i] == "\\" else 1
+                i += 1
+            elif line[i] == "'":
+                i += 1
+                while i < n and line[i] != "'":
+                    i += 2 if line[i] == "\\" else 1
+                i += 1
+            else:
+                i += 1
+    return "\n".join(out)
 
 
 def normalized_tokens(path):
-    text = open(path, encoding="utf-8", errors="ignore").read()
+    with open(path, encoding="utf-8", errors="ignore") as fh:
+        text = fh.read()
     text = strip_comments(text)
-    lines = [
-        ln for ln in text.splitlines()
-        if not re.match(r"\s*(package|import)\s", ln)
-    ]
-    return TOKEN_RE.findall("\n".join(lines))
+    return TOKEN_RE.findall(_drop_package_import_lines(text))
 
 
 def check_wear():
     violations = []
     pairs = []
-    for ln, line in enumerate(open(WEAR_TSV, encoding="utf-8"), 1):
-        if not line.strip() or line.startswith("#"):
-            continue
-        parts = line.rstrip("\n").split("\t")
-        if len(parts) != 3:
-            violations.append(f"wear: {WEAR_TSV}:{ln}: expected 3 tab-separated fields")
-            continue
-        pairs.append(parts)
+    if not os.path.isfile(WEAR_TSV):
+        return [f"wear: missing manifest {rel(WEAR_TSV)}"]
+    with open(WEAR_TSV, encoding="utf-8") as fh:
+        for ln, line in enumerate(fh, 1):
+            if not line.strip() or line.startswith("#"):
+                continue
+            parts = line.rstrip("\r\n").split("\t")
+            if len(parts) != 3:
+                violations.append(f"wear: {WEAR_TSV}:{ln}: expected 3 tab-separated fields")
+                continue
+            pairs.append(parts)
     for pair_id, phone, wear in pairs:
         pp, wp = os.path.join(ROOT, phone), os.path.join(ROOT, wear)
         if not os.path.isfile(pp):
@@ -184,15 +242,18 @@ def has_generated_header(path):
 def check_generated():
     violations = []
     listed = {}
-    for ln, line in enumerate(open(GENERATED_TSV, encoding="utf-8"), 1):
-        if not line.strip() or line.startswith("#"):
-            continue
-        parts = line.rstrip("\n").split("\t")
-        if len(parts) != 2 or not parts[1].strip():
-            violations.append(
-                f"generated: {GENERATED_TSV}:{ln}: expected '<path>\\t<generator command>'")
-            continue
-        listed[parts[0]] = parts[1]
+    if not os.path.isfile(GENERATED_TSV):
+        return [f"generated: missing manifest {rel(GENERATED_TSV)}"]
+    with open(GENERATED_TSV, encoding="utf-8") as fh:
+        for ln, line in enumerate(fh, 1):
+            if not line.strip() or line.startswith("#"):
+                continue
+            parts = line.rstrip("\r\n").split("\t")
+            if len(parts) != 2 or not parts[1].strip():
+                violations.append(
+                    f"generated: {GENERATED_TSV}:{ln}: expected '<path>\\t<generator command>'")
+                continue
+            listed[parts[0]] = parts[1]
     found = {}
     for path in walk_files((".kt", ".rs")):
         rpath = rel(path)
@@ -248,19 +309,22 @@ def scan_exceptions():
         rpath = rel(path)
         if is_data_path(rpath):
             continue
-        with open(path, encoding="utf-8", errors="ignore") as fh:
-            for line in fh:
-                for mtype, keyword, prefix in MARKERS:
-                    if keyword in line:
-                        if prefix is None:
-                            reason = "JNI (verbatim marker; no free-text reason)"
-                        else:
-                            idx = line.find(prefix)
-                            reason = (line[idx + len(prefix):].strip()
-                                      if idx >= 0 else "(malformed: no colon prefix)")
-                        counts[(mtype, rpath, reason)] += 1
-                        total += 1
-                        break
+        try:
+            with open(path, encoding="utf-8", errors="ignore") as fh:
+                for line in fh:
+                    for mtype, keyword, prefix in MARKERS:
+                        if keyword in line:
+                            if prefix is None:
+                                reason = "JNI (verbatim marker; no free-text reason)"
+                            else:
+                                idx = line.find(prefix)
+                                reason = (line[idx + len(prefix):].strip().replace("\t", " ")
+                                          if idx >= 0 else "(malformed: no colon prefix)")
+                            counts[(mtype, rpath, reason)] += 1
+                            total += 1
+                            break
+        except OSError:
+            continue
     rows = [(t, f, r, str(c)) for (t, f, r), c in sorted(counts.items())]
     return rows, total
 
@@ -284,7 +348,8 @@ def check_exceptions(regen=False):
     expected = exceptions_tsv_text(rows)
     actual = ""
     if os.path.isfile(EXCEPTIONS_TSV):
-        actual = open(EXCEPTIONS_TSV, encoding="utf-8").read()
+        with open(EXCEPTIONS_TSV, encoding="utf-8") as fh:
+            actual = fh.read()
     if actual != expected:
         exp = [l for l in expected.splitlines() if l and not l.startswith("#")]
         act = [l for l in actual.splitlines() if l and not l.startswith("#")]
@@ -296,7 +361,11 @@ def check_exceptions(regen=False):
         violations.append(
             "exceptions: run `python3 tools/structure_check.py exceptions --regen` "
             "and review/commit the docs/structure/exceptions.tsv diff")
-        recorded = sum(int(l.split("\t")[3]) for l in act if len(l.split("\t")) == 4)
+        recorded = 0
+        for l in act:
+            cols = l.split("\t")
+            if len(cols) == 4 and cols[3].isdigit():
+                recorded += int(cols[3])
         print(f"exceptions: {total} markers in tree, {recorded} recorded")
         return violations
     from collections import Counter
@@ -346,8 +415,14 @@ def load_line_budget(path=LINE_BUDGET_JSON):
     for key in budget:
         if key in data:
             budget[key] = data[key]
-    if not isinstance(budget["baseline_lines"], int) or budget["baseline_lines"] < 0:
+    if (isinstance(budget["baseline_lines"], bool)
+            or not isinstance(budget["baseline_lines"], int)
+            or budget["baseline_lines"] < 0):
         return budget, f"lines: {rel(path)}: baseline_lines must be a non-negative int"
+    for list_key in ("extensions", "excluded_path_segments", "excluded_modules"):
+        val = budget[list_key]
+        if not isinstance(val, list) or not all(isinstance(x, str) for x in val):
+            return budget, f"lines: {rel(path)}: {list_key} must be a list of strings"
     return budget, None
 
 
@@ -364,13 +439,15 @@ def parse_module_dirs(settings_text):
     Parses include(":a:b") plus project(":a:b").projectDir = file("...")
     overrides from settings.gradle.kts. includeBuild is not a module.
     """
+    clean = strip_comments(settings_text)
     modules = {}
-    for match in re.finditer(r'include\("(:[^"]+)"\)', settings_text):
-        name = match.group(1)[1:].replace(":", "/")
-        modules[name] = name
+    for match in re.finditer(r'\binclude\(([^)]+)\)', clean):
+        for arg in re.finditer(r'"(:[^"]+)"', match.group(1)):
+            name = arg.group(1)[1:].replace(":", "/")
+            modules[name] = name
     for match in re.finditer(
             r'project\("(:[^"]+)"\)\.projectDir\s*=\s*file\("([^"]+)"\)',
-            settings_text):
+            clean):
         name = match.group(1)[1:].replace(":", "/")
         if name in modules:
             modules[name] = match.group(2).replace("\\", "/").strip("/")
@@ -436,6 +513,8 @@ def list_source_files(root, extensions):
     No full-tree walk: build/, target/, third_party/ etc. are filtered
     afterwards by segment, and git itself drops ignored build outputs.
     """
+    if not extensions:
+        return []
     patterns = ["*" + ext for ext in extensions]
     out = subprocess.check_output(
         ["git", "-C", root, "ls-files", "--cached", "--others",
@@ -479,7 +558,8 @@ def check_lines(regen=False, report=False):
     if error and not regen:
         return [error]
     try:
-        settings_text = open(SETTINGS_GRADLE, encoding="utf-8").read()
+        with open(SETTINGS_GRADLE, encoding="utf-8") as fh:
+            settings_text = fh.read()
     except OSError:
         settings_text = ""
     module_dirs = parse_module_dirs(settings_text)
@@ -520,9 +600,22 @@ def check_lines(regen=False, report=False):
 
 
 def main(argv):
-    which = argv[1] if len(argv) > 1 else "all"
-    regen = "--regen" in argv
-    report = "--report" in argv
+    args = argv[1:]
+    if any(a in ("-h", "--help") for a in args):
+        print(__doc__)
+        return 0
+    flags = [a for a in args if a.startswith("-")]
+    pos = [a for a in args if not a.startswith("-")]
+    unknown_flags = [f for f in flags if f not in ("--regen", "--report")]
+    if unknown_flags or len(pos) > 1:
+        print(__doc__)
+        return 2
+    which = pos[0] if pos else "all"
+    regen = "--regen" in flags
+    report = "--report" in flags
+    if which not in ("wear", "generated", "exceptions", "lines", "all"):
+        print(__doc__)
+        return 2
     violations = []
     if which in ("wear", "all"):
         violations += check_wear()
@@ -533,9 +626,6 @@ def main(argv):
     if which in ("lines", "all"):
         violations += check_lines(regen=regen and which == "lines",
                                   report=report and which == "lines")
-    if which not in ("wear", "generated", "exceptions", "lines", "all"):
-        print(__doc__)
-        return 2
     if violations:
         print("\nSTRUCTURE CHECK FAILURES:")
         for v in violations:

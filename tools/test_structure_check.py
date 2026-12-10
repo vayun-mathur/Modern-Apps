@@ -121,5 +121,349 @@ class MarkersTest(unittest.TestCase):
         )
 
 
+class CommentAndTokenTest(unittest.TestCase):
+    def test_raw_string_with_trailing_quotes(self):
+        # 4 closing quotes in Kotlin raw string = content ending in `"`
+        src = 'val a = """hello // not comment"""" // real comment\nval b = 1\n'
+        stripped = sc.strip_comments(src)
+        self.assertIn('"""hello // not comment""""', stripped)
+        self.assertNotIn("real comment", stripped)
+        self.assertIn("val b = 1", stripped)
+
+    def test_backtick_identifier_not_stripped(self):
+        src = "val `a // b /* c */` = 1 // trailing\n"
+        stripped = sc.strip_comments(src)
+        self.assertIn("`a // b /* c */`", stripped)
+        self.assertNotIn("trailing", stripped)
+
+    def test_multiline_block_comment_preserves_line_boundary(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p1 = os.path.join(tmp, "A.kt")
+            p2 = os.path.join(tmp, "B.kt")
+            with open(p1, "w", encoding="utf-8") as fh:
+                fh.write("/* license\n * header\n */ package a.b\nval x = 1\n")
+            with open(p2, "w", encoding="utf-8") as fh:
+                fh.write("package c.d /* multi\nline */ val x = 1\n")
+            self.assertEqual(sc.normalized_tokens(p1), ["val", "x", "=", "1"])
+            self.assertEqual(sc.normalized_tokens(p2), ["val", "x", "=", "1"])
+
+    def test_string_whitespace_drift_detected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p1 = os.path.join(tmp, "Phone.kt")
+            p2 = os.path.join(tmp, "Wear.kt")
+            with open(p1, "w", encoding="utf-8") as fh:
+                fh.write('const val PATH = "/a b"\n')
+            with open(p2, "w", encoding="utf-8") as fh:
+                fh.write('const val PATH = "/a  b"\n')
+            self.assertNotEqual(sc.normalized_tokens(p1), sc.normalized_tokens(p2))
+
+    def test_package_line_inside_raw_string_not_dropped(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p1 = os.path.join(tmp, "A.kt")
+            p2 = os.path.join(tmp, "B.kt")
+            with open(p1, "w", encoding="utf-8") as fh:
+                fh.write('package foo\nval s = """\npackage inner\n"""\n')
+            with open(p2, "w", encoding="utf-8") as fh:
+                fh.write('package bar\nval s = """\npackage other\n"""\n')
+            self.assertNotEqual(sc.normalized_tokens(p1), sc.normalized_tokens(p2))
+
+    def test_unterminated_string_at_eof(self):
+        src = 'val x = "unterminated\\'
+        self.assertEqual(sc.strip_comments(src), src)
+
+
+class StructureEdgeCaseTest(unittest.TestCase):
+    def test_parse_module_dirs_ignores_comments_and_handles_multi_arg(self):
+        settings = """
+// include(":commented")
+/* include(":block_commented")
+   project(":watch:wear").projectDir = file("wrong-dir") */
+include(":alpha", ":beta:sub")
+include(":watch:wear")
+project(":watch:wear").projectDir = file("watch-wear")
+"""
+        mods = sc.parse_module_dirs(settings)
+        self.assertNotIn("commented", mods)
+        self.assertNotIn("block_commented", mods)
+        self.assertEqual(mods["alpha"], "alpha")
+        self.assertEqual(mods["beta/sub"], "beta/sub")
+        self.assertEqual(mods["watch/wear"], "watch-wear")
+
+    def test_load_line_budget_rejects_bool_and_non_list(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "budget.json")
+            with open(path, "w", encoding="utf-8") as fh:
+                json.dump({"baseline_lines": True}, fh)
+            _, err = sc.load_line_budget(path)
+            self.assertIsNotNone(err)
+
+            with open(path, "w", encoding="utf-8") as fh:
+                json.dump({"baseline_lines": 10, "extensions": ".kt"}, fh)
+            _, err = sc.load_line_budget(path)
+            self.assertIsNotNone(err)
+
+    def test_missing_manifests_return_violations_not_crash(self):
+        orig_wear, orig_gen = sc.WEAR_TSV, sc.GENERATED_TSV
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                sc.WEAR_TSV = os.path.join(tmp, "missing-wear.tsv")
+                sc.GENERATED_TSV = os.path.join(tmp, "missing-gen.tsv")
+                self.assertTrue(sc.check_wear())
+                self.assertTrue(sc.check_generated())
+        finally:
+            sc.WEAR_TSV, sc.GENERATED_TSV = orig_wear, orig_gen
+
+    def test_broken_symlink_and_tab_in_exception_reason(self):
+        import contextlib, io
+        orig_root, orig_exc = sc.ROOT, sc.EXCEPTIONS_TSV
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                sc.ROOT = tmp
+                sc.EXCEPTIONS_TSV = os.path.join(tmp, "exceptions.tsv")
+                os.makedirs(os.path.join(tmp, "app"), exist_ok=True)
+                os.symlink(os.path.join(tmp, "does-not-exist.kt"),
+                           os.path.join(tmp, "app", "Broken.kt"))
+                with open(os.path.join(tmp, "app", "Good.kt"), "w", encoding="utf-8") as fh:
+                    fh.write("// TOAST EXCEPTION: reason\twith\ttabs\n")
+                rows, total = sc.scan_exceptions()
+                self.assertEqual(total, 1)
+                self.assertEqual(rows[0][2], "reason with tabs")
+                # Malformed count column in exceptions.tsv must not crash check_exceptions
+                with open(sc.EXCEPTIONS_TSV, "w", encoding="utf-8") as fh:
+                    fh.write("TOAST\tapp/Good.kt\told\tnotanint\n")
+                with contextlib.redirect_stdout(io.StringIO()):
+                    viols = sc.check_exceptions()
+                self.assertTrue(viols)
+        finally:
+            sc.ROOT, sc.EXCEPTIONS_TSV = orig_root, orig_exc
+
+    def test_main_cli_flags(self):
+        import contextlib, io
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(sc.main(["structure_check.py", "--help"]), 0)
+            self.assertEqual(sc.main(["structure_check.py", "--bogus"]), 2)
+            self.assertEqual(sc.main(["structure_check.py", "wear", "extra"]), 2)
+
+
+class GitHooksAndScriptsTest(unittest.TestCase):
+    REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+    def _make_fake_repo(self, tmp):
+        import subprocess
+        def git(*args):
+            subprocess.check_call(
+                ["git", "-C", tmp, *args],
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            )
+        git("init", "-b", "main")
+        git("config", "user.name", "Test")
+        git("config", "user.email", "test@example.com")
+
+        settings = """
+include(":library")
+include(":library:ui")
+include(":library:everysync-core")
+include(":notes")
+include(":calendar")
+include(":auto")
+include(":auto:protocol")
+include(":cast")
+include(":cast:protocol")
+include(":cast:tv")
+include(":home")
+include(":home:protocol")
+include(":youpipe")
+include(":youpipe:extractor")
+include(":desktop:notes")
+include(":watch")
+include(":watch:wear")
+project(":watch:wear").projectDir = file("watch-wear")
+include(":watch-faces-analog")
+project(":watch-faces-analog").projectDir = file("watch-faces/analog")
+include(":deadapp")
+"""
+        with open(os.path.join(tmp, "settings.gradle.kts"), "w", encoding="utf-8") as fh:
+            fh.write(settings)
+
+        modules = {
+            "library": 'plugins { id("common-conventions-library") }\n',
+            "library/ui": 'plugins { id("common-conventions-library") }\n',
+            "library/everysync-core": 'plugins { id("common-conventions-kmp") }\n',
+            "notes": 'plugins { id("common-conventions-app") }\n',
+            "calendar": 'plugins { id("common-conventions-app") }\n',
+            "auto": 'plugins { id("common-conventions-app") }\n',
+            "auto/protocol": 'plugins { id("common-conventions-library") }\n',
+            "cast": 'plugins { id("common-conventions-app") }\n',
+            "cast/protocol": 'plugins { id("common-conventions-library") }\n',
+            "cast/tv": 'plugins { id("common-conventions-app") }\n',
+            "home": 'plugins { id("common-conventions-app") }\n',
+            "home/protocol": 'plugins { id("common-conventions-library") }\n',
+            "youpipe": 'plugins { id("common-conventions-app") }\n',
+            "youpipe/extractor": 'plugins { id("common-conventions-jvm") }\n',
+            "desktop/notes": 'plugins { id("common-conventions-jvm") }\n',
+            "watch": 'plugins { id("common-conventions-app") }\n',
+            "watch-wear": 'plugins { id("common-conventions-wear") }\n',
+            "watch-faces/analog": 'plugins { alias(libs.plugins.android.application) }\n',
+            "deadapp": 'plugins { id("common-conventions-app") }\n',
+        }
+        for mdir, content in modules.items():
+            full = os.path.join(tmp, mdir)
+            os.makedirs(os.path.join(full, "src"), exist_ok=True)
+            with open(os.path.join(full, "build.gradle.kts"), "w", encoding="utf-8") as fh:
+                fh.write(content)
+            with open(os.path.join(full, "src", "Init.kt"), "w", encoding="utf-8") as fh:
+                fh.write("// init\n")
+
+        log_path = os.path.join(tmp, "gradlew.log")
+        gradlew = os.path.join(tmp, "gradlew")
+        with open(gradlew, "w", encoding="utf-8") as fh:
+            fh.write(f"#!/bin/bash\nprintf '%s\\n' \"$*\" >> {log_path!r}\n")
+        os.chmod(gradlew, 0o755)
+        git("add", ".")
+        git("commit", "-m", "init")
+        return git, log_path
+
+    def _run_hook(self, tmp, hook_name, stdin_data=""):
+        import subprocess
+        hook = os.path.join(self.REPO_ROOT, ".githooks", hook_name)
+        res = subprocess.run(
+            ["bash", hook, "origin", "https://example.invalid/repo.git"],
+            cwd=tmp, input=stdin_data, text=True, capture_output=True,
+        )
+        return res
+
+    def test_pre_commit_nested_remapped_renamed_deleted_and_jvm_kmp(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            git, log_path = self._make_fake_repo(tmp)
+            # Stage edits across every tricky module category + space-named file
+            touches = [
+                "library/src/Base.kt",
+                "auto/protocol/src/Proto.kt",
+                "cast/protocol/src/Proto.kt",
+                "cast/tv/src/Tv.kt",
+                "home/protocol/src/Proto.kt",
+                "watch-wear/src/Wear.kt",
+                "watch-faces/analog/src/Face.kt",
+                "desktop/notes/src/Main.kt",
+                "youpipe/extractor/src/Ext.kt",
+                "library/everysync-core/src/Core.kt",
+                "notes/src/File With Spaces.kt",
+            ]
+            for relp in touches:
+                with open(os.path.join(tmp, relp), "w", encoding="utf-8") as fh:
+                    fh.write("// edit\n")
+                git("add", relp)
+            # Cross-module rename: notes/src/Init.kt -> calendar/src/Moved.kt
+            git("mv", "notes/src/Init.kt", "calendar/src/Moved.kt")
+            # Delete an entire module (must be skipped cleanly)
+            git("rm", "-r", "deadapp")
+
+            res = self._run_hook(tmp, "pre-commit")
+            self.assertEqual(res.returncode, 0, res.stderr)
+            with open(log_path, encoding="utf-8") as fh:
+                invoked = fh.read().strip().split()
+            tasks = [t for t in invoked if t.startswith(":")]
+            expected = sorted([
+                ":library:lint",
+                ":auto:protocol:lint",
+                ":cast:protocol:lint",
+                ":cast:tv:lintVitalRelease",
+                ":home:protocol:lint",
+                ":watch:wear:lintVitalRelease",
+                ":watch-faces-analog:lintVitalRelease",
+                ":notes:lintVitalRelease",
+                ":calendar:lintVitalRelease",
+            ])
+            self.assertEqual(sorted(tasks), expected)
+
+    def test_pre_push_initial_push_and_branch_delete(self):
+        import subprocess
+        with tempfile.TemporaryDirectory() as tmp:
+            git, log_path = self._make_fake_repo(tmp)
+            sha = subprocess.check_output(
+                ["git", "-C", tmp, "rev-parse", "HEAD"], text=True
+            ).strip()
+            zero = "0" * 40
+            # Branch deletion must be a no-op
+            res = self._run_hook(tmp, "pre-push", f"refs/heads/main {zero} refs/heads/main {sha}\n")
+            self.assertEqual(res.returncode, 0, res.stderr)
+            self.assertFalse(os.path.exists(log_path))
+            # Initial push (remote_sha == zero) must inspect pushed tree, not working tree
+            res = self._run_hook(tmp, "pre-push", f"refs/heads/main {sha} refs/heads/main {zero}\n")
+            self.assertEqual(res.returncode, 0, res.stderr)
+            self.assertTrue(os.path.exists(log_path))
+            with open(log_path, encoding="utf-8") as fh:
+                invoked = fh.read()
+            self.assertIn(":auto:protocol:lint", invoked)
+            self.assertIn(":watch:wear:lintVitalRelease", invoked)
+            self.assertNotIn(":desktop:notes:", invoked)
+            self.assertNotIn(":library:everysync-core:", invoked)
+
+    def test_search_and_analyze_and_dry_runs(self):
+        import subprocess
+        # ./search on Linux must work with rg (no --path-separator=// crash) and remapped modules
+        r = subprocess.run(
+            ["./search", "DB_NAME", "-m", "notes", "-p", "data"],
+            cwd=self.REPO_ROOT, text=True, capture_output=True,
+        )
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("DB_NAME", r.stdout)
+
+        r = subprocess.run(
+            ["./search", "package", "-m", "watch:wear", "--max", "3"],
+            cwd=self.REPO_ROOT, text=True, capture_output=True,
+        )
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("=== watch-wear ===", r.stdout)
+
+        # ./analyze must be executable and emit one line per module
+        r = subprocess.run(
+            ["./analyze", "module", "-m", "backup"],
+            cwd=self.REPO_ROOT, text=True, capture_output=True,
+        )
+        self.assertEqual(r.returncode, 0, r.stderr)
+        lines = [ln for ln in r.stdout.splitlines() if ln.strip()]
+        self.assertGreaterEqual(len(lines), 3)
+        self.assertTrue(any(ln.startswith("backup ") for ln in lines))
+
+        # ./test --dry-run must use dev variant for libraries, jvmTest for KMP, test for JVM
+        r = subprocess.run(
+            ["./test", "--dry-run", "--no-coverage", "--unit-only",
+             "library/format", "library/everysync-core", "desktop/notes"],
+            cwd=self.REPO_ROOT, text=True, capture_output=True,
+        )
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn(":library:format:testDevUnitTest", r.stdout)
+        self.assertIn(":library:everysync-core:jvmTest", r.stdout)
+        self.assertIn(":desktop:notes:test", r.stdout)
+        self.assertNotIn("testDebugUnitTest", r.stdout)
+
+        # ./test --dry-run --instrumented-only on library uses dev, not debug
+        r = subprocess.run(
+            ["./test", "--dry-run", "--instrumented-only", "library/map"],
+            cwd=self.REPO_ROOT, text=True, capture_output=True,
+        )
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn(":library:map:assembleDev :library:map:assembleDevAndroidTest", r.stdout)
+        self.assertNotIn("assembleDebug", r.stdout)
+
+        # ./test --dry-run --device missing must NOT fall through to emulator
+        r = subprocess.run(
+            ["./test", "--dry-run", "--instrumented-only", "--device", "NONEXISTENT_SERIAL_XYZ", "library/map"],
+            cwd=self.REPO_ROOT, text=True, capture_output=True,
+        )
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("no connected device matching 'NONEXISTENT_SERIAL_XYZ'", r.stdout)
+        self.assertNotIn("Would ensure the Medium_Phone emulator", r.stdout)
+
+        # ./install --dry-run 9 backup
+        r = subprocess.run(
+            ["./install", "--dry-run", "9", "backup"],
+            cwd=self.REPO_ROOT, text=True, capture_output=True,
+        )
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn(":backup:assembleRelease", r.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -81,14 +81,12 @@ EOF
 
 normalize_module() {
   local m="$1"
-  m="$(echo "$m" | xargs)"
-  m="$(echo "$m" | sed -e 's|^[/:]*||' -e 's|[/:]*$||')"
-  m="$(echo "$m" | tr '/' ':')"
-  while echo "$m" | grep -q "::"; do
-    m="$(echo "$m" | sed 's/::/:/g')"
-  done
-  m="$(echo "$m" | tr '[:upper:]' '[:lower:]')"
-  echo "$m"
+  printf '%s' "$m" \
+    | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e 's|^[/:]*||' -e 's|[/:]*$||' \
+    | tr '/' ':' \
+    | sed -E 's/:+/:/g' \
+    | tr '[:upper:]' '[:lower:]'
+  printf '\n'
 }
 
 # Filesystem dir (relative to $ROOT) for a colon Gradle module. Most modules
@@ -99,7 +97,7 @@ normalize_module() {
 module_fs_path() {
   local mod="$1" settings_file="$ROOT/settings.gradle.kts" remapped=""
   if [[ -f "$settings_file" ]]; then
-    remapped="$(grep -F "project(\":$mod\").projectDir" "$settings_file" 2>/dev/null \
+    remapped="$( (grep -F "project(\":$mod\").projectDir" "$settings_file" 2>/dev/null || true) \
       | sed -nE 's/.*file\("([^"]+)"\).*/\1/p' | head -1)"
   fi
   if [[ -n "$remapped" ]]; then
@@ -113,7 +111,7 @@ module_fs_path() {
 fs_path_to_module() {
   local fs_path="$1" settings_file="$ROOT/settings.gradle.kts" remapped=""
   if [[ -f "$settings_file" ]]; then
-    remapped="$(grep -E 'project\(":[^"]+"\)\.projectDir' "$settings_file" 2>/dev/null \
+    remapped="$( (grep -E 'project\(":[^"]+"\)\.projectDir' "$settings_file" 2>/dev/null || true) \
       | sed -nE 's/.*project\(":([^"]+)"\).*file\("([^"]+)"\).*/\2 \1/p' \
       | awk -v p="$fs_path" '$1 == p { print $2; exit }')"
   fi
@@ -317,7 +315,11 @@ while [[ $idx -lt ${#FILTERED_ARGS[@]} ]]; do
   PRESCAN_ARGS+=("$arg")
   idx=$((idx + 1))
 done
-FILTERED_ARGS=("${PRESCAN_ARGS[@]}")
+if [[ ${#PRESCAN_ARGS[@]} -gt 0 ]]; then
+  FILTERED_ARGS=("${PRESCAN_ARGS[@]}")
+else
+  FILTERED_ARGS=()
+fi
 if [[ -n "$DEVICE_HINT" && "$DEVICE_HINT" != "8" && "$DEVICE_HINT" != "9" && "$DEVICE_HINT" != "watch" ]]; then
   echo "Error: Invalid device '$DEVICE_HINT'. Use 8 (Pixel 8), 9 (Pixel 9) or watch (Pixel Watch)."
   exit 1
@@ -584,7 +586,7 @@ if [[ -n "$ADB_BIN" ]]; then
       TARGET_SERIAL="$dev_serial"
       break
     fi
-  done < <("$ADB_BIN" devices -l 2>/dev/null)
+  done < <("$ADB_BIN" devices -l 2>/dev/null | tr -d '\r')
 fi
 
 if [[ -z "$ADB_BIN" ]]; then
@@ -751,8 +753,8 @@ install_apk_via_session() {
     echo "  ${prefix}Warning: no .idsig sidecar next to the APK; system-app updates may fail fs-verity."
   fi
   echo "  ${prefix}[4/4] Committing install session $session..."
-  commit_out="$(adb_dev shell pm install-commit "$session")"
-  adb_dev shell rm -f "$device_apk" "$device_idsig" >/dev/null
+  commit_out="$(adb_dev shell pm install-commit "$session")" || true
+  adb_dev shell rm -f "$device_apk" "$device_idsig" >/dev/null || true
   t_done="$(date +%s)"
   push_secs=$((t_pushed - t_start)); if [[ $push_secs -lt 1 ]]; then push_secs=1; fi
   total_secs=$((t_done - t_start)); if [[ $total_secs -lt 1 ]]; then total_secs=1; fi
@@ -797,7 +799,7 @@ fi
 # can never be installed over it. Query the device once; for system apps bump to
 # one above the on-device version, for user apps just match it exactly
 # (version.txt itself stays untouched).
-REPO_VERSION="$(sed -n '1p' "$ROOT/version.txt" | tr -d '\r' | xargs)"
+REPO_VERSION="$(sed -n '1p' "$ROOT/version.txt" | tr -d '[:space:]')"
 NEED_BUMP="$REPO_VERSION"
 if [[ -n "$TARGET_SERIAL" ]]; then
   # Batch the device queries: one `pm list packages` for every package's
@@ -805,8 +807,8 @@ if [[ -n "$TARGET_SERIAL" ]]; then
   # round trips per module (146 calls for `all`, ~0.3s each over the
   # forwarded transport — ~45s of pure latency before Gradle even starts).
   # Falls back to the per-package queries if a batch call returns nothing.
-  ALL_PKG_VERSIONS="$(adb_dev shell pm list packages --show-versioncode 2>/dev/null || true)"
-  SYSTEM_PKGS="$(adb_dev shell pm list packages -s 2>/dev/null || true)"
+  ALL_PKG_VERSIONS="$(adb_dev shell pm list packages --show-versioncode 2>/dev/null | tr -d '\r' || true)"
+  SYSTEM_PKGS="$(adb_dev shell pm list packages -s 2>/dev/null | tr -d '\r' || true)"
   batched_version_code() {
     printf '%s\n' "$ALL_PKG_VERSIONS" | awk -v k="package:$1" '$1 == k { sub(/^versionCode:/, "", $2); print $2; exit }'
   }
@@ -861,13 +863,25 @@ fi
 echo "Running: $SCRIPT_DIR/gradlew $tasks_str$gradle_args_str"
 echo ""
 
-# Execute with all tasks expanded via index loop (preserving word splitting safety).
-# --continue: one failing module must not starve the rest of the build, and the
-# installer below already session-installs whichever APKs exist on failure.
-set +u
-"$SCRIPT_DIR/gradlew" --continue "${TASKS[@]}" "${GRADLE_ARGS[@]}"
-BUILD_EXIT=$?
+# Execute with all tasks expanded cleanly.
+# --continue (in GRADLE_ARGS): one failing module must not starve the rest of
+# the build, and the installer below already session-installs whichever APKs
+# exist on failure. Capture the exit code with `|| BUILD_EXIT=$?` so `set -e`
+# does not abort before the install phase.
+BUILD_EXIT=0
+"$SCRIPT_DIR/gradlew" "${TASKS[@]}" "${GRADLE_ARGS[@]}" || BUILD_EXIT=$?
 echo ""
+
+# Clean up any temp files/dirs on exit or interrupt.
+SKIP_PROBE_FILE=""
+FAIL_DIR=""
+SKIP_DIR=""
+cleanup_install_temps() {
+  [[ -n "${SKIP_PROBE_FILE:-}" ]] && rm -f "$SKIP_PROBE_FILE"
+  [[ -n "${FAIL_DIR:-}" ]] && rm -rf "$FAIL_DIR"
+  [[ -n "${SKIP_DIR:-}" ]] && rm -rf "$SKIP_DIR"
+}
+trap cleanup_install_temps EXIT
 
 # Install whichever APKs were (re)built, even if sibling modules failed (--continue).
 FAILURES=0
@@ -889,7 +903,6 @@ echo ""
 # doubt (package absent, split APKs, size/hash unavailable) falls through to
 # a normal install. The device hashes only when the size already matches, so
 # a fleet-wide probe is one adb call plus on-device hashing of candidates.
-SKIP_PROBE_FILE=""
 if [[ "${INSTALL_SKIP_UNCHANGED:-1}" != "0" && -n "$TARGET_SERIAL" ]]; then
   probe_specs=()
   idx=0

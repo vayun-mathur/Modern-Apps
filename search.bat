@@ -49,15 +49,27 @@ function Normalize-SearchModule([string]$M) {
   return $M.ToLowerInvariant()
 }
 
+function Get-SearchModuleFsPath([string]$Mod) {
+  $SearchSettings = Join-Path $SearchRoot 'settings.gradle.kts'
+  if (Test-Path -LiteralPath $SearchSettings) {
+    $SearchTarget = "project(`":$Mod`").projectDir"
+    foreach ($SearchLine in [System.IO.File]::ReadLines($SearchSettings)) {
+      if ($SearchLine.Contains($SearchTarget) -and ($SearchLine -match 'file\("([^"]+)"\)')) {
+        return $Matches[1].Replace('\', '/').Trim('/')
+      }
+    }
+  }
+  return $Mod.Replace(':', '/')
+}
+
 function Get-SearchAllModuleDirs {
   $SearchSettings = Join-Path $SearchRoot 'settings.gradle.kts'
   $SearchFound = @()
   if (-not (Test-Path -LiteralPath $SearchSettings)) { return $SearchFound }
   foreach ($SearchLine in [System.IO.File]::ReadLines($SearchSettings)) {
     if ($SearchLine -match 'include\(":([^"]+)"\)') {
-      $SearchP = $Matches[1]
-      $SearchP = [regex]::Replace($SearchP, '^:', '')
-      $SearchP = $SearchP.Replace(':', '/')
+      $SearchP = [regex]::Replace($Matches[1], '^:', '')
+      $SearchP = Get-SearchModuleFsPath $SearchP
       if ($SearchP -and (Test-Path -LiteralPath (Join-Path $SearchRoot "$SearchP/build.gradle.kts"))) {
         $SearchFound += $SearchP
       }
@@ -314,7 +326,7 @@ foreach ($SearchRaw in $SearchModsSplit) {
       }
     }
   }
-  $SearchFs = $SearchNorm.Replace(':', '/')
+  $SearchFs = Get-SearchModuleFsPath $SearchNorm
   if (-not (Test-Path -LiteralPath (Join-Path $SearchRoot $SearchFs))) {
     [Console]::Error.WriteLine("warning: skipping unknown module '$SearchRaw' (-> $SearchFs/).")
     continue

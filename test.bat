@@ -96,17 +96,42 @@ function Normalize-TestModule([string]$M) {
   return $M.ToLowerInvariant()
 }
 
+function Get-TestModuleFsPath([string]$Mod) {
+  $TestSettings = Join-Path $TestRoot 'settings.gradle.kts'
+  if (Test-Path -LiteralPath $TestSettings) {
+    $TestTarget = "project(`":$Mod`").projectDir"
+    foreach ($TestLine in [System.IO.File]::ReadLines($TestSettings)) {
+      if ($TestLine.Contains($TestTarget) -and ($TestLine -match 'file\("([^"]+)"\)')) {
+        return $Matches[1].Replace('\', '/').Trim('/')
+      }
+    }
+  }
+  return $Mod.Replace(':', '/')
+}
+
+function Get-TestFsPathToModule([string]$FsPath) {
+  $TestSettings = Join-Path $TestRoot 'settings.gradle.kts'
+  if (Test-Path -LiteralPath $TestSettings) {
+    foreach ($TestLine in [System.IO.File]::ReadLines($TestSettings)) {
+      if ($TestLine -match 'project\(":([^"]+)"\)\.projectDir\s*=\s*file\("([^"]+)"\)') {
+        if ($Matches[2].Replace('\', '/').Trim('/') -eq $FsPath) { return $Matches[1] }
+      }
+    }
+  }
+  return $FsPath.Replace('/', ':')
+}
+
 function Get-TestAllModuleDirs {
   $TestSettings = Join-Path $TestRoot 'settings.gradle.kts'
   $TestFound = @()
   if (-not (Test-Path -LiteralPath $TestSettings)) { return $TestFound }
   foreach ($TestLine in [System.IO.File]::ReadLines($TestSettings)) {
     if ($TestLine -match 'include\(":([^"]+)"\)') {
-      $TestP = $Matches[1].Replace(':', '/')
+      $TestP = Get-TestModuleFsPath $Matches[1]
       if (-not $TestP) { continue }
       $TestBuild = Join-Path $TestRoot "$TestP/build.gradle.kts"
       if ((Test-Path -LiteralPath $TestBuild) -and
-          (Select-String -LiteralPath $TestBuild -Pattern 'common-conventions-(app|library)' -Quiet)) {
+          (Select-String -LiteralPath $TestBuild -Pattern 'common-conventions-(app|library|wear)' -Quiet)) {
         $TestFound += $TestP
       }
     }
@@ -365,7 +390,7 @@ foreach ($TestRaw in $TestModulesRaw) {
       }
     }
   }
-  $TestFs = $TestNorm.Replace(':', '/')
+  $TestFs = Get-TestModuleFsPath $TestNorm
   if (-not (Test-Path -LiteralPath (Join-Path $TestRoot "$TestFs/build.gradle.kts"))) {
     [Console]::Error.WriteLine("Error: unknown module '$TestRaw' (-> $TestFs/, no build.gradle.kts).")
     exit 1
@@ -410,24 +435,35 @@ $TestUnitTasks = @()
 $TestIsApp = @{}
 if ($RunUnit) {
   foreach ($TestMod in $TestMods) {
-    $TestGmod = $TestMod.Replace('/', ':')
+    $TestGmod = Get-TestFsPathToModule $TestMod
     $TestBuildFile = Join-Path $TestRoot "$TestMod/build.gradle.kts"
     $TestApp = $false
+    $TestLib = $false
+    $TestKmp = $false
+    $TestJvm = $false
     try {
-      if ((Test-Path -LiteralPath $TestBuildFile) -and (Select-String -LiteralPath $TestBuildFile -Pattern 'common-conventions-app' -Quiet)) {
-        $TestApp = $true
+      if (Test-Path -LiteralPath $TestBuildFile) {
+        if (Select-String -LiteralPath $TestBuildFile -Pattern 'common-conventions-(app|wear)' -Quiet) { $TestApp = $true }
+        elseif (Select-String -LiteralPath $TestBuildFile -Pattern 'common-conventions-library|com\.android\.library' -Quiet) { $TestLib = $true }
+        elseif (Select-String -LiteralPath $TestBuildFile -Pattern 'common-conventions-kmp|org\.jetbrains\.kotlin\.multiplatform' -Quiet) { $TestKmp = $true }
+        elseif (Select-String -LiteralPath $TestBuildFile -Pattern 'common-conventions-jvm|org\.jetbrains\.kotlin\.jvm|java-library' -Quiet) { $TestJvm = $true }
       }
     } catch {
       $TestApp = $false
     }
     $TestIsApp[$TestMod] = $TestApp
-    if ($TestNoCoverage) {
-      if ($TestApp) { $TestUnitTasks += ":${TestGmod}:testDevUnitTest" }
-      else { $TestUnitTasks += ":${TestGmod}:testDebugUnitTest" }
+    if ($TestApp -or $TestLib) {
+      if ($TestNoCoverage) { $TestUnitTasks += ":${TestGmod}:testDevUnitTest" }
+      else { $TestUnitTasks += ":${TestGmod}:createMergedCoverageReport" }
+    }
+    elseif ($TestKmp) {
+      $TestUnitTasks += ":${TestGmod}:jvmTest"
+    }
+    elseif ($TestJvm) {
+      $TestUnitTasks += ":${TestGmod}:test"
     }
     else {
-      if ($TestApp) { $TestUnitTasks += ":${TestGmod}:createDevUnitTestCoverageReport" }
-      else { $TestUnitTasks += ":${TestGmod}:createDebugUnitTestCoverageReport" }
+      $TestUnitTasks += ":${TestGmod}:testDevUnitTest"
     }
   }
 }
@@ -447,7 +483,7 @@ if ($RunInstr) {
 }
 $TestInstrTasks = @()
 foreach ($TestMod in $TestInstrMods) {
-  $TestGmod = $TestMod.Replace('/', ':')
+  $TestGmod = Get-TestFsPathToModule $TestMod
   $TestInstrTasks += ":${TestGmod}:assembleDev"
   $TestInstrTasks += ":${TestGmod}:assembleDevAndroidTest"
 }
@@ -629,7 +665,7 @@ if ($TestDryRun) {
         }
         else {
           if ($TestAllExpanded) { Write-Output '[DRY-RUN] Would execute: cargo llvm-cov --workspace --locked --exclude tilecodec --lcov --output-path target/llvm-cov.lcov (in repo root)' }
-          else { Write-Output "[DRY-RUN] Would execute: cargo llvm-cov --workspace --locked --exclude tilecodec $($TestPFlags -join ' ') --lcov --output-path target/llvm-cov.lcov (in repo root)" }
+          else { Write-Output "[DRY-RUN] Would execute: cargo llvm-cov --locked $($TestPFlags -join ' ') --lcov --output-path target/llvm-cov.lcov (in repo root)" }
         }
       }
       foreach ($TestRdir in $TestStandaloneDirs) {
@@ -736,8 +772,8 @@ if ($RunRust) {
                 & $TestCargoBin llvm-cov --workspace --locked --exclude tilecodec --lcov --output-path target/llvm-cov.lcov
               }
               else {
-                Write-Output "Running: cargo llvm-cov --workspace --locked --exclude tilecodec $($TestPFlags -join ' ') --lcov --output-path target/llvm-cov.lcov"
-                & $TestCargoBin llvm-cov --workspace --locked --exclude tilecodec @TestPFlags --lcov --output-path target/llvm-cov.lcov
+                Write-Output "Running: cargo llvm-cov --locked $($TestPFlags -join ' ') --lcov --output-path target/llvm-cov.lcov"
+                & $TestCargoBin llvm-cov --locked @TestPFlags --lcov --output-path target/llvm-cov.lcov
               }
               $TestRc2 = $LASTEXITCODE
             } finally {

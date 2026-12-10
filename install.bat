@@ -87,14 +87,48 @@ function Normalize-InstallModule([string]$M) {
   return $M.ToLowerInvariant()
 }
 
+function Get-InstallModuleFsPath([string]$Mod) {
+  $InstallSettings = Join-Path $InstallRoot 'settings.gradle.kts'
+  if (Test-Path -LiteralPath $InstallSettings) {
+    $InstallTarget = "project(`":$Mod`").projectDir"
+    foreach ($InstallLine in [System.IO.File]::ReadLines($InstallSettings)) {
+      if ($InstallLine.Contains($InstallTarget) -and ($InstallLine -match 'file\("([^"]+)"\)')) {
+        return $Matches[1].Replace('\', '/').Trim('/')
+      }
+    }
+  }
+  return $Mod.Replace(':', '/')
+}
+
+function Get-InstallFsPathToModule([string]$FsPath) {
+  $InstallSettings = Join-Path $InstallRoot 'settings.gradle.kts'
+  if (Test-Path -LiteralPath $InstallSettings) {
+    foreach ($InstallLine in [System.IO.File]::ReadLines($InstallSettings)) {
+      if ($InstallLine -match 'project\(":([^"]+)"\)\.projectDir\s*=\s*file\("([^"]+)"\)') {
+        if ($Matches[2].Replace('\', '/').Trim('/') -eq $FsPath) { return $Matches[1] }
+      }
+    }
+  }
+  return $FsPath.Replace('/', ':')
+}
+
+function Test-InstallableBuildFile([string]$BuildPath) {
+  if (Select-String -LiteralPath $BuildPath -Pattern 'id("common-conventions-app")' -SimpleMatch -Quiet) { return $true }
+  if (Select-String -LiteralPath $BuildPath -Pattern 'id("common-conventions-wear")' -SimpleMatch -Quiet) { return $true }
+  if (($BuildPath.Replace('\', '/') -like '*/watch-faces/*/build.gradle.kts') -and
+      (Select-String -LiteralPath $BuildPath -Pattern 'alias(libs.plugins.android.application)' -SimpleMatch -Quiet)) { return $true }
+  return $false
+}
+
 function Get-InstallAppModulesSlash {
   $InstallSettings = Join-Path $InstallRoot 'settings.gradle.kts'
   $InstallFound = @()
   if (-not (Test-Path -LiteralPath $InstallSettings)) { return $InstallFound }
   foreach ($InstallLine in [System.IO.File]::ReadLines($InstallSettings)) {
     if ($InstallLine -match 'include\(":([^"]+)"\)') {
-      $InstallP = $Matches[1].Replace(':', '/')
+      $InstallP = Get-InstallModuleFsPath $Matches[1]
       if (-not $InstallP) { continue }
+      if ($InstallP -like 'watch-faces/*') { continue }
       $InstallBuild = Join-Path $InstallRoot "$InstallP/build.gradle.kts"
       if ((Test-Path -LiteralPath $InstallBuild) -and
           (Select-String -LiteralPath $InstallBuild -Pattern 'id("common-conventions-app")' -SimpleMatch -Quiet)) {
@@ -148,7 +182,7 @@ function Get-InstallAdb {
 
 # applicationId for a module (all are string literals in build.gradle.kts).
 function Get-InstallApplicationId([string]$Mod) {
-  $InstallBuild = Join-Path $InstallRoot "$($Mod.Replace(':', '/'))/build.gradle.kts"
+  $InstallBuild = Join-Path $InstallRoot "$(Get-InstallModuleFsPath $Mod)/build.gradle.kts"
   if (-not (Test-Path -LiteralPath $InstallBuild)) { return '' }
   foreach ($InstallLine in [System.IO.File]::ReadLines($InstallBuild)) {
     if ($InstallLine -match '^\s*applicationId\s*=\s*"([^"]+)"') { return $Matches[1] }
@@ -159,7 +193,7 @@ function Get-InstallApplicationId([string]$Mod) {
 # APK built for a module; output-metadata.json names the file authoritatively
 # (nested modules like cast:tv build tv-dev.apk, not cast-tv-dev.apk).
 function Get-InstallBuiltApk([string]$Mod, [string]$VariantLc) {
-  $InstallFs = $Mod.Replace(':', '/')
+  $InstallFs = Get-InstallModuleFsPath $Mod
   $InstallOutDir = Join-Path $InstallRoot "$InstallFs/build/outputs/apk/$VariantLc"
   $InstallMeta = Join-Path $InstallOutDir 'output-metadata.json'
   $InstallBaseName = ($Mod -split ':')[-1]
@@ -350,6 +384,8 @@ foreach ($InstallRaw in $InstallModulesRaw) {
     }
   }
 
+  $InstallNorm = Get-InstallFsPathToModule ($InstallNorm.Replace(':', '/'))
+
   if (-not $InstallSeenNorm.ContainsKey($InstallNorm)) {
     $InstallSeenNorm[$InstallNorm] = $true
     $InstallNormalized += $InstallNorm
@@ -365,13 +401,13 @@ if ($InstallNormalized.Count -eq 0) {
 # --- Validation ---
 $InstallInvalid = @()
 foreach ($InstallMod in $InstallNormalized) {
-  $InstallFsPath = $InstallMod.Replace(':', '/')
+  $InstallFsPath = Get-InstallModuleFsPath $InstallMod
   $InstallFullPath = Join-Path $InstallRoot $InstallFsPath
   $InstallBuildFile = Join-Path $InstallFullPath 'build.gradle.kts'
   if (-not (Test-Path -LiteralPath $InstallBuildFile)) {
     $InstallInvalid += "$InstallMod (not found: $InstallFsPath/build.gradle.kts)"
   }
-  elseif (-not (Select-String -LiteralPath $InstallBuildFile -Pattern 'id("common-conventions-app")' -SimpleMatch -Quiet)) {
+  elseif (-not (Test-InstallableBuildFile $InstallBuildFile)) {
     $InstallInvalid += "$InstallMod (exists but is not an app module - missing common-conventions-app)"
   }
 }

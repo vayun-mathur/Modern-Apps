@@ -30,8 +30,9 @@ while [[ $# -gt 0 ]]; do
 done
 
 # SDK location: prefer env, then the usual per-OS defaults.
+SDK_BASES=("${ANDROID_HOME:-}" "${ANDROID_SDK_ROOT:-}" "$HOME/Android/Sdk" "$HOME/Library/Android/sdk" "/c/Android/Sdk" "C:/Android/Sdk")
 DHU_EXE=""
-for base in "${ANDROID_HOME:-}" "${ANDROID_SDK_ROOT:-}" "$HOME/Android/Sdk" "$HOME/Library/Android/sdk" "/c/Android/Sdk" "C:/Android/Sdk"; do
+for base in "${SDK_BASES[@]}"; do
   [[ -n "$base" && -x "$base/extras/google/auto/desktop-head-unit" ]] && { DHU_EXE="$base/extras/google/auto/desktop-head-unit"; break; }
   [[ -n "$base" && -x "$base/extras/google/auto/desktop-head-unit.exe" ]] && { DHU_EXE="$base/extras/google/auto/desktop-head-unit.exe"; break; }
 done
@@ -40,9 +41,23 @@ if [[ -z "$DHU_EXE" ]]; then
   exit 1
 fi
 
+ADB_BIN=""
+if command -v adb >/dev/null 2>&1; then
+  ADB_BIN="adb"
+else
+  for base in "${SDK_BASES[@]}"; do
+    [[ -n "$base" && -x "$base/platform-tools/adb" ]] && { ADB_BIN="$base/platform-tools/adb"; break; }
+    [[ -n "$base" && -x "$base/platform-tools/adb.exe" ]] && { ADB_BIN="$base/platform-tools/adb.exe"; break; }
+  done
+fi
+if [[ -z "$ADB_BIN" ]]; then
+  echo "Error: adb not found (install platform-tools or set ANDROID_HOME)." >&2
+  exit 1
+fi
+
 # The phone listens; the DHU reaches it through the forward.
 if [[ -z "$DEVICE_ID" ]]; then
-  attached="$(adb devices | awk 'NR>1 && $2=="device" && $1 !~ /^emulator/ {print $1}')"
+  attached="$("$ADB_BIN" devices | tr -d '\r' | awk 'NR>1 && $2=="device" && $1 !~ /^emulator/ {print $1}')"
   if grep -qx "44050DLJH001PC" <<<"$attached"; then
     DEVICE_ID="44050DLJH001PC"
   else
@@ -50,15 +65,15 @@ if [[ -z "$DEVICE_ID" ]]; then
   fi
   [[ -n "$DEVICE_ID" ]] || { echo "Error: no physical device attached." >&2; exit 1; }
 fi
-adb -s "$DEVICE_ID" forward tcp:5277 tcp:5277
+"$ADB_BIN" -s "$DEVICE_ID" forward tcp:5277 tcp:5277
 echo "forward tcp:5277 -> $DEVICE_ID"
 
 if [[ $NO_LOG -eq 0 ]]; then
-  adb -s "$DEVICE_ID" logcat -c
+  "$ADB_BIN" -s "$DEVICE_ID" logcat -c
   stamp="$(date +%Y%m%d-%H%M%S)"
   logfile="$SCRIPT_DIR/analysis/dhu-$stamp.log"
   mkdir -p "$SCRIPT_DIR/analysis"
-  nohup adb -s "$DEVICE_ID" logcat -v time \
+  nohup "$ADB_BIN" -s "$DEVICE_ID" logcat -v time \
     MaAuto.Service:V MaAuto.Server:V MaAuto.Video:V MaAuto.Sensors:V \
     MaAuto.Input:V MaAuto.HostManager:V MaAuto.HostSession:V '*:S' \
     >"$logfile" 2>&1 &
@@ -69,7 +84,8 @@ if [[ "${OS:-}" == "Windows_NT" ]]; then
   # git-bash: `start` detaches the GUI like Start-Process did.
   start "" "$DHU_EXE"
 else
-  # DHU exits on stdin EOF, and nohup points stdin at an unreadable file; keep a pipe open.
-  (cd "$(dirname "$DHU_EXE")" && nohup sh -c 'tail -f /dev/null | "$0"' "$DHU_EXE" >/dev/null 2>&1 &)
+  # DHU exits on stdin EOF, and nohup points stdin at /dev/null. Use a self-owned
+  # unlinked FIFO opened O_RDWR so stdin stays open without leaking an orphan feeder process.
+  (cd "$(dirname "$DHU_EXE")" && nohup sh -c 'fifo=$(mktemp -u) && mkfifo "$fifo" && exec 3<>"$fifo" && rm -f "$fifo" && exec "$0" <&3 3>&-' "$DHU_EXE" >/dev/null 2>&1 &)
 fi
 echo "DHU launched (detached)"

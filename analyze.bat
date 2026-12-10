@@ -113,7 +113,7 @@ if ($AnalyzeType -eq 'ram') {
   $AnalyzeMax = @{}
   $AnalyzeNames = @{}
   foreach ($AnalyzeRow in $AnalyzeMeminfo) {
-    if ($AnalyzeRow -match '^\s*([\d,]+)\s+(?:K|kB|KB|K:):?\s*([A-Za-z0-9_.\-:+]+)\s+\(pid\s+(\d+)') {
+    if ($AnalyzeRow -match '^\s*([\d,]+)\s*(?:K|kB|KB|K:):?\s+([A-Za-z0-9_.\-:+]+)\s+\(pid\s+(\d+)') {
       $AnalyzeBytes = [long]($Matches[1] -replace ',', '') * 1024
       $AnalyzePid = $Matches[3]
       if ((-not $AnalyzeMax.ContainsKey($AnalyzePid)) -or ($AnalyzeBytes -gt $AnalyzeMax[$AnalyzePid])) {
@@ -135,13 +135,14 @@ if ($AnalyzeType -eq 'ram') {
 }
 
 # file list: all .kt under a src/ dir, optionally one module, optionally no library/
+$AnalyzeModNorm = if ($AnalyzeModule) { $AnalyzeModule.Trim('/', ':').Replace(':', '/') } else { '' }
 $AnalyzeFiles = Get-ChildItem -LiteralPath $AnalyzeRoot -Recurse -Filter '*.kt' -File -Force -ErrorAction SilentlyContinue |
   Where-Object {
     $AnalyzeFull = $_.FullName.Replace('\', '/')
     if ($AnalyzeFull -notlike '*/src/*') { return $false }
     if ($AnalyzeFull -like '*/build/*' -or $AnalyzeFull -like '*/target/*' -or $AnalyzeFull -like '*/.git/*') { return $false }
     if ($AnalyzeNoLib -and ($AnalyzeFull -like '*/library/*')) { return $false }
-    if ($AnalyzeModule -and ($AnalyzeFull -notlike "*/$AnalyzeModule/src/*")) { return $false }
+    if ($AnalyzeModNorm -and ($AnalyzeFull -notlike "*/$AnalyzeModNorm/src/*")) { return $false }
     return $true
   }
 if (-not $AnalyzeFiles) {
