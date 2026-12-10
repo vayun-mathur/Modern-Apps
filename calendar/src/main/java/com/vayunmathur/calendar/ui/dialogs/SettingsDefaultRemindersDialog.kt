@@ -25,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.calendar.platform.CalendarViewModel
@@ -44,8 +45,8 @@ fun SettingsDefaultRemindersDialog(viewModel: CalendarViewModel, backStack: NavB
     }
     val context = LocalContext.current
 
-    var selected by remember { mutableStateOf(viewModel.getDefaultReminders(calendarId).toSet()) }
-    var applyToExisting by remember { mutableStateOf(false) }
+    var selected by remember(calendarId) { mutableStateOf(viewModel.getDefaultReminders(calendarId).toSet()) }
+    var applyToExisting by remember(calendarId) { mutableStateOf(false) }
 
     AlertDialog(
         onDismissRequest = { backStack.pop() },
@@ -73,12 +74,18 @@ fun SettingsDefaultRemindersDialog(viewModel: CalendarViewModel, backStack: NavB
                                 selected = if (isChecked) selected + minutes else selected - minutes
                             },
                         )
-                        Text(reminderLabel(context, minutes), Modifier.padding(start = 8.dp))
+                        Text(
+                            reminderLabel(context, minutes),
+                            Modifier.weight(1f).padding(start = 8.dp),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                 }
                 Row(
                     Modifier
                         .fillMaxWidth()
+                        .clickable { applyToExisting = !applyToExisting }
                         .padding(top = 8.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,

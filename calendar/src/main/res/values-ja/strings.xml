@@ -83,7 +83,6 @@
     <string name="choose_language">言語を選択</string>
     <string name="holiday_calendars">祝日のカレンダー</string>
     <string name="please_grant_calendar_permission">カレンダーの権限を許可してください</string>
-    <string name="import_events_from_ics_files">イベントを .ics ファイルからインポート</string>
     <string name="add_public_holidays_for_countries">各国の祝日を追加</string>
     <string name="reminder_at_time_of_event">イベントの開始時刻</string>
     <plurals name="reminder_days_before">

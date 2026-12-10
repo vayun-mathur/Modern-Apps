@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.calendar.R
 import com.vayunmathur.calendar.Route
 import com.vayunmathur.calendar.data.Instance
@@ -145,7 +146,12 @@ fun CalendarScreen(state: CalendarUiState, actions: CalendarActions) {
                 Modifier.clickable { actions.openDatePicker(state.dateViewing) },
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(stringResource(R.string.month_year_format, mon, state.dateViewing.year), fontWeight = FontWeight.Bold)
+                Text(
+                    stringResource(R.string.month_year_format, mon, state.dateViewing.year),
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 IconArrowDropDown()
             }
         },
@@ -154,7 +160,12 @@ fun CalendarScreen(state: CalendarUiState, actions: CalendarActions) {
             Box {
                 TextButton(onClick = { showLayoutMenu = true }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(state.layout.shortNameRes), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                        Text(
+                            stringResource(state.layout.shortNameRes),
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1,
+                        )
                         IconArrowDropDown(tint = MaterialTheme.colorScheme.primary)
                     }
                 }

@@ -87,7 +87,6 @@
     <string name="create_new_calendar">+ Skapa ny kalender</string>
     <string name="import_ics_file">Importera .ics-fil</string>
     <string name="export_ics_file">Exportera .ics-fil</string>
-    <string name="export_events_to_ics_file">Exportera händelser till en .ics-fil</string>
     <string name="export_ics_success">Kalendern har exporterats</string>
     <string name="export_ics_failed_format">Kalenderexport misslyckades: <xliff:g id="error" example="permission denied">%1$s</xliff:g></string>
     <string name="import_events">Importera händelser</string>
@@ -102,7 +101,6 @@
     <string name="choose_language">Välj språk</string>
     <string name="holiday_calendars">Helgdagkalendrar</string>
     <string name="please_grant_calendar_permission">Ge kalenderbehörighet</string>
-    <string name="import_events_from_ics_files">Importera händelser från .ics-filer</string>
     <string name="add_public_holidays_for_countries">Lägg till helgdagar för länder</string>
     <string name="reminder_at_time_of_event">Vid händelsetid</string>
     <string name="default_reminders">Standardpåminnelser</string>

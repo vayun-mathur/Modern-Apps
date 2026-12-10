@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
@@ -291,7 +292,8 @@ internal fun HourlyGrid(
                                         .then(if (titleKey == null) Modifier else Modifier.sharedText(titleKey)),
                                     contentColorOn(Color(ev.color)),
                                     maxLines = 2,
-                                    fontSize = 12.sp
+                                    overflow = TextOverflow.Ellipsis,
+                                    fontSize = 12.sp,
                                 )
                             }
                         }
@@ -320,7 +322,8 @@ internal fun HourLabelColumn(context: android.content.Context, scale: HourScale)
                 Text(
                     text = hourString,
                     modifier = Modifier.padding(start = 8.dp),
-                    style = MaterialTheme.typography.labelSmall
+                    style = MaterialTheme.typography.labelSmall,
+                    maxLines = 1,
                 )
             }
         }

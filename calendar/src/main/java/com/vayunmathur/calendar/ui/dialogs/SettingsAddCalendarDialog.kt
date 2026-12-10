@@ -5,11 +5,16 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.Button
@@ -27,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.calendar.platform.CalendarViewModel
@@ -39,17 +45,27 @@ fun SettingsAddCalendarDialog(viewModel: CalendarViewModel, backStack: NavBackSt
     var newDisplayName by remember { mutableStateOf("") }
     var newColor by remember { mutableIntStateOf(0xFF2196F3.toInt()) }
 
+    val canCreate = newDisplayName.isNotBlank() && newColor != 0
+    fun submit() {
+        if (!canCreate) return
+        val accessLevel = android.provider.CalendarContract.Calendars.CAL_ACCESS_EDITOR
+        viewModel.createLocalCalendar("Offline Calendar", newDisplayName.trim(), newColor, true, accessLevel)
+        backStack.pop()
+    }
+
     AlertDialog(
         onDismissRequest = { backStack.pop() },
         title = { Text(text = stringResource(R.string.new_local_calendar)) },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 OutlinedTextField(
                     value = newDisplayName,
                     onValueChange = { newDisplayName = it },
                     label = { Text(stringResource(R.string.calendar_name)) },
-                    modifier = Modifier
-                        .padding(0.dp)
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { submit() }),
+                    modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(modifier = Modifier.size(8.dp))
                 Text(stringResource(R.string.choose_color))
@@ -74,11 +90,7 @@ fun SettingsAddCalendarDialog(viewModel: CalendarViewModel, backStack: NavBackSt
             }
         },
         confirmButton = {
-            Button(enabled = newDisplayName.isNotBlank() && newColor != 0, onClick = {
-                val accessLevel = android.provider.CalendarContract.Calendars.CAL_ACCESS_EDITOR
-                viewModel.createLocalCalendar("Offline Calendar", newDisplayName.ifEmpty { "New Calendar" }, newColor, true, accessLevel)
-                backStack.pop()
-            }) { Text(stringResource(UiR.string.create)) }
+            Button(enabled = canCreate, onClick = { submit() }) { Text(stringResource(UiR.string.create)) }
         },
         dismissButton = {
             Button(onClick = { backStack.pop() }) { Text(stringResource(UiR.string.cancel)) }

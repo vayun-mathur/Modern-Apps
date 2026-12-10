@@ -21,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.calendar.R
 import com.vayunmathur.calendar.data.Calendar
@@ -192,11 +193,17 @@ fun AgendaView(
                         content = {
                             Text(
                                 ev.title.ifEmpty { context.getString(R.string.no_title) },
-                                modifier = if (titleKey == null) Modifier else Modifier.sharedText(titleKey)
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = if (titleKey == null) Modifier else Modifier.sharedText(titleKey),
                             )
                         },
                         supportingContent = {
-                            Text(dateRangeString(context, instance.startDateTimeDisplay.date, instance.endDateTimeDisplay.date, instance.startDateTimeDisplay.time, instance.endDateTimeDisplay.time, instance.allDay, includeDate = false))
+                            Text(
+                                dateRangeString(context, instance.startDateTimeDisplay.date, instance.endDateTimeDisplay.date, instance.startDateTimeDisplay.time, instance.endDateTimeDisplay.time, instance.allDay, includeDate = false),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                         },
                         leadingContent = {
                             Box(Modifier.size(16.dp).background(Color(ev.color ?: calendars[ev.calendarID]?.color ?: 0xFF808080.toInt()), CircleShape))

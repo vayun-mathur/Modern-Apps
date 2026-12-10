@@ -1,21 +1,15 @@
 package com.vayunmathur.calendar.ui
 
-import com.vayunmathur.library.ui.R as UiR
-import android.text.format.DateFormat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.DetailScaffold
 import com.vayunmathur.library.ui.HorizontalDivider
 import com.vayunmathur.library.ui.LabeledTextField
-import com.vayunmathur.library.ui.ProvideTextStyle
-import com.vayunmathur.library.ui.Switch
 import com.vayunmathur.library.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -33,34 +27,29 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.util.NavBackStack
-import com.vayunmathur.calendar.data.Event
 import com.vayunmathur.calendar.platform.CalendarViewModel
 import com.vayunmathur.calendar.R
 import com.vayunmathur.calendar.platform.describe
 import com.vayunmathur.calendar.domain.RRule
 import com.vayunmathur.calendar.domain.RecurrenceDates
-import com.vayunmathur.calendar.domain.RecurrenceParams
 import com.vayunmathur.calendar.domain.initialRouteDateTimes
 import com.vayunmathur.calendar.domain.shiftEndPreservingDuration
 import com.vayunmathur.calendar.Route
 import com.vayunmathur.library.util.ResultEffect
-import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.DatePeriod
-import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.atTime
 import kotlinx.datetime.minus
-import kotlinx.datetime.plus
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
-import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
-import com.vayunmathur.library.ui.DateString
 
 // Result keys for the date/time pickers
 private const val KEY_START_DATE = "EditEvent.startDate"
@@ -252,9 +241,9 @@ fun EditEventScreen(viewModel: CalendarViewModel, editRoute: Route.EditEvent, ba
                 instanceId = editRoute.instanceId,
                 snapshot = {
                     EditFormSnapshot(
-                        title = title,
+                        title = title.trim(),
                         description = descriptionText,
-                        location = location,
+                        location = location.trim(),
                         calendarId = selectedCalendar,
                         allDay = allDay,
                         startDate = startDate,
@@ -286,6 +275,7 @@ fun EditEventScreen(viewModel: CalendarViewModel, editRoute: Route.EditEvent, ba
                 onValueChange = { title = it },
                 label = stringResource(R.string.label_title),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                imeAction = ImeAction.Next,
                 sharedTextKey = editRoute.instanceId?.let { "calendar-event-title-$it" },
             )
 
@@ -293,7 +283,14 @@ fun EditEventScreen(viewModel: CalendarViewModel, editRoute: Route.EditEvent, ba
             if (eventId == null) {
                 Item(
                     { Box(modifier = Modifier.size(24.dp).background(Color(calendars.find { it.id == selectedCalendar }?.color ?: 0))) },
-                    { Text(calendars.find { it.id == selectedCalendar }?.displayName ?: stringResource(R.string.select_calendar), Modifier.clickable { backStack.add(Route.EditEvent.CalendarPickerDialog(KEY_CALENDAR)) }) },
+                    {
+                        Text(
+                            calendars.find { it.id == selectedCalendar }?.displayName ?: stringResource(R.string.select_calendar),
+                            Modifier.fillMaxWidth().clickable { backStack.add(Route.EditEvent.CalendarPickerDialog(KEY_CALENDAR)) },
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
                     {}
                 )
             }
@@ -339,6 +336,7 @@ fun EditEventScreen(viewModel: CalendarViewModel, editRoute: Route.EditEvent, ba
                 label = stringResource(R.string.label_location),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
                 singleLine = false,
+                imeAction = ImeAction.Done,
                 sharedTextKey = editRoute.id?.let { "calendar-event-location-$it" },
             )
     }

@@ -90,7 +90,6 @@
     <string name="create_new_calendar">+ Yeni təqvim yaradın</string>
     <string name="import_ics_file">.ics faylını idxal edin</string>
     <string name="export_ics_file">.ics faylını ixrac edin</string>
-    <string name="export_events_to_ics_file">Hadisələri .ics faylına ixrac edin</string>
     <string name="export_ics_success">Təqvim ixrac edildi</string>
     <string name="export_ics_failed_format">Təqvim ixracı uğursuz oldu: <xliff:g id="error" example="permission denied">%1$s</xliff:g></string>
     <string name="import_events">Tədbirləri idxal edin</string>
@@ -105,7 +104,6 @@
     <string name="choose_language">Dil seçin</string>
     <string name="holiday_calendars">Bayram təqvimləri</string>
     <string name="please_grant_calendar_permission">Təqvimə icazə verin</string>
-    <string name="import_events_from_ics_files">Hadisələri .ics fayllarından idxal edin</string>
     <string name="theme">Mövzu</string>
     <string name="add_public_holidays_for_countries">Ölkələr üçün rəsmi tətillər əlavə edin</string>
     <string name="reminder_at_time_of_event">Hadisə baş verən vaxt</string>

@@ -76,7 +76,6 @@
         <item quantity="other"><xliff:g id="count" example="5">%1$d</xliff:g> heures avant</item>
     </plurals>
     <string name="layout_full_week_summary">Résumé de la semaine complète</string>
-    <string name="import_events_from_ics_files">Importer des événements depuis des fichiers .ics</string>
     <plurals name="rrule_count_suffix">
         <item quantity="one">, <xliff:g id="count" example="1">%1$d</xliff:g> fois</item>
         <item quantity="many">, <xliff:g id="count" example="5">%1$d</xliff:g> fois</item>

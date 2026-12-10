@@ -8,14 +8,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardOptions
 import com.vayunmathur.calendar.R
 import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.ScaffoldSearch
 import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.Button
@@ -23,10 +24,8 @@ import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.HorizontalDivider
 import com.vayunmathur.library.ui.ListItem
 import com.vayunmathur.library.ui.OutlinedTextField
-import com.vayunmathur.library.ui.Scaffold
 import com.vayunmathur.library.ui.Switch
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -35,6 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.calendar.Route
@@ -43,7 +43,6 @@ import com.vayunmathur.calendar.platform.HolidayCalendarManager
 import com.vayunmathur.calendar.platform.HolidayToggleAction
 import com.vayunmathur.calendar.data.HolidayCountry
 import com.vayunmathur.calendar.data.HolidayData
-import com.vayunmathur.library.ui.IconNavigation
 import com.vayunmathur.library.util.NavBackStack
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -152,31 +151,40 @@ fun HolidayCalendarsScreen(viewModel: CalendarViewModel, backStack: NavBackStack
         ),
     ) { paddingValues ->
         Column(Modifier.padding(paddingValues).fillMaxSize()) {
-            LazyColumn(Modifier.fillMaxSize()) {
-                items(filtered, key = { it.code }) { country ->
-                    val langCode = added[country.code]
-                    val isAdded = langCode != null
-                    val isBusy = country.code in busy
-                    val langName = allLanguages.find { it.code == langCode }?.name ?: "English"
+            if (filtered.isEmpty()) {
+                EmptyState(
+                    title = stringResource(R.string.no_results),
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else {
+                LazyColumn(Modifier.fillMaxSize()) {
+                    items(filtered, key = { it.code }) { country ->
+                        val langCode = added[country.code]
+                        val isAdded = langCode != null
+                        val isBusy = country.code in busy
+                        val langName = allLanguages.find { it.code == langCode }?.name ?: "English"
 
-                    ListItem(
-                        content = { Text(country.name) },
-                        supportingContent = if (isAdded) {{ Text(langName) }} else null,
-                        modifier = Modifier.fillMaxWidth().clickable(enabled = !isBusy) {
-                            toggleCountry(country)
-                        },
-                        trailingContent = {
-                            if (isBusy) {
-                                Text("Loading…")
-                            } else {
-                                Switch(
-                                    checked = isAdded,
-                                    onCheckedChange = { toggleCountry(country) },
-                                )
-                            }
-                        },
-                    )
-                    HorizontalDivider()
+                        ListItem(
+                            content = { Text(country.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            supportingContent = if (isAdded) {
+                                { Text(langName, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                            } else null,
+                            modifier = Modifier.fillMaxWidth().clickable(enabled = !isBusy) {
+                                toggleCountry(country)
+                            },
+                            trailingContent = {
+                                if (isBusy) {
+                                    Text(stringResource(R.string.loading))
+                                } else {
+                                    Switch(
+                                        checked = isAdded,
+                                        onCheckedChange = { toggleCountry(country) },
+                                    )
+                                }
+                            },
+                        )
+                        HorizontalDivider()
+                    }
                 }
             }
         }
@@ -192,7 +200,7 @@ fun HolidayCalendarsScreen(viewModel: CalendarViewModel, backStack: NavBackStack
             added[countryCode],
             rememberedLanguages[countryCode],
         )
-        var langQuery by remember { mutableStateOf("") }
+        var langQuery by remember(countryCode) { mutableStateOf("") }
         val filteredLangs = remember(languages, langQuery) {
             if (langQuery.isBlank()) languages
             else languages.filter { it.name.contains(langQuery, ignoreCase = true) || it.code.contains(langQuery, ignoreCase = true) }
@@ -209,23 +217,31 @@ fun HolidayCalendarsScreen(viewModel: CalendarViewModel, backStack: NavBackStack
                         modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
                         label = { Text(stringResource(UiR.string.search)) },
                         singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     )
-                    LazyColumn(modifier = Modifier.height(360.dp)) {
-                        items(filteredLangs, key = { it.code }) { lang ->
-                            val isSelected = selectedLanguage == lang.code
-                            Row(modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    addWithLanguage(countryCode, country.name, lang.code, lang.name)
-                                    showLangPickerFor = null
-                                }
-                                .padding(12.dp)) {
-                                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                                    Text(text = lang.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text(text = lang.code, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                }
-                                if (isSelected) {
-                                    Text("✓")
+                    if (filteredLangs.isEmpty()) {
+                        Text(
+                            stringResource(R.string.no_results),
+                            modifier = Modifier.padding(12.dp),
+                        )
+                    } else {
+                        LazyColumn(modifier = Modifier.heightIn(max = 320.dp)) {
+                            items(filteredLangs, key = { it.code }) { lang ->
+                                val isSelected = selectedLanguage == lang.code
+                                Row(modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        addWithLanguage(countryCode, country.name, lang.code, lang.name)
+                                        showLangPickerFor = null
+                                    }
+                                    .padding(12.dp)) {
+                                    Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                                        Text(text = lang.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(text = lang.code, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    }
+                                    if (isSelected) {
+                                        Text("✓")
+                                    }
                                 }
                             }
                         }

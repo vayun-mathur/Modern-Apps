@@ -44,8 +44,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.calendar.platform.CalendarViewModel
@@ -245,7 +245,6 @@ fun SettingsScreen(state: SettingsUiState, actions: SettingsActions) {
                 item {
                     SettingsRow(
                         title = stringResource(R.string.import_ics_file),
-                        supportingText = stringResource(R.string.import_events_from_ics_files),
                         onClick = { actions.importIcs() },
                         trailingContent = { IconArrowDropDown() },
                     )
@@ -255,7 +254,6 @@ fun SettingsScreen(state: SettingsUiState, actions: SettingsActions) {
                 item {
                     SettingsRow(
                         title = stringResource(R.string.export_ics_file),
-                        supportingText = stringResource(R.string.export_events_to_ics_file),
                         onClick = { actions.exportIcs() },
                         trailingContent = { IconArrowDropDown() },
                     )
@@ -264,12 +262,17 @@ fun SettingsScreen(state: SettingsUiState, actions: SettingsActions) {
 
                 grouped.forEach { (account, cals) ->
                     item {
-                        Text(text = account.ifEmpty { stringResource(R.string.no_account) }, modifier = Modifier.padding(vertical = 8.dp))
+                        Text(
+                            text = account.ifEmpty { stringResource(R.string.no_account) },
+                            modifier = Modifier.padding(vertical = 8.dp),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                     items(cals, key = { it.id }) { cal ->
                         val isSelected = selectedCalendarId == cal.id
                         ListItem(
-                            content = { Text(cal.displayName) },
+                            content = { Text(cal.displayName, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable {

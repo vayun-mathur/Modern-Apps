@@ -29,6 +29,7 @@ import com.vayunmathur.calendar.data.WearCalendarStore
 import com.vayunmathur.calendar.sync.WearLinkBridge
 import com.vayunmathur.library.ui.IconDelete
 import com.vayunmathur.library.ui.IconMobileArrowRight
+import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.wearlink.WearLinkState
 import com.vayunmathur.library.wearlink.calendar.WearCalendarEvent
 import com.vayunmathur.library.wearlink.wearDeleteItem
@@ -108,6 +109,9 @@ internal fun WearEventContent(
         if (!phoneConnected) confirmingDelete = false
     }
     val allDayLabel = stringResource(R.string.wear_all_day)
+    val cancelLabel = stringResource(UiR.string.cancel)
+    val deleteEventLabel = stringResource(R.string.wear_delete_event)
+    val confirmDeleteLabel = stringResource(R.string.wear_confirm_delete)
     val listState = rememberScalingLazyListState()
 
     ScalingLazyColumn(state = listState) {
@@ -123,7 +127,7 @@ internal fun WearEventContent(
         } else {
             item {
                 Text(
-                    event.title,
+                    event.title.ifBlank { stringResource(R.string.no_title) },
                     style = MaterialTheme.typography.title3,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
@@ -158,6 +162,8 @@ internal fun WearEventContent(
                         event.calendarName,
                         style = MaterialTheme.typography.caption1,
                         textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
                     )
                 }
@@ -193,19 +199,13 @@ internal fun WearEventContent(
                     item {
                         Chip(
                             onClick = { confirmingDelete = false },
-                            label = {
-                                Text(
-                                    "Cancel",
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            },
+                            label = { Text(cancelLabel, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                             colors = ChipDefaults.secondaryChipColors(),
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
                         )
                     }
                     wearDeleteItem(
-                        label = "Confirm delete",
+                        label = confirmDeleteLabel,
                         onClick = {
                             if (!deleting) {
                                 confirmingDelete = false
@@ -216,7 +216,7 @@ internal fun WearEventContent(
                     )
                 } else {
                     wearDeleteItem(
-                        label = "Delete event",
+                        label = deleteEventLabel,
                         onClick = { confirmingDelete = true },
                         icon = { IconDelete(tint = LocalContentColor.current) },
                     )

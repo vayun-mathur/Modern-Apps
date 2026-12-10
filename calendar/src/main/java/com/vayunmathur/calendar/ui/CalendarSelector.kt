@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.calendar.R
 import com.vayunmathur.calendar.data.Calendar
@@ -42,7 +43,13 @@ fun CalendarSelectorDropdown(
 
     Box(modifier) {
         ListItem(
-            content = { com.vayunmathur.library.ui.Text(selectedCalendar?.displayName ?: stringResource(R.string.select_calendar)) },
+            content = {
+                com.vayunmathur.library.ui.Text(
+                    selectedCalendar?.displayName ?: stringResource(R.string.select_calendar),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
             leadingContent = {
                 selectedCalendar?.color?.let { Box(Modifier.size(24.dp).background(Color(it), RectangleShape)) }
             },
@@ -53,10 +60,26 @@ fun CalendarSelectorDropdown(
         )
         DropdownMenu(expanded = showDropdown, onDismissRequest = { showDropdown = false }) {
             grouped.forEach { (account, cals) ->
-                DropdownMenuItem(text = { com.vayunmathur.library.ui.Text(account) }, onClick = {}, enabled = false)
+                DropdownMenuItem(
+                    text = {
+                        com.vayunmathur.library.ui.Text(
+                            account,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                    onClick = {},
+                    enabled = false,
+                )
                 cals.forEach { cal ->
                     DropdownMenuItem(
-                        text = { com.vayunmathur.library.ui.Text(cal.displayName) },
+                        text = {
+                            com.vayunmathur.library.ui.Text(
+                                cal.displayName,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
                         leadingIcon = { Box(Modifier.size(16.dp).background(Color(cal.color), RectangleShape)) },
                         onClick = {
                             onSelect(cal)

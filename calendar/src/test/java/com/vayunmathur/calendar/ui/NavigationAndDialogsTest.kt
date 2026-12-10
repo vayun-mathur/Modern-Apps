@@ -211,7 +211,7 @@ class NavigationAndDialogsTest {
         val vm = loadedVm()
         val stack = stack(Route.Calendar, Route.Settings.ChangeColor(1))
         rule.setContent { SettingsChangeColorDialog(vm, stack, 1) }
-        rule.onNodeWithText("Change color for this calendar").assertIsDisplayed()
+        rule.onNodeWithText("Calendar color").assertIsDisplayed()
         rule.onNodeWithText("Change color").performClick()
         assertEquals(1, stack.backStack.size)
     }

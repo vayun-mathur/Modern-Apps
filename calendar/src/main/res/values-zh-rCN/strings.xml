@@ -70,7 +70,6 @@
         <item quantity="other">提前 <xliff:g id="count" example="5">%1$d</xliff:g> 小时</item>
     </plurals>
     <string name="layout_full_week_summary">完整周摘要</string>
-    <string name="import_events_from_ics_files">从 .ics 文件导入活动</string>
     <plurals name="rrule_count_suffix">
         <item quantity="other">，<xliff:g id="count" example="5">%1$d</xliff:g> 次</item>
     </plurals>
@@ -140,7 +139,6 @@
     </plurals>
     <string name="tomorrow">明天</string>
     <string name="export_ics_file">导出 .ics 文件</string>
-    <string name="export_events_to_ics_file">将活动导出到 .ics 文件</string>
     <string name="export_ics_success">日历已导出</string>
     <string name="export_ics_failed_format">日历导出失败：<xliff:g id="error" example="permission denied">%1$s</xliff:g></string>
     <string name="calendar_month_widget_description">月份网格概览 - 点按即可打开日历</string>

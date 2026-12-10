@@ -29,7 +29,7 @@ fun SettingsRenameCalendarDialog(viewModel: CalendarViewModel, backStack: NavBac
         confirmLabel = stringResource(UiR.string.rename),
         dismissLabel = stringResource(UiR.string.cancel),
         confirmEnabled = { it.isNotBlank() },
-        onConfirm = { viewModel.renameCalendar(calendarId, it) },
+        onConfirm = { viewModel.renameCalendar(calendarId, it.trim()) },
         onDismiss = { backStack.pop() },
     )
 }

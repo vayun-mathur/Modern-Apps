@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vayunmathur.calendar.R
@@ -52,7 +53,9 @@ fun SummaryEventItem(
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold,
                 lineHeight = 12.sp,
-                modifier = if (titleSharedKey == null) Modifier else Modifier.sharedText(titleSharedKey)
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = if (titleSharedKey == null) Modifier else Modifier.sharedText(titleSharedKey),
             )
             if (!instance.allDay) {
                 val is24 = DateFormat.is24HourFormat(context)
@@ -60,7 +63,9 @@ fun SummaryEventItem(
                     "${DateString.time(instance.startDateTime.time, is24)} - ${DateString.time(instance.endDateTime.time, is24)}",
                     color = onEventColor.copy(alpha = 0.8f),
                     fontSize = 9.sp,
-                    lineHeight = 10.sp
+                    lineHeight = 10.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }

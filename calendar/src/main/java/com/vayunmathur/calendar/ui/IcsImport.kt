@@ -10,9 +10,11 @@ import com.vayunmathur.library.ui.ListItemDefaults
 import com.vayunmathur.library.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.calendar.R
 import com.vayunmathur.calendar.platform.describe
@@ -34,7 +36,11 @@ fun EventCard(event: Event) {
         elevation = CardDefaults.cardElevation(4.dp)
     ) {
         ListItem({
-            Text(event.title)
+            Text(
+                event.title.ifEmpty { stringResource(R.string.no_title) },
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
         }, supportingContent = {
             Column {
                 // Format date range using the shared helper
@@ -52,10 +58,10 @@ fun EventCard(event: Event) {
                 }
 
                 if (event.description.isNotBlank()) {
-                    Text(event.description)
+                    Text(event.description, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 }
                 if (event.location.isNotBlank()) {
-                    Text(event.location)
+                    Text(event.location, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
         }, colors = ListItemDefaults.colors(containerColor = Color.Transparent))

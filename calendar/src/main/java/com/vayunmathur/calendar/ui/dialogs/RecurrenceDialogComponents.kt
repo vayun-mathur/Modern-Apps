@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -17,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.calendar.R
 import com.vayunmathur.library.ui.Button
@@ -49,10 +51,15 @@ internal fun ChosenDates(
         )
         dates.forEach { date ->
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(DateString.dateWeekday(date), Modifier.weight(1f))
+                Text(
+                    DateString.dateWeekday(date),
+                    Modifier.weight(1f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 Text(
                     stringResource(UiR.string.remove),
-                    Modifier.clickable { onRemove(date) },
+                    Modifier.clickable { onRemove(date) }.padding(horizontal = 8.dp, vertical = 4.dp),
                     color = MaterialTheme.colorScheme.primary,
                 )
             }
@@ -70,6 +77,7 @@ internal fun OnDropdown(label: String, options: List<String>, selected: Int, onS
             value = options.getOrElse(selected) { options.firstOrNull() ?: "" },
             onValueChange = {},
             readOnly = true,
+            singleLine = true,
             modifier = Modifier.fillMaxWidth(),
             label = { Text(label) },
             trailingIcon = { Text("▼") },

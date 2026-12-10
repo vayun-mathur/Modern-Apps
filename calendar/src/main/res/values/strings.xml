@@ -52,9 +52,9 @@
     <!-- Settings: dark theme option -->
     <string name="theme_dark">Dark</string>
     <!-- Widget: content description for app widget in widget picker -->
-    <string name="calendar_widget_description">Upcoming events at a glance - tap to open Calendar</string>
+    <string name="calendar_widget_description">Upcoming calendar events</string>
     <!-- Widget: content description for month-view app widget in widget picker -->
-    <string name="calendar_month_widget_description">Month grid at a glance - tap to open Calendar</string>
+    <string name="calendar_month_widget_description">Monthly calendar grid</string>
     <!-- Month widget: overflow line in a day cell when events exceed the chip cap. %1$d = hidden event count -->
     <plurals name="month_widget_more_events">
         <item quantity="one">+<xliff:g id="count" example="1">%1$d</xliff:g> more</item>
@@ -123,6 +123,11 @@
     <string name="every">Every</string>
     <!-- Dropdown showing selected frequency, ▼ indicates dropdown. %1$s = frequency like Weekly -->
     <string name="dropdown_freq_format"><xliff:g id="frequency" example="Weekly">%1$s</xliff:g> ▼</string>
+    <!-- Recurrence frequency unit labels shown in interval dropdown -->
+    <string name="freq_days">days</string>
+    <string name="freq_weeks">weeks</string>
+    <string name="freq_months">months</string>
+    <string name="freq_years">years</string>
     <!-- Label for weekday selection in weekly repeat -->
     <string name="on_days_of_week">On days of week</string>
     <!-- Preposition for date rules, e.g. 'On day 15' -->
@@ -171,11 +176,11 @@
     <!-- Text field label for calendar name input -->
     <string name="calendar_name">Calendar name</string>
     <!-- Label for color picker section -->
-    <string name="choose_color">Choose color:</string>
+    <string name="choose_color">Color</string>
 
     <!-- Change color dialog -->
     <!-- Dialog title for changing calendar color -->
-    <string name="change_color_for">Change color for this calendar</string>
+    <string name="change_color_for">Calendar color</string>
     <!-- Button to confirm color change. Verb. -->
     <string name="change_color">Change color</string>
 
@@ -183,9 +188,9 @@
     <!-- Dialog title to delete calendar. Verb phrase. -->
     <string name="delete_calendar">Delete calendar</string>
     <!-- Confirmation message when deleting calendar with events -->
-    <string name="delete_calendar_confirm">Are you sure you want to delete this calendar? This will remove all events in the calendar.</string>
+    <string name="delete_calendar_confirm">Delete this calendar and all its events?</string>
     <!-- Confirmation with calendar name. %1$s = calendar name -->
-    <string name="delete_calendar_name_confirm">Are you sure you want to delete \"<xliff:g id="calendar_name" example="Work">%1$s</xliff:g>\"? This will remove all events in the calendar.</string>
+    <string name="delete_calendar_name_confirm">Delete \"<xliff:g id="calendar_name" example="Work">%1$s</xliff:g>\" and all its events?</string>
 
     <!-- Rename calendar dialog -->
     <!-- Dialog title to rename calendar -->
@@ -219,9 +224,15 @@
     <!-- Option to apply edits to every occurrence -->
     <string name="save_all_events">Save all events</string>
     <!-- Shown when the edited occurrence can't be resolved; nothing is saved -->
-    <string name="edit_occurrence_not_found">Couldn\'t find this occurrence — nothing was saved</string>
+    <string name="edit_occurrence_not_found">Occurrence not found; nothing saved</string>
     <!-- Shown when an event's calendar is missing -->
     <string name="calendar_not_found">Calendar not found</string>
+    <!-- Empty state in calendar picker when no writable calendars exist -->
+    <string name="no_editable_calendars">No editable calendars</string>
+    <!-- Empty state when a search filter matches nothing -->
+    <string name="no_results">No results</string>
+    <!-- Inline loading label while a holiday calendar is being added or removed -->
+    <string name="loading">Loading…</string>
 
     <!-- Import ICS dialog: import events from .ics file -->
     <!-- Dropdown option to create new calendar for import. + indicates add new -->
@@ -230,8 +241,6 @@
     <string name="import_ics_file">Import .ics file</string>
     <!-- Settings: row to choose a destination file for .ics export -->
     <string name="export_ics_file">Export .ics file</string>
-    <!-- Settings: row to export events to an .ics file -->
-    <string name="export_events_to_ics_file">Export events to an .ics file</string>
     <!-- Confirmation after writing an .ics file -->
     <string name="export_ics_success">Calendar exported</string>
     <!-- Shown when writing an .ics file failed. %1$s = error message -->
@@ -252,7 +261,7 @@
 
     <!-- Settings: default layout preference -->
     <!-- Label for default calendar layout preference -->
-    <string name="default_layout">Default Layout</string>
+    <string name="default_layout">Default layout</string>
 
     <!-- Holiday calendars and permissions -->
     <!-- Language picker dialog title for holiday calendar language -->
@@ -261,12 +270,10 @@
     <string name="holiday_calendars">Holiday calendars</string>
     <!-- Permission screen: shown when calendar permission not granted -->
     <string name="please_grant_calendar_permission">Please grant calendar permission</string>
-    <!-- Settings: row to import events from .ics files -->
-    <string name="import_events_from_ics_files">Import events from .ics files</string>
     <!-- Settings: theme preference row label -->
     <string name="theme">Theme</string>
     <!-- Settings: description for adding public holiday calendars by country -->
-    <string name="add_public_holidays_for_countries">Add public holidays for countries</string>
+    <string name="add_public_holidays_for_countries">Public holidays by country</string>
 
     <!-- Reminder labels: shown in EditEventScreen for notification time choices -->
     <!-- Reminder option: notify exactly at event start time -->
@@ -276,7 +283,7 @@
     <!-- Event details: section header above the reminder list. Noun, plural -->
     <string name="reminders">Reminders</string>
     <!-- Description at the top of the default-reminders dialog. %1$s = calendar display name -->
-    <string name="default_reminders_description">Reminders added automatically to new events in <xliff:g id="calendar_name" example="Work">%1$s</xliff:g>.</string>
+    <string name="default_reminders_description">Added to new events in <xliff:g id="calendar_name" example="Work">%1$s</xliff:g></string>
     <!-- Toggle in the default-reminders dialog: also apply the chosen reminders to events already in the calendar -->
     <string name="apply_to_existing_events">Apply to existing events</string>
     <!-- Reminder time: days before. Plurals for day count -->
@@ -366,7 +373,7 @@
     <!-- ReminderReceiver: Notification channel name for event reminders. Noun phrase -->
     <string name="reminder_channel_name">Event Reminders</string>
     <!-- ReminderReceiver: Notification channel description for event reminders. Sentence -->
-    <string name="reminder_channel_description">Reminders for upcoming calendar events</string>
+    <string name="reminder_channel_description">Upcoming event reminders</string>
     <!-- ReminderReceiver: Fallback notification title when an event has no title. Noun phrase -->
     <string name="reminder_notification_default_title">Event reminder</string>
     <!-- ReminderReceiver: Notification body. %1$s = formatted event start time, e.g. 3:00 PM -->

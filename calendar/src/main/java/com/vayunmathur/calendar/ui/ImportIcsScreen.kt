@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.EmptyState
@@ -46,6 +47,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -56,7 +59,6 @@ import com.vayunmathur.calendar.ui.dialogs.COLOR_SWATCHES
 import com.vayunmathur.calendar.platform.CalendarViewModel
 import com.vayunmathur.library.util.NavBackStack
 import kotlinx.coroutines.launch
-import com.vayunmathur.library.ui.EmptyState
 
 /** Whether an ICS import writes into an existing calendar or creates a new one for the imported events. */
 enum class ImportMode { Existing, New }
@@ -124,7 +126,7 @@ fun ImportIcsScreen(
                                 // Create calendar, get ID, then import
                                 viewModel.createLocalCalendar(
                                     accountName = "Offline Calendar",
-                                    displayName = newCalendarName,
+                                    displayName = newCalendarName.trim(),
                                     colorInt = newCalendarColor,
                                     visible = true,
                                     accessLevel = CalendarContract.Calendars.CAL_ACCESS_EDITOR,
@@ -195,7 +197,12 @@ fun ImportIcsScreen(
                                         onClick = { importMode = ImportMode.Existing }
                                     )
                                     Spacer(Modifier.width(8.dp))
-                                    Text(stringResource(R.string.import_to_existing_calendar))
+                                    Text(
+                                        stringResource(R.string.import_to_existing_calendar),
+                                        modifier = Modifier.weight(1f),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
                                 }
                                 Row(
                                     modifier = Modifier
@@ -209,7 +216,12 @@ fun ImportIcsScreen(
                                         onClick = { importMode = ImportMode.New }
                                     )
                                     Spacer(Modifier.width(8.dp))
-                                    Text(stringResource(R.string.create_new_calendar_option))
+                                    Text(
+                                        stringResource(R.string.create_new_calendar_option),
+                                        modifier = Modifier.weight(1f),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
                                 }
                             }
                         }
@@ -233,6 +245,8 @@ fun ImportIcsScreen(
                                             value = newCalendarName,
                                             onValueChange = { newCalendarName = it },
                                             label = { Text(stringResource(R.string.calendar_name)) },
+                                            singleLine = true,
+                                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                                             modifier = Modifier.fillMaxWidth()
                                         )
                                         Spacer(Modifier.height(16.dp))

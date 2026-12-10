@@ -10,15 +10,20 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.DetailScaffold
 import com.vayunmathur.library.ui.DropdownMenu
 import com.vayunmathur.library.ui.DropdownMenuItem
+import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.ListItem
 import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -31,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.calendar.R
 import com.vayunmathur.calendar.platform.describe
@@ -54,6 +60,7 @@ import kotlinx.datetime.minus
 import com.vayunmathur.library.ui.DateString
 
 /** Binds [CalendarViewModel] to the stateless [EventScreen]. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EventScreen(viewModel: CalendarViewModel, instance: Instance, backStack: NavBackStack<Route>) {
     val events by viewModel.events.collectAsStateWithLifecycle()
@@ -64,8 +71,15 @@ fun EventScreen(viewModel: CalendarViewModel, instance: Instance, backStack: Nav
     val messenger = rememberMessenger()
     val calendarNotFoundMessage = stringResource(R.string.calendar_not_found)
     if (event == null) {
-        // simple empty state
-        Text(stringResource(R.string.event_not_found))
+        AppScaffold(
+            title = "",
+            onNavigateBack = { backStack.pop() },
+        ) { paddingValues ->
+            EmptyState(
+                title = stringResource(R.string.event_not_found),
+                modifier = Modifier.fillMaxSize().padding(paddingValues),
+            )
+        }
         return
     }
     if (calendar == null) {
@@ -115,7 +129,9 @@ fun EventScreen(state: EventUiState, actions: EventActions) {
     val instance = state.instance
 
     val context = LocalContext.current
+    val messenger = rememberMessenger()
     val openLocationLabel = stringResource(R.string.open_location_in_navigation)
+    val noAppFoundMessage = stringResource(UiR.string.no_app_found)
 
     val isEditable = calendar.canModify
     var showDeleteMenu by remember { mutableStateOf(false) }
@@ -173,13 +189,13 @@ fun EventScreen(state: EventUiState, actions: EventActions) {
     ) {
             ListItem({
                 Text(
-                    event.title,
+                    event.title.ifEmpty { stringResource(R.string.no_title) },
                     style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.sharedText("calendar-event-title-${instance.id}"),
                 )
             }, supportingContent = {
                 Column {
-                    Text(calendar.displayName)
+                    Text(calendar.displayName, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(dateRangeString(context, instance.startDateTimeDisplay.date, instance.endDateTimeDisplay.date, instance.startDateTimeDisplay.time, instance.endDateTimeDisplay.time, instance.allDay))
                     (event.rrule ?: instance.rrule)?.let { Text(it.describe(context)) }
                     if (event.rdate.isNotEmpty()) {
@@ -225,8 +241,7 @@ fun EventScreen(state: EventUiState, actions: EventActions) {
                     try {
                         context.startActivity(chooser)
                     } catch (_: ActivityNotFoundException) {
-                        // No nav app installed — silently drop; the text is
-                        // still selectable elsewhere.
+                        messenger.show(noAppFoundMessage)
                     }
                 },
                 leadingContent = { IconGlobe() },

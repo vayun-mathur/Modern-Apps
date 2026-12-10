@@ -73,7 +73,6 @@
         <item quantity="other"><xliff:g id="count" example="5">%1$d</xliff:g> tundi varem</item>
     </plurals>
     <string name="layout_full_week_summary">Täisnädala kokkuvõte</string>
-    <string name="import_events_from_ics_files">Impordi sündmused .ics failist</string>
     <plurals name="rrule_count_suffix">
         <item quantity="one">, <xliff:g id="count" example="1">%1$d</xliff:g> kord</item>
         <item quantity="other">, <xliff:g id="count" example="5">%1$d</xliff:g> korda</item>
@@ -150,7 +149,6 @@
         <item quantity="other">Kordub <xliff:g id="count" example="1">%1$d</xliff:g>-l päeval</item>
     </plurals>
     <string name="export_ics_file">Ekspordi .ics failina</string>
-    <string name="export_events_to_ics_file">Ekspordi sündmused .ics faili</string>
     <string name="export_ics_success">Kalender on eksporditud</string>
     <string name="export_ics_failed_format">Kalendri eksportimine ei õnnestunud: <xliff:g id="error" example="Õigused on puudu">%1$s</xliff:g></string>
     <string name="default_reminders">Vaikimisi meeldetuletused</string>

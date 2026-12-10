@@ -56,7 +56,7 @@ class WearComposeScreensTest {
                 )
             }
         }
-        rule.onNodeWithText("No events synced yet. Open Calendar on your phone to sync this watch.")
+        rule.onNodeWithText("Open Calendar on your phone to sync")
             .assertIsDisplayed()
     }
 
@@ -206,8 +206,8 @@ class WearComposeScreensTest {
                 )
             }
         }
-        rule.onNode(hasScrollAction()).performScrollToNode(hasText("Phone offline — connect to open or delete"))
-        rule.onNodeWithText("Phone offline — connect to open or delete").assertIsDisplayed()
+        rule.onNode(hasScrollAction()).performScrollToNode(hasText("Phone offline"))
+        rule.onNodeWithText("Phone offline").assertIsDisplayed()
         assertEquals(0, rule.onAllNodesWithText("Delete event").fetchSemanticsNodes().size)
         assertEquals(0, rule.onAllNodesWithText("Open on phone").fetchSemanticsNodes().size)
     }

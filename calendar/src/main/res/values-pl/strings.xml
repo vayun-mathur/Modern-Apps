@@ -77,7 +77,6 @@
     <string name="choose_language">Wybierz język</string>
     <string name="holiday_calendars">Kalendarz świąt</string>
     <string name="please_grant_calendar_permission">Zezwól na dostęp do kalendarza</string>
-    <string name="import_events_from_ics_files">Importuj zdarzenia z plików .ics</string>
     <string name="theme">Motyw</string>
     <string name="add_public_holidays_for_countries">Dodaj dni wolne i święta dla poszczególnych krajów</string>
     <string name="reminder_at_time_of_event">W momencie wydarzenia</string>
@@ -170,7 +169,6 @@
         <item quantity="other">W <xliff:g id="count" example="4">%1$d</xliff:g> terminach</item>
     </plurals>
     <string name="export_ics_file">Eksportuj plik .ics</string>
-    <string name="export_events_to_ics_file">Eksportuj wydarzenia do pliku .ics</string>
     <string name="export_ics_success">Kalendarz wyeksportowany</string>
     <string name="export_ics_failed_format">Eksport kalendarza nie powiódł się: <xliff:g id="error" example="permission denied">%1$s</xliff:g></string>
     <string name="default_reminders">Domyślne przypomnienia</string>

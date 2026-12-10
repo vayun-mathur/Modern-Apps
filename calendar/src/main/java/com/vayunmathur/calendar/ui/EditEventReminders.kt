@@ -2,6 +2,9 @@ package com.vayunmathur.calendar.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -10,11 +13,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import com.vayunmathur.calendar.R
 import com.vayunmathur.calendar.Route
 import com.vayunmathur.library.ui.DropdownMenu
 import com.vayunmathur.library.ui.DropdownMenuItem
 import com.vayunmathur.library.ui.IconSchedule
+import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.util.NavBackStack
@@ -27,12 +33,19 @@ internal fun EditEventReminders(
     customReminderKey: String,
 ) {
     val context = LocalContext.current
+    Column(Modifier.fillMaxWidth()) {
     // Reminders
     reminders.forEach { minutes ->
         Item(
             { IconSchedule() },
-            { Text(reminderLabel(context, minutes)) },
-            { Text(stringResource(UiR.string.remove), Modifier.clickable { onReminders(reminders - minutes) }) },
+            { Text(reminderLabel(context, minutes), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            {
+                Text(
+                    stringResource(UiR.string.remove),
+                    Modifier.clickable { onReminders(reminders - minutes) }.padding(horizontal = 8.dp, vertical = 4.dp),
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            },
         )
     }
     var addReminderExpanded by remember { mutableStateOf(false) }
@@ -43,7 +56,10 @@ internal fun EditEventReminders(
         { IconSchedule() },
         {
             Box {
-                Text(stringResource(R.string.add_reminder), Modifier.clickable { addReminderExpanded = true })
+                Text(
+                    stringResource(R.string.add_reminder),
+                    Modifier.fillMaxWidth().clickable { addReminderExpanded = true },
+                )
                 DropdownMenu(addReminderExpanded, { addReminderExpanded = false }) {
                     available.forEach { m ->
                         DropdownMenuItem(
@@ -65,4 +81,5 @@ internal fun EditEventReminders(
             }
         },
     )
+    }
 }

@@ -85,7 +85,6 @@
     <string name="choose_language">Vybrat jazyk</string>
     <string name="holiday_calendars">Kalendáře svátků</string>
     <string name="please_grant_calendar_permission">Prosím povolte přístup ke kalendáři</string>
-    <string name="import_events_from_ics_files">Importovat události z .ics souborů</string>
     <string name="theme">Motiv</string>
     <string name="add_public_holidays_for_countries">Přidat veřejné svátky států</string>
     <string name="reminder_at_time_of_event">V čas události</string>

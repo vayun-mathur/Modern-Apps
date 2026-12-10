@@ -5,7 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.vayunmathur.library.util.NavBackStack
@@ -46,27 +47,40 @@ fun CalendarPickerDialog(backStack: NavBackStack<Route>, resultKey: String) {
         onDismissRequest = { backStack.pop() },
         title = { Text(stringResource(com.vayunmathur.calendar.R.string.choose_calendar)) },
         text = {
-            // scrollable list of calendars grouped by account
-            LazyColumn(modifier = Modifier.height(320.dp)) {
-                grouped.forEach { (account, list) ->
-                    item {
-                        Text(account, modifier = Modifier.padding(8.dp))
-                    }
-                    items(list, key = { it.id }) { cal ->
-                        Row(modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                // Per-event pick only: must not rewrite the stored default
-                                // calendar as a side-effect (the default is applied when
-                                // creating a new event, not when choosing one for this edit).
-                                scope.launch { registry.dispatchResult(resultKey, cal.id) }
-                                backStack.pop()
+            if (editable.isEmpty()) {
+                Text(stringResource(com.vayunmathur.calendar.R.string.no_editable_calendars))
+            } else {
+                LazyColumn(modifier = Modifier.heightIn(max = 320.dp)) {
+                    grouped.forEach { (account, list) ->
+                        item {
+                            Text(
+                                account,
+                                modifier = Modifier.padding(8.dp),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        items(list, key = { it.id }) { cal ->
+                            Row(modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    // Per-event pick only: must not rewrite the stored default
+                                    // calendar as a side-effect (the default is applied when
+                                    // creating a new event, not when choosing one for this edit).
+                                    scope.launch { registry.dispatchResult(resultKey, cal.id) }
+                                    backStack.pop()
+                                }
+                                .padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Box(modifier = Modifier
+                                    .size(16.dp)
+                                    .background(Color(cal.color)))
+                                Text(
+                                    cal.displayName,
+                                    modifier = Modifier.weight(1f).padding(start = 8.dp),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
                             }
-                            .padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Box(modifier = Modifier
-                                .size(16.dp)
-                                .background(Color(cal.color)))
-                            Text(cal.displayName, modifier = Modifier.padding(start = 8.dp))
                         }
                     }
                 }

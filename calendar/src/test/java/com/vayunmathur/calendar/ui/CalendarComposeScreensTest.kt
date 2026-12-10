@@ -206,7 +206,7 @@ class CalendarComposeScreensTest {
             )
         }
         rule.onNodeWithText("Full Week").assertIsDisplayed()
-        rule.onNodeWithText("Default Layout").performClick()
+        rule.onNodeWithText("Default layout").performClick()
         rule.onNodeWithText("Agenda").performClick()
         assertEquals(CalendarViewModel.CalendarLayout.Agenda, actions.chosenLayout)
     }

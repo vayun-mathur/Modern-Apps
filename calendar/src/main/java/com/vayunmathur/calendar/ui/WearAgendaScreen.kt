@@ -28,6 +28,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -118,6 +119,8 @@ internal fun WearAgendaContent(
                 DateString.dateWeekdayNoYear(today),
                 style = MaterialTheme.typography.title3,
                 textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
             )
         }
@@ -202,6 +205,8 @@ private fun WearDayHeader(day: LocalDate, today: LocalDate) {
         text,
         style = MaterialTheme.typography.body2.copy(fontWeight = FontWeight.Medium),
         color = MaterialTheme.colors.onSurface,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
         modifier = Modifier.fillMaxWidth().padding(start = 28.dp, end = 12.dp, top = 10.dp, bottom = 2.dp),
     )
 }
@@ -231,23 +236,20 @@ private fun WearEventRow(
             .height(IntrinsicSize.Min),
     ) {
         Box(Modifier.width(6.dp).fillMaxHeight().background(barColor))
-        Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp)) {
+        Column(Modifier.weight(1f).padding(horizontal = 10.dp, vertical = 8.dp)) {
             Text(
-                event.title,
+                event.title.ifBlank { stringResource(R.string.no_title) },
                 style = MaterialTheme.typography.body2,
                 color = MaterialTheme.colors.onSurface,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             Text(
-                formatWearEventTimeRange(
-                    event = event,
-                    zone = zone,
-                    is24Hour = is24Hour,
-                    allDayLabel = allDayLabel,
-                ),
+                formatWearEventTimeRange(event, zone, is24Hour, allDayLabel = allDayLabel),
                 style = MaterialTheme.typography.caption2,
                 color = MaterialTheme.colors.onSurfaceVariant,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             if (event.location.isNotBlank()) {
                 Text(
@@ -255,6 +257,7 @@ private fun WearEventRow(
                     style = MaterialTheme.typography.caption2,
                     color = MaterialTheme.colors.onSurfaceVariant,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }

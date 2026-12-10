@@ -20,6 +20,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vayunmathur.calendar.R
@@ -114,7 +115,9 @@ internal fun AllDayRow(
                                         .padding(horizontal = 6.dp, vertical = 4.dp)
                                         .then(if (titleKey == null) Modifier else Modifier.sharedText(titleKey)),
                                     contentColorOn(eventColor),
-                                    fontSize = 12.sp
+                                    fontSize = 12.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
                         }
