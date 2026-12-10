@@ -25,7 +25,10 @@ class MatterCommissioningTest {
         assertFalse(isValidManualCode("3497011233"))
         assertFalse(isValidManualCode("3497011233A"))
         assertFalse(isValidManualCode(""))
-        assertEquals("34970112332", normalizeManualCode("3497-0112-332"))
+        // Non-ASCII Unicode digits must be rejected (hub firmware requires ASCII '0'..'9').
+        assertFalse(isValidManualCode("\u0663\u0664\u0669\u0667\u0660\u0661\u0661\u0662\u0663\u0663\u0662"))
+        assertTrue(isValidManualCode(" 3497-0112-332\n\t"))
+        assertEquals("34970112332", normalizeManualCode("3497-0112-332\r\n"))
     }
 
     @Test
@@ -73,8 +76,13 @@ class MatterCommissioningTest {
         assertEquals(6536, ColorTempScale.miredsToKelvin(153))
 
         assertEquals("21.5°C", formatTemperatureC("2150"))
+        assertEquals("21.5°C", formatTemperatureC(" 2150 "))
+        assertEquals("21.6°C", formatTemperatureC("2159"))
         assertEquals("-0.5°C", formatTemperatureC("-50"))
         assertEquals("22.3°C", formatTemperatureC("22.34"))
+        assertNull(formatTemperatureC("-32768"))
+        assertNull(formatTemperatureC("1e30"))
+        assertNull(formatTemperatureC("-1e30"))
         assertNull(formatTemperatureC("bad"))
         assertNull(formatTemperatureC("NaN"))
         assertNull(formatTemperatureC("Infinity"))
@@ -82,7 +90,20 @@ class MatterCommissioningTest {
 
         assertEquals("48%", formatHumidityPercent("4820"))
         assertEquals("55%", formatHumidityPercent("55"))
+        assertEquals("100%", formatHumidityPercent(Int.MAX_VALUE.toString()))
+        assertNull(formatHumidityPercent("-1"))
+        assertNull(formatHumidityPercent("65535"))
         assertNull(formatHumidityPercent("bad"))
+
+        assertEquals(true, parseOccupancy("true"))
+        assertEquals(true, parseOccupancy("TRUE"))
+        assertEquals(false, parseOccupancy("false"))
+        assertEquals(true, parseOccupancy("1"))
+        assertEquals(true, parseOccupancy("3"))
+        assertEquals(false, parseOccupancy("0"))
+        assertEquals(false, parseOccupancy("2"))
+        assertNull(parseOccupancy("bad"))
+        assertNull(parseOccupancy("-1"))
     }
 
     @Test

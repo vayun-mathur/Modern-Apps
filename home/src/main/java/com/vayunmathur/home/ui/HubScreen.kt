@@ -45,7 +45,12 @@ fun HubScreen(
             OutlinedButton(onClick = onDisconnect) { Text(stringResource(R.string.hub_disconnect)) }
         },
     ) { padding ->
-        val grouped = if (snapshot != null && snapshot.devices.isNotEmpty()) groupDevicesByRoom(snapshot) else emptyList()
+        val grouped =
+            if (snapshot != null && snapshot.devices.isNotEmpty()) {
+                groupDevicesByRoom(snapshot)
+            } else {
+                emptyList()
+            }
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(16.dp),
@@ -128,14 +133,16 @@ fun HubScreen(
 
 @Composable
 private fun groupDevicesByRoom(snapshot: HubSnapshotDto): List<Pair<String?, List<DeviceDto>>> {
-    if (snapshot.rooms.isEmpty()) return listOf(null to snapshot.devices)
-    val roomIds = snapshot.rooms.map { it.id }.toSet()
+    val uniqueDevices = snapshot.devices.distinctBy { it.nodeId }
+    val uniqueRooms = snapshot.rooms.distinctBy { it.id }
+    if (uniqueRooms.isEmpty()) return listOf(null to uniqueDevices)
+    val roomIds = uniqueRooms.map { it.id }.toSet()
     val groups = mutableListOf<Pair<String?, List<DeviceDto>>>()
-    snapshot.rooms.forEach { room ->
-        val members = snapshot.devices.filter { it.roomId == room.id }
+    uniqueRooms.forEach { room ->
+        val members = uniqueDevices.filter { it.roomId == room.id }
         if (members.isNotEmpty()) groups += room.name to members
     }
-    val unassigned = snapshot.devices.filter { it.roomId == null || it.roomId !in roomIds }
+    val unassigned = uniqueDevices.filter { it.roomId == null || it.roomId !in roomIds }
     if (unassigned.isNotEmpty()) {
         groups += stringResource(R.string.hub_unassigned_room) to unassigned
     }

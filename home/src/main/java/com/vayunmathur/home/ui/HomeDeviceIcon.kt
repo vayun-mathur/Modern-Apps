@@ -7,6 +7,8 @@ import com.vayunmathur.home.domain.CommissioningState
 import com.vayunmathur.home.domain.attributeForCluster
 import com.vayunmathur.home.domain.formatHumidityPercent
 import com.vayunmathur.home.domain.formatTemperatureC
+import com.vayunmathur.home.domain.parseLevel
+import com.vayunmathur.home.domain.parseOccupancy
 import com.vayunmathur.home.domain.parseOnOff
 import com.vayunmathur.home.protocol.ClusterId
 import com.vayunmathur.home.protocol.DeviceDto
@@ -68,11 +70,11 @@ internal fun deviceSummaryText(
     val occupancy = attributeForCluster(attrs, device, ClusterId.OCCUPANCY_SENSING, OccupancyAttribute.OCCUPANCY)
     return listOfNotNull(
         onOff?.let(::parseOnOff)?.let { if (it) "On" else "Off" },
-        level?.let { "Level $it" },
+        level?.let(::parseLevel)?.let { "Level $it" },
         lock?.let { if (it == "1" || it.equals("locked", ignoreCase = true)) "Locked" else "Unlocked" },
         temp,
         humidity,
-        occupancy?.let { if (it == "true" || it == "1") "Occupied" else "Clear" },
+        occupancy?.let(::parseOccupancy)?.let { if (it) "Occupied" else "Clear" },
         if (!device.reachable) "Unreachable" else null,
     ).joinToString(" · ")
 }

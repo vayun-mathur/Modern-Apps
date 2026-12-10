@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -23,6 +24,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.vayunmathur.home.R
 import com.vayunmathur.home.data.RememberedHub
 import com.vayunmathur.home.domain.LocalNetworkAccess
@@ -55,28 +59,48 @@ fun HubPickerScreen(
     onSetupNewHub: () -> Unit,
 ) {
     val context = LocalContext.current
-    var permissionGranted by remember {
-        mutableStateOf(
-            !LocalNetworkAccess.requiresRuntimeGrant(Build.VERSION.SDK_INT) ||
-                ContextCompat.checkSelfPermission(context, LocalNetworkAccess.PERMISSION) ==
-                PackageManager.PERMISSION_GRANTED,
-        )
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val checkPermission = {
+        !LocalNetworkAccess.requiresRuntimeGrant(Build.VERSION.SDK_INT) ||
+            ContextCompat.checkSelfPermission(context, LocalNetworkAccess.PERMISSION) ==
+            PackageManager.PERMISSION_GRANTED
     }
+    var permissionGranted by remember { mutableStateOf(checkPermission()) }
     val permissionLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             permissionGranted = granted
             if (granted) onRetry()
         }
+    DisposableEffect(lifecycleOwner) {
+        val observer =
+            LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_RESUME) {
+                    val nowGranted = checkPermission()
+                    if (nowGranted && !permissionGranted) {
+                        permissionGranted = true
+                        onRetry()
+                    } else {
+                        permissionGranted = nowGranted
+                    }
+                }
+            }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     LaunchedEffect(Unit) {
         if (!permissionGranted) {
             permissionLauncher.launch(LocalNetworkAccess.PERMISSION)
         }
     }
+    val retryWithPermissionCheck = {
+        permissionGranted = checkPermission()
+        onRetry()
+    }
     val blocked = localNetworkBlocked || !permissionGranted
     AppScaffold(
         title = stringResource(R.string.app_name),
         isRefreshing = phase == ClientPhase.SEARCHING || phase == ClientPhase.CONNECTING,
-        onRefresh = onRetry,
+        onRefresh = retryWithPermissionCheck,
         actions = {
             OutlinedButton(onClick = onSetupNewHub) {
                 IconBluetooth()
@@ -101,37 +125,37 @@ fun HubPickerScreen(
             }
             if (blocked) {
                 item(key = "blocked") {
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(
-                            stringResource(R.string.picker_blocked_title),
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                        Text(stringResource(R.string.picker_blocked_body))
-                        if (LocalNetworkAccess.requiresRuntimeGrant(Build.VERSION.SDK_INT)) {
-                            Button(
-                                onClick = { permissionLauncher.launch(LocalNetworkAccess.PERMISSION) },
-                            ) { Text(stringResource(R.string.picker_blocked_allow)) }
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                stringResource(R.string.picker_blocked_title),
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                            Text(stringResource(R.string.picker_blocked_body))
+                            if (LocalNetworkAccess.requiresRuntimeGrant(Build.VERSION.SDK_INT)) {
+                                Button(
+                                    onClick = { permissionLauncher.launch(LocalNetworkAccess.PERMISSION) },
+                                ) { Text(stringResource(R.string.picker_blocked_allow)) }
+                            }
+                            Button(onClick = retryWithPermissionCheck) { Text(stringResource(R.string.picker_retry)) }
                         }
-                        Button(onClick = onRetry) { Text(stringResource(R.string.picker_retry)) }
                     }
-                }
                 }
             } else if (hubs.isEmpty()) {
                 item(key = "empty") {
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(
-                            stringResource(R.string.picker_none_title),
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                        Text(stringResource(R.string.picker_none_body))
-                        Button(onClick = onRetry) { Text(stringResource(R.string.picker_retry)) }
-                        OutlinedButton(onClick = onSetupNewHub) {
-                            Text(stringResource(R.string.picker_setup_hub))
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                stringResource(R.string.picker_none_title),
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                            Text(stringResource(R.string.picker_none_body))
+                            Button(onClick = retryWithPermissionCheck) { Text(stringResource(R.string.picker_retry)) }
+                            OutlinedButton(onClick = onSetupNewHub) {
+                                Text(stringResource(R.string.picker_setup_hub))
+                            }
                         }
                     }
-                }
                 }
             }
             items(hubs, key = { it.hubId }) { hub ->
@@ -164,26 +188,33 @@ fun HubPickerScreen(
             }
             if (lastHub != null && hubs.none { it.hubId == lastHub.hubId }) {
                 item(key = "last-hub-${lastHub.hubId}") {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
-                    stringResource(R.string.picker_last_hub, lastHub.name),
-                    style = MaterialTheme.typography.titleSmall,
-                )
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    ListItem(
-                        headlineContent = { Text(lastHub.name) },
-                        supportingContent = { Text("${lastHub.host}:${lastHub.port}") },
-                        leadingContent = { IconHome() },
-                        trailingContent = {
-                            Button(
-                                onClick = {
-                                    onPick(DiscoveredHub(lastHub.hubId, lastHub.name, lastHub.host, lastHub.port))
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(
+                            stringResource(R.string.picker_last_hub, lastHub.name),
+                            style = MaterialTheme.typography.titleSmall,
+                        )
+                        Card(modifier = Modifier.fillMaxWidth()) {
+                            ListItem(
+                                headlineContent = { Text(lastHub.name) },
+                                supportingContent = { Text("${lastHub.host}:${lastHub.port}") },
+                                leadingContent = { IconHome() },
+                                trailingContent = {
+                                    Button(
+                                        onClick = {
+                                            onPick(
+                                                DiscoveredHub(
+                                                    hubId = lastHub.hubId,
+                                                    name = lastHub.name,
+                                                    host = lastHub.host,
+                                                    port = lastHub.port,
+                                                ),
+                                            )
+                                        },
+                                    ) { Text(stringResource(R.string.picker_connect)) }
                                 },
-                            ) { Text(stringResource(R.string.picker_connect)) }
-                        },
-                    )
-                }
-                }
+                            )
+                        }
+                    }
                 }
             }
         }

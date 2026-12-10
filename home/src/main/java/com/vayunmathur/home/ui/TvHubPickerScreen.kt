@@ -67,7 +67,7 @@ fun TvHubPickerScreen(
                         } else {
                             "Protocol v${hub.protocolVersion} (requires v${HomeContract.PROTOCOL_VERSION})"
                         },
-                    onClick = { if (compatible) onPick(hub) },
+                    onClick = { onPick(hub) },
                     leading = { IconHome() },
                     modifier = if (index == 0) Modifier.focusRequester(focusRequester) else Modifier,
                 )

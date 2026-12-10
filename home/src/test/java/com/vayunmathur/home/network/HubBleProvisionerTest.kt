@@ -23,8 +23,10 @@ class HubBleProvisionerTest {
     ) : BleGattLink {
         var mtuRequested: Boolean = false
         var servicesDiscovered: Boolean = false
+        var discoverCount: Int = 0
         var notifyEnabled: Boolean = false
         var writtenPayload: ByteArray? = null
+        var writeCount: Int = 0
         var disconnected: Boolean = false
         var closed: Boolean = false
 
@@ -35,6 +37,7 @@ class HubBleProvisionerTest {
 
         override fun discoverServices(): Boolean {
             servicesDiscovered = true
+            discoverCount++
             return discoverResult
         }
 
@@ -58,6 +61,7 @@ class HubBleProvisionerTest {
             payload: ByteArray,
         ): Boolean {
             writtenPayload = payload
+            writeCount++
             return writePayloadResult
         }
 
@@ -202,5 +206,48 @@ class HubBleProvisionerTest {
         controller.onStatusBytes(gen, link, statusUuid, HubBleCodec.encodeStatus(connected))
         controller.onCharacteristicWrite(gen, link, BluetoothGatt.GATT_SUCCESS)
         assertEquals(connected, controller.provisionStatus.value)
+    }
+
+    @Test
+    fun duplicateMtuAndDiscoveryCallbacksDoNotAbortOrDoubleWrite() {
+        val controller = BleProvisionController()
+        val link = FakeBleGattLink()
+        var gen = 0L
+        controller.startProvision(payload) { g ->
+            gen = g
+            link
+        }
+        controller.onConnectionStateChange(gen, link, BluetoothGatt.GATT_SUCCESS, BluetoothProfile.STATE_CONNECTED)
+        controller.onMtuChanged(gen, link)
+        controller.onServicesDiscovered(gen, link, BluetoothGatt.GATT_SUCCESS)
+        // Unsolicited second MTU callback from peripheral must not restart discovery or fail.
+        controller.onMtuChanged(gen, link)
+        controller.onServicesDiscovered(gen, link, BluetoothGatt.GATT_SUCCESS)
+        controller.onDescriptorWrite(gen, link, BluetoothGatt.GATT_SUCCESS)
+        // Duplicate descriptor callback must not write Wi-Fi credentials twice.
+        controller.onDescriptorWrite(gen, link, BluetoothGatt.GATT_SUCCESS)
+
+        assertEquals(1, link.discoverCount)
+        assertEquals(1, link.writeCount)
+        assertFalse(link.closed)
+        assertEquals(HubBleContract.STATE_CONNECTING, controller.provisionStatus.value?.state)
+    }
+
+    @Test
+    fun staleConnectedCallbackClosesStaleLinkWithoutTouchingActiveAttempt() {
+        val controller = BleProvisionController()
+        val link1 = FakeBleGattLink()
+        val link2 = FakeBleGattLink()
+        var gen1 = 0L
+        controller.startProvision(payload) { g ->
+            gen1 = g
+            link1
+        }
+        controller.startProvision(payload) { link2 }
+        link1.closed = false
+        controller.onConnectionStateChange(gen1, link1, BluetoothGatt.GATT_SUCCESS, BluetoothProfile.STATE_CONNECTED)
+        assertTrue(link1.closed)
+        assertFalse(link2.closed)
+        assertEquals(HubBleContract.STATE_CONNECTING, controller.provisionStatus.value?.state)
     }
 }

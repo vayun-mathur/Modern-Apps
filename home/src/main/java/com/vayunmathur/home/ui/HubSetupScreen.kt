@@ -22,6 +22,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.vayunmathur.home.R
 import com.vayunmathur.home.domain.BleProvisionAccess
 import com.vayunmathur.home.domain.MatterCommissioning
@@ -58,23 +61,37 @@ fun HubSetupScreen(
     onStopScan: () -> Unit,
     onProvision: (address: String, ssid: String, psk: String, hubName: String) -> Unit,
     onOpenProvisionedHub: (hubId: String, ip: String, port: Int, hubName: String) -> Unit,
+    checkBluetoothReady: () -> Boolean = { bluetoothReady },
 ) {
     val context = LocalContext.current
-    var hasBlePermission by remember {
-        mutableStateOf(
-            !BleProvisionAccess.requiresRuntimeGrant(Build.VERSION.SDK_INT) ||
-                BleProvisionAccess.PERMISSIONS.all { perm ->
-                    ContextCompat.checkSelfPermission(context, perm) == PackageManager.PERMISSION_GRANTED
-                },
-        )
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val checkBlePermission = {
+        !BleProvisionAccess.requiresRuntimeGrant(Build.VERSION.SDK_INT) ||
+            BleProvisionAccess.PERMISSIONS.all { perm ->
+                ContextCompat.checkSelfPermission(context, perm) == PackageManager.PERMISSION_GRANTED
+            }
     }
+    var hasBlePermission by remember { mutableStateOf(checkBlePermission()) }
+    var isBluetoothReady by remember(bluetoothReady) { mutableStateOf(bluetoothReady) }
     val bleLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { results ->
             hasBlePermission = results.values.all { it }
-            if (hasBlePermission && bluetoothReady) onStartScan()
+            isBluetoothReady = checkBluetoothReady()
+            if (hasBlePermission && isBluetoothReady) onStartScan()
         }
-    LaunchedEffect(hasBlePermission, bluetoothReady) {
-        if (hasBlePermission && bluetoothReady) {
+    DisposableEffect(lifecycleOwner) {
+        val observer =
+            LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_RESUME) {
+                    hasBlePermission = checkBlePermission()
+                    isBluetoothReady = checkBluetoothReady()
+                }
+            }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    LaunchedEffect(hasBlePermission, isBluetoothReady) {
+        if (hasBlePermission && isBluetoothReady) {
             onStartScan()
         }
     }
@@ -95,7 +112,11 @@ fun HubSetupScreen(
         title = stringResource(R.string.setup_title),
         onNavigateBack = onNavigateBack,
         isRefreshing = scanning || inProgress,
-        onRefresh = { if (hasBlePermission && bluetoothReady) onStartScan() },
+        onRefresh = {
+            hasBlePermission = checkBlePermission()
+            isBluetoothReady = checkBluetoothReady()
+            if (hasBlePermission && isBluetoothReady) onStartScan()
+        },
     ) { padding ->
         Column(
             modifier =
@@ -123,10 +144,16 @@ fun HubSetupScreen(
                         ) { Text(stringResource(R.string.setup_ble_permission_allow)) }
                     }
                 }
-            } else if (!bluetoothReady) {
+            } else if (!isBluetoothReady) {
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(stringResource(R.string.setup_bt_off))
+                        OutlinedButton(
+                            onClick = {
+                                isBluetoothReady = checkBluetoothReady()
+                                if (isBluetoothReady) onStartScan()
+                            },
+                        ) { Text(stringResource(R.string.picker_retry)) }
                     }
                 }
             } else {
@@ -254,7 +281,7 @@ fun HubSetupScreen(
 }
 
 @Composable
-private fun wifiValidationMessage(error: WifiValidationError): String =
+internal fun wifiValidationMessage(error: WifiValidationError): String =
     stringResource(
         when (error) {
             WifiValidationError.EMPTY_SSID -> R.string.setup_err_empty_ssid

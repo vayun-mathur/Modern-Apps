@@ -67,14 +67,22 @@ object ColorTempScale {
 
 /** Parses a typed attribute value as an on/off boolean; null when invalid. */
 fun parseOnOff(value: String): Boolean? =
-    when (value.lowercase()) {
+    when (value.trim().lowercase()) {
         "true", "1", "on" -> true
         "false", "0", "off" -> false
         else -> null
     }
 
 /** Parses a typed attribute value as a Matter level (0..254); null when invalid. */
-fun parseLevel(value: String): Int? = value.toIntOrNull()?.coerceIn(0, LevelScale.MATTER_MAX)
+fun parseLevel(value: String): Int? = value.trim().toIntOrNull()?.coerceIn(0, LevelScale.MATTER_MAX)
+
+/** Parses a Matter OccupancySensing bitmap8 (bit 0 = occupied) or boolean string; null when invalid. */
+fun parseOccupancy(value: String): Boolean? =
+    when (val trimmed = value.trim().lowercase()) {
+        "true" -> true
+        "false" -> false
+        else -> trimmed.toIntOrNull()?.takeIf { it >= 0 }?.let { (it and 1) != 0 }
+    }
 
 /**
  * Resolves which Matter endpoint on [endpoints] hosts [clusterId], falling back
@@ -116,15 +124,24 @@ fun attributeForCluster(
 
 /** Formats a Matter TemperatureMeasurement value (centi-degrees C or decimal) for display. */
 fun formatTemperatureC(raw: String): String? {
-    val asInt = raw.toIntOrNull()
+    val trimmed = raw.trim()
+    val asInt = trimmed.toIntOrNull()
     if (asInt != null) {
-        val whole = asInt / CENTI_SCALE
-        val tenths = kotlin.math.abs(asInt % CENTI_SCALE) / TENTHS_DIVISOR
-        val sign = if (asInt < 0 && whole == 0) "-" else ""
-        return "$sign$whole.$tenths°C"
+        if (asInt !in MIN_CENTI_TEMP_C..MAX_CENTI_TEMP_C) return null
+        val scaled =
+            if (asInt >= 0) {
+                (asInt + HALF_TENTH) / TENTHS_DIVISOR
+            } else {
+                (asInt - HALF_TENTH) / TENTHS_DIVISOR
+            }
+        return formatTenthsC(scaled)
     }
-    val asDouble = raw.toDoubleOrNull()?.takeIf { it.isFinite() } ?: return null
-    val scaled = (asDouble * TENTHS_DIVISOR).roundToInt()
+    val asDouble = trimmed.toDoubleOrNull()?.takeIf { it.isFinite() } ?: return null
+    if (asDouble < MIN_TEMP_C || asDouble > MAX_TEMP_C) return null
+    return formatTenthsC((asDouble * TENTHS_DIVISOR).roundToInt())
+}
+
+private fun formatTenthsC(scaled: Int): String {
     val whole = scaled / TENTHS_DIVISOR
     val tenths = kotlin.math.abs(scaled % TENTHS_DIVISOR)
     val sign = if (scaled < 0 && whole == 0) "-" else ""
@@ -133,14 +150,21 @@ fun formatTemperatureC(raw: String): String? {
 
 /** Formats a Matter RelativeHumidity value (hundredths of a percent or integer percent). */
 fun formatHumidityPercent(raw: String): String? {
-    val asInt = raw.toIntOrNull() ?: return null
-    val percent = if (asInt > MAX_PERCENT) (asInt + HALF_CENTI) / CENTI_SCALE else asInt
-    return "${percent.coerceIn(0, MAX_PERCENT)}%"
+    val asInt = raw.trim().toIntOrNull() ?: return null
+    if (asInt < 0 || asInt == MATTER_NULL_HUMIDITY) return null
+    val percent = if (asInt > MAX_PERCENT) (asInt.toLong() + HALF_CENTI) / CENTI_SCALE else asInt.toLong()
+    return "${percent.coerceIn(0L, MAX_PERCENT.toLong())}%"
 }
 
 private const val ROOT_ENDPOINT_ID: Int = 0
 private const val DEFAULT_ENDPOINT_ID: Int = 1
 private const val CENTI_SCALE: Int = 100
 private const val HALF_CENTI: Int = 50
+private const val HALF_TENTH: Int = 5
 private const val TENTHS_DIVISOR: Int = 10
 private const val MAX_PERCENT: Int = 100
+private const val MIN_CENTI_TEMP_C: Int = -27_315
+private const val MAX_CENTI_TEMP_C: Int = 32_767
+private const val MIN_TEMP_C: Double = -273.15
+private const val MAX_TEMP_C: Double = 327.67
+private const val MATTER_NULL_HUMIDITY: Int = 0xFFFF

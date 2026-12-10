@@ -6,6 +6,7 @@ import com.vayunmathur.home.protocol.HomeFraming
 import com.vayunmathur.home.protocol.HomeMessage
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.io.DataOutputStream
@@ -21,6 +22,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** Regression tests for framing errors, invalid ports, and broken-pipe handling in [Networking]. */
@@ -84,11 +87,118 @@ class HubConnectionResilienceTest {
                 assertFailsWith<IOException> {
                     networking.connect(DiscoveredHub("hub-1", "Hub", LOOPBACK, -1))
                 }
+                assertFailsWith<IOException> {
+                    networking.connect(DiscoveredHub("hub-1", "Hub", LOOPBACK, 0))
+                }
+                assertFailsWith<IOException> {
+                    networking.connect(DiscoveredHub("hub-1", "Hub", "   ", 55400))
+                }
             } finally {
                 networking.close()
                 executor.shutdownNow()
             }
         }
+    }
+
+    @Test
+    fun connectAfterNetworkingClosedFailsImmediatelyInsteadOfHanging() {
+        runBlocking {
+            val executor = Executors.newSingleThreadExecutor()
+            val dispatcher = executor.asCoroutineDispatcher()
+            val server = ServerSocket(0, BACKLOG, InetAddress.getByName(LOOPBACK))
+            val networking = Networking(context, dispatcher)
+            try {
+                networking.close()
+                withTimeout(TIMEOUT_MS) {
+                    assertFailsWith<IOException> {
+                        networking.connect(DiscoveredHub("hub-1", "Hub", LOOPBACK, server.localPort))
+                    }
+                }
+            } finally {
+                server.close()
+                executor.shutdownNow()
+            }
+        }
+    }
+
+    @Test
+    fun startReadingNotifiesOnClosedEvenWhenClosedBeforeReaderStarts() =
+        runBlocking {
+            val executor = Executors.newSingleThreadExecutor()
+            val dispatcher = executor.asCoroutineDispatcher()
+            val server = ServerSocket(0, BACKLOG, InetAddress.getByName(LOOPBACK))
+            val networking = Networking(context, dispatcher)
+            val ioBlocked = CountDownLatch(1)
+            val releaseIo = CountDownLatch(1)
+            try {
+                val peer =
+                    thread(isDaemon = true) {
+                        val accepted = server.accept()
+                        releaseIo.await(TIMEOUT_MS, TimeUnit.MILLISECONDS)
+                        accepted.close()
+                    }
+                val conn = networking.connect(DiscoveredHub("hub-1", "Hub", LOOPBACK, server.localPort))
+                // Occupy the single IO thread so startReading's readerJob cannot start yet.
+                executor.execute {
+                    ioBlocked.countDown()
+                    releaseIo.await(TIMEOUT_MS, TimeUnit.MILLISECONDS)
+                }
+                assertTrue(ioBlocked.await(TIMEOUT_MS, TimeUnit.MILLISECONDS))
+
+                val closedLatch = CountDownLatch(1)
+                val closeCount = AtomicInteger(0)
+                conn.startReading {
+                    closeCount.incrementAndGet()
+                    closedLatch.countDown()
+                }
+                // Close before readerJob ever enters its try/finally block.
+                conn.close()
+                assertTrue(closedLatch.await(TIMEOUT_MS, TimeUnit.MILLISECONDS), "onClosed was never called")
+                assertEquals(1, closeCount.get())
+                releaseIo.countDown()
+                peer.join(TIMEOUT_MS)
+            } finally {
+                releaseIo.countDown()
+                networking.close()
+                server.close()
+                executor.shutdownNow()
+            }
+        }
+
+    @Test
+    fun nsdResolveQueueIgnoresLateCallbackAfterTimeout() {
+        val queue = NsdResolveQueue<String>(timeoutMs = 10_000L)
+        val gen = queue.nextGeneration()
+        val first = queue.enqueue(gen, "Hub A", "item-a", nowMs = 1_000L)
+        assertNotNull(first)
+        assertEquals("Hub A", first.instance)
+        assertNull(queue.enqueue(gen, "Hub B", "item-b", nowMs = 1_010L))
+        assertNull(queue.enqueue(gen, "Hub C", "item-c", nowMs = 1_020L))
+
+        // Watchdog times out Hub A and advances the queue to Hub B.
+        val (timedOutActive, second) = queue.finish(gen, first.id, first.instance)
+        assertTrue(timedOutActive)
+        assertNotNull(second)
+        assertEquals("Hub B", second.instance)
+        assertTrue(queue.isCurrentResolve(gen, second.id))
+
+        // Late Android NSD callback for Hub A must NOT cancel Hub B or start Hub C concurrently.
+        val (lateWasActive, latePolled) =
+            queue.finish(
+                gen,
+                first.id,
+                first.instance,
+                resolvedInstance = "Hub A (escaped)",
+            )
+        assertFalse(lateWasActive)
+        assertNull(latePolled)
+        assertTrue(queue.isCurrentResolve(gen, second.id))
+
+        // Hub B completing normally advances to Hub C.
+        val (secondWasActive, third) = queue.finish(gen, second.id, second.instance)
+        assertTrue(secondWasActive)
+        assertNotNull(third)
+        assertEquals("Hub C", third.instance)
     }
 
     @Test

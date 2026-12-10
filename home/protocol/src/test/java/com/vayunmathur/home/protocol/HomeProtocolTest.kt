@@ -1,9 +1,13 @@
 package com.vayunmathur.home.protocol
 
+import kotlinx.coroutines.CancellationException
+import java.io.EOFException
+import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** Wire round-trips for the Home LAN and BLE provisioning protocols. */
@@ -163,6 +167,17 @@ class HomeProtocolTest {
         assertFailsWith<IllegalArgumentException> { HomeFraming.read(readInt = { -4 }, readFully = {}) }
         assertFailsWith<IllegalArgumentException> {
             HomeFraming.read(readInt = { HomeFraming.MAX_FRAME_BYTES + 1 }, readFully = {})
+        }
+    }
+
+    @Test
+    fun framingReturnsNullOnEofAndPropagatesIoAndCancellation() {
+        assertNull(HomeFraming.read(readInt = { throw EOFException("eof") }, readFully = {}))
+        assertFailsWith<IOException> {
+            HomeFraming.read(readInt = { throw IOException("timeout") }, readFully = {})
+        }
+        assertFailsWith<CancellationException> {
+            HomeFraming.read(readInt = { throw CancellationException("cancelled") }, readFully = {})
         }
     }
 

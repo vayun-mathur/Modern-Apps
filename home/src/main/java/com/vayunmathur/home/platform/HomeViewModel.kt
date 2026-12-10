@@ -19,6 +19,7 @@ import com.vayunmathur.home.protocol.HubProvisionStatus
 import com.vayunmathur.home.protocol.HubSnapshotDto
 import com.vayunmathur.home.protocol.HubWifiProvision
 import com.vayunmathur.library.log.Log
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -84,6 +85,7 @@ class HomeViewModel internal constructor(
     val bluetoothReady: Boolean get() = networking.isBluetoothReady()
 
     private var connection: HubConnection? = null
+    private var handshakeComplete: Boolean = false
     private var connectJob: Job? = null
     private var sessionJob: Job? = null
     private var nextRequestId: Long = FIRST_REQUEST_ID
@@ -133,27 +135,22 @@ class HomeViewModel internal constructor(
         }
     }
 
-    /** Opens a session to [hub] and keeps it reconnected until [disconnect]. */
-    fun connect(hub: DiscoveredHub) {
+    /**
+     * Opens a session to [hub] and keeps it reconnected until [disconnect].
+     * Returns `true` when the connection attempt was accepted, or `false` when
+     * rejected locally for protocol mismatch or an invalid address.
+     */
+    fun connect(hub: DiscoveredHub): Boolean {
         if (hub.protocolVersion != HomeContract.PROTOCOL_VERSION) {
-            _state.update {
-                it.copy(
-                    phase = ClientPhase.FAILED,
-                    status =
-                        "Hub uses protocol v${hub.protocolVersion}, " +
-                            "but this app requires v${HomeContract.PROTOCOL_VERSION}.",
-                )
-            }
-            return
+            failBeforeConnect(
+                "Hub uses protocol v${hub.protocolVersion}, " +
+                    "but this app requires v${HomeContract.PROTOCOL_VERSION}.",
+            )
+            return false
         }
         if (hub.host.isBlank() || hub.port !in MIN_PORT..MAX_PORT) {
-            _state.update {
-                it.copy(
-                    phase = ClientPhase.FAILED,
-                    status = "Invalid hub address (${hub.host}:${hub.port}).",
-                )
-            }
-            return
+            failBeforeConnect("Invalid hub address (${hub.host}:${hub.port}).")
+            return false
         }
         val currentState = _state.value
         val switchingHub =
@@ -176,6 +173,35 @@ class HomeViewModel internal constructor(
         reconnectJob?.cancel()
         reconnectJob = null
         openSession(hub)
+        return true
+    }
+
+    private fun failBeforeConnect(reason: String) {
+        wantSession = false
+        handshakeComplete = false
+        sessionHub = null
+        reconnectAttempt = 0
+        pendingShareByRequestId.clear()
+        connectJob?.cancel()
+        connectJob = null
+        reconnectJob?.cancel()
+        reconnectJob = null
+        sessionJob?.cancel()
+        sessionJob = null
+        val previous = connection
+        connection = null
+        previous?.close()
+        _state.update {
+            it.copy(
+                phase = ClientPhase.FAILED,
+                connectedHub = null,
+                capabilities = emptySet(),
+                snapshot = null,
+                busy = false,
+                sharingCode = null,
+                status = reason,
+            )
+        }
     }
 
     private fun openSession(hub: DiscoveredHub) {
@@ -196,10 +222,12 @@ class HomeViewModel internal constructor(
                     )
                 }
                 try {
+                    handshakeComplete = false
                     sessionJob?.cancel()
                     sessionJob = null
-                    connection?.close()
+                    val previous = connection
                     connection = null
+                    previous?.close()
                     beginHandshake(networking.connect(hub), hub)
                 } catch (e: SecurityException) {
                     Log.status(TAG, "local network access refused for connect", e)
@@ -237,6 +265,7 @@ class HomeViewModel internal constructor(
             opened.close()
             return
         }
+        handshakeComplete = false
         connection = opened
         sessionHub = hub
         val subscribed = CompletableDeferred<Unit>()
@@ -258,6 +287,8 @@ class HomeViewModel internal constructor(
         viewModelScope.launch {
             if (connection !== closed) return@launch
             connection = null
+            handshakeComplete = false
+            pendingShareByRequestId.clear()
             sessionJob?.cancel()
             sessionJob = null
             if (!wantSession) return@launch
@@ -280,8 +311,16 @@ class HomeViewModel internal constructor(
             }
     }
 
+    /** Disconnects only when a hub session or reconnect loop is currently active. */
+    fun disconnectIfActive() {
+        if (wantSession || connection != null) {
+            disconnect()
+        }
+    }
+
     fun disconnect() {
         wantSession = false
+        handshakeComplete = false
         sessionHub = null
         reconnectAttempt = 0
         pendingShareByRequestId.clear()
@@ -300,13 +339,17 @@ class HomeViewModel internal constructor(
                 capabilities = emptySet(),
                 snapshot = null,
                 busy = false,
+                status = "",
                 sharingCode = null,
             )
         }
         if (active != null) {
             viewModelScope.launch {
-                runCatching { active.send(HomeMessage.Bye) }
-                active.close()
+                try {
+                    active.send(HomeMessage.Bye)
+                } finally {
+                    active.close()
+                }
             }
         }
     }
@@ -370,8 +413,14 @@ class HomeViewModel internal constructor(
     }
 
     fun openCommissioningWindow(nodeId: Long) {
-        sendIfConnected("that sharing request", markBusy = true) {
+        var trackedRequestId: Long? = null
+        sendIfConnected(
+            actionLabel = "that sharing request",
+            markBusy = true,
+            onSendFailed = { trackedRequestId?.let(pendingShareByRequestId::remove) },
+        ) {
             val requestId = nextRequestId++
+            trackedRequestId = requestId
             pendingShareByRequestId[requestId] = nodeId
             HomeMessage.OpenCommissioningWindow(requestId, nodeId)
         }
@@ -387,6 +436,8 @@ class HomeViewModel internal constructor(
 
     fun stopBleHubScan() = networking.stopBleHubScan()
 
+    fun stopBleHubSetup() = networking.stopBleHubSetup()
+
     fun provisionHubWifi(
         address: String,
         ssid: String,
@@ -401,10 +452,11 @@ class HomeViewModel internal constructor(
     private inline fun sendIfConnected(
         actionLabel: String,
         markBusy: Boolean = false,
+        crossinline onSendFailed: () -> Unit = {},
         build: () -> HomeMessage,
     ) {
         val active =
-            connection ?: run {
+            connection.takeIf { handshakeComplete } ?: run {
                 _state.update {
                     it.copy(
                         status =
@@ -423,8 +475,19 @@ class HomeViewModel internal constructor(
         val message = build()
         viewModelScope.launch {
             val sent = active.send(message)
-            if (!sent && markBusy) {
-                _state.update { it.copy(busy = false) }
+            if (!sent) {
+                onSendFailed()
+                _state.update { current ->
+                    current.copy(
+                        busy = if (markBusy) false else current.busy,
+                        status =
+                            if (wantSession) {
+                                "Reconnecting… $actionLabel was not sent."
+                            } else {
+                                "Could not send $actionLabel."
+                            },
+                    )
+                }
             }
         }
     }
@@ -436,8 +499,9 @@ class HomeViewModel internal constructor(
     ) {
         if (connection !== source) return
         when (message) {
-            is HomeMessage.HelloAck -> onHelloAck(hub, message)
-            is HomeMessage.Snapshot -> _state.update { it.copy(snapshot = message.snapshot, busy = false) }
+            is HomeMessage.HelloAck -> onHelloAck(source, hub, message)
+            is HomeMessage.Snapshot ->
+                _state.update { it.copy(snapshot = sanitizeSnapshot(message.snapshot), busy = false) }
             is HomeMessage.StateChanged ->
                 _state.update { state ->
                     val current = state.snapshot ?: return@update state
@@ -474,6 +538,7 @@ class HomeViewModel internal constructor(
         message: HomeMessage.Refused,
     ) {
         wantSession = false
+        handshakeComplete = false
         sessionHub = null
         reconnectAttempt = 0
         pendingShareByRequestId.clear()
@@ -489,25 +554,48 @@ class HomeViewModel internal constructor(
     }
 
     private suspend fun onHelloAck(
+        source: HubConnection,
         hub: DiscoveredHub,
         message: HomeMessage.HelloAck,
     ) {
+        if (message.protocolVersion != HomeContract.PROTOCOL_VERSION) {
+            onRefused(
+                source,
+                HomeMessage.Refused(
+                    "Hub uses protocol v${message.protocolVersion}, " +
+                        "but this app requires v${HomeContract.PROTOCOL_VERSION}.",
+                ),
+            )
+            return
+        }
+        handshakeComplete = true
         reconnectAttempt = 0
         reconnectJob?.cancel()
         reconnectJob = null
-        val remembered = RememberedHub(message.hubId, message.hubName, hub.host, hub.port)
+        val resolvedHub =
+            hub.copy(
+                hubId = message.hubId.ifBlank { hub.hubId },
+                name = message.hubName.ifBlank { hub.name },
+            )
+        sessionHub = resolvedHub
+        val remembered = RememberedHub(resolvedHub.hubId, resolvedHub.name, resolvedHub.host, resolvedHub.port)
         _state.update {
             it.copy(
                 phase = ClientPhase.CONNECTED,
                 busy = false,
-                connectedHub = hub,
+                connectedHub = resolvedHub,
                 capabilities = message.capabilities.toSet(),
                 status = "",
                 lastHub = remembered,
             )
         }
-        runCatching { prefs.rememberHub(remembered) }
-            .onFailure { Log.status(TAG, "could not persist remembered hub", it) }
+        try {
+            prefs.rememberHub(remembered)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.status(TAG, "could not persist remembered hub", e)
+        }
     }
 
     private fun onCommissioningWindowResult(message: HomeMessage.CommissioningWindowResult) {
@@ -529,11 +617,14 @@ class HomeViewModel internal constructor(
     }
 
     override fun onCleared() {
+        wantSession = false
+        handshakeComplete = false
         connectJob?.cancel()
         reconnectJob?.cancel()
         sessionJob?.cancel()
-        connection?.close()
+        val previous = connection
         connection = null
+        previous?.close()
         networking.close()
         super.onCleared()
     }
@@ -544,6 +635,12 @@ class HomeViewModel internal constructor(
         const val MAX_PORT: Int = 65_535
     }
 }
+
+private fun sanitizeSnapshot(snapshot: HubSnapshotDto): HubSnapshotDto =
+    snapshot.copy(
+        rooms = snapshot.rooms.distinctBy { it.id },
+        devices = snapshot.devices.distinctBy { it.nodeId },
+    )
 
 private fun foldAttributeChange(
     current: HubSnapshotDto,

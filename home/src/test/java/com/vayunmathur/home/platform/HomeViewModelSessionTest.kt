@@ -5,11 +5,15 @@ import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.home.data.HomePrefs
 import com.vayunmathur.home.network.DiscoveredHub
 import com.vayunmathur.home.network.Networking
+import com.vayunmathur.home.protocol.ClusterId
+import com.vayunmathur.home.protocol.DeviceDto
 import com.vayunmathur.home.protocol.HomeCodec
 import com.vayunmathur.home.protocol.HomeContract
 import com.vayunmathur.home.protocol.HomeFraming
 import com.vayunmathur.home.protocol.HomeMessage
 import com.vayunmathur.home.protocol.HubSnapshotDto
+import com.vayunmathur.home.protocol.OnOffCommand
+import com.vayunmathur.home.protocol.RoomDto
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.asCoroutineDispatcher
@@ -33,6 +37,7 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -246,6 +251,134 @@ class HomeViewModelSessionTest {
                 viewModel.disconnect()
                 networking.close()
                 serverA.close()
+                serverThread.join(TIMEOUT_MS)
+                executor.shutdownNow()
+            }
+        }
+
+    @Test
+    fun helloAckProtocolMismatchRefusesAndStopsReconnecting() =
+        runBlocking {
+            val executor = Executors.newFixedThreadPool(4)
+            val networking = Networking(app, executor.asCoroutineDispatcher())
+            val viewModel = HomeViewModel(app, HomePrefs(app), networking)
+            val server = ServerSocket(0, BACKLOG, InetAddress.getByName(LOOPBACK))
+            val acceptCount = AtomicInteger(0)
+            val serverThread =
+                thread(isDaemon = true) {
+                    server.soTimeout = ACCEPT_WINDOW_MS
+                    while (true) {
+                        val client =
+                            try {
+                                server.accept()
+                            } catch (_: Exception) {
+                                break
+                            }
+                        acceptCount.incrementAndGet()
+                        runCatching {
+                            readFrame(client)
+                            writeFrame(
+                                client,
+                                HomeMessage.HelloAck(
+                                    protocolVersion = HomeContract.PROTOCOL_VERSION + 1,
+                                    hubId = "hub-mismatch",
+                                    hubName = "Newer Hub",
+                                ),
+                            )
+                        }
+                        client.close()
+                    }
+                }
+            try {
+                assertTrue(
+                    viewModel.connect(DiscoveredHub("hub-mismatch", "Newer Hub", LOOPBACK, server.localPort)),
+                )
+                awaitCondition { viewModel.state.value.phase == ClientPhase.FAILED }
+                serverThread.join(ACCEPT_WINDOW_MS + 300L)
+                assertEquals(1, acceptCount.get(), "version mismatch must not auto-reconnect")
+                assertTrue(
+                    viewModel.state.value.status
+                        .contains("protocol v"),
+                )
+            } finally {
+                viewModel.disconnect()
+                networking.close()
+                server.close()
+                executor.shutdownNow()
+            }
+        }
+
+    @Test
+    fun commandsWaitForHandshakeAndSnapshotDeduplicatesAndInvalidConnectTearsDownSession() =
+        runBlocking {
+            val executor = Executors.newFixedThreadPool(4)
+            val networking = Networking(app, executor.asCoroutineDispatcher())
+            val viewModel = HomeViewModel(app, HomePrefs(app), networking)
+            val server = ServerSocket(0, BACKLOG, InetAddress.getByName(LOOPBACK))
+            val allowAck = CountDownLatch(1)
+            val keepOpen = CountDownLatch(1)
+            val firstFrameWasHello = CountDownLatch(1)
+            val serverThread =
+                thread(isDaemon = true) {
+                    val client = server.accept()
+                    try {
+                        val first = readFrame(client)
+                        if (first is HomeMessage.Hello) firstFrameWasHello.countDown()
+                        allowAck.await(TIMEOUT_MS, TimeUnit.MILLISECONDS)
+                        writeFrame(
+                            client,
+                            HomeMessage.HelloAck(HomeContract.PROTOCOL_VERSION, "hub-dedup", "Dedup Hub"),
+                        )
+                        writeFrame(
+                            client,
+                            HomeMessage.Snapshot(
+                                HubSnapshotDto(
+                                    hubId = "hub-dedup",
+                                    hubName = "Dedup Hub",
+                                    rooms = listOf(RoomDto("r1", "Living"), RoomDto("r1", "Living Duplicate")),
+                                    devices =
+                                        listOf(
+                                            DeviceDto(nodeId = 10L, name = "Lamp", roomId = "r1"),
+                                            DeviceDto(nodeId = 10L, name = "Lamp Duplicate", roomId = "r1"),
+                                        ),
+                                ),
+                            ),
+                        )
+                        keepOpen.await(TIMEOUT_MS, TimeUnit.MILLISECONDS)
+                    } finally {
+                        client.close()
+                    }
+                }
+            try {
+                assertTrue(
+                    viewModel.connect(DiscoveredHub("hub-dedup", "Dedup Hub", LOOPBACK, server.localPort)),
+                )
+                assertTrue(firstFrameWasHello.await(TIMEOUT_MS, TimeUnit.MILLISECONDS))
+                // Before HelloAck arrives, commands must be blocked rather than racing ahead of handshake.
+                viewModel.sendCommand(10L, 1, ClusterId.ON_OFF, OnOffCommand.ON)
+                assertTrue(
+                    viewModel.state.value.status
+                        .contains("not sent"),
+                )
+
+                allowAck.countDown()
+                awaitCondition { viewModel.state.value.snapshot != null }
+                val snap = viewModel.state.value.snapshot
+                assertNotNull(snap)
+                assertEquals(1, snap.rooms.size)
+                assertEquals(1, snap.devices.size)
+
+                // Attempting to connect to an invalid hub must return false and tear down the active session.
+                assertFalse(viewModel.connect(DiscoveredHub("bad", "Bad", "", 0)))
+                assertEquals(ClientPhase.FAILED, viewModel.state.value.phase)
+                assertNull(viewModel.state.value.snapshot)
+                assertNull(viewModel.state.value.connectedHub)
+            } finally {
+                allowAck.countDown()
+                keepOpen.countDown()
+                viewModel.disconnect()
+                networking.close()
+                server.close()
                 serverThread.join(TIMEOUT_MS)
                 executor.shutdownNow()
             }

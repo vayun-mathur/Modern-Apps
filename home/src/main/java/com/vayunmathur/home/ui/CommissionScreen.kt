@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import com.vayunmathur.home.R
 import com.vayunmathur.home.domain.CommissioningState
 import com.vayunmathur.home.domain.MatterCommissioning
+import com.vayunmathur.home.domain.WifiValidationError
 import com.vayunmathur.home.domain.isValidManualCode
 import com.vayunmathur.home.protocol.HubSnapshotDto
 import com.vayunmathur.library.ui.AppScaffold
@@ -46,6 +47,7 @@ fun CommissionScreen(
     var wifiSsid by remember { mutableStateOf("") }
     var wifiPsk by remember { mutableStateOf("") }
     var showInvalid by remember { mutableStateOf(false) }
+    var wifiError by remember { mutableStateOf<WifiValidationError?>(null) }
 
     val matterState =
         device?.let {
@@ -108,7 +110,10 @@ fun CommissionScreen(
                         )
                         LabeledTextField(
                             value = wifiSsid,
-                            onValueChange = { wifiSsid = it },
+                            onValueChange = {
+                                wifiSsid = it
+                                wifiError = null
+                            },
                             label = stringResource(R.string.setup_ssid_label),
                             singleLine = true,
                             enabled = !busy,
@@ -116,12 +121,21 @@ fun CommissionScreen(
                         )
                         LabeledTextField(
                             value = wifiPsk,
-                            onValueChange = { wifiPsk = it },
+                            onValueChange = {
+                                wifiPsk = it
+                                wifiError = null
+                            },
                             label = stringResource(R.string.setup_psk_label),
                             singleLine = true,
                             enabled = !busy,
                             modifier = Modifier.fillMaxWidth(),
                         )
+                        wifiError?.let { err ->
+                            Text(
+                                wifiValidationMessage(err),
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
                     }
                     Button(
                         onClick = {
@@ -132,15 +146,25 @@ fun CommissionScreen(
                                     showInvalid = true
                                 }
                             } else {
-                                if (MatterCommissioning.isValidPayload(code)) {
+                                val trimmedSsid = wifiSsid.trim()
+                                val hasWifiInput = trimmedSsid.isNotEmpty() || wifiPsk.isNotEmpty()
+                                val credError =
+                                    if (hasWifiInput) {
+                                        MatterCommissioning.validateWifiCredentials(trimmedSsid, wifiPsk)
+                                    } else {
+                                        null
+                                    }
+                                if (!MatterCommissioning.isValidPayload(code)) {
+                                    showInvalid = true
+                                } else if (credError != null) {
+                                    wifiError = credError
+                                } else {
                                     onCommissionPayload(
                                         MatterCommissioning.normalizePayload(code),
-                                        wifiSsid.trim(),
+                                        trimmedSsid,
                                         wifiPsk,
                                         deviceName.trim(),
                                     )
-                                } else {
-                                    showInvalid = true
                                 }
                             }
                         },

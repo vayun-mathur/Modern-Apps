@@ -18,6 +18,7 @@ import com.vayunmathur.home.domain.endpointForCluster
 import com.vayunmathur.home.domain.formatHumidityPercent
 import com.vayunmathur.home.domain.formatTemperatureC
 import com.vayunmathur.home.domain.parseLevel
+import com.vayunmathur.home.domain.parseOccupancy
 import com.vayunmathur.home.domain.parseOnOff
 import com.vayunmathur.home.protocol.ClusterId
 import com.vayunmathur.home.protocol.DoorLockAttribute
@@ -43,6 +44,7 @@ fun TvDeviceScreen(
     nodeId: Long,
     onNavigateBack: () -> Unit,
     onCommand: (Long, Int, Int, Int, Map<String, String>) -> Unit,
+    status: String = "",
 ) {
     val focusRequester = remember { FocusRequester() }
     val device = snapshot?.devices?.firstOrNull { it.nodeId == nodeId }
@@ -50,7 +52,7 @@ fun TvDeviceScreen(
     val hasOnOff = ClusterId.ON_OFF in clusters
     val hasLevel = ClusterId.LEVEL_CONTROL in clusters
     val hasLock = ClusterId.DOOR_LOCK in clusters
-    TvInitialFocus(focusRequester, key = Triple(device?.nodeId, hasOnOff, hasLevel || hasLock))
+    TvInitialFocus(focusRequester, key = listOf(device?.nodeId, hasOnOff, hasLevel, hasLock))
     val attrs = snapshot?.attributes.orEmpty()
     val onOff =
         device
@@ -72,8 +74,10 @@ fun TvDeviceScreen(
             ?.let {
                 attributeForCluster(attrs, it, ClusterId.RELATIVE_HUMIDITY, HumidityAttribute.MEASURED_VALUE)
             }?.let(::formatHumidityPercent)
-    val occupancyValue =
-        device?.let { attributeForCluster(attrs, it, ClusterId.OCCUPANCY_SENSING, OccupancyAttribute.OCCUPANCY) }
+    val occupancy =
+        device
+            ?.let { attributeForCluster(attrs, it, ClusterId.OCCUPANCY_SENSING, OccupancyAttribute.OCCUPANCY) }
+            ?.let(::parseOccupancy)
 
     Column(
         modifier = Modifier.padding(horizontal = 48.dp, vertical = 28.dp),
@@ -83,6 +87,9 @@ fun TvDeviceScreen(
             text = device?.name ?: stringResource(R.string.device_title),
             style = MaterialTheme.typography.headlineMedium,
         )
+        if (status.isNotBlank()) {
+            Text(text = status)
+        }
         if (device == null) {
             Text(stringResource(R.string.device_missing))
         } else {
@@ -156,11 +163,10 @@ fun TvDeviceScreen(
             if (humidityDisplay != null) {
                 Text("${stringResource(R.string.device_humidity)}: $humidityDisplay")
             }
-            if (occupancyValue != null) {
-                val occupied = occupancyValue == "true" || occupancyValue == "1"
+            if (occupancy != null) {
                 Text(
                     "${stringResource(R.string.device_occupancy)}: " +
-                        stringResource(if (occupied) R.string.device_occupied else R.string.device_clear),
+                        stringResource(if (occupancy) R.string.device_occupied else R.string.device_clear),
                 )
             }
         }

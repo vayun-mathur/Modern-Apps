@@ -26,7 +26,7 @@ fun TvHubScreen(
     onOpenDevice: (Long) -> Unit,
     onDisconnect: () -> Unit,
 ) {
-    val devices = snapshot?.devices.orEmpty()
+    val devices = snapshot?.devices.orEmpty().distinctBy { it.nodeId }
     val focusRequester = remember { FocusRequester() }
     TvInitialFocus(focusRequester, key = devices.size)
     val devicesTitle = snapshot?.hubName ?: stringResource(R.string.tv_devices)

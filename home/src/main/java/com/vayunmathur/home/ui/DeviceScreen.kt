@@ -25,6 +25,7 @@ import com.vayunmathur.home.domain.endpointForCluster
 import com.vayunmathur.home.domain.formatHumidityPercent
 import com.vayunmathur.home.domain.formatTemperatureC
 import com.vayunmathur.home.domain.parseLevel
+import com.vayunmathur.home.domain.parseOccupancy
 import com.vayunmathur.home.domain.parseOnOff
 import com.vayunmathur.home.platform.SharingCode
 import com.vayunmathur.home.protocol.ClusterId
@@ -93,8 +94,10 @@ fun DeviceScreen(
             ?.let {
                 attributeForCluster(attrs, it, ClusterId.RELATIVE_HUMIDITY, HumidityAttribute.MEASURED_VALUE)
             }?.let(::formatHumidityPercent)
-    val occupancyValue =
-        device?.let { attributeForCluster(attrs, it, ClusterId.OCCUPANCY_SENSING, OccupancyAttribute.OCCUPANCY) }
+    val occupancy =
+        device
+            ?.let { attributeForCluster(attrs, it, ClusterId.OCCUPANCY_SENSING, OccupancyAttribute.OCCUPANCY) }
+            ?.let(::parseOccupancy)
 
     var sliderLevel by remember(nodeId) { mutableFloatStateOf(levelValue.toFloat()) }
     var sliderDragging by remember(nodeId) { mutableStateOf(false) }
@@ -108,7 +111,7 @@ fun DeviceScreen(
         if (!colorDragging) colorMireds = colorMiredsValue.toFloat()
     }
 
-    var editName by remember(device?.name) { mutableStateOf(device?.name.orEmpty()) }
+    var editName by remember(nodeId, device?.name) { mutableStateOf(device?.name.orEmpty()) }
 
     AppScaffold(
         title = device?.name ?: stringResource(R.string.device_title),
@@ -270,16 +273,15 @@ fun DeviceScreen(
                         trailingContent = { Text(humidityDisplay) },
                     )
                 }
-                if (occupancyValue != null) {
-                    val occupied = occupancyValue == "true" || occupancyValue == "1"
+                if (occupancy != null) {
                     ListItem(
                         headlineContent = { Text(stringResource(R.string.device_occupancy)) },
                         trailingContent = {
-                            Text(stringResource(if (occupied) R.string.device_occupied else R.string.device_clear))
+                            Text(stringResource(if (occupancy) R.string.device_occupied else R.string.device_clear))
                         },
                     )
                 }
-                if (clusters.isEmpty() && tempDisplay == null && humidityDisplay == null && occupancyValue == null) {
+                if (clusters.isEmpty() && tempDisplay == null && humidityDisplay == null && occupancy == null) {
                     Text(stringResource(R.string.device_no_controls))
                 }
 

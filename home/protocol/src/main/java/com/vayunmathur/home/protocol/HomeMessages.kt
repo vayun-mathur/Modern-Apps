@@ -1,8 +1,10 @@
 package com.vayunmathur.home.protocol
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import java.io.EOFException
 
 /** One controllable endpoint on a device: a cluster set on one endpoint id. */
 @Serializable
@@ -326,7 +328,9 @@ object HomeFraming {
         val length =
             try {
                 readInt()
-            } catch (_: Exception) {
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: EOFException) {
                 return null
             }
         require(length in 1..MAX_FRAME_BYTES) { "refusing a $length byte home frame" }

@@ -1,6 +1,8 @@
 package com.vayunmathur.home.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import com.vayunmathur.home.Route
@@ -15,6 +17,12 @@ import com.vayunmathur.library.util.rememberNavBackStack
 fun PhoneNavigation(viewModel: HomeViewModel) {
     val state by viewModel.state.collectAsState()
     val backStack = rememberNavBackStack<Route>(Route.Hubs)
+    val currentRoute = backStack.backStack.lastOrNull()
+    LaunchedEffect(currentRoute) {
+        if (currentRoute is Route.Hubs) {
+            viewModel.disconnectIfActive()
+        }
+    }
     MainNavigation(backStack) {
         entry<Route.Hubs> {
             HubPickerScreen(
@@ -24,8 +32,9 @@ fun PhoneNavigation(viewModel: HomeViewModel) {
                 status = state.status,
                 localNetworkBlocked = state.localNetworkBlocked,
                 onPick = { hub ->
-                    viewModel.connect(hub)
-                    backStack.add(Route.Hub(hub.hubId))
+                    if (viewModel.connect(hub)) {
+                        backStack.add(Route.Hub(hub.hubId))
+                    }
                 },
                 onRetry = viewModel::rediscover,
                 onSetupNewHub = {
@@ -40,15 +49,16 @@ fun PhoneNavigation(viewModel: HomeViewModel) {
                 scanning = state.bleScanning,
                 provisionStatus = state.bleProvisionStatus,
                 bluetoothReady = viewModel.bluetoothReady,
+                checkBluetoothReady = { viewModel.bluetoothReady },
                 onNavigateBack = {
-                    viewModel.stopBleHubScan()
+                    viewModel.stopBleHubSetup()
                     backStack.pop()
                 },
                 onStartScan = viewModel::startBleHubScan,
-                onStopScan = viewModel::stopBleHubScan,
+                onStopScan = viewModel::stopBleHubSetup,
                 onProvision = viewModel::provisionHubWifi,
                 onOpenProvisionedHub = { hubId, ip, port, hubName ->
-                    viewModel.stopBleHubScan()
+                    viewModel.stopBleHubSetup()
                     viewModel.rediscover()
                     val hub =
                         DiscoveredHub(
@@ -57,9 +67,10 @@ fun PhoneNavigation(viewModel: HomeViewModel) {
                             host = ip,
                             port = port.takeIf { it in 1..65_535 } ?: HomeContract.DEFAULT_PORT,
                         )
-                    viewModel.connect(hub)
-                    backStack.pop()
-                    backStack.add(Route.Hub(hub.hubId))
+                    if (viewModel.connect(hub)) {
+                        backStack.pop()
+                        backStack.add(Route.Hub(hub.hubId))
+                    }
                 },
             )
         }
@@ -68,7 +79,10 @@ fun PhoneNavigation(viewModel: HomeViewModel) {
                 snapshot = state.snapshot,
                 status = state.status,
                 busy = state.busy,
-                onNavigateBack = { backStack.pop() },
+                onNavigateBack = {
+                    viewModel.disconnect()
+                    backStack.pop()
+                },
                 onOpenDevice = { nodeId -> backStack.add(Route.Device(nodeId)) },
                 onAddDevice = { backStack.add(Route.Commission(nodeId = null)) },
                 onDisconnect = {
@@ -78,6 +92,9 @@ fun PhoneNavigation(viewModel: HomeViewModel) {
             )
         }
         entry<Route.Device> { route ->
+            DisposableEffect(route.nodeId) {
+                onDispose { viewModel.clearSharingCode() }
+            }
             DeviceScreen(
                 snapshot = state.snapshot,
                 nodeId = route.nodeId,
@@ -92,6 +109,7 @@ fun PhoneNavigation(viewModel: HomeViewModel) {
                 onRename = viewModel::renameDevice,
                 onOpenSharingWindow = viewModel::openCommissioningWindow,
                 onRemove = { nodeId ->
+                    viewModel.clearSharingCode()
                     viewModel.removeDevice(nodeId)
                     backStack.pop()
                 },

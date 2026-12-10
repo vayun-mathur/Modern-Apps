@@ -1,6 +1,7 @@
 package com.vayunmathur.home.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import com.vayunmathur.home.Route
@@ -13,6 +14,12 @@ import com.vayunmathur.library.util.rememberNavBackStack
 fun TvNavigation(viewModel: HomeViewModel) {
     val state by viewModel.state.collectAsState()
     val backStack = rememberNavBackStack<Route>(Route.TvHubs)
+    val currentRoute = backStack.backStack.lastOrNull()
+    LaunchedEffect(currentRoute) {
+        if (currentRoute is Route.TvHubs) {
+            viewModel.disconnectIfActive()
+        }
+    }
     MainNavigation(backStack) {
         entry<Route.TvHubs> {
             TvHubPickerScreen(
@@ -21,8 +28,9 @@ fun TvNavigation(viewModel: HomeViewModel) {
                 status = state.status,
                 localNetworkBlocked = state.localNetworkBlocked,
                 onPick = { hub ->
-                    viewModel.connect(hub)
-                    backStack.add(Route.TvHub(hub.hubId))
+                    if (viewModel.connect(hub)) {
+                        backStack.add(Route.TvHub(hub.hubId))
+                    }
                 },
                 onRetry = viewModel::rediscover,
             )
@@ -42,6 +50,7 @@ fun TvNavigation(viewModel: HomeViewModel) {
             TvDeviceScreen(
                 snapshot = state.snapshot,
                 nodeId = route.nodeId,
+                status = state.status,
                 onNavigateBack = { backStack.pop() },
                 onCommand = viewModel::sendCommand,
             )

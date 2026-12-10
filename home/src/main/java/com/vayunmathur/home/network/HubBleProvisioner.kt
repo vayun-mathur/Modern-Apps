@@ -84,10 +84,21 @@ internal class BleProvisionController(
     private val statusCharUuid: UUID = UUID.fromString(HubBleContract.CHAR_STATUS_UUID),
     private val cccdUuid: UUID = UUID.fromString(HubBleContract.CCCD_UUID),
 ) {
+    private enum class GattStep {
+        CONNECTING,
+        MTU_REQUESTED,
+        SERVICES_DISCOVERING,
+        NOTIFICATIONS_ENABLING,
+        CREDENTIALS_WRITING,
+        AWAITING_STATUS,
+        DONE,
+    }
+
     private val gattLock = Any()
     private var activeGeneration: Long = 0L
     private var activeLink: BleGattLink? = null
     private var pendingPayload: ByteArray = ByteArray(0)
+    private var step: GattStep = GattStep.DONE
 
     private val _provisionStatus = MutableStateFlow<HubProvisionStatus?>(null)
     val provisionStatus: StateFlow<HubProvisionStatus?> = _provisionStatus.asStateFlow()
@@ -103,13 +114,14 @@ internal class BleProvisionController(
             previous = activeLink
             activeLink = null
             pendingPayload = payload
+            step = GattStep.CONNECTING
+            _provisionStatus.value =
+                HubProvisionStatus(
+                    state = HubBleContract.STATE_CONNECTING,
+                    detail = "Connecting to hub over Bluetooth…",
+                )
         }
         closeLinkQuietly(previous)
-        _provisionStatus.value =
-            HubProvisionStatus(
-                state = HubBleContract.STATE_CONNECTING,
-                detail = "Connecting to hub over Bluetooth…",
-            )
         val opened =
             try {
                 connect(generation)
@@ -140,26 +152,41 @@ internal class BleProvisionController(
         status: Int,
         newState: Int,
     ) {
-        if (!isCurrent(generation)) {
-            runCatching { link.close() }
-            return
-        }
         if (status != BluetoothGatt.GATT_SUCCESS || newState == BluetoothProfile.STATE_DISCONNECTED) {
-            val latest = _provisionStatus.value?.state
-            if (latest != HubBleContract.STATE_CONNECTED && latest != HubBleContract.STATE_FAILED) {
-                _provisionStatus.value =
-                    HubProvisionStatus(
-                        state = HubBleContract.STATE_FAILED,
-                        detail = "Bluetooth link to hub closed (status $status).",
-                    )
-            }
-            closeForGeneration(generation, link)
+            val toClose =
+                synchronized(gattLock) {
+                    if (generation != activeGeneration) return@synchronized link
+                    val latest = _provisionStatus.value?.state
+                    if (latest != HubBleContract.STATE_CONNECTED && latest != HubBleContract.STATE_FAILED) {
+                        _provisionStatus.value =
+                            HubProvisionStatus(
+                                state = HubBleContract.STATE_FAILED,
+                                detail = "Bluetooth link to hub closed (status $status).",
+                            )
+                    }
+                    step = GattStep.DONE
+                    activeGeneration++
+                    val current = activeLink
+                    activeLink = null
+                    current ?: link
+                }
+            closeLinkQuietly(toClose)
+            if (link !== toClose) closeLinkQuietly(link)
             return
         }
         if (newState == BluetoothProfile.STATE_CONNECTED) {
+            val stale = synchronized(gattLock) { generation != activeGeneration }
+            if (stale) {
+                closeLinkQuietly(link)
+                return
+            }
+            if (!advanceStep(generation, GattStep.MTU_REQUESTED)) return
             try {
-                if (!link.requestMtu(PREFERRED_MTU) && !link.discoverServices()) {
-                    failIfCurrent(generation, link, "Could not discover hub services.")
+                if (!link.requestMtu(PREFERRED_MTU)) {
+                    if (!advanceStep(generation, GattStep.SERVICES_DISCOVERING)) return
+                    if (!link.discoverServices()) {
+                        failIfCurrent(generation, link, "Could not discover hub services.")
+                    }
                 }
             } catch (e: SecurityException) {
                 Log.status(TAG, "Bluetooth permission lost during connect", e)
@@ -172,7 +199,7 @@ internal class BleProvisionController(
         generation: Long,
         link: BleGattLink,
     ) {
-        if (!isCurrent(generation)) return
+        if (!advanceStep(generation, GattStep.SERVICES_DISCOVERING)) return
         try {
             if (!link.discoverServices()) {
                 failIfCurrent(generation, link, "Could not discover hub services.")
@@ -188,7 +215,7 @@ internal class BleProvisionController(
         link: BleGattLink,
         status: Int,
     ) {
-        if (!isCurrent(generation)) return
+        if (!advanceStep(generation, GattStep.NOTIFICATIONS_ENABLING)) return
         if (status != BluetoothGatt.GATT_SUCCESS) {
             failIfCurrent(generation, link, "Service discovery failed (status $status).")
             return
@@ -217,9 +244,10 @@ internal class BleProvisionController(
         link: BleGattLink,
         status: Int,
     ) {
-        if (!isCurrent(generation)) return
         if (status != BluetoothGatt.GATT_SUCCESS) {
-            failIfCurrent(generation, link, "Could not subscribe to hub status (status $status).")
+            if (isBeforeStep(generation, GattStep.CREDENTIALS_WRITING)) {
+                failIfCurrent(generation, link, "Could not subscribe to hub status (status $status).")
+            }
             return
         }
         sendCredentials(generation, link)
@@ -230,15 +258,22 @@ internal class BleProvisionController(
         link: BleGattLink,
         status: Int,
     ) {
-        if (!isCurrent(generation)) return
         if (status != BluetoothGatt.GATT_SUCCESS) {
-            failIfCurrent(generation, link, "Hub rejected Wi-Fi credentials (status $status).")
-        } else if (_provisionStatus.value?.state == HubBleContract.STATE_CONNECTING) {
-            _provisionStatus.value =
-                HubProvisionStatus(
-                    state = HubBleContract.STATE_CONNECTING,
-                    detail = "Hub is joining Wi-Fi…",
-                )
+            if (isBeforeStep(generation, GattStep.DONE)) {
+                failIfCurrent(generation, link, "Hub rejected Wi-Fi credentials (status $status).")
+            }
+            return
+        }
+        synchronized(gattLock) {
+            if (generation != activeGeneration || step.ordinal >= GattStep.AWAITING_STATUS.ordinal) return
+            step = GattStep.AWAITING_STATUS
+            if (_provisionStatus.value?.state == HubBleContract.STATE_CONNECTING) {
+                _provisionStatus.value =
+                    HubProvisionStatus(
+                        state = HubBleContract.STATE_CONNECTING,
+                        detail = "Hub is joining Wi-Fi…",
+                    )
+            }
         }
     }
 
@@ -248,27 +283,48 @@ internal class BleProvisionController(
         uuid: UUID,
         bytes: ByteArray,
     ) {
-        if (!isCurrent(generation) || uuid != statusCharUuid) return
+        if (uuid != statusCharUuid) return
         val decoded = HubBleCodec.decodeStatus(bytes) ?: return
-        _provisionStatus.value = decoded
-        if (decoded.state == HubBleContract.STATE_CONNECTED || decoded.state == HubBleContract.STATE_FAILED) {
-            closeForGeneration(generation, link)
-        }
+        val terminal = decoded.state == HubBleContract.STATE_CONNECTED || decoded.state == HubBleContract.STATE_FAILED
+        val toClose =
+            synchronized(gattLock) {
+                if (generation != activeGeneration) return
+                _provisionStatus.value = decoded
+                if (!terminal) return
+                step = GattStep.DONE
+                activeGeneration++
+                val current = activeLink
+                activeLink = null
+                current ?: link
+            }
+        closeLinkQuietly(toClose)
+        if (link !== toClose) closeLinkQuietly(link)
     }
 
     fun reportFailure(detail: String) {
-        closeActive()
-        _provisionStatus.value = HubProvisionStatus(state = HubBleContract.STATE_FAILED, detail = detail)
+        val link =
+            synchronized(gattLock) {
+                activeGeneration++
+                step = GattStep.DONE
+                val current = activeLink
+                activeLink = null
+                _provisionStatus.value = HubProvisionStatus(state = HubBleContract.STATE_FAILED, detail = detail)
+                current
+            }
+        closeLinkQuietly(link)
     }
 
     fun clearStatus() {
-        _provisionStatus.value = null
+        synchronized(gattLock) {
+            _provisionStatus.value = null
+        }
     }
 
     fun closeActive() {
         val link =
             synchronized(gattLock) {
                 activeGeneration++
+                step = GattStep.DONE
                 val current = activeLink
                 activeLink = null
                 current
@@ -282,14 +338,15 @@ internal class BleProvisionController(
     ) {
         val payload =
             synchronized(gattLock) {
-                if (generation != activeGeneration) return
+                if (generation != activeGeneration || step.ordinal >= GattStep.CREDENTIALS_WRITING.ordinal) return
+                step = GattStep.CREDENTIALS_WRITING
+                _provisionStatus.value =
+                    HubProvisionStatus(
+                        state = HubBleContract.STATE_CONNECTING,
+                        detail = "Sending Wi-Fi credentials to hub…",
+                    )
                 pendingPayload
             }
-        _provisionStatus.value =
-            HubProvisionStatus(
-                state = HubBleContract.STATE_CONNECTING,
-                detail = "Sending Wi-Fi credentials to hub…",
-            )
         val started =
             try {
                 link.writeProvisionPayload(serviceUuid, provisionCharUuid, payload)
@@ -303,25 +360,31 @@ internal class BleProvisionController(
         }
     }
 
-    private fun isCurrent(generation: Long): Boolean = synchronized(gattLock) { generation == activeGeneration }
+    private fun advanceStep(
+        generation: Long,
+        target: GattStep,
+    ): Boolean =
+        synchronized(gattLock) {
+            if (generation != activeGeneration || step.ordinal >= target.ordinal) return false
+            step = target
+            true
+        }
+
+    private fun isBeforeStep(
+        generation: Long,
+        limit: GattStep,
+    ): Boolean = synchronized(gattLock) { generation == activeGeneration && step.ordinal < limit.ordinal }
 
     private fun failIfCurrent(
         generation: Long,
         link: BleGattLink?,
         detail: String,
     ) {
-        if (!isCurrent(generation)) return
-        _provisionStatus.value = HubProvisionStatus(state = HubBleContract.STATE_FAILED, detail = detail)
-        closeForGeneration(generation, link)
-    }
-
-    private fun closeForGeneration(
-        generation: Long,
-        link: BleGattLink?,
-    ) {
         val toClose =
             synchronized(gattLock) {
-                if (generation != activeGeneration) return@synchronized link
+                if (generation != activeGeneration) return
+                _provisionStatus.value = HubProvisionStatus(state = HubBleContract.STATE_FAILED, detail = detail)
+                step = GattStep.DONE
                 activeGeneration++
                 val current = activeLink
                 activeLink = null
@@ -421,9 +484,14 @@ internal class HubBleProvisioner(
         request: HubWifiProvision,
     ) {
         stopScan()
+        val activeAdapter =
+            adapter?.takeIf { it.isEnabled } ?: run {
+                controller.reportFailure("Turn on Bluetooth to set up the hub.")
+                return
+            }
         val device =
             try {
-                adapter?.getRemoteDevice(address)
+                activeAdapter.getRemoteDevice(address)
             } catch (_: IllegalArgumentException) {
                 null
             } ?: run {
@@ -441,9 +509,13 @@ internal class HubBleProvisioner(
 
     fun clearStatus() = controller.clearStatus()
 
-    fun close() {
+    fun stopSetup() {
         stopScan()
         controller.closeActive()
+    }
+
+    fun close() {
+        stopSetup()
     }
 
     private fun createScanCallback(): ScanCallback =
@@ -452,6 +524,7 @@ internal class HubBleProvisioner(
                 callbackType: Int,
                 result: ScanResult,
             ) {
+                if (!synchronized(scanLock) { scanCallback === this }) return
                 val device = result.device ?: return
                 val name =
                     result.scanRecord?.deviceName
@@ -461,6 +534,10 @@ internal class HubBleProvisioner(
                 _candidates.update { list ->
                     (list.filter { it.address != entry.address } + entry).sortedByDescending { it.rssi }
                 }
+            }
+
+            override fun onBatchScanResults(results: MutableList<ScanResult>) {
+                results.forEach { onScanResult(ScanSettings.CALLBACK_TYPE_ALL_MATCHES, it) }
             }
 
             override fun onScanFailed(errorCode: Int) {

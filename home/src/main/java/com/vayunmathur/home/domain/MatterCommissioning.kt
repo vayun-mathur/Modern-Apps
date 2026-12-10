@@ -57,8 +57,8 @@ enum class WifiValidationError {
     PSK_TOO_LONG,
 }
 
-/** Normalizes a manual pairing code as typed: spaces and dashes removed. */
-fun normalizeManualCode(code: String): String = code.filter { it != ' ' && it != '-' }
+/** Normalizes a manual pairing code as typed: whitespace and dashes removed. */
+fun normalizeManualCode(code: String): String = code.filter { !it.isWhitespace() && it != '-' }
 
 /**
  * A Matter manual pairing code as printed on a device label: 11 digits
@@ -67,7 +67,7 @@ fun normalizeManualCode(code: String): String = code.filter { it != ' ' && it !=
 fun isValidManualCode(code: String): Boolean {
     val normalized = normalizeManualCode(code)
     return (normalized.length == MANUAL_CODE_LENGTH || normalized.length == MANUAL_CODE_LONG_LENGTH) &&
-        normalized.all { it.isDigit() }
+        normalized.all { it in '0'..'9' }
 }
 
 private const val MANUAL_CODE_LENGTH: Int = 11

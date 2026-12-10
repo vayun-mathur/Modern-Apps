@@ -2,8 +2,10 @@ package com.vayunmathur.home.data
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
@@ -11,7 +13,10 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import java.io.IOException
 
-private val Context.homeDataStore: DataStore<Preferences> by preferencesDataStore(name = "home_prefs")
+private val Context.homeDataStore: DataStore<Preferences> by preferencesDataStore(
+    name = "home_prefs",
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+)
 
 /** A hardware Matter hub this client connected to before (picker row + quick reconnect). */
 data class RememberedHub(
@@ -56,10 +61,7 @@ class HomePrefs(
     private fun safeData(): Flow<Preferences> =
         store.data.catch { error ->
             if (error is IOException) {
-                emit(
-                    androidx.datastore.preferences.core
-                        .emptyPreferences(),
-                )
+                emit(emptyPreferences())
             } else {
                 throw error
             }
