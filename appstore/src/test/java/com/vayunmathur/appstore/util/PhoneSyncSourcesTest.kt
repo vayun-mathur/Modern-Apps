@@ -65,11 +65,13 @@ class PhoneSyncSourcesTest {
         while (initSteps++ < 6_000) {
             Shadows.shadowOf(Looper.getMainLooper())
                 .idleFor(100, java.util.concurrent.TimeUnit.MILLISECONDS)
-            if (!vm.isSyncingFlow.value && !vm.isLoadingHomeFlow.value) break
+            if (vm.hasLoaded.value && !vm.isSyncingFlow.value && !vm.isLoadingHomeFlow.value) break
             java.util.concurrent.locks.LockSupport.parkNanos(
                 java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(10),
             )
         }
+        assertTrue(vm.hasLoaded.value, "hasLoaded should flip true even on an empty database")
+        assertTrue(vm.hasLoadedLibrary.value, "hasLoadedLibrary should flip true on init")
         vm.refresh()
         var sawSyncingOrSettled = false
         var steps = 0

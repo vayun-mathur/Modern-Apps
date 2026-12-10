@@ -161,10 +161,15 @@ class AppStoreViewModel(
 
     private val libraryFilterFlow = MutableStateFlow(SourceFilter.ALL)
 
-    private val _hasLoadedLibrary = MutableStateFlow(false)
+    internal val hasLoadedFlow = MutableStateFlow(false)
+
+    /** Flips true once initial local catalogue, categories, and installed-app state load. */
+    val hasLoaded: StateFlow<Boolean> = hasLoadedFlow.asStateFlow()
+
+    internal val hasLoadedLibraryFlow = MutableStateFlow(false)
 
     /** Flips true once the first installed-apps sweep lands; the library starts empty. */
-    val hasLoadedLibrary: StateFlow<Boolean> = _hasLoadedLibrary.asStateFlow()
+    val hasLoadedLibrary: StateFlow<Boolean> = hasLoadedLibraryFlow.asStateFlow()
 
     /**
      * Installed packages Play confirmed it actually hosts.
@@ -402,7 +407,7 @@ class AppStoreViewModel(
         ) { index, playPackages, accrescentPackages, filter, enabled ->
             LibraryInputs(index, playPackages, accrescentPackages, filter, enabled)
         },
-        _hasLoadedLibrary,
+        hasLoadedLibraryFlow,
     ) { rows, inputs, hasLoaded ->
         // Source attribution, highest priority first:
         //  1. Whatever the offline catalogue (F-Droid / Modern Apps / Proprietary) recorded.
@@ -447,38 +452,13 @@ class AppStoreViewModel(
         // leaves watchConnected false and the detail screen says so.
         wearSync.acquire()
         observeWearCatalog()
-        viewModelScope.launch {
-            // Crash-orphaned APKs first: a dead install attempt's staged files are
-            // garbage, and the 24h age gate keeps this from racing anything
-            // this process started (#871).
-            withContext(Dispatchers.IO) {
-                DownloadCache.sweepStale(context.cacheDir)
-            }
-            // The persisted choice rather than the flow's optimistic default: a source the
-            // user switched off must not be contacted once on every cold start while the
-            // stored value is still on its way.
-            val enabled = settings.readEnabledSources()
-            // Drop disabled sources' cached rows before anything reads the catalogue:
-            // sync only purges when it runs, and a non-empty cache skips the startup
-            // sync entirely, so without this a disabled offline source's rows survive
-            // every restart and keep feeding search, updates and the library (#845).
-            catalog.purgeDisabled(enabled)
-            installedRepo.refresh()
-            _hasLoadedLibrary.value = true
-            if (AppSource.PLAYSTORE in enabled) play.restore()
-            loadHome(enabled)
-            refreshPlayInstalledPackages(enabled)
-            syncIfNeverSynced(enabled)
-        }
+        viewModelScope.launch { initializeStore() }
         viewModelScope.launch { loadAccrescent(settings.readEnabledSources()) }
         viewModelScope.launch {
             // Recompute catalogue-side updates whenever either half changes. The Play
             // half needs a network call and is driven by checkForUpdates() instead.
             combine(catalog.packageIndex, installedRepo.updatable) { _, installed -> installed }
                 .collect { installed -> catalogUpdatesFlow.value = catalog.updatesFor(installed) }
-        }
-        viewModelScope.launch {
-            categoriesFlow.value = catalog.categories()
         }
         viewModelScope.launch {
             // The OS install finishes asynchronously, well after commit for a large app.
@@ -505,7 +485,7 @@ class AppStoreViewModel(
     fun refreshInstalled() {
         viewModelScope.launch {
             installedRepo.refresh()
-            _hasLoadedLibrary.value = true
+            hasLoadedLibraryFlow.value = true
             refreshPlayInstalledPackages()
         }
     }
@@ -517,40 +497,8 @@ class AppStoreViewModel(
         wearSync.release()
     }
 
-    /**
-     * Ask Play which installed packages it actually hosts, for library attribution.
-     *
-     * Only packages no offline source lists are worth asking about — the rest are
-     * already attributed. Play returning nothing (no account, no network) leaves the
-     * previous answer in place rather than emptying the library, so a transient
-     * failure can't hide apps Play was known to host.
-     */
-    private suspend fun refreshPlayInstalledPackages(
-        enabled: Set<AppSource> = enabledSources.value,
-    ) {
-        if (AppSource.PLAYSTORE !in enabled) {
-            playInstalledPackagesFlow.value = emptySet()
-            return
-        }
-        // Direct DB read, not packageIndex.value: the flow's StateFlow cache starts empty
-        // until Room emits, so a cold-start read of .value would ask Play about every
-        // installed package, including ones the offline catalogue already attributes.
-        val index = catalog.indexSnapshot()
-        val candidates = installedRepo.apps.value
-            .map { it.packageName }
-            .filter { it !in index }
-        if (candidates.isEmpty()) {
-            playInstalledPackagesFlow.value = emptySet()
-            return
-        }
-        // Null (lookup failed) keeps the previous attribution rather than emptying
-        // the library; an answered lookup (even empty) replaces it.
-        play.detailsOrNull(candidates)?.map { it.packageName }?.toSet()?.let {
-            playInstalledPackagesFlow.value = it
-        }
-    }
-
-    // (loadAccrescent/accrescentUpdate live in AppStoreUpdateOps.kt.)
+    // (initializeStore/refreshPlayInstalledPackages live in AppStoreHomeOps.kt;
+    // loadAccrescent/accrescentUpdate live in AppStoreUpdateOps.kt.)
 
     // --- Home ---------------------------------------------------------------------
     // Implementations live in AppStoreHomeOps.kt.

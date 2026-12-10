@@ -43,7 +43,7 @@ class RouteSerializerTest {
         assertEquals("com.example.app", assertIs<Route.Detail>(restoredDetail).packageName)
 
         for (route in listOf<Route>(
-            Route.Home, Route.Search, Route.Updates, Route.Library, Route.Sources,
+            Route.Loading, Route.Home, Route.Search, Route.Updates, Route.Library, Route.Sources,
         )) {
             val restored = json.decodeFromString(
                 Route.serializer(),

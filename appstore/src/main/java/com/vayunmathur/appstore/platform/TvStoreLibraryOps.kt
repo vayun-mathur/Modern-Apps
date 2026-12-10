@@ -36,6 +36,7 @@ internal fun TvStoreViewModel.setLibraryFilter(filter: SourceFilter) {
 internal fun TvStoreViewModel.refreshInstalled() {
     viewModelScope.launch {
         installedRepo.refresh()
+        hasLoadedLibraryFlow.value = true
         refreshPlayInstalledPackages()
     }
 }

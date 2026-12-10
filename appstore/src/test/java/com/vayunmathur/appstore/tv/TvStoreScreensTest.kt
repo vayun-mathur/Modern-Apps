@@ -134,6 +134,23 @@ class TvStoreScreensTest {
     }
 
     @Test
+    fun `library loading hides premature empty state`() {
+        rule.setContent {
+            TvStoreLibraryScreen(
+                state = TvLibraryUiState(hasLoaded = false),
+                onFilterChange = {},
+                onAppClick = {},
+            )
+        }
+
+        rule.waitForIdle()
+        assertTrue(
+            rule.onAllNodesWithText("Installed apps from enabled sources appear here", substring = true)
+                .fetchSemanticsNodes().isEmpty(),
+        )
+    }
+
+    @Test
     fun `library empty filter keeps source chips visible`() {
         val state = TvLibraryUiState(
             apps = emptyList(),

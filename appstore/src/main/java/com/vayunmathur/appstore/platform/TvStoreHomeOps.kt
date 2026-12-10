@@ -94,27 +94,31 @@ internal fun TvStoreViewModel.tvSyncReportMessage(report: SyncReport, enabled: S
  */
 internal fun TvStoreViewModel.loadHomeImpl() {
     viewModelScope.launch {
-        isLoadingFlow.value = true
-        try {
-            val enabled = enabledSourcesFlow.value
-            val category = selectedCategoryFlow.value
-            if (category != null) {
-                showCategoryHome(category)
-                return@launch
-            }
-            categoriesFlow.value = catalog.categories()
-            val sections = buildTvHomeSections(enabled)
-            // Same precedence the phone uses: the surviving row's source decides the
-            // download-and-verify path, so cross-source duplicates resolve identically.
-            sectionsFlow.value = sections.map { section ->
-                section.copy(
-                    apps = section.apps.sortedBy { it.source.priority }
-                        .distinctBy { it.packageName }
-                )
-            }
-        } finally {
-            isLoadingFlow.value = false
+        loadHomeSuspend()
+    }
+}
+
+internal suspend fun TvStoreViewModel.loadHomeSuspend() {
+    isLoadingFlow.value = true
+    try {
+        val enabled = enabledSourcesFlow.value
+        val category = selectedCategoryFlow.value
+        if (category != null) {
+            showCategoryHome(category)
+            return
         }
+        categoriesFlow.value = catalog.categories()
+        val sections = buildTvHomeSections(enabled)
+        // Same precedence the phone uses: the surviving row's source decides the
+        // download-and-verify path, so cross-source duplicates resolve identically.
+        sectionsFlow.value = sections.map { section ->
+            section.copy(
+                apps = section.apps.sortedBy { it.source.priority }
+                    .distinctBy { it.packageName }
+            )
+        }
+    } finally {
+        isLoadingFlow.value = false
     }
 }
 

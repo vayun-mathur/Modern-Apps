@@ -222,6 +222,26 @@ class MetadataPreviews {
             )
         }
     }
+
+    @PreviewTest
+    @Preview(name = "11-loading", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview11Loading() {
+        DynamicTheme(darkTheme = true) {
+            val tabs = listOf(
+                PagerTab("Home", { IconHome() }) { AppStoreLoadingScreen() },
+                PagerTab("Search", { IconSearch() }) { },
+                PagerTab("Updates", { IconDownload() }) { },
+                PagerTab("Library", { IconPackage() }) { },
+                PagerTab("Sources", { IconProvider() }) { },
+            )
+            TabbedPagerScaffold(
+                tabs = tabs,
+                pagerState = rememberPagerState(initialPage = 0, pageCount = { tabs.size }),
+                tabStyle = TabStyle.BottomNav,
+            )
+        }
+    }
 }
 
 @Composable

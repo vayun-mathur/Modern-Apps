@@ -6,7 +6,7 @@ _Install: ./install appstore (dev by default)._
 - TV banner: `android:banner="@drawable/tv_banner"` on the application and on `ui.tv.TvMainActivity` (Modern-Apps banner family PNGs in `drawable-xhdpi`/`drawable-xxhdpi`: shared #17191F background, indigo accent chip with the `store` launcher-icon symbol, white "App Store" wordmark); TV rows load that art, phone/watch icons are unchanged.
 - Gradle: :appstore / dir: appstore/
 - Package roots present: ui, data, domain, platform, intents, sync
-- Entry files: MainActivity.kt (sole phone/TV launcher; routes watches to WearMainActivity), Route.kt (home/library/search/sources/updates tabs + Detail/Browse/Screenshots/UninstallDialog pushed routes), ui/WearMainActivity.kt
+- Entry files: MainActivity.kt (sole phone/TV launcher; routes watches to WearMainActivity), Route.kt (Loading startup route + home/library/search/sources/updates tabs + Detail/Browse/Screenshots/UninstallDialog pushed routes), ui/WearMainActivity.kt
 - Deps: :library:room, :library:network, :library:work, :library:image, :library:tv, :library:wearlink, :library:log, :library:xr, Wear Compose (material + foundation)
 - Metadata: metadata_data/appstore.md (present)
 - Rust: yes / screenshotTest: yes
@@ -140,6 +140,7 @@ stays outside it, so the watch and TV experiences are untouched.
 - com/vayunmathur/appstore/platform/AppStoreUpdateOps.kt
 - com/vayunmathur/appstore/platform/AppStoreActionOps.kt
 ### ui/ — store pages
+- com/vayunmathur/appstore/ui/AppStoreLoadingScreen.kt — stateless startup loading screen for `Route.Loading`
 - com/vayunmathur/appstore/ui/HomePage.kt
 - com/vayunmathur/appstore/ui/SearchPage.kt
 - com/vayunmathur/appstore/ui/AppDetailPage.kt

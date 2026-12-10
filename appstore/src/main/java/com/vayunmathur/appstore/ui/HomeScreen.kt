@@ -110,8 +110,8 @@ fun HomeScreen(
 
                 if (state.sections.isEmpty()) {
                     item("empty") {
-                        if (state.isLoading) {
-                            // First load: empty placeholder under the scaffold's
+                        if (state.isLoading || state.isSyncing) {
+                            // First load / initial sync: empty placeholder under the scaffold's
                             // top indicator, never the empty state or a spinner row.
                             Box(Modifier.fillMaxWidth().height(320.dp))
                         } else {

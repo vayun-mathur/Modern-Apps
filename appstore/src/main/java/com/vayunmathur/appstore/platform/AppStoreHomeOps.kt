@@ -5,15 +5,98 @@ import com.vayunmathur.appstore.data.UpdateCheckWorker
 import androidx.lifecycle.viewModelScope
 import com.vayunmathur.appstore.data.AppSource
 import com.vayunmathur.appstore.data.DefaultRepos
+import com.vayunmathur.appstore.data.DownloadCache
 import com.vayunmathur.appstore.data.SyncReport
 import com.vayunmathur.appstore.data.SyncStep
 import com.vayunmathur.appstore.data.UnifiedApp
 import com.vayunmathur.library.util.AppMessages
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.yield
 
 // ---- Home ----
 // Moved from AppStoreViewModel.kt (FileLength split); behavior identical.
+
+/**
+ * Cold-start initialisation: hydrate local state (enabled sources, Room recents,
+ * categories, installed packages) and release `Route.Loading` via `hasLoadedFlow`
+ * before running any network work (Play restore/clusters, Play installed attribution).
+ */
+internal suspend fun AppStoreViewModel.initializeStore() {
+    var enabled = emptySet<AppSource>()
+    try {
+        // Crash-orphaned APKs first: a dead install attempt's staged files are
+        // garbage, and the 24h age gate keeps this from racing anything
+        // this process started (#871).
+        withContext(Dispatchers.IO) {
+            DownloadCache.sweepStale(context.cacheDir)
+        }
+        // The persisted choice rather than the flow's optimistic default: a source the
+        // user switched off must not be contacted once on every cold start while the
+        // stored value is still on its way.
+        enabled = settings.readEnabledSources()
+        // Drop disabled sources' cached rows before anything reads the catalogue:
+        // sync only purges when it runs, and a non-empty cache skips the startup
+        // sync entirely, so without this a disabled offline source's rows survive
+        // every restart and keep feeding search, updates and the library (#845).
+        catalog.purgeDisabled(enabled)
+        installedRepo.refresh()
+        hasLoadedLibraryFlow.value = true
+        categoriesFlow.value = catalog.categories()
+        loadOfflineRecents(enabled)
+        if (AppSource.PLAYSTORE in enabled) isLoadingHomeFlow.value = true
+        syncIfNeverSynced(enabled)
+        // Let the eager StateFlow combine pipeline deliver the loaded local rows into
+        // home.value before Route.Loading resolves to Route.Home.
+        yield()
+    } finally {
+        hasLoadedFlow.value = true
+    }
+    if (AppSource.PLAYSTORE in enabled) {
+        try {
+            play.restore()
+            loadPlayHomeSections()
+        } finally {
+            isLoadingHomeFlow.value = false
+        }
+    }
+    refreshPlayInstalledPackages(enabled)
+}
+
+/**
+ * Ask Play which installed packages it actually hosts, for library attribution.
+ *
+ * Only packages no offline source lists are worth asking about — the rest are
+ * already attributed. Play returning nothing (no account, no network) leaves the
+ * previous answer in place rather than emptying the library, so a transient
+ * failure can't hide apps Play was known to host.
+ */
+internal suspend fun AppStoreViewModel.refreshPlayInstalledPackages(
+    enabled: Set<AppSource> = enabledSources.value,
+) {
+    if (AppSource.PLAYSTORE !in enabled) {
+        playInstalledPackagesFlow.value = emptySet()
+        return
+    }
+    // Direct DB read, not packageIndex.value: the flow's StateFlow cache starts empty
+    // until Room emits, so a cold-start read of .value would ask Play about every
+    // installed package, including ones the offline catalogue already attributes.
+    val index = catalog.indexSnapshot()
+    val candidates = installedRepo.apps.value
+        .map { it.packageName }
+        .filter { it !in index }
+    if (candidates.isEmpty()) {
+        playInstalledPackagesFlow.value = emptySet()
+        return
+    }
+    // Null (lookup failed) keeps the previous attribution rather than emptying
+    // the library; an answered lookup (even empty) replaces it.
+    play.detailsOrNull(candidates)?.map { it.packageName }?.toSet()?.let {
+        playInstalledPackagesFlow.value = it
+    }
+}
 
 /**
  * Fill the home screen.
@@ -34,7 +117,7 @@ internal suspend fun AppStoreViewModel.loadHome(enabled: Set<AppSource> = enable
     }
 }
 
-private suspend fun AppStoreViewModel.loadOfflineRecents(enabled: Set<AppSource>) {
+internal suspend fun AppStoreViewModel.loadOfflineRecents(enabled: Set<AppSource>) {
     suspend fun recentOrEmpty(source: AppSource): List<UnifiedApp> =
         if (source in enabled) {
             catalog.recentlyUpdatedBySource(source, AppStoreViewModel.RECENT_PER_SOURCE_LIMIT)
@@ -50,7 +133,7 @@ private suspend fun AppStoreViewModel.loadOfflineRecents(enabled: Set<AppSource>
             izzyRecentFlow.value
 }
 
-private suspend fun AppStoreViewModel.loadPlayHomeSections() {
+internal suspend fun AppStoreViewModel.loadPlayHomeSections() {
     val clusters = play.homeClusters()
     playFullClustersFlow.value = clusters
         .filter { it.apps.isNotEmpty() }
@@ -287,12 +370,13 @@ private fun AppStoreViewModel.browseFallbackTitle(sectionId: String): String = w
 /** Re-download both offline catalogues, then reload the home rows from them. */
 fun AppStoreViewModel.syncSources() {
     if (isSyncingFlow.value) return
+    isSyncingFlow.value = true
     viewModelScope.launch {
         // The persisted choice, not the flow's optimistic default: a manual sync fired
         // on a cold start must not re-fetch a source the user switched off (#845).
-        val enabled = settings.readEnabledSources()
-        isSyncingFlow.value = true
+        var enabled = emptySet<AppSource>()
         val report = try {
+            enabled = settings.readEnabledSources()
             catalog.sync(enabled) { step ->
                 statusMessageFlow.value = context.getString(syncStepStringRes(step))
             }

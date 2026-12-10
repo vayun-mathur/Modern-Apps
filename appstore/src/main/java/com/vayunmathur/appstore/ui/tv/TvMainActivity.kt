@@ -255,7 +255,9 @@ private fun TvStoreRail(
     content: @Composable () -> Unit,
 ) {
     val updates by viewModel.updatesUi.collectAsState()
+    val library by viewModel.library.collectAsState()
     val updateCount = updates.updates.size
+    val isRefreshing = backStack.last() == TvStoreRoute.Library && !library.hasLoaded
     // @Composable string resolutions hoisted: the destination list below is plain data.
     val homeLabel = stringResource(R.string.nav_home)
     val searchLabel = stringResource(R.string.nav_search)
@@ -282,5 +284,6 @@ private fun TvStoreRail(
         backStack = backStack,
         destinations = destinations,
         backReturnsToRail = backStack.backStack.size <= 1,
+        isRefreshing = isRefreshing,
     ) { content() }
 }

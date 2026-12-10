@@ -6,6 +6,8 @@ import kotlinx.serialization.Serializable
 @Serializable
 /** Navigation destinations for the phone store UI. */
 sealed interface Route : NavKey {
+    /** Startup loading route shown until initial local catalogue and library state load. */
+    @Serializable data object Loading : Route
     /** Tab destination showing the store home page. */
     @Serializable data object Home : Route
     /** Tab destination showing store search. */

@@ -5,10 +5,13 @@ import com.vayunmathur.appstore.Route
 import com.vayunmathur.appstore.platform.AppSection
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.appstore.data.UnifiedApp
 import com.vayunmathur.appstore.ui.AppDetailPage
+import com.vayunmathur.appstore.ui.AppStoreLoadingScreen
 import com.vayunmathur.appstore.ui.BrowsePage
 import com.vayunmathur.appstore.ui.HomePage
 import com.vayunmathur.appstore.ui.LibraryPage
@@ -26,11 +29,12 @@ import com.vayunmathur.library.ui.IconSearch
 import com.vayunmathur.library.ui.RouteTab
 import com.vayunmathur.library.ui.TabbedPagerScaffold
 import com.vayunmathur.library.util.DialogPage
+import com.vayunmathur.library.util.LoadingPage
 import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.MorphPage
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.SiblingPage
-import com.vayunmathur.library.util.rememberNavBackStack
+import com.vayunmathur.library.util.rememberLoadingNavBackStack
 
 @Composable
 fun AppRoot(
@@ -38,9 +42,19 @@ fun AppRoot(
     externalPackage: String?,
     onExternalPackageHandled: () -> Unit,
 ) {
-    // Home is the start (and deep-link base) tab: an external package pushes
-    // Detail over it, so popping Detail lands back on Home.
-    val backStack = rememberNavBackStack<Route>(Route.Home)
+    // Loading resolves in place to Home once initial local catalogue/library
+    // state has loaded; an external package deep link sits above it so popping
+    // Detail always lands back on Home.
+    val hasLoaded by viewModel.hasLoaded.collectAsStateWithLifecycle()
+    val initialExtra = remember {
+        externalPackage?.takeIf { it.isNotBlank() }?.let { listOf<Route>(Route.Detail(it)) } ?: emptyList()
+    }
+    val backStack = rememberLoadingNavBackStack<Route>(
+        loading = Route.Loading,
+        ready = hasLoaded,
+        target = { Route.Home },
+        extra = initialExtra,
+    )
 
     LaunchedEffect(externalPackage) {
         val pkg = externalPackage ?: return@LaunchedEffect
@@ -93,8 +107,15 @@ private fun AppTabs(
         RouteTab(Route.Library, stringResource(R.string.nav_library), { IconPackage() }),
         RouteTab(Route.Sources, stringResource(R.string.nav_sources), { IconProvider() }),
     )
-    TabbedPagerScaffold(backStack = backStack, tabs = tabs) {
+    TabbedPagerScaffold(
+        backStack = backStack,
+        tabs = tabs,
+        loadingRoute = Route.Loading,
+    ) {
         MainNavigation(backStack) {
+            entry<Route.Loading>(metadata = LoadingPage()) {
+                AppStoreLoadingScreen()
+            }
             entry<Route.Home>(metadata = SiblingPage()) {
                 HomePage(
                     viewModel = viewModel,

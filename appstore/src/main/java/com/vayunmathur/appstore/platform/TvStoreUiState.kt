@@ -53,6 +53,8 @@ data class TvLibraryUiState(
     val filter: SourceFilter = SourceFilter.ALL,
     val counts: Map<SourceFilter, Int> = emptyMap(),
     val installedIcons: Map<String, Drawable> = emptyMap(),
+    /** False until the first installed-apps sweep lands, preventing a premature empty state. */
+    val hasLoaded: Boolean = true,
 )
 
 internal data class TvLibraryInputs(

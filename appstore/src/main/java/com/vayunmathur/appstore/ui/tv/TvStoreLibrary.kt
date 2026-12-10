@@ -7,6 +7,7 @@ import com.vayunmathur.appstore.platform.refreshInstalled
 import com.vayunmathur.appstore.platform.setLibraryFilter
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -61,6 +62,10 @@ internal fun TvStoreLibraryScreen(
     onFilterChange: (SourceFilter) -> Unit = {},
     onAppClick: (UnifiedApp) -> Unit = {},
 ) {
+    if (!state.hasLoaded && state.apps.isEmpty()) {
+        Box(modifier.fillMaxSize())
+        return
+    }
     if (state.apps.isEmpty() && state.filter == SourceFilter.ALL && state.counts.values.all { it == 0 }) {
         TvEmptyState(
             title = stringResource(R.string.library_empty_title),

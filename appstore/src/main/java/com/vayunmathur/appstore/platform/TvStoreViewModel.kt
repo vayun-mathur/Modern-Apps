@@ -36,6 +36,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -114,6 +115,10 @@ class TvStoreViewModel(
 
     // --- Library (installed apps) state ---------------------------------------------
     internal val libraryFilterFlow = MutableStateFlow(SourceFilter.ALL)
+    private val _hasLoaded = MutableStateFlow(false)
+    val hasLoaded: StateFlow<Boolean> = _hasLoaded.asStateFlow()
+    internal val hasLoadedLibraryFlow = MutableStateFlow(false)
+    val hasLoadedLibrary: StateFlow<Boolean> = hasLoadedLibraryFlow.asStateFlow()
     /** Installed packages Play confirmed it hosts; tells a Play app from a sideload. */
     internal val playInstalledPackagesFlow = MutableStateFlow<Set<String>>(emptySet())
     /** Installed packages Accrescent's signed allowlist vouches for. */
@@ -222,7 +227,9 @@ class TvStoreViewModel(
         combine(sectionsFlow, categoriesFlow, selectedCategoryFlow) { sections, categories, selected ->
             Triple(sections, categories, selected)
         },
-        combine(isLoadingFlow, statusMessageFlow) { loading, message -> loading to message },
+        combine(isLoadingFlow, _hasLoaded, statusMessageFlow) { loading, loaded, message ->
+            (!loaded || loading) to message
+        },
         combine(installedRepo.apps, installedRepo.icons, installer.stages) { installed, icons, stages ->
             Triple(installed, icons, stages)
         },
@@ -240,7 +247,7 @@ class TvStoreViewModel(
             isLoading = loading,
             statusMessage = message,
         )
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, TvHomeUiState())
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, TvHomeUiState(isLoading = true))
 
     /**
      * Every installed app the store can attribute to a source, in catalogue order.
@@ -262,7 +269,8 @@ class TvStoreViewModel(
         ) { filter, playPackages, accrescentPackages, enabled ->
             TvLibraryInputs(filter, playPackages, accrescentPackages, enabled)
         },
-    ) { index, installed, icons, inputs ->
+        hasLoadedLibraryFlow,
+    ) { index, installed, icons, inputs, hasLoaded ->
         fun sourceOf(pkg: String): AppSource? {
             index[pkg]?.source?.let { runCatching { AppSource.valueOf(it) }.getOrNull() }
                 ?.takeIf { it in inputs.enabled }?.let { return it }
@@ -284,8 +292,9 @@ class TvStoreViewModel(
                 if (f.source == null) all.size else all.count { it.source == f.source }
             },
             installedIcons = icons,
+            hasLoaded = hasLoaded,
         )
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, TvLibraryUiState())
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, TvLibraryUiState(hasLoaded = false))
 
     /** One home section's full catalogue, A–Z. Same shape as the phone's `BrowseUiState`. */
     val browse: StateFlow<TvBrowseUiState> = combine(
@@ -303,29 +312,34 @@ class TvStoreViewModel(
 
     init {
         viewModelScope.launch {
-            // Crash-orphaned APKs first: a dead install attempt's staged files are
-            // garbage, and the 24h age gate keeps this from racing anything
-            // this process started (#871).
-            withContext(Dispatchers.IO) {
-                DownloadCache.sweepStale(context.cacheDir)
+            try {
+                // Crash-orphaned APKs first: a dead install attempt's staged files are
+                // garbage, and the 24h age gate keeps this from racing anything
+                // this process started (#871).
+                withContext(Dispatchers.IO) {
+                    DownloadCache.sweepStale(context.cacheDir)
+                }
+                enabledSourcesFlow.value = settings.readEnabledSources()
+                // Drop disabled sources' cached rows before anything reads the catalogue:
+                // sync only purges when it runs, so a disabled offline source's rows would
+                // otherwise survive every restart underneath the toggle (#845).
+                catalog.purgeDisabled(enabledSourcesFlow.value)
+                installedRepo.refresh()
+                hasLoadedLibraryFlow.value = true
+                if (AppSource.PLAYSTORE in enabledSourcesFlow.value) play.restore()
+                refreshPlayInstalledPackages(enabledSourcesFlow.value)
+                syncIfNeverSyncedImpl()
+                categoriesFlow.value = catalog.categories()
+                loadHomeSuspend()
+            } finally {
+                _hasLoaded.value = true
             }
-            enabledSourcesFlow.value = settings.readEnabledSources()
-            // Drop disabled sources' cached rows before anything reads the catalogue:
-            // sync only purges when it runs, so a disabled offline source's rows would
-            // otherwise survive every restart underneath the toggle (#845).
-            catalog.purgeDisabled(enabledSourcesFlow.value)
-            installedRepo.refresh()
-            if (AppSource.PLAYSTORE in enabledSourcesFlow.value) play.restore()
-            refreshPlayInstalledPackages(enabledSourcesFlow.value)
-            syncIfNeverSyncedImpl()
-            categoriesFlow.value = catalog.categories()
-            loadHome()
         }
         viewModelScope.launch { loadAccrescent(settings.readEnabledSources()) }
         viewModelScope.launch {
             combine(catalog.packageIndex, installedRepo.updatable) { _, _ -> Unit }
                 .collect {
-                    loadHome()
+                    if (_hasLoaded.value) loadHome()
                     catalogUpdatesFlow.value = catalog.updatesFor(installedRepo.updatable.value)
                 }
         }

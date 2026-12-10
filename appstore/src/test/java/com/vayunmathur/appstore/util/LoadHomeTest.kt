@@ -86,7 +86,7 @@ class LoadHomeTest {
      */
     private fun afterInitSettled(body: () -> Unit) {
         await("init home") {
-            vm.home.value.sections.any { it.id == "modern-recent" }
+            vm.hasLoaded.value && vm.home.value.sections.any { it.id == "modern-recent" }
         }
         seedCatalogue()
         body()
