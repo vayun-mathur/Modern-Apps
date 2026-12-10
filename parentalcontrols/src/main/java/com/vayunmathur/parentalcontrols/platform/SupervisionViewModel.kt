@@ -53,7 +53,7 @@ class SupervisionViewModel(app: Application) : AndroidViewModel(app) {
     // Probed on every state emission rather than cached: completing the platform setup
     // flow in another activity must be reflected when the parent lands back here.
     private fun enforcementAvailable(): Boolean = SupervisionAvailability.isAvailable(getApplication())
-    private val installed = MutableStateFlow<List<Pair<String, String>>>(emptyList())
+    private val installed = MutableStateFlow<List<Pair<String, String>>?>(null)
     private val controlsEnabled = MutableStateFlow(SupervisionMaster.isEnabled(app))
 
     val state: StateFlow<SupervisionUiState> = combine(
@@ -72,7 +72,7 @@ class SupervisionViewModel(app: Application) : AndroidViewModel(app) {
         val dailyLimit = flows[3] as Int?
         val ruleList = flows[4] as List<AppRule>
         @Suppress("UNCHECKED_CAST")
-        val apps = flows[5] as List<Pair<String, String>>
+        val apps = flows[5] as List<Pair<String, String>>?
         val enabled = flows[6] as Boolean
         val byPackage = ruleList.associateBy { it.packageName }
         SupervisionUiState(
@@ -81,8 +81,8 @@ class SupervisionViewModel(app: Application) : AndroidViewModel(app) {
             downtime = downtime,
             schoolTime = schoolTime,
             dailyLimitMinutes = dailyLimit,
-            apps = apps.map { (pkg, label) -> SupervisableApp(pkg, label, byPackage[pkg]) },
-            loading = apps.isEmpty(),
+            apps = apps.orEmpty().map { (pkg, label) -> SupervisableApp(pkg, label, byPackage[pkg]) },
+            loading = apps == null,
             enforcementAvailable = enforcementAvailable(),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), SupervisionUiState())

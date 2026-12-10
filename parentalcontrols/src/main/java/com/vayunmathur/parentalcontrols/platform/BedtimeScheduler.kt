@@ -180,7 +180,7 @@ class BedtimeScheduler(private val context: Context) {
         const val REQUEST_SCHOOLTIME = 3
         const val REQUEST_MIDNIGHT = 4
         const val REQUEST_DEVICE_CHECK = 5
-        const val MINUTES_IN_WEEK = 7 * 24 * 60
+        const val MINUTES_IN_WEEK = 7 * 24 * 60 + 2 * 60
         const val MIDNIGHT_GRACE_SECONDS = 30L
         const val DEVICE_CHECK_INTERVAL_MINUTES = 15L
     }

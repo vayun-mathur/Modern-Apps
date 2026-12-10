@@ -50,7 +50,14 @@ class ParentPin(context: Context) : DatabaseHelper(context.applicationContext) {
     }
 
     /** Clears the PIN entirely. Supervision stays configured; editors just stop asking. */
-    fun clear() = deleteKey()
+    fun clear() {
+        deleteKey()
+        prefs().edit {
+            remove(KEY_SALT_B64)
+            remove(KEY_ATTEMPTS)
+            remove(KEY_LOCKOUT_UNTIL)
+        }
+    }
 
     /**
      * Verifies [pin], honoring the brute-force lockout.
@@ -78,7 +85,9 @@ class ParentPin(context: Context) : DatabaseHelper(context.applicationContext) {
     /** Milliseconds until verification is allowed again, or 0 when not locked out. */
     fun lockoutRemainingMillis(): Long {
         val until = prefs().getLong(KEY_LOCKOUT_UNTIL, 0)
-        return (until - System.currentTimeMillis()).coerceAtLeast(0)
+        // Upper-bound by the maximum possible lockout so a backward system clock jump
+        // (NTP correction or manual date change) can never lock a parent out for months.
+        return (until - System.currentTimeMillis()).coerceIn(0, MAX_LOCKOUT_MILLIS)
     }
 
     fun isLockedOut(): Boolean = lockoutRemainingMillis() > 0
@@ -118,6 +127,7 @@ class ParentPin(context: Context) : DatabaseHelper(context.applicationContext) {
         private const val FREE_ATTEMPTS = 5
         private const val BASE_LOCKOUT_MILLIS = 60_000L
         private const val MAX_DOUBLINGS = 4
+        private const val MAX_LOCKOUT_MILLIS = BASE_LOCKOUT_MILLIS shl MAX_DOUBLINGS
 
         /**
          * A fresh instance per call: [ParentPin] carries a [Context] (via [DatabaseHelper]),

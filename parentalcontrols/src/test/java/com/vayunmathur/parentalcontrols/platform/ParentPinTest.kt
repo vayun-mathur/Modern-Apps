@@ -80,4 +80,22 @@ class ParentPinTest {
         assertEquals(0L, pin.lockoutRemainingMillis())
         assertFalse(pin.isLockedOut())
     }
+
+    @Test
+    fun parentPinClearRemovesLockoutAndClockSkewIsCapped() {
+        FakeAndroidKeyStore.install()
+        val pin = ParentPin.get(app)
+        pin.set("1234")
+        repeat(5) { assertFalse(pin.verify("9999")) }
+        assertTrue(pin.isLockedOut())
+        // Simulate a backward clock jump (lockout timestamp far in the future): must stay bounded.
+        val prefs = app.getSharedPreferences(ParentPin.PREFS, android.content.Context.MODE_PRIVATE)
+        prefs.edit().putLong("lockout_until", 4_102_444_800_000L).apply()
+        val maxLockout = 60_000L shl 4
+        assertTrue(pin.lockoutRemainingMillis() <= maxLockout)
+        // Clearing the PIN also clears attempts and lockout state.
+        pin.clear()
+        assertFalse(pin.isLockedOut())
+        assertEquals(0L, pin.lockoutRemainingMillis())
+    }
 }

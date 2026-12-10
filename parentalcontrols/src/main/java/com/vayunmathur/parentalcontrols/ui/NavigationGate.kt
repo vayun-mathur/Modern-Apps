@@ -57,6 +57,11 @@ internal fun RechallengeEffect(
                 Lifecycle.Event.ON_RESUME -> if (backgroundedAfterContent.value) {
                     backgroundedAfterContent.value = false
                     pinVerified.value = false
+                    // Dismiss any transient child dialog (e.g. DailyLimitPickerDialog) over a
+                    // gated editor so it cannot remain open and mutate rules without re-verifying.
+                    if (backStack.last() == Route.DailyLimitPickerDialog && backStack.backStack.size > 1) {
+                        backStack.pop()
+                    }
                     val top = backStack.last()
                     PinGateTarget.forRoute(top)?.let { backStack.setLast(Route.PinGate(it)) }
                 }
@@ -86,6 +91,7 @@ internal fun ExternalRouteEffect(
                 requestGated(backStack, pin, pinVerified, pendingAfterSetup, PinGateTarget.forRoute(route)!!)
             route == Route.PinSetup ->
                 if (pin.isSet()) {
+                    pinVerified.value = false
                     backStack.add(Route.PinGate(PinGateTarget.ManagePin))
                 } else {
                     requestSetup(backStack, pendingAfterSetup, null)

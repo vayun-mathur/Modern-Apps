@@ -35,7 +35,7 @@ class LimitReachedReceiver : BroadcastReceiver() {
             } catch (e: Exception) {
                 Log.error(TAG, "could not enforce the limit for $packageName", e)
             } finally {
-                pending.finish()
+                pending?.finish()
             }
         }
     }
@@ -86,7 +86,7 @@ class BedtimeReceiver : BroadcastReceiver() {
             } catch (e: Exception) {
                 Log.error(TAG, "window boundary failed", e)
             } finally {
-                pending.finish()
+                pending?.finish()
             }
         }
     }
@@ -130,7 +130,7 @@ class TimeChangedReceiver : BroadcastReceiver() {
             } catch (e: Exception) {
                 Log.error(TAG, "time-change reconcile failed", e)
             } finally {
-                pending.finish()
+                pending?.finish()
             }
         }
     }
@@ -169,7 +169,7 @@ class PackageReplacedReceiver : BroadcastReceiver() {
             } catch (e: Exception) {
                 Log.error(TAG, "package-replaced reconcile failed", e)
             } finally {
-                pending.finish()
+                pending?.finish()
             }
         }
     }
@@ -205,7 +205,7 @@ class BootReceiver : BroadcastReceiver() {
             } catch (e: Exception) {
                 Log.error(TAG, "boot reconcile failed", e)
             } finally {
-                pending.finish()
+                pending?.finish()
             }
         }
     }

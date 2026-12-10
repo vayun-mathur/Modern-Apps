@@ -95,13 +95,17 @@ internal fun EntryProviderScope<Route>.gatedEntries(
         if (pinVerified.value) DailyLimitEntry(viewModel, backStack)
     }
     entry<Route.DailyLimitPickerDialog>(metadata = DialogPage()) {
-        DailyLimitPickerDialog(
-            onPick = {
-                viewModel.setDeviceDailyLimit(it)
-                backStack.pop()
-            },
-            onDismiss = { backStack.pop() },
-        )
+        if (!pinVerified.value) {
+            LaunchedEffect(Unit) { backStack.pop() }
+        } else {
+            DailyLimitPickerDialog(
+                onPick = {
+                    if (pinVerified.value) viewModel.setDeviceDailyLimit(it)
+                    backStack.pop()
+                },
+                onDismiss = { backStack.pop() },
+            )
+        }
     }
     entry<Route.AppLimits>(metadata = DetailPage()) {
         GateRedirect(pinVerified.value, backStack, PinGateTarget.AppLimits)
@@ -248,6 +252,7 @@ internal fun EntryProviderScope<Route>.pinSetupEntry(
                     pendingAfterSetup.value = null
                     scope.launch {
                         withContext(Dispatchers.IO) { pin.set(entry) }
+                        pinVerified.value = false
                         if (after != null) {
                             backStack.setLast(Route.PinGate(after))
                         } else if (backStack.backStack.size <= 1) {
@@ -301,6 +306,7 @@ internal fun EntryProviderScope<Route>.pinGateEntry(
                                 PinGateTarget.Controls -> {
                                     pendingControls.value?.let { viewModel.setControlsEnabled(it) }
                                     pendingControls.value = null
+                                    pinVerified.value = false
                                     if (backStack.backStack.size <= 1) {
                                         backStack.reset(Route.Dashboard)
                                     } else {

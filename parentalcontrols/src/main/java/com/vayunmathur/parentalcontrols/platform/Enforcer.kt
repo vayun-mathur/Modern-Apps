@@ -228,6 +228,7 @@ class Enforcer(private val context: Context) {
             limitState.clearDeviceReached()
         }
 
+        val exempt = ExemptPackages.resolve(context)
         val plan = decideEnforcement(
             EnforcementInput(
                 launchablePackages = launchable,
@@ -239,7 +240,7 @@ class Enforcer(private val context: Context) {
                 schoolTimeActive = schoolSchedule.activeAt(now),
                 deviceOverBudget = deviceOverBudget,
                 reachedPackages = limitState.reachedPackages(),
-                exemptPackages = ExemptPackages.resolve(context),
+                exemptPackages = exempt,
             ),
         )
 
@@ -252,10 +253,12 @@ class Enforcer(private val context: Context) {
         val stale = managed.replace(inScope.filter { it in plan }.toSet())
         for (packageName in stale) policies.allow(packageName)
 
-        // Observers arm only for capped apps that are not already blocked for another
-        // reason; a blocked app needs no timer, and arming one would re-fire on reopen.
+        // Observers arm only for non-exempt capped apps that are not already blocked for another
+        // reason; a blocked app needs no timer, and exempt apps must never trigger limit notices.
         limits.sync(
-            all.filter { it.dailyLimitMinutes != null && it.packageName !in plan },
+            all.filter {
+                it.dailyLimitMinutes != null && it.packageName !in plan && it.packageName !in exempt
+            },
             bonuses,
         )
         bedtime.armAll(
@@ -367,7 +370,10 @@ class LimitState(context: Context) {
         prefs.edit { putStringSet(KEY_REACHED, reached() - packageName) }
     }
 
-    fun hasReached(packageName: String): Boolean = packageName in reached()
+    fun hasReached(packageName: String): Boolean {
+        pruneToToday()
+        return packageName in reached()
+    }
 
     /** Every package marked spent today; the decision input for [Enforcer.reconcile]. */
     fun reachedPackages(): Set<String> {
@@ -375,11 +381,20 @@ class LimitState(context: Context) {
         return reached()
     }
 
-    fun markDeviceReached() = prefs.edit { putBoolean(KEY_DEVICE_REACHED, true) }
+    fun markDeviceReached() {
+        pruneToToday()
+        prefs.edit {
+            putBoolean(KEY_DEVICE_REACHED, true)
+            putString(KEY_DAY, today())
+        }
+    }
 
     fun clearDeviceReached() = prefs.edit { putBoolean(KEY_DEVICE_REACHED, false) }
 
-    fun hasDeviceReached(): Boolean = prefs.getBoolean(KEY_DEVICE_REACHED, false)
+    fun hasDeviceReached(): Boolean {
+        pruneToToday()
+        return prefs.getBoolean(KEY_DEVICE_REACHED, false)
+    }
 
     /** Drop yesterday's trips. This is the daily reset; there is no other. */
     fun pruneToToday() {
