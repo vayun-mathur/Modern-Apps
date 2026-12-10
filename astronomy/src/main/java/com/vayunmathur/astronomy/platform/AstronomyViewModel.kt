@@ -351,7 +351,7 @@ class AstronomyViewModel(
         updateRiseSetForSelected()
     }
 
-    fun clearSelection() {
+    override fun clearSelection() {
         _selectedObjectId.value = null
         _trajectory.value = emptyList()
         _riseSet.value = null
@@ -652,8 +652,8 @@ class AstronomyViewModel(
     }
 
     override fun search(query: String): List<SearchResult> {
-        if (query.isBlank()) return emptyList()
-        val q = query.lowercase()
+        val q = query.trim().lowercase()
+        if (q.isEmpty()) return emptyList()
         val results = mutableListOf<SearchResult>()
         catalog.stars
             .filter { matchesQuery(it.name, q) || matchesQuery(it.properName, q) }

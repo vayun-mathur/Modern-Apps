@@ -132,7 +132,7 @@ class FullE2eTest {
         private const val GATE_TIMEOUT_MS = 5_000L
         private const val SEARCH_ACTION = "Search"
         private const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
-        private const val SEARCH_LABEL = "Search stars, planets, Messier"
+        private const val SEARCH_LABEL = "Search"
         private const val QUERY = "Mars"
         private const val RESULT_SUBTITLE = "Planet"
         private const val DETAIL_SECTION = "Rise / Transit / Set"

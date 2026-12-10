@@ -195,6 +195,8 @@ class AstronomyViewModelTest {
         assertTrue(vm.search("   ").isEmpty())
         val mars = vm.search("Mars")
         assertTrue(mars.any { it.id == "PLANET_MARS" }, "got $mars")
+        val trimmedMars = vm.search("  Mars  ")
+        assertTrue(trimmedMars.any { it.id == "PLANET_MARS" }, "got $trimmedMars")
         val m31 = vm.search("M31")
         assertTrue(m31.isNotEmpty())
         assertTrue(vm.search("zzzz-no-match").none { it.id.startsWith("STAR_") && it.title.contains("zzzz") })

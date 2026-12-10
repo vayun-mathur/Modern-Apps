@@ -6,7 +6,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class AstronomyBugFixRegressionTest {
-
     @Test
     fun `RiseSetCalculator handles geographic poles without NaN or division by zero`() {
         val jd0 = TimeEngine.J2000
@@ -27,18 +26,20 @@ class AstronomyBugFixRegressionTest {
 
     @Test
     fun `PlanetaryCalculator survives degenerate eccentricity without NaN`() {
-        val degenerate = OrbitalElements(
-            id = "TEST",
-            name = "Test",
-            a = 1.0,
-            e = 1.0,
-            iDeg = 0.0,
-            omegaDeg = 0.0,
-            wDeg = 0.0,
-            m0Deg = 0.0,
-            nDegPerDay = 1.0,
-            magBase = 0.0,
-        )
+        val degenerate =
+            OrbitalElements(
+                id = "TEST",
+                name = "Test",
+                a = 1.0,
+                e = 1.0,
+                iDeg = 0.0,
+                omegaDeg = 0.0,
+                wDeg = 0.0,
+                lDeg = 0.0,
+                m0Deg = 0.0,
+                nDegPerDay = 1.0,
+                magBase = 0.0,
+            )
         val (x, y, z) = PlanetaryCalculator.heliocentricEcliptic(degenerate, TimeEngine.J2000)
         assertTrue(x.isFinite() && y.isFinite() && z.isFinite())
     }

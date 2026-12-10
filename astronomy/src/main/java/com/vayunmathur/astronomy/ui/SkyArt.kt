@@ -1,12 +1,19 @@
 package com.vayunmathur.astronomy.ui
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.unit.sp
 import com.vayunmathur.astronomy.domain.engine.AltAz
 import com.vayunmathur.astronomy.domain.projection.StereographicProjection
 import com.vayunmathur.astronomy.platform.VisibleArt
+import com.vayunmathur.astronomy.platform.VisiblePlanet
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.asin
@@ -147,3 +154,44 @@ internal fun planetColor(id: String): Color =
         "NEPTUNE" -> Color(0xFF4169E1)
         else -> Color.White
     }
+
+internal fun DrawScope.drawSolarSystem(
+    sunOffset: Offset?,
+    moonOffset: Offset?,
+    projectedPlanets: List<Pair<VisiblePlanet, Offset>>,
+    sunLabel: String,
+    moonLabel: String,
+    textMeasurer: TextMeasurer,
+) {
+    sunOffset?.let { off ->
+        drawCircle(Color(0x99FFEB3B), 18f, off)
+        drawCircle(Color(0xFFFFEB3B), 10f, off)
+        drawText(
+            textMeasurer,
+            sunLabel,
+            topLeft = off + Offset(14f, -10f),
+            style = TextStyle(Color(0xFFFFEB3B), fontSize = 12.sp),
+        )
+    }
+    moonOffset?.let { off ->
+        drawCircle(Color.LightGray, 9f, off)
+        drawCircle(Color.DarkGray, 9f, off, style = Stroke(1f))
+        drawText(
+            textMeasurer,
+            moonLabel,
+            topLeft = off + Offset(12f, -8f),
+            style = TextStyle(Color.LightGray, fontSize = 11.sp),
+        )
+    }
+    projectedPlanets.forEach { (vp, off) ->
+        val planetColor = planetColor(vp.id)
+        drawCircle(planetColor, 7f, off)
+        drawCircle(planetColor.copy(alpha = 0.4f), 11f, off)
+        drawText(
+            textMeasurer,
+            vp.name,
+            topLeft = off + Offset(10f, -10f),
+            style = TextStyle(planetColor, fontSize = 11.sp),
+        )
+    }
+}

@@ -3,6 +3,7 @@ package com.vayunmathur.astronomy
 import android.Manifest
 import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import com.vayunmathur.astronomy.platform.AstronomyViewModel
 import com.vayunmathur.library.ui.AppPermissionsGate
 import com.vayunmathur.library.ui.AppPermissionsSpec
@@ -19,7 +20,7 @@ class MainActivity : MaActivity() {
         AppPermissionsGate(
             spec =
                 AppPermissionsSpec(
-                    title = "Grant location permission — astronomy needs your position for horizon",
+                    title = stringResource(R.string.location),
                     requirements =
                         listOf(
                             PermissionRequirement.Runtime(

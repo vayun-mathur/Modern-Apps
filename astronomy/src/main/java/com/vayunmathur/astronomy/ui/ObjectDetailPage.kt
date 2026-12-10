@@ -1,9 +1,12 @@
 package com.vayunmathur.astronomy.ui
 
+import android.content.res.Resources
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalResources
+import com.vayunmathur.astronomy.R
 import com.vayunmathur.astronomy.Route
 import com.vayunmathur.astronomy.domain.engine.TimeEngine
 import com.vayunmathur.astronomy.domain.engine.toDeg
@@ -20,11 +23,12 @@ fun ObjectDetailPage(
     viewModel: AstronomyViewModel,
     objectId: String,
 ) {
+    val resources = LocalResources.current
     val visibleSky by viewModel.visibleSky.collectAsState()
     val riseSet by viewModel.riseSet.collectAsState()
     val trajectory by viewModel.trajectory.collectAsState()
 
-    val detail = remember(objectId, visibleSky) { resolveDetail(objectId, visibleSky, viewModel) }
+    val detail = remember(objectId, visibleSky, resources) { resolveDetail(resources, objectId, visibleSky, viewModel) }
 
     ObjectDetailScreen(
         backStack = backStack,
@@ -49,6 +53,7 @@ data class DetailInfo(
 
 @OptIn(ExperimentalTime::class)
 private fun resolveDetail(
+    resources: Resources,
     id: String,
     sky: com.vayunmathur.astronomy.platform.VisibleSky,
     vm: AstronomyViewModel,
@@ -57,20 +62,20 @@ private fun resolveDetail(
         id == "SUN" -> {
             val s = sky.sun ?: return null
             DetailInfo(
-                "Sun",
-                "Star",
+                resources.getString(R.string.planet_sun),
+                resources.getString(R.string.object_type_star),
                 s.raDec.raDeg,
                 s.raDec.decDeg,
                 s.altAz.altDeg to s.altAz.azDeg,
                 -26.7,
                 s.raDec.raRad to s.raDec.decRad,
-                "Distance ${s.distanceAu.format(3)} AU",
+                resources.getString(R.string.detail_distance_au, s.distanceAu.format(3)),
             )
         }
         id == "MOON" -> {
             val m = sky.moon ?: return null
             DetailInfo(
-                "Moon",
+                resources.getString(R.string.planet_moon),
                 com.vayunmathur.astronomy.domain.engine.LunarCalculator
                     .phaseName(m.phase),
                 m.raDec.raDeg,
@@ -78,7 +83,11 @@ private fun resolveDetail(
                 m.altAz.altDeg to m.altAz.azDeg,
                 null,
                 m.raDec.raRad to m.raDec.decRad,
-                "Illum ${(m.illumination * 100).format(0)}% Age ${m.ageDays.format(1)}d",
+                resources.getString(
+                    R.string.detail_moon_info,
+                    (m.illumination * 100).format(0),
+                    m.ageDays.format(1),
+                ),
             )
         }
         id.startsWith("PLANET_") -> {
@@ -86,28 +95,28 @@ private fun resolveDetail(
             val p = sky.planets.firstOrNull { it.id == pid } ?: return null
             DetailInfo(
                 p.name,
-                "Planet",
+                resources.getString(R.string.search_result_planet),
                 p.raDec.raDeg,
                 p.raDec.decDeg,
                 p.altAz.altDeg to p.altAz.azDeg,
                 p.mag,
                 p.raDec.raRad to p.raDec.decRad,
-                "Dist ${p.distanceAu.format(3)} AU",
+                resources.getString(R.string.detail_distance_au, p.distanceAu.format(3)),
             )
         }
-        id.startsWith("STAR_") -> resolveStarDetail(id, sky, vm)
+        id.startsWith("STAR_") -> resolveStarDetail(resources, id, sky, vm)
         else -> {
             val obj = vm.catalog.deepSky.firstOrNull { it.id == id } ?: return null
             val v = sky.deepSky.firstOrNull { it.obj.id == id }
             DetailInfo(
-                "${obj.id} ${obj.name}",
-                obj.type,
+                listOf(obj.id, obj.name).filter { it.isNotBlank() }.joinToString(" "),
+                obj.type.replaceFirstChar { it.uppercase() },
                 obj.ra.toDeg(),
                 obj.dec.toDeg(),
                 v?.let { it.altAz.altDeg to it.altAz.azDeg },
                 obj.mag,
                 obj.ra to obj.dec,
-                "Size ${obj.sizeArcmin?.format(0) ?: "?"} arcmin",
+                obj.sizeArcmin?.let { resources.getString(R.string.detail_size_arcmin, it.format(0)) },
             )
         }
     }
@@ -115,6 +124,7 @@ private fun resolveDetail(
 
 @OptIn(ExperimentalTime::class)
 private fun resolveStarDetail(
+    resources: Resources,
     id: String,
     sky: com.vayunmathur.astronomy.platform.VisibleSky,
     vm: AstronomyViewModel,
@@ -126,14 +136,16 @@ private fun resolveStarDetail(
             ?: catalogStar?.let { projectCatalogStar(it, sky) }
             ?: return null
     return DetailInfo(
-        s.star.properName ?: s.star.name ?: "Star ${s.star.id}",
+        s.star.properName
+            ?: s.star.name
+            ?: resources.getString(R.string.search_result_star_fallback, s.star.id.toString()),
         s.star.constellation ?: s.star.spectralClass ?: "",
         s.star.ra.toDeg(),
         s.star.dec.toDeg(),
         s.altAz.altDeg to s.altAz.azDeg,
         s.star.mag,
         s.star.ra to s.star.dec,
-        "BV ${s.star.bv.format(2)}",
+        resources.getString(R.string.detail_bv, s.star.bv.format(2)),
     )
 }
 

@@ -18,7 +18,6 @@
     <string name="rise_1">Lever : <xliff:g id="time" example="18:45">%1$s</xliff:g> ?:</string>
     <string name="set_1">Coucher : <xliff:g id="time" example="04:12">%1$s</xliff:g> ?:</string>
     <string name="ra_h_h">AD h : <xliff:g id="hours" example="5.5">%1$s</xliff:g> h</string>
-    <string name="search_stars_planets_messier">Rechercher des étoiles, des planètes ou des objets Messier</string>
     <string name="magnitude_limit">Magnitude limite : <xliff:g id="limit" example="4.5">%1$s</xliff:g></string>
     <string name="longitude_deg">Longitude (°)</string>
     <string name="save_location">Enregistrer la position</string>

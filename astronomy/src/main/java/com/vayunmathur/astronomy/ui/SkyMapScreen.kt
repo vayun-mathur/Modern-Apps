@@ -102,7 +102,7 @@ fun SkyMapScreen(
             // absolute view takes manual control until the phone turns
             // well away.
             onViewChange = { actions.setView(it.centerAzRad, it.centerAltRad, it.fovDeg) },
-            onTap = { _ -> },
+            onTap = { _ -> actions.clearSelection() },
             onObjectTap = { id -> actions.selectObject(id) },
             onObjectOpen = { id ->
                 actions.selectObject(id)

@@ -14,10 +14,12 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.sp
+import com.vayunmathur.astronomy.R
 import com.vayunmathur.astronomy.domain.projection.GesturePanGate
 import com.vayunmathur.astronomy.domain.projection.StereographicProjection
 import com.vayunmathur.astronomy.domain.projection.ViewState
@@ -51,6 +53,8 @@ fun SkyCanvas(
 ) {
     val textMeasurer = rememberTextMeasurer()
     val projection = remember(viewState) { StereographicProjection(viewState) }
+    val sunLabel = stringResource(R.string.planet_sun)
+    val moonLabel = stringResource(R.string.planet_moon)
 
     val context = LocalContext.current // constellation-art bitmaps are decoded from assets on demand and cached
     val artCache = remember { mutableMapOf<String, android.graphics.Bitmap?>() }
@@ -278,46 +282,16 @@ fun SkyCanvas(
             if (mag < 1.0) drawCircle(col.copy(alpha = 0.2f), r * 2.2f, off)
         }
 
-        // The "Planets / Sun / Moon" toggle hides the Sun and Moon with the planets.
+        // The "Planets, Sun & Moon" toggle hides the Sun and Moon with the planets.
         if (showPlanets) {
-            sunProj?.let { (_, off) ->
-                if (off != null) {
-                    drawCircle(Color(0x99FFEB3B), 18f, off)
-                    drawCircle(Color(0xFFFFEB3B), 10f, off)
-                    drawText(
-                        textMeasurer,
-                        "Sun",
-                        topLeft = off + Offset(14f, -10f),
-                        style = TextStyle(Color(0xFFFFEB3B), fontSize = 12.sp),
-                    )
-                }
-            }
-            moonProj?.let { (_, off) ->
-                if (off != null) {
-                    drawCircle(Color.LightGray, 9f, off)
-                    drawCircle(Color.DarkGray, 9f, off, style = Stroke(1f))
-                    drawText(
-                        textMeasurer,
-                        "Moon",
-                        topLeft = off + Offset(12f, -8f),
-                        style = TextStyle(Color.LightGray, fontSize = 11.sp),
-                    )
-                }
-            }
-        }
-
-        if (showPlanets) {
-            projectedPlanets.forEach { (vp, off) ->
-                val planetColor = planetColor(vp.id)
-                drawCircle(planetColor, 7f, off)
-                drawCircle(planetColor.copy(alpha = 0.4f), 11f, off)
-                drawText(
-                    textMeasurer,
-                    vp.name,
-                    topLeft = off + Offset(10f, -10f),
-                    style = TextStyle(planetColor, fontSize = 11.sp),
-                )
-            }
+            drawSolarSystem(
+                sunOffset = sunProj?.second,
+                moonOffset = moonProj?.second,
+                projectedPlanets = projectedPlanets,
+                sunLabel = sunLabel,
+                moonLabel = moonLabel,
+                textMeasurer = textMeasurer,
+            )
         }
 
         if (selectedId != null) {

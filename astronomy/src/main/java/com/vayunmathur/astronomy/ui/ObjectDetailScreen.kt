@@ -72,7 +72,11 @@ fun ObjectDetailScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (detail == null) {
-                    Text(stringResource(R.string.object_not_found, objectId))
+                    Text(
+                        stringResource(R.string.object_not_found, objectId),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 } else {
                     Text(
                         detail.title,
@@ -80,7 +84,15 @@ fun ObjectDetailScreen(
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Text(detail.subtitle, style = MaterialTheme.typography.bodyMedium)
+                    if (detail.subtitle.isNotBlank()) {
+                        Text(
+                            detail.subtitle,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
 
                     Card(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -136,6 +148,7 @@ fun ObjectDetailScreen(
                         Text(
                             stringResource(R.string.trajectory_24h_15m_steps_yellow_line_on),
                             style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }

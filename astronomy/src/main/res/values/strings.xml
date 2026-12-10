@@ -2,29 +2,25 @@
     <!-- App name displayed in launcher -->
     <string name="app_name">Astronomy</string>
 
-    <!-- SkyMapPage / TopAppBar -->
-
     <!-- SettingsPage: Display section -->
     <!-- SettingsPage: switch to show Messier deep-sky objects -->
     <string name="show_deep_sky">Deep sky (Messier)</string>
     <!-- SettingsPage: toggle night mode with red overlay to preserve dark adaptation -->
     <string name="night_mode">Night mode (red)</string>
 
-    <!-- ObjectDetailPage: Rise / Transit / Set -->
-
     <!-- ObjectDetailPage: common and calculations -->
     <!-- ObjectDetailPage: error when object id not found. %1$s = object id or name searched -->
     <string name="object_not_found">Object not found: <xliff:g id="object_name" example="Polaris">%1$s</xliff:g></string>
     <!-- ObjectDetailPage: status when object never sets (circumpolar) -->
-    <string name="circumpolar_never_sets">Circumpolar - never sets</string>
+    <string name="circumpolar_never_sets">Circumpolar — never sets</string>
     <!-- ObjectDetailPage: displays altitude and azimuth coordinates. %1$s = altitude value, %2$s = azimuth value -->
     <string name="alt_az">Alt: <xliff:g id="altitude" example="45">%1$s</xliff:g>° Az: <xliff:g id="azimuth" example="180">%2$s</xliff:g>°</string>
     <!-- ObjectDetailPage: stellar magnitude label. %1$s = magnitude number, e.g. 1.5 -->
     <string name="mag">Mag: <xliff:g id="magnitude" example="1.5">%1$s</xliff:g></string>
     <!-- ObjectDetailPage: section header for rise transit set times -->
     <string name="rise_transit_set">Rise / Transit / Set</string>
-    <!-- ObjectDetailPage: explanatory note about trajectory line on map -->
-    <string name="trajectory_24h_15m_steps_yellow_line_on">Trajectory 24h (15m steps) - yellow line on map</string>
+    <!-- ObjectDetailPage: note about trajectory line on map -->
+    <string name="trajectory_24h_15m_steps_yellow_line_on">24h path shown in yellow on map</string>
     <!-- ObjectDetailPage: transit time row. %1$s = local date/time string -->
     <string name="transit_1">Transit: <xliff:g id="time" example="21:30">%1$s</xliff:g></string>
     <!-- ObjectDetailPage: shown while rise/set times are being computed -->
@@ -32,18 +28,27 @@
     <!-- ObjectDetailPage: equatorial coordinates. %1$s = RA value, %2$s = Dec value -->
     <string name="ra_dec">RA: <xliff:g id="ra" example="5.5">%1$s</xliff:g>° Dec: <xliff:g id="dec" example="-8.2">%2$s</xliff:g>°</string>
     <!-- ObjectDetailPage: empty state when object never rises at observer location -->
-    <string name="never_rises_at_this_location">Never rises at this location</string>
+    <string name="never_rises_at_this_location">Never rises here</string>
     <!-- ObjectDetailPage: rise time row. %1$s = time string -->
     <string name="rise_1">Rise: <xliff:g id="time" example="18:45">%1$s</xliff:g></string>
     <!-- ObjectDetailPage: set time row. %1$s = time string -->
     <string name="set_1">Set: <xliff:g id="time" example="04:12">%1$s</xliff:g></string>
     <!-- ObjectDetailPage: right ascension in hours. %1$s = hours value -->
     <string name="ra_h_h">RA h: <xliff:g id="hours" example="5.5">%1$s</xliff:g>h</string>
+    <!-- ObjectDetailPage: subtitle for the Sun -->
+    <string name="object_type_star">Star</string>
+    <!-- ObjectDetailPage: distance in astronomical units. %1$s = distance value -->
+    <string name="detail_distance_au">Distance <xliff:g id="distance" example="1.000">%1$s</xliff:g> AU</string>
+    <!-- ObjectDetailPage: Moon illumination percentage and lunar age in days. %1$s = illumination %, %2$s = age days -->
+    <string name="detail_moon_info">Illum <xliff:g id="illumination" example="62">%1$s</xliff:g>%% · Age <xliff:g id="age" example="9.4">%2$s</xliff:g>d</string>
+    <!-- ObjectDetailPage: angular size of a deep-sky object in arcminutes. %1$s = size -->
+    <string name="detail_size_arcmin">Size <xliff:g id="size" example="85">%1$s</xliff:g> arcmin</string>
+    <!-- ObjectDetailPage: star B-V color index. %1$s = B-V value -->
+    <string name="detail_bv">BV <xliff:g id="bv" example="0.45">%1$s</xliff:g></string>
 
     <!-- SearchPage -->
-    <!-- SearchPage: TopAppBar title. Verb/Noun, action to search -->
-    <!-- SearchPage: hint text in search field -->
-    <string name="search_stars_planets_messier">Search stars, planets, Messier</string>
+    <!-- SearchPage: empty state when a search query matches nothing -->
+    <string name="no_search_results">No matching objects</string>
 
     <!-- SkyMapScreen: top bar action to open search -->
     <string name="search">Search</string>
@@ -56,10 +61,15 @@
     <!-- SettingsPage: slider label showing current magnitude limit. %1$s = numeric limit e.g. 4.5 -->
     <string name="magnitude_limit">Magnitude limit: <xliff:g id="limit" example="4.5">%1$s</xliff:g></string>
     <!-- SettingsPage: text field label for manual longitude input in degrees -->
-    <string name="longitude_deg">Longitude deg</string>
+    <string name="longitude_deg">Longitude (°)</string>
     <!-- SettingsPage: button to save manually entered location. Verb. -->
     <string name="save_location">Save location</string>
-    <!-- SettingsPage: footer showing catalog stats. %1$s = star count, %2$s = constellation count, %3$s = DSO count -->
+    <!-- SettingsPage: validation error for latitude field -->
+    <string name="invalid_latitude">Enter -90 to 90</string>
+    <!-- SettingsPage: validation error for longitude field -->
+    <string name="invalid_longitude">Enter -180 to 180</string>
+    <!-- SettingsPage: snackbar shown after saving manual location -->
+    <string name="location_saved">Location saved</string>
     <!-- SettingsPage: option in dropdown meaning disabled -->
     <string name="off">Off</string>
     <!-- SettingsPage: section header for display options -->
@@ -68,20 +78,18 @@
     <string name="constellations">Constellations</string>
     <!-- SettingsPage: dropdown option to show constellation lines only -->
     <string name="lines_only">Lines only</string>
-    <!-- SettingsPage: toggle to show sky below horizon (full sphere) -->
-    <!-- SettingsPage: footer note explaining true north correction and AR implementation -->
     <!-- SettingsPage: dropdown option to show constellation lines plus artwork -->
     <string name="lines_art">Lines + art</string>
     <!-- SettingsPage: section header for location settings -->
     <string name="location">Location</string>
-    <!-- SettingsPage: switch to show coordinate grid covering whole sphere -->
-    <string name="coordinate_grid_whole_sphere">Coordinate grid (whole sphere)</string>
+    <!-- SettingsPage: switch to show coordinate grid -->
+    <string name="coordinate_grid_whole_sphere">Coordinate grid</string>
     <!-- SettingsPage: text field label for manual latitude input in degrees -->
-    <string name="latitude_deg">Latitude deg</string>
+    <string name="latitude_deg">Latitude (°)</string>
     <!-- SettingsPage: button to use device GPS location -->
     <string name="use_current_location">Use current location</string>
     <!-- SettingsPage: switch to show planets, Sun and Moon toggle -->
-    <string name="planets_sun_moon">Planets / Sun / Moon</string>
+    <string name="planets_sun_moon">Planets, Sun &amp; Moon</string>
     <!-- SettingsPage: slider label for field of view. %1$s = degrees value e.g. 60 -->
     <string name="fov">FOV: <xliff:g id="degrees" example="60">%1$s</xliff:g>°</string>
 

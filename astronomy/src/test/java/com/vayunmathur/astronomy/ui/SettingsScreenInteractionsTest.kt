@@ -172,6 +172,21 @@ class SettingsScreenInteractionsTest {
         composeRule.onNodeWithText(string(R.string.save_location)).performScrollTo().performClick()
         assertEquals(null, actions.manualLocation)
         assertTrue(actions.switches.isEmpty())
+        composeRule.onNodeWithText(string(R.string.invalid_latitude)).assertExists()
+    }
+
+    @Test
+    fun `out of range manual location shows validation error and is not saved`() {
+        val actions = Recorder()
+        show(actions)
+        composeRule.onNodeWithText(string(R.string.latitude_deg)).performScrollTo()
+        val fields = composeRule.onAllNodes(hasSetTextAction())
+        fields[0].performTextReplacement("95")
+        fields[1].performTextReplacement("200")
+        composeRule.onNodeWithText(string(R.string.invalid_latitude)).assertExists()
+        composeRule.onNodeWithText(string(R.string.invalid_longitude)).assertExists()
+        composeRule.onNodeWithText(string(R.string.save_location)).performScrollTo().performClick()
+        assertEquals(null, actions.manualLocation)
     }
 
     @Test
@@ -181,7 +196,7 @@ class SettingsScreenInteractionsTest {
             composeRule
                 .onAllNodes(
                     androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(
-                        androidx.compose.ui.semantics.SemanticsProperties.ProgressBarRangeInfo,
+                        androidx.compose.ui.semantics.SemanticsActions.SetProgress,
                     ),
                 ).fetchSemanticsNodes()
         assertEquals(2, sliders.size)

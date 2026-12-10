@@ -25,6 +25,7 @@ import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.vayunmathur.library.ui.rememberPermissionRequest
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -74,6 +75,10 @@ fun CameraBackground(
                 manualOwner = owner
                 provider.bindToLifecycle(owner, CameraSelector.DEFAULT_BACK_CAMERA, preview)
                 awaitCancellation()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                onUnavailable()
             } finally {
                 manualOwner?.destroy()
                 provider?.unbindAll()

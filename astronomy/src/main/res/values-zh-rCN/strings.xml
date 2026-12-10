@@ -24,7 +24,6 @@
     <string name="show_deep_sky">深空（梅西耶天体）</string>
     <string name="search_result_star_fallback">恒星 <xliff:g id="star_id" example="123">%1$s</xliff:g></string>
     <string name="circumpolar_never_sets">拱极星 - 永不落下</string>
-    <string name="search_stars_planets_messier">搜索恒星、行星、梅西耶天体</string>
     <string name="night_mode">夜间模式（红色）</string>
     <string name="alt_az">高度角：<xliff:g id="altitude" example="45">%1$s</xliff:g>° 方位角：<xliff:g id="azimuth" example="180">%2$s</xliff:g>°</string>
     <string name="rise_1">升起：<xliff:g id="time" example="18:45">%1$s</xliff:g> ?:</string>

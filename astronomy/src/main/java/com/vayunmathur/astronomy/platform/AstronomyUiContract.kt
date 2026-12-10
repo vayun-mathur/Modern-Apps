@@ -61,6 +61,8 @@ interface SkyMapActions {
 
     fun selectObject(id: String) {}
 
+    fun clearSelection() {}
+
     fun setTime(
         instant: Instant,
         live: Boolean = false,

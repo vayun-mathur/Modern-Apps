@@ -124,4 +124,9 @@ class AstronomyScreensTest {
         rule.setContent { SearchScreen(backStack = stack(), actions = SearchActions.Noop, initialQuery = "") }
         rule.onNodeWithText("Mars").assertDoesNotExist()
     }
+
+    @Test fun `search screen with unmatched query shows empty state`() {
+        rule.setContent { SearchScreen(backStack = stack(), actions = SearchActions.Noop, initialQuery = "zzzz") }
+        rule.onNodeWithText("No matching objects").assertExists()
+    }
 }

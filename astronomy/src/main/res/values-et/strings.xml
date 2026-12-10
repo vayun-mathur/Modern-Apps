@@ -23,7 +23,6 @@
     <string name="ra_dec">RA: <xliff:g id="ra" example="5.5">%1$s</xliff:g>° Dec: <xliff:g id="dec" example="-8.2">%2$s</xliff:g>°</string>
     <string name="rise_1">Tõus: <xliff:g id="time" example="18:45">%1$s</xliff:g> ?:</string>
     <string name="set_1">Loojang: <xliff:g id="time" example="04:12">%1$s</xliff:g> ?:</string>
-    <string name="search_stars_planets_messier">Otsi tähti, planeete ja Messier\' kataloogist</string>
     <string name="constellations">Tähekogud</string>
     <string name="planet_jupiter">Jupiter</string>
     <string name="search_result_star_mag">Tähesuurus <xliff:g id="magnitude" example="2.1">%1$s</xliff:g></string>

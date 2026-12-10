@@ -13,11 +13,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.vayunmathur.astronomy.R
 import com.vayunmathur.astronomy.Route
 import com.vayunmathur.astronomy.platform.SearchActions
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.DesktopMaxWidthContainer
+import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.HorizontalDivider
 import com.vayunmathur.library.ui.IconChevronRight
 import com.vayunmathur.library.ui.ListItem
@@ -63,31 +66,41 @@ fun SearchScreen(
             ),
     ) { padding ->
         // Letterbox the single results column on expanded windows.
-        DesktopMaxWidthContainer {
-            LazyColumn(
-                Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .padding(horizontal = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                items(results) { r ->
-                    ListItem(
-                        headlineContent = { Text(r.title) },
-                        supportingContent = { Text(r.subtitle) },
-                        trailingContent = { IconChevronRight() },
-                        modifier =
-                            Modifier.clickable {
-                                if (!r.id.startsWith("CONST_")) {
-                                    actions.selectObject(r.id)
-                                    // Drop the search page from the stack so back from the
-                                    // detail page returns straight to the sky map.
-                                    backStack.pop()
-                                    backStack.add(Route.ObjectDetail(r.id))
-                                }
+        DesktopMaxWidthContainer(Modifier.padding(padding)) {
+            if (query.isNotBlank() && results.isEmpty()) {
+                EmptyState(title = stringResource(R.string.no_search_results))
+            } else {
+                LazyColumn(
+                    Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    items(results, key = { it.id }) { r ->
+                        val isNavigable = !r.id.startsWith("CONST_")
+                        ListItem(
+                            headlineContent = {
+                                Text(r.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             },
-                    )
-                    HorizontalDivider()
+                            supportingContent = {
+                                Text(r.subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            },
+                            trailingContent = if (isNavigable) ({ IconChevronRight() }) else null,
+                            modifier =
+                                if (isNavigable) {
+                                    Modifier.clickable {
+                                        actions.selectObject(r.id)
+                                        // Drop the search page from the stack so back from the
+                                        // detail page returns straight to the sky map.
+                                        backStack.pop()
+                                        backStack.add(Route.ObjectDetail(r.id))
+                                    }
+                                } else {
+                                    Modifier
+                                },
+                        )
+                        HorizontalDivider()
+                    }
                 }
             }
         }
