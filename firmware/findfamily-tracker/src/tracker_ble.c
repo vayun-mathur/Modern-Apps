@@ -92,6 +92,7 @@ static struct bt_data beacon_ad[] = {
  * cannot absorb PSA crypto plus bt_le_ext_adv_start(); doing either inline in a write
  * callback faults with a stack overflow.
  */
+static struct k_spinlock uwb_params_lock;
 static atomic_t pending_provision;
 static atomic_t pending_uwb;
 static atomic_t pending_readvertise;
@@ -99,9 +100,12 @@ static uint8_t pending_uwb_params[FF_UWB_PARAMS_LEN];
 
 /*
  * Reassembly buffer for the provisioning blob. A client that hasn't negotiated a larger
- * ATT MTU delivers it as a long write in ~20-byte chunks.
+ * ATT MTU delivers it as a long write in ~20-byte chunks. Track the contiguous byte count
+ * received so sparse or out-of-order writes (e.g. offset=40 len=8, or offset=48 len=0)
+ * cannot commit zeroed or stale staging bytes as the permanent secret.
  */
 static uint8_t provision_staging[FF_PROVISION_BLOB_LEN];
+static uint16_t provision_received;
 
 /* ---- Connection tracking (bring-up visibility) ------------------------- */
 
@@ -130,6 +134,10 @@ static void on_disconnected(struct bt_conn *conn, uint8_t reason)
 	 * host, which is what a completed or abandoned bind looks like.
 	 */
 	LOG_INF("disconnected (reason=0x%02x)", reason);
+
+	/* Drop any unfinished partial provisioning write from the disconnecting peer. */
+	provision_received = 0U;
+	memset(provision_staging, 0, sizeof(provision_staging));
 
 	/*
 	 * Always ask the main loop to re-apply advertising, not just when the mode we
@@ -204,12 +212,23 @@ static ssize_t on_provision_write(struct bt_conn *conn, const struct bt_gatt_att
 		return BT_GATT_ERR(BT_ATT_ERR_WRITE_NOT_PERMITTED);
 	}
 
-	if (offset + len > sizeof(provision_staging)) {
-		LOG_WRN("provisioning write past end of blob (offset=%u len=%u)", offset, len);
+	if (len == 0U || (uint32_t)offset + (uint32_t)len > sizeof(provision_staging)) {
+		LOG_WRN("provisioning write invalid bounds (offset=%u len=%u)", offset, len);
 		return BT_GATT_ERR(BT_ATT_ERR_INVALID_ATTRIBUTE_LEN);
 	}
+	if (offset == 0U) {
+		provision_received = 0U;
+		memset(provision_staging, 0, sizeof(provision_staging));
+	} else if (offset != provision_received) {
+		LOG_WRN("provisioning write out of order (offset=%u expected=%u)",
+			offset, provision_received);
+		provision_received = 0U;
+		memset(provision_staging, 0, sizeof(provision_staging));
+		return BT_GATT_ERR(BT_ATT_ERR_INVALID_OFFSET);
+	}
 	memcpy(&provision_staging[offset], data, len);
-	total = offset + len;
+	total = (uint16_t)(offset + len);
+	provision_received = total;
 
 	/*
 	 * 40 counts as a complete blob only when it arrived in one piece. A 48-byte blob
@@ -237,14 +256,23 @@ static ssize_t on_provision_write(struct bt_conn *conn, const struct bt_gatt_att
 	rc = ff_store_save_provisioning(user_id, &data[8], unix_seconds);
 	if (rc) {
 		LOG_ERR("persisting provisioning failed: %d", rc);
+		provision_received = 0U;
+		memset(provision_staging, 0, sizeof(provision_staging));
 		return BT_GATT_ERR(BT_ATT_ERR_UNLIKELY);
 	}
 
+	/*
+	 * Populate every state field before flipping `provisioned` so the main loop cannot
+	 * observe provisioned==true alongside an unset secret or zero time base.
+	 */
 	state->tracker_user_id = user_id;
 	memcpy(state->secret, &data[8], FF_SECRET_LEN);
-	state->provisioned = true;
 	state->unix_at_base = unix_seconds;
 	state->uptime_at_base_ms = k_uptime_get();
+	__atomic_store_n(&state->provisioned, true, __ATOMIC_RELEASE);
+
+	provision_received = 0U;
+	memset(provision_staging, 0, sizeof(provision_staging));
 
 	LOG_INF("provisioned: userId=%llu, %u-byte blob, unix=%llu", user_id, total,
 		unix_seconds);
@@ -262,7 +290,10 @@ static ssize_t on_uwb_write(struct bt_conn *conn, const struct bt_gatt_attr *att
 {
 	ARG_UNUSED(conn);
 	ARG_UNUSED(attr);
-	ARG_UNUSED(flags);
+
+	if (flags & BT_GATT_WRITE_FLAG_PREPARE) {
+		return 0;
+	}
 
 	LOG_INF("UWB params write: len=%u offset=%u", len, offset);
 
@@ -281,9 +312,14 @@ static ssize_t on_uwb_write(struct bt_conn *conn, const struct bt_gatt_attr *att
 		LOG_WRN("UWB params write rejected: not provisioned");
 		return BT_GATT_ERR(BT_ATT_ERR_WRITE_NOT_PERMITTED);
 	}
-	/* Deriving the STS key is PSA work; hand it to the main loop. */
-	memcpy(pending_uwb_params, buf, FF_UWB_PARAMS_LEN);
-	atomic_set(&pending_uwb, 1);
+	/* Deriving the STS key is PSA work; hand it to the main loop atomically. */
+	{
+		k_spinlock_key_t key = k_spin_lock(&uwb_params_lock);
+
+		memcpy(pending_uwb_params, buf, FF_UWB_PARAMS_LEN);
+		atomic_set(&pending_uwb, 1);
+		k_spin_unlock(&uwb_params_lock, key);
+	}
 	return len;
 }
 
@@ -294,11 +330,15 @@ bool ff_ble_take_provision_event(void)
 
 bool ff_ble_take_uwb_params(uint8_t *out)
 {
-	if (!atomic_cas(&pending_uwb, 1, 0)) {
-		return false;
+	k_spinlock_key_t key = k_spin_lock(&uwb_params_lock);
+	bool taken = false;
+
+	if (atomic_cas(&pending_uwb, 1, 0)) {
+		memcpy(out, pending_uwb_params, FF_UWB_PARAMS_LEN);
+		taken = true;
 	}
-	memcpy(out, pending_uwb_params, FF_UWB_PARAMS_LEN);
-	return true;
+	k_spin_unlock(&uwb_params_lock, key);
+	return taken;
 }
 
 bool ff_ble_take_readvertise_event(void)

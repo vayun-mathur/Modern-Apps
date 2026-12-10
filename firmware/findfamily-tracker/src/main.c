@@ -40,21 +40,29 @@ static const struct gpio_dt_spec button =
 static struct gpio_callback button_cb;
 
 static int64_t press_started_ms;
+static bool press_active;
 static atomic_t pending_short_press;
 static atomic_t pending_long_press;
 
 static void button_changed(const struct device *dev, struct gpio_callback *cb,
 			   uint32_t pins)
 {
+	int level;
+
 	ARG_UNUSED(dev);
 	ARG_UNUSED(cb);
 	ARG_UNUSED(pins);
 
-	if (gpio_pin_get_dt(&button) == 1) {
-		press_started_ms = k_uptime_get();
+	level = gpio_pin_get_dt(&button);
+	if (level < 0) {
 		return;
 	}
-	if (press_started_ms == 0) {
+	if (level == 1) {
+		press_started_ms = k_uptime_get();
+		press_active = true;
+		return;
+	}
+	if (!press_active) {
 		return;
 	}
 	if (k_uptime_get() - press_started_ms >= LONG_PRESS_MS) {
@@ -62,7 +70,7 @@ static void button_changed(const struct device *dev, struct gpio_callback *cb,
 	} else {
 		atomic_set(&pending_short_press, 1);
 	}
-	press_started_ms = 0;
+	press_active = false;
 }
 
 static int button_init(void)
@@ -279,7 +287,8 @@ int main(void)
 				 */
 				pairing_deadline_ms =
 					k_uptime_get() +
-					CONFIG_FF_TRACKER_PAIRING_TIMEOUT_S * MSEC_PER_SEC;
+					((int64_t)CONFIG_FF_TRACKER_PAIRING_TIMEOUT_S *
+					 (int64_t)MSEC_PER_SEC);
 			}
 		}
 		if (pairing_deadline_ms != 0 && ff_ble_mode() == FF_BLE_MODE_PAIRING &&
@@ -294,16 +303,17 @@ int main(void)
 			}
 		}
 		if (atomic_cas(&pending_short_press, 1, 0)) {
+			pairing_deadline_ms = 0;
 			if (ff_ble_mode() == FF_BLE_MODE_BEACON) {
 				LOG_INF("short press: muting beacon");
 				(void)ff_ble_set_mode(FF_BLE_MODE_IDLE);
-			} else if (tracker_state.provisioned) {
+			} else if (__atomic_load_n(&tracker_state.provisioned, __ATOMIC_ACQUIRE)) {
 				LOG_INF("short press: unmuting beacon");
 				(void)ff_ble_set_mode(FF_BLE_MODE_BEACON);
 			}
 		}
 
-		if (tracker_state.provisioned) {
+		if (__atomic_load_n(&tracker_state.provisioned, __ATOMIC_ACQUIRE)) {
 			uint64_t epoch = ff_current_epoch(&tracker_state);
 
 			(void)ff_ble_refresh_beacon(battery_percent());

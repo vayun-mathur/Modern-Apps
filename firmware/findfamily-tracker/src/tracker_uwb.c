@@ -116,6 +116,7 @@ static atomic_t last_activity_ms;
 static K_THREAD_STACK_DEFINE(uwb_session_stack, UWB_SESSION_THREAD_STACK_SIZE);
 static struct k_thread uwb_session_thread_data;
 static K_SEM_DEFINE(session_request, 0, 1);
+static struct k_spinlock session_req_lock;
 static struct ff_uwb_params requested_params;
 static uint8_t requested_secret[FF_SECRET_LEN];
 
@@ -785,8 +786,17 @@ static void uwb_session_thread(void *a, void *b, void *c)
 		k_timeout_t wait = session_active ? K_MSEC(1000) : K_FOREVER;
 
 		if (k_sem_take(&session_request, wait) == 0) {
+			struct ff_uwb_params local_params;
+			uint8_t local_secret[FF_SECRET_LEN];
+			k_spinlock_key_t key = k_spin_lock(&session_req_lock);
+
+			local_params = requested_params;
+			memcpy(local_secret, requested_secret, sizeof(local_secret));
+			k_spin_unlock(&session_req_lock, key);
+
 			LOG_INF("session request picked up: starting FiRa setup");
-			(void)ff_uwb_start(&requested_params, requested_secret);
+			(void)ff_uwb_start(&local_params, local_secret);
+			memset(local_secret, 0, sizeof(local_secret));
 			continue;
 		}
 		if (session_active &&
@@ -825,18 +835,21 @@ int ff_uwb_on_params(const uint8_t *data, size_t len, const uint8_t *secret)
 	}
 
 	/* TrackerUwbGatt.encodeSessionParams: [2B addr][4B sessionId BE][1B ch][1B pre] */
-	requested_params.peer_address[0] = data[0];
-	requested_params.peer_address[1] = data[1];
-	requested_params.session_id = sys_get_be32(&data[2]);
-	requested_params.channel = data[6];
-	requested_params.preamble_index = data[7];
-	memcpy(requested_secret, secret, sizeof(requested_secret));
+	{
+		k_spinlock_key_t key = k_spin_lock(&session_req_lock);
+
+		requested_params.peer_address[0] = data[0];
+		requested_params.peer_address[1] = data[1];
+		requested_params.session_id = sys_get_be32(&data[2]);
+		requested_params.channel = data[6];
+		requested_params.preamble_index = data[7];
+		memcpy(requested_secret, secret, sizeof(requested_secret));
+		k_spin_unlock(&session_req_lock, key);
+	}
 
 	/* Hand off and return immediately: the caller is the main loop. */
 	LOG_INF("UWB session requested: peer=%02x%02x session=%08x ch=%u preamble=%u",
-		requested_params.peer_address[0], requested_params.peer_address[1],
-		requested_params.session_id, requested_params.channel,
-		requested_params.preamble_index);
+		data[0], data[1], sys_get_be32(&data[2]), data[6], data[7]);
 	k_sem_give(&session_request);
 	return 0;
 }

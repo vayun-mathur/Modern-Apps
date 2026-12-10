@@ -22,6 +22,7 @@ LOG_MODULE_REGISTER(ff_store, LOG_LEVEL_INF);
 #define NVS_PARTITION		storage_partition
 #define NVS_PARTITION_DEVICE	PARTITION_DEVICE(NVS_PARTITION)
 #define NVS_PARTITION_OFFSET	PARTITION_OFFSET(NVS_PARTITION)
+#define NVS_PARTITION_SIZE	PARTITION_SIZE(NVS_PARTITION)
 
 /* NVS ids. Append only — reusing an id would read back another field's bytes. */
 #define ID_USER_ID  1
@@ -53,7 +54,12 @@ int ff_store_init(void)
 		return rc;
 	}
 	fs.sector_size = info.size;
-	fs.sector_count = 3U;
+	if (info.size == 0U || (NVS_PARTITION_SIZE / info.size) < 2U) {
+		LOG_ERR("storage_partition too small for NVS (%u bytes, page %u)",
+			(unsigned int)NVS_PARTITION_SIZE, (unsigned int)info.size);
+		return -EINVAL;
+	}
+	fs.sector_count = MIN(3U, (uint16_t)(NVS_PARTITION_SIZE / info.size));
 
 	rc = nvs_mount(&fs);
 	if (rc) {
@@ -106,19 +112,30 @@ int ff_store_save_provisioning(uint64_t tracker_user_id, const uint8_t *secret,
 	if (!initialized) {
 		return -EINVAL;
 	}
+	/*
+	 * Persist secret and time base BEFORE ID_USER_ID so ID_USER_ID acts as the
+	 * commit marker: ff_store_load() ignores a secret with no user id, so a failed
+	 * write or power loss before the final step cannot leave the tracker permanently
+	 * locked with a missing time base.
+	 */
 	rc = nvs_write(&fs, ID_SECRET, secret, FF_SECRET_LEN);
-	if (rc < 0) {
-		return (int)rc;
-	}
-	rc = nvs_write(&fs, ID_USER_ID, &tracker_user_id, sizeof(tracker_user_id));
 	if (rc < 0) {
 		return (int)rc;
 	}
 	if (unix_seconds != 0U) {
 		rc = nvs_write(&fs, ID_UNIX, &unix_seconds, sizeof(unix_seconds));
 		if (rc < 0) {
+			(void)nvs_delete(&fs, ID_SECRET);
 			return (int)rc;
 		}
+	} else {
+		(void)nvs_delete(&fs, ID_UNIX);
+	}
+	rc = nvs_write(&fs, ID_USER_ID, &tracker_user_id, sizeof(tracker_user_id));
+	if (rc < 0) {
+		(void)nvs_delete(&fs, ID_SECRET);
+		(void)nvs_delete(&fs, ID_UNIX);
+		return (int)rc;
 	}
 	return 0;
 }
