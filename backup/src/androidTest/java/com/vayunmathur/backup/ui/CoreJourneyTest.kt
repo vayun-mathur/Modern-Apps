@@ -42,7 +42,7 @@ class CoreJourneyTest {
         device.swipe(500, 1800, 500, 700, 20)
         clickText(device, "Generate recovery code")
         device.swipe(500, 1800, 500, 700, 20)
-        waitText(device, "I saved it — enable encrypted backups")
+        waitText(device, "I saved my code")
         assertEquals(packageName, device.currentPackageName)
     }
 

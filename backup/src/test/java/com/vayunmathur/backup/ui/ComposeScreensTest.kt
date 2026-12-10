@@ -47,14 +47,16 @@ class ComposeScreensTest {
         rule.onNodeWithText("All good").assertIsDisplayed()
         rule.onNodeWithText("Status").assertIsDisplayed()
         rule.onAllNodesWithText("WebDAV: https://dav.example.com").assertCountEquals(2)
-        rule.onNodeWithText("No backup has run yet.").assertIsDisplayed()
+        rule.onNodeWithText("No backups yet").assertIsDisplayed()
         rule.onNodeWithText("What to back up").assertIsDisplayed()
         rule.onNodeWithText("Back up files now").performScrollTo().assertIsDisplayed().performClick()
         rule.onNodeWithText("Restore files").performScrollTo().assertIsDisplayed().performClick()
         assertEquals(1, backup); assertEquals(1, restore)
-        // Switches are present via their list item labels
-        rule.onNodeWithText("App data (system transport)").assertIsDisplayed()
-        rule.onNodeWithText("Photos, videos & audio").assertIsDisplayed()
+        // Switches are present and toggleable via their list item rows
+        rule.onNodeWithText("App data").performScrollTo().assertIsDisplayed().performClick()
+        rule.onNodeWithText("Photos, videos & audio").performScrollTo().assertIsDisplayed().performClick()
+        assertEquals(true, appToggle)
+        assertEquals(true, fileToggle)
     }
 
     @Test fun dashboardBusyDisablesActionsAndShowsWorking() {
@@ -69,6 +71,18 @@ class ComposeScreensTest {
         rule.onNodeWithText("Working…").assertIsDisplayed()
         rule.onNodeWithText("Back up files now").assertIsNotEnabled()
         rule.onNodeWithText("Restore files").assertIsNotEnabled()
+    }
+
+    @Test fun dashboardBusyWithMessageDoesNotDuplicateWorking() {
+        rule.setContent {
+            DashboardScreen(
+                state = BackupUiState(message = "Backing up files…", busy = true),
+                onPickFolder = {}, onSetWebDav = { _, _, _ -> },
+                onAppBackupToggle = {}, onFileBackupToggle = {}, onBackupNow = {}, onRestoreNow = {},
+            )
+        }
+        rule.onNodeWithText("Backing up files…").assertIsDisplayed()
+        rule.onAllNodesWithText("Working…").assertCountEquals(0)
     }
 
     @Test fun onboardingGenerateAndConfirm() {
@@ -103,7 +117,7 @@ class ComposeScreensTest {
         }
         rule.onNodeWithText("bad code").assertIsDisplayed()
         rule.onNodeWithText("1. abandon\n2. ability\n3. able").performScrollTo().assertIsDisplayed()
-        rule.onNodeWithText("I saved it — enable encrypted backups").performScrollTo().performClick()
+        rule.onNodeWithText("I saved my code").performScrollTo().performClick()
         assertEquals(code, confirmed)
     }
 
@@ -119,10 +133,10 @@ class ComposeScreensTest {
         }
         rule.onNodeWithText("welcome").assertIsDisplayed()
         rule.onNodeWithText("Restore existing").performScrollTo().performClick()
-        rule.onNodeWithText("Enter your 12-word recovery code").performScrollTo().assertIsDisplayed()
-        rule.onNodeWithText("Restore with recovery code").assertIsNotEnabled()
-        rule.onNodeWithText("Enter your 12-word recovery code").performScrollTo().performTextInput("abandon ability able")
-        rule.onNodeWithText("Restore with recovery code").performScrollTo().assertIsEnabled().performClick()
+        rule.onNodeWithText("12-word recovery code").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Restore with code").assertIsNotEnabled()
+        rule.onNodeWithText("12-word recovery code").performScrollTo().performTextInput("abandon ability able")
+        rule.onNodeWithText("Restore with code").performScrollTo().assertIsEnabled().performClick()
         assertEquals(listOf("abandon", "ability", "able"), restored)
     }
 
@@ -141,13 +155,13 @@ class ComposeScreensTest {
         }
         rule.onNodeWithText("Backup destination").assertIsDisplayed()
         rule.onNodeWithText("No destination selected").assertIsDisplayed()
-        rule.onNodeWithText("Choose folder (USB / SD / internal)").performClick()
+        rule.onNodeWithText("Choose folder").performClick()
         assertEquals(1, picked)
-        rule.onNodeWithText("Save WebDAV destination").assertIsNotEnabled()
-        rule.onNodeWithText("WebDAV URL").performScrollTo().performTextInput("https://dav.example.com")
-        rule.onNodeWithText("Username").performScrollTo().performTextInput("alice")
+        rule.onNodeWithText("Save WebDAV").assertIsNotEnabled()
+        rule.onNodeWithText("WebDAV URL").performScrollTo().performTextInput(" https://dav.example.com ")
+        rule.onNodeWithText("Username").performScrollTo().performTextInput(" alice ")
         rule.onNodeWithText("Password").performScrollTo().performTextInput("secret")
-        rule.onNodeWithText("Save WebDAV destination").performScrollTo().assertIsEnabled().performClick()
+        rule.onNodeWithText("Save WebDAV").performScrollTo().assertIsEnabled().performClick()
         assertEquals(Triple("https://dav.example.com", "alice", "secret"), saved)
     }
 

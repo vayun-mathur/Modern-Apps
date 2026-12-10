@@ -16,17 +16,17 @@
     <!-- DashboardScreen: last backup time in the status card. %1$s is the formatted date and time. -->
     <string name="dashboard_last_run">Last run: %1$s</string>
     <!-- DashboardScreen: status text shown before any backup has run. -->
-    <string name="dashboard_no_backup_yet">No backup has run yet.</string>
+    <string name="dashboard_no_backup_yet">No backups yet</string>
     <!-- DashboardScreen: heading of the card with the per-category backup toggles. -->
     <string name="dashboard_what_to_back_up">What to back up</string>
     <!-- DashboardScreen: toggle label for app data backed up via the system transport. -->
-    <string name="dashboard_app_data">App data (system transport)</string>
+    <string name="dashboard_app_data">App data</string>
     <!-- DashboardScreen: supporting text under the app-data toggle. -->
-    <string name="dashboard_app_data_hint">Requires a platform-signed system install.</string>
+    <string name="dashboard_app_data_hint">Requires system install</string>
     <!-- DashboardScreen: toggle label for media file backup. -->
     <string name="dashboard_media">Photos, videos &amp; audio</string>
     <!-- DashboardScreen: supporting text under the media toggle. -->
-    <string name="dashboard_media_hint">Encrypted file backup on a schedule.</string>
+    <string name="dashboard_media_hint">Daily encrypted backup</string>
     <!-- DashboardScreen: button that starts a file backup immediately. Verb phrase. -->
     <string name="dashboard_backup_now">Back up files now</string>
     <!-- DashboardScreen: button that restores files from the destination. Verb phrase. -->
@@ -34,8 +34,8 @@
 
     <!-- OnboardingScreen: top-bar title of the first-run setup screen. -->
     <string name="onboarding_title">Set up Backup</string>
-    <!-- OnboardingScreen: explanation of the recovery code shown at the top of setup. -->
-    <string name="onboarding_recovery_explanation">Your backups are encrypted with a 12-word recovery code. Write it down — it is the only way to restore on a new device.</string>
+    <!-- OnboardingScreen: brief note explaining the recovery code at the top of setup. -->
+    <string name="onboarding_recovery_explanation">Save your 12-word recovery code to restore backups.</string>
     <!-- OnboardingScreen: heading of the recovery code card. Noun phrase. -->
     <string name="recovery_code_title">Recovery code</string>
     <!-- OnboardingScreen: chip for creating a new backup with a fresh recovery code. -->
@@ -45,13 +45,13 @@
     <!-- OnboardingScreen: button that generates a new 12-word recovery code. Verb phrase. -->
     <string name="recovery_generate">Generate recovery code</string>
     <!-- OnboardingScreen: button confirming the user saved the generated code, enabling backups. -->
-    <string name="recovery_confirm_saved">I saved it — enable encrypted backups</string>
+    <string name="recovery_confirm_saved">I saved my code</string>
     <!-- OnboardingScreen: one numbered word of the generated recovery code. %1$d is the word position, %2$s is the word. -->
     <string name="recovery_word_numbered">%1$d. %2$s</string>
     <!-- OnboardingScreen: label of the field where an existing 12-word recovery code is entered. -->
-    <string name="recovery_enter_code">Enter your 12-word recovery code</string>
+    <string name="recovery_enter_code">12-word recovery code</string>
     <!-- OnboardingScreen: button that restores using the entered recovery code. Verb phrase. -->
-    <string name="recovery_restore_with_code">Restore with recovery code</string>
+    <string name="recovery_restore_with_code">Restore with code</string>
 
     <!-- BackendSection: destination summary when no destination has been selected. -->
     <string name="destination_none">No destination selected</string>
@@ -64,9 +64,9 @@
     <!-- BackendSection: heading of the backup destination card. Noun phrase. -->
     <string name="backend_title">Backup destination</string>
     <!-- BackendSection: button that opens the folder picker. Verb phrase. -->
-    <string name="backend_choose_folder">Choose folder (USB / SD / internal)</string>
+    <string name="backend_choose_folder">Choose folder</string>
     <!-- BackendSection: divider label introducing the WebDAV remote option. -->
-    <string name="backend_or_webdav">or a WebDAV / Nextcloud remote</string>
+    <string name="backend_or_webdav">Or WebDAV / Nextcloud</string>
     <!-- BackendSection: label of the WebDAV URL field. Noun phrase. -->
     <string name="backend_webdav_url">WebDAV URL</string>
     <!-- BackendSection: label of the WebDAV username field. Noun. -->
@@ -74,5 +74,30 @@
     <!-- BackendSection: label of the WebDAV password field. Noun. -->
     <string name="backend_password">Password</string>
     <!-- BackendSection: button that saves the entered WebDAV destination. Verb phrase. -->
-    <string name="backend_save_webdav">Save WebDAV destination</string>
+    <string name="backend_save_webdav">Save WebDAV</string>
+
+    <!-- BackupViewModel: status and error messages shown on onboarding and dashboard. -->
+    <string name="status_recovery_saved">Recovery code saved</string>
+    <string name="status_recovery_accepted">Recovery code accepted</string>
+    <string name="error_recovery_invalid">Invalid 12-word recovery code</string>
+    <string name="error_recovery_save_failed">Could not save recovery code</string>
+    <string name="status_folder_selected">Backup folder selected</string>
+    <string name="error_webdav_url_empty">Enter a WebDAV URL</string>
+    <string name="error_webdav_url_invalid">Use an http:// or https:// URL</string>
+    <string name="status_webdav_saved">WebDAV destination saved</string>
+    <string name="error_folder_permission">Folder lacks persistent read/write access</string>
+    <string name="error_media_permission">Media permission required</string>
+    <string name="status_backing_up">Backing up files…</string>
+    <string name="status_restoring">Restoring files…</string>
+    <plurals name="status_backed_up_files">
+        <item quantity="one">Backed up %1$d file</item>
+        <item quantity="other">Backed up %1$d files</item>
+    </plurals>
+    <plurals name="status_restored_files">
+        <item quantity="one">Restored %1$d file</item>
+        <item quantity="other">Restored %1$d files</item>
+    </plurals>
+    <string name="error_no_destination">No backup destination set</string>
+    <string name="error_no_recovery_code">No recovery code set</string>
+    <string name="error_operation_failed">Operation failed</string>
 </resources>
