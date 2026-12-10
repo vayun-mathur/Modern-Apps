@@ -3,7 +3,10 @@ package com.vayunmathur.youpipe.ui.tv
 import android.text.format.Formatter
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -97,7 +100,7 @@ private fun TvDownloadOptionsList(
     onSelectLanguage: (String) -> Unit,
 ) {
     val context = LocalContext.current
-    Column(Modifier.fillMaxWidth()) {
+    Column(Modifier.fillMaxWidth().heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
         androidx.tv.material3.Text(
             text = stringResource(R.string.resolution),
             style = androidx.tv.material3.MaterialTheme.typography.titleMedium,

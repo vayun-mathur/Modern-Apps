@@ -48,7 +48,7 @@ class SearchInteractionsPass3Test {
     @Test
     fun emptyRecommendations_showsEmptyState() {
         rule.setContent { SearchScreen(SearchUiState(), SearchActions.Noop) }
-        rule.onNodeWithText("Watch some videos", substring = true).assertExists()
+        rule.onNodeWithText("Watch videos", substring = true).assertExists()
     }
 
     @Test

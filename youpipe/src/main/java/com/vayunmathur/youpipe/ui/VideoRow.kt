@@ -23,6 +23,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.image.ImageRequest
 import com.vayunmathur.library.image.compose.AsyncImage
@@ -148,6 +149,8 @@ fun VideoRow(
                 Text(
                     row.title,
                     style = MaterialTheme.typography.titleMedium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = if (titleSharedKey == null) Modifier else Modifier.sharedText(titleSharedKey),
                 )
             }
@@ -171,6 +174,8 @@ fun VideoRow(
                 Text(
                     row.title,
                     style = MaterialTheme.typography.titleMedium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = if (titleSharedKey == null) Modifier else Modifier.sharedText(titleSharedKey),
                 )
             }
@@ -214,14 +219,26 @@ private fun VideoSupportingText(row: VideoRowState) {
     Column {
         val author = row.author
         if(author != null) {
-            Text(author, style = MaterialTheme.typography.bodySmall)
+            Text(
+                author,
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
-        Text(row.stats, style = MaterialTheme.typography.bodySmall)
+        Text(
+            row.stats,
+            style = MaterialTheme.typography.bodySmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
         if (row.clickbaitLikely) {
             Text(
                 stringResource(R.string.clickbait_likely),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
         val reason = row.reason
@@ -230,6 +247,8 @@ private fun VideoSupportingText(row: VideoRowState) {
                 stringResource(R.string.recommendation_reason, reason),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }

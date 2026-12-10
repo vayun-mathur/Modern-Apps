@@ -2,6 +2,7 @@ package com.vayunmathur.youpipe.ui
 import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.youpipe.R
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -60,6 +61,10 @@ fun DownloadedVideosPage(backStack: NavBackStack<Route>, youPipeViewModel: YouPi
     var selectedIds by remember { mutableStateOf(setOf<Long>()) }
     var selectedActiveIds by remember { mutableStateOf(setOf<Long>()) }
     val isSelectionMode = selectedIds.isNotEmpty() || selectedActiveIds.isNotEmpty()
+    BackHandler(enabled = isSelectionMode) {
+        selectedIds = emptySet()
+        selectedActiveIds = emptySet()
+    }
 
     val context = androidx.compose.ui.platform.LocalContext.current
     if (isExpandedWidth() && !isSelectionMode && activeDownloads.isEmpty()) {
@@ -86,7 +91,14 @@ fun DownloadedVideosPage(backStack: NavBackStack<Route>, youPipeViewModel: YouPi
                     }
                 },
                 navigationIcon = {
-                    if (!isSelectionMode) {
+                    if (isSelectionMode) {
+                        IconButton(onClick = {
+                            selectedIds = emptySet()
+                            selectedActiveIds = emptySet()
+                        }) {
+                            IconClose()
+                        }
+                    } else {
                         IconNavigation(backStack)
                     }
                 },

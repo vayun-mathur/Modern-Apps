@@ -1,5 +1,6 @@
 package com.vayunmathur.youpipe.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
@@ -27,6 +28,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -78,6 +80,7 @@ fun PlaylistDetailPage(
     val hapticFeedback = LocalHapticFeedback.current
     val selectedIds = remember { mutableStateListOf<Long>() }
     val isSelectionMode by remember { derivedStateOf { selectedIds.isNotEmpty() } }
+    BackHandler(enabled = isSelectionMode) { selectedIds.clear() }
 
     val listState = rememberLazyListState()
     var localData by remember { mutableStateOf(playlistItems) }
@@ -124,7 +127,12 @@ fun PlaylistDetailPage(
             if (isSelectionMode) {
                 Text(stringResource(R.string.selected_count, selectedIds.size))
             } else {
-                Text(title, modifier = Modifier.sharedText("youpipe-playlist-name-$playlistId"))
+                Text(
+                    title,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.sharedText("youpipe-playlist-name-$playlistId"),
+                )
             }
         },
         navigationIcon = {

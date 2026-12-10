@@ -3,8 +3,11 @@ package com.vayunmathur.youpipe.ui.tv
 import android.webkit.WebView
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
@@ -129,7 +132,9 @@ internal fun TvDescriptionDialog(title: String, description: String, onDismiss: 
             TvButton(text = stringResource(R.string.action_close), onClick = onDismiss, primary = true)
         },
         content = {
-            LinkifiedText(text = description, style = MaterialTheme.typography.bodyLarge)
+            Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
+                LinkifiedText(text = description, style = MaterialTheme.typography.bodyLarge)
+            }
         },
     )
 }

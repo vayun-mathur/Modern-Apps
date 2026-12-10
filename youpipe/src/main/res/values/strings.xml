@@ -6,7 +6,19 @@
     <!-- Video item + channel header: subscriber count. %1$s = formatted count e.g. 12K. Keep word subscribers lower case -->
     <string name="subscribers_count"><xliff:g id="count" example="12K">%1$s</xliff:g> subscribers</string>
     <!-- Empty state when recommendations empty, prompts user to watch videos to get personalized feed -->
-    <string name="empty_recommendations">Watch some videos to get personalized recommendations</string>
+    <string name="empty_recommendations">Watch videos to get recommendations</string>
+    <!-- Empty state when user has no subscriptions -->
+    <string name="empty_subscriptions">No subscriptions yet</string>
+    <!-- Empty state when a feed or channel has no videos -->
+    <string name="empty_videos">No videos yet</string>
+    <!-- Empty state when watch history is empty -->
+    <string name="empty_history">No watch history yet</string>
+    <!-- Empty state when user has no custom playlists -->
+    <string name="empty_playlists">No playlists yet</string>
+    <!-- Empty state when user has no downloaded videos -->
+    <string name="empty_downloads">No downloads yet</string>
+    <!-- Generic inline loading status text -->
+    <string name="loading">Loading…</string>
     <!-- Video item details: channel | views | time. %1$s = channel name, %2$s = view count e.g. 1.2M views, %3$s = time ago e.g. 2 days ago. Keep pipe separators -->
     <string name="video_info_format"><xliff:g id="channel" example="Linus Tech Tips">%1$s</xliff:g> | <xliff:g id="views" example="1.2M">%2$s</xliff:g> views | <xliff:g id="time" example="2 days ago">%3$s</xliff:g></string>
     <!-- Recommendation explanation line: why this video suggested. %1$s = reason e.g. watched similar -->
@@ -50,11 +62,11 @@
     <string name="count_b_format"><xliff:g id="number" example="3.4">%1$s</xliff:g>B</string>
 
     <!-- Video load error dialog text explaining YouTube may have blocked anonymous watch from IP -->
-    <string name="video_load_error">Video load error - Youtube may have blocked anonymous watch access from this IP</string>
+    <string name="video_load_error">Couldn\'t load video. YouTube may be blocking this IP.</string>
     <!-- Snackbar: playback stopped mid-video (e.g. the stream could not be fetched). Sentence -->
-    <string name="playback_error">Playback stopped unexpectedly. Please try again.</string>
+    <string name="playback_error">Playback stopped. Try again.</string>
     <!-- Snackbar: a subscription backup file is in an unsupported (e.g. encrypted) format. Sentence -->
-    <string name="restore_unsupported_format">This backup file format is not supported.</string>
+    <string name="restore_unsupported_format">Unsupported backup format</string>
     <!-- Button: go back from error dialog. Verb phrase -->
     <string name="action_go_back">Go Back</string>
     <!-- Tab label: comments section under video. Noun plural -->
@@ -150,7 +162,7 @@
     <!-- Dialog title: clear watch history confirmation. Verb phrase -->
     <string name="clear_history">Clear History</string>
     <!-- Confirmation body text for clearing all watch history -->
-    <string name="are_you_sure_you_want_to_clear_all_watch">Are you sure you want to clear all watch history?</string>
+    <string name="are_you_sure_you_want_to_clear_all_watch">Clear all watch history?</string>
 
     <!-- TopAppBar title for settings screen. Noun plural -->
 
@@ -239,15 +251,15 @@
     <!-- Toggle: enable on-device clickbait scoring and honest titles. Noun phrase -->
     <string name="label_clickbait">Clickbait filter</string>
     <!-- Description: on-device clickbait scoring, honest titles and real frames. Sentence -->
-    <string name="label_clickbait_description">Scores titles on this device, shows the wording of the video itself and a real frame for likely clickbait</string>
+    <string name="label_clickbait_description">Flag clickbait and show honest titles on device</string>
     <!-- Toggle: on-device sponsor segment detection. Noun phrase -->
     <string name="label_ai_sponsor">Sponsor segments</string>
     <!-- Description: transcripts are analysed on this device only. Sentence -->
-    <string name="label_ai_sponsor_description">Detects sponsor, self-promo and filler segments from captions on this device; nothing is sent to a server</string>
+    <string name="label_ai_sponsor_description">Detect segments from captions on device</string>
     <!-- Toggle: hide likely clickbait from feeds. Noun phrase -->
     <string name="label_clickbait_hide">Hide likely clickbait</string>
     <!-- Description: hidden videos are removed from feeds instead of only labeled. Sentence -->
-    <string name="label_clickbait_hide_description">Removes likely-clickbait videos from feeds instead of only labeling them</string>
+    <string name="label_clickbait_hide_description">Remove instead of labeling</string>
     <!-- Feed label: title scored as likely clickbait on device. Noun phrase -->
     <string name="clickbait_likely">Clickbait likely</string>
     <!-- Player message: a segment was skipped automatically. Sentence -->
@@ -259,7 +271,7 @@
     <!-- Watch-page link: show the honest candidate instead of the original title. Verb phrase -->
     <string name="ai_show_honest_title">Suggested title</string>
     <!-- Watch-page note: no captions, so sponsor detection is unavailable. Sentence -->
-    <string name="ai_no_captions_note">No captions for this video, so sponsor segments could not be detected.</string>
+    <string name="ai_no_captions_note">No captions — sponsor skip unavailable</string>
     <!-- Settings choice: skip a segment category automatically. Noun -->
     <string name="ai_action_skip">Skip</string>
     <!-- Settings choice: only announce a segment category. Noun -->
@@ -318,11 +330,11 @@
     <!-- Toggle: keep video player controls always visible instead of auto-hiding. Verb phrase -->
     <string name="label_keep_controls_visible">Keep player controls visible</string>
     <!-- Description for keep-controls toggle: controls stay on screen rather than hiding after inactivity. Accessibility feature -->
-    <string name="label_keep_controls_visible_description">Controls stay on screen instead of hiding after 2 seconds. Useful for accessibility.</string>
+    <string name="label_keep_controls_visible_description">Don\'t auto-hide player controls</string>
     <!-- Toggle: replace the player seek slider with a slim notification-style two-state (playing/paused) progress bar. Verb phrase -->
     <string name="label_notification_style_progress">Notification-style progress bar</string>
     <!-- Description for notification-style progress toggle -->
-    <string name="label_notification_style_progress_description">Replace the seek slider with a slim bar like the notification controls. It looks different when playing vs paused.</string>
+    <string name="label_notification_style_progress_description">Use a slim playback bar instead of a seek slider</string>
 
     <!-- Casting the video to a TV through the MA Cast app. -->
     <!-- Content description for the cast button in the player controls -->
@@ -331,11 +343,11 @@
     <!-- Button under the "playing on TV" panel -->
     <string name="cast_stop">Stop casting</string>
     <!-- Shown when the Cast app is not installed and the store listing is being opened -->
-    <string name="cast_install_prompt">MA Cast is not installed. Opening its listing so you can install it.</string>
+    <string name="cast_install_prompt">MA Cast isn\'t installed — opening store listing</string>
     <!-- Shown when the installed Cast app is too old to stream app content -->
-    <string name="cast_update_prompt">MA Cast is too old to play videos on your TV. Opening its listing so you can update it.</string>
+    <string name="cast_update_prompt">Update MA Cast to stream to TV</string>
     <!-- Shown when the TV would not start a stream -->
-    <string name="cast_failed">Could not start casting to your TV</string>
+    <string name="cast_failed">Couldn\'t start casting to TV</string>
 
     <!-- TV player option sheets (tv/ only). Short nouns for focusable option rows -->
     <!-- TV player: quality picker title. Noun -->
@@ -349,7 +361,7 @@
     <!-- TV sheet close button. Verb -->
     <string name="action_close">Close</string>
     <!-- TV: playback service unavailable (WebView missing/outdated, PO-token failed). Sentence -->
-    <string name="tv_playback_unavailable">Playback is unavailable: the system WebView is missing or out of date. Update Android System WebView to watch videos.</string>
+    <string name="tv_playback_unavailable">Playback unavailable. Update Android System WebView.</string>
     <!-- TV saved / playlist: move action label. Verb -->
     <!-- TV home hero: primary action. Verb -->
     <string name="tv_action_resume">Resume</string>
@@ -368,5 +380,5 @@
     <string name="tv_section_chapters">Chapters</string>
     <string name="tv_action_go_to_channel">Go to channel</string>
     <string name="tv_action_details">Details</string>
-    <string name="tv_search_hint">Search for videos and channels, or paste a YouTube link</string>
+    <string name="tv_search_hint">Search videos, channels, or links</string>
 </resources>

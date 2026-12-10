@@ -69,14 +69,18 @@ fun VideoPlayerNotificationProgressBar(
                 color = Color.White.copy(alpha = 0.3f),
                 size = Size(size.width * bufferedFraction.coerceIn(0f, 1f), size.height),
             )
-            sponsorSegments.forEach { segment ->
-                val startX = (segment.start.toFloat() / duration) * size.width
-                val endX = (segment.end.toFloat() / duration) * size.width
-                drawRect(
-                    color = Color.Yellow.copy(alpha = 0.7f),
-                    topLeft = Offset(startX, 0f),
-                    size = Size(endX - startX, size.height),
-                )
+            if (duration > 0) {
+                sponsorSegments.forEach { segment ->
+                    val startX = ((segment.start.toFloat() / duration) * size.width).coerceIn(0f, size.width)
+                    val endX = ((segment.end.toFloat() / duration) * size.width).coerceIn(0f, size.width)
+                    if (endX > startX) {
+                        drawRect(
+                            color = Color.Yellow.copy(alpha = 0.7f),
+                            topLeft = Offset(startX, 0f),
+                            size = Size(endX - startX, size.height),
+                        )
+                    }
+                }
             }
             drawRect(
                 color = playedColor,

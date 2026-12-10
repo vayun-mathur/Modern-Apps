@@ -54,18 +54,19 @@ fun TvCreateCategoryPage(
     val subscriptions by ypvm.subscriptions.collectAsState()
     val categories by ypvm.subscriptionCategories.collectAsState()
     val categoryNames = categories.map { it.category }
-    var categoryName by remember { mutableStateOf(id ?: "") }
-    val subscriptionsAlreadyInCategory by remember(categoryName) {
-        ypvm.subscriptionsInCategory(categoryName)
+    var categoryName by remember(id) { mutableStateOf(id ?: "") }
+    val subscriptionsAlreadyInCategory by remember(id) {
+        ypvm.subscriptionsInCategory(id ?: "")
     }.collectAsState(initial = emptyList())
     var selectedSubscriptions by remember(subscriptionsAlreadyInCategory) {
         mutableStateOf(subscriptionsAlreadyInCategory)
     }
     val scope = rememberCoroutineScope()
     val nameFocus = remember { FocusRequester() }
+    val trimmed = categoryName.trim()
 
-    val canConfirm = categoryName.isNotBlank() && selectedSubscriptions.isNotEmpty() &&
-        (id != null || categoryName !in categoryNames)
+    val canConfirm = trimmed.isNotEmpty() && selectedSubscriptions.isNotEmpty() &&
+        (trimmed == id || trimmed !in categoryNames)
 
     TvInitialFocus(nameFocus)
     TvSettingsBody {
@@ -76,7 +77,7 @@ fun TvCreateCategoryPage(
                 onConfirm = {
                     scope.launch {
                         ypvm.replaceCategory(
-                            id, categoryName, selectedSubscriptions.map { it.id },
+                            id, trimmed, selectedSubscriptions.map { it.id },
                         )
                         backStack.pop()
                     }

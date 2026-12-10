@@ -1,16 +1,20 @@
 package com.vayunmathur.youpipe.ui
 
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import com.vayunmathur.library.ui.IconHistory
 import com.vayunmathur.library.ui.IconHome
 import com.vayunmathur.library.ui.IconSave
 import com.vayunmathur.library.ui.IconSettings
 import com.vayunmathur.library.ui.IconSubscriptions
+import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.RouteTab
 import com.vayunmathur.library.util.DialogPage
 import com.vayunmathur.library.util.EntryProviderScope
 import com.vayunmathur.library.util.MorphPage
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.SiblingPage
+import com.vayunmathur.youpipe.R
 import com.vayunmathur.youpipe.Route
 import com.vayunmathur.youpipe.platform.YouPipeViewModel
 import com.vayunmathur.youpipe.ui.dialogs.AddToPlaylist
@@ -20,12 +24,13 @@ import com.vayunmathur.youpipe.ui.dialogs.CreatePlaylist
 import com.vayunmathur.youpipe.ui.dialogs.CreateSubscriptionCategory
 import com.vayunmathur.youpipe.ui.dialogs.DownloadOptionsDialog
 
+@Composable
 internal fun navigationTabs(): List<RouteTab<Route>> = listOf(
-    RouteTab(Route.Home, "Home", { IconHome() }),
-    RouteTab(Route.Subscriptions, "Subscriptions", { IconSubscriptions() }),
-    RouteTab(Route.History, "History", { IconHistory() }),
-    RouteTab(Route.Saved, "Saved", { IconSave() }),
-    RouteTab(Route.Settings, "Settings", { IconSettings() }),
+    RouteTab(Route.Home, stringResource(UiR.string.home), { IconHome() }),
+    RouteTab(Route.Subscriptions, stringResource(R.string.title_subscriptions), { IconSubscriptions() }),
+    RouteTab(Route.History, stringResource(R.string.title_history), { IconHistory() }),
+    RouteTab(Route.Saved, stringResource(UiR.string.saved), { IconSave() }),
+    RouteTab(Route.Settings, stringResource(UiR.string.settings), { IconSettings() }),
 )
 
 internal fun EntryProviderScope<Route>.siblingEntries(

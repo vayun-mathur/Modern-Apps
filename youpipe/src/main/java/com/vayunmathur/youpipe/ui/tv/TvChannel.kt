@@ -151,7 +151,7 @@ private fun TvChannelBody(
 ) {
     when {
         channelInfo == null -> TvLoading()
-        rows.isEmpty() -> TvEmptyState(title = stringResource(R.string.empty_recommendations))
+        rows.isEmpty() -> TvEmptyState(title = stringResource(R.string.empty_videos))
         else -> TvGrid(columns = TV_GRID_COLUMNS, modifier = Modifier.fillMaxSize()) {
             items(rows.size, key = { rows[it].row.videoID }) { index ->
                 val item = rows[index]

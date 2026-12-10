@@ -18,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.image.compose.AsyncImage
 import com.vayunmathur.library.image.ImageRequest
@@ -87,7 +88,7 @@ fun SubscriptionsPage(
                         IconEdit()
                     }
                 }) {
-                    Text(it)
+                    Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
             item {
@@ -111,7 +112,7 @@ fun SubscriptionsPage(
                             .clip(CircleShape)
                     )
                 }) {
-                    Text(it.name.decodeHtml())
+                    Text(it.name.decodeHtml(), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
     }

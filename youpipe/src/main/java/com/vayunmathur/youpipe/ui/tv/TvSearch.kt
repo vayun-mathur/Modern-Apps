@@ -65,8 +65,10 @@ fun TvSearchPage(
     var submitted by remember { mutableStateOf(false) }
     val fieldFocus = remember { FocusRequester() }
     fun submit(text: String) {
-        fieldText = text
-        ypvm.setSearchQuery(text)
+        val trimmed = text.trim()
+        if (trimmed.isEmpty()) return
+        fieldText = trimmed
+        ypvm.setSearchQuery(trimmed)
         val watchID = ypvm.resolveWatchUrl()
         if (watchID != null) {
             backStack.playVideo(watchID)

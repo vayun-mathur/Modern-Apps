@@ -45,6 +45,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.sharedContainer
@@ -89,6 +90,11 @@ fun ChannelHeader(channelInfo: ChannelInfo) {
                 .clip(CircleShape)
         )
     }) {
-        Text(channelInfo.name.decodeHtml(), style = MaterialTheme.typography.titleLarge)
+        Text(
+            channelInfo.name.decodeHtml(),
+            style = MaterialTheme.typography.titleLarge,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }

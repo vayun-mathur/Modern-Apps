@@ -660,14 +660,14 @@ class YouPipeViewModel(
         val DEFAULT_SPONSOR_CATEGORIES = ALL_SPONSOR_CATEGORIES
 
         val SPONSOR_CATEGORY_LABELS = mapOf(
-            "sponsor" to "Block Sponsors",
-            "selfpromo" to "Block Self Promotion",
-            "interaction" to "Block Interaction Reminders",
-            "intro" to "Block Intros",
-            "outro" to "Block Outros",
-            "preview" to "Block Previews",
-            "music_offtopic" to "Block Non-Music",
-            "filler" to "Block Filler",
+            "sponsor" to "Sponsors",
+            "selfpromo" to "Self-promotion",
+            "interaction" to "Interaction reminders",
+            "intro" to "Intros",
+            "outro" to "Outros",
+            "preview" to "Previews",
+            "music_offtopic" to "Non-music",
+            "filler" to "Filler",
         )
 
         /** Selectable YouTube content languages: (localization code, endonym display name). */

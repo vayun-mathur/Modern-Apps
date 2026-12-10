@@ -140,7 +140,7 @@ private fun TvDownloadsContent(
         return
     }
     if (rows.isEmpty() && activeList.isEmpty()) {
-        TvEmptyState(title = stringResource(R.string.playlist_empty))
+        TvEmptyState(title = stringResource(R.string.empty_downloads))
         return
     }
     TvDownloadsGrid(

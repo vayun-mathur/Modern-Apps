@@ -67,7 +67,7 @@ fun TvHistoryPage(
             return@Column
         }
         if (rows.isEmpty()) {
-            TvEmptyState(title = stringResource(R.string.empty_recommendations))
+            TvEmptyState(title = stringResource(R.string.empty_history))
             return@Column
         }
         TvHistoryGrid(

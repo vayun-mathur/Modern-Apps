@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -95,11 +97,11 @@ internal fun DownloadOptionsDialogContent(
     onDismiss: () -> Unit,
     onDownload: (videoUrl: String, audioUrl: String?) -> Unit,
 ) {
-    var selectedVideoStream by remember {
+    var selectedVideoStream by remember(videoStreams) {
         mutableStateOf(videoStreams.maxByOrNull { it.height } ?: videoStreams.first())
     }
     // Always highest quality opus for selected language in download as well
-    var selectedAudioStream by remember { mutableStateOf(audioStreams.maxByOrNull { it.bitrate }) }
+    var selectedAudioStream by remember(audioStreams) { mutableStateOf(audioStreams.maxByOrNull { it.bitrate }) }
 
     val languageEntriesDownload = remember(audioStreams) {
         audioStreams.map { it.language to (it.displayName ?: it.language) }
@@ -107,13 +109,13 @@ internal fun DownloadOptionsDialogContent(
             .sortedBy { it.first }
     }
     val languages = languageEntriesDownload.map { it.first }
-    var selectedLanguage by remember {
+    var selectedLanguage by remember(audioStreams) {
         mutableStateOf(selectedAudioStream?.language ?: languages.firstOrNull() ?: "Default")
     }
 
     Dialog(onDismissRequest = onDismiss) {
         Card {
-            Column(Modifier.padding(16.dp)) {
+            Column(Modifier.padding(16.dp).verticalScroll(rememberScrollState())) {
                 Text(stringResource(R.string.download_options), style = MaterialTheme.typography.titleLarge)
                 Spacer(Modifier.height(16.dp))
 

@@ -14,6 +14,7 @@ import com.vayunmathur.library.tv.MaTvTheme
 import com.vayunmathur.library.tv.TvAccent
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.rememberNavBackStack
+import com.vayunmathur.youpipe.R
 import com.vayunmathur.youpipe.data.DownloadedVideo
 import com.vayunmathur.youpipe.data.HistoryVideo
 import com.vayunmathur.youpipe.data.Playlist
@@ -243,12 +244,13 @@ class TvPagesTest {
     @Test
     fun tvHomeFeed_emptyRecommendationsShowsRetryState() {
         themed { bs -> TvHomeFeedPage(bs, vm) }
+        val emptyText = app.getString(R.string.empty_recommendations)
         rule.waitUntil(timeoutMillis = 15_000) {
-            rule.onAllNodes(hasText("Watch some videos to get personalized recommendations")).fetchSemanticsNodes().isNotEmpty() ||
+            rule.onAllNodes(hasText(emptyText)).fetchSemanticsNodes().isNotEmpty() ||
                 rule.onAllNodes(hasText("Watched One")).fetchSemanticsNodes().isNotEmpty()
         }
         assertTrue(
-            rule.onAllNodes(hasText("Watch some videos to get personalized recommendations")).fetchSemanticsNodes().isNotEmpty() ||
+            rule.onAllNodes(hasText(emptyText)).fetchSemanticsNodes().isNotEmpty() ||
                 rule.onAllNodes(hasText("Watched One")).fetchSemanticsNodes().isNotEmpty(),
         )
     }
@@ -296,8 +298,9 @@ class TvPagesTest {
     @Test
     fun tvVideoPage_unknownVideoShowsErrorOrLoadingState() {
         themed { bs -> TvVideoPage(bs, vm, 999_001) }
+        val loadErrorText = app.getString(R.string.video_load_error)
         rule.waitUntil(timeoutMillis = 20_000) {
-            rule.onAllNodes(hasText("Video load error", substring = true)).fetchSemanticsNodes().isNotEmpty() ||
+            rule.onAllNodes(hasText(loadErrorText, substring = true)).fetchSemanticsNodes().isNotEmpty() ||
                 rule.onAllNodes(hasText("unavailable", substring = true, ignoreCase = true)).fetchSemanticsNodes().isNotEmpty()
         }
     }

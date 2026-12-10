@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -20,6 +21,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.vayunmathur.library.image.ImageRequest
@@ -37,6 +40,7 @@ import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.youpipe.R
 import com.vayunmathur.youpipe.Route
 import com.vayunmathur.youpipe.data.Subscription
+import com.vayunmathur.youpipe.network.decodeHtml
 import com.vayunmathur.youpipe.platform.YouPipeViewModel
 import kotlinx.coroutines.launch
 
@@ -76,8 +80,9 @@ internal fun CreateSubscriptionCategoryDialogContent(
     onSubmit: (name: String, selectedIds: List<Long>) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var categoryName by remember { mutableStateOf(editingId ?: "") }
+    var categoryName by remember(editingId) { mutableStateOf(editingId ?: "") }
     var selectedIds by remember(initialSelectedIds) { mutableStateOf(initialSelectedIds) }
+    val trimmed = categoryName.trim()
     val context = LocalContext.current
 
     Dialog(onDismiss) {
@@ -99,10 +104,13 @@ internal fun CreateSubscriptionCategoryDialogContent(
                     categoryName,
                     { categoryName = it },
                     label = { Text(stringResource(R.string.label_category_name)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(stringResource(R.string.label_select_subscriptions))
-                LazyColumn(Modifier.weight(1f)) {
+                LazyColumn(Modifier.weight(1f, fill = false)) {
                     items(subscriptions, key = { it.id }) { subscription ->
                         ListItem(
                             trailingContent = {
@@ -128,15 +136,19 @@ internal fun CreateSubscriptionCategoryDialogContent(
                                 )
                             },
                         ) {
-                            Text(subscription.name)
+                            Text(
+                                subscription.name.decodeHtml(),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                         }
                     }
                 }
                 Button(
-                    { onSubmit(categoryName, selectedIds.toList()) },
+                    { onSubmit(trimmed, selectedIds.toList()) },
                     Modifier.fillMaxWidth().padding(top = 8.dp),
-                    enabled = categoryName.isNotBlank() && selectedIds.isNotEmpty() &&
-                        (categoryName == editingId || categoryName !in categoryNames),
+                    enabled = trimmed.isNotEmpty() && selectedIds.isNotEmpty() &&
+                        (trimmed == editingId || trimmed !in categoryNames),
                 ) {
                     if (editingId == null) {
                         Text(stringResource(UiR.string.create))

@@ -101,7 +101,7 @@ private fun BoxScope.TvPlayerCueOverlay(cues: List<Cue>) {
 private fun BoxScope.TvPlayerBufferingSpinner(buffering: Boolean) {
     if (buffering) {
         // TV media-surface buffering affordance: progress text, no spinner (TvLoading is screen-level only).
-        Text("Loading\u2026", color = Color.White, modifier = Modifier.align(Alignment.Center))
+        Text(stringResource(R.string.loading), color = Color.White, modifier = Modifier.align(Alignment.Center))
     }
 }
 

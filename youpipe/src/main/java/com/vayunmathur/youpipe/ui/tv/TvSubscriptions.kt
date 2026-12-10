@@ -65,7 +65,7 @@ fun TvSubscriptionsPage(
     val latestRows = rememberTvVideoRows(latestSubs, ypvm, historyById)
     val firstFocus = remember { FocusRequester() }
     if (subscriptions.isEmpty() && categories.isEmpty()) {
-        TvEmptyState(title = stringResource(R.string.empty_recommendations))
+        TvEmptyState(title = stringResource(R.string.empty_subscriptions))
         return
     }
     TvInitialFocus(firstFocus)

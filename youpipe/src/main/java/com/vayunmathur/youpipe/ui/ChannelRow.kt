@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.image.compose.AsyncImage
 import com.vayunmathur.library.image.ImageRequest
@@ -83,6 +84,11 @@ fun ChannelRow(channel: SearchResultRow.Channel, onClick: () -> Unit) {
             }
         }
     }, colors = ListItemDefaults.colors(containerColor = Color.Transparent)) {
-        Text(channel.name, style = MaterialTheme.typography.titleMedium)
+        Text(
+            channel.name,
+            style = MaterialTheme.typography.titleMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }

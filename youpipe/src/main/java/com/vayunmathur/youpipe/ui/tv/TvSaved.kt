@@ -98,7 +98,7 @@ private fun TvSavedGrid(
             }
         } else if (userPlaylists.isEmpty()) {
             tvFullWidth(key = "empty") {
-                TvEmptyState(title = stringResource(R.string.playlist_empty))
+                TvEmptyState(title = stringResource(R.string.empty_playlists))
             }
         } else {
             tvGridHeader(key = "playlists-header", title = savedTitle)

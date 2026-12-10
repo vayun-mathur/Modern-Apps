@@ -41,7 +41,7 @@ fun TvSubscriptionFeedPage(
         TvScreenHeader(title = category ?: stringResource(R.string.label_all_subscriptions))
         when {
             !hasLoaded && rows.isEmpty() -> TvLoading()
-            rows.isEmpty() -> TvEmptyState(title = stringResource(R.string.empty_recommendations))
+            rows.isEmpty() -> TvEmptyState(title = stringResource(R.string.empty_videos))
             else -> TvVideoGrid(
                 backStack = backStack,
                 rows = rows,

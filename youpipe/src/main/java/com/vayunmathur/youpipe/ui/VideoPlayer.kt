@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.util.UnstableApi
@@ -38,6 +39,7 @@ import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.sdk.cast.CastClient
 import com.vayunmathur.sdk.cast.CastContract
+import com.vayunmathur.youpipe.R
 import com.vayunmathur.youpipe.platform.CastPlayback
 import com.vayunmathur.youpipe.platform.YouPipeViewModel
 import kotlinx.coroutines.delay
@@ -254,7 +256,7 @@ fun VideoPlayer(
 
                 if (isBuffering) {
                     // Media-surface buffering affordance: overlay text, no spinner.
-                    Text("Loading\u2026", color = Color.White, modifier = Modifier.align(Alignment.Center))
+                    Text(stringResource(R.string.loading), color = Color.White, modifier = Modifier.align(Alignment.Center))
                 }
                 VideoPlayerSeekRow(
                     currentPosition = currentPosition,

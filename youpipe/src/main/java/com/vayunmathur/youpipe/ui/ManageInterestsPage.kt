@@ -14,6 +14,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.youpipe.R
@@ -64,7 +65,14 @@ fun ManageInterestsPage(
             items(topChannels, key = { "ch-$it" }) { channelKey ->
                 val pinned = channelKey in pinnedKeys
                 ListItem(
-                    content = { Text(channelKey.decodeHtml(), style = MaterialTheme.typography.titleMedium) },
+                    content = {
+                        Text(
+                            channelKey.decodeHtml(),
+                            style = MaterialTheme.typography.titleMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
                     supportingContent = { if (pinned) Text(stringResource(R.string.label_pinned)) },
                     trailingContent = {
                         androidx.compose.foundation.layout.Row {
@@ -85,7 +93,14 @@ fun ManageInterestsPage(
             }
             items(topKeywords, key = { "kw-$it" }) { keyword ->
                 ListItem(
-                    content = { Text(keyword, style = MaterialTheme.typography.titleMedium) },
+                    content = {
+                        Text(
+                            keyword,
+                            style = MaterialTheme.typography.titleMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
                     trailingContent = {
                         TextButton(onClick = { ypvm.removeInterest(keyword = keyword) }) {
                             Text(stringResource(UiR.string.remove))
@@ -100,7 +115,14 @@ fun ManageInterestsPage(
             }
             items(blockedChannels, key = { "bl-$it" }) { channelKey ->
                 ListItem(
-                    content = { Text(channelKey.decodeHtml(), style = MaterialTheme.typography.titleMedium) },
+                    content = {
+                        Text(
+                            channelKey.decodeHtml(),
+                            style = MaterialTheme.typography.titleMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
                     trailingContent = {
                         TextButton(onClick = { ypvm.clearChannelPreference(channelKey) }) {
                             Text(stringResource(R.string.action_unblock))
@@ -115,7 +137,14 @@ fun ManageInterestsPage(
             }
             items(mutedKeywords, key = { "mk-$it" }) { keyword ->
                 ListItem(
-                    content = { Text(keyword, style = MaterialTheme.typography.titleMedium) },
+                    content = {
+                        Text(
+                            keyword,
+                            style = MaterialTheme.typography.titleMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
                     trailingContent = {
                         TextButton(onClick = { ypvm.unmuteKeyword(keyword) }) {
                             Text(stringResource(R.string.action_unmute))

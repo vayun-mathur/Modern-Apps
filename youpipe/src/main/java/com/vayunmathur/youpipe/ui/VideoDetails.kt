@@ -109,7 +109,7 @@ fun VideoDetails(
                     progress = { downloadProgress },
                     modifier = Modifier.width(64.dp)
                 )
-                Text("${(downloadProgress * 100).toInt()}%")
+                Text("${(downloadProgress * 100).toInt()}%", modifier = Modifier.padding(start = 8.dp))
                 IconButton(onClick = { actions.cancelDownload() }) {
                     IconClose()
                 }

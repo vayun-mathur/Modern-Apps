@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.image.compose.AsyncImage
 import com.vayunmathur.library.image.ImageRequest
@@ -99,9 +100,11 @@ fun SearchScreen(
             textFieldState = textFieldState,
             searchBarState = searchBarState,
             onSearch = { query ->
+                val trimmed = query.trim()
+                if (trimmed.isEmpty()) return@InputField
                 // The field already holds `query`; make sure the ViewModel sees the
                 // exact submitted text before submit reads it.
-                actions.setSearchQuery(query)
+                actions.setSearchQuery(trimmed)
                 // Only collapse when the submit actually navigated somewhere — a
                 // plain search has to leave the overlay up to show its results.
                 if (actions.submitSearch()) collapseSearch()
@@ -138,6 +141,7 @@ fun SearchScreen(
                                     },
                                 )
                                 is SearchResultRow.Channel -> ChannelRow(item) {
+                                    collapseSearch()
                                     actions.openChannel(item.channelID)
                                 }
                             }
@@ -146,6 +150,8 @@ fun SearchScreen(
                         items(state.suggestions, key = { it }) { suggestion ->
                             Text(
                                 text = suggestion,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable {
@@ -164,7 +170,7 @@ fun SearchScreen(
         if (state.recommendationsLoading) {
             // No refresh in flight on this screen: progress text affordance.
             Box(Modifier.fillMaxSize().padding(paddingValues), contentAlignment = Alignment.Center) {
-                Text("Loading\u2026")
+                Text(stringResource(R.string.loading))
             }
         } else if (state.recommendations.isEmpty()) {
             EmptyState(
