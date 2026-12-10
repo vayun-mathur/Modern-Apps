@@ -37,7 +37,7 @@ class MainAndExpandedUiTest {
     @Test
     fun routeSerializationRoundTrips() {
         val routes: List<Route> = listOf(
-            Route.Editor, Route.Settings, Route.Search, Route.FolderBrowser("/sdcard"),
+            Route.Loading, Route.Editor, Route.Settings, Route.Search, Route.FolderBrowser("/sdcard"),
             Route.Git, Route.Terminal, Route.Preview, Route.Snippets,
         )
         for (route in routes) {
@@ -68,11 +68,28 @@ class MainAndExpandedUiTest {
 
     @Test
     fun navigationShowsEditorThenSettings() {
-        rule.setContent { Navigation(vm()) }
+        val viewModel = vm()
+        rule.setContent { Navigation(viewModel) }
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodesWithText("No file open").fetchSemanticsNodes().isNotEmpty()
+        }
+        assertTrue(viewModel.hasLoaded.value)
         rule.onNodeWithText("No file open").assertIsDisplayed()
         rule.onNodeWithContentDescription("Settings")
             .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         rule.onNodeWithText("Appearance", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun loadingScreenShowsChromeWithoutEmptyState() {
+        var settingsOpened = 0
+        rule.setContent { CodeLoadingScreen(onOpenSettings = { settingsOpened++ }) }
+        rule.onNodeWithText("Code").assertIsDisplayed()
+        rule.onNodeWithText("No file open").assertDoesNotExist()
+        rule.onNodeWithText("No folder opened").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Settings")
+            .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        assertEquals(1, settingsOpened)
     }
 
     @Test

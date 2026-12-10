@@ -16,7 +16,11 @@ import com.vayunmathur.code.domain.syntax.Language
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -48,6 +52,11 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
 
     internal val context get() = getApplication<Application>()
     internal val prefs = EditorPrefs(context)
+
+    private val _hasLoaded = MutableStateFlow(false)
+
+    /** Flips true once initial preferences, saved folder, and session tabs finish loading. */
+    val hasLoaded: StateFlow<Boolean> = _hasLoaded.asStateFlow()
 
     /** Coroutine scope for delegate action classes (which cannot see the protected [viewModelScope]). */
     internal val scope: CoroutineScope get() = viewModelScope
@@ -232,44 +241,58 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         )
 
     init {
-        viewModelScope.launch { softWrap = prefs.softWrap.first() }
-        viewModelScope.launch { fontSizeState.intValue = prefs.fontSize.first() }
-        viewModelScope.launch { tabWidthState.intValue = prefs.tabWidth.first() }
-        viewModelScope.launch { themeModeState.value = prefs.themeMode.first() }
-        viewModelScope.launch { autoIndentState.value = prefs.autoIndent.first() }
-        viewModelScope.launch { autoCloseBracketsState.value = prefs.autoCloseBrackets.first() }
-        viewModelScope.launch { autoSaveState.value = prefs.autoSave.first() }
-        viewModelScope.launch { trimTrailingOnSaveState.value = prefs.trimTrailingOnSave.first() }
-        viewModelScope.launch { finalNewlineOnSaveState.value = prefs.finalNewlineOnSave.first() }
-        viewModelScope.launch { editorThemeState.value = prefs.editorTheme.first() }
-        viewModelScope.launch { experimentalEditorState.value = prefs.experimentalEditor.first() }
-        viewModelScope.launch { showWhitespaceState.value = prefs.showWhitespace.first() }
-        viewModelScope.launch { showIndentGuidesState.value = prefs.showIndentGuides.first() }
-        viewModelScope.launch { showMinimapState.value = prefs.showMinimap.first() }
-        viewModelScope.launch { gitUsernameState.value = prefs.gitUsername.first() }
-        viewModelScope.launch { gitTokenState.value = prefs.gitToken.first() }
-        viewModelScope.launch { gitAuthorNameState.value = prefs.gitAuthorName.first() }
-        viewModelScope.launch { gitAuthorEmailState.value = prefs.gitAuthorEmail.first() }
-        viewModelScope.launch { recentPaths.addAll(prefs.recentFiles.first()) }
-        viewModelScope.launch { userSnippets.addAll(prefs.userSnippets.first()) }
         viewModelScope.launch {
-            prefs.foldState.first().forEach { (path, lines) -> foldStateByPath[path] = lines.toSet() }
-            // Apply to any tabs already restored before the fold state finished loading.
-            for (tab in tabs) {
-                val path = tab.file?.absolutePath ?: continue
-                foldStateByPath[path]?.let { tab.foldedHeaders = it }
+            try {
+                loadInitialWorkspace()
+            } finally {
+                _hasLoaded.value = true
             }
         }
-        viewModelScope.launch {
-            val stored = prefs.folderPath.first() ?: return@launch
-            val dir = File(stored)
-            if (dir.isDirectory) {
-                runCatching { loadFolder(dir) }.onFailure { prefs.clearFolderPath() }
-            } else {
-                prefs.clearFolderPath()
-            }
+    }
+
+    /** Loads persisted preferences, saved folder, and previous session tabs before ready. */
+    private suspend fun loadInitialWorkspace() {
+        softWrap = prefs.softWrap.first()
+        fontSizeState.intValue = prefs.fontSize.first()
+        tabWidthState.intValue = prefs.tabWidth.first()
+        themeModeState.value = prefs.themeMode.first()
+        autoIndentState.value = prefs.autoIndent.first()
+        autoCloseBracketsState.value = prefs.autoCloseBrackets.first()
+        autoSaveState.value = prefs.autoSave.first()
+        trimTrailingOnSaveState.value = prefs.trimTrailingOnSave.first()
+        finalNewlineOnSaveState.value = prefs.finalNewlineOnSave.first()
+        editorThemeState.value = prefs.editorTheme.first()
+        experimentalEditorState.value = prefs.experimentalEditor.first()
+        showWhitespaceState.value = prefs.showWhitespace.first()
+        showIndentGuidesState.value = prefs.showIndentGuides.first()
+        showMinimapState.value = prefs.showMinimap.first()
+        gitUsernameState.value = prefs.gitUsername.first()
+        gitTokenState.value = prefs.gitToken.first()
+        gitAuthorNameState.value = prefs.gitAuthorName.first()
+        gitAuthorEmailState.value = prefs.gitAuthorEmail.first()
+        recentPaths.addAll(prefs.recentFiles.first())
+        userSnippets.addAll(prefs.userSnippets.first())
+        prefs.foldState.first().forEach { (path, lines) -> foldStateByPath[path] = lines.toSet() }
+        // Apply to any tabs already opened before the fold state finished loading.
+        for (tab in tabs) {
+            val path = tab.file?.absolutePath ?: continue
+            foldStateByPath[path]?.let { tab.foldedHeaders = it }
         }
-        viewModelScope.launch { restoreSession() }
+        coroutineScope {
+            launch { restoreSavedFolder() }
+            launch { restoreSession() }
+        }
+    }
+
+    private suspend fun restoreSavedFolder() {
+        val stored = prefs.folderPath.first() ?: return
+        val dir = File(stored)
+        val isDir = withContext(Dispatchers.IO) { dir.isDirectory }
+        if (isDir) {
+            runCatching { loadFolder(dir) }.onFailure { prefs.clearFolderPath() }
+        } else {
+            prefs.clearFolderPath()
+        }
     }
 
     /** Reopens the tabs from the previous session (files that still exist), off the main thread. */

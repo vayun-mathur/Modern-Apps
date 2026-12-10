@@ -549,4 +549,13 @@ class MetadataPreviews {
         }
     }
 
+    @PreviewTest
+    @Preview(name = "28-loading", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview28Loading() {
+        DynamicTheme(darkTheme = true) {
+            CodeLoadingScreen()
+        }
+    }
+
 }

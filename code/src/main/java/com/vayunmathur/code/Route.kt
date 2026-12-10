@@ -7,6 +7,10 @@ import kotlinx.serialization.Serializable
 /** Navigation destinations for the Code editor workspace. */
 @Serializable
 sealed interface Route : NavKey {
+    /** Startup loading destination shown while preferences, saved folder, and session tabs load. */
+    @Serializable
+    data object Loading : Route
+
     /** Main code-editor destination. */
     @Serializable
     data object Editor : Route

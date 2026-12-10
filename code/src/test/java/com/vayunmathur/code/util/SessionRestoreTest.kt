@@ -33,9 +33,10 @@ class SessionRestoreTest {
         while (System.currentTimeMillis() < deadline) {
             shadowOf(Looper.getMainLooper()).idle()
             shadowOf(Looper.getMainLooper()).idleFor(100, TimeUnit.MILLISECONDS)
-            if (v.tabs.any { it.name == "restore.kt" } && v.rootName == dir.name) break
+            if (v.hasLoaded.value) break
             Thread.sleep(25)
         }
+        assertTrue(v.hasLoaded.value, "hasLoaded should flip true after workspace restore")
         assertTrue(v.tabs.any { it.name == "restore.kt" }, "tabs=${v.tabs.map { it.name }}")
         assertEquals("fun restored() {}", v.tabs.first { it.name == "restore.kt" }.value.text)
         assertEquals(dir.name, v.rootName)
@@ -45,5 +46,25 @@ class SessionRestoreTest {
             prefs.clearFolderPath()
         }
         dir.deleteRecursively()
+    }
+
+    @Test
+    fun emptyWorkspaceFlipsHasLoaded() {
+        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val prefs = EditorPrefs(ctx)
+        runBlocking {
+            prefs.setSession(emptyList(), null)
+            prefs.clearFolderPath()
+        }
+        val v = EditorViewModel(ctx as android.app.Application)
+        val deadline = System.currentTimeMillis() + 10_000
+        while (System.currentTimeMillis() < deadline) {
+            shadowOf(Looper.getMainLooper()).idle()
+            shadowOf(Looper.getMainLooper()).idleFor(100, TimeUnit.MILLISECONDS)
+            if (v.hasLoaded.value) break
+            Thread.sleep(25)
+        }
+        assertTrue(v.hasLoaded.value)
+        assertTrue(v.tabs.isEmpty())
     }
 }

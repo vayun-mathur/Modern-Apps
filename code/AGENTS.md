@@ -16,7 +16,7 @@ _Install: ./install code (dev by default)._
 - Canvas-rendered editor (`CodeEditor*`: canvas/content/draw/gestures/input/keys) with minimap, folding, completions, diagnostics, outline, merge-conflict UI
 - Tree-sitter highlighting via Rust JNI (`TreeSitterNative`) with regex fallback (`SyntaxHighlighting`); formatting, fuzzy match, text encodings
 - Git panel (`GitPage`, `EditorGitOps`, `GitRepo`, `GitIgnore`), file tree + folder browser, preview + markdown pages, snippets, settings, terminal sessions
-**Architecture / data-flow:** `Navigation.kt` back stack (`Route` in `Route.kt`) → `ui/` editor shell + pages (stateless `*Content` bodies in their own files) → `platform/EditorViewModel` (+ `CodeUiContract`, per-area `Editor*Ops`) → `domain/EditorDocument` over SAF (`FileFiles`, `EditorFileTreeOps`); highlighting flows Rust → `SyntaxHighlighting` → `CodeEditorDraw`; git flows `GitRepo` → `EditorGitOps` → `GitPage`. Project search is declared through the scaffold's `search` slot on `SearchPage`.
+**Architecture / data-flow:** `Navigation.kt` back stack (`Route` in `Route.kt`) starts on `Route.Loading` (`CodeLoadingScreen`) via `rememberLoadingNavBackStack` until `EditorViewModel.hasLoaded` flips true after preferences, saved folder, and session tabs finish loading, then resolves in place to `Route.Editor` → `ui/` editor shell + pages (stateless `*Content` bodies in their own files) → `platform/EditorViewModel` (+ `CodeUiContract`, per-area `Editor*Ops`) → `domain/EditorDocument` over SAF (`FileFiles`, `EditorFileTreeOps`); highlighting flows Rust → `SyntaxHighlighting` → `CodeEditorDraw`; git flows `GitRepo` → `EditorGitOps` → `GitPage`. Project search is declared through the scaffold's `search` slot on `SearchPage`.
 
 ## Android XR (same APK on headsets)
 The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps `Navigation` in `:library:xr`'s `SpatialAppHost` inside the `AppPermissionsGate`: on headsets with spatial UI the code UI renders in a spatial panel; everywhere else it renders directly, unchanged.
@@ -35,6 +35,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/code/Navigation.kt
 - com/vayunmathur/code/domain/syntax/SyntaxHighlighting.kt
 ### ui/ — editor shell, canvas, pages
+- com/vayunmathur/code/ui/CodeLoadingScreen.kt — stateless startup loading screen for `Route.Loading` (editor top bar chrome, scaffold refresh indicator, empty content area)
 - com/vayunmathur/code/ui/EditorScreen.kt
 - com/vayunmathur/code/ui/CodeEditor.kt
 - com/vayunmathur/code/ui/CodeEditorView.kt

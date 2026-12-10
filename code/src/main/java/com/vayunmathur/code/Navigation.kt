@@ -1,12 +1,14 @@
 package com.vayunmathur.code
 
 import android.os.Environment
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import com.vayunmathur.code.platform.EditorViewModel
+import com.vayunmathur.code.ui.CodeLoadingScreen
 import com.vayunmathur.code.ui.EditorPage
 import com.vayunmathur.code.ui.FolderBrowserPage
 import com.vayunmathur.code.ui.GitPage
@@ -16,13 +18,19 @@ import com.vayunmathur.code.ui.SettingsPage
 import com.vayunmathur.code.ui.SnippetsPage
 import com.vayunmathur.code.ui.TerminalPage
 import com.vayunmathur.code.ui.codeDialogEntries
+import com.vayunmathur.library.util.LoadingPage
 import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.OpenSettingsIfRequested
-import com.vayunmathur.library.util.rememberNavBackStack
+import com.vayunmathur.library.util.rememberLoadingNavBackStack
 
 @Composable
 fun Navigation(viewModel: EditorViewModel) {
-    val backStack = rememberNavBackStack<Route>(Route.Editor)
+    val hasLoaded by viewModel.hasLoaded.collectAsState()
+    val backStack = rememberLoadingNavBackStack<Route>(
+        loading = Route.Loading,
+        ready = hasLoaded,
+        target = { Route.Editor },
+    )
     // Land on settings when opened from the system App Info page.
     backStack.OpenSettingsIfRequested(Route.Settings)
     // The command palette's Find command opens the editor's in-screen find bar:
@@ -30,6 +38,9 @@ fun Navigation(viewModel: EditorViewModel) {
     var findRequest by remember { mutableIntStateOf(0) }
     var fileRequest by remember { mutableIntStateOf(0) }
     MainNavigation(backStack) {
+        entry<Route.Loading>(metadata = LoadingPage()) {
+            CodeLoadingScreen(onOpenSettings = { backStack.add(Route.Settings) })
+        }
         entry<Route.Editor> {
             EditorPage(
                 viewModel,
