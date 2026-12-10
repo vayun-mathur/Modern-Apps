@@ -81,14 +81,12 @@ fun HolidayCalendarsScreen(viewModel: CalendarViewModel, backStack: NavBackStack
         else countries.filter { it.name.contains(query, ignoreCase = true) }
     }
 
-    fun refreshAdded() {
-        scope.launch {
-            val loaded = withContext(Dispatchers.IO) {
-                HolidayCalendarManager.addedCalendars(context).associate { it.first to it.second }
-            }
-            added = loaded
-            rememberedLanguages = rememberedLanguages + loaded
+    suspend fun refreshAdded() {
+        val loaded = withContext(Dispatchers.IO) {
+            HolidayCalendarManager.addedCalendars(context).associate { it.first to it.second }
         }
+        added = loaded
+        rememberedLanguages = rememberedLanguages + loaded
     }
 
     fun addWithLanguage(code: String, displayName: String, langCode: String, langName: String) {
@@ -96,31 +94,38 @@ fun HolidayCalendarsScreen(viewModel: CalendarViewModel, backStack: NavBackStack
         rememberedLanguages = rememberedLanguages + (code to langCode)
         busy = busy + code
         scope.launch {
-            withContext(Dispatchers.IO) {
-                // Remove existing if changing language
-                added[code]?.let { oldLang ->
-                    if (oldLang != langCode) HolidayCalendarManager.removeCountry(context, code, oldLang)
+            try {
+                withContext(Dispatchers.IO) {
+                    // Remove existing if changing language
+                    added[code]?.let { oldLang ->
+                        if (oldLang != langCode) HolidayCalendarManager.removeCountry(context, code, oldLang)
+                    }
+                    HolidayCalendarManager.addCountry(context, code, displayName, langCode, langName)
                 }
-                HolidayCalendarManager.addCountry(context, code, displayName, langCode, langName)
+                refreshAdded()
+                viewModel.reloadAll()
+            } finally {
+                busy = busy - code
             }
-            refreshAdded()
-            busy = busy - code
-            viewModel.reloadAll()
         }
     }
 
     fun removeCountry(code: String) {
         if (code in busy) return
         // Keep the language for a later picker pre-selection in this session.
-        added[code]?.let { lang -> rememberedLanguages = rememberedLanguages + (code to lang) }
+        val langToRemove = added[code]
+        langToRemove?.let { lang -> rememberedLanguages = rememberedLanguages + (code to lang) }
         busy = busy + code
         scope.launch {
-            withContext(Dispatchers.IO) {
-                added[code]?.let { lang -> HolidayCalendarManager.removeCountry(context, code, lang) }
+            try {
+                withContext(Dispatchers.IO) {
+                    langToRemove?.let { lang -> HolidayCalendarManager.removeCountry(context, code, lang) }
+                }
+                refreshAdded()
+                viewModel.reloadAll()
+            } finally {
+                busy = busy - code
             }
-            refreshAdded()
-            busy = busy - code
-            viewModel.reloadAll()
         }
     }
 
@@ -215,7 +220,7 @@ fun HolidayCalendarsScreen(viewModel: CalendarViewModel, backStack: NavBackStack
                                     showLangPickerFor = null
                                 }
                                 .padding(12.dp)) {
-                                Column(modifier = Modifier.fillMaxWidth().padding(end = 8.dp)) {
+                                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                                     Text(text = lang.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     Text(text = lang.code, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }

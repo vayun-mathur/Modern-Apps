@@ -2,6 +2,10 @@ package com.vayunmathur.calendar
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import com.vayunmathur.calendar.platform.CalendarViewModel
 import com.vayunmathur.calendar.ui.dialogEntries
 import com.vayunmathur.calendar.ui.mainEntries
@@ -15,8 +19,14 @@ fun Navigation(viewModel: CalendarViewModel, initialRoute: Route?, onImportClear
     val backStack = rememberNavBackStack(listOfNotNull(Route.Calendar, initialRoute))
     // Land on settings when opened from the system App Info page.
     backStack.OpenSettingsIfRequested(Route.Settings)
+    // Only reset when initialRoute changes after first composition (e.g. onNewIntent or async
+    // deep-link/ICS resolution); an unconditional reset on first composition wipes both
+    // OpenSettingsIfRequested and any retained back stack across activity recreation.
+    var lastHandledRoute by remember { mutableStateOf(initialRoute) }
     LaunchedEffect(initialRoute) {
-        if(initialRoute != null) {
+        if (initialRoute == lastHandledRoute) return@LaunchedEffect
+        lastHandledRoute = initialRoute
+        if (initialRoute != null) {
             backStack.reset(Route.Calendar, initialRoute)
         } else {
             backStack.reset(Route.Calendar)

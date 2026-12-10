@@ -12,11 +12,14 @@ import com.vayunmathur.calendar.R
 import com.vayunmathur.calendar.widget.CalendarGlanceWidget
 import com.vayunmathur.calendar.widget.CalendarMonthGlanceWidget
 import com.vayunmathur.calendar.ui.readSharedIcsEvents
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -26,6 +29,7 @@ import kotlin.time.Instant
 import com.vayunmathur.calendar.data.Event
 import com.vayunmathur.calendar.data.Calendar
 import com.vayunmathur.calendar.data.Instance
+import com.vayunmathur.calendar.domain.safeTimeZone
 import com.vayunmathur.calendar.domain.toIcalBasic
 import com.vayunmathur.calendar.domain.writeIcs
 import com.vayunmathur.calendar.domain.toIcalUtcDateTime
@@ -41,6 +45,9 @@ import com.vayunmathur.library.util.AppMessages
 class CalendarViewModel(application: Application) :
     AndroidViewModel(application), CalendarActions, EventActions, SettingsActions {
     val dataStore = DataStoreUtils.getInstance(application)
+    // Serializes provider write + reload pairs (e.g. scoped recurring edits that issue two calls
+    // back-to-back) so an earlier read cannot overwrite a later write's cached events/reminders.
+    private val providerMutex = Mutex()
 
     private val _events = MutableStateFlow<List<Event>>(emptyList())
     val events: StateFlow<List<Event>> = _events.asStateFlow()
@@ -131,26 +138,30 @@ class CalendarViewModel(application: Application) :
             dataStore.setString("default_reminders_$calendarId", normalized.joinToString(","))
             if (!applyToExisting) return@launch
             withContext(Dispatchers.IO) {
-                val app = getApplication<Application>()
-                val affected = _events.value.filter { it.calendarID == calendarId && it.id != null }
-                affected.forEach { ev ->
-                    app.contentResolver.writeReminders(ev.id!!, normalized)
-                    try {
-                        app.contentResolver.update(
-                            CalendarContract.Events.CONTENT_URI,
-                            ContentValues().apply {
-                                put(CalendarContract.Events.HAS_ALARM, if (normalized.isEmpty()) 0 else 1)
-                            },
-                            "${CalendarContract.Events._ID} = ?",
-                            arrayOf(ev.id.toString()),
-                        )
-                    } catch (expected: Exception) {
-                        Log.error("CalendarViewModel", "Error applying default reminders", expected)
+                providerMutex.withLock {
+                    val app = getApplication<Application>()
+                    val affected = _events.value.filter { it.calendarID == calendarId && it.id != null }
+                    affected.forEach { ev ->
+                        app.contentResolver.writeReminders(ev.id!!, normalized)
+                        try {
+                            app.contentResolver.update(
+                                CalendarContract.Events.CONTENT_URI,
+                                ContentValues().apply {
+                                    put(CalendarContract.Events.HAS_ALARM, if (normalized.isEmpty()) 0 else 1)
+                                },
+                                "${CalendarContract.Events._ID} = ?",
+                                arrayOf(ev.id.toString()),
+                            )
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (expected: Exception) {
+                            Log.error("CalendarViewModel", "Error applying default reminders", expected)
+                        }
                     }
+                    _events.value = Event.getAllEvents(app)
+                    ReminderScheduler.reconcileAll(app, _events.value)
+                    updateWidgets()
                 }
-                _events.value = Event.getAllEvents(app)
-                ReminderScheduler.reconcileAll(app, _events.value)
-                updateWidgets()
             }
         }
     }
@@ -189,6 +200,8 @@ class CalendarViewModel(application: Application) :
             uris.forEach { uri ->
                 try {
                     allEvents.addAll(readSharedIcsEvents(app.contentResolver, uri))
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (expected: Exception) {
                     Log.error("CalendarViewModel", "Error parsing ICS file: $uri", expected)
                 }
@@ -220,26 +233,30 @@ class CalendarViewModel(application: Application) :
         val app = getApplication<Application>()
         viewModelScope.launch {
             withContext(Dispatchers.IO) {
-                try {
-                    for (event in events) {
-                        val newUri = app.contentResolver.insert(
-                            CalendarContract.Events.CONTENT_URI,
-                            event.toContentValues(calendarId).apply {
-                                put(
-                                    CalendarContract.Events.HAS_ALARM,
-                                    if (event.reminders.isEmpty()) 0 else 1,
-                                )
-                            },
-                        )
-                        val newId = newUri?.lastPathSegment?.toLongOrNull()
-                        if (newId != null && event.reminders.isNotEmpty()) {
-                            app.contentResolver.writeReminders(newId, event.reminders)
+                providerMutex.withLock {
+                    try {
+                        for (event in events) {
+                            val newUri = app.contentResolver.insert(
+                                CalendarContract.Events.CONTENT_URI,
+                                event.toContentValues(calendarId).apply {
+                                    put(
+                                        CalendarContract.Events.HAS_ALARM,
+                                        if (event.reminders.isEmpty()) 0 else 1,
+                                    )
+                                },
+                            )
+                            val newId = newUri?.lastPathSegment?.toLongOrNull()
+                            if (newId != null && event.reminders.isNotEmpty()) {
+                                app.contentResolver.writeReminders(newId, event.reminders)
+                            }
                         }
+                        _events.value = Event.getAllEvents(app)
+                        ReminderScheduler.reconcileAll(app, _events.value)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (expected: Exception) {
+                        Log.error("CalendarViewModel", "Error importing events", expected)
                     }
-                    _events.value = Event.getAllEvents(app)
-                    ReminderScheduler.reconcileAll(app, _events.value)
-                } catch (expected: Exception) {
-                    Log.error("CalendarViewModel", "Error importing events", expected)
                 }
             }
             updateWidgets()
@@ -264,6 +281,8 @@ class CalendarViewModel(application: Application) :
                     out.bufferedWriter().use { writer -> writeIcs(events, writer) }
                 } ?: error("Could not open $uri for writing")
                 app.getString(R.string.export_ics_success)
+            } catch (e: CancellationException) {
+                throw e
             } catch (expected: Exception) {
                 Log.error("CalendarViewModel", "Error exporting ICS to $uri", expected)
                 app.getString(R.string.export_ics_failed_format, expected.message ?: expected.javaClass.simpleName)
@@ -359,17 +378,21 @@ class CalendarViewModel(application: Application) :
         val values = ContentValues().apply { put(CalendarContract.Calendars.VISIBLE, if (visible) 1 else 0) }
         val uri = CalendarContract.Calendars.CONTENT_URI
         viewModelScope.launch(Dispatchers.IO) {
-            try {
-                app.contentResolver.update(
-                    uri,
-                    values,
-                    "${CalendarContract.Calendars._ID} = ?",
-                    arrayOf(calendarId.toString()),
-                )
-            } catch (expected: Exception) {
-                Log.error("CalendarViewModel", "Error setting calendar visibility", expected)
+            providerMutex.withLock {
+                try {
+                    app.contentResolver.update(
+                        uri,
+                        values,
+                        "${CalendarContract.Calendars._ID} = ?",
+                        arrayOf(calendarId.toString()),
+                    )
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (expected: Exception) {
+                    Log.error("CalendarViewModel", "Error setting calendar visibility", expected)
+                }
+                refreshCalendarsAndWidgets()
             }
-            refreshCalendarsAndWidgets()
         }
     }
 
@@ -384,21 +407,27 @@ class CalendarViewModel(application: Application) :
     override fun deleteEventSeries(eventId: Long) {
         val app = getApplication<Application>()
         viewModelScope.launch(Dispatchers.IO) {
-            val deleted = try {
-                app.contentResolver.delete(
-                    CalendarContract.Events.CONTENT_URI,
-                    "${CalendarContract.Events._ID} = ?",
-                    arrayOf(eventId.toString()),
-                )
-            } catch (expected: Exception) {
-                Log.error("CalendarViewModel", "Error deleting event", expected)
-                0
+            val deleted = providerMutex.withLock {
+                val count = try {
+                    app.contentResolver.delete(
+                        CalendarContract.Events.CONTENT_URI,
+                        "${CalendarContract.Events._ID} = ?",
+                        arrayOf(eventId.toString()),
+                    )
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (expected: Exception) {
+                    Log.error("CalendarViewModel", "Error deleting event", expected)
+                    0
+                }
+                if (count > 0) {
+                    _events.value = Event.getAllEvents(app)
+                    ReminderScheduler.reconcileAll(app, _events.value)
+                    updateWidgets()
+                }
+                count
             }
-            if (deleted > 0) {
-                _events.value = Event.getAllEvents(app)
-                ReminderScheduler.reconcileAll(app, _events.value)
-                updateWidgets()
-            } else {
+            if (deleted <= 0) {
                 // The provider refused the delete (e.g. a read-only calendar it would not
                 // remove): flag it instead so the row at least hides from our queries.
                 upsertEvent(eventId, ContentValues().apply {
@@ -424,7 +453,7 @@ class CalendarViewModel(application: Application) :
             deleteEventSeries(eventId)
             return
         }
-        val zone = if (event.allDay) TimeZone.UTC else TimeZone.of(event.timezone)
+        val zone = if (event.allDay) TimeZone.UTC else safeTimeZone(event.timezone)
         val instanceDate = Instant.fromEpochMilliseconds(instanceBeginTime)
             .toLocalDateTime(zone).date
         if (event.rdate.contains(instanceDate)) {
@@ -464,25 +493,29 @@ class CalendarViewModel(application: Application) :
             values.put(CalendarContract.Events.HAS_ALARM, if (reminders.isEmpty()) 0 else 1)
         }
         viewModelScope.launch(Dispatchers.IO) {
-            try {
-                if (eventId == null) {
-                    val newUri = app.contentResolver.insert(uri, values)
-                    val newId = newUri?.lastPathSegment?.toLongOrNull()
-                    if (newId != null && reminders != null) app.contentResolver.writeReminders(newId, reminders)
-                } else {
-                    app.contentResolver.update(
-                        uri,
-                        values,
-                        "${CalendarContract.Events._ID} = ?",
-                        arrayOf(eventId.toString()),
-                    )
-                    if (reminders != null) app.contentResolver.writeReminders(eventId, reminders)
+            providerMutex.withLock {
+                try {
+                    if (eventId == null) {
+                        val newUri = app.contentResolver.insert(uri, values)
+                        val newId = newUri?.lastPathSegment?.toLongOrNull()
+                        if (newId != null && reminders != null) app.contentResolver.writeReminders(newId, reminders)
+                    } else {
+                        app.contentResolver.update(
+                            uri,
+                            values,
+                            "${CalendarContract.Events._ID} = ?",
+                            arrayOf(eventId.toString()),
+                        )
+                        if (reminders != null) app.contentResolver.writeReminders(eventId, reminders)
+                    }
+                    _events.value = Event.getAllEvents(app)
+                    ReminderScheduler.reconcileAll(app, _events.value)
+                    updateWidgets()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (expected: Exception) {
+                    Log.error("CalendarViewModel", "Error upserting event", expected)
                 }
-                _events.value = Event.getAllEvents(app)
-                ReminderScheduler.reconcileAll(app, _events.value)
-                updateWidgets()
-            } catch (expected: Exception) {
-                Log.error("CalendarViewModel", "Error upserting event", expected)
             }
         }
     }
@@ -494,17 +527,21 @@ class CalendarViewModel(application: Application) :
         val values = ContentValues().apply { put(CalendarContract.Calendars.CALENDAR_COLOR, colorInt) }
         val uri = CalendarContract.Calendars.CONTENT_URI
         viewModelScope.launch(Dispatchers.IO) {
-            try {
-                app.contentResolver.update(
-                    uri,
-                    values,
-                    "${CalendarContract.Calendars._ID} = ?",
-                    arrayOf(calendarId.toString()),
-                )
-            } catch (expected: Exception) {
-                Log.error("CalendarViewModel", "Error setting calendar color", expected)
+            providerMutex.withLock {
+                try {
+                    app.contentResolver.update(
+                        uri,
+                        values,
+                        "${CalendarContract.Calendars._ID} = ?",
+                        arrayOf(calendarId.toString()),
+                    )
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (expected: Exception) {
+                    Log.error("CalendarViewModel", "Error setting calendar color", expected)
+                }
+                refreshCalendarsAndWidgets()
             }
-            refreshCalendarsAndWidgets()
         }
     }
 
@@ -524,17 +561,21 @@ class CalendarViewModel(application: Application) :
         }
         val uri = CalendarContract.Calendars.CONTENT_URI
         viewModelScope.launch(Dispatchers.IO) {
-            try {
-                app.contentResolver.update(
-                    uri,
-                    values,
-                    "${CalendarContract.Calendars._ID} = ?",
-                    arrayOf(calendarId.toString()),
-                )
-            } catch (expected: Exception) {
-                Log.error("CalendarViewModel", "Error renaming calendar", expected)
+            providerMutex.withLock {
+                try {
+                    app.contentResolver.update(
+                        uri,
+                        values,
+                        "${CalendarContract.Calendars._ID} = ?",
+                        arrayOf(calendarId.toString()),
+                    )
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (expected: Exception) {
+                    Log.error("CalendarViewModel", "Error renaming calendar", expected)
+                }
+                refreshCalendarsAndWidgets()
             }
-            refreshCalendarsAndWidgets()
         }
     }
 
@@ -548,19 +589,23 @@ class CalendarViewModel(application: Application) :
         }
         val uri = CalendarContract.Calendars.CONTENT_URI
         viewModelScope.launch(Dispatchers.IO) {
-            try {
-                app.contentResolver.delete(uri, "${CalendarContract.Calendars._ID} = ?", arrayOf(calendarId.toString()))
-            } catch (expected: Exception) {
-                Log.error("CalendarViewModel", "Error deleting calendar", expected)
+            providerMutex.withLock {
+                try {
+                    app.contentResolver.delete(uri, "${CalendarContract.Calendars._ID} = ?", arrayOf(calendarId.toString()))
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (expected: Exception) {
+                    Log.error("CalendarViewModel", "Error deleting calendar", expected)
+                }
+                // Deleting the calendar cascades to its events in the provider, so the
+                // cached event list and the reminder alarms must be rebuilt like every
+                // other event mutation: without this, an alarm armed for an event of the
+                // deleted calendar stays tracked (and mirrored for locked boot) and
+                // ReminderReceiver posts it even though the event no longer exists.
+                _events.value = Event.getAllEvents(app)
+                ReminderScheduler.reconcileAll(app, _events.value)
+                refreshCalendarsAndWidgets()
             }
-            // Deleting the calendar cascades to its events in the provider, so the
-            // cached event list and the reminder alarms must be rebuilt like every
-            // other event mutation: without this, an alarm armed for an event of the
-            // deleted calendar stays tracked (and mirrored for locked boot) and
-            // ReminderReceiver posts it even though the event no longer exists.
-            _events.value = Event.getAllEvents(app)
-            ReminderScheduler.reconcileAll(app, _events.value)
-            refreshCalendarsAndWidgets()
         }
     }
 
@@ -575,36 +620,41 @@ class CalendarViewModel(application: Application) :
         onComplete: ((Long?) -> Unit)? = null,
     ) {
         viewModelScope.launch(Dispatchers.IO) {
-            val app = getApplication<Application>()
+            val newId = providerMutex.withLock {
+                val app = getApplication<Application>()
 
-            // To insert calendars with custom account fields we need to use the sync adapter flag
-            val uri = CalendarContract.Calendars.CONTENT_URI.buildUpon()
-                .appendQueryParameter(CalendarContract.CALLER_IS_SYNCADAPTER, "true")
-                .appendQueryParameter(CalendarContract.Calendars.ACCOUNT_NAME, accountName)
-                .appendQueryParameter(CalendarContract.Calendars.ACCOUNT_TYPE, CalendarContract.ACCOUNT_TYPE_LOCAL)
-                .build()
+                // To insert calendars with custom account fields we need to use the sync adapter flag
+                val uri = CalendarContract.Calendars.CONTENT_URI.buildUpon()
+                    .appendQueryParameter(CalendarContract.CALLER_IS_SYNCADAPTER, "true")
+                    .appendQueryParameter(CalendarContract.Calendars.ACCOUNT_NAME, accountName)
+                    .appendQueryParameter(CalendarContract.Calendars.ACCOUNT_TYPE, CalendarContract.ACCOUNT_TYPE_LOCAL)
+                    .build()
 
-            val values = ContentValues().apply {
-                put(CalendarContract.Calendars.ACCOUNT_NAME, accountName)
-                put(CalendarContract.Calendars.ACCOUNT_TYPE, CalendarContract.ACCOUNT_TYPE_LOCAL)
-                put(CalendarContract.Calendars.OWNER_ACCOUNT, accountName)
-                put(CalendarContract.Calendars.CALENDAR_DISPLAY_NAME, displayName)
-                put(CalendarContract.Calendars.NAME, displayName)
-                put(CalendarContract.Calendars.CALENDAR_COLOR, colorInt)
-                put(CalendarContract.Calendars.VISIBLE, if (visible) 1 else 0)
-                put(CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL, accessLevel)
-                put(CalendarContract.Calendars.SYNC_EVENTS, 1)
-                put(CalendarContract.Calendars.CALENDAR_TIME_ZONE, TimeZone.currentSystemDefault().id)
+                val values = ContentValues().apply {
+                    put(CalendarContract.Calendars.ACCOUNT_NAME, accountName)
+                    put(CalendarContract.Calendars.ACCOUNT_TYPE, CalendarContract.ACCOUNT_TYPE_LOCAL)
+                    put(CalendarContract.Calendars.OWNER_ACCOUNT, accountName)
+                    put(CalendarContract.Calendars.CALENDAR_DISPLAY_NAME, displayName)
+                    put(CalendarContract.Calendars.NAME, displayName)
+                    put(CalendarContract.Calendars.CALENDAR_COLOR, colorInt)
+                    put(CalendarContract.Calendars.VISIBLE, if (visible) 1 else 0)
+                    put(CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL, accessLevel)
+                    put(CalendarContract.Calendars.SYNC_EVENTS, 1)
+                    put(CalendarContract.Calendars.CALENDAR_TIME_ZONE, TimeZone.currentSystemDefault().id)
+                }
+
+                var createdId: Long? = null
+                try {
+                    val resultUri = app.contentResolver.insert(uri, values)
+                    createdId = resultUri?.lastPathSegment?.toLongOrNull()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (expected: Exception) {
+                    Log.error("CalendarViewModel", "Error creating local calendar", expected)
+                }
+                refreshCalendarsAndWidgets()
+                createdId
             }
-
-            var newId: Long? = null
-            try {
-                val resultUri = app.contentResolver.insert(uri, values)
-                newId = resultUri?.lastPathSegment?.toLongOrNull()
-            } catch (expected: Exception) {
-                Log.error("CalendarViewModel", "Error creating local calendar", expected)
-            }
-            refreshCalendarsAndWidgets()
             withContext(Dispatchers.Main) {
                 onComplete?.invoke(newId)
             }

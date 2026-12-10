@@ -10,6 +10,8 @@ import com.vayunmathur.calendar.data.Instance
 import com.vayunmathur.calendar.data.ReminderMirror
 import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.util.AppMessages
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 
@@ -68,45 +70,71 @@ object ReminderScheduler {
     // the blob and how much scheduling metadata sits in unencrypted storage.
     private val MIRROR_WINDOW = 7.days
 
-    /** Convenience for boot / package-replaced: reschedule from the provider. */
-    suspend fun reconcileAll(context: Context) =
-        reconcileAll(context, Event.getAllEvents(context))
+    // Serializes cancel-all + reschedule-all passes so concurrent triggers (ReminderReceiver,
+    // BootReceiver, CalendarViewModel) cannot interleave and leave orphaned alarms behind.
+    private val reconcileMutex = Mutex()
 
-    suspend fun reconcileAll(context: Context, events: List<Event>) {
-        val alarmManager = context.getSystemService(AlarmManager::class.java) ?: return
+    /** Convenience for boot / package-replaced: reschedule from the provider, skipping on read error. */
+    suspend fun reconcileAll(context: Context) {
+        val events = Event.queryAllEventsOrNull(context) ?: return
+        reconcileAll(context, events)
+    }
+
+    suspend fun reconcileAll(context: Context, events: List<Event>) = reconcileMutex.withLock {
+        val alarmManager = context.getSystemService(AlarmManager::class.java) ?: return@withLock
         cancelAllTracked(context, alarmManager)
 
-        val nowMillis = Clock.System.now().toEpochMilliseconds()
+        val now = Clock.System.now()
+        val nowMillis = now.toEpochMilliseconds()
         val scheduled = mutableSetOf<Int>()
         val mirrorHorizon = nowMillis + MIRROR_WINDOW.inWholeMilliseconds
         val mirrored = mutableListOf<ReminderMirror.Entry>()
+        val hasRecurringWithReminders = events.any { it.id != null && it.isRecurring && it.reminders.isNotEmpty() }
+        val recurringInstancesByEvent = if (hasRecurringWithReminders) {
+            Instance.getInstances(context, now, now + RECURRENCE_WINDOW)
+                .sortedBy { it.begin }
+                .groupBy { it.eventID }
+        } else {
+            emptyMap()
+        }
+        var exactAlarmDegraded = false
 
         for (event in events) {
-            scheduleEventReminders(context, alarmManager, event, nowMillis, mirrorHorizon, scheduled, mirrored)
+            if (scheduleEventReminders(
+                    context, alarmManager, event, nowMillis, mirrorHorizon,
+                    recurringInstancesByEvent, scheduled, mirrored,
+                )
+            ) {
+                exactAlarmDegraded = true
+            }
+        }
+        if (exactAlarmDegraded) {
+            AppMessages.show(context.getString(UiR.string.permission_exact_alarms_rationale))
         }
         saveTracked(context, scheduled)
         ReminderMirror.write(context, mirrored)
     }
 
-    /** Schedules every future reminder offset of one event; no-ops without an id or offsets. */
+    /** Schedules every future reminder offset of one event; returns true if exact alarms degraded. */
     private fun scheduleEventReminders(
         context: Context,
         alarmManager: AlarmManager,
         event: Event,
         nowMillis: Long,
         mirrorHorizon: Long,
+        recurringInstancesByEvent: Map<Long, List<Instance>>,
         scheduled: MutableSet<Int>,
         mirrored: MutableList<ReminderMirror.Entry>,
-    ) {
-        val eventId = event.id ?: return
+    ): Boolean {
+        val eventId = event.id ?: return false
         val offsets = event.reminders.distinct()
-        if (offsets.isEmpty()) return
-        if (!event.isRecurring) {
+        if (offsets.isEmpty()) return false
+        return if (!event.isRecurring) {
             scheduleOneOffReminders(context, alarmManager, event, eventId, offsets, nowMillis,
                 mirrorHorizon, scheduled, mirrored)
         } else {
             scheduleRecurringReminders(context, alarmManager, event, eventId, offsets, nowMillis,
-                mirrorHorizon, scheduled, mirrored)
+                mirrorHorizon, recurringInstancesByEvent[eventId].orEmpty(), scheduled, mirrored)
         }
     }
 
@@ -120,13 +148,18 @@ object ReminderScheduler {
         mirrorHorizon: Long,
         scheduled: MutableSet<Int>,
         mirrored: MutableList<ReminderMirror.Entry>,
-    ) {
+    ): Boolean {
+        var degraded = false
         for (minutes in offsets) {
             val triggerAt = event.start - minutes.toLong() * MILLIS_PER_MINUTE
             if (triggerAt <= nowMillis) continue
-            armReminder(context, alarmManager, eventId, minutes, event.start, event.end, event.title,
-                triggerAt, mirrorHorizon, scheduled, mirrored)
+            if (armReminder(context, alarmManager, eventId, minutes, event.start, event.end, event.title,
+                    triggerAt, mirrorHorizon, scheduled, mirrored)
+            ) {
+                degraded = true
+            }
         }
+        return degraded
     }
 
     private fun scheduleRecurringReminders(
@@ -137,21 +170,23 @@ object ReminderScheduler {
         offsets: List<Int>,
         nowMillis: Long,
         mirrorHorizon: Long,
+        instances: List<Instance>,
         scheduled: MutableSet<Int>,
         mirrored: MutableList<ReminderMirror.Entry>,
-    ) {
-        val now = Clock.System.now()
-        val instances = Instance.getInstances(context, now, now + RECURRENCE_WINDOW)
-            .filter { it.eventID == eventId }
-            .sortedBy { it.begin }
+    ): Boolean {
+        var degraded = false
         for (minutes in offsets) {
             val next = instances.firstOrNull {
                 it.begin - minutes.toLong() * MILLIS_PER_MINUTE > nowMillis
             } ?: continue
             val triggerAt = next.begin - minutes.toLong() * MILLIS_PER_MINUTE
-            armReminder(context, alarmManager, eventId, minutes, next.begin, next.end, event.title,
-                triggerAt, mirrorHorizon, scheduled, mirrored)
+            if (armReminder(context, alarmManager, eventId, minutes, next.begin, next.end, event.title,
+                    triggerAt, mirrorHorizon, scheduled, mirrored)
+            ) {
+                degraded = true
+            }
         }
+        return degraded
     }
 
     /** Arms one exact alarm and records it in the tracked set (+ mirror when in range). */
@@ -167,9 +202,9 @@ object ReminderScheduler {
         mirrorHorizon: Long,
         scheduled: MutableSet<Int>,
         mirrored: MutableList<ReminderMirror.Entry>,
-    ) {
+    ): Boolean {
         val code = requestCode(eventId, minutes, instanceStart)
-        scheduleExact(
+        val degraded = scheduleExact(
             context, alarmManager, code, triggerAt,
             eventId, minutes, instanceStart, instanceEnd, title,
         )
@@ -177,6 +212,7 @@ object ReminderScheduler {
         if (triggerAt <= mirrorHorizon) {
             mirrored += ReminderMirror.Entry(eventId, minutes, instanceStart, instanceEnd)
         }
+        return degraded
     }
 
     /**
@@ -198,25 +234,33 @@ object ReminderScheduler {
         val alarmManager = context.getSystemService(AlarmManager::class.java) ?: return 0
         val nowMillis = Clock.System.now().toEpochMilliseconds()
         var armed = 0
+        var exactAlarmDegraded = false
         for (entry in ReminderMirror.read(context)) {
             val triggerAt = entry.instanceStart - entry.minutes.toLong() * 60_000L
             if (triggerAt <= nowMillis) continue
-            scheduleExact(
-                context,
-                alarmManager,
-                requestCode(entry.eventId, entry.minutes, entry.instanceStart),
-                triggerAt,
-                entry.eventId,
-                entry.minutes,
-                entry.instanceStart,
-                entry.instanceEnd,
-                title = null,
-            )
+            if (scheduleExact(
+                    context,
+                    alarmManager,
+                    requestCode(entry.eventId, entry.minutes, entry.instanceStart),
+                    triggerAt,
+                    entry.eventId,
+                    entry.minutes,
+                    entry.instanceStart,
+                    entry.instanceEnd,
+                    title = null,
+                )
+            ) {
+                exactAlarmDegraded = true
+            }
             armed++
+        }
+        if (exactAlarmDegraded) {
+            AppMessages.show(context.getString(UiR.string.permission_exact_alarms_rationale))
         }
         return armed
     }
 
+    /** Returns true when exact scheduling was unavailable and fell back to inexact. */
     private fun scheduleExact(
         context: Context,
         alarmManager: AlarmManager,
@@ -227,7 +271,7 @@ object ReminderScheduler {
         instanceStart: Long,
         instanceEnd: Long,
         title: String?,
-    ) {
+    ): Boolean {
         val intent = Intent(context, ReminderReceiver::class.java).apply {
             putExtra(EXTRA_EVENT_ID, eventId)
             putExtra(EXTRA_MINUTES, minutes)
@@ -248,16 +292,16 @@ object ReminderScheduler {
         // inexact; the SecurityException catch remains for the revoked-mid-scheduling race.
         if (!alarmManager.canScheduleExactAlarms()) {
             alarmManager.set(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
-            AppMessages.show(context.getString(UiR.string.permission_exact_alarms_rationale))
-            return
+            return true
         }
-        try {
+        return try {
             alarmManager.setExactAndAllowWhileIdle(
                 AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent,
             )
+            false
         } catch (_: SecurityException) {
             alarmManager.set(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
-            AppMessages.show(context.getString(UiR.string.permission_exact_alarms_rationale))
+            true
         }
     }
 

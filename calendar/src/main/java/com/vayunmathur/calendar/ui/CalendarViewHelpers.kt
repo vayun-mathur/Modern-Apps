@@ -35,6 +35,21 @@ internal fun LocalDate.atEndOfDayIn(currentSystemDefault: TimeZone): Instant {
     return this.plus(DatePeriod(days = 1)).atStartOfDayIn(currentSystemDefault)
 }
 
+/**
+ * Provider query bounds covering [startDay]..[endDay] inclusive for both local-zone timed events
+ * and UTC-midnight all-day events (including zero-duration all-day events west of UTC, where
+ * local midnight falls after UTC midnight). Callers still filter returned rows by `spanDays`.
+ */
+internal fun instanceQueryRange(
+    startDay: LocalDate,
+    endDay: LocalDate,
+    zone: TimeZone = TimeZone.currentSystemDefault(),
+): Pair<Instant, Instant> {
+    val start = minOf(startDay.atStartOfDayIn(zone), startDay.atStartOfDayIn(TimeZone.UTC))
+    val end = maxOf(endDay.atEndOfDayIn(zone), endDay.atEndOfDayIn(TimeZone.UTC))
+    return start to end
+}
+
 /** Width of the hour-label gutter down the left of the day/week grid. */
 internal val HourGutterWidth = 56.dp
 

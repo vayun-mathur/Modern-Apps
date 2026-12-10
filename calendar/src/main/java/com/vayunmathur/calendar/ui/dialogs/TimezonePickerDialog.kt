@@ -39,13 +39,11 @@ import kotlin.time.Clock
 fun TimezonePickerDialog(backStack: NavBackStack<com.vayunmathur.calendar.Route>, resultKey: String) {
     val registry = LocalNavResultRegistry.current
     val scope = rememberCoroutineScope()
-    val allZones = TimeZone.availableZoneIds.toList().sorted()
-
     var query by remember { mutableStateOf("") }
 
     // Build a list of pairs (zoneId, offsetString) once so we can search offsets too
-    val zoneWithOffset = remember(allZones) {
-        allZones.map { z ->
+    val zoneWithOffset = remember {
+        TimeZone.availableZoneIds.toList().sorted().map { z ->
             val zid = TimeZone.of(z)
             // compute current offset for this zone
             val offset = zid.offsetAt(Clock.System.now())

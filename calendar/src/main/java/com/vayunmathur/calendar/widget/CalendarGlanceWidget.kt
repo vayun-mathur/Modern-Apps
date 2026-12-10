@@ -38,8 +38,8 @@ import androidx.glance.unit.ColorProvider
 import com.vayunmathur.calendar.data.Instance
 import com.vayunmathur.calendar.MainActivity
 import com.vayunmathur.calendar.R
-import com.vayunmathur.calendar.ui.atEndOfDayIn
 import com.vayunmathur.calendar.ui.dateRangeString
+import com.vayunmathur.calendar.ui.instanceQueryRange
 import com.vayunmathur.library.ui.DateString
 import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.widgets.MaWidget
@@ -71,11 +71,8 @@ class CalendarGlanceWidget : MaWidget<CalendarWidgetData>() {
         val days = today..<nextMonth
 
         val zone = TimeZone.currentSystemDefault()
-        val instances = Instance.getVisibleInstances(
-            context,
-            today.atStartOfDayIn(zone),
-            nextMonth.atEndOfDayIn(zone),
-        )
+        val (queryStart, queryEnd) = instanceQueryRange(today, nextMonth, zone)
+        val instances = Instance.getVisibleInstances(context, queryStart, queryEnd)
         val (allDay, notAllDay) = instances.partition { it.allDay }
 
         // Grouped straight off spanDays: the widget list needs no day-view columns,

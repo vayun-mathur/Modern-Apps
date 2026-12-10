@@ -38,7 +38,7 @@ import androidx.glance.unit.ColorProvider
 import com.vayunmathur.calendar.MainActivity
 import com.vayunmathur.calendar.R
 import com.vayunmathur.calendar.data.Instance
-import com.vayunmathur.calendar.ui.atEndOfDayIn
+import com.vayunmathur.calendar.ui.instanceQueryRange
 import com.vayunmathur.library.util.DateNameStyle
 import com.vayunmathur.library.util.localeFirstDayOfWeek
 import com.vayunmathur.library.util.localizedDayOfWeekNames
@@ -90,11 +90,8 @@ class CalendarMonthGlanceWidget : MaWidget<MonthWidgetData>() {
         val startDay = weeks.first().first()
         val endDay = weeks.last().last()
 
-        val instances = Instance.getVisibleInstances(
-            context,
-            startDay.atStartOfDayIn(zone),
-            endDay.atEndOfDayIn(zone),
-        )
+        val (queryStart, queryEnd) = instanceQueryRange(startDay, endDay, zone)
+        val instances = Instance.getVisibleInstances(context, queryStart, queryEnd)
         val eventsByDay = weeks.flatten().associateWith { day ->
             instances.filter { day in it.spanDays }.sortedForMonthCell()
         }

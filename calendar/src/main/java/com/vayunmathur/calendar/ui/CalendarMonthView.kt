@@ -88,11 +88,14 @@ fun MonthCalendarView(
     LaunchedEffect(dateViewing) {
         if (!pagerState.isScrollInProgress) {
             val monthsDiff = (dateViewing.year * 12 + dateViewing.month.number) - (anchorDate.year * 12 + anchorDate.month.number)
-            val targetPage = 5000 + monthsDiff
+            val targetPage = (5000 + monthsDiff).coerceIn(0, 9999)
             if (pagerState.currentPage != targetPage) {
                 programmaticScroll = true
-                pagerState.scrollToPage(targetPage)
-                programmaticScroll = false
+                try {
+                    pagerState.scrollToPage(targetPage)
+                } finally {
+                    programmaticScroll = false
+                }
             }
         }
     }
@@ -121,10 +124,8 @@ fun MonthCalendarView(
         // New rows have no id yet and can't be looked up; drop them instead of crashing.
         val vEventsByID = remember(events) { events.mapNotNull { e -> e.id?.let { id -> id to e } }.toMap() }
         val loadedInstances by produceState(emptyList<Instance>(), events, calendarVisibility, startDay, endDay) {
-            value = loadInstances(
-                startDay.atStartOfDayIn(TimeZone.currentSystemDefault()),
-                endDay.atEndOfDayIn(TimeZone.currentSystemDefault())
-            )
+            val (queryStart, queryEnd) = instanceQueryRange(startDay, endDay)
+            value = loadInstances(queryStart, queryEnd)
         }
         val monthInstances = previewInstances ?: loadedInstances
 

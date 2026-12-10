@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Card
@@ -262,7 +263,7 @@ fun ImportIcsScreen(
                     }
 
                     // Events list
-                    items(events, key = { "${it.calendarID}|${it.start}|${it.title}" }) { event ->
+                    itemsIndexed(events, key = { index, it -> "$index|${it.calendarID}|${it.start}|${it.title}" }) { _, event ->
                         EventCard(event = event)
                     }
 

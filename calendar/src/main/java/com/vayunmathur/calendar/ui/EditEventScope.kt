@@ -10,14 +10,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.calendar.R
 import com.vayunmathur.calendar.data.Event
-import com.vayunmathur.calendar.platform.CalendarViewModel
 import com.vayunmathur.calendar.domain.RRule
+import com.vayunmathur.calendar.domain.safeTimeZone
+import com.vayunmathur.calendar.platform.CalendarViewModel
 import com.vayunmathur.library.ui.DropdownMenu
 import com.vayunmathur.library.ui.DropdownMenuItem
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconSave
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.rememberMessenger
+import kotlinx.coroutines.CancellationException
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -105,19 +107,25 @@ internal fun EditSaveActions(
     val occurrence by produceState<ResolvedOccurrence?>(initialValue = null, event?.id, instanceId) {
         val targetId = instanceId
         val loaded = event
-        value = if (loaded?.id == null || targetId == null) null else runCatching {
+        value = if (loaded?.id == null || targetId == null) null else try {
             val now = Clock.System.now().toEpochMilliseconds()
             val start = Instant.fromEpochMilliseconds(minOf(loaded.start, now) - 1.days.inWholeMilliseconds)
             val end = Instant.fromEpochMilliseconds(maxOf(loaded.start, now) + (365 * 3).days.inWholeMilliseconds)
             val window = viewModel.visibleInstances(start, end)
                 .filter { it.eventID == loaded.id }
                 .sortedBy { it.begin }
-            val target = window.find { it.id == targetId } ?: return@runCatching null
-            ResolvedOccurrence(
-                begin = target.begin,
-                elapsedBefore = window.count { it.begin < target.begin },
-            )
-        }.getOrNull()
+            val target = window.find { it.id == targetId }
+            target?.let {
+                ResolvedOccurrence(
+                    begin = it.begin,
+                    elapsedBefore = window.count { item -> item.begin < it.begin },
+                )
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
     }
 
     fun buildEventValues(): ContentValues {
@@ -186,7 +194,7 @@ internal fun EditSaveActions(
 }
 
 internal fun EditFormSnapshot.toEvent(id: Long?): Event {
-    val buildTz = if (allDay) TimeZone.UTC else TimeZone.of(timezone)
+    val buildTz = if (allDay) TimeZone.UTC else safeTimeZone(timezone)
     // All-day events are stored at midnight UTC with an exclusive end (the midnight
     // after the last selected day), matching RFC 5545 / the Android calendar provider.
     val startInstant = if (allDay) startDate.atStartOfDayIn(buildTz)
@@ -202,7 +210,7 @@ internal fun EditFormSnapshot.toEvent(id: Long?): Event {
         color = color,
         start = startInstant.toEpochMilliseconds(),
         end = endInstant.toEpochMilliseconds(),
-        timezone = if (allDay) "UTC" else timezone,
+        timezone = if (allDay) "UTC" else buildTz.id,
         allDay = allDay,
         rrule = rrule,
         exdate = exdate,
@@ -275,6 +283,7 @@ internal fun saveScopedFollowing(
     val truncated = series.copy(
         rrule = series.rrule?.withEnd(RRule.EndCondition.Until(date.minus(DatePeriod(days = 1)))),
         rdate = series.rdate.filter { it < date },
+        exdate = series.exdate.filter { it < date },
     )
     viewModel.upsertEvent(id, truncated.toContentValues(truncated.calendarID), reminders = null)
     // The new series starts here with the edited values. A COUNT end is rebased on the
@@ -282,11 +291,11 @@ internal fun saveScopedFollowing(
     val rebasedEnd = (form.rrule?.endCondition as? RRule.EndCondition.Count)?.let { count ->
         RRule.EndCondition.Count((count.count - occurrence.elapsedBefore).coerceAtLeast(1))
     }
-    val split = form
-        .anchoredOn(seriesStartDate, date)
+    val anchored = form.anchoredOn(seriesStartDate, date)
+    val split = anchored
         .copy(
             rrule = form.rrule?.let { if (rebasedEnd != null) it.withEnd(rebasedEnd) else it },
-            rdate = form.rdate.filter { it >= date },
+            rdate = form.rdate.filter { it >= date && it != anchored.startDate },
             exdate = series.exdate.filter { it >= date },
         )
         .toEvent(null)

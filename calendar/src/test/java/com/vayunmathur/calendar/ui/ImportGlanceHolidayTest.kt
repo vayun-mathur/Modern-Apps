@@ -200,7 +200,7 @@ class ImportGlanceHolidayTest {
         rule.waitUntil(8000) {
             rule.onAllNodesWithText("Afghanistan").fetchSemanticsNodes().isNotEmpty()
         }
-        rule.onNodeWithText("Search countries", substring = true).performTextInput("Brunei")
+        rule.onNodeWithText("Search", substring = true).performTextInput("Brunei")
         rule.waitUntil(8000) {
             rule.onAllNodesWithText("Brunei").fetchSemanticsNodes().isNotEmpty()
         }
@@ -229,7 +229,7 @@ class ImportGlanceHolidayTest {
         rule.waitUntil(8000) {
             rule.onAllNodesWithText("Afghanistan").fetchSemanticsNodes().isNotEmpty()
         }
-        rule.onNodeWithText("Search countries", substring = true).performTextInput("Andorra")
+        rule.onNodeWithText("Search", substring = true).performTextInput("Andorra")
         rule.waitUntil(8000) {
             rule.onAllNodesWithText("Andorra").fetchSemanticsNodes().isNotEmpty()
         }

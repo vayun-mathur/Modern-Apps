@@ -112,26 +112,30 @@ object HolidayCalendarManager {
 
     private fun calendarIdFor(context: Context, code: String, lang: String = "en"): Long? {
         return runCatching {
-            // Try new format first, then legacy format for backward compat
             val newName = NAME_PREFIX + code + "::" + lang
-            val legacyName = NAME_PREFIX + code
+            val type = CalendarContract.Calendars.ACCOUNT_TYPE
+            val name = CalendarContract.Calendars.NAME
+            // Legacy "holiday::<CODE>" rows represent English only; never let them collide
+            // with non-English add/remove calls for the same country.
+            val (selection, args) = if (lang == "en") {
+                val legacyName = NAME_PREFIX + code
+                "$type = ? AND ($name = ? OR $name = ?)" to
+                    arrayOf(CalendarContract.ACCOUNT_TYPE_LOCAL, newName, legacyName)
+            } else {
+                "$type = ? AND $name = ?" to
+                    arrayOf(CalendarContract.ACCOUNT_TYPE_LOCAL, newName)
+            }
             context.contentResolver.query(
                 CalendarContract.Calendars.CONTENT_URI,
                 arrayOf(CalendarContract.Calendars._ID, CalendarContract.Calendars.NAME),
-                calendarNameSelection(),
-                arrayOf(CalendarContract.ACCOUNT_TYPE_LOCAL, newName, legacyName),
+                selection,
+                args,
                 null,
             )?.use { c -> if (c.moveToFirst()) c.getLong(0) else null }
         }.getOrNull()
     }
 
     private fun calendarName(code: String, lang: String) = NAME_PREFIX + code + "::" + lang
-
-    private fun calendarNameSelection(): String {
-        val type = CalendarContract.Calendars.ACCOUNT_TYPE
-        val name = CalendarContract.Calendars.NAME
-        return "$type = ? AND ($name = ? OR $name = ?)"
-    }
 
     /** Add a read-only holiday calendar for [code] and bulk-insert its holidays. No-op if it already exists. */
     fun addCountry(

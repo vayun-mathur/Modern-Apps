@@ -142,10 +142,9 @@ fun AgendaView(
         events,
         calendarVisibility,
     ) {
-        val loaded = loadInstances(
-            windowStart.atStartOfDayIn(TimeZone.currentSystemDefault()),
-            windowEndExclusive.atStartOfDayIn(TimeZone.currentSystemDefault()),
-        )
+        val lastDay = anchorDate.plus(DatePeriod(days = windowIndices.last - initialIndex))
+        val (queryStart, queryEnd) = instanceQueryRange(windowStart, lastDay)
+        val loaded = loadInstances(queryStart, queryEnd)
         value = groupInstancesByDay(loaded, windowStart, windowEndExclusive)
     }
 

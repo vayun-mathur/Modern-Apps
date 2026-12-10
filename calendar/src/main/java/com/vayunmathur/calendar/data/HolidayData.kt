@@ -4,6 +4,7 @@ import android.content.Context
 import com.vayunmathur.library.log.Log
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import java.util.concurrent.ConcurrentHashMap
 
 @Serializable
 /** A country available in the bundled holiday data, identified by its code. */
@@ -28,7 +29,7 @@ object HolidayData {
     @Volatile private var languagesCache: List<HolidayLanguage>? = null
     @Volatile private var countryLanguagesCache: Map<String, List<String>>? = null
     @Volatile private var languagesByCountryCache: Map<String, List<HolidayLanguage>>? = null
-    private val holidaysCache = mutableMapOf<String, List<HolidayEntry>>()
+    private val holidaysCache = ConcurrentHashMap<String, List<HolidayEntry>>()
 
     fun countries(context: Context): List<HolidayCountry> {
         countriesCache?.let { return it }

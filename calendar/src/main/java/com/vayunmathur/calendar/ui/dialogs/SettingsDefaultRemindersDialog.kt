@@ -15,6 +15,7 @@ import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.Switch
 import com.vayunmathur.library.ui.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,12 +37,9 @@ import com.vayunmathur.calendar.ui.reminderLabel
 @Composable
 fun SettingsDefaultRemindersDialog(viewModel: CalendarViewModel, backStack: NavBackStack<Route>, calendarId: Long) {
     val calendars by viewModel.calendars.collectAsStateWithLifecycle()
-    val cal = calendars.find { it.id == calendarId } ?: run {
-        backStack.pop()
-        return
-    }
-    if (!cal.canModify) {
-        backStack.pop()
+    val cal = calendars.find { it.id == calendarId }
+    if (cal == null || !cal.canModify) {
+        LaunchedEffect(calendarId, cal?.canModify) { backStack.pop() }
         return
     }
     val context = LocalContext.current

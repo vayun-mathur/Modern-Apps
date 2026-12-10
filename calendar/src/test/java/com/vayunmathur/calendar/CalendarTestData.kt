@@ -60,6 +60,11 @@ class FakeCalendarProvider : android.content.ContentProvider() {
                 val names = args.drop(1).toSet()
                 rows.filter { (it[nameCol] as? String) in names }
             }
+            selection.contains("${android.provider.CalendarContract.Calendars.NAME} = ?") -> {
+                val nameCol = android.provider.CalendarContract.Calendars.NAME
+                val targetName = args.getOrNull(1)
+                rows.filter { (it[nameCol] as? String) == targetName }
+            }
             selection.contains("_id = ?") -> {
                 val id = args.getOrNull(0)?.toLongOrNull()
                 rows.filter { (it[android.provider.CalendarContract.Calendars._ID] as? Number)?.toLong() == id }

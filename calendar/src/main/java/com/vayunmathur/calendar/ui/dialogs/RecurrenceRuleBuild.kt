@@ -88,11 +88,9 @@ internal fun buildRecurrenceRule(
         }
     }
     return when (freq) {
-        // A parsed DAILY rule may carry a BYDAY filter (weekdays only);
-        // the dialog cannot edit it, so pass it through rather than
-        // silently expanding the series onto every day on confirm.
-        "days" -> RRule.EveryXDays(interval, endCondition,
-            byDay = initial?.byDay?.takeIf { it.isNotEmpty() })
+        // Reaching here with freq == "days" means the user switched from another frequency
+        // (or had no initial rule); never carry over a previous monthly/yearly BYDAY filter.
+        "days" -> RRule.EveryXDays(interval, endCondition)
         "weeks" -> RRule.EveryXWeeks(
             interval,
             daysOfWeek.ifEmpty { listOf(startDate.dayOfWeek) },

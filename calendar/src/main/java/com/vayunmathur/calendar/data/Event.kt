@@ -12,12 +12,12 @@ import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import com.vayunmathur.calendar.domain.RRule
-import com.vayunmathur.calendar.domain.parseIcalBasicDate
-import com.vayunmathur.calendar.domain.parseIcalOccurrenceDate
+import com.vayunmathur.calendar.domain.parseIcalDurationMillis
+import com.vayunmathur.calendar.domain.parseProviderRecurrenceDates
+import com.vayunmathur.calendar.domain.safeTimeZone
 import com.vayunmathur.calendar.domain.toIcalBasic
 import com.vayunmathur.calendar.domain.toIcalUtcDateTime
 import kotlinx.serialization.Serializable
-import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 
@@ -63,12 +63,22 @@ data class Event(
     fun rdateColumnValue(): String? =
         rdate.takeIf { it.isNotEmpty() }?.joinToString(",") { date ->
             if (allDay) date.toIcalBasic()
-            else date.toIcalUtcDateTime(startDateTimeDisplay.time, TimeZone.of(timezone))
+            else date.toIcalUtcDateTime(startDateTimeDisplay.time, safeTimeZone(timezone))
+        }
+
+    /**
+     * RFC 5545 EXDATE column value for this event's excluded dates, or null when empty so clearing
+     * exdates clears the provider column instead of leaving stale exclusions behind.
+     */
+    fun exdateColumnValue(): String? =
+        exdate.takeIf { it.isNotEmpty() }?.joinToString(",") { date ->
+            if (allDay) date.toIcalBasic()
+            else date.toIcalUtcDateTime(startDateTimeDisplay.time, safeTimeZone(timezone))
         }
 
     /** Zone wall times display in: UTC for all-day, the event zone otherwise. */
     private fun displayZone(): TimeZone =
-        if (allDay) TimeZone.UTC else TimeZone.of(timezone)
+        if (allDay) TimeZone.UTC else safeTimeZone(timezone)
 
     val startDateTimeDisplay: LocalDateTime
         get() = Instant.fromEpochMilliseconds(start).toLocalDateTime(displayZone())
@@ -77,8 +87,8 @@ data class Event(
         get() = Instant.fromEpochMilliseconds(end).toLocalDateTime(displayZone())
 
     fun toContentValues(calendarId: Long): ContentValues {
-        val tz = if (allDay) "UTC" else timezone
-        val tzObj = TimeZone.of(tz)
+        val tzObj = if (allDay) TimeZone.UTC else safeTimeZone(timezone)
+        val tz = tzObj.id
         // All-day events follow RFC 5545: DTSTART/DTEND are aligned to midnight UTC and
         // DTEND is exclusive (the midnight after the last covered day). `end` is already
         // stored as that exclusive instant, so we only need to snap both ends to midnight.
@@ -102,7 +112,7 @@ data class Event(
             put(CalendarContract.Events.DTSTART, dtstart)
             if (isRecurring) {
                 put(CalendarContract.Events.DTEND, null as Long?)
-                val duration = (dtendActual - dtstart).milliseconds
+                val duration = (dtendActual - dtstart).coerceAtLeast(0L).milliseconds
                 put(CalendarContract.Events.DURATION, duration.toIsoString())
                 put(CalendarContract.Events.RRULE, rrule?.asString(startDateTimeDisplay.date, tzObj))
             } else {
@@ -114,18 +124,8 @@ data class Event(
             put(CalendarContract.Events.RDATE, rdateColumnValue())
             put(CalendarContract.Events.ALL_DAY, if (allDay) 1 else 0)
             put(CalendarContract.Events.EVENT_TIMEZONE, tz)
-            if (exdate.isNotEmpty()) {
-                // A timed occurrence is an instant, so it needs the datetime form: the
-                // provider ignores a date-only EXDATE for timed events and the delete
-                // silently no-ops. All-day events stay date-only.
-                put(
-                    CalendarContract.Events.EXDATE,
-                    exdate.joinToString(",") { date ->
-                        if (allDay) date.toIcalBasic()
-                        else date.toIcalUtcDateTime(startDateTimeDisplay.time, tzObj)
-                    },
-                )
-            }
+            // Always written, including as null, so clearing exclusions clears the provider column.
+            put(CalendarContract.Events.EXDATE, exdateColumnValue())
         }
     }
 
@@ -232,7 +232,7 @@ data class Event(
                 if (allDay) TimeZone.UTC
                 else TimeZone.of(c.getStringOrNull(cols.tz) ?: TimeZone.currentSystemDefault().id)
             }.getOrDefault(TimeZone.currentSystemDefault())
-            val end = resolveEndMillis(c, cols, start)
+            val end = resolveEndMillis(c, cols, start, allDay)
             return Event(
                 id,
                 calendarID,
@@ -256,37 +256,28 @@ data class Event(
             c: android.database.Cursor,
             cols: EventRowColumns,
             start: Long,
+            allDay: Boolean,
         ): Long {
             val end = c.getLong(cols.end)
             if (end != 0L) return end
-            val durationMillis = c.getStringOrNull(cols.duration)?.let { raw ->
-                try {
-                    Duration.parse(raw).inWholeMilliseconds
-                } catch (_: Exception) {
-                    0L
-                }
-            } ?: return end
+            val raw = c.getStringOrNull(cols.duration)
+            if (raw == null) {
+                return if (allDay) start + 86_400_000L else start
+            }
+            val durationMillis = parseIcalDurationMillis(raw)?.coerceAtLeast(0L) ?: 0L
             return start + durationMillis
         }
 
         /**
-         * EXDATE values are comma-separated RFC 5545 dates, either YYYYMMDD or a
-         * datetime. A datetime is resolved in the event's own zone, because a
-         * late-evening occurrence written as UTC lands on the next UTC day and
-         * taking the date off the raw string would move it.
+         * EXDATE values are RFC 5545 dates or datetimes (optionally prefixed with TZID=/VALUE=DATE:
+         * or Android RecurrenceSet's `<tzid>;`), resolved in the event's own zone.
          */
-        private fun parseExdates(exdateStr: String?, tz: TimeZone): List<LocalDate> {
-            return exdateStr?.split(",")?.mapNotNull {
-                parseIcalOccurrenceDate(it.trim(), tz)
-            } ?: emptyList()
-        }
+        private fun parseExdates(exdateStr: String?, tz: TimeZone): List<LocalDate> =
+            parseProviderRecurrenceDates(exdateStr, tz)
 
-        /** RDATE values, tolerating another client's "TZID=...:"/"VALUE=DATE:" prefix. */
-        private fun parseRdates(rdateStr: String?, tz: TimeZone): List<LocalDate> {
-            return rdateStr?.split(",")?.mapNotNull {
-                parseIcalOccurrenceDate(it.trim().substringAfterLast(':'), tz)
-            } ?: emptyList()
-        }
+        /** RDATE values, tolerating parameter/tzid prefixes and multi-line provider entries. */
+        private fun parseRdates(rdateStr: String?, tz: TimeZone): List<LocalDate> =
+            parseProviderRecurrenceDates(rdateStr, tz)
 
         /**
          * Load every reminder in one query and group by event id, avoiding an

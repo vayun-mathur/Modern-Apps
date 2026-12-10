@@ -104,6 +104,7 @@ sealed interface Route: NavKey {
         /** Custom-reminder wheel dialog returning its result (minutes) under its key. */
         data class CustomReminderDialog(val key: String): Route
 
+        @Serializable
         /** Recurrence-editor dialog returning its result under its key for an event starting on the start date. */
         data class RecurrenceDialog(
             val key: String,

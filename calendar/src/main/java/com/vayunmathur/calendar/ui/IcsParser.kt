@@ -4,6 +4,7 @@ import com.vayunmathur.library.log.Log
 import com.vayunmathur.calendar.data.Event
 import com.vayunmathur.calendar.domain.AllDayFormat
 import com.vayunmathur.calendar.domain.RRule
+import com.vayunmathur.calendar.domain.safeTimeZone
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -14,10 +15,17 @@ import java.io.InputStream
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 
+private data class PendingOverride(
+    val event: Event,
+    val recurrenceId: LocalDate,
+    val props: Map<String, String>,
+)
+
 // Non-UI ICS parsing implementation. Kept separate from IcsImport.kt so the UI file
 // stays under the FileLength limit. No composables in this file.
 internal fun parseICSFileImpl(iS: InputStream): List<Event> {
     val events = mutableListOf<Event>()
+    val pendingOverrides = mutableListOf<PendingOverride>()
     val lines = unfoldIcsLines(BufferedInputStream(iS).bufferedReader().readLines())
 
     var current = mutableMapOf<String, String>()
@@ -32,6 +40,27 @@ internal fun parseICSFileImpl(iS: InputStream): List<Event> {
 
     for (raw in lines) {
         val line = raw.trimEnd()
+        if (line.equals("BEGIN:VEVENT", ignoreCase = true)) {
+            inEvent = true
+            inAlarm = false
+            current = mutableMapOf()
+            rdateProps = mutableListOf()
+            exdateProps = mutableListOf()
+            alarmReminders = mutableListOf()
+            continue
+        }
+        if (line.equals("END:VEVENT", ignoreCase = true)) {
+            if (!buildEventFromProps(current, rdateProps, exdateProps, alarmReminders, events, pendingOverrides)) {
+                skippedCount++
+            }
+            inEvent = false
+            inAlarm = false
+            current = mutableMapOf()
+            rdateProps = mutableListOf()
+            exdateProps = mutableListOf()
+            alarmReminders = mutableListOf()
+            continue
+        }
         if (line.equals("BEGIN:VALARM", ignoreCase = true)) {
             inAlarm = true
             continue
@@ -44,28 +73,14 @@ internal fun parseICSFileImpl(iS: InputStream): List<Event> {
             handleAlarmLine(line)?.let { alarmReminders.add(it) }
             continue
         }
-        if (line.equals("BEGIN:VEVENT", ignoreCase = true)) {
-            inEvent = true
-            current = mutableMapOf()
-            rdateProps = mutableListOf()
-            exdateProps = mutableListOf()
-            alarmReminders = mutableListOf()
-            continue
-        }
-        if (line.equals("END:VEVENT", ignoreCase = true)) {
-            if (!buildEventFromProps(current, rdateProps, exdateProps, alarmReminders, events)) {
-                skippedCount++
-            }
-            inEvent = false
-            current = mutableMapOf()
-            rdateProps = mutableListOf()
-            exdateProps = mutableListOf()
-            alarmReminders = mutableListOf()
-            continue
-        }
 
         if (!inEvent) continue
         handlePropertyLine(line, current, rdateProps, exdateProps)
+    }
+
+    // Apply RECURRENCE-ID overrides after all VEVENTs so overrides preceding their master fold in.
+    for (pending in pendingOverrides) {
+        applyRecurrenceOverride(events, pending.event, pending.recurrenceId, pending.props)
     }
 
     return events.also {
@@ -101,11 +116,11 @@ private fun unfoldIcsLines(rawLines: List<String>): List<String> {
  */
 private fun handleAlarmLine(line: String): Int? {
     // Only TRIGGER feeds Event.reminders; RELATED=END counts from event end.
-    val alarmColon = line.indexOf(':')
+    val alarmColon = indexOfUnquotedColon(line)
     if (alarmColon <= 0) return null
     val alarmLeft = line.take(alarmColon)
     if (!alarmLeft.substringBefore(';').equals("TRIGGER", ignoreCase = true) ||
-        alarmLeft.uppercase().contains("RELATED=END")
+        extractParam(alarmLeft, "RELATED").equals("END", ignoreCase = true)
     ) {
         return null
     }
@@ -119,7 +134,7 @@ private fun handlePropertyLine(
     rdateProps: MutableList<Pair<String, String>>,
     exdateProps: MutableList<Pair<String, String>>,
 ) {
-    val colonIndex = line.indexOf(':')
+    val colonIndex = indexOfUnquotedColon(line)
     if (colonIndex <= 0) return
     val left = line.take(colonIndex)
     val value = line.substring(colonIndex + 1)
@@ -147,8 +162,8 @@ private fun handlePropertyLine(
 }
 
 /**
- * Builds one [Event] from accumulated VEVENT properties, appending it to [events].
- * Returns false when DTSTART was unparseable and the event was skipped.
+ * Builds one [Event] from accumulated VEVENT properties, appending it to [events] or deferring
+ * RECURRENCE-ID overrides into [pendingOverrides]. Returns false when DTSTART was unparseable.
  */
 private fun buildEventFromProps(
     current: Map<String, String>,
@@ -156,6 +171,7 @@ private fun buildEventFromProps(
     exdateProps: List<Pair<String, String>>,
     alarmReminders: List<Int>,
     events: MutableList<Event>,
+    pendingOverrides: MutableList<PendingOverride>,
 ): Boolean {
     var added = false
     try {
@@ -176,12 +192,14 @@ private fun buildEventFromProps(
             if (endMillisRaw == null && duration != null) {
                 endMillis = tryParseDurationMillis(duration, startMillis) ?: startMillis
             }
-            val timezone = startTz ?: endTzRaw ?: "UTC"
-            val rrule = current["RRULE"]?.let { RRule.parse(it, TimeZone.of(timezone)) }
-            if (startAllDay && endMillis == startMillis) {
+            val zone = if (startAllDay) TimeZone.UTC else safeTimeZone(startTz ?: endTzRaw ?: "UTC")
+            val timezone = zone.id
+            val rrule = current["RRULE"]?.let { RRule.parse(it, zone) }
+            if (startAllDay && endMillis <= startMillis) {
                 endMillis = startMillis + 1.days.inWholeMilliseconds
+            } else if (!startAllDay && endMillis < startMillis) {
+                endMillis = startMillis
             }
-            val zone = TimeZone.of(timezone)
             val startDate = Instant.fromEpochMilliseconds(startMillis).toLocalDateTime(zone).date
             // DTSTART is an occurrence in its own right; keep RDATE as extra days only.
             val rdate = parseIcsDates(rdateProps, zone).filter { it != startDate }
@@ -194,7 +212,7 @@ private fun buildEventFromProps(
             if (recurrenceId == null) {
                 events.add(evt)
             } else {
-                applyRecurrenceOverride(events, evt, recurrenceId, current)
+                pendingOverrides.add(PendingOverride(evt, recurrenceId, current.toMap()))
             }
             added = true
         }
@@ -242,7 +260,9 @@ internal fun applyRecurrenceOverride(
     recurrenceId: LocalDate,
     current: Map<String, String>,
 ) {
-    val seriesIndex = events.indexOfFirst { it.id == override.id && it.isRecurring }
+    val seriesIndex = if (override.id == null) -1 else {
+        events.indexOfFirst { it.id == override.id && it.isRecurring }
+    }
     if (seriesIndex < 0) {
         // No series seen for this UID (or the override came first): keep the occurrence
         // standalone rather than dropping the user's data.

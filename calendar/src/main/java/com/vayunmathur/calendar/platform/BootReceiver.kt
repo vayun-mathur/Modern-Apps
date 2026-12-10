@@ -9,6 +9,7 @@ import androidx.glance.appwidget.updateAll
 import com.vayunmathur.calendar.widget.CalendarGlanceWidget
 import com.vayunmathur.calendar.widget.CalendarMonthGlanceWidget
 import com.vayunmathur.library.widgets.scheduleHourlyUpdate
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -56,6 +57,8 @@ class BootReceiver : BroadcastReceiver() {
         try {
             val armed = ReminderScheduler.scheduleFromMirror(context)
             Log.status(TAG, "$action: armed $armed reminder(s) from the device-protected mirror")
+        } catch (e: CancellationException) {
+            throw e
         } catch (expected: Exception) {
             Log.error(TAG, "$action: could not arm reminders from the mirror", expected)
         }
@@ -68,6 +71,8 @@ class BootReceiver : BroadcastReceiver() {
         // take out the other - a single blanket catch here is what hid the locked-boot bug.
         try {
             ReminderScheduler.reconcileAll(context)
+        } catch (e: CancellationException) {
+            throw e
         } catch (expected: Exception) {
             Log.error(TAG, "$action: could not reschedule reminders from the calendar provider", expected)
         }
@@ -76,6 +81,8 @@ class BootReceiver : BroadcastReceiver() {
             context.scheduleHourlyUpdate(CalendarMonthGlanceWidget::class, requiresNetwork = false)
             CalendarGlanceWidget().updateAll(context)
             CalendarMonthGlanceWidget().updateAll(context)
+        } catch (e: CancellationException) {
+            throw e
         } catch (expected: Exception) {
             Log.error(TAG, "$action: could not refresh widgets", expected)
         }

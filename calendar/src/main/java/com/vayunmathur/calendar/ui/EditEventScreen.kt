@@ -42,6 +42,8 @@ import com.vayunmathur.calendar.platform.describe
 import com.vayunmathur.calendar.domain.RRule
 import com.vayunmathur.calendar.domain.RecurrenceDates
 import com.vayunmathur.calendar.domain.RecurrenceParams
+import com.vayunmathur.calendar.domain.initialRouteDateTimes
+import com.vayunmathur.calendar.domain.shiftEndPreservingDuration
 import com.vayunmathur.calendar.Route
 import com.vayunmathur.library.util.ResultEffect
 import kotlin.time.Instant
@@ -118,12 +120,11 @@ fun EditEventScreen(viewModel: CalendarViewModel, editRoute: Route.EditEvent, ba
         }
     }
 
-    val initialBeginLdt = editRoute.beginTime?.let { Instant.fromEpochMilliseconds(it).toLocalDateTime(TimeZone.currentSystemDefault()) }
-    val initialEndLdt = editRoute.endTime?.let { Instant.fromEpochMilliseconds(it).toLocalDateTime(TimeZone.currentSystemDefault()) }
-        ?: initialBeginLdt?.let {
-            val tz = TimeZone.currentSystemDefault()
-            it.toInstant(tz).plus(30.minutes).toLocalDateTime(tz)
-        }
+    val (initialBeginLdt, initialEndLdt) = initialRouteDateTimes(
+        editRoute.beginTime,
+        editRoute.endTime,
+        editRoute.allDay,
+    )
 
     var allDay by remember(event?.id) { mutableStateOf(event?.allDay ?: editRoute.allDay ?: false) }
     var startDate by remember(event?.id) { mutableStateOf(event?.startDateTimeDisplay?.date ?: initialBeginLdt?.date ?: today) }
@@ -138,8 +139,10 @@ fun EditEventScreen(viewModel: CalendarViewModel, editRoute: Route.EditEvent, ba
     // Stored all-day end is exclusive (midnight after the last day), so show the last covered day.
     var endDate by remember(event?.id) {
         mutableStateOf(
-            event?.let { if (it.allDay) it.endDateTimeDisplay.date.minus(DatePeriod(days = 1)) else it.endDateTimeDisplay.date }
-                ?: initialEndLdt?.date ?: defaultEndLdt?.date ?: startDate
+            event?.let {
+                if (it.allDay) maxOf(it.startDateTimeDisplay.date, it.endDateTimeDisplay.date.minus(DatePeriod(days = 1)))
+                else it.endDateTimeDisplay.date
+            } ?: initialEndLdt?.date ?: defaultEndLdt?.date ?: startDate
         )
     }
     var endTime by remember(event?.id) { mutableStateOf(event?.endDateTimeDisplay?.time ?: initialEndLdt?.time ?: defaultEndLdt?.time ?: startTime) }
@@ -176,16 +179,13 @@ fun EditEventScreen(viewModel: CalendarViewModel, editRoute: Route.EditEvent, ba
 
     // Shift the end date/time to preserve the current event duration when the start moves.
     fun applyStartChange(newStartDate: LocalDate, newStartTime: LocalTime) {
-        val tz = TimeZone.of(timezone)
-        val oldStart = startDate.atTime(startTime).toInstant(tz)
-        val oldEnd = endDate.atTime(endTime).toInstant(tz)
-        var dur = oldEnd - oldStart
-        if (dur.isNegative()) dur = Duration.ZERO
+        val (newEndDate, newEndTime) = shiftEndPreservingDuration(
+            allDay, startDate, startTime, endDate, endTime, newStartDate, newStartTime, timezone,
+        )
         startDate = newStartDate
         startTime = newStartTime
-        val newEndLdt = (newStartDate.atTime(newStartTime).toInstant(tz) + dur).toLocalDateTime(tz)
-        endDate = newEndLdt.date
-        endTime = newEndLdt.time
+        endDate = newEndDate
+        endTime = newEndTime
     }
 
     // Collect results from pickers
@@ -194,8 +194,11 @@ fun EditEventScreen(viewModel: CalendarViewModel, editRoute: Route.EditEvent, ba
     }
 
     ResultEffect<LocalDate>(KEY_END_DATE) { selected ->
-        // ensure end date is not before start date
+        // ensure end date (and time on the same day) is not before start
         endDate = maxOf(startDate, selected)
+        if (!allDay && endDate == startDate && endTime < startTime) {
+            endTime = startTime
+        }
     }
 
     ResultEffect<LocalTime>(KEY_START_TIME) { selected ->

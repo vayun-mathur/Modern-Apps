@@ -180,11 +180,20 @@ fun EventScreen(state: EventUiState, actions: EventActions) {
             }, supportingContent = {
                 Column {
                     Text(calendar.displayName)
-                    Text(dateRangeString(context,instance.startDateTimeDisplay.date, instance.endDateTimeDisplay.date, instance.startDateTimeDisplay.time, instance.endDateTimeDisplay.time, instance.allDay))
-                    instance.rrule?.let { Text(it.describe(context)) }
+                    Text(dateRangeString(context, instance.startDateTimeDisplay.date, instance.endDateTimeDisplay.date, instance.startDateTimeDisplay.time, instance.endDateTimeDisplay.time, instance.allDay))
+                    (event.rrule ?: instance.rrule)?.let { Text(it.describe(context)) }
+                    if (event.rdate.isNotEmpty()) {
+                        Text(
+                            androidx.compose.ui.res.pluralStringResource(
+                                R.plurals.repeat_dates_summary,
+                                event.rdate.size + 1,
+                                event.rdate.size + 1,
+                            )
+                        )
+                    }
                 }
             }, leadingContent = {
-                Box(Modifier.size(24.dp).background(Color(calendar.color), RoundedCornerShape(4.dp)))
+                Box(Modifier.size(24.dp).background(Color(event.color ?: calendar.color), RoundedCornerShape(4.dp)))
             })
             if(event.description.isNotBlank()) ListItem({
                 Text(com.vayunmathur.library.util.parseMarkdown(event.description, showMarkers = false))
@@ -231,7 +240,13 @@ fun dateRangeString(context: Context, startDate: LocalDate, endDate: LocalDate, 
         // covered day), so the last day a user sees is the day before it.
         // Showing the exclusive end itself read one day too long for every
         // multi-day all-day event (detail screen, agenda, widget, import).
-        val lastDate = if (endDate > startDate) endDate.minus(DatePeriod(days = 1)) else startDate
+        val lastDate = if (endDate > startDate && endTime == LocalTime(0, 0)) {
+            endDate.minus(DatePeriod(days = 1))
+        } else if (endDate < startDate) {
+            startDate
+        } else {
+            endDate
+        }
         if (lastDate == startDate) {
             if (includeDate) DateString.dateWeekday(startDate) else context.getString(R.string.all_day)
         } else {

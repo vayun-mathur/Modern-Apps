@@ -170,7 +170,7 @@ data class Instance(
                             }.getOrDefault(TimeZone.currentSystemDefault())
                             val timezone = tz.id
                             val allDay = it.getInt(allDayIdx) > 0
-                            val eventTitle = it.getString(titleIdx)
+                            val eventTitle = it.getStringOrNull(titleIdx) ?: ""
                             val color = it.getInt(colorIdx)
                             val rrule = RRule.parse(it.getStringOrNull(rruleIdx) ?: "", tz)
 

@@ -166,23 +166,23 @@ fun SettingsScreen(state: SettingsUiState, actions: SettingsActions) {
         title = stringResource(UiR.string.settings),
         onNavigateBack = actions::closeSettings,
         actions = {
-            if(selectedCalendarId != null) {
-                val selectedCalendar = calendars.find { it.id == selectedCalendarId }
+            val selectedCalendar = selectedCalendarId?.let { id -> calendars.find { it.id == id } }
+            if (selectedCalendar != null) {
                 // Not gated on canModify: a read-only calendar is still exportable.
-                IconButton(onClick = { actions.exportCalendarIcs(selectedCalendarId!!) }) {
+                IconButton(onClick = { actions.exportCalendarIcs(selectedCalendar.id) }) {
                     IconDownload()
                 }
-                if (selectedCalendar?.canModify == true) {
-                    IconButton(onClick = { actions.openDefaultReminders(selectedCalendarId!!) }) {
+                if (selectedCalendar.canModify) {
+                    IconButton(onClick = { actions.openDefaultReminders(selectedCalendar.id) }) {
                         IconSchedule()
                     }
                     IconButton(onClick = {
                         // open rename dialog via navigation
-                        actions.openRenameCalendar(selectedCalendarId!!)
+                        actions.openRenameCalendar(selectedCalendar.id)
                     }) {
                         IconEdit()
                     }
-                    IconButton(onClick = { actions.openDeleteCalendar(selectedCalendarId!!) }) {
+                    IconButton(onClick = { actions.openDeleteCalendar(selectedCalendar.id) }) {
                         IconDelete()
                     }
                 }

@@ -29,6 +29,7 @@ import com.vayunmathur.library.wearlink.conduit.OpenOnPhoneContract
 import com.vayunmathur.library.widgets.updateWidgetPreviews
 import com.vayunmathur.library.xr.ui.SpatialAppHost
 import kotlin.time.Instant
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -238,6 +239,8 @@ class MainActivity : MaActivity() {
             val withEvents = uris.filter { uri ->
                 try {
                     readSharedIcsEvents(contentResolver, uri).isNotEmpty()
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (expected: Exception) {
                     Log.error("MainActivity", "Error reading ICS file: $uri", expected)
                     false

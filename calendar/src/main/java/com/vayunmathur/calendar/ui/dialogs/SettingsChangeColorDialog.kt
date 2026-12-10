@@ -16,6 +16,7 @@ import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -49,8 +50,9 @@ val COLOR_SWATCHES = listOf(
 @Composable
 fun SettingsChangeColorDialog(viewModel: CalendarViewModel, backStack: NavBackStack<Route>, calendarId: Long) {
     val calendars by viewModel.calendars.collectAsStateWithLifecycle()
-    val cal = calendars.find { it.id == calendarId } ?: run {
-        backStack.pop()
+    val cal = calendars.find { it.id == calendarId }
+    if (cal == null) {
+        LaunchedEffect(calendarId) { backStack.pop() }
         return
     }
     var tempColor by remember { mutableIntStateOf(cal.color) }

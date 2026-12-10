@@ -110,11 +110,14 @@ fun CalendarPagerView(
 
     LaunchedEffect(dateViewing, currentLayout) {
         if (!pagerState.isScrollInProgress) {
-            val targetPage = pageOf(dateViewing)
+            val targetPage = pageOf(dateViewing).coerceIn(0, 9999)
             if (pagerState.currentPage != targetPage) {
                 programmaticScroll = true
-                pagerState.scrollToPage(targetPage)
-                programmaticScroll = false
+                try {
+                    pagerState.scrollToPage(targetPage)
+                } finally {
+                    programmaticScroll = false
+                }
             }
         }
     }
@@ -133,10 +136,8 @@ fun CalendarPagerView(
         val vEventsByID = remember(events) { events.mapNotNull { e -> e.id?.let { id -> id to e } }.toMap() }
 
         val weekInstances by produceState(emptyList<Instance>(), events, calendarVisibility, startDay, daysToShow) {
-            value = loadInstances(
-                weekDays.first().atStartOfDayIn(TimeZone.currentSystemDefault()),
-                weekDays.last().atEndOfDayIn(TimeZone.currentSystemDefault())
-            )
+            val (queryStart, queryEnd) = instanceQueryRange(weekDays.first(), weekDays.last())
+            value = loadInstances(queryStart, queryEnd)
         }
 
         Column(Modifier.fillMaxSize()) {

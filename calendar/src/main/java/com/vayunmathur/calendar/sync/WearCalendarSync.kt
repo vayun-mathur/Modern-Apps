@@ -30,6 +30,7 @@ import com.vayunmathur.library.wearlink.calendar.wearCompanionPresent
 import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
 import com.vayunmathur.library.wearlink.conduit.OpenOnPhoneLauncher
 import com.vayunmathur.library.wearlink.conduit.WearLinkClientNode
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -367,10 +368,27 @@ class WearCalendarSync private constructor(context: Context) {
             }
         if (mutated) {
             withContext(Dispatchers.IO) {
-                runCatching { ReminderScheduler.reconcileAll(appContext) }
-                    .onFailure { Log.status(TAG, "watch delete reminder reconcile failed: ${it.message}") }
-                runCatching { CalendarGlanceWidget().updateAll(appContext) }
-                runCatching { CalendarMonthGlanceWidget().updateAll(appContext) }
+                try {
+                    ReminderScheduler.reconcileAll(appContext)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (expected: Exception) {
+                    Log.status(TAG, "watch delete reminder reconcile failed: ${expected.message}")
+                }
+                try {
+                    CalendarGlanceWidget().updateAll(appContext)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // Best-effort widget refresh.
+                }
+                try {
+                    CalendarMonthGlanceWidget().updateAll(appContext)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // Best-effort widget refresh.
+                }
             }
             _externalMutations.tryEmit(Unit)
         }

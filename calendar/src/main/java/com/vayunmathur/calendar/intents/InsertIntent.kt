@@ -8,6 +8,7 @@ import com.vayunmathur.calendar.widget.CalendarGlanceWidget
 import com.vayunmathur.calendar.widget.CalendarMonthGlanceWidget
 import com.vayunmathur.library.intents.calendar.EventData
 import com.vayunmathur.library.util.AssistantIntent
+import kotlinx.coroutines.CancellationException
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.InternalSerializationApi
 import kotlinx.serialization.serializer
@@ -39,8 +40,20 @@ class InsertIntent: AssistantIntent<EventData, Unit>(serializer<EventData>(), se
         }
         contentResolver.insert(CalendarContract.Events.CONTENT_URI, values)
             ?: throw IllegalStateException("Calendar provider rejected the insert")
-        runCatching { CalendarGlanceWidget().updateAll(this) }
-        runCatching { CalendarMonthGlanceWidget().updateAll(this) }
+        try {
+            CalendarGlanceWidget().updateAll(this)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Widget refresh is best-effort after provider insert.
+        }
+        try {
+            CalendarMonthGlanceWidget().updateAll(this)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Widget refresh is best-effort after provider insert.
+        }
         com.vayunmathur.calendar.sync.WearCalendarSync.get(this).onCalendarChanged()
     }
 }

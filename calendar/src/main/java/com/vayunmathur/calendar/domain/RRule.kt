@@ -70,8 +70,14 @@ sealed class RRule {
         fun parse(content: String, timeZone: TimeZone): RRule? {
             if (content.isBlank()) return null
 
-            // Handles both "RRULE:FREQ=..." and just "FREQ=..."
-            val parts = splitParts(content.removePrefix("RRULE:").trim()) ?: return null
+            // Handles both "RRULE:FREQ=..." (any case) and bare "FREQ=..."
+            val trimmed = content.trim()
+            val stripped = if (trimmed.startsWith("RRULE:", ignoreCase = true)) {
+                trimmed.substring("RRULE:".length).trim()
+            } else {
+                trimmed
+            }
+            val parts = splitParts(stripped) ?: return null
             val freq = parts["FREQ"] ?: return null
             val interval = (parts["INTERVAL"]?.toIntOrNull() ?: 1).coerceAtLeast(1)
             val endCondition = parseEndCondition(parts, timeZone) ?: return null
@@ -94,11 +100,16 @@ sealed class RRule {
 
         /** Splits "K=V;K=V..." into a map, or null when a part is malformed. */
         private fun splitParts(cleanContent: String): Map<String, String>? {
+            val normalized = cleanContent.trimEnd(';').trim()
+            if (normalized.isEmpty()) return null
             val parts = mutableMapOf<String, String>()
-            for (part in cleanContent.split(";")) {
+            for (part in normalized.split(";")) {
                 val split = part.split("=")
                 if (split.size != 2) return null // Malformed part
-                parts[split[0].uppercase()] = split[1].uppercase()
+                val key = split[0].trim().uppercase()
+                val value = split[1].trim().uppercase()
+                if (key.isEmpty() || value.isEmpty()) return null
+                parts[key] = value
             }
             return parts
         }

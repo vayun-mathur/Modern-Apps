@@ -13,6 +13,7 @@ import com.vayunmathur.calendar.MainActivity
 import com.vayunmathur.calendar.R
 import com.vayunmathur.calendar.data.Instance
 import com.vayunmathur.library.util.ensureNotificationChannel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -84,7 +85,7 @@ class ReminderReceiver : BroadcastReceiver() {
                     .setAutoCancel(true)
                     .build()
                 context.getSystemService(NotificationManager::class.java)
-                    .notify(notificationId, notification)
+                    ?.notify(notificationId, notification)
 
                 // Reschedule the following occurrence for recurring events.
                 // Before the first unlock the provider is unreadable, so there is nothing to
@@ -94,6 +95,8 @@ class ReminderReceiver : BroadcastReceiver() {
                 if (context.getSystemService(UserManager::class.java)?.isUserUnlocked != false) {
                     ReminderScheduler.reconcileAll(context)
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (expected: Exception) {
                 Log.error(TAG, "could not post reminder notification", expected)
             } finally {

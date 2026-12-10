@@ -41,9 +41,18 @@ fun wearAgenda(snapshot: WearCalendarSnapshot, nowMillis: Long, zone: TimeZone):
                 (event.endMillis == event.startMillis && event.startMillis >= nowMillis)
         }
     }
+    // Sort by display day in the watch's own zone first, then all-day ahead of
+    // timed, then start instant: a raw startMillis sort puts an all-day event on
+    // day N+1 (00:00Z) ahead of a late-evening timed event on day N west of UTC.
+    val order = compareBy<WearCalendarEvent>(
+        { startDate(it) },
+        { if (it.allDay) 0 else 1 },
+        { it.startMillis },
+        { it.eventId },
+    )
     return WearAgenda(
-        today = live.filter { startDate(it) <= today },
-        upcoming = live.filter { startDate(it) > today },
+        today = live.filter { startDate(it) <= today }.sortedWith(order),
+        upcoming = live.filter { startDate(it) > today }.sortedWith(order),
     )
 }
 

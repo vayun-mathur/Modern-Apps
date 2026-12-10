@@ -3,6 +3,7 @@ package com.vayunmathur.calendar.ui
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.calendar.domain.AllDayFormat
 import com.vayunmathur.calendar.domain.BasicIsoInstantFormat
+import com.vayunmathur.calendar.domain.parseIcalDurationMillis
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
@@ -10,7 +11,7 @@ import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.format.char
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
-import kotlin.time.Duration
+import kotlin.math.abs
 import kotlin.time.Instant
 
 /** Reverses RFC 5545 TEXT escaping. */
@@ -34,9 +35,50 @@ internal fun unescapeIcsText(value: String): String {
     return out.toString()
 }
 
+/** Finds the first ':' in [line] outside RFC 5545 double-quoted parameter values. */
+internal fun indexOfUnquotedColon(line: String): Int {
+    var inQuotes = false
+    for (i in line.indices) {
+        when (line[i]) {
+            '"' -> inQuotes = !inQuotes
+            ':' -> if (!inQuotes) return i
+        }
+    }
+    return -1
+}
+
+/** Extracts the named RFC 5545 parameter from [left] (case-insensitive key, unquoted value). */
+internal fun extractParam(left: String, name: String): String? {
+    val parts = splitUnquotedSemicolons(left)
+    for (i in 1 until parts.size) {
+        val pair = parts[i].split('=', limit = 2)
+        if (pair.size == 2 && pair[0].trim().equals(name, ignoreCase = true)) {
+            return pair[1].trim().removeSurrounding("\"")
+        }
+    }
+    return null
+}
+
+private fun splitUnquotedSemicolons(left: String): List<String> {
+    val parts = mutableListOf<String>()
+    var inQuotes = false
+    var start = 0
+    for (i in left.indices) {
+        when (left[i]) {
+            '"' -> inQuotes = !inQuotes
+            ';' -> if (!inQuotes) {
+                parts.add(left.substring(start, i))
+                start = i + 1
+            }
+        }
+    }
+    parts.add(left.substring(start))
+    return parts
+}
+
 /** The days a set of RDATE or EXDATE lines names, in [zone]. */
 internal fun parseIcsDates(props: List<Pair<String, String>>, zone: TimeZone): List<LocalDate> =
-    props.flatMap { (left, values) -> values.split(",").map { left to it.trim() } }
+    props.flatMap { (left, values) -> values.split(",").map { left to it.trim().substringBefore('/') } }
         .mapNotNull { (left, value) ->
             if (value.length == 8 && value.all { it.isDigit() }) {
                 runCatching { AllDayFormat.parse(value) }.getOrNull()
@@ -54,9 +96,12 @@ internal fun parseICSTime(propLeft: String?, value: String?): Triple<Long?, Bool
     if (value == null) return Triple(null, false, null)
 
     val left = propLeft ?: ""
-    val up = left.uppercase()
+    val valueParam = extractParam(left, "VALUE")
 
-    val isAllDay = up.contains("VALUE=DATE") || value.length == 8 && value.all { it.isDigit() }
+    // Exact VALUE parameter check: substring contains("VALUE=DATE") misclassifies RFC 5545
+    // VALUE=DATE-TIME as all-day and drops the property.
+    val isAllDay = valueParam.equals("DATE", ignoreCase = true) ||
+        (valueParam == null && value.length == 8 && value.all { it.isDigit() })
 
     return try {
         if (isAllDay) {
@@ -76,8 +121,9 @@ internal fun parseICSTime(propLeft: String?, value: String?): Triple<Long?, Bool
                 val tzid = extractTZID(left)
                 val parsed = parseFloatingTime(value, tzid)
                 if (parsed != null) {
-                    Triple(parsed.toEpochMilliseconds(), false,
-                        tzid ?: TimeZone.currentSystemDefault().id)
+                    val resolvedTz = tzid?.takeIf { runCatching { TimeZone.of(it) }.isSuccess }
+                        ?: TimeZone.currentSystemDefault().id
+                    Triple(parsed.toEpochMilliseconds(), false, resolvedTz)
                 } else {
                     Triple(null, false, tzid)
                 }
@@ -89,21 +135,18 @@ internal fun parseICSTime(propLeft: String?, value: String?): Triple<Long?, Bool
     }
 }
 
-internal fun extractTZID(left: String): String? =
-    left.split(';')
-        .map { it.split('=', limit = 2) }
-        .firstOrNull { it.size == 2 && it[0].uppercase() == "TZID" }
-        ?.get(1)
+internal fun extractTZID(left: String): String? = extractParam(left, "TZID")
 
 /** Parses a floating (offset-less) ICS datetime in [tzid], trying each known format. */
 private fun parseFloatingTime(value: String, tzid: String?): Instant? {
+    val zone = tzid?.let { runCatching { TimeZone.of(it) }.getOrNull() }
+        ?: TimeZone.currentSystemDefault()
     val candidates = listOf(
         DateTimeFormat, DateTimeShortFormat, DashedDateTimeFormat, DashedDateTimeShortFormat,
     )
     for (fmt in candidates) {
         try {
             val ldt = LocalDateTime.parse(value, fmt)
-            val zone = tzid?.let { TimeZone.of(it) } ?: TimeZone.currentSystemDefault()
             return ldt.toInstant(zone)
         } catch (_: IllegalArgumentException) {
             // try next candidate
@@ -113,7 +156,7 @@ private fun parseFloatingTime(value: String, tzid: String?): Instant? {
 }
 
 internal fun tryParseDurationMillis(duration: String, startMillis: Long): Long? =
-    runCatching { startMillis + Duration.parse(duration).inWholeMilliseconds }.getOrNull()
+    parseIcalDurationMillis(duration)?.let { startMillis + it }
 
 // Formats for local times without offset
 val DateTimeFormat = LocalDateTime.Format {
@@ -160,8 +203,8 @@ internal fun parseTriggerMinutesBefore(raw: String): Int? {
     if (durationPart.isEmpty()) return null
     val s = durationPart.uppercase()
     if (!s.startsWith("P") && !s.startsWith("-P")) return null
-    val duration = runCatching { Duration.parse(durationPart) }.getOrNull() ?: return null
-    if (duration.isPositive()) return null
-    val minutes = duration.absoluteValue.inWholeMinutes
+    val millis = parseIcalDurationMillis(durationPart) ?: return null
+    if (millis > 0L) return null
+    val minutes = abs(millis) / 60_000L
     return if (minutes > Int.MAX_VALUE) Int.MAX_VALUE else minutes.toInt()
 }
