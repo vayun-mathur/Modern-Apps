@@ -1,15 +1,22 @@
 package com.vayunmathur.watch.wear.ui
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
+import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
+import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ListHeader
+import androidx.wear.compose.material.MaterialTheme
+import androidx.wear.compose.material.PositionIndicator
 import androidx.wear.compose.material.Text
 import com.vayunmathur.library.wearlink.WearFilledButton
 import com.vayunmathur.library.wearlink.mediacontrols.MediaControlOp
@@ -17,106 +24,223 @@ import com.vayunmathur.library.wearlink.mediacontrols.MediaControlsState
 import com.vayunmathur.library.wearlink.mediacontrols.MediaOpKind
 import com.vayunmathur.watch.wear.R
 
+/** Formats a media timestamp in milliseconds as `m:ss` or `h:mm:ss`. */
+internal fun formatMediaTime(ms: Long): String {
+    val totalSeconds = ms.coerceAtLeast(0L) / 1000L
+    val hours = totalSeconds / 3600L
+    val minutes = (totalSeconds % 3600L) / 60L
+    val seconds = totalSeconds % 60L
+    val sec = seconds.toString().padStart(2, '0')
+    return if (hours > 0L) {
+        val min = minutes.toString().padStart(2, '0')
+        "$hours:$min:$sec"
+    } else {
+        "$minutes:$sec"
+    }
+}
+
 /** Pure rendering of the bridged media state (screenshot fixture surface). */
 @Composable
 fun MediaControlsContent(
     state: MediaControlsState,
     onOp: (MediaControlOp) -> Unit,
 ) {
-    ScalingLazyColumn(state = rememberScalingLazyListState(), modifier = Modifier.fillMaxWidth()) {
-        item { ListHeader { Text(stringResource(R.string.media_controls), textAlign = TextAlign.Center) } }
-        val session = state.active
-        if (session == null) {
+    val listState = rememberScalingLazyListState()
+    val fallbackTitle = stringResource(R.string.media_controls)
+    Box(modifier = Modifier.fillMaxSize()) {
+        ScalingLazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+        ) {
             item {
-                Text(
-                    stringResource(if (state.listenerGranted) R.string.media_nothing else R.string.media_grant_phone),
-                    modifier = Modifier.padding(horizontal = 8.dp),
-                    textAlign = TextAlign.Center,
-                )
-            }
-        } else {
-            item {
-                Text(
-                    session.title.ifEmpty { session.appLabel },
-                    modifier = Modifier.padding(horizontal = 8.dp),
-                    textAlign = TextAlign.Center,
-                )
-            }
-            if (session.artist.isNotEmpty()) {
-                item {
+                ListHeader {
                     Text(
-                        session.artist,
-                        modifier = Modifier.padding(horizontal = 8.dp),
+                        fallbackTitle,
                         textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
-            item {
-                Text(
-                    session.appLabel,
-                    modifier = Modifier.padding(horizontal = 8.dp),
-                    textAlign = TextAlign.Center,
-                )
-            }
-            if (session.durationMs > 0L) {
+            val session = state.active
+            if (session == null) {
                 item {
                     Text(
-                        stringResource(R.string.media_progress, session.positionMs / 1000L, session.durationMs / 1000L),
-                        modifier = Modifier.padding(horizontal = 8.dp),
+                        stringResource(
+                            if (state.listenerGranted) R.string.media_nothing else R.string.media_grant_phone,
+                        ),
+                        style = MaterialTheme.typography.caption1,
+                        color = MaterialTheme.colors.onSurfaceVariant,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
                         textAlign = TextAlign.Center,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
-            }
-            if (session.canSeek) {
+            } else {
+                val primaryTitle =
+                    session.title
+                        .ifBlank { session.appLabel }
+                        .ifBlank { fallbackTitle }
+                val subtitle =
+                    listOfNotNull(
+                        session.artist.takeIf { it.isNotBlank() },
+                        session.appLabel.takeIf { it.isNotBlank() && session.title.isNotBlank() },
+                    ).joinToString(" · ")
                 item {
-                    WearFilledButton(label = stringResource(R.string.media_back10), onClick = {
-                        onOp(MediaControlOp(MediaOpKind.SEEK_BY, sessionId = session.id, deltaMs = -10_000L))
-                    })
+                    Text(
+                        primaryTitle,
+                        style = MaterialTheme.typography.title3,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                if (subtitle.isNotEmpty()) {
+                    item {
+                        Text(
+                            subtitle,
+                            style = MaterialTheme.typography.caption1,
+                            color = MaterialTheme.colors.onSurfaceVariant,
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                if (session.durationMs > 0L) {
+                    item {
+                        Text(
+                            stringResource(
+                                R.string.media_progress,
+                                formatMediaTime(session.positionMs),
+                                formatMediaTime(session.durationMs),
+                            ),
+                            style = MaterialTheme.typography.caption2,
+                            color = MaterialTheme.colors.onSurfaceVariant,
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
                 item {
-                    WearFilledButton(label = stringResource(R.string.media_fwd10), onClick = {
-                        onOp(MediaControlOp(MediaOpKind.SEEK_BY, sessionId = session.id, deltaMs = 10_000L))
-                    })
+                    WearFilledButton(
+                        label = stringResource(if (session.isPlaying) R.string.media_pause else R.string.media_play),
+                        onClick = { onOp(MediaControlOp(MediaOpKind.PLAY_PAUSE, sessionId = session.id)) },
+                    )
                 }
-            }
-            item {
-                WearFilledButton(
-                    label = stringResource(if (session.isPlaying) R.string.media_pause else R.string.media_play),
-                    onClick = { onOp(MediaControlOp(MediaOpKind.PLAY_PAUSE, sessionId = session.id)) },
-                )
-            }
-            if (session.canSkipPrevious) {
-                item {
-                    WearFilledButton(label = stringResource(R.string.media_previous), onClick = {
-                        onOp(MediaControlOp(MediaOpKind.SKIP_PREVIOUS, sessionId = session.id))
-                    })
+                if (session.canSkipNext) {
+                    item {
+                        WearFilledButton(
+                            label = stringResource(R.string.media_next),
+                            onClick = { onOp(MediaControlOp(MediaOpKind.SKIP_NEXT, sessionId = session.id)) },
+                        )
+                    }
                 }
-            }
-            if (session.canSkipNext) {
-                item {
-                    WearFilledButton(label = stringResource(R.string.media_next), onClick = {
-                        onOp(MediaControlOp(MediaOpKind.SKIP_NEXT, sessionId = session.id))
-                    })
+                if (session.canSkipPrevious) {
+                    item {
+                        WearFilledButton(
+                            label = stringResource(R.string.media_previous),
+                            onClick = { onOp(MediaControlOp(MediaOpKind.SKIP_PREVIOUS, sessionId = session.id)) },
+                        )
+                    }
                 }
-            }
-            item {
-                WearFilledButton(label = stringResource(R.string.media_vol_down), onClick = {
-                    onOp(MediaControlOp(MediaOpKind.ADJUST_VOLUME, volumeDelta = -1))
-                })
-            }
-            item {
-                WearFilledButton(
-                    label = stringResource(R.string.media_volume, state.volume, state.maxVolume),
-                    onClick = { onOp(MediaControlOp(MediaOpKind.ADJUST_VOLUME, volumeDelta = 1)) },
-                )
-            }
-            state.sessions.filter { it.id != session.id }.forEach { other ->
+                if (session.canSeek) {
+                    item {
+                        WearFilledButton(
+                            label = stringResource(R.string.media_fwd10),
+                            onClick = {
+                                onOp(MediaControlOp(MediaOpKind.SEEK_BY, sessionId = session.id, deltaMs = 10_000L))
+                            },
+                        )
+                    }
+                    item {
+                        WearFilledButton(
+                            label = stringResource(R.string.media_back10),
+                            onClick = {
+                                onOp(MediaControlOp(MediaOpKind.SEEK_BY, sessionId = session.id, deltaMs = -10_000L))
+                            },
+                        )
+                    }
+                }
+                if (state.maxVolume > 0) {
+                    item {
+                        Text(
+                            stringResource(
+                                R.string.media_volume,
+                                state.volume.coerceIn(0, state.maxVolume),
+                                state.maxVolume,
+                            ),
+                            style = MaterialTheme.typography.caption1,
+                            color = MaterialTheme.colors.onSurfaceVariant,
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
                 item {
-                    WearFilledButton(label = other.title.ifEmpty { other.appLabel }, onClick = {
-                        onOp(MediaControlOp(MediaOpKind.SELECT_SESSION, sessionId = other.id))
-                    })
+                    WearFilledButton(
+                        label = stringResource(R.string.media_vol_up),
+                        onClick = { onOp(MediaControlOp(MediaOpKind.ADJUST_VOLUME, volumeDelta = 1)) },
+                    )
+                }
+                item {
+                    WearFilledButton(
+                        label = stringResource(R.string.media_vol_down),
+                        onClick = { onOp(MediaControlOp(MediaOpKind.ADJUST_VOLUME, volumeDelta = -1)) },
+                    )
+                }
+                val otherSessions = state.sessions.filter { it.id != session.id }
+                if (otherSessions.isNotEmpty()) {
+                    item {
+                        ListHeader {
+                            Text(
+                                stringResource(R.string.media_other_players),
+                                textAlign = TextAlign.Center,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                    items(otherSessions, key = { it.id }) { other ->
+                        val otherTitle =
+                            other.title
+                                .ifBlank { other.appLabel }
+                                .ifBlank { fallbackTitle }
+                        val otherApp = other.appLabel.takeIf { it.isNotBlank() && other.title.isNotBlank() }
+                        Chip(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                            onClick = { onOp(MediaControlOp(MediaOpKind.SELECT_SESSION, sessionId = other.id)) },
+                            label = {
+                                Text(
+                                    otherTitle,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            },
+                            secondaryLabel =
+                                if (otherApp != null) {
+                                    {
+                                        Text(
+                                            otherApp,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                } else {
+                                    null
+                                },
+                        )
+                    }
                 }
             }
         }
+        PositionIndicator(scalingLazyListState = listState)
     }
 }

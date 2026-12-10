@@ -40,15 +40,20 @@ object MediaControlsNotifier {
             Intent(context, MediaControlsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val title = session.title.ifEmpty { session.appLabel }
+        val title = session.title
+            .ifBlank { session.appLabel }
+            .ifBlank { context.getString(R.string.media_controls) }
+        val subtitle = listOfNotNull(
+            session.artist.takeIf { it.isNotBlank() },
+            session.appLabel.takeIf { it.isNotBlank() && session.title.isNotBlank() },
+        ).joinToString(" • ")
         val playPauseIcon =
             if (session.isPlaying) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play
         val playPauseLabel =
             context.getString(if (session.isPlaying) R.string.media_pause else R.string.media_play)
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+        val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_media_play)
             .setContentTitle(title)
-            .setContentText(listOf(session.artist, session.appLabel).filter { it.isNotEmpty() }.joinToString(" • "))
             .setContentIntent(open)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
@@ -65,7 +70,10 @@ object MediaControlsNotifier {
                 context.getString(R.string.media_next),
                 actionIntent(context, MediaControlReceiver.ACTION_NEXT, 2),
             )
-            .build()
+        if (subtitle.isNotEmpty()) {
+            builder.setContentText(subtitle)
+        }
+        val notification = builder.build()
         runCatching { manager.notify(NOTIFICATION_ID, notification) }
     }
 

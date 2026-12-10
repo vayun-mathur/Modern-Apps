@@ -3,6 +3,7 @@ package com.vayunmathur.watch.wear.service
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
@@ -19,6 +20,8 @@ import com.vayunmathur.library.wearlink.conduit.ConduitRuntime
 import com.vayunmathur.library.wearlink.conduit.ConduitStartMode
 import com.vayunmathur.library.wearlink.conduit.ForegroundPromotion
 import com.vayunmathur.library.wearlink.conduit.startWithForegroundFallback
+import com.vayunmathur.watch.wear.R
+import com.vayunmathur.watch.wear.ui.WearMainActivity
 
 internal enum class ConduitSelfStartAction {
     SKIP,
@@ -156,18 +159,30 @@ class ConduitService : Service() {
         }
     }
 
-    private fun buildNotification(): Notification =
-        NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("Watch link")
-            .setContentText("Phone and watch messaging is running")
+    private fun buildNotification(): Notification {
+        val open = PendingIntent.getActivity(
+            this,
+            0,
+            Intent(this, WearMainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        return NotificationCompat.Builder(this, CHANNEL_ID)
+            .setContentTitle(getString(R.string.conduit_notification_title))
+            .setContentText(getString(R.string.conduit_notification_text))
+            .setContentIntent(open)
             .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
             .setOngoing(true)
             .build()
+    }
 
     private fun createChannel() {
         val manager = getSystemService(NotificationManager::class.java) ?: return
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, "Watch link", NotificationManager.IMPORTANCE_LOW),
+            NotificationChannel(
+                CHANNEL_ID,
+                getString(R.string.conduit_notification_title),
+                NotificationManager.IMPORTANCE_LOW,
+            ),
         )
     }
 

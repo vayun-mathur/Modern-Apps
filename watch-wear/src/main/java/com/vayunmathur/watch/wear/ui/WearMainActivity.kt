@@ -12,6 +12,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.listSaver
@@ -21,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Scaffold
+import androidx.wear.compose.material.SwipeToDismissBox
 import com.vayunmathur.library.wearlink.WearBackStack
 import com.vayunmathur.library.wearlink.WearLinkPermissions
 import com.vayunmathur.library.wearlink.conduit.ConduitRuntime
@@ -67,15 +69,38 @@ class WearMainActivity : ComponentActivity() {
                         BackHandler(enabled = canPop) {
                             if (backStack.pop()) navRevision++
                         }
-                        when (currentRoute) {
-                            WearRoute.Status -> WatchWearStatusScreen(
-                                onOpenFaces = {
-                                    backStack.navigate(WearRoute.Faces)
-                                    navRevision++
+                        key(navRevision, currentRoute) {
+                            SwipeToDismissBox(
+                                onDismissed = {
+                                    if (backStack.pop()) {
+                                        navRevision++
+                                    } else {
+                                        finish()
+                                    }
                                 },
-                                onRequestBluetoothPermission = { requestMissingPermissions() },
-                            )
-                            WearRoute.Faces -> WatchFacesScreen()
+                                hasBackground = canPop,
+                            ) { isBackground ->
+                                if (isBackground) {
+                                    Box(
+                                        modifier =
+                                            Modifier
+                                                .fillMaxSize()
+                                                .background(MaterialTheme.colors.background),
+                                    )
+                                } else {
+                                    when (currentRoute) {
+                                        WearRoute.Status ->
+                                            WatchWearStatusScreen(
+                                                onOpenFaces = {
+                                                    backStack.navigate(WearRoute.Faces)
+                                                    navRevision++
+                                                },
+                                                onRequestBluetoothPermission = { requestMissingPermissions() },
+                                            )
+                                        WearRoute.Faces -> WatchFacesScreen()
+                                    }
+                                }
+                            }
                         }
                     }
                 }
