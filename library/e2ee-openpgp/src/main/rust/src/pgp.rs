@@ -71,7 +71,8 @@ pub fn pgp_normalize_key(input: &[u8]) -> Option<String> {
 }
 
 pub(crate) fn is_probably_armor(input: &[u8]) -> bool {
-    input.starts_with(b"-----BEGIN PGP")
+    let trimmed = input.trim_ascii_start();
+    trimmed.starts_with(b"-----BEGIN PGP")
 }
 
 /// Encrypt `plaintext` to one recipient's armored public key. Returns raw
@@ -87,12 +88,25 @@ pub fn pgp_encrypt_signed(
     signer: Option<(&str, &str)>,
     plaintext: &[u8],
 ) -> Option<Vec<u8>> {
+    use pgp::packet::SignatureType;
     let mut rng = OsRng;
     let (public, _) = SignedPublicKey::from_string(armored_public).ok()?;
-    // Encrypt to the first subkey (our keys always carry the X25519
-    // encryption subkey; a foreign key without one cannot be encrypted to).
-    // Matches the documented `encrypt_to_key(&rng, &public_subkeys[0])` shape.
-    let subkey = public.public_subkeys.first()?;
+    // Pick a non-revoked, encryption-capable subkey (external GPG/Proton keys may
+    // list a signing/auth or revoked subkey first); fall back to the first subkey
+    // if no binding signature declares key flags.
+    let subkey = public
+        .public_subkeys
+        .iter()
+        .find(|s| {
+            let revoked =
+                s.signatures.iter().any(|sig| sig.typ() == Some(SignatureType::SubkeyRevocation));
+            let can_encrypt = s.signatures.iter().any(|sig| {
+                let flags = sig.key_flags();
+                flags.encrypt_comms() || flags.encrypt_storage()
+            });
+            !revoked && can_encrypt
+        })
+        .or_else(|| public.public_subkeys.first())?;
     let mut builder = MessageBuilder::from_bytes("message.txt", plaintext.to_vec())
         .seipd_v1(&mut rng, SymmetricKeyAlgorithm::AES256);
     // Parse the signer first: builder.sign() borrows the secret key for the
@@ -129,6 +143,18 @@ pub fn pgp_decrypt_verify(
     let (secret, _) = SignedSecretKey::from_string(armored_secret).ok()?;
     let msg = Message::from_bytes(ciphertext).ok()?;
     let mut decrypted = msg.decrypt(&Password::from(passphrase), &secret).ok()?;
+    // External OpenPGP clients (GPG, ProtonMail) commonly wrap signed packets
+    // inside a Compressed Data packet. Decompress (bounded) before checking
+    // signedness so a tampered signature inside a compressed payload cannot
+    // bypass verify().
+    let mut depth = 0u8;
+    while decrypted.is_compressed() {
+        if depth >= 4 {
+            return None;
+        }
+        decrypted = decrypted.decompress().ok()?;
+        depth += 1;
+    }
     // Signedness is structural: an unsigned message decrypts to Literal and
     // must NOT attempt verify() (it bails "message was not signed"). Only
     // Signed messages go through verification; a failed check there means

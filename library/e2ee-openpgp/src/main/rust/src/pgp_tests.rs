@@ -175,6 +175,45 @@ fn normalize_accepts_binary_and_armor() {
         b"-----BEGIN PGP MESSAGE-----\n\nAAAA\n=ABCD\n-----END PGP MESSAGE-----\n"
     )
     .is_none());
+    // Leading whitespace/newlines before armor header still normalize cleanly.
+    let padded = format!("  \r\n\t{public}");
+    assert!(pgp_normalize_key(padded.as_bytes()).is_some());
+}
+
+#[test]
+fn compressed_signed_message_verifies_and_rejects_wrong_key() {
+    use pgp::composed::{Deserializable, MessageBuilder, SignedPublicKey, SignedSecretKey};
+    use pgp::crypto::hash::HashAlgorithm;
+    use pgp::crypto::sym::SymmetricKeyAlgorithm;
+    use pgp::types::{CompressionAlgorithm, Password};
+    use rand08::rngs::OsRng;
+
+    let (alice_secret, alice_public, alice_fp) =
+        pgp_generate("alice <alice@maemail.org>", "pw12345678").expect("alice");
+    let (bob_secret, bob_public, _) =
+        pgp_generate("bob <bob@maemail.org>", "pw87654321").expect("bob");
+    let (_, carol_public, _) =
+        pgp_generate("carol <carol@maemail.org>", "pw00000000").expect("carol");
+
+    let (bob_pub, _) = SignedPublicKey::from_string(&bob_public).expect("bob pub");
+    let (alice_sec, _) = SignedSecretKey::from_string(&alice_secret).expect("alice sec");
+    let mut rng = OsRng;
+    let mut builder = MessageBuilder::from_bytes("m.txt", b"compressed signed".to_vec())
+        .seipd_v1(&mut rng, SymmetricKeyAlgorithm::AES256);
+    builder.compression(CompressionAlgorithm::ZLIB);
+    builder.sign(&alice_sec.primary_key, Password::from("pw12345678"), HashAlgorithm::Sha512);
+    builder.encrypt_to_key(&mut rng, &bob_pub.public_subkeys[0]).expect("encrypt");
+    let raw = builder.to_vec(rng).expect("serialize");
+
+    let (plain, fp) = pgp_decrypt_verify(&bob_secret, "pw87654321", &raw, Some(&alice_public))
+        .expect("compressed signed verifies");
+    assert_eq!(plain, b"compressed signed");
+    assert_eq!(fp, alice_fp);
+
+    assert!(
+        pgp_decrypt_verify(&bob_secret, "pw87654321", &raw, Some(&carol_public)).is_none(),
+        "compressed signed message must not bypass verification for wrong key"
+    );
 }
 
 fn fingerprint_of(_key: &pgp::composed::SignedPublicKey) -> String {
