@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vayunmathur.launcher.domain.DropBarSecondary
@@ -156,6 +157,8 @@ private fun RowScope.DropBarTarget(
         Text(
             label,
             fontSize = com.vayunmathur.launcher.domain.Launcher3Geometry.DropTargetTextSizeSp.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(start = Spacing.sm),
         )
     }

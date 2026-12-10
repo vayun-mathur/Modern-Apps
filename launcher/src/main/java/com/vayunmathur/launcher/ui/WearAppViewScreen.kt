@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
@@ -47,6 +48,8 @@ fun WearAppViewScreen(
                 stringResource(R.string.wear_app_view),
                 style = MaterialTheme.typography.title3,
                 textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
             )
         }
@@ -62,6 +65,8 @@ fun WearAppViewScreen(
                                 R.string.wear_list_view
                             },
                         ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 },
                 icon = { IconApps(tint = LocalContentColor.current) },
@@ -77,7 +82,13 @@ fun WearAppViewScreen(
             ToggleChip(
                 checked = themedIcons,
                 onCheckedChange = onThemedIconsChange,
-                label = { Text(stringResource(R.string.wear_themed_icons)) },
+                label = {
+                    Text(
+                        stringResource(R.string.wear_themed_icons),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
                 toggleControl = {
                     androidx.wear.compose.material.Icon(
                         imageVector = ToggleChipDefaults.checkboxIcon(checked = themedIcons),

@@ -11,10 +11,13 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -27,6 +30,8 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vayunmathur.launcher.domain.CellRect
@@ -79,6 +84,7 @@ fun FolderContent(
     onDismiss: () -> Unit = {},
 ) {
     val drag = LocalLauncherDrag.current
+    val focusManager = LocalFocusManager.current
     var sheetBounds by remember { mutableStateOf(Rect.Zero) }
 
     BackHandler(enabled = true) { onDismiss() }
@@ -97,6 +103,7 @@ fun FolderContent(
             .fillMaxSize()
             .graphicsLayer { alpha = progress() }
             .background(MaterialTheme.colorScheme.scrim.copy(alpha = SCRIM_ALPHA))
+            .imePadding()
             // Tapping the scrim closes the folder. No indication, because a full-screen ripple
             // reads as a broken button rather than a dismissal.
             .clickable(
@@ -192,6 +199,13 @@ fun FolderContent(
                         onValueChange = { actions.rename(folder.id, it) },
                         label = { Text("Folder name") },
                         singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(
+                            onDone = {
+                                actions.rename(folder.id, folder.label.trim())
+                                focusManager.clearFocus()
+                            },
+                        ),
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }

@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.launcher.domain.CellRect
 import com.vayunmathur.launcher.domain.LauncherItemType
@@ -67,6 +68,8 @@ fun ItemMenuContent(
         Text(
             item.label.ifBlank { "Item" },
             style = MaterialTheme.typography.titleMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm),
         )
 

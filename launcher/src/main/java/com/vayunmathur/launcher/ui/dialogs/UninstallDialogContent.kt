@@ -12,7 +12,7 @@ fun UninstallDialogContent(
 ) {
     ConfirmDialog(
         title = "Uninstall ${label.ifBlank { "Item" }}?",
-        message = "The app and its data will be removed from this device.",
+        message = "Remove this app and its data.",
         confirmLabel = "Uninstall",
         dismissLabel = "Cancel",
         destructive = true,

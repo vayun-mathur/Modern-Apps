@@ -189,7 +189,7 @@ internal fun WearListRowShell(
             style = MaterialTheme.typography.button,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(start = 8.dp),
+            modifier = Modifier.weight(1f).padding(start = 8.dp),
         )
     }
 }

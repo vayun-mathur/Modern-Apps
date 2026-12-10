@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.launcher.domain.Launcher3Geometry
 import com.vayunmathur.library.ui.MaterialTheme
@@ -42,6 +43,8 @@ fun PopupRow(
             title,
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(start = if (leadingContent != null) 12.dp else 0.dp).weight(1f),
         )
         trailingContent?.invoke()

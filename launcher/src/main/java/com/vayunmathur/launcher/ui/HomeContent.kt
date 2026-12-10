@@ -139,6 +139,12 @@ fun HomeContent(
     val drawerShown by remember { derivedStateOf { drawer.floatValue >= DRAWER_INTERACTIVE } }
     val overlayOpen = drawerShown || openFolder != null || popupOpen
 
+    LaunchedEffect(drawerVisible) {
+        if (!drawerVisible && drawerState.query.isNotEmpty()) {
+            drawerActions.setQuery("")
+        }
+    }
+
     fun openFolder(id: Long, anchor: Rect) {
         folderAnchor = anchor
         openFolderId = id

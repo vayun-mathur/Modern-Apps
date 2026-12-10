@@ -30,6 +30,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vayunmathur.launcher.domain.Launcher3Geometry
@@ -107,7 +109,7 @@ fun DrawerContent(
             StockSearchPill(
                 value = state.query,
                 onValueChange = actions::setQuery,
-                placeholder = "Search apps",
+                placeholder = stringResource(UiR.string.search),
                 modifier = Modifier.padding(
                     start = Spacing.lg, end = Spacing.lg,
                     top = Launcher3Geometry.AllAppsHeaderTopPaddingDp.dp,
@@ -179,6 +181,8 @@ fun DrawerContent(
                             Text(
                                 if (isWork) "Work" else "Personal",
                                 fontSize = 14.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                                 color = if (selectedTab) {
                                     MaterialTheme.colorScheme.onSecondaryContainer
                                 } else {
@@ -196,7 +200,7 @@ fun DrawerContent(
                 state.workPaused?.let { paused ->
                     SettingsSwitchRow(
                         title = "Pause work apps",
-                        supportingText = "Work apps and notifications stop until you turn this off",
+                        supportingText = "Pauses work apps and notifications",
                         checked = paused,
                         onCheckedChange = actions::setWorkPaused,
                     )
@@ -213,6 +217,10 @@ fun DrawerContent(
                             else "No apps match \"${state.query}\"",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = Spacing.lg),
                         )
                     }
                 }

@@ -21,7 +21,7 @@ import kotlinx.coroutines.launch
 
 internal fun LauncherViewModel.launchImpl(item: WorkspaceItem, left: Int, top: Int, right: Int, bottom: Int) {
     if (item.hidden) {
-        AppMessages.show("${item.label} is not available right now")
+        AppMessages.show("${item.label} is unavailable")
         return
     }
     val bounds = Rect(left, top, right, bottom)
@@ -94,7 +94,7 @@ internal fun LauncherViewModel.setWallpaperBlurredImpl(blurred: Boolean) {
 
 internal fun LauncherViewModel.expandNotificationShadeImpl() {
     if (!privilege.expandNotificationShade()) {
-        AppMessages.show("Could not open the notification shade")
+        AppMessages.show("Could not open notification shade")
     }
 }
 

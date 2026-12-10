@@ -88,11 +88,11 @@ internal class LauncherOpsDelegate :
     override fun setWidgetQuery(query: String) = vm().applyWidgetQuery(query)
     override fun addWidget(entry: WidgetEntry) = vm().addWidgetEntry(entry)
     override fun openWidgetPicker() {
-        vm().widgetPickerState.value = vm().widgetPickerState.value.copy(open = true)
+        vm().widgetPickerState.value = vm().widgetPickerState.value.copy(open = true, query = "")
         vm().loadWidgetPicker()
     }
     override fun closeWidgetPicker() {
-        vm().widgetPickerState.value = vm().widgetPickerState.value.copy(open = false)
+        vm().widgetPickerState.value = vm().widgetPickerState.value.copy(open = false, query = "")
     }
 
     // SettingsActions

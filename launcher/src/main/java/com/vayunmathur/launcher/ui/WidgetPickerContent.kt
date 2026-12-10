@@ -21,6 +21,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vayunmathur.launcher.domain.Launcher3Geometry
@@ -62,6 +64,8 @@ fun WidgetPickerContent(
             "Widgets",
             fontSize = com.vayunmathur.launcher.domain.Launcher3Geometry.WidgetPickerTitleSizeSp.sp,
             style = MaterialTheme.typography.headlineSmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm),
         )
         StockSearchPill(
@@ -77,9 +81,17 @@ fun WidgetPickerContent(
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    if (state.loading) "Loading widgets" else "No widgets available",
+                    when {
+                        state.loading -> "Loading widgets"
+                        state.query.isNotBlank() -> "No matching widgets"
+                        else -> "No widgets available"
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(horizontal = Spacing.lg),
                 )
             }
             return@Column
@@ -135,12 +147,14 @@ private fun WidgetRow(widget: WidgetEntry, onClick: () -> Unit) {
                 IconWidgets()
             }
         }
-        Column(modifier = Modifier.padding(start = Spacing.md)) {
+        Column(modifier = Modifier.weight(1f).padding(start = Spacing.md)) {
             Text(
                 widget.label.ifBlank { widget.provider },
                 style = MaterialTheme.typography.bodyLarge,
                 fontSize = com.vayunmathur.launcher.domain.Launcher3Geometry.WidgetCellTitleSizeSp.sp,
                 lineHeight = 20.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             Text(
                 if (widget.description.isBlank()) {
@@ -151,6 +165,8 @@ private fun WidgetRow(widget: WidgetEntry, onClick: () -> Unit) {
                 style = MaterialTheme.typography.bodySmall,
                 fontSize = com.vayunmathur.launcher.domain.Launcher3Geometry.WidgetCellDescriptionSizeSp.sp,
                 lineHeight = 16.sp,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }

@@ -158,7 +158,7 @@ internal fun DrawerCell(
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(start = Spacing.lg),
+                    modifier = Modifier.weight(1f).padding(start = Spacing.lg),
                 )
             }
         } else {

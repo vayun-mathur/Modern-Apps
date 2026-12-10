@@ -61,6 +61,7 @@ fun TvClockHeader(
             color = Color(0xB8FFFFFF),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false).padding(end = 16.dp),
         )
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -139,6 +140,7 @@ private fun TvNetworkTile(
             color = Color.White,
             modifier = Modifier.padding(start = 8.dp),
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }

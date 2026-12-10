@@ -33,6 +33,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -181,16 +182,22 @@ internal fun WearWatchFaceContent(
                 text = wearFaceTimeText(nowMillis, zoneId, is24Hour),
                 style = MaterialTheme.typography.display1,
                 textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = wearFaceDateText(nowMillis, zoneId),
                 style = MaterialTheme.typography.body2,
                 textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = selectedLabel,
                 style = MaterialTheme.typography.caption2,
                 textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = 6.dp),
             )
             if (!ambient) {
@@ -198,6 +205,8 @@ internal fun WearWatchFaceContent(
                     text = swipeHint,
                     style = MaterialTheme.typography.caption2,
                     textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(top = 10.dp),
                 )
             }

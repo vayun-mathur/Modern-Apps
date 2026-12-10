@@ -46,9 +46,15 @@ fun TvEditMenu(
         val uninstallLabel = if (tile?.userInstalled == true) "Uninstall" else "App info"
         AlertDialog(
             onDismissRequest = onDismiss,
-            title = { Text(text = tile?.label ?: editing) },
+            title = {
+                Text(
+                    text = tile?.label ?: editing,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
             text = {
-                Column {
+                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                     TvMenuRow(label = "Move", onClick = { onStartMove(editing) })
                     TvMenuRow(label = "Replace", onClick = onReplace)
                     TvMenuRow(label = "Remove from home", onClick = onRemove)
@@ -69,7 +75,13 @@ fun TvEditMenu(
         }
         AlertDialog(
             onDismissRequest = onCloseAddMenu,
-            title = { Text(text = title) },
+            title = {
+                Text(
+                    text = title,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
             text = {
                 if (state.addCandidates.isEmpty()) {
                     Text(
