@@ -6,6 +6,7 @@ import java.net.InetSocketAddress
 import java.net.SocketException
 import javax.net.ssl.SSLServerSocket
 import javax.net.ssl.SSLSocket
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -13,9 +14,12 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import java.util.concurrent.Semaphore
 
 private const val TAG = "AirDropHttpServer"
 private const val CLIENT_TIMEOUT_MS = 120_000
+private const val MAX_CONCURRENT_CLIENTS = 16
+private const val MAX_DRAIN_BYTES = 64L * 1024
 
 /**
  * The receiver's HTTPS endpoint, listening on `[::]` so it answers on whichever link the
@@ -34,6 +38,9 @@ class AirDropHttpServer(private val handler: Handler) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var server: SSLServerSocket? = null
     private var acceptJob: Job? = null
+    private val clientsLock = Any()
+    private val activeClients = mutableSetOf<SSLSocket>()
+    private val clientPermits = Semaphore(MAX_CONCURRENT_CLIENTS)
 
     val port: Int? get() = server?.localPort
 
@@ -57,6 +64,10 @@ class AirDropHttpServer(private val handler: Handler) {
         acceptJob = null
         runCatching { server?.close() }
         server = null
+        val sockets = synchronized(clientsLock) {
+            activeClients.toList().also { activeClients.clear() }
+        }
+        sockets.forEach { runCatching { it.close() } }
     }
 
     fun release() {
@@ -71,8 +82,22 @@ class AirDropHttpServer(private val handler: Handler) {
         while (scope.isActive && !socket.isClosed) {
             try {
                 val client = socket.accept() as SSLSocket
-                client.soTimeout = CLIENT_TIMEOUT_MS
-                scope.launch { serve(client) }
+                if (!clientPermits.tryAcquire()) {
+                    Log.status(TAG, "rejecting connection: too many concurrent AirDrop clients")
+                    runCatching { client.close() }
+                    continue
+                }
+                synchronized(clientsLock) { activeClients += client }
+                try {
+                    scope.launch { serve(client) }
+                } catch (e: Throwable) {
+                    synchronized(clientsLock) { activeClients.remove(client) }
+                    clientPermits.release()
+                    runCatching { client.close() }
+                    throw e
+                }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: SocketException) {
                 if (!socket.isClosed) Log.status(TAG, "accept failed", e)
             } catch (e: Exception) {
@@ -87,6 +112,7 @@ class AirDropHttpServer(private val handler: Handler) {
         val remote = client.inetAddress
         try {
             client.use {
+                client.soTimeout = CLIENT_TIMEOUT_MS
                 val input = client.inputStream.buffered()
                 val output = client.outputStream.buffered()
                 var keepConnectionOpen = true
@@ -97,15 +123,21 @@ class AirDropHttpServer(private val handler: Handler) {
                     } else {
                         Log.dev(TAG, "${request.method} ${request.path} from ${remote.hostAddress}")
                         val response = handler.handle(request, remote)
-                        AirDropHttp.drain(request.body)
-                        val keepAlive = request.headers.keepAlive
-                        AirDropHttp.writeResponse(output, response, keepAlive)
-                        keepConnectionOpen = keepAlive
+                        val canReuse = request.headers.keepAlive &&
+                            response.isSuccessful &&
+                            AirDropHttp.drainUpTo(request.body, MAX_DRAIN_BYTES)
+                        AirDropHttp.writeResponse(output, response, canReuse)
+                        keepConnectionOpen = canReuse
                     }
                 }
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.status(TAG, "connection from ${remote?.hostAddress} ended", e)
+        } finally {
+            synchronized(clientsLock) { activeClients.remove(client) }
+            clientPermits.release()
         }
     }
 }

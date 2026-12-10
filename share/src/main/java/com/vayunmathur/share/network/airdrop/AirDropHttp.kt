@@ -80,7 +80,8 @@ object AirDropHttp {
             "deflate" -> InflaterInputStream(raw)
             else -> raw
         }
-        return Response(status, headers.toMap(), readLimited(decoded, limit))
+        val body = decoded.use { readLimited(it, limit) }
+        return Response(status, headers.toMap(), body)
     }
 
     fun writeRequestHead(out: OutputStream, method: String, path: String, headers: List<Pair<String, String>>) {
@@ -128,16 +129,20 @@ object AirDropHttp {
 
     private val CRLF = byteArrayOf('\r'.code.toByte(), '\n'.code.toByte())
 
-    private fun bodyStream(input: InputStream, headers: Headers, requestBody: Boolean): InputStream = when {
-        headers.isChunked -> ChunkedInputStream(input)
-        headers.contentLength != null -> {
-            val length = headers.contentLength!!
-            if (length < 0) throw ProtocolException("negative content-length: $length")
-            BoundedInputStream(input, length)
+    private fun bodyStream(input: InputStream, headers: Headers, requestBody: Boolean): InputStream {
+        val rawLength = headers["content-length"]
+        return when {
+            headers.isChunked -> ChunkedInputStream(input)
+            rawLength != null -> {
+                val length = headers.contentLength
+                    ?: throw ProtocolException("bad content-length: $rawLength")
+                if (length < 0) throw ProtocolException("negative content-length: $length")
+                BoundedInputStream(input, length)
+            }
+            // A request with neither has no body; a response with neither runs to close.
+            requestBody -> BoundedInputStream(input, 0)
+            else -> NonClosingInputStream(input)
         }
-        // A request with neither has no body; a response with neither runs to close.
-        requestBody -> BoundedInputStream(input, 0)
-        else -> NonClosingInputStream(input)
     }
 
     private fun readHeaders(input: InputStream): Headers {
@@ -185,6 +190,21 @@ object AirDropHttp {
     fun drain(input: InputStream) {
         val buf = ByteArray(8192)
         while (input.read(buf) >= 0) Unit
+    }
+
+    /**
+     * Reads and discards up to [maxBytes] of unread body. Returns true when EOF was reached
+     * within the cap (safe to reuse the connection), or false when more bytes remain.
+     */
+    fun drainUpTo(input: InputStream, maxBytes: Long): Boolean {
+        val buf = ByteArray(8192)
+        var drained = 0L
+        while (true) {
+            val n = input.read(buf)
+            if (n < 0) return true
+            drained += n
+            if (drained > maxBytes) return false
+        }
     }
 
     private fun reason(status: Int): String = when (status) {
@@ -239,12 +259,18 @@ object AirDropHttp {
         }
 
         override fun read(b: ByteArray, off: Int, len: Int): Int {
+            if (len == 0) return 0
             if (done) return -1
             if (chunkLeft == 0L) {
                 chunkLeft = readChunkSize()
                 if (chunkLeft == 0L) {
                     // Trailers, if any, end with an empty line.
-                    while (!readLine(`in`).isNullOrEmpty()) Unit
+                    var trailers = 0
+                    while (true) {
+                        val line = readLine(`in`) ?: throw EOFException("chunked trailers truncated")
+                        if (line.isEmpty()) break
+                        if (++trailers > MAX_HEADERS) throw ProtocolException("too many chunked trailers")
+                    }
                     done = true
                     return -1
                 }
@@ -252,7 +278,10 @@ object AirDropHttp {
             val n = `in`.read(b, off, minOf(len.toLong(), chunkLeft).toInt())
             if (n < 0) throw EOFException("chunk truncated")
             chunkLeft -= n
-            if (chunkLeft == 0L) readLine(`in`)
+            if (chunkLeft == 0L) {
+                val trailing = readLine(`in`) ?: throw EOFException("chunk CRLF truncated")
+                if (trailing.isNotEmpty()) throw ProtocolException("unexpected data after chunk")
+            }
             return n
         }
 

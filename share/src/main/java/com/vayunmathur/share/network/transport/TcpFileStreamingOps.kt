@@ -54,7 +54,11 @@ internal suspend fun TcpTransport.awaitAccept(conn: Connection): Boolean {
  * Stream one [file] through the session's open/write/close calls.
  * False when the transfer failed or was cancelled — the caller stops.
  */
-internal fun TcpTransport.streamFile(conn: Connection, file: File): Boolean {
+internal fun TcpTransport.streamFile(
+    conn: Connection,
+    file: File,
+    isCancelled: () -> Boolean = { false },
+): Boolean {
     val session = conn.session
     val rc = session.openFile(file.name, file.length())
     if (rc < 0) {
@@ -63,20 +67,30 @@ internal fun TcpTransport.streamFile(conn: Connection, file: File): Boolean {
         return false
     }
     file.inputStream().use { input ->
-        if (!writeStream(conn, input)) return false
+        if (!writeStream(conn, input, isCancelled)) return false
     }
-    session.closeFile()
+    val closeRc = session.closeFile()
+    if (closeRc < 0) {
+        conn.error.value = "closeFile failed ($closeRc) for ${file.name}"
+        conn.state.value = ShareState.Failed
+        return false
+    }
     drainAll(conn)
     conn.updateStateFromSession()
     return conn.state.value != ShareState.Failed
 }
 
 /** Copy [input] into the session chunk by chunk. False on failure. */
-internal fun TcpTransport.writeStream(conn: Connection, input: java.io.InputStream): Boolean {
+internal fun TcpTransport.writeStream(
+    conn: Connection,
+    input: java.io.InputStream,
+    isCancelled: () -> Boolean = { false },
+): Boolean {
     val chunkBuf = ByteArray(STREAM_CHUNK_SIZE)
-    while (true) {
+    while (!isCancelled()) {
         val n = input.read(chunkBuf)
-        if (n <= 0) return true
+        if (n < 0) return true
+        if (n == 0) continue
         val chunk = if (n == chunkBuf.size) chunkBuf.copyOf() else chunkBuf.copyOf(n)
         val wrc = conn.session.writeChunk(chunk)
         if (wrc < 0) {
@@ -90,4 +104,5 @@ internal fun TcpTransport.writeStream(conn: Connection, input: java.io.InputStre
         conn.updateStateFromSession()
         if (conn.state.value == ShareState.Failed) return false
     }
+    return false
 }

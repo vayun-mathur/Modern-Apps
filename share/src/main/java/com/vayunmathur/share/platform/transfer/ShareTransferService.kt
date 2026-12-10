@@ -147,6 +147,8 @@ class ShareTransferService : Service() {
                 Log.status(TAG, "deferring stop: a transfer is still in flight")
                 ShareReceiveController.awaitIdle(this)
             }
+            // Re-check after awaiting: the user may have turned receiving back on while waiting.
+            if (ShareReceiveController.isServiceWanted(this)) return
             withContext(Dispatchers.Main) {
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf()

@@ -132,8 +132,8 @@ class AirDropController(
     /** Lists AirDrop receivers with their names while collected. */
     fun browse(): Flow<NearbyDevice> = flow {
         val link = acquire()
-        ble.start()
         try {
+            ble.start()
             emitAll(
                 discovery.browse(link.network).mapNotNull { peer ->
                     val info = sender.discover(peer, link) ?: return@mapNotNull null

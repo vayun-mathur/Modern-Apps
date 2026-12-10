@@ -279,4 +279,166 @@ mod tests2 {
         assert!(second_records[0].last);
         assert_eq!(receiver.state, State::Completed);
     }
+
+    #[test]
+    fn bytes_recvs_is_bounded_across_distinct_payload_ids() {
+        let mut session = test_session(Role::Responder, "Bob", Vec::new());
+        for id in 1..=(MAX_BYTES_RECVS as i64 + 8) {
+            let pt = frame::PayloadTransferFrame {
+                packet_type: frame::PayloadPacketType::Data as i32,
+                payload_header: Some(frame::PayloadHeader {
+                    id,
+                    r#type: frame::PayloadType::Bytes as i32,
+                    total_size: 100,
+                    ..Default::default()
+                }),
+                payload_chunk: Some(frame::PayloadChunk {
+                    flags: Some(0),
+                    offset: Some(0),
+                    body: Some(vec![0xAA; 64]),
+                }),
+                ..Default::default()
+            };
+            assert_eq!(session.handle_payload_transfer(pt), 0);
+        }
+        assert!(
+            session.bytes_recvs.len() <= MAX_BYTES_RECVS,
+            "bytes_recvs grew to {}",
+            session.bytes_recvs.len(),
+        );
+    }
+
+    #[test]
+    fn unannounced_file_and_spoofed_name_and_second_intro_are_blocked() {
+        let (mut sender, mut receiver) = connected_pair();
+        sender.set_pending_files_for_send(vec![FileMeta {
+            name: "photo.jpg".to_string(),
+            size_bytes: 4,
+            mime_type: "image/jpeg".to_string(),
+            payload_id: 0,
+        }]);
+        assert_eq!(sender.queue_introduction(), 0);
+        settle(&mut sender, &mut receiver);
+        let announced_id = receiver.pending_files()[0].payload_id;
+        assert_eq!(receiver.accept(true, ""), 0);
+        settle(&mut sender, &mut receiver);
+
+        // A second INTRODUCTION mid-transfer cannot overwrite pending_files.
+        let second_intro = payload::build_introduction_frame(
+            &[FileMeta {
+                name: "evil.apk".to_string(),
+                size_bytes: 4,
+                mime_type: "application/vnd.android.package-archive".to_string(),
+                payload_id: 0,
+            }],
+            9999,
+        );
+        assert_eq!(receiver.handle_sharing_frame(&second_intro), 0);
+        assert_eq!(receiver.pending_files().len(), 1);
+        assert_eq!(receiver.pending_files()[0].name, "photo.jpg");
+
+        // An unannounced FILE payload id is ignored.
+        let unannounced = frame::PayloadTransferFrame {
+            packet_type: frame::PayloadPacketType::Data as i32,
+            payload_header: Some(payload::payload_header(9999, frame::PayloadType::File, 4, "evil.apk")),
+            payload_chunk: Some(frame::PayloadChunk {
+                flags: Some(payload::FLAG_LAST),
+                offset: Some(0),
+                body: Some(b"evil".to_vec()),
+            }),
+            ..Default::default()
+        };
+        assert_eq!(receiver.handle_payload_transfer(unannounced), 0);
+        assert!(drain_all_received(&mut receiver).is_empty());
+
+        // A spoofed PayloadHeader.file_name for the announced id still records the accepted name.
+        let spoofed = frame::PayloadTransferFrame {
+            packet_type: frame::PayloadPacketType::Data as i32,
+            payload_header: Some(payload::payload_header(announced_id, frame::PayloadType::File, 4, "evil.apk")),
+            payload_chunk: Some(frame::PayloadChunk {
+                flags: Some(payload::FLAG_LAST),
+                offset: Some(0),
+                body: Some(b"good".to_vec()),
+            }),
+            ..Default::default()
+        };
+        assert_eq!(receiver.handle_payload_transfer(spoofed.clone()), 0);
+        let records = drain_all_received(&mut receiver);
+        assert_eq!(records.len(), 1);
+        assert_eq!(records[0].name, "photo.jpg");
+        assert_eq!(receiver.state, State::Completed);
+
+        // Replaying the completed chunk produces no duplicate record.
+        assert_eq!(receiver.handle_payload_transfer(spoofed), 0);
+        assert!(drain_all_received(&mut receiver).is_empty());
+    }
+
+    #[test]
+    fn out_of_order_file_chunk_and_payload_cancel_fail_session() {
+        let (mut sender, mut receiver) = connected_pair();
+        sender.set_pending_files_for_send(vec![FileMeta {
+            name: "doc.bin".to_string(),
+            size_bytes: 10,
+            mime_type: String::new(),
+            payload_id: 0,
+        }]);
+        assert_eq!(sender.queue_introduction(), 0);
+        settle(&mut sender, &mut receiver);
+        let id = receiver.pending_files()[0].payload_id;
+        assert_eq!(receiver.accept(true, ""), 0);
+
+        // Non-zero first offset must fail instead of silently corrupting the file.
+        let gapped = frame::PayloadTransferFrame {
+            packet_type: frame::PayloadPacketType::Data as i32,
+            payload_header: Some(payload::payload_header(id, frame::PayloadType::File, 10, "doc.bin")),
+            payload_chunk: Some(frame::PayloadChunk {
+                flags: Some(0),
+                offset: Some(5),
+                body: Some(b"12345".to_vec()),
+            }),
+            ..Default::default()
+        };
+        assert_eq!(receiver.handle_payload_transfer(gapped), -2);
+        assert_eq!(receiver.state, State::Failed);
+
+        // PayloadCanceled control frame fails a live session.
+        let (mut _s2, mut r2) = connected_pair();
+        let cancel_ctrl = frame::PayloadTransferFrame {
+            packet_type: frame::PayloadPacketType::Control as i32,
+            control_message: Some(frame::ControlMessage {
+                event: frame::ControlEventType::PayloadCanceled as i32,
+                offset: 0,
+            }),
+            ..Default::default()
+        };
+        assert_eq!(r2.handle_payload_transfer(cancel_ctrl), -2);
+        assert_eq!(r2.state, State::Failed);
+    }
+
+    #[test]
+    fn zero_byte_file_completes_on_close_file() {
+        let (mut sender, mut receiver) = connected_pair();
+        sender.set_pending_files_for_send(vec![FileMeta {
+            name: "empty.txt".to_string(),
+            size_bytes: 0,
+            mime_type: "text/plain".to_string(),
+            payload_id: 0,
+        }]);
+        assert_eq!(sender.queue_introduction(), 0);
+        settle(&mut sender, &mut receiver);
+        assert_eq!(receiver.accept(true, ""), 0);
+        settle(&mut sender, &mut receiver);
+
+        assert_eq!(sender.open_file("empty.txt", 0), 0);
+        assert_eq!(sender.close_file(), 0);
+        assert_eq!(sender.state, State::Completed);
+        settle(&mut sender, &mut receiver);
+
+        let records = drain_all_received(&mut receiver);
+        assert_eq!(records.len(), 1);
+        assert_eq!(records[0].name, "empty.txt");
+        assert!(records[0].body.is_empty());
+        assert!(records[0].last);
+        assert_eq!(receiver.state, State::Completed);
+    }
 }

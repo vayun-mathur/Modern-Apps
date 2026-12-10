@@ -152,6 +152,7 @@ object AirDropMessages {
      * directory. Anything that would escape the destination is refused, not sanitised.
      */
     fun safeRelativePath(archiveName: String): String? {
+        if ('\u0000' in archiveName) return null
         val parts = archiveName.replace('\\', '/').split('/')
             .filter { it.isNotEmpty() && it != "." }
             .dropWhile { it.startsWith("NSIRD_AirDrop") }

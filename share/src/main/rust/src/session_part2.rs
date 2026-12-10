@@ -1,5 +1,20 @@
+const MAX_BYTES_RECVS: usize = 16;
+
 impl Session {
     fn handle_payload_transfer(&mut self, pt: frame::PayloadTransferFrame) -> i32 {
+        if pt.packet_type == PayloadPacketType::Control as i32 {
+            if let Some(ctrl) = pt.control_message {
+                if ctrl.event == frame::ControlEventType::PayloadCanceled as i32 {
+                    self.fail("peer cancelled payload");
+                    return -2;
+                }
+                if ctrl.event == frame::ControlEventType::PayloadError as i32 {
+                    self.fail("peer reported payload error");
+                    return -2;
+                }
+            }
+            return 0;
+        }
         if pt.packet_type != PayloadPacketType::Data as i32 {
             return 0;
         }
@@ -32,40 +47,7 @@ impl Session {
         ));
 
         if payload_type == PayloadType::Bytes as i32 {
-            // A BYTES payload carries a Sharing Frame, but not necessarily in one chunk:
-            // the body may arrive on a chunk with no flags and be closed by a later,
-            // empty chunk carrying FLAG_LAST. Reassemble by offset and dispatch on the
-            // flag, which handles both that form and a single body+FLAG_LAST chunk.
-            let last = chunk.is_last();
-            let offset = usize::try_from(chunk.offset()).unwrap_or(usize::MAX);
-            let have = self.bytes_recvs.entry(payload_id).or_default();
-            let gap = offset > have.len();
-            if offset == have.len() {
-                // Unbounded reassembly lets a peer grow this buffer with non-final
-                // chunks until allocation failure aborts the process. A sharing
-                // frame is a control message; one frame's cap is generous for it.
-                if have.len().saturating_add(chunk.body().len()) > frame::MAX_FRAME_LEN {
-                    let have_len = have.len();
-                    let _ = self.bytes_recvs.remove(&payload_id);
-                    self.note(format!(
-                        "BYTES {payload_id} over frame cap: have {have_len}, chunk {}",
-                        chunk.body().len()
-                    ));
-                    return 0;
-                }
-                have.extend_from_slice(chunk.body());
-            }
-            if gap {
-                let have_len = have.len();
-                let _ = self.bytes_recvs.remove(&payload_id);
-                self.note(format!("BYTES {payload_id} gap: chunk at {offset}, have {have_len}"));
-                return 0;
-            }
-            if !last {
-                return 0;
-            }
-            let body = self.bytes_recvs.remove(&payload_id).unwrap_or_default();
-            return self.handle_sharing_frame(&body);
+            return self.handle_bytes_chunk(payload_id, &chunk);
         }
 
         if self.state != State::Transferring || self.accepted != Some(true) {
@@ -75,25 +57,41 @@ impl Session {
             ));
             return 0;
         }
-        let resolved_name = if name.is_empty() {
-            self.pending_files
-                .iter()
-                .find(|f| f.payload_id == payload_id)
-                .map(|f| f.name.clone())
-                .unwrap_or_default()
-        } else {
-            name
-        };
+        // Only accept announced payload ids once an introduction carries them.
+        let announced = self.pending_files.iter().find(|f| f.payload_id == payload_id);
+        if !self.pending_files.is_empty()
+            && self.pending_files.iter().all(|f| f.payload_id != 0)
+            && announced.is_none()
+        {
+            self.note(format!("ignoring unannounced FILE payload {payload_id}"));
+            return 0;
+        }
+        let resolved_name = announced
+            .filter(|f| !f.name.is_empty())
+            .map(|f| f.name.clone())
+            .unwrap_or(name);
         let entry = self.recvs.entry(payload_id).or_insert_with(|| ActiveRecv {
             name: resolved_name,
             expected_size: total_size,
             next_offset: 0,
             completed: false,
         });
+        if entry.completed {
+            self.note(format!("ignoring duplicate chunk after completion for FILE {payload_id}"));
+            return 0;
+        }
+        let offset = chunk.offset();
+        if offset < 0 || offset != entry.next_offset {
+            let expected = entry.next_offset;
+            self.fail(&format!(
+                "out-of-order FILE chunk for {payload_id}: offset {offset}, expected {expected}"
+            ));
+            return -2;
+        }
         let last = chunk.is_last();
         let record = ReceivedChunk {
             payload_id,
-            offset: chunk.offset(),
+            offset,
             total_size: entry.expected_size,
             last,
             name: entry.name.clone(),
@@ -124,6 +122,43 @@ impl Session {
             }
         }
         0
+    }
+
+    fn handle_bytes_chunk(&mut self, payload_id: i64, chunk: &frame::PayloadChunk) -> i32 {
+        let last = chunk.is_last();
+        let offset = usize::try_from(chunk.offset()).unwrap_or(usize::MAX);
+        if !self.bytes_recvs.contains_key(&payload_id) && self.bytes_recvs.len() >= MAX_BYTES_RECVS {
+            self.note(format!("dropping BYTES {payload_id}: too many concurrent BYTES payloads"));
+            return 0;
+        }
+        let total_buffered: usize = self.bytes_recvs.values().map(Vec::len).sum();
+        let have = self.bytes_recvs.entry(payload_id).or_default();
+        let gap = offset > have.len();
+        if offset == have.len() {
+            if have.len().saturating_add(chunk.body().len()) > frame::MAX_FRAME_LEN
+                || total_buffered.saturating_add(chunk.body().len()) > frame::MAX_FRAME_LEN
+            {
+                let have_len = have.len();
+                let _ = self.bytes_recvs.remove(&payload_id);
+                self.note(format!(
+                    "BYTES {payload_id} over frame cap: have {have_len}, chunk {}",
+                    chunk.body().len()
+                ));
+                return 0;
+            }
+            have.extend_from_slice(chunk.body());
+        }
+        if gap {
+            let have_len = have.len();
+            let _ = self.bytes_recvs.remove(&payload_id);
+            self.note(format!("BYTES {payload_id} gap: chunk at {offset}, have {have_len}"));
+            return 0;
+        }
+        if !last {
+            return 0;
+        }
+        let body = self.bytes_recvs.remove(&payload_id).unwrap_or_default();
+        self.handle_sharing_frame(&body)
     }
 
     fn handle_sharing_frame(&mut self, body: &[u8]) -> i32 {
@@ -167,6 +202,10 @@ impl Session {
             return -2;
         }
         if v1.r#type == SharingFrameType::Introduction as i32 {
+            if self.state != State::Handshaking || self.introduction_sent {
+                self.note("ignoring duplicate or out-of-state INTRODUCTION".to_string());
+                return 0;
+            }
             let Some(intro) = v1.introduction else {
                 return 0;
             };
@@ -175,9 +214,7 @@ impl Session {
                 return 0;
             }
             self.pending_files = files;
-            if self.state == State::Handshaking {
-                self.state = State::AwaitingAccept;
-            }
+            self.state = State::AwaitingAccept;
             return 0;
         }
         if v1.r#type == SharingFrameType::Response as i32 {
@@ -328,9 +365,9 @@ impl Session {
         let announced = self
             .files_to_send
             .iter()
-            .find(|f| f.name == file_name)
-            .map(|f| f.payload_id)
-            .filter(|id| *id > 0);
+            .find(|f| f.name == file_name && f.payload_id > 0 && !self.sent_payloads.contains(&f.payload_id))
+            .or_else(|| self.files_to_send.iter().find(|f| f.name == file_name && f.payload_id > 0))
+            .map(|f| f.payload_id);
         let payload_id = match announced {
             Some(id) => id,
             None => self.alloc_payload_id(),
@@ -414,6 +451,15 @@ impl Session {
 
     /// Finish the open FILE payload.
     pub fn close_file(&mut self) -> i32 {
+        if let Some(active) = self.active_send.as_ref() {
+            if active.total_size == 0 && active.sent_offset == 0 {
+                let rc = self.write_chunk(&[]);
+                if rc < 0 {
+                    self.active_send = None;
+                    return rc;
+                }
+            }
+        }
         self.active_send = None;
         0
     }

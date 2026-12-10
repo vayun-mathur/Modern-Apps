@@ -92,4 +92,30 @@ class AirDropHttpTest {
             AirDropHttp.readRequest(ByteArrayInputStream(negLen.toByteArray()))
         }
     }
+
+    @Test
+    fun `rejects malformed content-length, truncated chunked trailers, and respects drainUpTo`() {
+        val badLen = "POST /Ask HTTP/1.1\r\nContent-Length: notanumber\r\n\r\nhello"
+        assertThrows(AirDropHttp.ProtocolException::class.java) {
+            AirDropHttp.readRequest(ByteArrayInputStream(badLen.toByteArray()))
+        }
+
+        // Truncated chunked trailers (missing final CRLF after 0\r\n) must throw EOFException.
+        val truncTrailers = "POST /Upload HTTP/1.1\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n"
+        val truncReq = AirDropHttp.readRequest(ByteArrayInputStream(truncTrailers.toByteArray()))!!
+        assertThrows(java.io.EOFException::class.java) { truncReq.readBody() }
+
+        // Excessive chunked trailers must be rejected with ProtocolException.
+        val manyTrailers = buildString {
+            append("POST /Upload HTTP/1.1\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n")
+            repeat(105) { append("X-T-$it: v\r\n") }
+            append("\r\n")
+        }
+        val trailerReq = AirDropHttp.readRequest(ByteArrayInputStream(manyTrailers.toByteArray()))!!
+        assertThrows(AirDropHttp.ProtocolException::class.java) { trailerReq.readBody() }
+
+        // drainUpTo returns false when body exceeds cap, true when within cap.
+        assertEquals(false, AirDropHttp.drainUpTo(ByteArrayInputStream(ByteArray(200)), 64))
+        assertEquals(true, AirDropHttp.drainUpTo(ByteArrayInputStream(ByteArray(32)), 64))
+    }
 }

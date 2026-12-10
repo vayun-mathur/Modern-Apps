@@ -154,8 +154,7 @@ pub fn parse_presence_advert_json(advert_bytes: &[u8]) -> Option<Vec<u8>> {
                 return None;
             }
             let tx = tx_power.unwrap_or(0);
-            // Minimal JSON escaping for deviceName (escape backslash and quote)
-            let esc = name.replace('\\', "\\\\").replace('"', "\\\"");
+            let esc = crate::json_escape(&name);
             let json = format!(
                 "{{\"deviceName\":\"{esc}\",\"deviceType\":{device_type},\"txPower\":{tx},\"isTruncated\":{is_truncated}}}",
             );

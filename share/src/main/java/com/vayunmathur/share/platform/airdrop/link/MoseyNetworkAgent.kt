@@ -50,6 +50,7 @@ class MoseyNetworkAgent private constructor(
     private val thread: HandlerThread,
     private val agent: NetworkAgent,
     private val callback: ConnectivityManager.NetworkCallback,
+    private val provider: NetworkProvider?,
 ) {
     val network: Network? get() = runCatching { agent.network }.getOrNull()
 
@@ -57,6 +58,7 @@ class MoseyNetworkAgent private constructor(
         val cm = context.getSystemService(ConnectivityManager::class.java)
         runCatching { cm?.unregisterNetworkCallback(callback) }
         runCatching { agent.unregister() }
+        if (cm != null && provider != null) unregisterProvider(cm, provider)
         thread.quitSafely()
     }
 
@@ -66,26 +68,56 @@ class MoseyNetworkAgent private constructor(
             val iface = awaitInterface() ?: return null
             val cm = context.getSystemService(ConnectivityManager::class.java) ?: return null
             val thread = HandlerThread("MoseyNetworkThread").apply { start() }
-            val looper = thread.looper
-            val caps = capabilities()
-            val lp = linkProperties(iface)
-            val provider = registerProvider(context, cm, looper)
-            val config = NetworkAgentConfig.Builder().setLegacyTypeName("WIFI_AWARE_FACTORY").build()
-            val score = NetworkScore.Builder().setKeepConnectedReason(KEEP_CONNECTED_LOCAL_NETWORK).build()
-            val agent = object : NetworkAgent(context, looper, "MoseyNetworkAgent", caps, lp, score, config, provider) {
-                override fun onNetworkUnwanted() {
-                    Log.status(TAG, "mosey0 network unwanted")
+            var provider: NetworkProvider? = null
+            var agent: NetworkAgent? = null
+            var callback: ConnectivityManager.NetworkCallback? = null
+            try {
+                val looper = thread.looper
+                val caps = capabilities()
+                val lp = linkProperties(iface)
+                provider = registerProvider(context, cm, looper)
+                val config = NetworkAgentConfig.Builder().setLegacyTypeName("WIFI_AWARE_FACTORY").build()
+                val score = NetworkScore.Builder().setKeepConnectedReason(KEEP_CONNECTED_LOCAL_NETWORK).build()
+                val createdAgent = object : NetworkAgent(
+                    context,
+                    looper,
+                    "MoseyNetworkAgent",
+                    caps,
+                    lp,
+                    score,
+                    config,
+                    provider,
+                ) {
+                    override fun onNetworkUnwanted() {
+                        Log.status(TAG, "mosey0 network unwanted")
+                    }
                 }
+                createdAgent.register()
+                agent = createdAgent
+                createdAgent.markConnected()
+                val cb = object : ConnectivityManager.NetworkCallback() {}
+                cm.requestNetwork(
+                    NetworkRequest.Builder().clearCapabilities().addTransportType(TRANSPORT_WIFI_AWARE).build(),
+                    cb,
+                )
+                callback = cb
+                Log.status(TAG, "mosey0 up as ${createdAgent.network} with ${lp.linkAddresses}")
+                return MoseyNetworkAgent(context, thread, createdAgent, cb, provider)
+            } catch (t: Throwable) {
+                callback?.let { runCatching { cm.unregisterNetworkCallback(it) } }
+                agent?.let { runCatching { it.unregister() } }
+                provider?.let { unregisterProvider(cm, it) }
+                thread.quitSafely()
+                throw t
             }
-            agent.register()
-            agent.markConnected()
-            val callback = object : ConnectivityManager.NetworkCallback() {}
-            cm.requestNetwork(
-                NetworkRequest.Builder().clearCapabilities().addTransportType(TRANSPORT_WIFI_AWARE).build(),
-                callback,
-            )
-            Log.status(TAG, "mosey0 up as ${agent.network} with ${lp.linkAddresses}")
-            return MoseyNetworkAgent(context, thread, agent, callback)
+        }
+
+        private fun unregisterProvider(cm: ConnectivityManager, provider: NetworkProvider) {
+            runCatching {
+                ConnectivityManager::class.java
+                    .getMethod("unregisterNetworkProvider", NetworkProvider::class.java)
+                    .invoke(cm, provider)
+            }
         }
 
         /**

@@ -265,6 +265,7 @@ class BleDiscoveryManager(private val context: Context) {
                 }
                 // The failure is asynchronous, so this is the only place a fallback can
                 // happen — returning early from startAdvertisingSet tells us nothing.
+                if (advertisingSetCallback !== this) return
                 Log.status(TAG, "BLE extended advertising failed ($status) — trying fast legacy mode")
                 advertisingSetCallback = null
                 startLegacyFast(adv, payload, deviceToken)
@@ -301,6 +302,7 @@ class BleDiscoveryManager(private val context: Context) {
                 // legacy budget, which a device name longer than about four characters
                 // does. Extended advertising is the only way out.
                 Log.status(TAG, "BLE legacy advertising failed: $errorCode")
+                if (advertiseCallback === this) advertiseCallback = null
             }
         }
         advertiseCallback = callback
@@ -356,6 +358,7 @@ class BleDiscoveryManager(private val context: Context) {
 
             override fun onStartFailure(errorCode: Int) {
                 Log.status(TAG, "FastInitiation beacon failed: $errorCode")
+                if (fastInitAdvertiseCallback === this) fastInitAdvertiseCallback = null
             }
         }
         fastInitAdvertiseCallback = callback
@@ -372,22 +375,24 @@ class BleDiscoveryManager(private val context: Context) {
 
     @SuppressLint("MissingPermission")
     fun stopAdvertising() {
-        val adv = advertiser ?: return
-        if (!hasPermission(Manifest.permission.BLUETOOTH_ADVERTISE)) return
-        advertisingSetCallback?.let { cb ->
+        val adv = advertiser
+        val extCb = advertisingSetCallback
+        val legacyCb = advertiseCallback
+        advertisingSetCallback = null
+        advertiseCallback = null
+        if (adv == null || !hasPermission(Manifest.permission.BLUETOOTH_ADVERTISE)) return
+        extCb?.let { cb ->
             try {
                 adv.stopAdvertisingSet(cb)
             } catch (_: Exception) {
             }
-            advertisingSetCallback = null
             Log.debug(TAG, "BLE extended advertising stopped")
         }
-        advertiseCallback?.let { cb ->
+        legacyCb?.let { cb ->
             try {
                 adv.stopAdvertising(cb)
             } catch (_: Exception) {
             }
-            advertiseCallback = null
             Log.debug(TAG, "BLE legacy advertising stopped")
         }
     }
@@ -395,13 +400,13 @@ class BleDiscoveryManager(private val context: Context) {
     @SuppressLint("MissingPermission")
     fun stopFastInitiation() {
         val cb = fastInitAdvertiseCallback ?: return
+        fastInitAdvertiseCallback = null
         val adv = advertiser ?: return
         if (!hasPermission(Manifest.permission.BLUETOOTH_ADVERTISE)) return
         try {
             adv.stopAdvertising(cb)
         } catch (_: Exception) {
         }
-        fastInitAdvertiseCallback = null
     }
 
     @SuppressLint("MissingPermission")
@@ -512,6 +517,7 @@ class BleDiscoveryManager(private val context: Context) {
             doStart()
         } catch (e: Exception) {
             Log.status(TAG, "startScan threw", e)
+            if (scanCallback === callback) scanCallback = null
             close(e)
             return@callbackFlow
         }
@@ -535,13 +541,13 @@ class BleDiscoveryManager(private val context: Context) {
     @SuppressLint("MissingPermission")
     fun stopScan() {
         val cb = scanCallback ?: return
+        scanCallback = null
         if (!hasPermission(Manifest.permission.BLUETOOTH_SCAN)) return
         val scanner = adapter?.bluetoothLeScanner ?: return
         try {
             scanner.stopScan(cb)
         } catch (_: Exception) {
         }
-        scanCallback = null
     }
 
     fun release() {

@@ -14,6 +14,8 @@ import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -119,5 +121,54 @@ class UriToTempFileDedupTest {
         assertNotNull(out)
         assertEquals("dedup-solo.txt", out!!.name)
         assertEquals("solo", out.readText())
+    }
+
+    @Test
+    fun `refuses private app filesDir file uri and confines dot-dot display names`() {
+        val secretDir = File(app.filesDir, "received").apply { mkdirs() }
+        val secret = File(secretDir, "private-secret.txt").apply { writeText("top-secret") }
+        try {
+            assertNull(
+                "file:// URI inside filesDir must be refused",
+                uriToTempFile(app, Uri.fromFile(secret)),
+            )
+        } finally {
+            secret.delete()
+        }
+
+        // A content URI whose DISPLAY_NAME is ".." must stay confined under cacheDir/share_send.
+        val stagingRoot = File(app.cacheDir, "share_send").canonicalFile
+        val dotDotUri = Uri.parse("content://com.example.dotdot/item/1")
+        ShadowContentResolver.registerProviderInternal(
+            "com.example.dotdot",
+            object : ContentProvider() {
+                override fun onCreate(): Boolean = true
+                override fun query(
+                    uri: Uri,
+                    projection: Array<out String>?,
+                    selection: String?,
+                    selectionArgs: Array<out String>?,
+                    sortOrder: String?,
+                ): Cursor = MatrixCursor(projection ?: arrayOf(OpenableColumns.DISPLAY_NAME)).apply {
+                    addRow(Array<Any?>(columnCount) { i -> if (getColumnName(i) == OpenableColumns.DISPLAY_NAME) ".." else -1L })
+                }
+                override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor =
+                    throw UnsupportedOperationException()
+                override fun getType(uri: Uri): String = "text/plain"
+                override fun insert(uri: Uri, values: ContentValues?): Uri? = null
+                override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?): Int = 0
+                override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?): Int = 0
+            }.apply { attachInfo(app, null) },
+        )
+        Shadows.shadowOf(app.contentResolver)
+            .registerInputStream(dotDotUri, ByteArrayInputStream("safe".toByteArray()))
+        val staged = uriToTempFile(app, dotDotUri)
+        try {
+            assertNotNull(staged)
+            assertEquals(stagingRoot, staged!!.canonicalFile.parentFile)
+            assertTrue(staged.name.startsWith("received_file"))
+        } finally {
+            staged?.delete()
+        }
     }
 }

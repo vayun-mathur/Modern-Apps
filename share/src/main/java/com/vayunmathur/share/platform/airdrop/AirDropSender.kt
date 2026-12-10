@@ -12,6 +12,7 @@ import java.io.File
 import java.io.FilterInputStream
 import java.io.InputStream
 import java.util.UUID
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -65,6 +66,8 @@ class AirDropSender(private val localName: () -> String) {
                 }
                 parsed
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.dev(TAG, "Discover ${peer.serviceName} failed: ${e.message}")
             null
@@ -99,25 +102,27 @@ class AirDropSender(private val localName: () -> String) {
                 try {
                     var sent = 0L
                     val upload = client.upload(AirDropMessages.CONTENT_TYPE_DVZIP, total, transferId) { body ->
-                        val dv = DvZip.Writer(body)
-                        val cpio = Cpio.Writer(dv)
-                        for (file in files) {
-                            file.inputStream().use { raw ->
-                                val counted = Counting(raw) { n ->
-                                    sent += n
-                                    onProgress(sent, total)
+                        DvZip.Writer(body).use { dv ->
+                            val cpio = Cpio.Writer(dv)
+                            for (file in files) {
+                                file.inputStream().use { raw ->
+                                    val counted = Counting(raw) { n ->
+                                        sent += n
+                                        onProgress(sent, total)
+                                    }
+                                    cpio.file("./${file.name}", file.length(), counted)
                                 }
-                                cpio.file("./${file.name}", file.length(), counted)
                             }
+                            cpio.finish()
                         }
-                        cpio.finish()
-                        dv.close()
                     }
                     if (upload.isSuccessful) Result.Sent else Result.Failed("receiver answered ${upload.status}")
                 } finally {
                     link.onTransferEnded(peer.address)
                 }
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.status(TAG, "send to ${peer.serviceName} failed", e)
             Result.Failed(e.message ?: e.javaClass.simpleName)

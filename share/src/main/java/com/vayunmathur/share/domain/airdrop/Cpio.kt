@@ -128,8 +128,11 @@ object Cpio {
 
         private fun readOdc(): Triple<Entry, Int, Int> {
             val h = String(readFully(ODC_HEADER_LEN - 6), Charsets.US_ASCII)
-            fun field(start: Int, len: Int): Long =
-                h.substring(start, start + len).toLongOrNull(8) ?: throw FormatException("bad odc field")
+            fun field(start: Int, len: Int): Long {
+                val raw = h.substring(start, start + len)
+                if (raw.any { it !in '0'..'7' }) throw FormatException("bad odc field")
+                return raw.toLongOrNull(8) ?: throw FormatException("bad odc field")
+            }
             val mode = field(12, 6).toInt()
             val mtime = field(42, 11)
             val nameSize = field(53, 6).toInt()
@@ -140,8 +143,13 @@ object Cpio {
 
         private fun readNewc(): Triple<Entry, Int, Int> {
             val h = String(readFully(NEWC_HEADER_LEN - 6), Charsets.US_ASCII)
-            fun field(index: Int): Long =
-                h.substring(index * 8, index * 8 + 8).toLongOrNull(16) ?: throw FormatException("bad newc field")
+            fun field(index: Int): Long {
+                val raw = h.substring(index * 8, index * 8 + 8)
+                if (raw.any { it !in '0'..'9' && it !in 'a'..'f' && it !in 'A'..'F' }) {
+                    throw FormatException("bad newc field")
+                }
+                return raw.toLongOrNull(16) ?: throw FormatException("bad newc field")
+            }
             val mode = field(1).toInt()
             val mtime = field(5)
             val size = field(6)

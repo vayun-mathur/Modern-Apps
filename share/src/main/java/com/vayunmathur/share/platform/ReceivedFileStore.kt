@@ -184,7 +184,7 @@ class ReceivedFileStore(private val context: Context) {
             return file
         }
 
-        private fun sanitizeName(raw: String, stripDirectories: Boolean): String {
+        internal fun sanitizeName(raw: String, stripDirectories: Boolean): String {
             val base = if (stripDirectories) {
                 raw.substringAfterLast('/').substringAfterLast('\\')
             } else {
@@ -198,7 +198,7 @@ class ReceivedFileStore(private val context: Context) {
             return if (cleaned.isBlank() || cleaned == "." || cleaned == "..") "received_file" else cleaned
         }
 
-        private fun isContainedIn(file: File, root: File): Boolean =
+        internal fun isContainedIn(file: File, root: File): Boolean =
             runCatching { file.canonicalFile.parentFile == root.canonicalFile }.getOrDefault(false)
     }
 }

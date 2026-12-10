@@ -15,6 +15,7 @@ import java.net.Inet6Address
 import java.net.InetAddress
 import java.util.Locale
 import javax.net.SocketFactory
+import kotlinx.coroutines.CancellationException
 
 private const val TAG = "AirDropLink"
 
@@ -112,6 +113,9 @@ class MoseyLink(private val context: Context, private val hal: MoseyHal) : AirDr
             }
             agent = up
             true
+        } catch (e: CancellationException) {
+            runCatching { hal.stop() }
+            throw e
         } catch (e: Exception) {
             Log.status(TAG, "Mosey start failed", e)
             runCatching { hal.stop() }

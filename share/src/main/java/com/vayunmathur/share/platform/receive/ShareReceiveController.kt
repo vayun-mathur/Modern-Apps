@@ -23,6 +23,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 private const val TAG = "ShareReceive"
@@ -61,6 +63,7 @@ object ShareReceiveController {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val lock = Any()
+    private val airDropSyncLock = Mutex()
 
     private class Parts(
         val nsd: NsdDiscoveryManager,
@@ -291,13 +294,7 @@ object ShareReceiveController {
                 return
             }
         }
-        scope.launch {
-            try {
-                p.airDrop.startReceiving()
-            } catch (e: Exception) {
-                Log.error(TAG, "failed to start AirDrop receiving", e)
-            }
-        }
+        reconcileAirDrop(p)
     }
 
     /**
@@ -315,8 +312,22 @@ object ShareReceiveController {
             p.ble.stopAdvertising()
             p.transport.stopListening()
         }
-        scope.launch { p.airDrop.stopReceiving() }
+        reconcileAirDrop(p)
         Log.status(TAG, "stopped receiving")
+    }
+
+    /** Converges AirDrop's receiving state to [advertising], serialized so toggles never reorder. */
+    @Suppress("TooGenericExceptionCaught")
+    private fun reconcileAirDrop(p: Parts) {
+        scope.launch {
+            airDropSyncLock.withLock {
+                try {
+                    if (advertising) p.airDrop.startReceiving() else p.airDrop.stopReceiving()
+                } catch (e: Exception) {
+                    Log.error(TAG, "failed to sync AirDrop receiving (advertising=$advertising)", e)
+                }
+            }
+        }
     }
 
     /** Suspend until no session is still moving bytes. */

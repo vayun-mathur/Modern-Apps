@@ -20,6 +20,7 @@ import com.vayunmathur.share.platform.receive.ShareReceiveController
 import com.vayunmathur.share.platform.transfer.ShareTransferService
 import com.vayunmathur.share.network.transport.Connection
 import java.io.File
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -98,6 +99,7 @@ class ShareViewModel(
     private var scanNsdJob: Job? = null
     private var scanBleJob: Job? = null
     private var scanAirDropJob: Job? = null
+    private var resolveNamesJob: Job? = null
 
     // Broad catches are deliberate: discovery flows and the transport throw
     // undocumented RuntimeExceptions (not just IOException), which read as
@@ -114,6 +116,8 @@ class ShareViewModel(
                 nsd.discover().collect { dev ->
                     _discoveredDevices.value = mergeDevice(_discoveredDevices.value, dev)
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.status(TAG, "NSD discover error", e)
             }
@@ -124,6 +128,8 @@ class ShareViewModel(
                 ble.scan().collect { dev ->
                     _discoveredDevices.value = mergeDevice(_discoveredDevices.value, dev)
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.status(TAG, "BLE scan error", e)
             }
@@ -134,6 +140,8 @@ class ShareViewModel(
                 airDrop.browse().collect { dev ->
                     _discoveredDevices.value = mergeDevice(_discoveredDevices.value, dev)
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.status(TAG, "AirDrop browse error", e)
             }
@@ -204,15 +212,29 @@ class ShareViewModel(
         stopScan()
         viewModelScope.launch {
             try {
+                // Retire any previous connection before opening a new one so sockets and native
+                // handles do not leak when starting a second transfer without tapping Done.
+                _activeConnection.value?.let { previous ->
+                    _activeConnection.value = null
+                    transport.disconnect(previous)
+                }
                 // A rename never re-advertised while hidden, so refresh the identity the
                 // CONNECTION_REQUEST will carry before dialling.
                 ShareReceiveController.refreshLocalIdentity(appContext)
                 val conn = transport.connect(host, port)
                 _activeConnection.value = conn
                 ShareTransferService.startSendMode(appContext)
-                sendUrisOver(conn, uris)
+                if (!sendUrisOver(conn, uris)) {
+                    transport.disconnect(conn)
+                    if (_activeConnection.value === conn) _activeConnection.value = null
+                    ShareTransferService.stop(appContext)
+                    AppMessages.show(appContext.getString(R.string.share_send_failed))
+                }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.status(TAG, "connect to ${device.endpointName} failed", e)
+                AppMessages.show(appContext.getString(R.string.share_send_failed))
             } finally {
                 connecting.set(false)
             }
@@ -221,8 +243,10 @@ class ShareViewModel(
 
     override fun setOutgoingUris(uris: List<Uri>) {
         _outgoingUris.value = uris
-        viewModelScope.launch(Dispatchers.IO) {
-            _outgoingDisplayNames.value = uris.map { resolveDisplayName(appContext, it) ?: it.toString() }
+        resolveNamesJob?.cancel()
+        resolveNamesJob = viewModelScope.launch(Dispatchers.IO) {
+            val names = uris.map { resolveDisplayName(appContext, it) ?: it.toString() }
+            if (_outgoingUris.value == uris) _outgoingDisplayNames.value = names
         }
     }
 
@@ -284,10 +308,16 @@ class ShareViewModel(
         if (!connecting.compareAndSet(false, true)) return
         stopScan()
         viewModelScope.launch {
-            val files = withContext(Dispatchers.IO) { uris.mapNotNull { uriToTempFile(appContext, it) } }
+            var files: List<File> = emptyList()
+            var startedService = false
             try {
-                if (files.isEmpty()) return@launch
+                files = withContext(Dispatchers.IO) { uris.mapNotNull { uriToTempFile(appContext, it) } }
+                if (files.isEmpty()) {
+                    AppMessages.show(appContext.getString(R.string.share_send_failed))
+                    return@launch
+                }
                 ShareTransferService.startSendMode(appContext)
+                startedService = true
                 AppMessages.show(appContext.getString(R.string.share_airdrop_waiting, device.endpointName))
                 val result = airDrop.send(device, files) { _, _ -> }
                 val message = when (result) {
@@ -300,17 +330,18 @@ class ShareViewModel(
                 AppMessages.show(message)
             } finally {
                 files.forEach { it.delete() }
-                ShareTransferService.stop(appContext)
+                if (startedService) ShareTransferService.stop(appContext)
                 connecting.set(false)
             }
         }
     }
 
-    private suspend fun sendUrisOver(conn: Connection, uris: List<Uri>) = withContext(Dispatchers.IO) {
+    private suspend fun sendUrisOver(conn: Connection, uris: List<Uri>): Boolean = withContext(Dispatchers.IO) {
         val files = uris.mapNotNull { uri -> uriToTempFile(appContext, uri) }
-        if (files.isEmpty()) return@withContext
+        if (files.isEmpty()) return@withContext false
         try {
             transport.sendFiles(conn, files)
+            true
         } finally {
             // The staging copies exist only for the duration of the send.
             files.forEach { it.delete() }
@@ -318,6 +349,8 @@ class ShareViewModel(
     }
 
     override fun clearOutgoing() {
+        resolveNamesJob?.cancel()
+        resolveNamesJob = null
         _outgoingUris.value = emptyList()
         _outgoingDisplayNames.value = emptyList()
     }
@@ -370,12 +403,16 @@ internal const val MAX_SHARED_FILE_BYTES = 100L * 1024 * 1024
 internal fun uriToTempFile(context: Context, uri: Uri): File? {
     return try {
         val name = resolveDisplayName(context, uri) ?: "share_file_${System.currentTimeMillis()}"
-        val safeName = name.replace("/", "_").replace("\\", "_")
+        val safeName = ReceivedFileStore.sanitizeName(name, stripDirectories = false)
         val stagingDir = File(context.cacheDir, "share_send")
         stagingDir.mkdirs()
         val candidate = File(stagingDir, safeName)
         if (uri.scheme == "file") {
             val src = File(uri.path ?: "")
+            if (isPrivateAppFile(context, src)) {
+                Log.status(TAG, "uriToTempFile refused private app file: $uri")
+                return null
+            }
             if (src.exists() && src.isFile) {
                 // Copying a file onto itself truncates it, and shared text is staged here.
                 if (src.canonicalPath == candidate.canonicalPath) return src
@@ -389,11 +426,13 @@ internal fun uriToTempFile(context: Context, uri: Uri): File? {
                 // twice and the first never left the device. Dedupe like the
                 // receive side (`ReceivedFileStore.uniqueFile`) instead.
                 val dest = ReceivedFileStore.uniqueFile(stagingDir, safeName)
+                if (!ReceivedFileStore.isContainedIn(dest, stagingDir)) return null
                 src.copyTo(dest, overwrite = false)
                 return dest
             }
         }
         val dest = ReceivedFileStore.uniqueFile(stagingDir, safeName)
+        if (!ReceivedFileStore.isContainedIn(dest, stagingDir)) return null
         // Size pre-check, enforced again while streaming below because a
         // provider may omit or understate its declared size.
         declaredSharedSize(context, uri)?.let { size ->
@@ -436,6 +475,13 @@ internal fun uriToTempFile(context: Context, uri: Uri): File? {
         null
     }
 }
+
+/** Blocks exported SEND intents from reading this app's own private filesDir (received/datastore). */
+private fun isPrivateAppFile(context: Context, file: File): Boolean = runCatching {
+    val target = file.canonicalPath
+    val filesRoot = context.filesDir.canonicalPath
+    target == filesRoot || target.startsWith("$filesRoot${File.separator}")
+}.getOrDefault(false)
 
 /** Declared size of a shared [Uri] from its provider, or null when unknown. */
 private fun declaredSharedSize(context: Context, uri: Uri): Long? {

@@ -14,6 +14,7 @@ import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -170,6 +171,7 @@ class TcpTransport(
      * RuntimeExceptions from the socket layer, logging while active.
      */
     @Suppress("TooGenericExceptionCaught")
+    @Synchronized
     fun listen(): Int {
         if (serverSocket != null) return _listenPort.value ?: 0
         val server = ServerSocket(0, 10, InetAddress.getByName("0.0.0.0"))
@@ -177,15 +179,22 @@ class TcpTransport(
         _listenPort.value = server.localPort
         Log.status(TAG, "listening on port ${server.localPort}")
         listenJob = scope.launch {
-            while (isActive) {
+            while (isActive && !server.isClosed) {
+                var client: Socket? = null
                 try {
-                    val client = withContext(Dispatchers.IO) { server.accept() }
-                    client.tcpNoDelay = true
-                    client.soTimeout = SOCKET_TIMEOUT_MS
-                    Log.status(TAG, "accepted ${client.inetAddress.hostAddress}:${client.port}")
-                    launchConnection(client, incoming = true)
+                    val accepted = withContext(Dispatchers.IO) { server.accept() }
+                    client = accepted
+                    accepted.tcpNoDelay = true
+                    accepted.soTimeout = SOCKET_TIMEOUT_MS
+                    Log.status(TAG, "accepted ${accepted.inetAddress.hostAddress}:${accepted.port}")
+                    launchConnection(accepted, incoming = true)
+                    client = null
+                } catch (e: CancellationException) {
+                    runCatching { client?.close() }
+                    throw e
                 } catch (e: Exception) {
-                    if (isActive) Log.status(TAG, "accept failed", e)
+                    runCatching { client?.close() }
+                    if (isActive && !server.isClosed) Log.status(TAG, "accept failed", e)
                     else break
                 }
             }
@@ -193,6 +202,7 @@ class TcpTransport(
         return server.localPort
     }
 
+    @Synchronized
     fun stopListening() {
         listenJob?.cancel()
         listenJob = null
@@ -215,11 +225,16 @@ class TcpTransport(
      */
     suspend fun connect(host: String, port: Int): Connection = withContext(Dispatchers.IO) {
         val sock = Socket()
-        sock.tcpNoDelay = true
-        sock.soTimeout = SOCKET_TIMEOUT_MS
-        sock.connect(InetSocketAddress(host, port), CONNECT_TIMEOUT_MS)
-        Log.status(TAG, "connected to $host:$port")
-        launchConnection(sock, incoming = false)
+        try {
+            sock.tcpNoDelay = true
+            sock.soTimeout = SOCKET_TIMEOUT_MS
+            sock.connect(InetSocketAddress(host, port), CONNECT_TIMEOUT_MS)
+            Log.status(TAG, "connected to $host:$port")
+            launchConnection(sock, incoming = false)
+        } catch (t: Throwable) {
+            runCatching { sock.close() }
+            throw t
+        }
     }
 
     private fun launchConnection(socket: Socket, incoming: Boolean): Connection {
@@ -278,16 +293,22 @@ class TcpTransport(
             while (isActive && !socket.isClosed) {
                 if (pumpOnce(conn, input, buf, keeper) == PumpAction.Stop) break
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             if (isActive) Log.status(TAG, "pump error for ${conn.remoteEndpoint}", e)
-            conn.error.value = e.message
+            conn.error.value = e.message ?: "Connection failed"
             try {
                 conn.state.value = ShareState.Failed
             } catch (_: Exception) {
             }
         } finally {
             // Graceful shutdown: one last drain in each direction.
-            drainReceived(conn)
+            try {
+                drainReceived(conn)
+            } catch (e: Exception) {
+                Log.status(TAG, "final drainReceived failed for ${conn.remoteEndpoint}", e)
+            }
             try {
                 drainAll(conn)
             } catch (_: Exception) {
@@ -298,6 +319,12 @@ class TcpTransport(
             }
             receivedStore.closeSession(session.handle)
             conn.updateStateFromSession()
+            // Once the pump exits, no more bytes can move. If the session did not finish,
+            // transition it to Failed so awaitIdle(), awaitAccept(), and the notifier do not hang.
+            if (!conn.state.value.isTerminal) {
+                if (conn.error.value == null) conn.error.value = "Connection closed"
+                conn.state.value = ShareState.Failed
+            }
         }
     }
 
@@ -437,6 +464,9 @@ class TcpTransport(
     internal fun Connection.updateStateFromSession() {
         val polled = session.state
         if (peerName.value == null) session.peerName?.let { peerName.value = it }
+        // Never let a stale non-terminal Rust state overwrite a terminal transport failure
+        // (e.g. socket EOF or local cancel) or completed state.
+        if (state.value.isTerminal && !polled.isTerminal) return
         // Announced before the state that makes them worth showing, deliberately: a collector
         // watching `state` reacts to `AwaitingAccept` the moment it is published, and one that
         // saw an empty file list at that instant reported a transfer of no files.
@@ -554,21 +584,36 @@ class TcpTransport(
      * announce a second one on the same session, which the peer has no way to reconcile
      * with the payload ids it already showed its user.
      */
+    @Suppress("TooGenericExceptionCaught")
     suspend fun sendFiles(conn: Connection, files: List<File>) = withContext(Dispatchers.IO) {
         if (files.isEmpty()) return@withContext
         if (!conn.introductionSent.compareAndSet(false, true)) {
             Log.status(TAG, "already announced files on session ${conn.sessionHandle}; ignoring ${files.size} more")
             return@withContext
         }
-        stageFiles(conn, files) ?: return@withContext
-        drainAll(conn)
-        // Wait for the peer to accept before streaming a single chunk. Rust flips to
-        // Transferring when the Sharing ConnectionResponse arrives; a real device hangs up
-        // if payload chunks show up for a transfer its user has not accepted yet, and
-        // openFile refuses with -2 in that state anyway.
-        if (!awaitAccept(conn)) return@withContext
-        for (file in files) {
-            if (!streamFile(conn, file)) break
+        try {
+            stageFiles(conn, files) ?: return@withContext
+            drainAll(conn)
+            // Wait for the peer to accept before streaming a single chunk. Rust flips to
+            // Transferring when the Sharing ConnectionResponse arrives; a real device hangs up
+            // if payload chunks show up for a transfer its user has not accepted yet, and
+            // openFile refuses with -2 in that state anyway.
+            if (!awaitAccept(conn)) return@withContext
+            for (file in files) {
+                if (!streamFile(conn, file) { !isActive }) break
+            }
+        } catch (e: CancellationException) {
+            if (!conn.state.value.isTerminal) {
+                conn.error.value = "cancelled"
+                conn.state.value = ShareState.Failed
+            }
+            throw e
+        } catch (e: Exception) {
+            Log.status(TAG, "sendFiles failed on session ${conn.sessionHandle}", e)
+            if (!conn.state.value.isTerminal) {
+                conn.error.value = e.message ?: "Send failed"
+                conn.state.value = ShareState.Failed
+            }
         }
     }
 

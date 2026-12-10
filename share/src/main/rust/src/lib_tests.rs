@@ -73,6 +73,23 @@ fn the_file_list_codec_round_trips_awkward_names() {
 }
 
 #[test]
+fn json_escape_escapes_control_chars_and_quotes() {
+    assert_eq!(json_escape("a\nb\rc\td\u{0000}e\u{001f}"), "a\\nb\\rc\\td\\u0000e\\u001f");
+}
+
+#[test]
+fn file_list_codec_handles_embedded_field_names_and_control_chars() {
+    let files = vec![
+        meta("my \"sizeBytes\":999 \"mimeType\":\"bad\"\n\t.txt", 42, "text/plain"),
+        meta("nul\u{0000}ctrl\u{0007}.bin", 0, "application/octet-stream"),
+    ];
+    let json = file_list_json(&files);
+    assert_eq!(parse_file_list_json(&json), Some(files));
+    // Truncated \u escape must be rejected rather than silently misparsed.
+    assert_eq!(parse_file_list_json("[{\"name\":\"\\u12\",\"sizeBytes\":1}]"), None);
+}
+
+#[test]
 fn with_session_applies_to_a_live_handle_and_falls_back_for_a_dead_one() {
     const HANDLE: i64 = 0x5eed_0001;
     let expected = Session::new(Role::Responder, "Registry".to_string(), Vec::new(), String::new())

@@ -58,9 +58,12 @@ object DvZip {
         override fun close() {
             if (closed) return
             closed = true
-            emit()
-            deflater.end()
-            out.flush()
+            try {
+                emit()
+                out.flush()
+            } finally {
+                deflater.end()
+            }
         }
 
         private fun emit() {

@@ -67,6 +67,7 @@ class AirDropMessagesTest {
         assertEquals("dir/b.txt", AirDropMessages.safeRelativePath("./NSIRD_AirDrop_123/dir/b.txt"))
         assertNull(AirDropMessages.safeRelativePath("./../etc/passwd"))
         assertNull(AirDropMessages.safeRelativePath("./"))
+        assertNull(AirDropMessages.safeRelativePath("./good.txt\u0000evil"))
         assertEquals("abs", AirDropMessages.safeRelativePath("/abs"))
     }
 

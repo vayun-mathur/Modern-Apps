@@ -23,9 +23,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
 
 private const val TAG = "AirDropDiscovery"
+private const val RESOLVE_TIMEOUT_MS = 5_000L
 
 const val AIRDROP_SERVICE_TYPE = "_airdrop._tcp"
 
@@ -80,6 +82,10 @@ class AirDropDiscovery(private val context: Context) {
 
             override fun onRegistrationFailed(info: NsdServiceInfo, errorCode: Int) {
                 Log.status(TAG, "AirDrop registration failed: $errorCode")
+                if (registration === this) {
+                    registration = null
+                    ownServiceName = null
+                }
             }
 
             override fun onServiceUnregistered(info: NsdServiceInfo) = Unit
@@ -92,6 +98,7 @@ class AirDropDiscovery(private val context: Context) {
         } catch (e: Exception) {
             Log.status(TAG, "registerService failed", e)
             registration = null
+            ownServiceName = null
         }
     }
 
@@ -157,18 +164,20 @@ class AirDropDiscovery(private val context: Context) {
 
     @Suppress("DEPRECATION")
     private suspend fun resolve(mgr: NsdManager, info: NsdServiceInfo): NsdServiceInfo? =
-        suspendCancellableCoroutine { cont ->
-            val listener = object : NsdManager.ResolveListener {
-                override fun onResolveFailed(info: NsdServiceInfo, errorCode: Int) {
-                    Log.dev(TAG, "resolve ${info.serviceName} failed: $errorCode")
-                    if (cont.isActive) cont.resume(null)
-                }
+        withTimeoutOrNull(RESOLVE_TIMEOUT_MS) {
+            suspendCancellableCoroutine { cont ->
+                val listener = object : NsdManager.ResolveListener {
+                    override fun onResolveFailed(info: NsdServiceInfo, errorCode: Int) {
+                        Log.dev(TAG, "resolve ${info.serviceName} failed: $errorCode")
+                        if (cont.isActive) cont.resume(null)
+                    }
 
-                override fun onServiceResolved(info: NsdServiceInfo) {
-                    if (cont.isActive) cont.resume(info)
+                    override fun onServiceResolved(info: NsdServiceInfo) {
+                        if (cont.isActive) cont.resume(info)
+                    }
                 }
+                runCatching { mgr.resolveService(info, listener) }.onFailure { if (cont.isActive) cont.resume(null) }
             }
-            runCatching { mgr.resolveService(info, listener) }.onFailure { if (cont.isActive) cont.resume(null) }
         }
 }
 
@@ -202,6 +211,7 @@ class AirDropBleAdvertiser(private val context: Context) {
         val cb = object : AdvertiseCallback() {
             override fun onStartFailure(errorCode: Int) {
                 Log.status(TAG, "AirDrop BLE advertise failed: $errorCode")
+                if (callback === this) callback = null
             }
         }
         callback = cb

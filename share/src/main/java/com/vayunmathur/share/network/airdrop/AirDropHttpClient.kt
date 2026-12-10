@@ -66,27 +66,33 @@ class AirDropHttpClient(
     }
 
     fun postPlist(path: String, body: ByteArray, keepAlive: Boolean = true): AirDropHttp.Response {
-        val (inp, out) = connection()
-        AirDropHttp.writeRequestHead(
-            out,
-            "POST",
-            path,
-            listOf(
-                "Host" to hostHeader,
-                "Content-Type" to AirDropMessages.CONTENT_TYPE_PLIST,
-                "Connection" to if (keepAlive) "keep-alive" else "close",
-                "Accept" to "*/*",
-                "User-Agent" to AirDropMessages.USER_AGENT,
-                "Accept-Language" to "en-us",
-                "Accept-Encoding" to "gzip, deflate",
-                "Content-Length" to body.size.toString(),
-            ),
-        )
-        out.write(body)
-        out.flush()
-        val response = AirDropHttp.readResponse(inp)
-        if (!keepAlive) close()
-        return response
+        try {
+            val (inp, out) = connection()
+            AirDropHttp.writeRequestHead(
+                out,
+                "POST",
+                path,
+                listOf(
+                    "Host" to hostHeader,
+                    "Content-Type" to AirDropMessages.CONTENT_TYPE_PLIST,
+                    "Connection" to if (keepAlive) "keep-alive" else "close",
+                    "Accept" to "*/*",
+                    "User-Agent" to AirDropMessages.USER_AGENT,
+                    "Accept-Language" to "en-us",
+                    "Accept-Encoding" to "gzip, deflate",
+                    "Content-Length" to body.size.toString(),
+                ),
+            )
+            out.write(body)
+            out.flush()
+            val response = AirDropHttp.readResponse(inp)
+            val serverClosed = response.headers["connection"]?.equals("close", ignoreCase = true) == true
+            if (!keepAlive || serverClosed) close()
+            return response
+        } catch (t: Throwable) {
+            close()
+            throw t
+        }
     }
 
     /** Streams an `/Upload` body through [writeBody] using chunked transfer encoding. */
@@ -96,22 +102,29 @@ class AirDropHttpClient(
         transferId: String?,
         writeBody: (OutputStream) -> Unit,
     ): AirDropHttp.Response {
-        val (inp, out) = connection()
-        val headers = buildList {
-            add("Host" to hostHeader)
-            add("Content-Type" to contentType)
-            add("Connection" to "keep-alive")
-            add("User-Agent" to AirDropMessages.USER_AGENT)
-            add("TotalBytes" to totalBytes.toString())
-            add("Transfer-Encoding" to "chunked")
-            add("Accept-Encoding" to "identity")
-            transferId?.let { add("TransferID" to it) }
+        try {
+            val (inp, out) = connection()
+            val headers = buildList {
+                add("Host" to hostHeader)
+                add("Content-Type" to contentType)
+                add("Connection" to "keep-alive")
+                add("User-Agent" to AirDropMessages.USER_AGENT)
+                add("TotalBytes" to totalBytes.toString())
+                add("Transfer-Encoding" to "chunked")
+                add("Accept-Encoding" to "identity")
+                transferId?.let { add("TransferID" to it) }
+            }
+            AirDropHttp.writeRequestHead(out, "POST", "/Upload", headers)
+            val chunked = AirDropHttp.ChunkedOutputStream(out)
+            writeBody(chunked)
+            chunked.finish()
+            val response = AirDropHttp.readResponse(inp)
+            if (response.headers["connection"]?.equals("close", ignoreCase = true) == true) close()
+            return response
+        } catch (t: Throwable) {
+            close()
+            throw t
         }
-        AirDropHttp.writeRequestHead(out, "POST", "/Upload", headers)
-        val chunked = AirDropHttp.ChunkedOutputStream(out)
-        writeBody(chunked)
-        chunked.finish()
-        return AirDropHttp.readResponse(inp)
     }
 
     override fun close() {

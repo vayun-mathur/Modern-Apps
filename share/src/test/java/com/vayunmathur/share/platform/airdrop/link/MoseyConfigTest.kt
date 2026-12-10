@@ -50,6 +50,16 @@ class MoseyConfigTest {
         assertTrue(MoseyConfig.isChannelHoppingSupported(bytes(0x12, 0x01, 0x00, 0x08, 0x01)))
     }
 
+    @Test
+    fun `capability rejects negative length delimited field and runaway varint`() {
+        // Wire type 2 (tag 0x12) with 10-byte negative varint (-1) must terminate cleanly, not loop forever.
+        val negLen = bytes(0x12, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x01)
+        assertFalse(MoseyConfig.isChannelHoppingSupported(negLen))
+        // Oversized varint (>10 continuation bytes) returns false cleanly.
+        val overlong = ByteArray(16) { 0x80.toByte() }
+        assertFalse(MoseyConfig.isChannelHoppingSupported(overlong))
+    }
+
     private fun ByteArray.containsSequence(seq: ByteArray): Boolean =
         (0..size - seq.size).any { i -> seq.indices.all { this[i + it] == seq[it] } }
 }

@@ -145,4 +145,57 @@ class TcpTransportTest {
             src2.delete()
         }
     }
+
+    @Test
+    fun `abrupt peer close transitions connection to Failed and unblocks awaitIdle`() = runBlocking {
+        val server = TcpTransport("DropServer", ReceivedFileStore(ctx))
+        try {
+            val port = server.listen()
+            // Dial and immediately close before completing UKEY2.
+            java.net.Socket("127.0.0.1", port).use { }
+            val incoming = withTimeoutOrNull(10_000) {
+                server.incomingConnections.first { it.isNotEmpty() }.first()
+            }
+            assertNotNull("server should see accepted connection", incoming)
+            val finalState = withTimeoutOrNull(10_000) {
+                incoming!!.state.first { it.isTerminal }
+            }
+            assertEquals(ShareState.Failed, finalState)
+            val idle = withTimeoutOrNull(5_000) { server.awaitIdle(); true }
+            assertEquals(true, idle)
+        } finally {
+            server.release()
+        }
+    }
+
+    @Test
+    fun `zero byte file transfer completes end to end`() = runBlocking {
+        val dir = File(ctx.cacheDir, "tcp-empty-file-test").apply { mkdirs() }
+        val emptySrc = File(dir, "empty.txt").apply { writeBytes(ByteArray(0)) }
+        val server = TcpTransport("EmptyServer", ReceivedFileStore(ctx))
+        val client = TcpTransport("EmptyClient", ReceivedFileStore(ctx))
+        try {
+            val port = server.listen()
+            val conn = client.connect("127.0.0.1", port)
+            val incoming = withTimeoutOrNull(15_000) {
+                server.incomingConnections.first { it.isNotEmpty() }.first()
+            }!!
+            val sendJob = async { client.sendFiles(conn, listOf(emptySrc)) }
+            withTimeoutOrNull(15_000) { incoming.state.first { it == ShareState.AwaitingAccept } }
+            assertTrue(server.acceptIncoming(incoming.sessionHandle, true) >= 0)
+            withTimeoutOrNull(20_000) { sendJob.await() }
+            val got = withTimeoutOrNull(15_000) { incoming.receivedFiles.first { it.isNotEmpty() }.first() }
+            assertNotNull("receiver should receive zero-byte file", got)
+            assertEquals("empty.txt", got!!.name)
+            assertEquals(0L, got.sizeBytes)
+            assertEquals(
+                ShareState.Completed,
+                withTimeoutOrNull(5_000) { incoming.state.first { it == ShareState.Completed } },
+            )
+        } finally {
+            client.release()
+            server.release()
+            emptySrc.delete()
+        }
+    }
 }

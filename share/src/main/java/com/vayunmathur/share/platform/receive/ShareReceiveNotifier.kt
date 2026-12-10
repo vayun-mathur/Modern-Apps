@@ -283,12 +283,13 @@ class ShareReceiveNotifier(
         onNotificationPosted(handle)
     }
 
+    @Suppress("TooGenericExceptionCaught")
     private fun notify(id: Int, notification: android.app.Notification) {
         try {
             NotificationManagerCompat.from(appContext).notify(id, notification)
-        } catch (e: SecurityException) {
-            // POST_NOTIFICATIONS revoked mid-transfer. Nothing to fall back to — the tile
-            // refuses to enable without it — so record it rather than crashing the pump.
+        } catch (e: RuntimeException) {
+            // POST_NOTIFICATIONS revoked mid-transfer (SecurityException) or Binder limit
+            // (TransactionTooLargeException). Record it rather than crashing the observer loop.
             Log.status(TAG, "cannot post notification $id", e)
         }
     }
@@ -347,13 +348,15 @@ class ShareReceiveNotifier(
                 appContext.getString(UiR.string.cancel),
                 sessionAction(ShareTransferService.ACTION_CANCEL, conn.sessionHandle, id),
             )
-        val sizesKb = conn.pendingFiles.value.map { (it.sizeBytes / BYTES_PER_KB).toInt().coerceAtLeast(1) }
+        val sizesKb = conn.pendingFiles.value.map {
+            (it.sizeBytes / BYTES_PER_KB).coerceIn(1L, Int.MAX_VALUE.toLong()).toInt()
+        }
         if (Build.VERSION.SDK_INT >= PROGRESS_STYLE_SDK && sizesKb.isNotEmpty()) {
             // One segment per announced file, so a multi-file transfer shows which file it is on.
             builder.setStyle(
                 NotificationCompat.ProgressStyle()
                     .setProgressSegments(sizesKb.map { NotificationCompat.ProgressStyle.Segment(it) })
-                    .setProgress((snap.bytes / BYTES_PER_KB).toInt())
+                    .setProgress((snap.bytes / BYTES_PER_KB).coerceIn(0L, Int.MAX_VALUE.toLong()).toInt())
             )
             builder.setShortCriticalText("$percent%")
         } else {

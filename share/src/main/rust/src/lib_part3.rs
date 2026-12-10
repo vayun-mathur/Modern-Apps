@@ -4,7 +4,24 @@
 // like `lib_part1.rs` / `lib_part2.rs`; shares `lib.rs` scope textually.
 
 fn json_escape(s: &str) -> String {
-    s.replace('\\', "\\\\").replace('"', "\\\"")
+    let mut out = String::with_capacity(s.len());
+    for c in s.chars() {
+        match c {
+            '\\' => out.push_str("\\\\"),
+            '"' => out.push_str("\\\""),
+            '\u{08}' => out.push_str("\\b"),
+            '\u{0c}' => out.push_str("\\f"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            c if (c as u32) < 0x20 => {
+                use std::fmt::Write as _;
+                let _ = write!(out, "\\u{:04x}", c as u32);
+            }
+            c => out.push(c),
+        }
+    }
+    out
 }
 
 fn file_list_json(files: &[payload::FileMeta]) -> String {
@@ -29,23 +46,15 @@ fn file_list_json(files: &[payload::FileMeta]) -> String {
 /// Hand-rolled rather than adding `serde_json` to this crate: the shape is fixed by
 /// `PROTOCOL_CONTRACT.md` §6 and both sides of it live in this repository.
 fn parse_file_list_json(text: &str) -> Option<Vec<payload::FileMeta>> {
-    /// Decode one JSON string literal starting at the first `"` of `s`.
-    ///
-    /// The producer is kotlinx's `Json.encodeToString` (and this crate's
-    /// own [`file_list_json`]), which escapes `"` and `\` inside names.
-    /// Stopping at the first unescaped quote and decoding the escapes is
-    /// what makes a name like `my "quoted" file.txt` survive the round
-    /// trip; the previous find-the-next-quote version mangled it.
-    fn string_field(obj: &str, key: &str) -> Option<String> {
-        let after_key = obj.split_once(&format!("\"{key}\""))?.1;
-        let after_colon = after_key.split_once(':')?.1;
-        let open = after_colon.find('"')?;
+    fn parse_str(s: &str) -> Option<(String, &str)> {
+        let rest = s.trim_start().strip_prefix('"')?;
         let mut out = String::new();
-        let mut chars = after_colon[open + 1..].chars();
+        let mut chars = rest.char_indices();
         loop {
-            match chars.next()? {
-                '"' => return Some(out),
-                '\\' => match chars.next()? {
+            let (idx, c) = chars.next()?;
+            match c {
+                '"' => return Some((out, &rest[idx + 1..])),
+                '\\' => match chars.next()?.1 {
                     '"' => out.push('"'),
                     '\\' => out.push('\\'),
                     '/' => out.push('/'),
@@ -55,7 +64,10 @@ fn parse_file_list_json(text: &str) -> Option<Vec<payload::FileMeta>> {
                     'r' => out.push('\r'),
                     't' => out.push('\t'),
                     'u' => {
-                        let hex: String = chars.by_ref().take(4).collect();
+                        let mut hex = String::with_capacity(4);
+                        for _ in 0..4 {
+                            hex.push(chars.next()?.1);
+                        }
                         let code = u32::from_str_radix(&hex, 16).ok()?;
                         out.push(char::from_u32(code).unwrap_or('\u{fffd}'));
                     }
@@ -65,15 +77,44 @@ fn parse_file_list_json(text: &str) -> Option<Vec<payload::FileMeta>> {
             }
         }
     }
-    fn number_field(obj: &str, key: &str) -> Option<u64> {
-        let after_key = obj.split_once(&format!("\"{key}\""))?.1;
-        let after_colon = after_key.split_once(':')?.1;
-        let digits: String = after_colon
-            .trim_start()
-            .chars()
-            .take_while(char::is_ascii_digit)
-            .collect();
-        digits.parse().ok()
+    fn parse_obj(obj: &str) -> Option<payload::FileMeta> {
+        let mut rest = obj.trim().strip_prefix('{')?.strip_suffix('}')?.trim();
+        let (mut name, mut size, mut mime) = (None, None, String::new());
+        while !rest.is_empty() {
+            let (key, after_key) = parse_str(rest)?;
+            let after_colon = after_key.trim_start().strip_prefix(':')?.trim_start();
+            let after_val = match key.as_str() {
+                "name" => {
+                    let (v, tail) = parse_str(after_colon)?;
+                    name = Some(v);
+                    tail
+                }
+                "mimeType" => {
+                    let (v, tail) = parse_str(after_colon)?;
+                    mime = v;
+                    tail
+                }
+                "sizeBytes" => {
+                    let n = after_colon.bytes().take_while(u8::is_ascii_digit).count();
+                    if n == 0 {
+                        return None;
+                    }
+                    size = Some(after_colon[..n].parse::<u64>().ok()?);
+                    &after_colon[n..]
+                }
+                _ => return None,
+            };
+            rest = after_val.trim_start();
+            if let Some(next) = rest.strip_prefix(',') {
+                rest = next.trim_start();
+                if rest.is_empty() {
+                    return None;
+                }
+            } else if !rest.is_empty() {
+                return None;
+            }
+        }
+        Some(payload::FileMeta { name: name?, size_bytes: size?, mime_type: mime, payload_id: 0 })
     }
 
     let inner = text
@@ -89,7 +130,7 @@ fn parse_file_list_json(text: &str) -> Option<Vec<payload::FileMeta>> {
     let mut objects = Vec::new();
     let mut in_string = false;
     let mut escaped = false;
-    let mut depth = 0;
+    let mut depth = 0i32;
     let mut start = 0;
     for (i, c) in inner.char_indices() {
         if in_string {
@@ -112,15 +153,5 @@ fn parse_file_list_json(text: &str) -> Option<Vec<payload::FileMeta>> {
         }
     }
     objects.push(&inner[start..]);
-    let mut out = Vec::new();
-    for obj in objects {
-        let obj = obj.trim().strip_prefix('{').and_then(|s| s.strip_suffix('}'))?;
-        out.push(payload::FileMeta {
-            name: string_field(obj, "name")?,
-            size_bytes: number_field(obj, "sizeBytes")?,
-            mime_type: string_field(obj, "mimeType").unwrap_or_default(),
-            payload_id: 0,
-        });
-    }
-    Some(out)
+    objects.into_iter().map(parse_obj).collect()
 }

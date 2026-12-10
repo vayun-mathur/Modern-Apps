@@ -261,4 +261,52 @@ class AirDropReceiverTest {
         )
         assertEquals(400, dupResp.status)
     }
+
+    @Test
+    fun `upload exceeding free space fails and deletes staged files`() = runBlocking {
+        // Sender understates FileSize=10 in /Ask to pass the pre-check, then uploads 4096 bytes.
+        val r = receiver(free = 1024L)
+        val name = "oversized-upload.bin"
+        val stagedFile = java.io.File(ctx.filesDir, "received/$name").apply { delete() }
+        val ask = AirDropMessages.AskRequest(
+            senderComputerName = "LiarPeer",
+            senderModelName = "Phone",
+            senderId = "liar",
+            files = listOf(AirDropMessages.AskFile.forFile(name, 10L)),
+            transferId = "tid-liar",
+        )
+        val askJob = async { r.handle(request("/Ask", BinaryPlist.encode(ask.toPlist())), remote) }
+        val handle = r.incoming.awaitValue { it.isNotEmpty() }.first().sessionHandle
+        assertEquals(0, r.accept(handle, true))
+        assertEquals(200, askJob.await().status)
+
+        val archiveOut = ByteArrayOutputStream()
+        Cpio.Writer(archiveOut).use {
+            it.file("./$name", 4096, ByteArrayInputStream(ByteArray(4096) { 0x2A }))
+        }
+        val otherRemote = InetAddress.getByName("127.0.0.2")
+        // Cross-host upload with matching TransferID must be rejected with 400.
+        assertEquals(
+            400,
+            r.handle(
+                request(
+                    "/Upload",
+                    archiveOut.toByteArray(),
+                    mapOf("Content-Type" to AirDropMessages.CONTENT_TYPE_CPIO, "TransferID" to "tid-liar"),
+                ),
+                otherRemote,
+            ).status,
+        )
+        val resp = r.handle(
+            request(
+                "/Upload",
+                archiveOut.toByteArray(),
+                mapOf("Content-Type" to AirDropMessages.CONTENT_TYPE_CPIO, "TransferID" to "tid-liar"),
+            ),
+            remote,
+        )
+        assertEquals(500, resp.status)
+        assertEquals(ShareState.Failed, r.sessionFor(handle)?.state?.value)
+        assertFalse("oversized upload must not leave staged file", stagedFile.exists())
+    }
 }

@@ -130,16 +130,17 @@ object MoseyConfig {
         if (capability == null) return false
         var i = 0
         while (i < capability.size) {
-            val (key, next) = readVarint(capability, i)
+            val (key, next) = readVarint(capability, i) ?: return false
             i = next
             when ((key and WIRE_TYPE_MASK).toInt()) {
                 0 -> {
-                    val (value, after) = readVarint(capability, i)
+                    val (value, after) = readVarint(capability, i) ?: return false
                     if (key ushr FIELD_TAG_SHIFT == CHANNEL_HOPPING_FIELD_NUMBER) return value != 0L
                     i = after
                 }
                 WIRE_TYPE_LENGTH_DELIMITED -> {
-                    val (len, after) = readVarint(capability, i)
+                    val (len, after) = readVarint(capability, i) ?: return false
+                    if (len < 0L || len > capability.size - after) return false
                     i = after + len.toInt()
                 }
                 else -> return false
@@ -155,17 +156,17 @@ object MoseyConfig {
         else -> BANDWIDTH_80MHZ
     }
 
-    private fun readVarint(b: ByteArray, start: Int): Pair<Long, Int> {
+    private fun readVarint(b: ByteArray, start: Int): Pair<Long, Int>? {
         var result = 0L
         var shift = 0
         var i = start
-        while (i < b.size) {
+        while (i < b.size && shift < Long.SIZE_BITS) {
             val byte = b[i++].toInt()
             result = result or ((byte and VARINT_DATA_MASK).toLong() shl shift)
             if (byte and VARINT_CONTINUATION_BIT == 0) return result to i
             shift += VARINT_SHIFT_BITS
         }
-        return result to i
+        return null
     }
 
     /** Minimal proto3 writer: zero/false/empty values are omitted, as protobuf-lite does. */

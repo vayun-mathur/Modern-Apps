@@ -101,4 +101,20 @@ class CpioTest {
         val (_, content) = Cpio.Reader(ByteArrayInputStream(truncated)).next()!!
         assertThrows(java.io.EOFException::class.java) { content.readBytes() }
     }
+
+    @Test
+    fun `rejects signed negative octal and hex header fields`() {
+        val badOdc = ("070707" + "000000" + "000001" + "100644" + "000000" + "000000" + "000001" +
+            "000000" + "00000000000" + "000004" + "-0000000001" + "./a\u0000").toByteArray(Charsets.US_ASCII)
+        assertThrows(Cpio.FormatException::class.java) {
+            Cpio.Reader(ByteArrayInputStream(badOdc)).next()
+        }
+
+        val badNewc = ("070701" + "00000001" + "000081a4" + "00000000" + "00000000" + "00000001" +
+            "00000000" + "-0000001" + "00000000" + "00000000" + "00000000" + "00000000" +
+            "00000004" + "00000000" + "./a\u0000").toByteArray(Charsets.US_ASCII)
+        assertThrows(Cpio.FormatException::class.java) {
+            Cpio.Reader(ByteArrayInputStream(badNewc)).next()
+        }
+    }
 }

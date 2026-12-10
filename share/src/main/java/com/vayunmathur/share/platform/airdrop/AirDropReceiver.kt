@@ -22,6 +22,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 import java.util.zip.GZIPInputStream
 import java.util.zip.ZipInputStream
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -39,6 +40,9 @@ private const val ASK_TIMEOUT_MS = 60_000L
 
 /** Mosey's free-space margin: refuse unless 2.5x the announced size is available (`cdw`). */
 private const val SPACE_MARGIN = 2.5
+
+/** Upper bound on extracted files in one AirDrop archive to bound inode/FD DoS. */
+private const val MAX_UPLOAD_FILES = 1_000
 
 private const val GZIP_MAGIC_0 = 0x1F
 private const val GZIP_MAGIC_1 = 0x8B
@@ -125,7 +129,7 @@ class AirDropReceiver(
     }
 
     val hasActiveTransfers: Boolean
-        get() = synchronized(lock) { sessions.values.any { it.state.value == ShareState.Transferring } }
+        get() = synchronized(lock) { sessions.values.any { !it.state.value.isTerminal } }
 
     /** Suspend until no incoming AirDrop session is still active. */
     @Suppress("OPT_IN_USAGE")
@@ -182,12 +186,27 @@ class AirDropReceiver(
             _incoming.value = sessions.values.toList()
         }
         Log.status(TAG, "Ask from ${ask.senderComputerName} (${ask.senderModelName}): ${ask.files.size} file(s)")
-        val accepted = withTimeoutOrNull(ASK_TIMEOUT_MS) { session.decision.await() } ?: false
+        val accepted = try {
+            withTimeoutOrNull(ASK_TIMEOUT_MS) { session.decision.await() } ?: false
+        } catch (e: CancellationException) {
+            session.fail("cancelled")
+            throw e
+        }
         if (!accepted) {
             session.fail("timed out")
             return AirDropHttp.Response(STATUS_UNAUTHORIZED)
         }
-        session.state.value = ShareState.Transferring
+        val activated = synchronized(lock) {
+            if (sessions.values.any { it.state.value == ShareState.Transferring }) {
+                false
+            } else {
+                session.state.compareAndSet(ShareState.AwaitingAccept, ShareState.Transferring)
+            }
+        }
+        if (!activated) {
+            session.fail("transfer busy or cancelled")
+            return AirDropHttp.Response(STATUS_UNAUTHORIZED)
+        }
         return plistResponse(
             mapOf(
                 "ReceiverModelName" to android.os.Build.MODEL,
@@ -203,7 +222,8 @@ class AirDropReceiver(
         val session = synchronized(lock) {
             sessions.values.firstOrNull {
                 it.state.value == ShareState.Transferring &&
-                    (if (transferId != null) it.ask.transferId == transferId else it.remote == remote) &&
+                    it.remote == remote &&
+                    (transferId == null || it.ask.transferId == transferId) &&
                     it.uploadClaimed.compareAndSet(false, true)
             }
         } ?: run {
@@ -211,12 +231,19 @@ class AirDropReceiver(
             return AirDropHttp.Response(STATUS_BAD_REQUEST)
         }
         onTransfer(remote, true)
+        var written: List<File> = emptyList()
         return try {
-            val written = extract(
+            val maxBytes = freeBytes().coerceAtLeast(0L)
+            var extractedBytes = 0L
+            written = extract(
                 contentType = request.headers["content-type"],
                 body = request.body,
                 isCancelled = { session.state.value == ShareState.Failed },
-            ) { session.bytesReceived.value += it }
+            ) { delta ->
+                extractedBytes += delta
+                if (extractedBytes > maxBytes) throw IOException("upload exceeds available storage")
+                session.bytesReceived.value += delta
+            }
             if (session.state.value == ShareState.Failed) {
                 written.forEach { it.delete() }
                 return AirDropHttp.Response(STATUS_INTERNAL_SERVER_ERROR)
@@ -224,10 +251,15 @@ class AirDropReceiver(
             session.receivedFiles.value = written.map {
                 ReceivedFile(it.name, it.length(), ReceivedFileStore.mimeTypeOf(it), store.contentUri(it))
             }
-            session.state.value = ShareState.Completed
+            if (!session.state.compareAndSet(ShareState.Transferring, ShareState.Completed)) {
+                session.receivedFiles.value = emptyList()
+                written.forEach { it.delete() }
+                return AirDropHttp.Response(STATUS_INTERNAL_SERVER_ERROR)
+            }
             Log.status(TAG, "received ${written.size} file(s) from ${session.displayName}")
             AirDropHttp.Response(STATUS_OK)
         } catch (e: Exception) {
+            written.forEach { it.delete() }
             Log.status(TAG, "Upload from ${session.displayName} failed", e)
             session.fail(e.message ?: "upload failed")
             AirDropHttp.Response(STATUS_INTERNAL_SERVER_ERROR)
@@ -273,6 +305,7 @@ class AirDropReceiver(
                 val (entry, content) = reader.next() ?: break
                 if (entry.isFile) {
                     AirDropMessages.safeRelativePath(entry.name)?.let { name ->
+                        if (written.size >= MAX_UPLOAD_FILES) throw IOException("too many files in upload")
                         written += writeEntry(name, content, isCancelled, onBytes)
                     }
                 }
@@ -299,6 +332,7 @@ class AirDropReceiver(
                 val entry = zip.nextEntry ?: break
                 if (!entry.isDirectory) {
                     AirDropMessages.safeRelativePath(entry.name)?.let { name ->
+                        if (written.size >= MAX_UPLOAD_FILES) throw IOException("too many files in upload")
                         written += writeEntry(name, zip, isCancelled, onBytes)
                     }
                 }

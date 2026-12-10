@@ -7,13 +7,17 @@ import android.util.Base64
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.share.protocol.ShareNativeDiscovery
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 private const val TAG = "NsdDiscovery"
+private const val RESOLVE_TIMEOUT_MS = 5_000L
 
 /**
  * mDNS service type Quick Share registers and browses on WIFI_LAN: `_FC9F5ED42C8A._tcp`.
@@ -188,7 +192,10 @@ class NsdDiscoveryManager(private val context: Context) {
 
         override fun onRegistrationFailed(serviceInfo: NsdServiceInfo, errorCode: Int) {
             Log.status(TAG, "registration failed: $errorCode")
-            clearAdvertiseState()
+            if (registrationListener === this) {
+                registrationListener = null
+                clearAdvertiseState()
+            }
         }
 
         override fun onServiceUnregistered(serviceInfo: NsdServiceInfo) {
@@ -307,6 +314,71 @@ class NsdDiscoveryManager(private val context: Context) {
             close()
             return@callbackFlow
         }
+        val producer = this
+        // Serialize resolveService calls (Android's pre-U NsdManager rejects concurrent resolves
+        // with FAILURE_ALREADY_ACTIVE) while still dispatching the first resolve synchronously.
+        val resolveQueueLock = Any()
+        val pendingResolves = ArrayDeque<NsdServiceInfo>()
+        var resolving = false
+        var activeResolver: NsdManager.ResolveListener? = null
+        var activeTimeout: kotlinx.coroutines.Job? = null
+
+        lateinit var dispatchNextResolve: (NsdServiceInfo) -> Unit
+        fun finishResolve(done: NsdManager.ResolveListener) {
+            val next = synchronized(resolveQueueLock) {
+                if (activeResolver !== done) return
+                activeTimeout?.cancel()
+                activeTimeout = null
+                activeResolver = null
+                val queued = pendingResolves.removeFirstOrNull()
+                if (queued == null) resolving = false
+                queued
+            }
+            if (next != null) dispatchNextResolve(next)
+        }
+        dispatchNextResolve = { service ->
+            val rl = object : NsdManager.ResolveListener {
+                override fun onResolveFailed(info: NsdServiceInfo, errorCode: Int) {
+                    Log.status(TAG, "resolve failed for ${info.serviceName}: $errorCode")
+                    finishResolve(this)
+                }
+
+                override fun onServiceResolved(info: NsdServiceInfo) {
+                    try {
+                        val dev = try {
+                            toNearbyDevice(info)
+                        } catch (e: UnsatisfiedLinkError) {
+                            Log.error(TAG, "libshare_nearby unavailable — cannot decode records", e)
+                            close(e)
+                            return
+                        } ?: return
+                        trySend(dev)
+                        _discoveredDevices.update { existing ->
+                            val updated = existing.toMutableList()
+                            val idx = updated.indexOfFirst { it.endpointId == dev.endpointId }
+                            if (idx >= 0) updated[idx] = dev else updated += dev
+                            updated
+                        }
+                    } finally {
+                        finishResolve(this)
+                    }
+                }
+            }
+            synchronized(resolveQueueLock) {
+                activeResolver = rl
+                activeTimeout = producer.launch {
+                    delay(RESOLVE_TIMEOUT_MS)
+                    finishResolve(rl)
+                }
+            }
+            try {
+                mgr.resolveService(service, rl)
+            } catch (e: Exception) {
+                Log.status(TAG, "resolveService threw for ${service.serviceName}", e)
+                finishResolve(rl)
+            }
+        }
+
         val listener = object : NsdManager.DiscoveryListener {
             override fun onDiscoveryStarted(regType: String) {
                 Log.dev(TAG, "discovery started: $regType")
@@ -314,36 +386,22 @@ class NsdDiscoveryManager(private val context: Context) {
 
             override fun onServiceFound(service: NsdServiceInfo) {
                 Log.dev(TAG, "found: ${service.serviceName} type=${service.serviceType}")
-                try {
-                    mgr.resolveService(service, object : NsdManager.ResolveListener {
-                        override fun onResolveFailed(info: NsdServiceInfo, errorCode: Int) {
-                            Log.status(TAG, "resolve failed for ${info.serviceName}: $errorCode")
-                        }
-
-                        override fun onServiceResolved(info: NsdServiceInfo) {
-                            val dev = try {
-                                toNearbyDevice(info)
-                            } catch (e: UnsatisfiedLinkError) {
-                                Log.error(TAG, "libshare_nearby unavailable — cannot decode records", e)
-                                close(e)
-                                return
-                            } ?: return
-                            trySend(dev)
-                            val current = _discoveredDevices.value.toMutableList()
-                            val idx = current.indexOfFirst { it.endpointId == dev.endpointId }
-                            if (idx >= 0) current[idx] = dev else current += dev
-                            _discoveredDevices.value = current
-                        }
-                    })
-                } catch (e: Exception) {
-                    Log.status(TAG, "resolveService threw for ${service.serviceName}", e)
+                val runNow = synchronized(resolveQueueLock) {
+                    if (resolving) {
+                        pendingResolves.addLast(service)
+                        false
+                    } else {
+                        resolving = true
+                        true
+                    }
                 }
+                if (runNow) dispatchNextResolve(service)
             }
 
             override fun onServiceLost(service: NsdServiceInfo) {
                 Log.dev(TAG, "lost: ${service.serviceName}")
-                _discoveredDevices.value = _discoveredDevices.value.filterNot {
-                    it.serviceName == service.serviceName
+                _discoveredDevices.update { existing ->
+                    existing.filterNot { it.serviceName == service.serviceName }
                 }
             }
 
@@ -365,19 +423,31 @@ class NsdDiscoveryManager(private val context: Context) {
             mgr.discoverServices(SHARE_SERVICE_TYPE, NsdManager.PROTOCOL_DNS_SD, listener)
         } catch (e: SecurityException) {
             Log.error(TAG, "mDNS browse blocked — ACCESS_LOCAL_NETWORK not granted", e)
+            if (discoveryListener === listener) discoveryListener = null
             close(e)
             return@callbackFlow
         } catch (e: Exception) {
             Log.status(TAG, "discoverServices threw", e)
+            if (discoveryListener === listener) discoveryListener = null
             close(e)
             return@callbackFlow
         }
         awaitClose {
-            try {
-                discoveryListener?.let { mgr.stopServiceDiscovery(it) }
-            } catch (_: Exception) {
+            synchronized(resolveQueueLock) {
+                pendingResolves.clear()
+                activeTimeout?.cancel()
+                activeTimeout = null
+                activeResolver = null
+                resolving = false
             }
-            discoveryListener = null
+            try {
+                if (discoveryListener === listener) {
+                    mgr.stopServiceDiscovery(listener)
+                    discoveryListener = null
+                }
+            } catch (_: Exception) {
+                if (discoveryListener === listener) discoveryListener = null
+            }
         }
     }
 

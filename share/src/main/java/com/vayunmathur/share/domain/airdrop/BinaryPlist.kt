@@ -250,6 +250,7 @@ object BinaryPlist {
 
         private fun readArray(pos: Int, info: Int): List<Any?> {
             val (count, start) = countAt(pos, info)
+            if (count > MAX_OBJECTS) throw FormatException("too many array elements")
             // Long math: count * refSize in Int wraps (e.g. 2^29 * 8 == 0), which
             // let a crafted body pass the bounds check and then allocate a list
             // sized by the un-wrapped count -> OutOfMemoryError, an Error that
@@ -260,6 +261,7 @@ object BinaryPlist {
 
         private fun readDict(pos: Int, info: Int): Map<String, Any?> {
             val (count, start) = countAt(pos, info)
+            if (count > MAX_OBJECTS) throw FormatException("too many dict entries")
             checkedEnd(start, count.toLong() * refSize * 2)
             val map = LinkedHashMap<String, Any?>(count)
             for (i in 0 until count) {
