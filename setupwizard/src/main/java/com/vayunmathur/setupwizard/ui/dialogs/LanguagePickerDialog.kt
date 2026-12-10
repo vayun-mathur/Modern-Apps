@@ -10,6 +10,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.MaterialTheme
@@ -18,6 +20,8 @@ import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.setupwizard.R
 import java.util.Locale
+
+private val DIALOG_LIST_MAX_HEIGHT = 400.dp
 
 /**
  * The system language picker.
@@ -38,16 +42,28 @@ fun LanguagePickerDialog(
     val locales = remember { languages() }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.choose_your_language)) },
+        title = {
+            Text(
+                text = stringResource(R.string.choose_your_language),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
         text = {
-            LazyColumn(modifier = Modifier.heightIn(max = 400.dp)) {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = DIALOG_LIST_MAX_HEIGHT),
+            ) {
                 items(locales, key = { it.toLanguageTag() }) { locale ->
                     Text(
-                        locale.getDisplayName(locale),
+                        text = locale.getDisplayName(locale),
                         style = MaterialTheme.typography.bodyLarge,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { onSelected(locale) }
+                            .clickable(role = Role.Button) { onSelected(locale) }
                             .padding(vertical = Spacing.md),
                     )
                 }

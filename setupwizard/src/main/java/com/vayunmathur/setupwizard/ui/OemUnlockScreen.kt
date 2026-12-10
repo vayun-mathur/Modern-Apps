@@ -1,16 +1,20 @@
 package com.vayunmathur.setupwizard.ui
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.library.ui.IconWarning
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.SetupAction
 import com.vayunmathur.library.ui.SetupScaffold
+import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.setupwizard.R
 import com.vayunmathur.setupwizard.platform.SetupUiState
@@ -31,7 +35,7 @@ fun OemUnlockScreen(
     onRebootToBootloader: () -> Unit,
     onContinue: () -> Unit,
 ) {
-    var acknowledged by remember { mutableStateOf(false) }
+    var acknowledged by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(Unit) { onStartAckTimer() }
 
@@ -44,6 +48,7 @@ fun OemUnlockScreen(
 
     SetupScaffold(
         title = stringResource(R.string.lock_your_bootloader),
+        subtitle = stringResource(R.string.oem_unlocked_warning),
         icon = { IconWarning(tint = MaterialTheme.colorScheme.error) },
         primaryAction = SetupAction(
             stringResource(R.string.reboot_to_bootloader),
@@ -59,11 +64,20 @@ fun OemUnlockScreen(
             stringResource(R.string.oem_unlock_fullscreen_desc),
             style = MaterialTheme.typography.bodyMedium,
         )
-        Text(
-            stringResource(R.string.oem_lock_url),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.error,
-        )
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+            Text(
+                stringResource(R.string.visit_this_link_on_another_device),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                stringResource(R.string.oem_lock_url),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.error,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
         SetupCheckboxRow(
             checked = acknowledged,
             onCheckedChange = { acknowledged = it },

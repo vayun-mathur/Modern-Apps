@@ -3,7 +3,7 @@ package com.vayunmathur.setupwizard.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.library.ui.IconCheckCircle
@@ -23,7 +23,7 @@ import com.vayunmathur.setupwizard.ui.components.SetupCheckboxRow
  */
 @Composable
 fun FinishScreen(state: SetupUiState, onFinish: (disableOemUnlocking: Boolean) -> Unit) {
-    var disableOemUnlocking by remember { mutableStateOf(state.disableOemUnlockingChecked) }
+    var disableOemUnlocking by rememberSaveable { mutableStateOf(state.disableOemUnlockingChecked) }
     val offerOemUnlockingOptOut = state.disableOemUnlockingVisible && state.oemUnlockingEnabled
 
     SetupScaffold(

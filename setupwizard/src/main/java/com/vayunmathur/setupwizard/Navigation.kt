@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalContext
 import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.util.DialogPage
 import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.setupwizard.platform.SetupFlow
@@ -22,6 +23,7 @@ import com.vayunmathur.setupwizard.ui.OemUnlockStep
 import com.vayunmathur.setupwizard.ui.SecurityStep
 import com.vayunmathur.setupwizard.ui.WelcomeStep
 import com.vayunmathur.setupwizard.ui.WifiStep
+import com.vayunmathur.setupwizard.ui.dialogs.LanguagePickerDialog
 
 @Composable
 fun Navigation(viewModel: SetupViewModel) {
@@ -82,8 +84,8 @@ fun Navigation(viewModel: SetupViewModel) {
                 onOpenLanguagePicker = { backStack.add(Route.LanguagePickerDialog) },
             )
         }
-        entry<Route.LanguagePickerDialog>(metadata = com.vayunmathur.library.util.DialogPage()) {
-            com.vayunmathur.setupwizard.ui.dialogs.LanguagePickerDialog(
+        entry<Route.LanguagePickerDialog>(metadata = DialogPage()) {
+            LanguagePickerDialog(
                 languages = viewModel::availableLanguages,
                 onSelected = {
                     viewModel.setLanguage(it)
@@ -124,11 +126,3 @@ fun Navigation(viewModel: SetupViewModel) {
         }
     }
 }
-
-
-
-
-
-
-
-

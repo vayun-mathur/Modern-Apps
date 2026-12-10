@@ -28,8 +28,6 @@ internal fun WelcomeStep(
     }
     WelcomeScreen(
         state = state,
-        languages = viewModel::availableLanguages,
-        onLanguageSelected = viewModel::setLanguage,
         onAccessibility = { onOpen(SetupIntents.accessibilitySettings()) },
         onEmergencyCall = if (canCall) {
             { onOpen(viewModel.system.emergencyDialerIntent()) }

@@ -3,7 +3,6 @@ package com.vayunmathur.setupwizard.ui
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -11,7 +10,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.library.ui.Card
+import com.vayunmathur.library.ui.CardDefaults
 import com.vayunmathur.library.ui.IconAccessibility
 import com.vayunmathur.library.ui.IconLanguage
 import com.vayunmathur.library.ui.IconShield
@@ -23,7 +25,6 @@ import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.setupwizard.R
 import com.vayunmathur.setupwizard.platform.SetupUiState
-import java.util.Locale
 
 /**
  * The first step: what this device is, what language it speaks, and - if the bootloader is
@@ -35,17 +36,20 @@ import java.util.Locale
 @Composable
 fun WelcomeScreen(
     state: SetupUiState,
-    languages: () -> List<Locale>,
-    onLanguageSelected: (Locale) -> Unit,
     onAccessibility: () -> Unit,
     onEmergencyCall: (() -> Unit)?,
     onNext: () -> Unit,
-    onOpenLanguagePicker: () -> Unit = {},
+    onOpenLanguagePicker: () -> Unit,
 ) {
-
     SetupScaffold(
         title = stringResource(R.string.welcome_to_modern_apps_os),
-        subtitle = stringResource(R.string.modern_apps_os_desc),
+        subtitle = stringResource(
+            if (state.isPrimaryUser) {
+                R.string.lets_setup_your_device
+            } else {
+                R.string.lets_setup_your_profile
+            },
+        ),
         icon = { IconShield() },
         primaryAction = SetupAction(stringResource(R.string.next), onNext),
         secondaryAction = onEmergencyCall?.let {
@@ -53,14 +57,6 @@ fun WelcomeScreen(
         },
     ) {
         if (state.bootloaderUnlocked) UnlockedBootloaderNotice()
-
-        Text(
-            stringResource(
-                if (state.isPrimaryUser) R.string.lets_setup_your_device
-                else R.string.lets_setup_your_profile
-            ),
-            style = MaterialTheme.typography.bodyLarge,
-        )
 
         EntryRow(
             label = state.language.ifBlank { stringResource(R.string.english_united_states) },
@@ -73,7 +69,6 @@ fun WelcomeScreen(
             onClick = onAccessibility,
         )
     }
-
 }
 
 /**
@@ -85,31 +80,46 @@ fun WelcomeScreen(
  */
 @Composable
 private fun UnlockedBootloaderNotice() {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier.padding(Spacing.lg),
-            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.errorContainer,
+            contentColor = MaterialTheme.colorScheme.onErrorContainer,
+        ),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(Spacing.md),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+            verticalAlignment = Alignment.Top,
         ) {
-            IconWarning(tint = MaterialTheme.colorScheme.error)
-            Text(
-                stringResource(R.string.oem_unlocked_warning),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            Text(
-                stringResource(R.string.visit_this_link_on_another_device),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            Text(
-                stringResource(R.string.oem_lock_url),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error,
-            )
+            IconWarning(tint = MaterialTheme.colorScheme.onErrorContainer)
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+            ) {
+                Text(
+                    stringResource(R.string.oem_unlocked_warning),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(
+                    stringResource(R.string.visit_this_link_on_another_device),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                Text(
+                    stringResource(R.string.oem_lock_url),
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun ColumnScope.EntryRow(
+private fun EntryRow(
     label: String,
     icon: @Composable () -> Unit,
     onClick: () -> Unit,
@@ -117,12 +127,18 @@ private fun ColumnScope.EntryRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
             .padding(vertical = Spacing.md),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
         icon()
-        Text(label, style = MaterialTheme.typography.bodyLarge)
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyLarge,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
     }
 }

@@ -42,7 +42,7 @@ class CoreJourneyTest {
         assertGateAbsent(device)
         waitText(device, "Welcome to Modern Apps OS")
         clickText(device, "Next")
-        waitAny(device, "Connect to Wi-Fi", "Location services", "Let’s set up your device in a few steps.")
+        waitAny(device, "Connect to Wi-Fi", "Location services", "Set up your device in a few steps.")
         assertEquals(packageName, device.currentPackageName)
     }
 

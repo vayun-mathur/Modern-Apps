@@ -35,7 +35,13 @@ class MetadataPreviews {
     @Composable
     fun Preview1Welcome() {
         PreviewTheme {
-            WelcomeScreen(state = fixtureState, languages = { listOf(Locale.US) }, onLanguageSelected = {}, onAccessibility = {}, onEmergencyCall = null, onNext = {})
+            WelcomeScreen(
+                state = fixtureState,
+                onAccessibility = {},
+                onEmergencyCall = null,
+                onNext = {},
+                onOpenLanguagePicker = {},
+            )
         }
     }
 

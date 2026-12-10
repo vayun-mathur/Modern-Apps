@@ -24,22 +24,37 @@ class SetupScreensTest {
 
     @Test fun `welcome for primary user offers next and language row`() {
         var next = 0
+        var openedPicker = 0
         rule.setContent {
-            WelcomeScreen(state = SetupUiState(isPrimaryUser = true, language = "English"), languages = { listOf(Locale.US) },
-                onLanguageSelected = {}, onAccessibility = {}, onEmergencyCall = null, onNext = { next++ })
+            WelcomeScreen(
+                state = SetupUiState(isPrimaryUser = true, language = "English"),
+                onAccessibility = {},
+                onEmergencyCall = null,
+                onNext = { next++ },
+                onOpenLanguagePicker = { openedPicker++ },
+            )
         }
         rule.onNodeWithText(str(R.string.welcome_to_modern_apps_os)).assertExists()
         rule.onNodeWithText(str(R.string.lets_setup_your_device)).assertExists()
+        rule.onNodeWithText("English").performClick()
+        assertEquals(1, openedPicker)
         rule.onNodeWithText(str(R.string.next)).performClick()
         assertEquals(1, next)
     }
 
     @Test fun `welcome for secondary user and unlocked bootloader shows notice`() {
         rule.setContent {
-            WelcomeScreen(state = SetupUiState(isPrimaryUser = false, bootloaderUnlocked = true, language = "English"),
-                languages = { emptyList() }, onLanguageSelected = {}, onAccessibility = {}, onEmergencyCall = {}, onNext = {})
+            WelcomeScreen(
+                state = SetupUiState(isPrimaryUser = false, bootloaderUnlocked = true, language = "English"),
+                onAccessibility = {},
+                onEmergencyCall = {},
+                onNext = {},
+                onOpenLanguagePicker = {},
+            )
         }
         rule.onNodeWithText(str(R.string.lets_setup_your_profile)).assertExists()
+        rule.onNodeWithText(str(R.string.oem_unlocked_warning)).assertExists()
+        rule.onNodeWithText(str(R.string.oem_lock_url)).assertExists()
         rule.onNodeWithText(str(R.string.emergency_call)).assertExists()
     }
 
@@ -55,12 +70,18 @@ class SetupScreensTest {
     @Test fun `location screen primary sees wifi scanning, secondary does not`() {
         var location: Boolean? = null
         rule.setContent {
-            LocationScreen(state = SetupUiState(isPrimaryUser = true, locationEnabled = false),
-                onLocationEnabled = { location = it }, onWifiScanningEnabled = {}, onNext = {})
+            LocationScreen(
+                state = SetupUiState(isPrimaryUser = true, locationEnabled = false),
+                onLocationEnabled = { location = it },
+                onWifiScanningEnabled = {},
+                onNext = {},
+            )
         }
         rule.onNodeWithText(str(R.string.location_services)).assertExists()
+        rule.onNodeWithText(str(R.string.wifi_scanning_always_available_enabled_title)).assertExists()
+        rule.onNodeWithText(str(R.string.location_access_title)).performClick()
+        assertEquals(true, location)
         rule.onNodeWithText(str(R.string.next)).assertExists()
-        assertEquals(null, location)
     }
 
     @Test fun `oem unlock screen counts down and gates continue`() {
@@ -70,6 +91,7 @@ class SetupScreensTest {
                 onStartAckTimer = { started++ }, onRebootToBootloader = {}, onContinue = { continues++ })
         }
         rule.onNodeWithText(str(R.string.lock_your_bootloader)).assertExists()
+        rule.onNodeWithText(str(R.string.oem_unlocked_warning)).assertExists()
         rule.onNodeWithText(str(R.string.continue_without_locking_timer, 10)).assertExists()
         assertEquals(1, started)
         assertEquals(0, continues)
