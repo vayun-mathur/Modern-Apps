@@ -84,7 +84,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 ### ui/ + ui/dialogs/ — list/detail/edit/import
 - com/vayunmathur/contacts/ui/ContactListScreen.kt
 - com/vayunmathur/contacts/ui/ContactList.kt
-- com/vayunmathur/contacts/ui/ContactSectionScroller.kt — slim fixed-size (`20×26dp`, `inverseSurface`) list fast-scroll badge; auto-hides after 1.5s of scroll inactivity and reappears on scroll/drag; its travel and drag scale exclude the FAB zone (bottom window inset + FAB clearance), so the scale's end is the true list end and stays grabbable
+- com/vayunmathur/contacts/ui/ContactSectionScroller.kt — slim fixed-size (`30×38dp`, `inverseSurface`, `titleLarge`) list fast-scroll badge; auto-hides after 1.5s of scroll inactivity, excludes system edge back gestures around the badge while visible, and reappears on scroll/drag; its travel and drag scale exclude the FAB zone (bottom window inset + FAB clearance), so the scale's end is the true list end and stays grabbable
 - com/vayunmathur/contacts/ui/ContactItem.kt
 - com/vayunmathur/contacts/ui/ContactListPick.kt
 - com/vayunmathur/contacts/ui/ContactItemPick.kt

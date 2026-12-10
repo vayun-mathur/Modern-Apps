@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -27,10 +28,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.FadeVisibility
@@ -144,11 +147,13 @@ internal fun ContactSectionScroller(
         //
         // The strip ends at the same FAB-zone limit the thumb scale uses (its bottom padding
         // is the FAB-zone height), so the grabbable area and the badge's travel always agree.
+        val exclusionPadPx = with(density) { SCROLLER_GESTURE_EXCLUSION_PADDING.toPx() }
+        val endPadPx = with(density) { SCROLLER_END_PADDING.toPx() }
         Box(
             Modifier
                 .align(Alignment.TopEnd)
                 .fillMaxHeight()
-                .width(if (shortTrack) 40.dp else 48.dp)
+                .width(if (shortTrack) 48.dp else 56.dp)
                 .padding(bottom = with(density) { fabZoneHeightPx.toDp() })
                 .then(
                     if (visible || dragging) {
@@ -190,7 +195,7 @@ internal fun ContactSectionScroller(
                     Modifier
                         .align(Alignment.TopEnd)
                         .offset { IntOffset(0, thumbOffsetPx) }
-                        .padding(end = 4.dp),
+                        .padding(end = SCROLLER_END_PADDING),
             ) {
                 Surface(
                     color = MaterialTheme.colorScheme.inverseSurface,
@@ -198,7 +203,17 @@ internal fun ContactSectionScroller(
                     shape = MaterialTheme.shapes.small,
                     modifier =
                         Modifier
-                            .testTag(SCROLLER_THUMB_TAG)
+                            // Keep Android's right-edge back gesture from firing when grabbing the
+                            // badge; scoped to the visible badge + small cushion (well under the
+                            // platform's 200dp edge limit) and cleared automatically when hidden.
+                            .systemGestureExclusion { coords ->
+                                Rect(
+                                    left = -exclusionPadPx,
+                                    top = -exclusionPadPx,
+                                    right = coords.size.width + endPadPx,
+                                    bottom = coords.size.height + exclusionPadPx,
+                                )
+                            }.testTag(SCROLLER_THUMB_TAG)
                             .onSizeChanged { thumbHeightPx = it.height },
                 ) {
                     // Fixed preset non-square size so every letter and the star icon share the
@@ -212,7 +227,8 @@ internal fun ContactSectionScroller(
                         } else {
                             Text(
                                 text = currentKey,
-                                style = MaterialTheme.typography.labelLarge,
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Medium,
                                 maxLines = 1,
                                 softWrap = false,
                             )
@@ -224,10 +240,12 @@ internal fun ContactSectionScroller(
     }
 }
 
-/** Preset badge dimensions: tight around `labelLarge` (~3-4dp margin), taller than wide. */
-internal val SCROLLER_THUMB_WIDTH = 20.dp
-internal val SCROLLER_THUMB_HEIGHT = 26.dp
-private val SCROLLER_ICON_SIZE = 14.dp
+/** Preset badge dimensions: tight ~4dp margin around `titleLarge`, taller than wide. */
+internal val SCROLLER_THUMB_WIDTH = 30.dp
+internal val SCROLLER_THUMB_HEIGHT = 38.dp
+private val SCROLLER_ICON_SIZE = 20.dp
+private val SCROLLER_END_PADDING = 8.dp
+private val SCROLLER_GESTURE_EXCLUSION_PADDING = 12.dp
 
 /** Idle delay before the section scroller hides itself. */
 internal const val SCROLLER_HIDE_DELAY_MS = 1500L
