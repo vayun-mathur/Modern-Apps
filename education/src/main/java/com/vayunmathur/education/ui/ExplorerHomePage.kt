@@ -1,6 +1,5 @@
 package com.vayunmathur.education.ui
 
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -13,15 +12,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import com.vayunmathur.library.ui.Card
-import com.vayunmathur.library.ui.CardDefaults
-import com.vayunmathur.library.ui.DetailLazyColumn
-import com.vayunmathur.library.ui.ExperimentalMaterial3Api
-import com.vayunmathur.library.ui.IconButton
-import com.vayunmathur.library.ui.IconEmojiEvents
-import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.OutlinedTextField
-import com.vayunmathur.library.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,18 +21,29 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.vayunmathur.education.Route
-import com.vayunmathur.education.platform.pushChain
-import com.vayunmathur.education.domain.Course
-import com.vayunmathur.education.domain.Subject
-import com.vayunmathur.education.platform.EducationViewModel
-import com.vayunmathur.library.ui.IconSettings
-import com.vayunmathur.library.util.NavBackStack
-import androidx.compose.ui.res.stringResource
 import com.vayunmathur.education.R
+import com.vayunmathur.education.Route
+import com.vayunmathur.education.domain.Course
+import com.vayunmathur.education.platform.EducationViewModel
+import com.vayunmathur.education.platform.pushChain
+import com.vayunmathur.library.ui.Card
+import com.vayunmathur.library.ui.CardDefaults
+import com.vayunmathur.library.ui.DetailLazyColumn
+import com.vayunmathur.library.ui.ExperimentalMaterial3Api
+import com.vayunmathur.library.ui.IconButton
+import com.vayunmathur.library.ui.IconEmojiEvents
+import com.vayunmathur.library.ui.IconSettings
+import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.R as UiR
+import com.vayunmathur.library.ui.ScaffoldSearch
+import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.util.NavBackStack
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -60,8 +61,9 @@ fun ExplorerHomePage(backStack: NavBackStack<Route>, viewModel: EducationViewMod
         content.coursesForBand(band).ifEmpty { content.courses }
     }
     val visibleCourses = remember(bandCourses, query) {
-        if (query.isBlank()) bandCourses
-        else bandCourses.filter { it.title.contains(query, ignoreCase = true) }
+        val trimmed = query.trim()
+        if (trimmed.isEmpty()) bandCourses
+        else bandCourses.filter { it.title.contains(trimmed, ignoreCase = true) }
     }
 
     // Recommended "continue": first unit not yet fully mastered.
@@ -75,11 +77,16 @@ fun ExplorerHomePage(backStack: NavBackStack<Route>, viewModel: EducationViewMod
 
     DetailLazyColumn(
         title = if (l.name.isBlank()) stringResource(R.string.explore) else stringResource(R.string.hi, l.name),
+        search = ScaffoldSearch(
+            query = query,
+            onQueryChange = { query = it },
+            placeholder = stringResource(UiR.string.search),
+        ),
         actions = {
             IconButton(onClick = { backStack.add(Route.Badges) }) {
                 IconEmojiEvents()
             }
-            IconButton(onClick = { backStack.add(Route.ParentGate) }) { IconSettings() }
+            IconButton(onClick = { openParentArea(backStack, viewModel) }) { IconSettings() }
         },
     ) {
         item {
@@ -107,25 +114,19 @@ fun ExplorerHomePage(backStack: NavBackStack<Route>, viewModel: EducationViewMod
                             stringResource(R.string.jump_back_in),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                         Text(
                             unit.title,
                             style = MaterialTheme.typography.titleLarge,
                             color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
             }
-        }
-
-        item {
-            OutlinedTextField(
-                value = query,
-                onValueChange = { query = it },
-                label = { Text(stringResource(R.string.find_a_topic)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
         }
 
         content.subjects.forEach { subject ->
@@ -141,7 +142,12 @@ fun ExplorerHomePage(backStack: NavBackStack<Route>, viewModel: EducationViewMod
         if (visibleCourses.isEmpty()) {
             item {
                 Text(
-                    stringResource(R.string.nothing_here_yet_ask_a_grown_up_to_add_l),
+                    if (query.isNotBlank()) {
+                        stringResource(R.string.no_matching_topics)
+                    } else {
+                        stringResource(R.string.nothing_here_yet_ask_a_grown_up_to_add_l)
+                    },
+                    modifier = Modifier.padding(16.dp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -173,18 +179,25 @@ private fun ExplorerCourseCard(course: Course, onClick: () -> Unit) {
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    stringResource(course.subject.displayNameRes).first().toString(),
+                    stringResource(course.subject.displayNameRes).firstOrNull()?.toString().orEmpty(),
                     color = colors.onContainer,
                     fontWeight = FontWeight.Bold,
                     style = MaterialTheme.typography.titleLarge,
                 )
             }
             Column(Modifier.weight(1f)) {
-                Text(course.title, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    course.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 Text(
                     pluralStringResource(R.plurals.topics, course.units.size, course.units.size),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }

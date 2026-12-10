@@ -23,7 +23,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.education.R
 import com.vayunmathur.education.domain.Answer
@@ -102,7 +104,7 @@ private fun MultipleChoiceInput(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 RadioButton(selected = selected == i, onClick = null, enabled = enabled)
-                Text(choice.text, Modifier.padding(start = 8.dp))
+                Text(choice.text, Modifier.weight(1f).padding(start = 8.dp))
             }
         }
     }
@@ -134,7 +136,7 @@ private fun MultipleSelectInput(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Checkbox(checked = isChecked, onCheckedChange = null, enabled = enabled)
-                Text(choice.text, Modifier.padding(start = 8.dp))
+                Text(choice.text, Modifier.weight(1f).padding(start = 8.dp))
             }
         }
     }
@@ -152,7 +154,11 @@ private fun NumericInput(question: NumericQuestion, enabled: Boolean, onAnswer: 
         enabled = enabled,
         singleLine = true,
         label = { Text(question.unit?.let { stringResource(R.string.answer_1, it) } ?: stringResource(R.string.answer)) },
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+        keyboardOptions = KeyboardOptions(
+            keyboardType = KeyboardType.Decimal,
+            imeAction = ImeAction.Done,
+        ),
+        modifier = Modifier.fillMaxWidth(),
     )
 }
 
@@ -163,11 +169,14 @@ private fun ShortTextInput(enabled: Boolean, onAnswer: (Answer?) -> Unit) {
         value = text,
         onValueChange = {
             text = it
-            onAnswer(if (it.isBlank()) null else TextAnswer(it))
+            val trimmed = it.trim()
+            onAnswer(if (trimmed.isEmpty()) null else TextAnswer(trimmed))
         },
         enabled = enabled,
         singleLine = true,
         label = { Text(stringResource(R.string.answer)) },
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+        modifier = Modifier.fillMaxWidth(),
     )
 }
 
@@ -202,7 +211,7 @@ private fun OrderingInput(question: OrderingQuestion, enabled: Boolean, onAnswer
                         .padding(start = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(question.items[itemIndex], Modifier.weight(1f))
+                    Text(question.items[itemIndex], Modifier.weight(1f).padding(vertical = 8.dp))
                     IconButton(
                         enabled = enabled && pos > 0,
                         onClick = {
@@ -233,7 +242,11 @@ private fun MatchingInput(question: MatchingQuestion, enabled: Boolean, onAnswer
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         question.left.forEachIndexed { i, leftText ->
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 Text(leftText, Modifier.weight(1f))
                 RightSelector(
                     options = question.right,
@@ -262,7 +275,11 @@ private fun RightSelector(
             enabled = enabled,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text(if (selectedIndex >= 0) options[selectedIndex] else stringResource(R.string.choose))
+            Text(
+                if (selectedIndex >= 0) options[selectedIndex] else stringResource(R.string.choose),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             options.forEachIndexed { i, opt ->

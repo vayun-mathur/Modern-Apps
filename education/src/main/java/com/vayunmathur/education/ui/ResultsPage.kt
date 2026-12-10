@@ -5,27 +5,26 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vayunmathur.education.R
+import com.vayunmathur.education.Route
+import com.vayunmathur.education.platform.EducationViewModel
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedButton
-import com.vayunmathur.library.ui.Scaffold
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.TopAppBar
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.vayunmathur.education.Route
-import com.vayunmathur.education.platform.EducationViewModel
-import com.vayunmathur.library.ui.IconNavigation
 import com.vayunmathur.library.util.NavBackStack
-import androidx.compose.ui.res.stringResource
-import com.vayunmathur.education.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -69,6 +68,7 @@ internal fun ResultsContent(
             Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .verticalScroll(rememberScrollState())
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
@@ -79,7 +79,7 @@ internal fun ResultsContent(
                 style = MaterialTheme.typography.headlineMedium,
             )
             Text(
-                encouragement(stars),
+                stringResource(encouragementRes(stars)),
                 style = MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.primary,
@@ -96,12 +96,11 @@ internal fun ResultsContent(
             ) { Text(stringResource(R.string.home)) }
         }
     }
-
 }
 
-private fun encouragement(stars: Int): String = when (stars) {
-    3 -> "Perfect! You mastered this."
-    2 -> "Great work!"
-    1 -> "Good effort — keep going!"
-    else -> "Keep practicing — you've got this!"
+private fun encouragementRes(stars: Int): Int = when (stars) {
+    3 -> R.string.result_perfect
+    2 -> R.string.result_great
+    1 -> R.string.result_good
+    else -> R.string.result_keep_practicing
 }

@@ -189,10 +189,11 @@ class EducationPagesTest {
         awaitText("Reading Time")
         rule.onNodeWithText("Reading Time").assertIsDisplayed()
         // Searching for a non-band topic filters everything out.
-        rule.onNodeWithText(str(R.string.find_a_topic)).performTextInput("math")
+        rule.onNodeWithText(uiStr(com.vayunmathur.library.ui.R.string.search)).performTextInput("math")
         rule.waitForIdle()
         assertTrue(onAllNodesWithText("Reading Time").fetchSemanticsNodes().isEmpty())
-        rule.onNodeWithText(str(R.string.find_a_topic)).performTextReplacement("read")
+        rule.onNodeWithText(str(R.string.no_matching_topics)).assertIsDisplayed()
+        rule.onNodeWithText("math").performTextReplacement("read")
         rule.waitForIdle()
         rule.onNodeWithText("Reading Time").performClick()
         assertEquals(Route.Course("c-read"), bs.last())

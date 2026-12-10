@@ -2,28 +2,16 @@ package com.vayunmathur.education.ui
 
 import android.content.Context
 import android.text.format.DateFormat
+import androidx.compose.foundation.layout.Row
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import com.vayunmathur.education.domain.Band
+import com.vayunmathur.library.ui.IconStar
+import com.vayunmathur.library.ui.MaterialTheme
+import java.util.Date
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
-import kotlinx.datetime.todayIn
-import kotlin.time.Clock
-import java.util.Date
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
-import com.vayunmathur.library.ui.AssistChip
-import com.vayunmathur.library.ui.AssistChipDefaults
-import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import com.vayunmathur.education.domain.Band
-import com.vayunmathur.library.ui.IconFire
-import com.vayunmathur.library.ui.IconStar
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.res.pluralStringResource
-import com.vayunmathur.education.R
 
 /** A row of up to [max] stars, [stars] of them filled. */
 @Composable
@@ -36,10 +24,6 @@ fun StarRow(stars: Int, modifier: Modifier = Modifier, max: Int = 3) {
         }
     }
 }
-
-
-
-
 
 fun bandLabel(band: Band): String = when (band) {
     Band.K2 -> "K-2 · Guided Playground"

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
@@ -131,7 +132,7 @@ private fun VideoSurface(videoUrl: String, retryCount: Int, onError: () -> Unit)
                 surfaceType = SURFACE_TYPE_TEXTURE_VIEW,
             )
             if (buffering) {
-                Text("Loading\u2026", modifier = Modifier.align(Alignment.Center))
+                Text(stringResource(R.string.loading), modifier = Modifier.align(Alignment.Center))
             } else {
                 PlayPauseButton(
                     player = player,
@@ -152,6 +153,7 @@ private fun VideoSurface(videoUrl: String, retryCount: Int, onError: () -> Unit)
                 value = position.toFloat().coerceIn(0f, maxPos),
                 onValueChange = { dragging = true; position = it.toLong() },
                 onValueChangeFinished = { player.seekTo(position); dragging = false },
+                enabled = duration > 0L,
                 valueRange = 0f..maxPos,
                 modifier = Modifier
                     .weight(1f)
@@ -169,11 +171,16 @@ private fun VideoError(onRetry: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(stringResource(R.string.couldn_t_load_this_video), color = MaterialTheme.colorScheme.onSurface)
+        Text(
+            stringResource(R.string.couldn_t_load_this_video),
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+        )
         Text(
             stringResource(R.string.check_your_connection_and_try_again),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
         )
         Button(onClick = onRetry) { Text(stringResource(R.string.retry)) }
     }

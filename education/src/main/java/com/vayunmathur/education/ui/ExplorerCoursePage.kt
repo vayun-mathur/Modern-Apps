@@ -1,11 +1,11 @@
 package com.vayunmathur.education.ui
-import com.vayunmathur.education.R
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,33 +15,31 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vayunmathur.education.R
+import com.vayunmathur.education.Route
+import com.vayunmathur.education.domain.CourseUnit
+import com.vayunmathur.education.domain.ModuleType
+import com.vayunmathur.education.platform.EducationViewModel
+import com.vayunmathur.education.platform.pushChain
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.CardDefaults
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.FilledTonalButton
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.Scaffold
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.TopAppBar
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.vayunmathur.education.Route
-import com.vayunmathur.education.platform.pushChain
-import com.vayunmathur.education.domain.CourseUnit
-import com.vayunmathur.education.domain.ModuleType
-import com.vayunmathur.education.platform.EducationViewModel
-import com.vayunmathur.library.ui.IconNavigation
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.sharedText
-import androidx.compose.ui.res.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -56,6 +54,8 @@ fun ExplorerCoursePage(backStack: NavBackStack<Route>, viewModel: EducationViewM
         title = {
             Text(
                 course?.title ?: stringResource(R.string.topic),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = course
                     ?.let { Modifier.sharedText("education-course-title-${it.id}") }
                     ?: Modifier,
@@ -77,7 +77,7 @@ fun ExplorerCoursePage(backStack: NavBackStack<Route>, viewModel: EducationViewM
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 12.dp),
+            contentPadding = PaddingValues(vertical = 12.dp),
         ) {
             itemsIndexed(course.units) { index, unit ->
                 val stars = averageStars(content.skillIdsOfUnit(unit), progress)
@@ -99,7 +99,13 @@ fun ExplorerCoursePage(backStack: NavBackStack<Route>, viewModel: EducationViewM
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(16.dp),
-                    ) { Text(challenge.title.ifBlank { stringResource(R.string.big_challenge) }) }
+                    ) {
+                        Text(
+                            challenge.title.ifBlank { stringResource(R.string.big_challenge) },
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
         }
@@ -161,6 +167,8 @@ private fun PathNode(
                 Text(
                     unit.title,
                     style = MaterialTheme.typography.titleMedium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.sharedText("education-unit-title-${unit.id}"),
                 )
                 Row(

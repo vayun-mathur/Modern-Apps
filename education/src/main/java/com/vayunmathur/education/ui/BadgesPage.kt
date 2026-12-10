@@ -1,8 +1,8 @@
 package com.vayunmathur.education.ui
-import com.vayunmathur.education.R
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,32 +10,31 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vayunmathur.education.R
+import com.vayunmathur.education.Route
+import com.vayunmathur.education.domain.Band
+import com.vayunmathur.education.platform.EducationAchievements
+import com.vayunmathur.education.platform.EducationViewModel
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.CardDefaults
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.LinearProgressIndicator
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.Scaffold
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.TopAppBar
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.vayunmathur.education.Route
-import com.vayunmathur.education.domain.Band
-import com.vayunmathur.education.platform.EducationAchievements
-import com.vayunmathur.education.platform.EducationViewModel
-import com.vayunmathur.library.ui.IconNavigation
 import com.vayunmathur.library.util.AchievementStatus
 import com.vayunmathur.library.util.NavBackStack
-import androidx.compose.ui.res.stringResource
 
 /** Badges (Explorer/Scholar) / stickers (K-2) gallery. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -69,7 +68,7 @@ internal fun BadgesContent(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 8.dp),
+            contentPadding = PaddingValues(vertical = 8.dp),
         ) {
             items(statuses, key = { it.achievement.id }) { status ->
                 BadgeRow(status)
@@ -106,12 +105,22 @@ private fun BadgeRow(status: AchievementStatus) {
                 textAlign = TextAlign.Center,
             )
             Column(Modifier.weight(1f)) {
-                Text(status.achievement.name, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    status.achievement.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 Text(
                     status.achievement.description,
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (unlocked) MaterialTheme.colorScheme.onPrimaryContainer
-                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    color = if (unlocked) {
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
                 )
                 val target = status.achievement.targetProgress
                 if (!unlocked && target > 1) {

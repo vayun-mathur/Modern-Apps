@@ -1,28 +1,18 @@
 package com.vayunmathur.education.ui
-import android.content.Context
-import android.text.format.DateFormat
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.atStartOfDayIn
-import kotlinx.datetime.todayIn
-import kotlin.time.Clock
-import java.util.Date
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import com.vayunmathur.education.R
 import com.vayunmathur.library.ui.AssistChip
 import com.vayunmathur.library.ui.AssistChipDefaults
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import com.vayunmathur.education.domain.Band
-import com.vayunmathur.library.ui.IconFire
-import com.vayunmathur.library.ui.IconStar
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.res.pluralStringResource
-import com.vayunmathur.education.R
+import kotlin.time.Clock
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.todayIn
 
 /**
  * A parent-set deadline surfaced as a gentle, non-punitive chip. Overdue is
@@ -35,16 +25,19 @@ fun DeadlineChip(dueEpochDay: Long, modifier: Modifier = Modifier) {
     val today = Clock.System.todayIn(TimeZone.currentSystemDefault()).toEpochDays()
     val diff = dueEpochDay - today
     val (label, color) = when {
-        diff < 0 -> "Past due" to MaterialTheme.colorScheme.error
-        diff == 0L -> "Due today" to MaterialTheme.colorScheme.tertiary
-        diff == 1L -> "Due tomorrow" to MaterialTheme.colorScheme.primary
-        else -> "Due in $diff days" to MaterialTheme.colorScheme.primary
+        diff < 0 -> stringResource(R.string.past_due) to MaterialTheme.colorScheme.error
+        diff == 0L -> stringResource(R.string.due_today) to MaterialTheme.colorScheme.tertiary
+        diff == 1L -> stringResource(R.string.due_tomorrow) to MaterialTheme.colorScheme.primary
+        else -> {
+            val days = diff.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+            pluralStringResource(R.plurals.due_in_days, days, days) to MaterialTheme.colorScheme.primary
+        }
     }
     AssistChip(
         onClick = {},
         enabled = false,
         modifier = modifier,
-        label = { Text(label) },
+        label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         colors = AssistChipDefaults.assistChipColors(disabledLabelColor = color),
     )
 }

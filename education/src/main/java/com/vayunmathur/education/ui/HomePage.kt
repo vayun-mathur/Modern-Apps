@@ -1,42 +1,20 @@
 package com.vayunmathur.education.ui
-import androidx.compose.ui.res.pluralStringResource
-import com.vayunmathur.education.R
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.items
-import com.vayunmathur.library.ui.DetailLazyColumn
-import com.vayunmathur.library.ui.ElevatedCard
-import com.vayunmathur.library.ui.ExperimentalMaterial3Api
-import com.vayunmathur.library.ui.IconButton
-import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.OutlinedCard
-import com.vayunmathur.library.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vayunmathur.education.R
 import com.vayunmathur.education.Route
 import com.vayunmathur.education.domain.ModuleType
-import com.vayunmathur.education.platform.pushChain
 import com.vayunmathur.education.platform.EducationViewModel
 import com.vayunmathur.education.platform.HomeActions
 import com.vayunmathur.education.platform.HomeCourse
 import com.vayunmathur.education.platform.HomeDeadline
 import com.vayunmathur.education.platform.HomeSection
 import com.vayunmathur.education.platform.HomeUiState
-import com.vayunmathur.library.ui.IconChevronRight
-import com.vayunmathur.library.ui.IconEmojiEvents
-import com.vayunmathur.library.ui.IconSettings
+import com.vayunmathur.education.platform.pushChain
 import com.vayunmathur.library.util.NavBackStack
-import com.vayunmathur.library.util.sharedText
-import androidx.compose.ui.res.stringResource
 
 /** Binds [EducationViewModel] and the back stack to the stateless [ScholarHomeScreen]. */
 @Composable
@@ -45,6 +23,7 @@ fun ScholarHomePage(backStack: NavBackStack<Route>, viewModel: EducationViewMode
     val deadlines by viewModel.deadlines.collectAsStateWithLifecycle()
     val l = learner ?: return
     val content = viewModel.content
+    val fallbackDeadlineTitle = stringResource(R.string.assignment)
     // Bound out here so the override below is unambiguously the free function, not itself.
     val onParentArea = { openParentArea(backStack, viewModel) }
 
@@ -57,7 +36,7 @@ fun ScholarHomePage(backStack: NavBackStack<Route>, viewModel: EducationViewMode
                 val type = runCatching { ModuleType.valueOf(d.moduleType) }.getOrNull()
                 HomeDeadline(
                     id = d.id,
-                    title = type?.let { content.moduleTitle(it, d.moduleId) } ?: "Assignment",
+                    title = type?.let { content.moduleTitle(it, d.moduleId) } ?: fallbackDeadlineTitle,
                     dueEpochDay = d.dueEpochDay,
                     moduleType = type,
                     moduleId = d.moduleId,

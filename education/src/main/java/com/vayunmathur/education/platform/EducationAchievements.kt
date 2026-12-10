@@ -44,7 +44,7 @@ class EducationAchievements(context: Context) : AchievementsManager(context, BAD
 
         private val BADGES_JSON = """
         [
-          {"id":"first_star","name":"First Star","description":"Earn your very first star."},
+          {"id":"first_star","name":"First Star","description":"Earn your first star."},
           {"id":"perfect_quiz","name":"Perfect!","description":"Get 3 stars on a quiz."},
           {"id":"streak_3","name":"On a Roll","description":"Learn 3 days in a row.","targetProgress":3},
           {"id":"streak_7","name":"Week Warrior","description":"Learn 7 days in a row.","targetProgress":7},

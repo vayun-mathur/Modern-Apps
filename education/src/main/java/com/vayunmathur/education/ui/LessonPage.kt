@@ -1,5 +1,6 @@
 package com.vayunmathur.education.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,28 +9,26 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.vayunmathur.education.R
+import com.vayunmathur.education.Route
+import com.vayunmathur.education.domain.VideoRef
+import com.vayunmathur.education.platform.EducationViewModel
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.IconButton
+import com.vayunmathur.library.ui.IconPlay
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedCard
-import com.vayunmathur.library.ui.Scaffold
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.TopAppBar
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import com.vayunmathur.education.Route
-import com.vayunmathur.education.domain.VideoRef
-import com.vayunmathur.education.platform.EducationViewModel
-import com.vayunmathur.library.ui.IconNavigation
-import com.vayunmathur.library.ui.IconPlay
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.sharedText
-import androidx.compose.ui.res.stringResource
-import com.vayunmathur.education.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -71,6 +70,8 @@ internal fun LessonScreenContent(
         title = {
             Text(
                 title,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = titleModifier,
             )
         },
@@ -90,30 +91,43 @@ internal fun LessonScreenContent(
                     VideoRow(video) { onVideoClick(video) }
                 }
             }
-            exerciseTitle?.let { title ->
+            exerciseTitle?.let { label ->
                 Button(
                     onClick = onExerciseClick,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text(title.ifBlank { stringResource(R.string.start_exercise) })
+                    Text(
+                        label.ifBlank { stringResource(R.string.start_exercise) },
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }
     }
-
 }
 
 @Composable
 private fun VideoRow(video: VideoRef, onPlay: () -> Unit) {
-    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+    OutlinedCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onPlay),
+    ) {
         Row(
             Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Column(Modifier.weight(1f)) {
-                Text(video.title, style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    video.title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 if (video.durationSeconds > 0) {
                     Text(
                         formatDuration(video.durationSeconds),

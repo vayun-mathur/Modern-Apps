@@ -1,14 +1,22 @@
 package com.vayunmathur.education.ui
-import androidx.compose.ui.res.pluralStringResource
-import com.vayunmathur.education.R
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.vayunmathur.education.R
+import com.vayunmathur.education.platform.CourseActions
+import com.vayunmathur.education.platform.CourseUiState
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.DetailLazyColumn
 import com.vayunmathur.library.ui.ElevatedCard
@@ -16,22 +24,7 @@ import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.FilledTonalButton
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.vayunmathur.education.Route
-import com.vayunmathur.education.platform.pushChain
-import com.vayunmathur.education.domain.ModuleType
-import com.vayunmathur.education.platform.CourseActions
-import com.vayunmathur.education.platform.CourseUiState
-import com.vayunmathur.education.platform.CourseUnitRow
-import com.vayunmathur.education.platform.EducationViewModel
-import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.sharedText
-import androidx.compose.ui.res.stringResource
 
 /**
  * A course's units, with no dependency on the ViewModel or the back stack so it can be
@@ -54,6 +47,8 @@ fun ScholarCourseScreen(state: CourseUiState, actions: CourseActions) {
         title = {
             Text(
                 state.title,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = state.titleSharedKey
                     ?.let { Modifier.sharedText(it) }
                     ?: Modifier,
@@ -80,12 +75,16 @@ fun ScholarCourseScreen(state: CourseUiState, actions: CourseActions) {
                     Row(
                         Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Text(
                             unit.title,
                             style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.sharedText("education-unit-title-${unit.id}"),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .weight(1f)
+                                .sharedText("education-unit-title-${unit.id}"),
                         )
                         StarRow(unit.stars)
                     }
@@ -93,6 +92,8 @@ fun ScholarCourseScreen(state: CourseUiState, actions: CourseActions) {
                         pluralStringResource(R.plurals.lessons, unit.lessonCount, unit.lessonCount),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                     unit.dueEpochDay?.let {
                         Row(Modifier.padding(top = 8.dp)) { DeadlineChip(it) }
@@ -106,7 +107,11 @@ fun ScholarCourseScreen(state: CourseUiState, actions: CourseActions) {
                     onClick = { actions.openExercise(challenge.id) },
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text(challenge.title.ifBlank { stringResource(R.string.course_challenge) })
+                    Text(
+                        challenge.title.ifBlank { stringResource(R.string.course_challenge) },
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }

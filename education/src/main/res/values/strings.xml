@@ -9,8 +9,8 @@
     </plurals>
     <!-- ParentPage progress: plural for skill count with stars. %1$d = number of skills -->
     <plurals name="skill_stars_earned">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> skill with stars earned</item>
-        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> skills with stars earned</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> skill with stars</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> skills with stars</item>
     </plurals>
     <!-- ParentPage DailyGoalRow: plural for daily goal label. %1$d = number of activities -->
     <plurals name="daily_goal_activities">
@@ -22,9 +22,12 @@
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> video</item>
         <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> videos</item>
     </plurals>
+    <!-- DeadlineChip: plural for days until a deadline. %1$d = number of days -->
+    <plurals name="due_in_days">
+        <item quantity="one">Due in <xliff:g id="count" example="1">%1$d</xliff:g> day</item>
+        <item quantity="other">Due in <xliff:g id="count" example="3">%1$d</xliff:g> days</item>
+    </plurals>
 
-    <!-- ExplorerHomePage: Search field label to filter topics/courses -->
-    <string name="find_a_topic">Find a topic</string>
     <!-- K2RewardPage: Celebratory button with house emoji to return to K2 home. Noun -->
     <string name="home_1">🏠  Home</string>
     <!-- LessonPage: Section header above video list. Verb -->
@@ -66,9 +69,11 @@
     <!-- Generic noun. Button to return to Scholar Home. Distinct from home_1 which has emoji for K2 -->
     <string name="home">Home</string>
     <!-- VideoPlayerPage: Error message when video cannot be loaded -->
-    <string name="couldn_t_load_this_video">Couldn\'t load this video.</string>
+    <string name="couldn_t_load_this_video">Couldn\'t load video</string>
     <!-- VideoPlayerPage: Button to retry loading the video. Verb -->
     <string name="retry">Retry</string>
+    <!-- VideoPlayerPage: Buffering indicator label -->
+    <string name="loading">Loading…</string>
 
     <!-- BadgesPage K2 variant: Title for K2 children where badges are called stickers. Child-friendly -->
     <string name="my_stickers">My Stickers</string>
@@ -95,8 +100,10 @@
     <string name="hi">Hi, <xliff:g id="name" example="Alex">%1$s</xliff:g>! 👋</string>
     <!-- ExplorerHomePage: Card label for continue CTA showing unmastered unit. Verb phrase -->
     <string name="jump_back_in">Jump back in</string>
-    <!-- ExplorerHomePage: Empty state when no courses visible after filter -->
-    <string name="nothing_here_yet_ask_a_grown_up_to_add_l">Nothing here yet — ask a grown-up to add lessons.</string>
+    <!-- ExplorerHomePage: Empty state when no courses available -->
+    <string name="nothing_here_yet_ask_a_grown_up_to_add_l">No lessons yet</string>
+    <!-- ExplorerHomePage: Empty state when search query matches no topics -->
+    <string name="no_matching_topics">No matching topics</string>
     <!-- ExplorerHomePage CourseCard: Subtitle showing topic count. %1$s = number of units/topics -->
     <plurals name="topics">
         <item quantity="one"><xliff:g id="count" example="8">%1$s</xliff:g> topic</item>
@@ -106,13 +113,15 @@
     <string name="learn">Learn</string>
     <!-- HomePage Scholar: Greeting without emoji, more mature tone. %1$s = learner name. Distinct from hi -->
     <string name="hi_1">Hi, <xliff:g id="name" example="Alex">%1$s</xliff:g></string>
+    <!-- HomePage Scholar: Fallback title for a deadline whose module is missing. Noun -->
+    <string name="assignment">Assignment</string>
     <!-- HomePage Scholar course card: Subtitle showing unit count. %1$s = number e.g. 4 -->
     <plurals name="units">
         <item quantity="one"><xliff:g id="count" example="4">%1$s</xliff:g> unit</item>
         <item quantity="other"><xliff:g id="count" example="4">%1$s</xliff:g> units</item>
     </plurals>
-    <!-- HomePage: Empty state when no content packs installed -->
-    <string name="no_content_packs_are_installed_yet">No content packs are installed yet.</string>
+    <!-- HomePage: Empty state when no courses are available -->
+    <string name="no_content_packs_are_installed_yet">No courses available</string>
     <!-- K2HomePage: Celebration message when all lessons done. Shown when nextLesson null -->
     <string name="all_done_great_job">All done! Great job!</string>
     <!-- K2QuizPage: Celebration overlay after correct answer before auto-advance -->
@@ -124,11 +133,9 @@
     <!-- LessonPage: CTA button to start exercise after videos. Verb phrase -->
     <string name="start_exercise">Start exercise</string>
     <!-- ParentGatePage: Explanatory subtitle under grown-ups only title -->
-    <string name="enter_the_parent_pin_to_manage_settings">Enter the parent PIN to manage settings and deadlines.</string>
+    <string name="enter_the_parent_pin_to_manage_settings">Enter parent PIN.</string>
     <!-- ParentPage: Label showing resolved band after override. %1$s = band name e.g. Scholar -->
     <string name="active_band">Active band: <xliff:g id="band" example="Scholar">%1$s</xliff:g></string>
-    <!-- ParentPage Deadlines header: Explanation that target date shows as gentle reminder in child app -->
-    <string name="set_a_target_date_for_a_unit_it_shows_in">Set a target date for a unit. It shows in your child\'s app as a gentle reminder.</string>
     <!-- ParentPage deadline row: Label for due date. %1$s = formatted date -->
     <string name="due">Due <xliff:g id="date" example="May 20">%1$s</xliff:g></string>
     <!-- ParentPage deadline row: Button to set initial due date. Verb phrase -->
@@ -158,12 +165,28 @@
     <!-- UnitPage: Button/fallback for unit-final quiz challenge. Noun phrase -->
     <string name="unit_quiz">Unit quiz</string>
     <!-- VideoPlayerPage: Subtitle under video error, suggesting to retry -->
-    <string name="check_your_connection_and_try_again">Check your connection and try again.</string>
+    <string name="check_your_connection_and_try_again">Check your connection and retry.</string>
+
+    <!-- DeadlineChip: Overdue deadline label -->
+    <string name="past_due">Past due</string>
+    <!-- DeadlineChip: Deadline due today -->
+    <string name="due_today">Due today</string>
+    <!-- DeadlineChip: Deadline due tomorrow -->
+    <string name="due_tomorrow">Due tomorrow</string>
+
+    <!-- ResultsPage: Encouragement for 3 stars -->
+    <string name="result_perfect">Perfect! You mastered this.</string>
+    <!-- ResultsPage: Encouragement for 2 stars -->
+    <string name="result_great">Great work!</string>
+    <!-- ResultsPage: Encouragement for 1 star -->
+    <string name="result_good">Good effort — keep going!</string>
+    <!-- ResultsPage: Encouragement for 0 stars -->
+    <string name="result_keep_practicing">Keep practicing — you\'ve got this!</string>
 
     <!-- HomePage Scholar: Section header for deadline chips when units due soon. Adjective phrase -->
     <string name="due_soon">Due soon</string>
     <!-- CoursePage: Message when Scholar course content unavailable -->
-    <string name="this_course_is_unavailable">This course is unavailable.</string>
+    <string name="this_course_is_unavailable">Course unavailable</string>
     <!-- ParentPage: Section header for learner name/grade settings. Noun -->
     <string name="learner">Learner</string>
     <!-- ParentPage: Section header for streak/stars progress. Noun -->
@@ -175,13 +198,13 @@
     <!-- K2 MissingContent: Button/label to go back when K2 lesson/quiz unavailable. Verb phrase -->
     <string name="let_s_go_back">Let\'s go back.</string>
     <!-- UnitPage: Message when Scholar unit content unavailable -->
-    <string name="this_unit_is_unavailable">This unit is unavailable.</string>
+    <string name="this_unit_is_unavailable">Unit unavailable</string>
     <!-- ExplorerCoursePage: Message when Explorer topic unavailable -->
-    <string name="this_topic_is_unavailable">This topic is unavailable.</string>
+    <string name="this_topic_is_unavailable">Topic unavailable</string>
     <!-- LessonPage: Message when lesson content unavailable -->
-    <string name="this_lesson_is_unavailable">This lesson is unavailable.</string>
+    <string name="this_lesson_is_unavailable">Lesson unavailable</string>
     <!-- QuizPage: Message when exercise has no questions yet -->
-    <string name="this_exercise_has_no_questions_yet">This exercise has no questions yet.</string>
+    <string name="this_exercise_has_no_questions_yet">No questions yet</string>
 
     <!-- ContentModel Subject.displayNameRes: Subject name Math. Noun proper -->
     <string name="subject_math">Math</string>

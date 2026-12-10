@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.CardDefaults
@@ -21,7 +23,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -32,7 +36,6 @@ import com.vayunmathur.education.platform.EducationViewModel
 import com.vayunmathur.education.platform.LocalNarrator
 import com.vayunmathur.library.ui.IconSettings
 import com.vayunmathur.library.util.NavBackStack
-import androidx.compose.ui.res.stringResource
 
 /**
  * K-2 "Guided Playground" home: audio-first, minimal text. Surfaces exactly one
@@ -59,7 +62,8 @@ fun K2HomePage(backStack: NavBackStack<Route>, viewModel: EducationViewModel) {
     } ?: lessons.firstOrNull()
 
     LaunchedEffect(nextLesson?.id) {
-        narrator?.speak("Hi ${l.name}! Let's learn. ${nextLesson?.title.orEmpty()}")
+        val greeting = if (l.name.isBlank()) "Let's learn." else "Hi ${l.name}! Let's learn."
+        narrator?.speak("$greeting ${nextLesson?.title.orEmpty()}".trim())
     }
 
     AppScaffold(
@@ -68,13 +72,14 @@ fun K2HomePage(backStack: NavBackStack<Route>, viewModel: EducationViewModel) {
             IconButton(onClick = { backStack.add(Route.Badges) }) {
                 Text("\uD83C\uDF1F", fontSize = 24.sp)
             }
-            IconButton(onClick = { backStack.add(Route.ParentGate) }) { IconSettings() }
+            IconButton(onClick = { openParentArea(backStack, viewModel) }) { IconSettings() }
         },
     ) { padding ->
         Column(
             Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .verticalScroll(rememberScrollState())
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically),
@@ -111,6 +116,8 @@ fun K2HomePage(backStack: NavBackStack<Route>, viewModel: EducationViewModel) {
                             nextLesson.title,
                             style = MaterialTheme.typography.headlineSmall,
                             textAlign = TextAlign.Center,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
                             color = MaterialTheme.colorScheme.onPrimaryContainer,
                         )
                     }

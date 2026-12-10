@@ -23,7 +23,9 @@ import com.vayunmathur.education.ui.VideoPlayerPage
 import com.vayunmathur.education.domain.ModuleType
 import com.vayunmathur.education.ui.dialogs.DeadlineDatePickerDialog
 import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.toLocalDateTime
 import com.vayunmathur.library.ui.AchievementNotification
 import com.vayunmathur.library.util.DialogPage
@@ -67,7 +69,11 @@ fun Navigation(viewModel: EducationViewModel) {
             entry<Route.Parent>(metadata = ListDetailPage()) { ParentPage(backStack, viewModel) }
             entry<Route.Badges>(metadata = ListDetailPage()) { BadgesPage(backStack, viewModel) }
             entry<Route.DeadlineDatePickerDialog>(metadata = DialogPage()) {
+                val existingMillis = viewModel.deadlineFor(ModuleType.UNIT, it.unitId)
+                    ?.dueEpochDay
+                    ?.let { day -> LocalDate.fromEpochDays(day).atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds() }
                 DeadlineDatePickerDialog(
+                    initialDateMillis = existingMillis,
                     onConfirm = { ms ->
                         val day = Instant.fromEpochMilliseconds(ms).toLocalDateTime(TimeZone.UTC).date.toEpochDays()
                         viewModel.setDeadline(ModuleType.UNIT, it.unitId, day)

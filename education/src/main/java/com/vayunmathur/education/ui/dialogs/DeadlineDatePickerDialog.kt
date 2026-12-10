@@ -18,10 +18,15 @@ import com.vayunmathur.library.ui.R as UiR
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DeadlineDatePickerDialog(
+    initialDateMillis: Long? = null,
     onConfirm: (Long) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    DeadlineDatePickerContent(initialDateMillis = null, onConfirm = onConfirm, onDismiss = onDismiss)
+    DeadlineDatePickerContent(
+        initialDateMillis = initialDateMillis,
+        onConfirm = onConfirm,
+        onDismiss = onDismiss,
+    )
 }
 
 /** Stateless deadline picker content: previews pass a fixed initial date. */

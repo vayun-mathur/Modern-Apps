@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import com.vayunmathur.library.ui.Card
@@ -25,6 +25,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -49,7 +50,7 @@ fun K2DragMatch(question: MatchingQuestion, enabled: Boolean, onSolved: () -> Un
     Row(
         Modifier
             .fillMaxWidth()
-            .height(360.dp),
+            .heightIn(min = 360.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         // Targets (left)
@@ -74,13 +75,15 @@ fun K2DragMatch(question: MatchingQuestion, enabled: Boolean, onSolved: () -> Un
                     Box(
                         Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 24.dp),
+                            .padding(horizontal = 8.dp, vertical = 20.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
                             if (matchedRight != null) "$text  ✓" else text,
                             fontSize = 28.sp,
                             textAlign = TextAlign.Center,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -135,10 +138,16 @@ fun K2DragMatch(question: MatchingQuestion, enabled: Boolean, onSolved: () -> Un
                         Box(
                             Modifier
                                 .fillMaxWidth()
-                                .padding(vertical = 24.dp),
+                                .padding(horizontal = 8.dp, vertical = 20.dp),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Text(text, fontSize = 28.sp, textAlign = TextAlign.Center)
+                            Text(
+                                text,
+                                fontSize = 28.sp,
+                                textAlign = TextAlign.Center,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                         }
                     }
                 }
