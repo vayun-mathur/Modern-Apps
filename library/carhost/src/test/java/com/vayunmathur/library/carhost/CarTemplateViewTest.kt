@@ -279,4 +279,18 @@ class CarTemplateViewTest {
         rule.setContent { CarTemplateView(HostTemplate.Keypad(phoneNumber = "12")) }
         rule.onNodeWithText("12").assertExists()
     }
+
+    @Test fun listWithDuplicateRowTitlesRendersWithoutCrash() {
+        val sections = listOf(
+            HostUiSection(
+                rows = listOf(
+                    HostUiRow("Coffee", listOf("1st Ave")),
+                    HostUiRow("Coffee", listOf("2nd Ave")),
+                )
+            )
+        )
+        rule.setContent { CarTemplateView(HostTemplate.TemplateList(title = "Nearby", sections = sections)) }
+        rule.onNodeWithText("1st Ave").assertExists()
+        rule.onNodeWithText("2nd Ave").assertExists()
+    }
 }

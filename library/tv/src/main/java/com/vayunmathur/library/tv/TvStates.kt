@@ -15,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
@@ -59,6 +60,8 @@ fun TvEmptyState(
                 style = MaterialTheme.typography.headlineSmall,
                 color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
             if (body != null) {
                 Text(
@@ -66,6 +69,8 @@ fun TvEmptyState(
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
+                    maxLines = 4,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             if (action != null) {
@@ -90,7 +95,11 @@ fun TvEmptyState(
 fun TvLoading(modifier: Modifier = Modifier, label: String? = null) {
     Box(modifier.fillMaxSize().focusable(), contentAlignment = Alignment.TopCenter) {
         androidx.compose.foundation.layout.Row(
-            modifier = Modifier.padding(top = 24.dp),
+            modifier = Modifier.padding(
+                top = 24.dp,
+                start = TvDimens.SafeHorizontal,
+                end = TvDimens.SafeHorizontal,
+            ),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -104,6 +113,8 @@ fun TvLoading(modifier: Modifier = Modifier, label: String? = null) {
                     text = label,
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -119,7 +130,11 @@ fun TvLoading(modifier: Modifier = Modifier, label: String? = null) {
 internal fun TvRefreshIndicator(label: String?) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         androidx.compose.foundation.layout.Row(
-            modifier = Modifier.padding(top = 24.dp),
+            modifier = Modifier.padding(
+                top = 24.dp,
+                start = TvDimens.SafeHorizontal,
+                end = TvDimens.SafeHorizontal,
+            ),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -133,6 +148,8 @@ internal fun TvRefreshIndicator(label: String?) {
                     text = label,
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }

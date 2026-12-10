@@ -62,6 +62,7 @@ fun LazyGridScope.tvGridHeader(
     item(key = key, span = { GridItemSpan(maxLineSpan) }, contentType = "header") {
         Row(
             Modifier.fillMaxWidth().padding(top = if (first) 0.dp else TvDimens.ShelfGap),
+            horizontalArrangement = Arrangement.spacedBy(TvDimens.ItemGap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {

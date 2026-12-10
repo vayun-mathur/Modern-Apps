@@ -251,12 +251,17 @@ private fun InitialDownloadScreen(
             Text(
                 text = stringResource(R.string.initializing_system),
                 style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = stringResource(R.string.downloading_required_components_for_this),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 4.dp),
             )
 
             Spacer(Modifier.height(32.dp))
@@ -267,17 +272,24 @@ private fun InitialDownloadScreen(
                 Text(
                     text = stringResource(R.string.download_failed),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.error
+                    color = MaterialTheme.colorScheme.error,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
+                Spacer(Modifier.height(8.dp))
                 Button(onClick = { ModelDownloadWorker.retry(context, specs) }) {
-                    Text(stringResource(R.string.retry))
+                    Text(
+                        text = stringResource(R.string.retry),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
                 Spacer(Modifier.height(24.dp))
             }
 
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(20.dp),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth().weight(1f),
             ) {
                 items(specs, key = { it.fileName }) { spec ->
                     // Each item observes its own progress and speed from DataStore.
@@ -775,7 +787,7 @@ fun FileProgressItem(
     Column(Modifier.fillMaxWidth()) {
         Row(
             Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
@@ -794,6 +806,8 @@ fun FileProgressItem(
                     Text(
                         text = stringResource(R.string.mbps, speedMbps.round(1).toString()),
                         style = MaterialTheme.typography.labelSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
                         color = MaterialTheme.colorScheme.onSecondaryContainer
                     )
@@ -803,24 +817,33 @@ fun FileProgressItem(
 
         Spacer(Modifier.height(4.dp))
 
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Text(
                 text = if (isDone) stringResource(R.string.completed) else stringResource(R.string.downloading),
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
             )
 
             Text(
                 text = "${(progress * 100).round(1)}%",
                 style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
 
         Spacer(Modifier.height(8.dp))
 
         LinearProgressIndicator(
-            progress = { animatedProgress },
+            progress = { animatedProgress.coerceIn(0f, 1f) },
             modifier = Modifier.fillMaxWidth().height(6.dp),
             strokeCap = StrokeCap.Round,
             color = if (isDone) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary

@@ -28,7 +28,10 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.vayunmathur.library.network.R
 
 /**
  * Live "are we online?" state for Compose. Starts [ConnectivityMonitor] on first use.
@@ -65,9 +68,12 @@ fun OfflineBanner(online: Boolean, modifier: Modifier = Modifier) {
     ) {
         OfflineWarningGlyph(tint = MaterialTheme.colorScheme.onErrorContainer)
         Text(
-            text = "No internet connection",
+            text = stringResource(R.string.offline_banner_message),
             color = MaterialTheme.colorScheme.onErrorContainer,
             style = MaterialTheme.typography.bodyMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
         )
     }
 }

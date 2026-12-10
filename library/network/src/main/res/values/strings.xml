@@ -1,4 +1,6 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- Shared library: Network / HTTP client - App name placeholder, required by manifest, not user-visible -->
     <string name="app_name">App</string>
+    <!-- Shared library: Network - OfflineBanner: status banner shown at top of screen when device has no validated internet -->
+    <string name="offline_banner_message">No internet connection</string>
 </resources>

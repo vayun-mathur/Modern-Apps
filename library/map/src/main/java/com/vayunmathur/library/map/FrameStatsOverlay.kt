@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
@@ -80,7 +81,12 @@ fun FrameStatsOverlay(
                     name in COUNT_STEPS -> "$name %5d".format(raw)
                     else -> "$name %5.1f".format(raw / NANOS_PER_MILLI)
                 }
-                BasicText(text, style = TextStyle(color = Color.White, fontSize = 10.sp))
+                BasicText(
+                    text,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = TextStyle(color = Color.White, fontSize = 10.sp),
+                )
             }
         }
     }

@@ -22,7 +22,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -143,8 +143,9 @@ fun CarMapPlaceholder(modifier: Modifier = Modifier) {
 private fun NavigationRenderer(
     template: HostTemplate.Navigation,
     mapContent: @Composable (Modifier) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(CAR_GAP)) {
+    Column(modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(CAR_GAP)) {
         ManeuverCard(template)
         mapContent(Modifier.fillMaxWidth().weight(1f).clip(CAR_SHAPE))
         if (template.loading) LoadingRow()
@@ -162,15 +163,15 @@ private fun ManeuverCard(template: HostTemplate.Navigation) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             template.distanceText?.let {
-                Text(it, style = MaterialTheme.typography.headlineMedium)
+                Text(it, style = MaterialTheme.typography.headlineMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Column(Modifier.weight(1f)) {
                 Text(cue, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 template.road?.takeIf { it != cue }?.let {
-                    Text(it, style = MaterialTheme.typography.bodyMedium)
+                    Text(it, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 template.lanesText?.let {
-                    Text(it, style = MaterialTheme.typography.titleMedium)
+                    Text(it, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
             template.etaText?.let {
@@ -202,8 +203,14 @@ private fun GridRenderer(template: HostTemplate.Grid, modifier: Modifier = Modif
 }
 
 @Composable
-private fun PaneRenderer(template: HostTemplate.Pane) {
-    TemplateListBody(template.title, listOf(HostUiSection(rows = template.rows)), template.loading, template.actions)
+private fun PaneRenderer(template: HostTemplate.Pane, modifier: Modifier = Modifier) {
+    TemplateListBody(
+        template.title,
+        listOf(HostUiSection(rows = template.rows)),
+        template.loading,
+        template.actions,
+        modifier,
+    )
 }
 
 @Composable
@@ -213,7 +220,7 @@ private fun SearchRenderer(template: HostTemplate.Search, modifier: Modifier = M
         OutlinedTextField(
             value = text,
             onValueChange = { text = it; template.onSearchTextChanged?.invoke(it) },
-            label = { Text(template.hint ?: "Search") },
+            label = { Text(template.hint ?: "Search", maxLines = 1, overflow = TextOverflow.Ellipsis) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { template.onSearchSubmitted?.invoke(text) }),
@@ -232,9 +239,11 @@ private fun SearchRenderer(template: HostTemplate.Search, modifier: Modifier = M
 @Composable
 private fun MessageRenderer(template: HostTemplate.Message, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(CAR_GAP)) {
-        Card(Modifier.fillMaxWidth()) {
+        Card(Modifier.fillMaxWidth().weight(1f, fill = false)) {
             Column(Modifier.padding(CAR_GAP), verticalArrangement = Arrangement.spacedBy(CAR_GAP)) {
-                template.title?.let { Text(it, style = MaterialTheme.typography.headlineSmall) }
+                template.title?.let {
+                    Text(it, style = MaterialTheme.typography.headlineSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
                 template.message?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
                 if (template.loading) LoadingRow()
             }
@@ -257,14 +266,22 @@ private fun TabsRenderer(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TabBar(template: HostTemplate.Tabs) {
-    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(CAR_GAP)) {
+    FlowRow(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(CAR_GAP),
+        verticalArrangement = Arrangement.spacedBy(CAR_GAP),
+    ) {
         for (tab in template.tabs) {
             val selected = tab.contentId == template.activeContentId
             val label = tab.title ?: tab.contentId
             if (selected) {
-                Button(onClick = { template.onTabSelected?.invoke(tab.contentId) }) { Text(label) }
+                Button(onClick = { template.onTabSelected?.invoke(tab.contentId) }) {
+                    Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             } else {
-                TextButton(onClick = { template.onTabSelected?.invoke(tab.contentId) }) { Text(label) }
+                TextButton(onClick = { template.onTabSelected?.invoke(tab.contentId) }) {
+                    Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
         }
     }
@@ -298,9 +315,11 @@ private fun MediaPlaybackRenderer(template: HostTemplate.MediaPlayback, modifier
 @Composable
 private fun SignInRenderer(template: HostTemplate.SignIn, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(CAR_GAP)) {
-        Card(Modifier.fillMaxWidth()) {
+        Card(Modifier.fillMaxWidth().weight(1f, fill = false)) {
             Column(Modifier.padding(CAR_GAP), verticalArrangement = Arrangement.spacedBy(CAR_GAP)) {
-                template.title?.let { Text(it, style = MaterialTheme.typography.headlineSmall) }
+                template.title?.let {
+                    Text(it, style = MaterialTheme.typography.headlineSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
                 template.message?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
                 if (template.loading) LoadingRow()
             }
@@ -318,7 +337,9 @@ private fun InCallRenderer(template: HostTemplate.InCall, modifier: Modifier = M
     ) {
         ArtworkTile(null, Modifier.size(120.dp), CircleShapeLike)
         template.title?.let { Text(it, style = MaterialTheme.typography.headlineMedium, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-        for (line in template.texts) Text(line, style = MaterialTheme.typography.bodyLarge)
+        for (line in template.texts) {
+            Text(line, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
         if (template.loading) LoadingRow()
         ActionRow(template.actions)
     }
@@ -332,7 +353,7 @@ private fun KeypadRenderer(template: HostTemplate.Keypad, modifier: Modifier = M
         OutlinedTextField(
             value = text,
             onValueChange = { text = it; template.onNumberChanged?.invoke(it) },
-            label = { Text("Number") },
+            label = { Text("Number", maxLines = 1, overflow = TextOverflow.Ellipsis) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Phone,
@@ -341,7 +362,9 @@ private fun KeypadRenderer(template: HostTemplate.Keypad, modifier: Modifier = M
             modifier = Modifier.fillMaxWidth(),
         )
         template.onPrimaryAction?.let { primary ->
-            Button(onClick = primary, modifier = Modifier.fillMaxWidth()) { Text(template.primaryTitle ?: "Call") }
+            Button(onClick = primary, modifier = Modifier.fillMaxWidth()) {
+                Text(template.primaryTitle ?: "Call", maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
     }
 }
@@ -358,6 +381,7 @@ private fun MapWithContentRenderer(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LegacyNavRenderer(
     template: HostTemplate.LegacyNav,
@@ -372,8 +396,14 @@ private fun LegacyNavRenderer(
             )
         )
         mapContent(Modifier.fillMaxWidth().weight(1f).clip(CAR_SHAPE))
-        Row(horizontalArrangement = Arrangement.spacedBy(CAR_GAP)) {
-            for (a in s.actions) TextButton(onClick = a.onClick) { Text(a.title) }
+        FlowRow(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(CAR_GAP),
+            verticalArrangement = Arrangement.spacedBy(CAR_GAP),
+        ) {
+            for (a in s.actions) {
+                TextButton(onClick = a.onClick) { Text(a.title, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            }
         }
     }
 }
@@ -395,10 +425,10 @@ private fun RenderInner(
     when (content) {
         is HostTemplate.TemplateList -> ListRenderer(content, modifier)
         is HostTemplate.Grid -> GridRenderer(content, modifier)
-        is HostTemplate.Pane -> PaneRenderer(content)
+        is HostTemplate.Pane -> PaneRenderer(content, modifier)
         is HostTemplate.Message -> MessageRenderer(content, modifier)
         is HostTemplate.Search -> SearchRenderer(content, modifier)
-        is HostTemplate.Navigation -> NavigationRenderer(content, mapContent)
+        is HostTemplate.Navigation -> NavigationRenderer(content, mapContent, modifier)
         null -> if (loading) {
             Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator()
@@ -427,7 +457,9 @@ private fun TemplateListBody(
                         Tile(it.image, it.title, it.texts.firstOrNull(), false, it.onClick)
                     }
                 )
-                else -> items(section.rows, key = { it.title }) { TemplateRow(it) }
+                else -> itemsIndexed(section.rows, key = { index, row -> "${row.title}#$index" }) { _, row ->
+                    TemplateRow(row)
+                }
             }
         }
         if (loading) item { LoadingRow() }
@@ -487,6 +519,8 @@ private fun ChipStrip(rows: List<HostUiRow>) {
                 Text(
                     row.title,
                     style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 )
             }
@@ -506,7 +540,11 @@ private fun TemplateRow(row: HostUiRow) {
         },
         leadingContent = row.image?.let { { ArtworkTile(it, Modifier.size(56.dp), CAR_SHAPE, crop = false) } },
         trailingContent = {
-            if (click != null) TextButton(onClick = click) { Text(if (row.browse) "›" else "Open") }
+            if (click != null) {
+                TextButton(onClick = click) {
+                    Text(if (row.browse) "›" else "Open", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
         },
     )
 }
@@ -569,7 +607,13 @@ private fun rememberIconPainter(icon: IconCompat?): Painter? {
 
 @Composable
 private fun ScreenTitle(text: String) {
-    Text(text, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(bottom = 4.dp))
+    Text(
+        text,
+        style = MaterialTheme.typography.headlineSmall,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.padding(bottom = 4.dp),
+    )
 }
 
 @Composable
@@ -578,6 +622,8 @@ private fun SectionHeader(text: String) {
         text.uppercase(),
         style = MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.primary,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
         modifier = Modifier.padding(top = CAR_GAP, bottom = 2.dp),
     )
 }
@@ -588,6 +634,8 @@ private fun InfoChip(text: String) {
         Text(
             text,
             style = MaterialTheme.typography.titleMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
         )
     }
@@ -600,11 +648,18 @@ private fun LoadingRow() {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ActionRow(actions: List<HostUiAction>) {
     if (actions.isEmpty()) return
-    Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(CAR_GAP)) {
-        for (action in actions) Button(onClick = action.onClick) { Text(action.title) }
+    FlowRow(
+        Modifier.fillMaxWidth().padding(top = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(CAR_GAP),
+        verticalArrangement = Arrangement.spacedBy(CAR_GAP),
+    ) {
+        for (action in actions) {
+            Button(onClick = action.onClick) { Text(action.title, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        }
     }
 }
 

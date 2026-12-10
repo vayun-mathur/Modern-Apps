@@ -104,6 +104,8 @@ fun TvSectionTitle(text: String, modifier: Modifier = Modifier, trailing: String
                 text = trailing,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(start = 12.dp),
             )
         }

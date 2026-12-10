@@ -252,7 +252,7 @@ class DownloadWorkerAndUiTest {
             }
         }
         composeRule.onNodeWithText("Embeddings").assertIsDisplayed()
-        composeRule.onNodeWithText("Downloading.").assertIsDisplayed()
+        composeRule.onNodeWithText("Downloading").assertIsDisplayed()
         composeRule.onNodeWithText("50.0%").assertIsDisplayed()
     }
 

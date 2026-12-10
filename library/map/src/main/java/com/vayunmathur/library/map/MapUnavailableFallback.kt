@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -47,6 +48,8 @@ internal fun MapUnavailableFallback(darkBasemap: Boolean, modifier: Modifier = M
     ) {
         BasicText(
             text = "The map can't be displayed on this device.",
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
             style = TextStyle(
                 color = if (darkBasemap) DARK_ON_SURFACE else LIGHT_ON_SURFACE,
                 fontSize = 14.sp,

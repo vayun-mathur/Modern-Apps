@@ -2,6 +2,7 @@ package com.vayunmathur.library.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,6 +23,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.log.Log
 
@@ -52,11 +54,17 @@ fun EmptyState(
     icon: @Composable (() -> Unit)? = null,
     action: @Composable (() -> Unit)? = null,
 ) {
-    Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        val scrollState = rememberScrollState()
+        val scrollModifier = if (constraints.hasBoundedHeight) {
+            Modifier.verticalScroll(scrollState)
+        } else {
+            Modifier
+        }
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
+                .then(scrollModifier)
                 .padding(32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -156,11 +164,17 @@ fun ErrorState(
         error?.let { Log.errorWithId("ErrorState", "ErrorState: $title", it) }
     }
     val displayMessage = message ?: if (error != null) friendlyError(error) else null
-    Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        val scrollState = rememberScrollState()
+        val scrollModifier = if (constraints.hasBoundedHeight) {
+            Modifier.verticalScroll(scrollState)
+        } else {
+            Modifier
+        }
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
+                .then(scrollModifier)
                 .padding(32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -188,7 +202,9 @@ fun ErrorState(
                 )
             }
             if (onRetry != null && retryLabel != null) {
-                Button(onClick = onRetry) { Text(retryLabel) }
+                Button(onClick = onRetry) {
+                    Text(retryLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
         }
     }
