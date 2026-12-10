@@ -24,9 +24,6 @@ internal fun AppDetailsEntry(
         onBack = { backStack.pop() },
         onSetPeriod = viewModel::setPeriod,
         onStep = viewModel::stepAnchor,
-        onTimerChange = { minutes ->
-            state.packageName?.let { viewModel.setTimer(it, minutes) }
-        },
         onPausedChange = { paused ->
             state.packageName?.let { viewModel.setAppPaused(it, paused) }
         },
@@ -46,6 +43,7 @@ internal fun AppTimerPickerEntry(
     val state by viewModel.detailState.collectAsStateWithLifecycle()
     com.vayunmathur.screentime.ui.dialogs.AppTimerPickerDialog(
         title = state.label ?: route.packageName,
+        selectedMinutes = state.timerMinutes,
         onPick = { minutes ->
             viewModel.setTimer(route.packageName, minutes)
             backStack.pop()

@@ -128,7 +128,7 @@ class ScreensDeep2Test {
         rule.setContent {
             AppDetailsScreen(
                 state, onBack = { backed = true }, onSetPeriod = {}, onStep = {},
-                onTimerChange = {}, onPausedChange = {},
+                onPausedChange = {},
                 onOpenTimerPicker = { pickerOpened = true },
             )
         }

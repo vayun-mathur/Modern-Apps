@@ -1,8 +1,13 @@
 package com.vayunmathur.screentime.ui.dialogs
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.library.ui.AlertDialog
+import com.vayunmathur.library.ui.IconCheck
 import com.vayunmathur.library.ui.SettingsRow
 import com.vayunmathur.library.ui.SettingsSection
 import com.vayunmathur.library.ui.Text
@@ -23,19 +28,36 @@ fun AppTimerPickerDialog(
     title: String,
     onPick: (Int?) -> Unit,
     onDismiss: () -> Unit,
+    selectedMinutes: Int? = null,
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(title) },
+        title = {
+            Text(
+                text = title,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
         text = {
-            SettingsSection {
+            SettingsSection(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 SettingsRow(
                     title = stringResource(R.string.timer_none),
+                    trailingContent = if (selectedMinutes == null) {
+                        { IconCheck() }
+                    } else {
+                        null
+                    },
                     onClick = { onPick(null) },
                 )
                 for (minutes in TIMER_CHOICES) {
                     SettingsRow(
                         title = formatMinutes(minutes.toLong()),
+                        trailingContent = if (selectedMinutes == minutes) {
+                            { IconCheck() }
+                        } else {
+                            null
+                        },
                         onClick = { onPick(minutes) },
                     )
                 }

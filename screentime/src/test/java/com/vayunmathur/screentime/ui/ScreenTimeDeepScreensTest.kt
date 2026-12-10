@@ -38,7 +38,7 @@ class ScreenTimeDeepScreensTest {
         )
         rule.setContent {
             AppDetailsScreen(
-                state, onBack = {}, onSetPeriod = {}, onStep = {}, onTimerChange = {},
+                state, onBack = {}, onSetPeriod = {}, onStep = {},
                 onPausedChange = {}, onOpenTimerPicker = { pickerOpened = true },
             )
         }
@@ -54,6 +54,7 @@ class ScreenTimeDeepScreensTest {
         rule.setContent {
             com.vayunmathur.screentime.ui.dialogs.AppTimerPickerDialog(
                 title = "Alpha App",
+                selectedMinutes = 60,
                 onPick = { timer = it; timerSet = true },
                 onDismiss = {},
             )
@@ -69,7 +70,7 @@ class ScreenTimeDeepScreensTest {
             chart = listOf(UsageBar("Mon", 1000)),
         )
         rule.setContent {
-            AppDetailsScreen(state, onBack = {}, onSetPeriod = {}, onStep = {}, onTimerChange = {}, onPausedChange = { paused = it })
+            AppDetailsScreen(state, onBack = {}, onSetPeriod = {}, onStep = {}, onPausedChange = { paused = it })
         }
         swipeUp()
         rule.waitUntil(5000) { rule.onAllNodesWithText("Pause this app").fetchSemanticsNodes().isNotEmpty() }
@@ -79,9 +80,11 @@ class ScreenTimeDeepScreensTest {
 
     @Test fun appDetails_noPackage_showsPlaceholder() {
         rule.setContent {
-            AppDetailsScreen(AppDetailsUiState(), onBack = {}, onSetPeriod = {}, onStep = {}, onTimerChange = {}, onPausedChange = {})
+            AppDetailsScreen(AppDetailsUiState(), onBack = {}, onSetPeriod = {}, onStep = {}, onPausedChange = {})
         }
         rule.onNodeWithText("Time spent").assertIsDisplayed()
+        rule.onNodeWithText("Select an app from the dashboard.").assertIsDisplayed()
+        rule.onNodeWithText("Timer").assertDoesNotExist()
     }
 
     @Test fun windDown_daysAndEffects() {

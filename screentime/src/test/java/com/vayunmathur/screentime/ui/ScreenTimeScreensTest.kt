@@ -83,7 +83,7 @@ class ScreenTimeScreensTest {
             chart = listOf(UsageBar("Mon", 7_200_000)),
         )
         rule.setContent {
-            AppDetailsScreen(state, onBack = {}, onSetPeriod = {}, onStep = {}, onTimerChange = {}, onPausedChange = {})
+            AppDetailsScreen(state, onBack = {}, onSetPeriod = {}, onStep = {}, onPausedChange = {})
         }
         rule.onNodeWithText("Alpha App").assertIsDisplayed()
         rule.onRoot().performTouchInput { down(center); moveBy(androidx.compose.ui.geometry.Offset(0f, -600f)); up() }

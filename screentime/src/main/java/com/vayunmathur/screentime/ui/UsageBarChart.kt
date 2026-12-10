@@ -41,6 +41,7 @@ fun UsageBarChart(
     val density = LocalDensity.current
     val axisTextPx = with(density) { 11.sp.toPx() }
     val sideGutter = with(density) { 44.dp.toPx() }
+    val topGutter = with(density) { 10.dp.toPx() }
     val bottomGutter = with(density) { 22.dp.toPx() }
     val barWidth = with(density) { 7.dp.toPx() }
 
@@ -53,7 +54,7 @@ fun UsageBarChart(
         if (bars.isEmpty()) return@Canvas
         val niceMax = max(bars.maxOf { it.millis }, averageMillis).coerceAtLeast(1L)
         val plotLeft = sideGutter
-        val plotTop = 0f
+        val plotTop = topGutter
         val plotBottom = size.height - bottomGutter
         val plotHeight = plotBottom - plotTop
         val plotWidth = size.width - plotLeft

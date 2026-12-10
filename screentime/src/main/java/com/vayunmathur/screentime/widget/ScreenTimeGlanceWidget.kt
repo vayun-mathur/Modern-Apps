@@ -115,6 +115,7 @@ private fun ScreenTimeWidgetContent(
                     fontSize = 12.sp,
                     textAlign = TextAlign.Center,
                 ),
+                maxLines = 1,
             )
             Text(
                 text = total?.let { formatWidgetMinutes(it) } ?: "—",
@@ -123,6 +124,7 @@ private fun ScreenTimeWidgetContent(
                     fontSize = 28.sp,
                     textAlign = TextAlign.Center,
                 ),
+                maxLines = 1,
             )
             if (topLabel != null) {
                 Text(
@@ -132,6 +134,7 @@ private fun ScreenTimeWidgetContent(
                         fontSize = 12.sp,
                         textAlign = TextAlign.Center,
                     ),
+                    maxLines = 1,
                 )
             } else {
                 Text(
@@ -141,6 +144,7 @@ private fun ScreenTimeWidgetContent(
                         fontSize = 12.sp,
                         textAlign = TextAlign.Center,
                     ),
+                    maxLines = 1,
                 )
             }
         }
@@ -151,10 +155,13 @@ private fun formatWidgetMinutes(minutes: Long): String =
     if (minutes < MINUTES_PER_HOUR) {
         "${minutes}m"
     } else {
-        "${minutes / MINUTES_PER_HOUR}h ${minutes % MINUTES_PER_HOUR}m".trim()
+        val hours = minutes / MINUTES_PER_HOUR
+        val rem = minutes % MINUTES_PER_HOUR
+        if (rem == 0L) "${hours}h" else "${hours}h ${rem}m"
     }
 
 private const val MINUTES_PER_HOUR = 60L
+private const val MILLIS_PER_MINUTE = 60_000L
 
 /**
  * Widget total for a per-package usage map: null (usage access denied) stays
@@ -162,7 +169,7 @@ private const val MINUTES_PER_HOUR = 60L
  * is a real 0. Collapsing null to 0 would render denied as "0m".
  */
 internal fun widgetTotalMinutes(byPackage: Map<String, Long>?): Long? =
-    byPackage?.values?.sum()?.div(60_000L)
+    byPackage?.values?.sum()?.div(MILLIS_PER_MINUTE)
 
 // No periodic refresh: content changes only when usage accrues, and the coordinator
 // pushes an update on every reconcile that matters (see WidgetRefresh).

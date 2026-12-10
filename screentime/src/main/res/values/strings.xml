@@ -19,18 +19,18 @@
     <!-- Details: pause row. Verb phrase. -->
     <string name="details_pause_app">Pause this app</string>
     <!-- Details: explanation under the pause row. -->
-    <string name="details_pause_app_hint">Pausing blocks the app right away. Turn it back on here to unpause.</string>
+    <string name="details_pause_app_hint">Blocks this app until unpaused.</string>
     <!-- Details: shown when no package was supplied. -->
-    <string name="details_no_app">Pick an app from the dashboard to see its details.</string>
+    <string name="details_no_app">Select an app from the dashboard.</string>
 
     <!-- Friction: mindful-nudge title. Noun phrase. -->
     <string name="friction_nudge_title">Still want this?</string>
     <!-- Friction: nudge explanation. -->
-    <string name="friction_nudge_hint">You asked for a reminder when you open this app a lot. Take a breath first.</string>
+    <string name="friction_nudge_hint">Take a moment before opening this app.</string>
     <!-- Friction: spent-timer title. Noun phrase. -->
     <string name="friction_spent_title">Time\'s up</string>
     <!-- Friction: spent explanation. -->
-    <string name="friction_spent_hint">This app\'s timer ran out. It stays paused until midnight.</string>
+    <string name="friction_spent_hint">Paused until midnight.</string>
     <!-- Friction: break button. Verb phrase. -->
     <string name="friction_break">Take a break</string>
     <!-- Friction: nudge continue button. Verb. -->
@@ -42,7 +42,7 @@
     <string name="widget_description">Today\'s screen time at a glance.</string>
 
     <!-- Dashboard: one-line summary under the Screen Time row in Settings. -->
-    <string name="dashboard_summary">Today\'s total and per-app usage, with timers</string>
+    <string name="dashboard_summary">Daily usage and app timers</string>
 
     <!-- Dashboard: week/day chart toggle. Noun. -->
     <string name="period_week">Week</string>
@@ -59,17 +59,21 @@
     <!-- Dashboard: title of the usage-access prompt shown when the usage-stats op is denied. -->
     <string name="dashboard_no_access_title">Usage access is off</string>
     <!-- Dashboard: explanation under the usage-access prompt. -->
-    <string name="dashboard_no_access_hint">Allow Screen Time to read app usage in Settings to see today\'s totals.</string>
+    <string name="dashboard_no_access_hint">Allow usage access in Settings to view screen time.</string>
     <!-- Dashboard: button that opens the usage-access screen in Settings. Verb phrase. -->
     <string name="dashboard_no_access_action">Open usage access</string>
     <!-- Dashboard: shown when usage access is granted but nothing has been used and no timer is set. -->
     <string name="dashboard_no_usage_title">Nothing used yet</string>
     <!-- Dashboard: explanation under the nothing-used row. -->
-    <string name="dashboard_no_usage_hint">Apps you use today will appear here.</string>
+    <string name="dashboard_no_usage_hint">Apps you use will appear here.</string>
     <!-- Dashboard: shown when the launchable app list came back empty (package visibility loss). -->
     <string name="dashboard_no_apps_title">No apps found</string>
     <!-- Dashboard: explanation under the no-apps row. -->
-    <string name="dashboard_no_apps_hint">The app list came back empty, so there is nothing to show yet.</string>
+    <string name="dashboard_no_apps_hint">No launchable apps available.</string>
+    <!-- Dashboard: status label for a manually paused app. Adjective. -->
+    <string name="dashboard_app_paused">Paused</string>
+    <!-- Dashboard: status label for an app with a daily timer set. -->
+    <string name="dashboard_app_timer">Timer: %1$s</string>
     <!-- Dashboard: shown for an app with no timer set, and as the option that removes one. -->
     <string name="timer_none">No timer</string>
 
@@ -79,7 +83,7 @@
     <!-- Wind-down: the main on/off switch. Verb phrase. -->
     <string name="winddown_enable">Use wind-down</string>
     <!-- Wind-down: explanation under the main switch. -->
-    <string name="winddown_enable_hint">The screen goes quiet overnight: grayscale first, silence alongside.</string>
+    <string name="winddown_enable_hint">Apply grayscale and quiet mode on a schedule.</string>
     <!-- Wind-down: schedule start row. Noun phrase. -->
     <string name="winddown_start">Starts at</string>
     <!-- Wind-down: schedule end row. Noun phrase. -->
@@ -89,14 +93,11 @@
     <!-- Wind-down: grayscale toggle. Noun. -->
     <string name="winddown_grayscale">Grayscale</string>
     <!-- Wind-down: grayscale explanation. -->
-    <string name="winddown_grayscale_hint">Drain the color out of the screen overnight.</string>
+    <string name="winddown_grayscale_hint">Show the screen in black and white.</string>
     <!-- Wind-down: DND toggle. Noun phrase. -->
     <string name="winddown_dnd">Do Not Disturb</string>
     <!-- Wind-down: DND explanation. -->
-    <string name="winddown_dnd_hint">Silence calls and notifications overnight. Needs policy access.</string>
-
-    <!-- Shown in place of the app list while installed apps are still being read. -->
-    <string name="apps_loading">Loading apps…</string>
+    <string name="winddown_dnd_hint">Silence calls and notifications (needs DND access).</string>
 
     <!-- Dialog button that stores the chosen value. Verb. -->
     <string name="save">Save</string>

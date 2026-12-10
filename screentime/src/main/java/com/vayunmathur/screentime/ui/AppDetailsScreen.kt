@@ -18,17 +18,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.vayunmathur.library.ui.IconArrowForward
 import com.vayunmathur.library.ui.IconBack
 import com.vayunmathur.library.ui.LazyListScaffold
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.SegmentedButton
-import com.vayunmathur.library.ui.SegmentedButtonDefaults
 import com.vayunmathur.library.ui.SettingsRow
 import com.vayunmathur.library.ui.SettingsSection
 import com.vayunmathur.library.ui.SettingsSwitchRow
-import com.vayunmathur.library.ui.SingleChoiceSegmentedButtonRow
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TopAppBar
@@ -36,7 +33,6 @@ import com.vayunmathur.library.ui.appBarScrollBehavior
 import com.vayunmathur.screentime.R
 import com.vayunmathur.screentime.platform.AppDetailsUiState
 import com.vayunmathur.screentime.platform.UsagePeriod
-import java.time.LocalDate
 
 /** Per-app drill-down: week/day usage scoped to one app, plus its timer and pause. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -46,7 +42,6 @@ fun AppDetailsScreen(
     onBack: () -> Unit,
     onSetPeriod: (UsagePeriod) -> Unit,
     onStep: (Boolean) -> Unit,
-    onTimerChange: (Int?) -> Unit,
     onPausedChange: (Boolean) -> Unit,
     onOpenTimerPicker: () -> Unit = {},
 ) {
@@ -63,7 +58,7 @@ fun AppDetailsScreen(
                     Box(
                         modifier = Modifier
                             .padding(start = 4.dp)
-                            .size(40.dp)
+                            .size(48.dp)
                             .clip(CircleShape)
                             .clickable(onClick = onBack),
                         contentAlignment = Alignment.Center,
@@ -75,13 +70,26 @@ fun AppDetailsScreen(
                             AppIconImage(it, Modifier.size(28.dp).clip(CircleShape))
                             Spacer(Modifier.width(8.dp))
                         }
-                        Text(title)
+                        Text(
+                            text = title,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                 },
             )
         },
     ) {
-        item { DetailPeriodToggle(state.period, onSetPeriod) }
+        if (state.packageName == null) {
+            item {
+                SettingsSection {
+                    SettingsRow(title = stringResource(R.string.details_no_app))
+                }
+            }
+            return@LazyListScaffold
+        }
+
+        item { PeriodToggle(state.period, onSetPeriod) }
 
         if (state.hasUsageAccess) {
             item { DetailUsageCard(state, onStep) }
@@ -108,32 +116,6 @@ fun AppDetailsScreen(
                 )
             }
         }
-
-        if (state.packageName == null) {
-            item { SettingsSection { SettingsRow(title = stringResource(R.string.details_no_app)) } }
-        }
-    }
-
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun DetailPeriodToggle(period: UsagePeriod, onSetPeriod: (UsagePeriod) -> Unit) {
-    SingleChoiceSegmentedButtonRow(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-    ) {
-        SegmentedButton(
-            selected = period == UsagePeriod.Week,
-            onClick = { onSetPeriod(UsagePeriod.Week) },
-            shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-        ) { Text(stringResource(R.string.period_week)) }
-        SegmentedButton(
-            selected = period == UsagePeriod.Day,
-            onClick = { onSetPeriod(UsagePeriod.Day) },
-            shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-        ) { Text(stringResource(R.string.period_day)) }
     }
 }
 
@@ -155,11 +137,15 @@ private fun DetailUsageCard(state: AppDetailsUiState, onStep: (Boolean) -> Unit)
                     text = stringResource(R.string.stat_total),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = formatStat(state.totalMillis),
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             Spacer(Modifier.height(12.dp))
@@ -169,49 +155,8 @@ private fun DetailUsageCard(state: AppDetailsUiState, onStep: (Boolean) -> Unit)
                 labelEvery = if (state.period == UsagePeriod.Week) 1 else 4,
             )
             Spacer(Modifier.height(8.dp))
-            DetailRangeStepper(state.period, state.anchorDate, onStep)
+            RangeStepper(state.period, state.anchorDate, onStep)
         }
-    }
-}
-
-@Composable
-private fun DetailRangeStepper(period: UsagePeriod, anchor: LocalDate, onStep: (Boolean) -> Unit) {
-    val today = LocalDate.now()
-    val canForward = if (period == UsagePeriod.Day) {
-        anchor.isBefore(today)
-    } else {
-        weekStart(anchor).isBefore(weekStart(today))
-    }
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        DetailStepButton(enabled = true, forward = false, onStep = onStep)
-        Text(
-            text = rangeLabel(period, anchor),
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Medium,
-            modifier = Modifier.weight(1f),
-        )
-        DetailStepButton(enabled = canForward, forward = true, onStep = onStep)
-    }
-}
-
-@Composable
-private fun DetailStepButton(enabled: Boolean, forward: Boolean, onStep: (Boolean) -> Unit) {
-    val tint = if (enabled) {
-        MaterialTheme.colorScheme.onSurfaceVariant
-    } else {
-        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
-    }
-    Box(
-        modifier = Modifier
-            .size(40.dp)
-            .clip(CircleShape)
-            .then(if (enabled) Modifier.clickable { onStep(forward) } else Modifier),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (forward) IconArrowForward(tint = tint) else IconBack(tint = tint)
     }
 }
 

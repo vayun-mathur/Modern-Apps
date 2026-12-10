@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,10 +20,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
 import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.DynamicTheme
+import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.screentime.R
@@ -93,15 +99,9 @@ class FrictionActivity : ComponentActivity() {
     }
 }
 
-/** Actions the friction sheet offers. */
-data class FrictionActions(
-    val onContinue: () -> Unit,
-    val onTakeABreak: () -> Unit,
-)
-
 @Composable
 fun FrictionScreen(appLabel: String?, nudge: Boolean, onContinue: () -> Unit, onTakeABreak: () -> Unit) {
-    var taken by remember { mutableStateOf(false) }
+    var taken by remember(appLabel, nudge) { mutableStateOf(false) }
 
     AppScaffold(
         title = stringResource(
@@ -109,18 +109,33 @@ fun FrictionScreen(appLabel: String?, nudge: Boolean, onContinue: () -> Unit, on
         ),
     ) { pad ->
         Column(
-            modifier = Modifier.fillMaxSize().padding(pad).padding(24.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(pad)
+                .verticalScroll(rememberScrollState())
+                .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
         ) {
-            if (appLabel != null) Text(appLabel)
+            if (appLabel != null) {
+                Text(
+                    text = appLabel,
+                    style = MaterialTheme.typography.headlineSmall,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
             Text(
-                stringResource(
+                text = stringResource(
                     if (nudge) R.string.friction_nudge_hint else R.string.friction_spent_hint,
                 ),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
             )
             if (!taken) {
-                TextButton(
+                Button(
                     onClick = {
                         taken = true
                         onTakeABreak()
