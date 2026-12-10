@@ -5,11 +5,16 @@ import kotlinx.serialization.Serializable
 
 /** Contract for route. */
 @Serializable
-sealed interface Route: NavKey {
+sealed interface Route : NavKey {
+    /** Startup placeholder shown while initial conversations and memories load from Room. */
+    @Serializable
+    data object Loading : Route
+
     /** Immutable value describing conversation page; carries id. */
     @Serializable
-    data class ConversationPage(val id: Long): Route
+    data class ConversationPage(val id: Long) : Route
+
     /** Singleton holding settings page state and operations. */
     @Serializable
-    data object SettingsPage: Route
+    data object SettingsPage : Route
 }

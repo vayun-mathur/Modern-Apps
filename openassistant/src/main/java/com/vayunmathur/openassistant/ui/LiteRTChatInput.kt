@@ -62,10 +62,11 @@ fun ChatInput(
     onRecord: () -> Unit,
     onSend: () -> Unit,
     onCancelMedia: () -> Unit,
-    onRemoveImage: (Uri) -> Unit
+    onRemoveImage: (Uri) -> Unit,
+    enabled: Boolean = true,
 ) {
     val context = LocalContext.current
-    val canSend = inputText.isNotBlank() || selectedImageUris.isNotEmpty() || isRecording
+    val canSend = enabled && (inputText.isNotBlank() || selectedImageUris.isNotEmpty() || isRecording)
     Column(modifier.fillMaxWidth().padding(16.dp, 8.dp)) {
         ExpandVisibility(visible = selectedImageUris.isNotEmpty() || isRecording) {
             Row(
@@ -118,12 +119,13 @@ fun ChatInput(
 
         Surface(tonalElevation = 3.dp, shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(8.dp, 4.dp)) {
-                IconButton(onAddImage) { IconAdd() }
-                IconButton(onRecord) { IconMic() }
+                IconButton(onClick = onAddImage, enabled = enabled) { IconAdd() }
+                IconButton(onClick = onRecord, enabled = enabled) { IconMic() }
                 TextField(
                     value = inputText,
                     onValueChange = onTextChange,
                     modifier = Modifier.weight(1f),
+                    enabled = enabled,
                     maxLines = 5,
                     placeholder = {
                         Text(

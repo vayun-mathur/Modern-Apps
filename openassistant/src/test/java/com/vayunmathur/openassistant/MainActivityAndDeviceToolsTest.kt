@@ -20,6 +20,8 @@ class MainActivityAndDeviceToolsTest {
 
     @Test fun routesSerializeAndCompare() {
         val json = Json
+        val loadingJson = json.encodeToString(Route.serializer(), Route.Loading)
+        assertEquals(Route.Loading, json.decodeFromString(Route.serializer(), loadingJson))
         val page = Route.ConversationPage(42L)
         val text = json.encodeToString(Route.serializer(), page)
         assertEquals(page, json.decodeFromString(Route.serializer(), text))

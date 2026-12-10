@@ -18,8 +18,8 @@ _Install: ./install openassistant (dev by default)._
 - Tool calling into other Modern Apps over local IPC, with JSON-schema validation
 - A model-managed memory plus an editable system prompt; can be set as the device's default digital assistant (Assist API + voice interaction service)
 - Generative UI: replies can carry an A2UI block (cards, forms, buttons) rendered natively; button events come back to the model as user turns
-**Architecture / data-flow:** `ui/LiteRTChatUi` → `platform/AssistantViewModel` → `data/OpenAssistantRepository` (Room) + `util/InferenceService` → `platform/MamlChatEngine` (Gemma 4 on `:library:ml`'s `Gemma4Handle`; own tool loop, max 6 rounds) with `platform/AssistantTools` (explicit registry over `domain/AssistantToolSpecs`) dispatching IPC tool calls. Turns for different conversations run concurrently in the service (`domain/TurnGate`, max 3 active, same conversation serialised); the engine lock covers model calls only, never tool execution, and streamed replies flow through the bounded `domain/ReplyStreamBuffer` to the DB writer. Pure logic (tool-call parsing/markup stripping, tool loop, WAV decode, history fitting) lives in `domain/` with unit tests. `onCreateBeforeContent` only wires the `IntentLauncher` and picks up Assist-API screen context; `Content()` gates on the initial model download before the chat renders.
-**Entry points + reading order:** `Route` (`ConversationPage(id)` / `SettingsPage`) → `MainActivity.kt` → `ui/LiteRTChatUi.kt` → `platform/AssistantViewModel.kt` → `util/InferenceService.kt` → `platform/MamlChatEngine.kt` → `data/OpenAssistantRepository.kt`.
+**Architecture / data-flow:** `ui/LiteRTChatUi` → `platform/AssistantViewModel` → `data/OpenAssistantRepository` (Room) + `util/InferenceService` → `platform/MamlChatEngine` (Gemma 4 on `:library:ml`'s `Gemma4Handle`; own tool loop, max 6 rounds) with `platform/AssistantTools` (explicit registry over `domain/AssistantToolSpecs`) dispatching IPC tool calls. Turns for different conversations run concurrently in the service (`domain/TurnGate`, max 3 active, same conversation serialised); the engine lock covers model calls only, never tool execution, and streamed replies flow through the bounded `domain/ReplyStreamBuffer` to the DB writer. Pure logic (tool-call parsing/markup stripping, tool loop, WAV decode, history fitting) lives in `domain/` with unit tests. `onCreateBeforeContent` only wires the `IntentLauncher` and picks up Assist-API screen context; `Content()` gates on the initial model download before `Navigation` mounts, and `Navigation` starts on `Route.Loading` (`rememberLoadingNavBackStack` + `LoadingPage()`, rendered by `ui/OpenAssistantLoadingScreen`) until `AssistantViewModel.hasLoaded` flips true after initial Room conversations and memories emissions (even when empty), then resolves to `Route.ConversationPage(0)`.
+**Entry points + reading order:** `Route` (`Loading` / `ConversationPage(id)` / `SettingsPage`) → `MainActivity.kt` → `Navigation.kt` → `ui/OpenAssistantLoadingScreen.kt` → `ui/LiteRTChatUi.kt` → `platform/AssistantViewModel.kt` → `util/InferenceService.kt` → `platform/MamlChatEngine.kt` → `data/OpenAssistantRepository.kt`.
 
 ## Android XR (same APK on headsets)
 The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps the `InitialModelDownloadChecker`/`Navigation` host in `:library:xr`'s `SpatialAppHost`: on headsets with spatial UI the openassistant UI renders in a spatial panel; everywhere else it renders directly, unchanged. The watch routing in `MainActivity.onCreate` runs before any of this, so the watch experience is untouched.
@@ -50,8 +50,10 @@ This module is the single OpenAssistant APK for phones and watches: same `applic
 - Kept photos are vision-encoded once and cached in the engine (LRU, 4 images ≈ 7 MB of soft tokens, keyed by path+size+mtime); an encode walks the accepted soft-token budgets down from the reference default before a photo is dropped, and a drop is logged — a dropped photo otherwise reads exactly like no photo was sent. The shared `AssistantTools` render-UI stash is consumed by whichever turn finishes next, so concurrent turns should not both rely on it in the same instant
 
 ## Key files
-### Root — entry + inline navigation
-- com/vayunmathur/openassistant/MainActivity.kt — Route, Navigation, assist screen-context
+### Root — entry + navigation
+- com/vayunmathur/openassistant/MainActivity.kt — launcher entry, watch routing, assist screen-context, model download gate
+- com/vayunmathur/openassistant/Route.kt — `Route` (`Loading` / `ConversationPage(id)` / `SettingsPage`)
+- com/vayunmathur/openassistant/Navigation.kt — `rememberLoadingNavBackStack` + `MainNavigation` host
 ### service/ — system assistant surfaces
 - com/vayunmathur/openassistant/service/OpenAssistantSession.kt — Assist API screen-text capture
 - com/vayunmathur/openassistant/service/OpenAssistantSessionService.kt
@@ -62,7 +64,8 @@ This module is the single OpenAssistant APK for phones and watches: same `applic
 ### data/ — chats + repository
 - com/vayunmathur/openassistant/data/Database.kt — `DB_NAME` (`passwords-db`) + `openAssistantDbConfigs` for the backup agent
 - com/vayunmathur/openassistant/data/OpenAssistantRepository.kt
-### ui/ — chat + settings
+### ui/ — loading, chat + settings
+- com/vayunmathur/openassistant/ui/OpenAssistantLoadingScreen.kt — stateless startup loading screen for `Route.Loading` (adaptive drawer, top app bar with drawer button and settings action, disabled composer bar, scaffold refresh indicator, clean empty body)
 - com/vayunmathur/openassistant/ui/LiteRTChatUi.kt
 - com/vayunmathur/openassistant/ui/LiteRTChatScreen.kt
 - com/vayunmathur/openassistant/ui/LiteRTChatBubble.kt

@@ -28,6 +28,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.io.File
@@ -94,12 +96,29 @@ class AssistantViewModel(
         pendingScreenContext = text?.takeIf { it.isNotBlank() }
     }
 
+    private val _hasLoadedConversations = MutableStateFlow(false)
+    private val _hasLoadedMemories = MutableStateFlow(false)
+
+    /**
+     * Flips true once initial Room snapshots for conversations and memories
+     * have emitted at least once (even when empty), so `Route.Loading` never
+     * resolves to a premature empty state.
+     */
+    val hasLoaded: StateFlow<Boolean> = combine(
+        _hasLoadedConversations,
+        _hasLoadedMemories,
+    ) { conversationsLoaded, memoriesLoaded ->
+        conversationsLoaded && memoriesLoaded
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
     /** All conversations, newest first. */
     val conversations: StateFlow<List<Conversation>> = (conversationsSource ?: repository.conversationsFlow())
+        .onEach { _hasLoadedConversations.value = true }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** All memories. */
     val memories: StateFlow<List<Memory>> = (memoriesSource ?: repository.memoriesFlow())
+        .onEach { _hasLoadedMemories.value = true }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** Renders the A2UI surfaces on assistant messages; their events come back as user turns. */
