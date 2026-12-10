@@ -111,6 +111,7 @@ enum class SitePermissionType(val key: String, val displayName: String) {
 /** Singleton holding browser utils state and operations. */
 object BrowserUtils {
     private const val MAX_PRETTY_URL_LENGTH = 48
+    private const val MAX_DOWNLOAD_FILENAME_LENGTH = 128
     // Deliberately requires a dot (or localhost, or a dotted quad): loosening this to accept
     // dotless hosts so `router` navigates would turn every one-word search - `weather`,
     // `kotlin` - into a failed navigation. `nas.local` and `192.168.1.1:8080` already match,
@@ -218,11 +219,28 @@ object BrowserUtils {
     fun originFromUrl(url: String): String {
         return runCatching {
             val u = url.toUri()
-            val scheme = u.scheme ?: "https"
-            val host = u.host ?: return@runCatching url
+            val scheme = (u.scheme ?: "https").lowercase()
+            val host = u.host?.lowercase() ?: return@runCatching url
             val port = if (u.port != -1) ":${u.port}" else ""
             "$scheme://$host$port"
         }.getOrDefault(url)
+    }
+
+    /**
+     * Strips path separators, traversal segments, leading dots, and control characters
+     * from a download filename before handing it to `DownloadManager`.
+     */
+    fun sanitizeDownloadFileName(raw: String): String {
+        val cleaned = raw
+            .substringAfterLast('/')
+            .substringAfterLast('\\')
+            .filter { it >= ' ' && it != '\u007F' }
+            .trim()
+            .trimStart('.')
+            .replace("..", "_")
+            .trim()
+            .take(MAX_DOWNLOAD_FILENAME_LENGTH)
+        return if (cleaned.isBlank() || cleaned.all { it == '_' || it == '.' }) "download" else cleaned
     }
 
     fun prettyUrl(url: String): String {

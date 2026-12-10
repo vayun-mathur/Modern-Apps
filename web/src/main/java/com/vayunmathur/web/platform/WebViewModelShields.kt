@@ -5,6 +5,7 @@ import com.vayunmathur.web.domain.EffectiveShields
 import com.vayunmathur.web.domain.ShieldsSettings
 import com.vayunmathur.web.platform.shields.FarblingConfig
 import kotlinx.coroutines.launch
+import java.util.Locale
 import java.util.concurrent.atomic.AtomicInteger
 
 // ---- Brave Shields ----
@@ -19,7 +20,7 @@ fun WebViewModel.shieldsFor(host: String, isPrivate: Boolean = false): Effective
     if (isPrivate || incognito) {
         return EffectiveShields.resolve(ShieldsSettings.AGGRESSIVE_DEFAULTS)
     }
-    return EffectiveShields.resolve(shields, shieldOverrides[host])
+    return EffectiveShields.resolve(shields, shieldOverrides[host.lowercase(Locale.ROOT)])
 }
 
 /**
@@ -35,14 +36,15 @@ fun WebViewModel.updateShields(settings: ShieldsSettings) {
 }
 
 fun WebViewModel.updateSiteShields(host: String, settings: ShieldsSettings) {
-    if (host.isBlank()) return
+    val normalized = host.lowercase(Locale.ROOT)
+    if (normalized.isBlank()) return
     // Mirror immediately so the next request sees it without waiting for Room.
-    if (settings.isEmpty) shieldOverrides.remove(host) else shieldOverrides[host] = settings
+    if (settings.isEmpty) shieldOverrides.remove(normalized) else shieldOverrides[normalized] = settings
     scope.launch {
         if (settings.isEmpty) {
-            repository.shields.deleteHost(host)
+            repository.shields.deleteHost(normalized)
         } else {
-            repository.shields.upsert(ShieldSetting.from(host, settings))
+            repository.shields.upsert(ShieldSetting.from(normalized, settings))
         }
     }
 }
@@ -59,7 +61,8 @@ fun WebViewModel.onRequestBlocked(tabId: String) {
     if (blockedPublishPending.putIfAbsent(tabId, true) == null) {
         mainHandler.post {
             blockedPublishPending.remove(tabId)
-            blockedCounts[tabId] = blockedTotals[tabId]?.get() ?: 0
+            // Only publish if the tab was not closed/reset while this post was queued.
+            blockedTotals[tabId]?.let { blockedCounts[tabId] = it.get() }
         }
     }
 }

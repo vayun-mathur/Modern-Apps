@@ -43,6 +43,7 @@ import com.vayunmathur.web.data.WebSearchKind
 import com.vayunmathur.web.data.WebSearchRepository
 import com.vayunmathur.web.data.WebSearchResponse
 import com.vayunmathur.web.platform.ContentFilters
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /**
@@ -68,25 +69,26 @@ fun SearchImageResults(
         loading = true
         failure = null
         scope.launch {
-            runCatching {
-                WebSearchRepository.search(
+            try {
+                val res = WebSearchRepository.search(
                     query = query,
                     kind = WebSearchKind.IMAGES,
                     safeSearch = ContentFilters.filterSearchResults(context),
                     page = requestedPage,
                 )
-            }.onSuccess {
-                val fetched = it.images.orEmpty()
+                val fetched = res.images.orEmpty()
                 if (requestedPage == 1) {
                     items = fetched
                     // Degraded server reply: empty list + upstream error set.
-                    degraded = if (fetched.isEmpty() && it.error != null) it else null
+                    degraded = if (fetched.isEmpty() && res.error != null) res else null
                 } else {
                     items = (items + fetched).distinctBy { it.imageUrl to it.title }
                 }
                 imgPage = requestedPage
                 loading = false
-            }.onFailure { e ->
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
                 failure = context.friendlyError(e)
                 loading = false
             }

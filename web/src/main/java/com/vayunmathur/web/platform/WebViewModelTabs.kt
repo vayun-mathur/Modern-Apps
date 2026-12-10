@@ -102,6 +102,8 @@ fun WebViewModel.closeTab(tabId: String) {
     tabCurrentUrl.remove(tabId)
     blockedCounts.remove(tabId)
     blockedTotals.remove(tabId)
+    blockedPublishPending.remove(tabId)
+    restoredTabIds.remove(tabId)
     pwaInfos.remove(tabId)
     TabThumbnailStore.remove(tabId)
     if (activeTabId == tabId) {
@@ -138,6 +140,8 @@ fun WebViewModel.clearAllTabs() {
         tabCurrentUrl.remove(tabId)
         blockedCounts.remove(tabId)
         blockedTotals.remove(tabId)
+        blockedPublishPending.remove(tabId)
+        restoredTabIds.remove(tabId)
         pwaInfos.remove(tabId)
         TabThumbnailStore.remove(tabId)
     }
@@ -257,6 +261,7 @@ fun WebViewModel.externalIntentUrl(url: String) {
  * Classification is syntactic only — this runs on the main thread and must never do DNS.
  */
 fun WebViewModel.noteNavigation(url: String) {
+    if (!BrowserUtils.isWebUrl(url)) return
     val permission = WebPermissions.LOCAL_NETWORK ?: return
     if (WebViewModel.localNetworkAsked || localNetworkDenied || pendingLocalNetworkHost != null) {
         return

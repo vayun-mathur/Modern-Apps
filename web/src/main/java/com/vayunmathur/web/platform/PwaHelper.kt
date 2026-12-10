@@ -15,8 +15,14 @@ import androidx.core.graphics.drawable.IconCompat
 import com.vayunmathur.library.image.ImageLoader
 import com.vayunmathur.library.image.ImageRequest
 import com.vayunmathur.library.image.ImageResult
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
 
 /** Immutable value describing pwa info. */
 data class PwaInfo(
@@ -93,23 +99,47 @@ object PwaHelper {
 
     fun parseProbeJson(escapedJson: String?): PwaInfo? {
         val s = unescapeProbeJson(escapedJson) ?: return null
-        val fields = ProbeFields(
-            title = s.strField("title") ?: "",
-            name = s.strField("name"),
-            shortName = s.strField("shortName") ?: "",
-            iconUrl = s.strField("iconUrl"),
-            faviconUrl = s.strField("faviconUrl"),
-            themeColor = s.strField("themeColor"),
-            backgroundColor = s.strField("bgColor"),
-            displayMode = s.strField("displayMode") ?: "browser",
-            startUrl = s.strField("startUrl"),
-            manifestUrl = s.strField("manifestUrl"),
-            origin = s.strField("origin") ?: "",
-            hasManifest = s.hasTrueFlag("hasManifest"),
-        )
+        val obj = runCatching { Json.parseToJsonElement(s) as? JsonObject }.getOrNull()
+        val fields = if (obj != null) {
+            ProbeFields(
+                title = obj.str("title") ?: "",
+                name = obj.str("name"),
+                shortName = obj.str("shortName") ?: "",
+                iconUrl = obj.str("iconUrl"),
+                faviconUrl = obj.str("faviconUrl"),
+                themeColor = obj.str("themeColor"),
+                backgroundColor = obj.str("bgColor"),
+                displayMode = obj.str("displayMode") ?: "browser",
+                startUrl = obj.str("startUrl"),
+                manifestUrl = obj.str("manifestUrl"),
+                origin = obj.str("origin") ?: "",
+                hasManifest = obj.bool("hasManifest"),
+            )
+        } else {
+            ProbeFields(
+                title = s.strField("title") ?: "",
+                name = s.strField("name"),
+                shortName = s.strField("shortName") ?: "",
+                iconUrl = s.strField("iconUrl"),
+                faviconUrl = s.strField("faviconUrl"),
+                themeColor = s.strField("themeColor"),
+                backgroundColor = s.strField("bgColor"),
+                displayMode = s.strField("displayMode") ?: "browser",
+                startUrl = s.strField("startUrl"),
+                manifestUrl = s.strField("manifestUrl"),
+                origin = s.strField("origin") ?: "",
+                hasManifest = s.hasTrueFlag("hasManifest"),
+            )
+        }
         if (!fields.hasIdentity) return null
         return fields.toPwaInfo()
     }
+
+    private fun JsonObject.str(key: String): String? =
+        (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
+
+    private fun JsonObject.bool(key: String): Boolean =
+        (this[key] as? JsonPrimitive)?.booleanOrNull == true
 
     /** Raw probe payload with WebView's JS-string escaping removed, or null when empty. */
     private fun unescapeProbeJson(escapedJson: String?): String? {
@@ -190,7 +220,7 @@ object PwaHelper {
     }
 
     private fun String.strField(key: String): String? {
-        val pattern = "\"" + key + "\"\\s*:\\s*\"((?:\\\\\"|[^\"])*)\""
+        val pattern = "\"" + key + "\"\\s*:\\s*\"((?:\\\\.|[^\"\\\\])*)\""
         val match = Regex(pattern).find(this) ?: return null
         return match.groupValues[1].unescapeJson()
     }
@@ -267,7 +297,7 @@ object PwaHelper {
     suspend fun loadIconBitmap(context: Context, iconUrl: String?): Bitmap? {
         if (iconUrl.isNullOrBlank()) return null
         return withContext(Dispatchers.IO) {
-            runCatching {
+            try {
                 val loader = ImageLoader.get(context)
                 val req = ImageRequest.Builder(context)
                     .data(iconUrl)
@@ -275,11 +305,14 @@ object PwaHelper {
                     .size(ICON_BITMAP_SIZE)
                     .build()
                 val result = loader.execute(req)
-                val bitmap = (result as? ImageResult.Success)?.bitmap ?: return@runCatching null
+                val bitmap = (result as? ImageResult.Success)?.bitmap ?: return@withContext null
                 bitmap.copy(Bitmap.Config.ARGB_8888, false) ?: bitmap
-            }.onFailure { e ->
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
                 Log.status(TAG, "loadIconBitmap failed $iconUrl", e)
-            }.getOrNull()
+                null
+            }
         }
     }
 
@@ -317,7 +350,7 @@ object PwaHelper {
     ): Boolean {
         if (!isPinSupported(context)) return false
         return withContext(Dispatchers.Main) {
-            runCatching {
+            try {
                 val id = shortcutId(url)
                 val intent = createPwaIntent(context, url, title)
                 val shortLabel = title.takeIf { it.isNotBlank() }?.take(SHORT_LABEL_LENGTH)
@@ -343,9 +376,12 @@ object PwaHelper {
                     .build()
 
                 ShortcutManagerCompat.requestPinShortcut(context, info, null)
-            }.onFailure { e ->
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
                 Log.error(TAG, "requestPinShortcut failed", e)
-            }.getOrDefault(false)
+                false
+            }
         }
     }
 }

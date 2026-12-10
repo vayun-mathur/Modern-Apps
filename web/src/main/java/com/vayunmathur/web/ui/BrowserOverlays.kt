@@ -198,7 +198,11 @@ internal fun BrowserOverlays(
                     shareLinkTitle,
                 )
             },
-            onOpenInNewTab = { viewModel.newTab(url = linkUrl, isPrivate = viewModel.activeTab?.isPrivate ?: true) },
+            onOpenInNewTab = if (BrowserUtils.isWebUrl(linkUrl)) {
+                { viewModel.newTab(url = linkUrl, isPrivate = viewModel.activeTab?.isPrivate ?: true) }
+            } else {
+                null
+            },
         )
     }
 

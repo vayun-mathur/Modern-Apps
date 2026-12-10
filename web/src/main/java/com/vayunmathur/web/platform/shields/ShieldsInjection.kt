@@ -3,6 +3,7 @@ package com.vayunmathur.web.platform.shields
 import android.content.Context
 import com.vayunmathur.web.domain.EffectiveShields
 import com.vayunmathur.web.domain.ShieldsSettings
+import java.util.Locale
 
 /**
  * Whether to farble, resolved for every site up front.
@@ -38,9 +39,9 @@ data class FarblingConfig(
             return FarblingConfig(
                 enabled = effective.fingerprintProtection,
                 aggressive = effective.aggressiveFingerprinting,
-                overrides = sites.mapValues { (_, site) ->
+                overrides = sites.entries.associate { (host, site) ->
                     val resolved = EffectiveShields.resolve(global, site)
-                    resolved.fingerprintProtection to resolved.aggressiveFingerprinting
+                    host.lowercase(Locale.ROOT) to (resolved.fingerprintProtection to resolved.aggressiveFingerprinting)
                 },
             )
         }
@@ -85,9 +86,9 @@ internal object ShieldsInjection {
     fun farbling(context: Context, config: FarblingConfig, sessionSalt: Int): String = buildString {
         append("(function(){")
         append("if(window.__shieldsFarbled)return;")
-        append("var host=location.hostname||'';")
+        append("var host=(location.hostname||'').toLowerCase();")
         append("var cfg=").append(config.toJson()).append(";")
-        append("var o=cfg.overrides[host];")
+        append("var o=Object.prototype.hasOwnProperty.call(cfg.overrides,host)?cfg.overrides[host]:null;")
         append("var on=(o&&typeof o.enabled==='boolean')?o.enabled:cfg.enabled;")
         append("if(!on)return;")
         append("window.__shieldsFarbled=true;")

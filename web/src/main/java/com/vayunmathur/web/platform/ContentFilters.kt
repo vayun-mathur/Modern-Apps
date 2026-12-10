@@ -99,7 +99,8 @@ object AdultSites {
         if (host.isEmpty()) return false
         val set = domains ?: load(context).also { domains = it }
         if (set.isEmpty()) return false
-        val lower = host.lowercase(Locale.ROOT).removePrefix("www.")
+        val lower = host.lowercase(Locale.ROOT).trimEnd('.').removePrefix("www.")
+        if (lower.isEmpty()) return false
         if (lower in set) return true
         // Walk the suffixes: a.b.example.com matches an entry for example.com.
         var index = lower.indexOf('.')

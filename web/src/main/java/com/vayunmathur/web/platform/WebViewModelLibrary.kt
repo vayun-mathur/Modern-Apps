@@ -4,6 +4,7 @@ import com.vayunmathur.library.log.Log
 import com.vayunmathur.web.data.Bookmark
 import com.vayunmathur.web.data.BookmarkFolder
 import com.vayunmathur.web.data.HistoryEntry
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 private const val TAG = "WebViewModel"
@@ -11,21 +12,31 @@ private const val TAG = "WebViewModel"
 // ---- History and bookmarks ----
 
 fun WebViewModel.recordHistoryVisit(url: String, title: String, isPrivateTab: Boolean) {
-    if (url.isBlank() || url == "about:blank" || url.startsWith("data:")) return
+    if (!BrowserUtils.isWebUrl(url)) return
     // The owning tab's privacy flag, not the active tab's: background tabs finish
     // loading while another tab is active, and the active tab may differ.
-    if (isPrivateTab) return
+    if (isPrivateTab || incognito) return
     scope.launch {
-        runCatching { repository.history.upsert(HistoryEntry(url = url, title = title)) }
-            .onFailure { Log.error(TAG, "recordHistory", it) }
+        try {
+            repository.history.upsert(HistoryEntry(url = url, title = title))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.error(TAG, "recordHistory", e)
+        }
     }
 }
 
 fun WebViewModel.addBookmark(url: String, title: String, folderId: Long? = null) {
     scope.launch {
         val entry = Bookmark(url = url, title = title, folderId = folderId)
-        runCatching { repository.bookmarks.upsert(entry) }
-            .onFailure { Log.error(TAG, "addBookmark", it) }
+        try {
+            repository.bookmarks.upsert(entry)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.error(TAG, "addBookmark", e)
+        }
     }
 }
 
@@ -35,16 +46,25 @@ fun WebViewModel.removeBookmark(bookmark: Bookmark) {
 
 fun WebViewModel.createFolder(name: String) {
     scope.launch {
-        runCatching { repository.bookmarks.upsertFolder(BookmarkFolder(name = name)) }
-            .onFailure { Log.error(TAG, "createFolder", it) }
+        try {
+            repository.bookmarks.upsertFolder(BookmarkFolder(name = name))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.error(TAG, "createFolder", e)
+        }
     }
 }
 
 fun WebViewModel.deleteFolder(folder: BookmarkFolder) {
     scope.launch {
-        runCatching {
+        try {
             repository.bookmarks.deleteByFolder(folder.id)
             repository.bookmarks.deleteFolder(folder)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.error(TAG, "deleteFolder", e)
         }
     }
 }

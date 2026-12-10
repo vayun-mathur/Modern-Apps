@@ -8,6 +8,7 @@ import com.vayunmathur.library.log.Log
 import android.view.ViewGroup
 import android.webkit.CookieManager
 import android.webkit.DownloadListener
+import android.webkit.GeolocationPermissions
 import android.webkit.PermissionRequest
 import android.webkit.WebView
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -83,6 +84,7 @@ fun WebViewBrowser(
     }
 
     var pendingSysPermission by remember { mutableStateOf<Pair<PermissionRequest, Array<String>>?>(null) }
+    var pendingGeoCallback by remember { mutableStateOf<Pair<String, GeolocationPermissions.Callback>?>(null) }
 
     fun resolveSysPermission(pending: Pair<PermissionRequest, Array<String>>?, granted: Boolean) {
         val (request, resourcesToGrant) = pending ?: return
@@ -123,12 +125,15 @@ fun WebViewBrowser(
     ) { result ->
         val granted = result[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
             result[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+        val geo = pendingGeoCallback
+        pendingGeoCallback = null
         if (granted) {
-            // grant via stored geolocation callback in ViewModel
+            geo?.second?.invoke(geo.first, true, false)
             viewModel.pendingGeolocationPrompt?.let {
                 viewModel.grantGeolocation()
             }
         } else {
+            geo?.second?.invoke(geo.first, false, false)
             viewModel.denyGeolocation()
             val activity = context.findActivity()
             val bothPermanentlyDenied = result.all { (perm, isGranted) ->
@@ -157,6 +162,13 @@ fun WebViewBrowser(
                     needsMic -> micPermissionRequest()
                 }
             },
+            requestSystemLocation = { origin, callback ->
+                pendingGeoCallback?.let { (prevOrigin, prevCb) -> prevCb.invoke(prevOrigin, false, false) }
+                pendingGeoCallback = origin to callback
+                locationPermissionLauncher.launch(
+                    arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+                )
+            },
         )
     }
 
@@ -166,9 +178,9 @@ fun WebViewBrowser(
             webViewPool[tabId]?.let { existing ->
                 (existing.parent as? ViewGroup)?.removeView(existing)
                 existing.onResume()
-                val spec = webViewSettingsSpec(viewModel)
+                val spec = webViewSettingsSpec(viewModel, isPrivateTab)
                 if (holder.lastSettingsSpec != spec) {
-                    applyWebViewSettings(existing, viewModel)
+                    applyWebViewSettings(existing, viewModel, isPrivateTab)
                     holder.lastSettingsSpec = spec
                 }
                 if (holder.lastFarblingConfig != farblingConfig) {
@@ -196,9 +208,9 @@ fun WebViewBrowser(
 
                 val cookieManager = CookieManager.getInstance()
                 cookieManager.setAcceptCookie(true)
-                cookieManager.setAcceptThirdPartyCookies(this, !viewModel.blockThirdPartyCookies)
+                cookieManager.setAcceptThirdPartyCookies(this, !isPrivateTab && !viewModel.blockThirdPartyCookies)
 
-                applyWebViewSettings(this, viewModel)
+                applyWebViewSettings(this, viewModel, isPrivateTab)
 
                 // Long-press on a link: intercept before WebView's default tooltip/context menu
                 setOnLongClickListener {
@@ -213,7 +225,9 @@ fun WebViewBrowser(
 
                 setDownloadListener(DownloadListener { url, userAgent, contentDisposition, mimeType, contentLength ->
                     if (!BrowserUtils.isWebUrl(url)) return@DownloadListener
-                    val fileName = android.webkit.URLUtil.guessFileName(url, contentDisposition, mimeType)
+                    val fileName = BrowserUtils.sanitizeDownloadFileName(
+                        android.webkit.URLUtil.guessFileName(url, contentDisposition, mimeType),
+                    )
                     Log.dev(WEB_VIEW_BROWSER_TAG, "Download: $fileName $url")
                     viewModel.addDownload(url, fileName, mimeType, contentLength, isPrivateTab)
                     runCatching {
@@ -262,7 +276,7 @@ fun WebViewBrowser(
                 // Settings were already applied inside the factory above; the
                 // second application the pool registration used to do was
                 // pure main-thread repetition.
-                holder.lastSettingsSpec = webViewSettingsSpec(viewModel)
+                holder.lastSettingsSpec = webViewSettingsSpec(viewModel, isPrivateTab)
                 holder.lastFarblingConfig = farblingConfig
                 holder.webView = it
             }
@@ -286,9 +300,9 @@ fun WebViewBrowser(
             // a load. Neither the settings nor the farbling script (a ~10 KB
             // string rebuilt to compare equal) may be re-applied for those;
             // only a real input change earns that main-thread work.
-            val spec = webViewSettingsSpec(viewModel)
+            val spec = webViewSettingsSpec(viewModel, isPrivateTab)
             if (holder.lastSettingsSpec != spec) {
-                applyWebViewSettings(webView, viewModel)
+                applyWebViewSettings(webView, viewModel, isPrivateTab)
                 holder.lastSettingsSpec = spec
             }
             if (holder.lastFarblingConfig != farblingConfig) {
@@ -312,6 +326,10 @@ fun WebViewBrowser(
 
     DisposableEffect(tabId) {
         onDispose {
+            pendingSysPermission?.first?.deny()
+            pendingSysPermission = null
+            pendingGeoCallback?.let { (origin, cb) -> cb.invoke(origin, false, false) }
+            pendingGeoCallback = null
             // The pooled WebView stays alive for a fast tab switch, but a
             // detached page must not keep running timers/rendering: that
             // CPU competes directly with the foreground page's load.

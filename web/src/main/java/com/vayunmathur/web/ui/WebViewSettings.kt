@@ -39,14 +39,17 @@ internal data class WebViewSettingsSpec(
     val httpsOnly: Boolean,
 )
 
-internal fun webViewSettingsSpec(viewModel: WebViewModel): WebViewSettingsSpec {
+internal fun webViewSettingsSpec(
+    viewModel: WebViewModel,
+    isPrivateTab: Boolean = false,
+): WebViewSettingsSpec {
     val globalShields = com.vayunmathur.web.domain.EffectiveShields.resolve(viewModel.shields)
     return WebViewSettingsSpec(
         jsEnabled = viewModel.jsEnabled,
-        cacheMode = viewModel.cacheMode.webSettingsValue,
+        cacheMode = if (isPrivateTab) WebSettings.LOAD_NO_CACHE else viewModel.cacheMode.webSettingsValue,
         desktopMode = viewModel.desktopMode,
-        blockThirdPartyCookies = viewModel.blockThirdPartyCookies,
-        httpsOnly = globalShields.httpsOnly,
+        blockThirdPartyCookies = isPrivateTab || viewModel.blockThirdPartyCookies,
+        httpsOnly = isPrivateTab || globalShields.httpsOnly,
     )
 }
 
@@ -63,7 +66,11 @@ private fun applySafeBrowsing(settings: WebSettings) {
     }
 }
 
-internal fun applyWebViewSettings(webView: WebView, viewModel: WebViewModel) {
+internal fun applyWebViewSettings(
+    webView: WebView,
+    viewModel: WebViewModel,
+    isPrivateTab: Boolean = false,
+) {
     val settings = webView.settings
 
     settings.javaScriptEnabled = viewModel.jsEnabled
@@ -73,8 +80,8 @@ internal fun applyWebViewSettings(webView: WebView, viewModel: WebViewModel) {
     settings.domStorageEnabled = true
     settings.databaseEnabled = true
 
-    // HTTP cache — user selectable for speed / offline
-    settings.cacheMode = viewModel.cacheMode.webSettingsValue
+    // HTTP cache — private tabs stay off disk cache
+    settings.cacheMode = if (isPrivateTab) WebSettings.LOAD_NO_CACHE else viewModel.cacheMode.webSettingsValue
 
     // No local-file browsing: programmatic loads are http(s)/about:blank-gated
     // (BrowserUtils.canLoadInWebView) and no web feature loads file:// or
@@ -96,11 +103,9 @@ internal fun applyWebViewSettings(webView: WebView, viewModel: WebViewModel) {
     // Shields owns the mixed-content decision (do not hardcode NEVER_ALLOW
     // here): httpsOnly is httpsUpgrade && AGGRESSIVE, and the shipped default
     // preset is AGGRESSIVE_DEFAULTS, so the default resolves to NEVER_ALLOW.
-    // A user who lowers a site/global to the non-aggressive STANDARD preset
-    // (httpsOnly=false) deliberately opts into COMPATIBILITY_MODE so pages
-    // with a few http:// images still render.
+    // Private tabs always enforce aggressive HTTPS-only.
     val globalShields = com.vayunmathur.web.domain.EffectiveShields.resolve(viewModel.shields)
-    settings.mixedContentMode = if (globalShields.httpsOnly) {
+    settings.mixedContentMode = if (isPrivateTab || globalShields.httpsOnly) {
         WebSettings.MIXED_CONTENT_NEVER_ALLOW
     } else {
         WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
@@ -116,7 +121,8 @@ internal fun applyWebViewSettings(webView: WebView, viewModel: WebViewModel) {
     settings.setSupportMultipleWindows(true)
 
     try {
-        android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(webView, !viewModel.blockThirdPartyCookies)
+        android.webkit.CookieManager.getInstance()
+            .setAcceptThirdPartyCookies(webView, !isPrivateTab && !viewModel.blockThirdPartyCookies)
     } catch (_: Exception) {}
 
     settings.userAgentString = if (viewModel.desktopMode) {

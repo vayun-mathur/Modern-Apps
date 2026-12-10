@@ -24,6 +24,7 @@ import com.vayunmathur.web.platform.ContentFilters
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.ByteArrayInputStream
+import java.util.Locale
 import kotlin.random.Random
 
 private const val TAG = "ShieldsWebViewClient"
@@ -76,6 +77,7 @@ open class ShieldsWebViewClient(
     private val json = Json { ignoreUnknownKeys = true }
 
     /** URLs this client already rewrote, so the reload does not bounce forever. */
+    @Volatile
     private var lastRewritten: String? = null
 
     private var cosmeticChannelInstalled = false
@@ -231,6 +233,7 @@ open class ShieldsWebViewClient(
         reply: JavaScriptReplyProxy,
     ) {
         if (!isMainFrame) return
+        if (!shieldsCache.forHost(hostOf(pageUrl)).cosmeticFiltering) return
         val raw = message.data ?: return
         val query = runCatching { json.decodeFromString<CosmeticQuery>(raw) }.getOrNull() ?: return
         val selectors = ShieldsEngine.hiddenClassIdSelectors(query.classes, query.ids, query.exceptions)
@@ -253,5 +256,5 @@ open class ShieldsWebViewClient(
     }
 
     private fun hostOf(url: String): String =
-        runCatching { url.toUri().host.orEmpty() }.getOrDefault("")
+        runCatching { url.toUri().host.orEmpty().lowercase(Locale.ROOT) }.getOrDefault("")
 }

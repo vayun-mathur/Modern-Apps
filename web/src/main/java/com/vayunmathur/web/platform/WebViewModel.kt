@@ -29,6 +29,7 @@ import com.vayunmathur.web.data.ShieldSetting
 import com.vayunmathur.web.data.StorageInfo
 import com.vayunmathur.web.domain.ShieldLevel
 import com.vayunmathur.web.domain.ShieldsSettings
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,6 +38,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
@@ -177,7 +179,7 @@ class WebViewModel(
      * render thread and cannot wait on a coroutine or a database read.
      */
     internal val shieldOverrides = ConcurrentHashMap<String, ShieldsSettings>()
-        .apply { initialShieldSettings.forEach { put(it.host, it.toSettings()) } }
+        .apply { initialShieldSettings.forEach { put(it.host.lowercase(Locale.ROOT), it.toSettings()) } }
 
     /**
      * Blocked-request tallies. The counting side is hit from the render thread, so the
@@ -212,11 +214,11 @@ class WebViewModel(
 
     var showTabSwitcher by mutableStateOf(false)
 
-    internal val tabTitles = mutableMapOf<String, String>()
-    internal val tabProgress = mutableMapOf<String, Float>()
-    internal val tabCanGoBack = mutableMapOf<String, Boolean>()
-    internal val tabCanGoForward = mutableMapOf<String, Boolean>()
-    internal val tabCurrentUrl = mutableMapOf<String, String>()
+    internal val tabTitles = mutableStateMapOf<String, String>()
+    internal val tabProgress = mutableStateMapOf<String, Float>()
+    internal val tabCanGoBack = mutableStateMapOf<String, Boolean>()
+    internal val tabCanGoForward = mutableStateMapOf<String, Boolean>()
+    internal val tabCurrentUrl = mutableStateMapOf<String, String>()
 
     /**
      * Tabs whose content came back from the saved session and that nobody has navigated since.
@@ -227,8 +229,8 @@ class WebViewModel(
     internal val restoredTabIds = mutableSetOf<String>()
 
     /** True once [restorePersistedState] (or its fallback) has populated [tabs] on Main. */
-    @Volatile
-    internal var restoreCompleted = false
+    var restoreCompleted by mutableStateOf(false)
+        internal set
 
     /** Monotonic counter so stale background tab writes never overwrite newer snapshots. */
     internal val persistSeq = AtomicLong(0L)
@@ -249,14 +251,17 @@ class WebViewModel(
 
     init {
         viewModelScope.launch {
-            runCatching { restorePersistedState() }
-                .onFailure { e ->
-                    Log.error(TAG, "Failed to load prefs", e)
-                    withContext(Dispatchers.Main) {
-                        ensureBlankTab()
-                        restoreCompleted = true
-                    }
+            try {
+                restorePersistedState()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.error(TAG, "Failed to load prefs", e)
+                withContext(Dispatchers.Main) {
+                    ensureBlankTab()
+                    restoreCompleted = true
                 }
+            }
         }
         observeRepository()
     }
@@ -339,7 +344,7 @@ class WebViewModel(
         decodedSaved?.forEach { restoredTabIds.add(it.id) }
 
         activeTab?.let {
-            omniboxText = if (it.url.isBlank() || it.url == "about:blank") "" else it.url
+            omniboxText = displayTextForUrl(it.url)
             searchDraft = omniboxText
         }
         restoreCompleted = true
@@ -430,7 +435,7 @@ class WebViewModel(
             repository.shields.allFlow().collect { settings ->
                 _shieldSettings.value = settings
                 shieldOverrides.clear()
-                settings.forEach { shieldOverrides[it.host] = it.toSettings() }
+                settings.forEach { shieldOverrides[it.host.lowercase(Locale.ROOT)] = it.toSettings() }
             }
         }
     }

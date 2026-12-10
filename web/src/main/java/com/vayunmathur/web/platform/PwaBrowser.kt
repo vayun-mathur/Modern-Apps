@@ -9,17 +9,23 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import androidx.core.net.toUri
 import android.os.Environment
+import android.os.Handler
+import android.os.Looper
+import android.os.Message
 import android.view.ViewGroup
 import android.webkit.CookieManager
 import android.webkit.DownloadListener
 import android.webkit.GeolocationPermissions
 import android.webkit.PermissionRequest
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.URLUtil
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -49,6 +55,7 @@ import com.vayunmathur.web.R
 import com.vayunmathur.web.domain.EffectiveShields
 import com.vayunmathur.web.domain.ShieldsSettings
 import com.vayunmathur.web.platform.shields.FarblingConfig
+import com.vayunmathur.web.platform.shields.ShieldsRequestFilter
 import com.vayunmathur.web.platform.shields.ShieldsWebViewClient
 import com.vayunmathur.web.ui.LinkContextMenu
 import com.vayunmathur.web.ui.WebFullscreenHost
@@ -145,6 +152,10 @@ internal fun PwaBrowser(
 
     DisposableEffect(Unit) {
         onDispose {
+            deps.pendingSysPermissionRequest?.first?.deny()
+            deps.pendingSysPermissionRequest = null
+            deps.pendingGeoCallback?.let { (origin, cb) -> cb.invoke(origin, false, false) }
+            deps.pendingGeoCallback = null
             deliverFileResult(deps.webViewRef, null)
             deps.webViewRef?.apply { stopLoading(); onPause(); destroy() }
             deps.webViewRef = null
@@ -374,7 +385,7 @@ private fun enqueuePwaDownload(
     mimeType: String,
 ) {
     if (!BrowserUtils.isWebUrl(url)) return
-    val fileName = URLUtil.guessFileName(url, contentDisposition, mimeType)
+    val fileName = BrowserUtils.sanitizeDownloadFileName(URLUtil.guessFileName(url, contentDisposition, mimeType))
     runCatching {
         val dm = ctx.getSystemService(DownloadManager::class.java)
         val request = DownloadManager.Request(url.toUri()).apply {
@@ -406,9 +417,12 @@ private fun createPwaWebViewClient(
     shieldsFor = { EffectiveShields.resolve(ShieldsSettings.AGGRESSIVE_DEFAULTS) },
 ) {
     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-        val scheme = request.url.scheme ?: return false
+        val scheme = request.url.scheme?.lowercase() ?: return false
+        if (scheme == "file" || scheme == "content") return true
         if (scheme !in setOf("about", "data", "blob", "javascript") && !BrowserUtils.isWebScheme(scheme)) {
-            return openExternalUri(ctx, request.url.toString()) { fallback -> view.loadUrl(fallback) }
+            if (!request.isForMainFrame) return true
+            val handled = openExternalUri(ctx, request.url.toString()) { fallback -> view.loadUrl(fallback) }
+            return handled || scheme == "intent"
         }
         // For PWA: stay inside same origin; external origins still load but that is okay.
         return super.shouldOverrideUrlLoading(view, request)
@@ -455,15 +469,55 @@ private fun createPwaWebChromeClient(deps: PwaChromeDeps): WebChromeClient = obj
         val mimeTypes = fileChooserParams.safeAcceptTypes()
         runCatching {
             if (fileChooserParams.isMultipleSelection()) {
-                deps.multiDocLauncher?.launch(mimeTypes.toLaunchArray())
+                checkNotNull(deps.multiDocLauncher).launch(mimeTypes.toLaunchArray())
             } else {
                 val mt = mimeTypes.firstOrNull { it.isNotBlank() } ?: "*/*"
-                deps.singleDocLauncher?.launch(arrayOf(mt))
+                checkNotNull(deps.singleDocLauncher).launch(arrayOf(mt))
             }
         }.onFailure {
             filePathCallback.onReceiveValue(null)
             deps.webViewRef?.tag = null
         }
+        return true
+    }
+
+    override fun onCreateWindow(
+        view: WebView,
+        isDialog: Boolean,
+        isUserGesture: Boolean,
+        resultMsg: Message?,
+    ): Boolean {
+        val transport = resultMsg?.obj as? WebView.WebViewTransport ?: return false
+        val mainHandler = Handler(Looper.getMainLooper())
+        val popup = WebView(view.context).apply {
+            settings.allowFileAccess = false
+            settings.allowContentAccess = false
+        }
+        popup.webViewClient = object : WebViewClient() {
+            private var handled = false
+            private fun forwardAndDestroy(v: WebView, url: String?) {
+                if (handled) return
+                handled = true
+                url?.takeIf { BrowserUtils.isWebUrl(it) }?.let { deps.webViewRef?.loadUrl(it) }
+                v.stopLoading()
+                mainHandler.post { v.destroy() }
+            }
+            override fun shouldInterceptRequest(v: WebView, req: WebResourceRequest): WebResourceResponse =
+                ShieldsRequestFilter.emptyResponse("document")
+            override fun shouldOverrideUrlLoading(v: WebView, req: WebResourceRequest): Boolean {
+                forwardAndDestroy(v, req.url.toString())
+                return true
+            }
+            override fun onPageStarted(v: WebView, url: String?, favicon: android.graphics.Bitmap?) {
+                forwardAndDestroy(v, url)
+            }
+            override fun onRenderProcessGone(v: WebView, detail: RenderProcessGoneDetail): Boolean {
+                mainHandler.post { v.destroy() }
+                return true
+            }
+        }
+        transport.webView = popup
+        resultMsg.sendToTarget()
         return true
     }
 }
@@ -477,6 +531,7 @@ private fun handlePwaGeolocationPrompt(
         callback.invoke(origin, true, false)
         return
     }
+    deps.pendingGeoCallback?.let { (prevOrigin, prevCb) -> prevCb.invoke(prevOrigin, false, false) }
     deps.pendingGeoCallback = origin to callback
     deps.locationLauncher?.launch(
         arrayOf(

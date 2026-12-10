@@ -15,6 +15,7 @@ import com.vayunmathur.web.domain.shields.RequestGate
 import com.vayunmathur.web.domain.shields.ResourceTypes
 import java.io.ByteArrayInputStream
 import java.util.Base64
+import java.util.Locale
 
 private const val TAG = "ShieldsRequestFilter"
 
@@ -130,10 +131,11 @@ object ShieldsRequestFilter {
 
     /** Serves the body of a `$redirect` rule, which the engine hands back as a data URL. */
     private fun dataUrlResponse(dataUrl: String): WebResourceResponse? = runCatching {
-        val header = dataUrl.substringBefore(',', "")
-        val payload = dataUrl.substringAfter(',', "")
-        val mime = header.removePrefix("data:").substringBefore(';').ifEmpty { "text/plain" }
-        val bytes = if (header.endsWith(";base64")) {
+        if (!dataUrl.startsWith("data:", ignoreCase = true) || ',' !in dataUrl) return null
+        val header = dataUrl.substringBefore(',')
+        val payload = dataUrl.substringAfter(',')
+        val mime = header.substring(5).substringBefore(';').ifEmpty { "text/plain" }
+        val bytes = if (header.endsWith(";base64", ignoreCase = true)) {
             Base64.getDecoder().decode(payload)
         } else {
             Uri.decode(payload).toByteArray()
@@ -177,5 +179,5 @@ object ShieldsRequestFilter {
     }
 
     private fun hostOf(url: String): String =
-        runCatching { url.toUri().host.orEmpty() }.getOrDefault("")
+        runCatching { url.toUri().host.orEmpty().lowercase(Locale.ROOT) }.getOrDefault("")
 }

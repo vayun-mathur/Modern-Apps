@@ -139,12 +139,15 @@ internal fun BookmarksScreen(
                         Box {
                             FilterChip(
                                 selected = selectedFolder == folder.id,
-                                onClick = { selectedFolder = folder.id },
+                                onClick = {
+                                    if (selectedFolder == folder.id) {
+                                        showFolderMenu = true
+                                    } else {
+                                        selectedFolder = folder.id
+                                    }
+                                },
                                 label = { Text(folder.name) }
                             )
-                            // Long press area handled via combinedClickable would conflict with chip,
-                            // use a small overflow dropdown anchored to same box via click on trailing.
-                            // For simplicity, expose delete via extra dropdown triggered by chip click when selected:
                             if (showFolderMenu) {
                                 DropdownMenu(expanded = true, onDismissRequest = { showFolderMenu = false }) {
                                     DropdownMenuItem(
@@ -156,27 +159,7 @@ internal fun BookmarksScreen(
                                     )
                                 }
                             }
-                            // Tap folder chip to open menu if long-press story is too much: we add Box clickable overlay for long press
-                            // Disabled to keep FilterChip semantics; instead add long-press via combinedClickable wrapper
-                            // (Workaround: Clicking folder when already selected opens menu)
-                            if (selectedFolder == folder.id) {
-                                // As soon as folder is selected, allow tap to open delete menu via extra button would be confusing.
-                                // For simplicity, attach long-press to select then expose delete elsewhere.
-                                // We add a clickable overlay that opens menu on long press.
-                                // Use combinedClickable on inner Box via Modifier on wrapping Box
-                                // Since we are inside LazyRow, we handle this differently — keep simple:
-                                // If this folder is selected, clicking again opens delete.
-                                // So second click triggers menu.
-                            }
                         }
-                        // Support long press on chip row via separate combinedClickable hack:
-                        // We'll handle delete via dedicated long-press shim:
-                        // Actually re-implment chip with combinedClickable wrapper that opens menu
-                        // The simplest: when folder id matches selected, show context via Dropdown triggered by icon inside filter chip is not available.
-                        // For now, expose folder deletion via explicit long press on the chip surface using a Box overlay:
-                        // We cannot easily add combinedClickable to FilterChip, so we use a wrapper approach outside:
-                        // Handled by adding a second clickable area: long-press on folder name area triggers menu by toggling showFolderMenu.
-                        // The above Box approach already captures clicks; to support long-press we add combinedClickable on outer Box.
                     }
                     // Additional helper: for each folder, add a long-press detector overlay using Box with combinedClickable
                     // This section intentionally minimal — folder deletion also accessible via settings.

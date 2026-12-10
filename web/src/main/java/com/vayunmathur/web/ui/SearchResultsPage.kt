@@ -42,6 +42,7 @@ import com.vayunmathur.web.data.WebSearchRepository
 import com.vayunmathur.web.data.WebSearchResponse
 import com.vayunmathur.web.platform.ContentFilters
 import com.vayunmathur.web.platform.SearchEngine
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /**
@@ -157,22 +158,23 @@ private fun SearchKindResults(
         state.loading = true
         state.failure = null
         scope.launch {
-            runCatching {
-                WebSearchRepository.search(
+            try {
+                val res = WebSearchRepository.search(
                     query = query,
                     kind = kind,
                     safeSearch = ContentFilters.filterSearchResults(context),
                     page = requestedPage,
                 )
-            }.onSuccess {
-                state.response = if (requestedPage > 1 && state.response?.query == it.query) {
-                    appendPage(state.response, it)
+                state.response = if (requestedPage > 1 && state.response?.query == res.query) {
+                    appendPage(state.response, res)
                 } else {
-                    it
+                    res
                 }
                 state.page = requestedPage
                 state.loading = false
-            }.onFailure { e ->
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
                 state.failure = context.friendlyError(e)
                 state.loading = false
                 messenger.show(searchFailedText)

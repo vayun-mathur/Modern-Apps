@@ -61,7 +61,7 @@ fun ShieldsPanel(
     // Read through the Room-backed flow, not the render-thread mirror, so the panel
     // recomposes as soon as a change lands.
     val overrides by viewModel.shieldSettings.collectAsStateWithLifecycle()
-    val site = overrides.firstOrNull { it.host == host }?.toSettings()
+    val site = overrides.firstOrNull { it.host.equals(host, ignoreCase = true) }?.toSettings()
     val effective = EffectiveShields.resolve(viewModel.shields, site)
 
     fun update(transform: (ShieldsSettings) -> ShieldsSettings) {

@@ -29,8 +29,9 @@ fun interface HostResolver {
  */
 object LocalNetwork {
 
-    /** Hosts that only a numeric interpretation could explain, e.g. `10.1` or `2130706433`. */
+    /** Hosts that only a numeric interpretation could explain, e.g. `10.1`, `2130706433`, or `0x08080808`. */
     private val NUMERIC_ONLY = Regex("^[0-9.]+$")
+    private val HEX_IP_LITERAL = Regex("^0x[0-9a-f]+$")
 
     private const val IPV6_SLOTS = 8
     private const val IPV6_MAPPED_SLOTS = 6
@@ -45,7 +46,9 @@ object LocalNetwork {
      */
     fun hostOf(url: String): String {
         val afterScheme = if (url.contains("://")) url.substringAfter("://") else url
-        val end = afterScheme.indexOfFirst { it == '/' || it == '?' || it == '#' }
+        // WHATWG/Chromium treats `\` as `/` in special-scheme URLs; stopping only at `/`
+        // would let `http://evil.com\@127.0.0.1/` classify as LAN while loading evil.com.
+        val end = afterScheme.indexOfFirst { it == '/' || it == '\\' || it == '?' || it == '#' }
         val authority = (if (end < 0) afterScheme else afterScheme.substring(0, end))
             .substringAfterLast('@')
         val host = if (authority.startsWith("[")) {
@@ -60,16 +63,18 @@ object LocalNetwork {
 
     /** Where [host] points, as far as its own text can say. */
     fun classify(host: String): HostKind {
-        if (host.isEmpty()) return HostKind.PUBLIC
-        if (host.contains(':')) {
-            return if (parseIpv6(host)?.let(::isPrivateIpv6) == true) HostKind.LAN else HostKind.PUBLIC
+        val lower = host.lowercase()
+        if (lower.isEmpty()) return HostKind.PUBLIC
+        if (lower.contains(':')) {
+            return if (parseIpv6(lower)?.let(::isPrivateIpv6) == true) HostKind.LAN else HostKind.PUBLIC
         }
-        parseIpv4(host)?.let { return if (isPrivateIpv4(it)) HostKind.LAN else HostKind.PUBLIC }
+        parseIpv4(lower)?.let { return if (isPrivateIpv4(it)) HostKind.LAN else HostKind.PUBLIC }
         // A numeric host we could not parse is one of Chromium's legacy IP spellings
-        // (`10.1`, `2130706433`). Reimplementing that canonicalisation is not worth it, and
-        // sending it to DNS would be pointless, so fail closed.
-        if (NUMERIC_ONLY.matches(host)) return HostKind.PUBLIC
-        if (isLanHostname(host)) return HostKind.LAN
+        // (`10.1`, `2130706433`, `0x08080808`). Reimplementing that canonicalisation is not
+        // worth it, and letting dotless hex fall into `!contains('.')` would classify a
+        // public IP as LAN, so fail closed.
+        if (NUMERIC_ONLY.matches(lower) || HEX_IP_LITERAL.matches(lower)) return HostKind.PUBLIC
+        if (isLanHostname(lower)) return HostKind.LAN
         return HostKind.NEEDS_DNS
     }
 

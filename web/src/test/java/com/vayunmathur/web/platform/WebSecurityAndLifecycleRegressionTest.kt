@@ -42,6 +42,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
@@ -70,8 +71,14 @@ class WebSecurityAndLifecycleRegressionTest {
             runCatching { it.scope.cancel() }
             runCatching { m.invoke(it) }
         }
-        createdVms.clear()
+        var remaining = 50
+        while (remaining-- > 0) {
+            shadowOf(Looper.getMainLooper()).idle()
+            if (createdVms.all { it.scope.coroutineContext[Job]?.isCompleted != false }) break
+            Thread.sleep(10)
+        }
         shadowOf(Looper.getMainLooper()).idle()
+        createdVms.clear()
         context.getSharedPreferences("web_prefs", Context.MODE_PRIVATE).edit().clear().commit()
         db.close()
     }

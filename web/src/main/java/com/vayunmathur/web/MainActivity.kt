@@ -29,6 +29,7 @@ import com.vayunmathur.web.platform.shields.ShieldsServiceWorkerClient
 import com.vayunmathur.web.platform.WebViewModel
 import com.vayunmathur.web.platform.WebViewModelFactory
 import com.vayunmathur.web.platform.externalIntentUrl
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -77,7 +78,7 @@ class MainActivity : MaActivity() {
             withContext(Dispatchers.Main) {
                 factoryState = factory
                 readyState.value = true
-                handleIntentUrl(intent)
+                if (externalUrlState.value == null) handleIntentUrl(intent)
             }
         }
     }
@@ -99,6 +100,7 @@ class MainActivity : MaActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        setIntent(intent)
         handleIntentUrl(intent)
     }
 
@@ -153,8 +155,8 @@ class MainActivity : MaActivity() {
         val savedTabsPrefix = "web_saved_tabs_"
         val activeTabPrefix = "web_active_tab_id_"
         lifecycleScope.launch(Dispatchers.IO) {
-            runCatching {
-                val am = getSystemService(ACTIVITY_SERVICE) as? android.app.ActivityManager ?: return@runCatching
+            try {
+                val am = getSystemService(ACTIVITY_SERVICE) as? android.app.ActivityManager ?: return@launch
                 val liveWindowIds = am.appTasks.mapNotNull { task ->
                     val base = runCatching { task.taskInfo?.baseIntent }.getOrNull()
                     base?.getStringExtra(EXTRA_WINDOW_ID)
@@ -192,7 +194,9 @@ class MainActivity : MaActivity() {
                     }
                     .toSet()
                 TabThumbnailStore.retainOnly(liveTabIds)
-            }.onFailure { e ->
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
                 Log.error("MainActivity", "pruneClosedWindowTabs failed", e)
             }
         }

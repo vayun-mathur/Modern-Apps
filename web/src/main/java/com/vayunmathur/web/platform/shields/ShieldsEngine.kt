@@ -3,6 +3,7 @@ package com.vayunmathur.web.platform.shields
 import android.content.Context
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.web.shields.ShieldsNative
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
@@ -64,31 +65,31 @@ object ShieldsEngine {
     suspend fun load(context: Context) {
         if (ready || !ShieldsNative.isAvailable || !loading.compareAndSet(false, true)) return
         try {
-            runCatching {
-                withContext(Dispatchers.IO) {
-                    val app = context.applicationContext
-                    val version = app.assets.open("$ASSET_DIR/version.txt").use {
-                        it.readBytes().decodeToString().trim()
-                    }
-                    val resources = readBrotliAsset(app, "resources.json")
-                    val cacheDir = File(app.filesDir, CACHE_DIR)
-                    val cache = File(cacheDir, CACHE_FILE)
-                    val cachedVersion = File(cacheDir, CACHE_VERSION_FILE)
-
-                    var built = 0L
-                    if (cache.isFile && cachedVersion.isFile && cachedVersion.readText().trim() == version) {
-                        built = ShieldsNative.nativeCreateFromCache(cache.readBytes(), resources)
-                        if (built == 0L) Log.status(TAG, "engine cache rejected, reparsing lists")
-                    }
-                    if (built == 0L) {
-                        built = ShieldsNative.nativeCreate(readBrotliAsset(app, "filters.txt"), resources)
-                        if (built != 0L) writeCache(cacheDir, cache, cachedVersion, built, version)
-                    }
-                    handle = built
+            withContext(Dispatchers.IO) {
+                val app = context.applicationContext
+                val version = app.assets.open("$ASSET_DIR/version.txt").use {
+                    it.readBytes().decodeToString().trim()
                 }
-            }.onFailure { e ->
-                Log.error(TAG, "load failed — shields stay open", e)
+                val resources = readBrotliAsset(app, "resources.json")
+                val cacheDir = File(app.filesDir, CACHE_DIR)
+                val cache = File(cacheDir, CACHE_FILE)
+                val cachedVersion = File(cacheDir, CACHE_VERSION_FILE)
+
+                var built = 0L
+                if (cache.isFile && cachedVersion.isFile && cachedVersion.readText().trim() == version) {
+                    built = ShieldsNative.nativeCreateFromCache(cache.readBytes(), resources)
+                    if (built == 0L) Log.status(TAG, "engine cache rejected, reparsing lists")
+                }
+                if (built == 0L) {
+                    built = ShieldsNative.nativeCreate(readBrotliAsset(app, "filters.txt"), resources)
+                    if (built != 0L) writeCache(cacheDir, cache, cachedVersion, built, version)
+                }
+                handle = built
             }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.error(TAG, "load failed — shields stay open", e)
         } finally {
             loading.set(false)
         }

@@ -2,6 +2,7 @@ package com.vayunmathur.web.platform
 
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.web.data.InstalledSite
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 private const val TAG = "WebViewModel"
@@ -21,7 +22,7 @@ fun WebViewModel.installAsPwa(
     onResult: (Boolean) -> Unit = {},
 ) {
     scope.launch {
-        runCatching {
+        try {
             val origin = BrowserUtils.originFromUrl(url)
             val id = PwaHelper.shortcutId(url)
             val title = PwaHelper.displayTitle(pwaInfo, tabs.find { it.id == tabId }?.title ?: "", url)
@@ -39,16 +40,17 @@ fun WebViewModel.installAsPwa(
                 origin = origin,
             )
             repository.installed.upsert(entry)
-            PwaHelper.requestPinShortcut(
+            val accepted = PwaHelper.requestPinShortcut(
                 context = context,
                 url = url,
                 title = title,
                 iconUrl = entry.iconUrl,
                 faviconUrl = entry.faviconUrl,
             )
-        }.onSuccess { accepted ->
             onResult(accepted)
-        }.onFailure { e ->
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
             Log.error(TAG, "installAsPwa failed", e)
             onResult(false)
         }

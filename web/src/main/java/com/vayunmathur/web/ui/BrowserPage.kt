@@ -67,8 +67,8 @@ fun BrowserPage(
         }
     }
 
-    LaunchedEffect(viewModel.tabs.size) {
-        if (viewModel.tabs.isEmpty()) viewModel.newTab()
+    LaunchedEffect(viewModel.restoreCompleted, viewModel.tabs.size) {
+        if (viewModel.restoreCompleted && viewModel.tabs.isEmpty()) viewModel.newTab()
     }
 
     val activeTab = viewModel.activeTab
@@ -198,8 +198,10 @@ fun BrowserPage(
                     webViewPool = webViewPool,
                     fullscreenHost = fullscreenHost,
                     onOpenUrl = { tab, url ->
-                        viewModel.markFreshNavigation(tab.id)
-                        viewModel.onTabUrlChange(tab.id, url)
+                        if (BrowserUtils.canLoadInWebView(url)) {
+                            viewModel.markFreshNavigation(tab.id)
+                            viewModel.onTabUrlChange(tab.id, url)
+                        }
                     },
                     onRequestNewTab = { tab, url -> viewModel.newTab(url = url, isPrivate = tab.isPrivate) },
                     onLinkLongPress = { url -> linkContextMenuUrl = url },

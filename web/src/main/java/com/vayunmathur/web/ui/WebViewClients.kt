@@ -12,6 +12,7 @@ import android.webkit.GeolocationPermissions
 import android.webkit.PermissionRequest
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebViewClient
@@ -38,6 +39,7 @@ import com.vayunmathur.web.platform.requestGeolocation
 import com.vayunmathur.web.platform.requestWebPermission
 import com.vayunmathur.web.platform.resetBlockedCount
 import com.vayunmathur.web.domain.shields.OriginProbeGate
+import com.vayunmathur.web.platform.shields.ShieldsRequestFilter
 import com.vayunmathur.web.platform.shields.ShieldsWebViewClient
 import com.vayunmathur.web.platform.shieldsFor
 
@@ -47,6 +49,12 @@ internal const val WEB_VIEW_BROWSER_TAG = "WebViewBrowser"
 internal class WebViewClientDeps(
     val context: Context,
     val locationPermissionLauncher: ActivityResultLauncher<Array<String>>,
+    val requestSystemLocation: (origin: String, callback: GeolocationPermissions.Callback) -> Unit = { origin, cb ->
+        locationPermissionLauncher.launch(
+            arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+        )
+        cb.invoke(origin, false, false)
+    },
     val requestSystemPermission: (request: PermissionRequest, needsCamera: Boolean, needsMic: Boolean) -> Unit,
 )
 
@@ -75,16 +83,19 @@ internal fun createBrowserWebViewClient(
     private val probeGate = OriginProbeGate()
 
     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-        val scheme = request.url.scheme ?: return false
+        val scheme = request.url.scheme?.lowercase() ?: return false
+        if (scheme == "file" || scheme == "content") return true
         if (scheme !in setOf("about", "data", "blob", "javascript") && !BrowserUtils.isWebScheme(scheme)) {
+            if (!request.isForMainFrame) return true
             // Swallowed rather than passed on when the tab is only being
             // restored: the page still renders, it just doesn't throw the
             // user back into the app they last left.
             if (!viewModel.allowExternalRedirect(tabId, request.hasGesture())) return true
-            return com.vayunmathur.web.platform.openExternalUri(
+            val handled = com.vayunmathur.web.platform.openExternalUri(
                 ctx,
                 request.url.toString(),
             ) { fallback -> view.loadUrl(fallback) }
+            return handled || scheme == "intent"
         }
         return super.shouldOverrideUrlLoading(view, request)
     }
@@ -106,26 +117,23 @@ internal fun createBrowserWebViewClient(
         url?.let { viewModel.onTabUrlChange(tabId, it) }
         viewModel.onTabCanGoBack(tabId, view.canGoBack())
         viewModel.onTabCanGoForward(tabId, view.canGoForward())
-        CookieManager.getInstance().flush()
+        if (!isPrivateTab) CookieManager.getInstance().flush()
         val title = view.title?.takeIf { it.isNotBlank() } ?: url ?: ""
         if (title.isNotBlank()) {
             viewModel.onTabTitleChange(tabId, title)
             viewModel.recordHistoryVisit(url ?: "", title, isPrivateTab)
         }
         url?.let { u ->
-            // Both JS probes are a full evaluateJavascript round trip (the
-            // storage one walks every localStorage entry). They only earn
-            // that on the first finish for an origin: reloads and redirect
-            // finishes of the same origin cannot change the answers enough
-            // to matter, and this callback is on the load critical path.
             if (BrowserUtils.isWebUrl(u) && probeGate.shouldProbe(BrowserUtils.originFromUrl(u))) {
-                runCatching {
-                    val origin = BrowserUtils.originFromUrl(u)
-                    val cookies = CookieManager.getInstance().getCookie(u)
-                    val cookieCount = cookies?.split(";")?.count { it.isNotBlank() } ?: 0
-                    view.evalJsForStorageInfo(origin, cookieCount, viewModel, isPrivateTab)
-                }.onFailure { e ->
-                    Log.status(WEB_VIEW_BROWSER_TAG, "storage snapshot failed", e)
+                if (!isPrivateTab) {
+                    runCatching {
+                        val origin = BrowserUtils.originFromUrl(u)
+                        val cookies = CookieManager.getInstance().getCookie(u)
+                        val cookieCount = cookies?.split(";")?.count { it.isNotBlank() } ?: 0
+                        view.evalJsForStorageInfo(origin, cookieCount, viewModel, isPrivateTab)
+                    }.onFailure { e ->
+                        Log.status(WEB_VIEW_BROWSER_TAG, "storage snapshot failed", e)
+                    }
                 }
                 // PWA / Add-to-Home detection: probe for manifest + best icon + theme-color
                 runCatching {
@@ -196,16 +204,7 @@ internal fun createBrowserWebChromeClient(
                 val hasFine = ContextCompat.checkSelfPermission(deps.context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
                 val hasCoarse = ContextCompat.checkSelfPermission(deps.context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
                 if (!hasFine && !hasCoarse) {
-                    // Defer until system permission granted; keep geolocation callback pending via VM state
-                    // We invoke deny for now and re-prompt after system permission result via launcher which will call grantGeolocation again on next site request.
-                    // Better: hold callback in local and request system perms now, then invoke on result.
-                    deps.locationPermissionLauncher.launch(
-                        arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
-                    )
-                    // We must retain the callback somewhere to invoke after permission result.
-                    // Store in tag of WebView temporarily — use a holder map keyed by origin.
-                    // Simplest: deny now and let site re-request which will then auto-grant because system perm will be granted and saved permission says allowed.
-                    callback.invoke(origin, false, false)
+                    deps.requestSystemLocation(origin, callback)
                 } else {
                     callback.invoke(origin, true, false)
                 }
@@ -296,12 +295,15 @@ internal fun createBrowserWebChromeClient(
             private fun forwardAndDestroy(v: WebView, url: String?) {
                 if (handled) return
                 handled = true
-                url?.takeIf { it.isNotBlank() }?.let { onRequestNewTab(it) }
+                url?.takeIf { BrowserUtils.isWebUrl(it) }?.let { onRequestNewTab(it) }
                 v.stopLoading()
                 // Destroy via mainHandler (not v.post): popup WebView is never attached to a window,
                 // so View.post() queues into AttachInfo's pending run-queue and would never run.
                 viewModel.mainHandler.post { v.destroy() }
             }
+
+            override fun shouldInterceptRequest(v: WebView, req: WebResourceRequest): WebResourceResponse =
+                ShieldsRequestFilter.emptyResponse("document")
 
             override fun shouldOverrideUrlLoading(v: WebView, req: WebResourceRequest): Boolean {
                 forwardAndDestroy(v, req.url.toString())

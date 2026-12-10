@@ -75,6 +75,7 @@
     return Math.max(4, ((length / 512) | 0) * 4 || 4);
   }
 
+  var origGetImageData = CanvasRenderingContext2D.prototype.getImageData;
   wrap(CanvasRenderingContext2D.prototype, 'getImageData', function (original) {
     return function () {
       var result = original.apply(this, arguments);
@@ -83,26 +84,40 @@
     };
   });
 
-  function farbleCanvas(canvas) {
+  // Farble on an offscreen clone rather than mutating the live canvas in place:
+  // putting XOR'd pixels back into the source canvas would cancel out the noise on
+  // the second toDataURL()/toBlob() call and visibly alter the page's drawing.
+  function farbleCanvasClone(canvas) {
     try {
-      var ctx = canvas.getContext('2d');
-      if (!ctx || canvas.width === 0 || canvas.height === 0) return;
-      var image = ctx.getImageData(0, 0, canvas.width, canvas.height);
-      ctx.putImageData(image, 0, 0);
-    } catch (e) {}
+      if (!canvas || canvas.width === 0 || canvas.height === 0) return null;
+      var srcCtx = canvas.getContext('2d');
+      if (!srcCtx) return null;
+      var clone = document.createElement('canvas');
+      clone.width = canvas.width;
+      clone.height = canvas.height;
+      var cloneCtx = clone.getContext('2d');
+      if (!cloneCtx) return null;
+      cloneCtx.drawImage(canvas, 0, 0);
+      var image = origGetImageData.call(cloneCtx, 0, 0, clone.width, clone.height);
+      farbleImageData(image.data);
+      cloneCtx.putImageData(image, 0, 0);
+      return clone;
+    } catch (e) {
+      return null;
+    }
   }
 
   wrap(HTMLCanvasElement.prototype, 'toDataURL', function (original) {
     return function () {
-      farbleCanvas(this);
-      return original.apply(this, arguments);
+      var clone = farbleCanvasClone(this);
+      return original.apply(clone || this, arguments);
     };
   });
 
   wrap(HTMLCanvasElement.prototype, 'toBlob', function (original) {
     return function () {
-      farbleCanvas(this);
-      return original.apply(this, arguments);
+      var clone = farbleCanvasClone(this);
+      return original.apply(clone || this, arguments);
     };
   });
 
