@@ -16,6 +16,8 @@ data class TodoRow(
     val habitStreak: Int? = null,
     /** Recurrence behind [habitStreak], for labelling its unit in the row meta. */
     val habitRecurrence: Recurrence? = null,
+    /** Quantity parsed from the title by [Grocery]; the Grocery view strips it from the title and chips it. */
+    val groceryItem: Grocery.Parsed? = null,
 )
 
 /** Key identifying a list section: ungrouped, a due bucket, or a named list section. */
@@ -26,6 +28,8 @@ sealed interface GroupKey {
     data class Bucket(val bucket: DueBucket) : GroupKey
     /** [name] null is "no section". */
     data class Section(val name: String?) : GroupKey
+    /** Section containing the tasks in one list (Grocery view); null id/name is no list. */
+    data class ListGroup(val listSyncId: String?, val name: String?) : GroupKey
 }
 
 /** One rendered section of the task list. */
@@ -101,6 +105,7 @@ object TodoQuery {
                 overdue = DueBuckets.isOverdue(todo, now, zone),
                 habitStreak = recurrence?.let { habitStreaks[todo.syncId] },
                 habitRecurrence = recurrence,
+                groceryItem = Grocery.parse(todo.title),
             )
         }
     }
@@ -120,6 +125,7 @@ object TodoQuery {
             TodoView.All -> true
             TodoView.Completed -> todo.done
             TodoView.Habits -> todo.recurrence != null
+            TodoView.Grocery -> inGrocery(row, input)
             is TodoView.InList -> todo.listSyncId == view.listSyncId
             is TodoView.Tagged -> todo.tags.any { it.equals(view.tag, ignoreCase = true) }
         }
@@ -127,7 +133,27 @@ object TodoQuery {
 
     /** Tasks with a future start date stay out of the focus views until then. */
     private fun hidesDeferred(view: TodoView) =
-        view !is TodoView.InList && view != TodoView.All && view != TodoView.Completed && view != TodoView.Habits
+        view !is TodoView.InList && view != TodoView.All && view != TodoView.Completed && view != TodoView.Habits &&
+            view != TodoView.Grocery
+
+    /**
+     * Grocery membership: a task tagged `grocery` (case-insensitive) or belonging to a list
+     * named Grocery/Groceries/Shopping (case-insensitive, trimmed). Open items always count;
+     * done items count only on the day they were completed, mirroring Today's completed-today
+     * rule. A future `startAt` does not hide an item (like Habits).
+     */
+    private fun inGrocery(row: TodoRow, input: Input): Boolean {
+        if (!isGrocery(row)) return false
+        return if (row.todo.done) completedToday(row.todo, input) else true
+    }
+
+    /** Tag/list-name half of [inGrocery], without the open/completed-today half. */
+    fun isGrocery(row: TodoRow): Boolean {
+        val todo = row.todo
+        if (todo.tags.any { it.equals(Grocery.TAG, ignoreCase = true) }) return true
+        val listName = row.list?.name?.trim()?.lowercase() ?: return false
+        return listName in Grocery.LIST_NAMES
+    }
 
     /** Open and due by today, or completed today; never while blocked. */
     private fun inToday(row: TodoRow, input: Input): Boolean {
@@ -154,10 +180,25 @@ object TodoQuery {
             byBucket -> rows.groupBy { DueBuckets.bucket(it.todo, input.now, input.zone) }
                 .toSortedMap()
                 .map { (bucket, items) -> TodoGroup(GroupKey.Bucket(bucket), items) }
+            view == TodoView.Grocery -> groceryGroups(rows, input.lists)
             view is TodoView.InList && listsById[view.listSyncId]?.sections.orEmpty().isNotEmpty() ->
                 sectionGroups(rows, listsById.getValue(view.listSyncId).sections)
             else -> listOf(TodoGroup(GroupKey.None, rows))
         }.ifEmpty { listOf(TodoGroup(GroupKey.None, emptyList())) }
+    }
+
+    /** Grocery rows grouped by their list, in list order; items with no list last. One list means one group. */
+    private fun groceryGroups(rows: List<TodoRow>, lists: List<TodoList>): List<TodoGroup> {
+        if (rows.isEmpty()) return listOf(TodoGroup(GroupKey.None, emptyList()))
+        val order = lists.mapIndexed { index, list -> list.syncId to index }.toMap()
+        return rows.groupBy { row -> GroupKey.ListGroup(row.list?.syncId, row.list?.name) }
+            .entries
+            .sortedWith(
+                compareBy<Map.Entry<GroupKey.ListGroup, List<TodoRow>>> { entry ->
+                    entry.key.listSyncId?.let { order[it] } ?: Int.MAX_VALUE
+                }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.key.name.orEmpty() },
+            )
+            .map { (key, items) -> TodoGroup(key, items) }
     }
 
     private fun sectionGroups(rows: List<TodoRow>, sections: List<String>): List<TodoGroup> {

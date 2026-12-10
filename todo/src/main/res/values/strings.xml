@@ -49,6 +49,12 @@
     <string name="habit_unit_month">month</string>
     <!-- Streak unit for yearly habits. -->
     <string name="habit_unit_year">year</string>
+    <!-- Smart view title: grocery-tagged and shopping-list tasks. Noun. -->
+    <string name="view_groceries">Groceries</string>
+    <!-- Grocery view: subject/title of the shared grocery list text. Noun phrase. -->
+    <string name="grocery_share_title">Grocery list</string>
+    <!-- Grocery view: group header for items that belong to no list. Noun phrase. -->
+    <string name="grocery_no_list">No list</string>
 
     <!-- TodoListScreen: group header for overdue tasks. Adjective. -->
     <string name="bucket_overdue">Overdue</string>

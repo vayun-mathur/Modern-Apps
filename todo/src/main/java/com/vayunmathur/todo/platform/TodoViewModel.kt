@@ -16,6 +16,7 @@ import com.vayunmathur.todo.data.Todo
 import com.vayunmathur.todo.data.TodoList
 import com.vayunmathur.todo.data.TodoRepository
 import com.vayunmathur.todo.data.TodoSettings
+import com.vayunmathur.todo.domain.Grocery
 import com.vayunmathur.todo.domain.Habits
 import com.vayunmathur.todo.domain.QuickAddParser
 import com.vayunmathur.todo.domain.Recurrence
@@ -326,7 +327,13 @@ private fun newTodoFromTemplate(p: QuickAddParser.Result, view: TodoView, now: L
 private fun templateForView(view: TodoView, now: Long, zone: TimeZone): Todo = Todo(
     dueAt = if (view == TodoView.Today) DueDates.startOfDay(DueDates.localDate(now, zone), zone) else null,
     listSyncId = (view as? TodoView.InList)?.listSyncId,
-    tags = (view as? TodoView.Tagged)?.let { listOf(it.tag) }.orEmpty(),
+    // Grocery: quick-add (bar/sheet) and the editor both start from this template, so items
+    // created in the Grocery view carry the grocery tag even without an explicit #grocery.
+    tags = when (view) {
+        is TodoView.Tagged -> listOf(view.tag)
+        TodoView.Grocery -> listOf(Grocery.TAG)
+        else -> emptyList()
+    },
     priority = if (view == TodoView.Priority) 1 else Todo.PRIORITY_NONE,
     createdAt = now,
 )

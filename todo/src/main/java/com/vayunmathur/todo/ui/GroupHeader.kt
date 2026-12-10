@@ -18,6 +18,7 @@ fun GroupHeader(key: GroupKey, modifier: Modifier = Modifier) {
     val label = when (key) {
         GroupKey.None -> return
         is GroupKey.Section -> key.name ?: stringResource(R.string.no_section)
+        is GroupKey.ListGroup -> key.name?.trim()?.takeIf { it.isNotEmpty() } ?: stringResource(R.string.grocery_no_list)
         is GroupKey.Bucket -> stringResource(
             when (key.bucket) {
                 DueBucket.OVERDUE -> R.string.bucket_overdue

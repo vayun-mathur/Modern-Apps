@@ -191,6 +191,7 @@ fun TodoListScreen(
                 showList = state.view !is TodoView.InList,
                 selected = row.todo.id in selected,
                 selectionMode = selected.isNotEmpty(),
+                grocery = state.view == TodoView.Grocery,
             )
         }
         if (!state.hasLoaded && model.openCount == 0 && model.completed.isEmpty()) {
