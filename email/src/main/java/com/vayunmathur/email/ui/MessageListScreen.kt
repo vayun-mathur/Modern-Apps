@@ -86,6 +86,12 @@ fun MessageListScreen(
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     var pendingDelete by remember { mutableStateOf<EmailPreview?>(null) }
+    val queueDelete: (EmailPreview) -> Unit = { target ->
+        // Commit any prior pending deletion before replacing it; otherwise
+        // cancelling LaunchedEffect(pendingDelete) drops the first swipe.
+        pendingDelete?.let { prev -> actions.deleteMessage(prev.accountEmail, prev.folderName, prev.id) }
+        pendingDelete = target
+    }
 
     LaunchedEffect(pendingDelete) {
         val msg = pendingDelete ?: return@LaunchedEffect
@@ -129,14 +135,22 @@ fun MessageListScreen(
         actions = {
             when {
                 selectionActive -> {
-                    IconButton(onClick = {
-                        val account = state.selectedAccountEmail ?: state.messages.firstOrNull { it.id in state.selectedUids }?.accountEmail ?: return@IconButton
-                        actions.bulkMarkAsRead(account, state.selectedUids.toList(), true)
-                    }) { IconMarkRead() }
-                    IconButton(onClick = {
-                        val account = state.selectedAccountEmail ?: state.messages.firstOrNull { it.id in state.selectedUids }?.accountEmail ?: return@IconButton
-                        actions.bulkMarkAsRead(account, state.selectedUids.toList(), false)
-                    }) { IconMarkUnread() }
+                    val applyBulkRead: (Boolean) -> Unit = { markRead ->
+                        val explicitAccount = state.selectedAccountEmail
+                        if (explicitAccount != null) {
+                            actions.bulkMarkAsRead(explicitAccount, state.selectedUids.toList(), markRead)
+                        } else {
+                            // Unified inbox may contain messages from multiple accounts.
+                            state.messages
+                                .filter { it.id in state.selectedUids }
+                                .groupBy { it.accountEmail }
+                                .forEach { (acc, list) ->
+                                    actions.bulkMarkAsRead(acc, list.map { it.id }, markRead)
+                                }
+                        }
+                    }
+                    IconButton(onClick = { applyBulkRead(true) }) { IconMarkRead() }
+                    IconButton(onClick = { applyBulkRead(false) }) { IconMarkUnread() }
                 }
                 isSearching -> {}
                 else -> IconButton(onClick = { isSearching = true }) { IconSearch() }
@@ -224,7 +238,7 @@ fun MessageListScreen(
                                     if (currentMessage.isRead) R.string.action_mark_as_unread else R.string.action_mark_as_read,
                                 )
                                 com.vayunmathur.library.ui.SwipeActionsBox(
-                                    onEndToStart = { pendingDelete = currentMessage },
+                                    onEndToStart = { queueDelete(currentMessage) },
                                     onStartToEnd = {
                                         actions.markAsRead(currentMessage.accountEmail, currentMessage.folderName, currentMessage.id, !currentMessage.isRead)
                                     },
@@ -238,7 +252,7 @@ fun MessageListScreen(
                                             )
                                             true
                                         },
-                                        CustomAccessibilityAction(deleteLabel) { pendingDelete = currentMessage; true },
+                                        CustomAccessibilityAction(deleteLabel) { queueDelete(currentMessage); true },
                                     ),
                                     background = { side ->
                                         when (side) {

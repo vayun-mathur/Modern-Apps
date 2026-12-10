@@ -306,6 +306,8 @@ class EmailViewModel(application: Application) :
                     folderName = folderName,
                     uid = uid,
                 )
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
             } catch (_: Exception) {
                 Log.status("EmailViewModel", "Failed to delete message on server")
             }
@@ -334,6 +336,8 @@ class EmailViewModel(application: Application) :
                     uid = uid,
                     seen = isRead,
                 )
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
             } catch (_: Exception) {
                 Log.status("EmailViewModel", "Failed to sync read status to server")
             }
@@ -363,6 +367,8 @@ class EmailViewModel(application: Application) :
                     uids = uids,
                     seen = isRead,
                 )
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
             } catch (_: Exception) {
                 Log.status("EmailViewModel", "Failed to sync bulk read status to server")
             }
@@ -427,7 +433,11 @@ class EmailViewModel(application: Application) :
                 )
                 val (body, isHtml, attachments) = full.contentTriple
                 if (body != null || attachments.isNotEmpty()) {
-                    val updated = message.copy(
+                    // Re-read after the IMAP round-trip so concurrent read-state,
+                    // snooze, or delete updates are never overwritten or resurrected.
+                    val latest = messagesDao.getMessage(message.accountEmail, message.folderName, message.id)
+                        ?: return@launch
+                    val updated = latest.copy(
                         body = body,
                         isHtml = isHtml,
                         hasAttachments = attachments.isNotEmpty(),
@@ -435,6 +445,8 @@ class EmailViewModel(application: Application) :
                     messagesDao.insertMessages(listOf(updated))
                     if (attachments.isNotEmpty()) messagesDao.insertAttachments(attachments)
                 }
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
             } catch (_: Exception) {
                 Log.status("EmailViewModel", "fetchBodyIfNeeded for ${message.id} failed")
             }
@@ -457,6 +469,8 @@ class EmailViewModel(application: Application) :
                 folderName = message.folderName,
                 uid = message.id,
             )
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
         } catch (_: Exception) {
             Log.status("EmailViewModel", "loadCidMap failed")
             emptyMap()
@@ -485,6 +499,8 @@ class EmailViewModel(application: Application) :
                     } finally {
                         connection.disconnect()
                     }
+                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    throw cancelled
                 } catch (_: Exception) {
                     Log.status("EmailViewModel", "one-click unsubscribe failed")
                     false
@@ -499,8 +515,13 @@ class EmailViewModel(application: Application) :
         onSuccess: (String) -> Unit,
         onError: (String) -> Unit
     ) {
-        val account = selectedAccount.value ?: return onError("No account selected")
         viewModelScope.launch {
+            val account = accountsDao.getAccountByEmail(attachment.accountEmail)
+                ?: selectedAccount.value
+                ?: run {
+                    onError("No account found for ${attachment.accountEmail}")
+                    return@launch
+                }
             try {
                 val path = emailManager.downloadAttachment(
                     context = getApplication(),
@@ -515,6 +536,8 @@ class EmailViewModel(application: Application) :
                 )
                 messagesDao.updateAttachmentLocalUri(account.email, attachment.messageId, attachment.partId, path)
                 onSuccess(path)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
             } catch (ignored: Exception) {
                 onError(ignored.message ?: "Unknown error")
             }
@@ -550,6 +573,8 @@ class EmailViewModel(application: Application) :
                     return@launch
                 }
                 withContext(Dispatchers.Main) { onResult(true, null) }
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
             } catch (ignored: Exception) {
                 Log.status("EmailViewModel", "exportEml failed", ignored)
                 withContext(Dispatchers.Main) { onResult(false, ignored.message ?: ignored.javaClass.simpleName) }

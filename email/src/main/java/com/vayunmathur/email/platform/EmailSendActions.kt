@@ -59,6 +59,8 @@ class EmailSendActions(
                     ),
                 )
                 onSuccess()
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
             } catch (ignored: Exception) {
                 val msg = ignored.message ?: ignored.javaClass.simpleName ?: "Unknown error"
                 try {
@@ -78,6 +80,8 @@ class EmailSendActions(
                         isHtml = asHtml,
                         messageId = messageId,
                     )
+                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    throw cancelled
                 } catch (_: Exception) {
                     onError("$msg (and outbox save failed)")
                     return@launch

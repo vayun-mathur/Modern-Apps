@@ -31,6 +31,7 @@ object MimeParser {
     private const val MAX_FILENAME_LEN = 120
     private const val HEADER_SNIFF_LEN = 1024
     private const val EMPTY_BODY_SIZE = 0
+    private const val MAX_MULTIPART_DEPTH = 32
 
     /** A parsed MIME Content-Type header with its type, subtype and parameters. */
     data class ContentTypeInfo(val mainType: String, val subType: String, val params: Map<String, String>) {
@@ -93,7 +94,7 @@ object MimeParser {
     }
 
     private object PartParser {
-        fun parse(rawPartBytes: ByteArray, partId: String): ParsedPart {
+        fun parse(rawPartBytes: ByteArray, partId: String, depth: Int = 0): ParsedPart {
             val (headerBytes, bodyBytes) = splitHeaderBody(rawPartBytes)
             val headerStr = String(headerBytes, Charsets.ISO_8859_1)
             val headers = parseHeadersString(headerStr)
@@ -103,7 +104,7 @@ object MimeParser {
             val cidRaw = headers["content-id"]?.let { extractCid(it) }
 
             if (ct.isMultipart) {
-                return parseMultipart(headers, headerStr, ct, disp, cidRaw, cte, bodyBytes, partId)
+                return parseMultipart(headers, headerStr, ct, disp, cidRaw, cte, bodyBytes, partId, depth)
             }
 
             val decoded = decodeCte(bodyBytes, cte)
@@ -146,9 +147,10 @@ object MimeParser {
             cte: String,
             bodyBytes: ByteArray,
             partId: String,
+            depth: Int,
         ): ParsedPart {
             val boundary = ct.params["boundary"]
-            if (boundary.isNullOrBlank()) {
+            if (boundary.isNullOrBlank() || depth >= MAX_MULTIPART_DEPTH) {
                 return ParsedPart(
                     headers,
                     headerStr,
@@ -165,7 +167,7 @@ object MimeParser {
             val subPartsBytes = splitMultipart(bodyBytes, boundary)
             val children = subPartsBytes.mapIndexed { idx, b ->
                 val childId = if (partId.isEmpty()) idx.toString() else "$partId.$idx"
-                parse(b, childId)
+                parse(b, childId, depth + 1)
             }
             return ParsedPart(
                 headers,
@@ -259,14 +261,13 @@ object MimeParser {
             val cid = part.contentId ?: return false
             if (!(part.contentType.isImage || part.disposition?.isInline == true)) return false
             val dir = File(context.cacheDir, "eml_cid/$syntheticId").also { it.mkdirs() }
-            val rawName = part.disposition?.filename ?: "${cid.hashCode()}.bin"
-            val safeName = rawName.replace(Regex("[/\\\\]"), "_").take(MAX_FILENAME_LEN).ifBlank {
-                "${cid.hashCode()}.bin"
-            }
+            val safeName = safeCacheFileName(part.disposition?.filename, "${cid.hashCode()}.bin")
             val out = File(dir, safeName)
             try {
-                if (!out.exists()) out.writeBytes(part.decodedBytes)
-                cidMap[cid] = out
+                if (out.parentFile?.canonicalFile == dir.canonicalFile) {
+                    if (!out.exists()) out.writeBytes(part.decodedBytes)
+                    cidMap[cid] = out
+                }
             } catch (_: Exception) {}
             return true
         }
@@ -320,6 +321,22 @@ object MimeParser {
         return collector.map
     }
 
+    private fun safeCacheFileName(raw: String?, fallback: String): String {
+        if (raw.isNullOrBlank()) return fallback
+        val sanitized = sanitizeFilename(raw)
+        return if (sanitized == "attachment" && !raw.trim().equals("attachment", ignoreCase = true)) {
+            fallback
+        } else {
+            sanitized
+        }
+    }
+
+    private fun safeCidMetaKey(cid: String): String =
+        Base64.encodeToString(
+            cid.toByteArray(Charsets.UTF_8),
+            Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING,
+        ).take(MAX_FILENAME_LEN)
+
     private class CidCollector(private val dir: File) {
         val map = mutableMapOf<String, File>()
 
@@ -335,17 +352,21 @@ object MimeParser {
             val cid = part.contentId ?: return
             if (cid.isBlank()) return
             if (!isInline(part)) return
-            val safeName = (part.disposition?.filename ?: "${cid.hashCode()}.bin")
-                .replace(Regex("[/\\\\]"), "_")
-                .take(MAX_FILENAME_LEN)
-                .ifBlank { "${cid.hashCode()}.bin" }
+            val safeName = safeCacheFileName(part.disposition?.filename, "${cid.hashCode()}.bin")
             val outFile = File(dir, safeName)
+            val dirCanonical = try { dir.canonicalFile } catch (_: Exception) { return }
+            if (try { outFile.parentFile?.canonicalFile != dirCanonical } catch (_: Exception) { true }) return
             if (!outFile.exists()) {
                 try { outFile.writeBytes(part.decodedBytes) } catch (_: Exception) {}
             }
             if (outFile.exists()) {
                 map[cid] = outFile
-                try { File(dir, "$cid.meta").writeText(outFile.name) } catch (_: Exception) {}
+                try {
+                    val metaFile = File(dir, "${safeCidMetaKey(cid)}.meta")
+                    if (metaFile.parentFile?.canonicalFile == dirCanonical) {
+                        metaFile.writeText("$cid\n${outFile.name}")
+                    }
+                } catch (_: Exception) {}
             }
         }
 
@@ -362,11 +383,17 @@ object MimeParser {
         }
 
         private fun reconcileOne(meta: File) {
-            val cid = meta.name.removeSuffix(".meta")
-            if (cid in map) return
-            val targetName = try { meta.readText().trim() } catch (_: Exception) { null } ?: return
+            val lines = try { meta.readLines() } catch (_: Exception) { return }
+            val (cid, targetName) = when {
+                lines.size >= 2 -> lines[0] to lines[1].trim()
+                lines.size == 1 -> meta.name.removeSuffix(".meta") to lines[0].trim()
+                else -> return
+            }
+            if (cid.isBlank() || cid in map || targetName.isBlank()) return
+            if (targetName == "." || targetName == ".." || targetName.contains('/') || targetName.contains('\\')) return
             val file = File(dir, targetName)
-            if (file.exists()) map[cid] = file
+            val contained = try { file.parentFile?.canonicalFile == dir.canonicalFile } catch (_: Exception) { false }
+            if (contained && file.exists()) map[cid] = file
         }
     }
 
@@ -392,19 +419,17 @@ object MimeParser {
     }
 
     private fun findHeaderBodySeparator(bytes: ByteArray): Pair<Int, Int>? {
-        for (i in 0 until bytes.size - HEADER_SEPARATOR_CRLFCRLF_LEN + 1) {
-            if (SeparatorMatcher.matchesCrlfCrlf(bytes, i)) {
+        // Single left-to-right scan so an LF-delimited message whose body later
+        // contains CRLFCRLF is split at the real header boundary, not inside the body.
+        for (i in bytes.indices) {
+            if (i + HEADER_SEPARATOR_CRLFCRLF_LEN <= bytes.size && SeparatorMatcher.matchesCrlfCrlf(bytes, i)) {
                 return Pair(i, HEADER_SEPARATOR_CRLFCRLF_LEN)
             }
-        }
-        for (i in 0 until bytes.size - HEADER_SEPARATOR_LFLF_LEN + 1) {
-            if (SeparatorMatcher.matchesLfLf(bytes, i)) {
-                return Pair(i, HEADER_SEPARATOR_LFLF_LEN)
-            }
-        }
-        for (i in 0 until bytes.size - HEADER_SEPARATOR_CRLFLF_LEN + 1) {
-            if (SeparatorMatcher.matchesCrlfLf(bytes, i)) {
+            if (i + HEADER_SEPARATOR_CRLFLF_LEN <= bytes.size && SeparatorMatcher.matchesCrlfLf(bytes, i)) {
                 return Pair(i, HEADER_SEPARATOR_CRLFLF_LEN)
+            }
+            if (i + HEADER_SEPARATOR_LFLF_LEN <= bytes.size && SeparatorMatcher.matchesLfLf(bytes, i)) {
+                return Pair(i, HEADER_SEPARATOR_LFLF_LEN)
             }
         }
         return null
@@ -505,9 +530,11 @@ object MimeParser {
             val lower = key.lowercase()
             val segment = segmentPattern.matchEntire(lower)
             when {
-                segment != null -> continuations.getOrPut(segment.groupValues[1]) { mutableMapOf() }[
-                    segment.groupValues[2].toInt(),
-                ] = value to segment.groupValues[3].isNotEmpty()
+                segment != null -> {
+                    val segIndex = segment.groupValues[2].toIntOrNull() ?: continue
+                    continuations.getOrPut(segment.groupValues[1]) { mutableMapOf() }[segIndex] =
+                        value to segment.groupValues[3].isNotEmpty()
+                }
                 lower.endsWith("*") -> extended[lower.dropLast(1)] = value
                 else -> result[key] = value
             }
@@ -601,6 +628,7 @@ object MimeParser {
         private var valSb = StringBuilder()
         private var inKey = true
         private var inQuotes = false
+        private var escaped = false
         private var quotedValue = false
         private var afterClosingQuote = false
         private var currentKey = ""
@@ -630,7 +658,12 @@ object MimeParser {
         }
 
         private fun parseValueChar(c: Char) {
-            if (!inQuotes && c == '"') {
+            if (escaped) {
+                escaped = false
+                valSb.append(c)
+            } else if (inQuotes && c == '\\') {
+                escaped = true
+            } else if (!inQuotes && c == '"') {
                 inQuotes = true
                 quotedValue = true
                 afterClosingQuote = false
@@ -660,6 +693,7 @@ object MimeParser {
             currentKey = ""
             keySb = StringBuilder()
             valSb = StringBuilder()
+            escaped = false
             quotedValue = false
             afterClosingQuote = false
             inKey = true

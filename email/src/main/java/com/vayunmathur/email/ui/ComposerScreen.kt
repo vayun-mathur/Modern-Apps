@@ -81,7 +81,6 @@ fun ComposerScreen(
     var showSchedule by remember { mutableStateOf(false) }
 
     var pickTarget by remember { mutableIntStateOf(0) }
-    var pickTick by remember { mutableIntStateOf(0) }
     val contactPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
@@ -93,20 +92,14 @@ fun ComposerScreen(
                     1 -> cc = appendRecipient(cc, email)
                     2 -> bcc = appendRecipient(bcc, email)
                 }
-                pickTick++
             }
-        }
-    }
-    LaunchedEffect(pickTick) {
-        if (pickTick > 0) {
-            contactPicker.launch(
-                Intent(Intent.ACTION_PICK, android.provider.ContactsContract.CommonDataKinds.Email.CONTENT_URI)
-            )
         }
     }
     val pickContact: (Int) -> Unit = { target ->
         pickTarget = target
-        pickTick++
+        contactPicker.launch(
+            Intent(Intent.ACTION_PICK, android.provider.ContactsContract.CommonDataKinds.Email.CONTENT_URI)
+        )
     }
 
     var currentDraftId by remember { mutableStateOf(draftId) }
@@ -281,6 +274,9 @@ fun ComposerScreen(
                     },
                     onError = { err ->
                         sending = false
+                        if (!err.endsWith("(and outbox save failed)")) {
+                            currentDraftId?.let { viewModel.draftsActions.delete(it) }
+                        }
                         AppMessages.show(resources.getString(R.string.saved_to_outbox, err))
                         onBack()
                     }

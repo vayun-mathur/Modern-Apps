@@ -8,7 +8,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -60,18 +62,38 @@ fun MainContent(viewModel: EmailViewModel) {
         }
     }
     val navigationRoute = IntentState.navigationRoute
-    val isEmlViewer = navigationRoute is Route.EmlViewer
+    // Hold an EML viewer route locally while no accounts exist so clearing
+    // IntentState does not immediately drop the viewer back to AddAccount.
+    var standaloneEmlRoute by remember { mutableStateOf<Route.EmlViewer?>(null) }
+    LaunchedEffect(navigationRoute, accounts.isEmpty()) {
+        if (accounts.isEmpty() && navigationRoute is Route.EmlViewer) {
+            standaloneEmlRoute = navigationRoute
+            IntentState.navigationRoute = null
+        } else if (accounts.isNotEmpty() && standaloneEmlRoute != null) {
+            IntentState.navigationRoute = standaloneEmlRoute
+            standaloneEmlRoute = null
+        }
+    }
 
-    if (accounts.isEmpty() && !isEmlViewer) {
-        // First-run gate: no account yet, so there is no main graph to
-        // push the add-account form onto. Host the same two destinations
-        // on a gate-local stack instead; saving an account fills
-        // `accounts` and swaps this for the main Navigation, so the
-        // form's onAccountAdded has nothing to do here. The picker is
-        // the gate root and keeps its no-back presentation.
-        val gateStack = rememberNavBackStack<Route>(Route.AddAccount)
-        MainNavigation(gateStack) {
-            addAccountEntries(gateStack, onPickBack = null, onAccountAdded = {})
+    if (accounts.isEmpty()) {
+        val eml = standaloneEmlRoute
+        if (eml != null) {
+            EmlViewerScreen(
+                uriString = eml.uriString,
+                onBack = { standaloneEmlRoute = null },
+                onComposeForward = { _, _ -> },
+            )
+        } else {
+            // First-run gate: no account yet, so there is no main graph to
+            // push the add-account form onto. Host the same two destinations
+            // on a gate-local stack instead; saving an account fills
+            // `accounts` and swaps this for the main Navigation, so the
+            // form's onAccountAdded has nothing to do here. The picker is
+            // the gate root and keeps its no-back presentation.
+            val gateStack = rememberNavBackStack<Route>(Route.AddAccount)
+            MainNavigation(gateStack) {
+                addAccountEntries(gateStack, onPickBack = null, onAccountAdded = {})
+            }
         }
     } else {
         Navigation(viewModel = viewModel)

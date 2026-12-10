@@ -51,12 +51,14 @@ private object QpDecoder {
 
     private fun decodeHex(bytes: ByteArray, i: Int, out: ByteArrayOutputStream): Int {
         if (i + QP_HEX_PAIR_LEN - 1 < bytes.size) {
-            val h1 = bytes[i + 1].toInt().toChar()
-            val h2 = bytes[i + 2].toInt().toChar()
-            try {
-                out.write("$h1$h2".toInt(QP_HEX_RADIX))
+            // Use Character.digit instead of String.toInt(16), which accepts
+            // leading '+'/'-' signs and corrupts literal "=+A"/"=-1" sequences.
+            val hi = Character.digit(bytes[i + 1].toInt() and 0xFF, QP_HEX_RADIX)
+            val lo = Character.digit(bytes[i + 2].toInt() and 0xFF, QP_HEX_RADIX)
+            if (hi >= 0 && lo >= 0) {
+                out.write((hi shl 4) or lo)
                 return i + QP_HEX_PAIR_LEN
-            } catch (_: Exception) {}
+            }
         }
         out.write(bytes[i].toInt())
         return i + 1
@@ -87,11 +89,14 @@ fun decodeCharset(bytes: ByteArray, charsetName: String): String {
 }
 
 private val rfc2047Pattern = Pattern.compile("=\\?([^?]+)\\?([bBqQ])\\?([^?]+)\\?=", Pattern.CASE_INSENSITIVE)
+private val rfc2047AdjacentWs = Regex("""(\?=)[ \t\r\n]+(?==\?[^?]+\?[bBqQ]\?[^?]+\?=)""")
 
 fun decodeHeader(raw: String): String {
     var result = raw
     try {
-        val matcher = rfc2047Pattern.matcher(raw)
+        // RFC 2047 §6.2: linear whitespace between adjacent encoded-words is ignored.
+        val collapsed = raw.replace(rfc2047AdjacentWs, "$1")
+        val matcher = rfc2047Pattern.matcher(collapsed)
         val sb = StringBuffer()
         while (matcher.find()) {
             val charset = matcher.group(1) ?: "utf-8"
@@ -135,6 +140,9 @@ fun parseDateToMillis(dateStr: String): Long {
     for (fmtStr in formats) {
         try {
             val fmt = java.text.SimpleDateFormat(fmtStr, java.util.Locale.US)
+            if (fmtStr.endsWith("'Z'")) {
+                fmt.timeZone = java.util.TimeZone.getTimeZone("UTC")
+            }
             fmt.isLenient = true
             val d = fmt.parse(dateStr.trim())
             if (d != null) return d.time
@@ -153,8 +161,10 @@ fun sanitizeFilename(name: String): String {
     if (n.contains("=?")) n = decodeHeader(n)
     n = n.substringAfterLast('/').substringAfterLast('\\')
     n = n.replace(Regex("[\\r\\n\"]"), "_")
+    n = n.replace(Regex("[\\u0000-\\u001F\\u007F]"), "")
     if (n.length > MAX_FILENAME_LEN) n = n.take(MAX_FILENAME_LEN)
-    return n.ifBlank { "attachment" }
+    if (n.isBlank() || n == "." || n == ".." || n.all { it == '.' || it == ' ' }) return "attachment"
+    return n
 }
 
 fun splitMultipart(bodyBytes: ByteArray, boundary: String): List<ByteArray> {
@@ -182,38 +192,37 @@ private object MultipartSplitter {
     fun scan(bodyStr: String, delim: String): List<DelimPos> {
         val positions = mutableListOf<DelimPos>()
         var searchFrom = 0
-        var done = false
-        while (!done) {
+        while (searchFrom < bodyStr.length) {
             val idx = bodyStr.indexOf(delim, searchFrom)
-            if (idx == -1) {
-                done = true
-            } else {
-                positions.add(scanOne(bodyStr, delim, idx))
-                if (positions.last().isClose) {
-                    done = true
-                } else {
-                    searchFrom = positions.last().end
-                }
+            if (idx == -1) break
+            // RFC 2046 §5.1.1: boundary delimiter must appear at start of a line
+            // and be followed only by optional "--" and linear whitespace to EOL.
+            if (idx > 0 && bodyStr[idx - 1] != '\n') {
+                searchFrom = idx + 1
+                continue
             }
+            val pos = matchDelimiterLine(bodyStr, delim, idx)
+            if (pos == null) {
+                searchFrom = idx + 1
+                continue
+            }
+            positions.add(pos)
+            if (pos.isClose) break
+            searchFrom = pos.end
         }
         return positions
     }
 
-    private fun scanOne(bodyStr: String, delim: String, idx: Int): DelimPos {
-        var lineEnd = bodyStr.indexOf('\n', idx)
-        if (lineEnd == -1) lineEnd = bodyStr.length else lineEnd++
-        return DelimPos(idx, lineEnd, isCloseDelimiter(bodyStr, delim, idx))
-    }
-
-    private fun isCloseDelimiter(bodyStr: String, delim: String, idx: Int): Boolean {
-        if (idx + delim.length >= bodyStr.length) return false
+    private fun matchDelimiterLine(bodyStr: String, delim: String, idx: Int): DelimPos? {
         val nl = bodyStr.indexOf('\n', idx)
-        val afterDelimPart = if (nl == -1) {
-            bodyStr.substring(idx + delim.length)
-        } else {
-            bodyStr.substring(idx + delim.length, nl)
+        val lineEnd = if (nl == -1) bodyStr.length else nl + 1
+        val trailingEnd = if (nl == -1) bodyStr.length else nl
+        val after = bodyStr.substring(idx + delim.length, trailingEnd).trimEnd('\r', ' ', '\t')
+        return when (after) {
+            "" -> DelimPos(idx, lineEnd, isClose = false)
+            "--" -> DelimPos(idx, lineEnd, isClose = true)
+            else -> null
         }
-        return afterDelimPart.trim().startsWith("--")
     }
 
     fun singleFallback(bodyStr: String, positions: List<DelimPos>): List<ByteArray> {

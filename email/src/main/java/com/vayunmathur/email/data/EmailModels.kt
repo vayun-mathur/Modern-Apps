@@ -357,7 +357,9 @@ private val UNSUBSCRIBE_KEYWORDS = listOf("unsubscribe", "opt out", "opt-out", "
 fun EmailMessage.detectUnsubscribe(): UnsubscribeMethod? {
     listUnsubscribe?.let { header ->
         val targets = parseListUnsubscribe(header)
-        val webUrl = targets.firstOrNull { it.startsWith("http", ignoreCase = true) }
+        val webUrl = targets.firstOrNull {
+            it.startsWith("https://", ignoreCase = true) || it.startsWith("http://", ignoreCase = true)
+        }
         val httpsUrl = targets.firstOrNull { it.startsWith("https://", ignoreCase = true) }
         val mailto = targets.firstOrNull { it.startsWith("mailto:", ignoreCase = true) }
 
@@ -391,7 +393,9 @@ private fun EmailMessage.findUnsubscribeLinkInBody(): String? {
         )
         for (match in anchor.findAll(content)) {
             val href = match.groupValues[1].trim()
-            if (!href.startsWith("http", ignoreCase = true)) continue
+            if (!href.startsWith("https://", ignoreCase = true) && !href.startsWith("http://", ignoreCase = true)) {
+                continue
+            }
             val haystack = (href + " " + match.groupValues[2]).lowercase()
             if (UNSUBSCRIBE_KEYWORDS.any { haystack.contains(it) }) return href
         }

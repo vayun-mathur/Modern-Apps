@@ -25,12 +25,14 @@ internal class ImapWireIo(
         val lineStr = String(lineBytes, Charsets.US_ASCII).trimEnd('\r', '\n')
         val litMatch = Regex("""\{(\d+)(\+)?\}$""").find(lineStr)
         if (litMatch != null) {
-            val size = litMatch.groupValues[1].toIntOrNull() ?: 0
-            if (size > MAX_LITERAL_BYTES) {
+            val sizeLong = litMatch.groupValues[1].toLongOrNull()
+            if (sizeLong == null || sizeLong < 0L || sizeLong > MAX_LITERAL_BYTES) {
                 // The literal length is server-controlled: allocating it
-                // unchecked lets a broken or hostile server OOM the process.
-                throw IOException("IMAP literal too large: $size bytes")
+                // unchecked (or letting integer overflow collapse it to 0)
+                // lets a broken or hostile server OOM or desync the stream.
+                throw IOException("IMAP literal too large: ${litMatch.groupValues[1]} bytes")
             }
+            val size = sizeLong.toInt()
             if (size > 0) {
                 val litBytes = ByteArray(size)
                 var read = 0
@@ -70,7 +72,7 @@ internal class ImapWireIo(
                 baos.write(b)
                 count++
                 if (count > maxLine) {
-                    drainToNewline(inp, baos)
+                    drainToNewline(inp)
                     done = true
                 } else if (b == '\n'.code) {
                     done = true
@@ -81,17 +83,11 @@ internal class ImapWireIo(
         return baos.toByteArray()
     }
 
-    private fun drainToNewline(inp: InputStream, baos: ByteArrayOutputStream) {
+    private fun drainToNewline(inp: InputStream) {
         Log.status(TAG, "Line exceeded MAX_LINE, draining to newline")
-        var done = false
-        while (!done) {
+        while (true) {
             val nb = inp.read()
-            if (nb == -1) {
-                done = true
-            } else {
-                baos.write(nb)
-                if (nb == '\n'.code) done = true
-            }
+            if (nb == -1 || nb == '\n'.code) return
         }
     }
 

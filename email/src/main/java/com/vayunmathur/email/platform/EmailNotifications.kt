@@ -10,6 +10,7 @@ import androidx.core.app.NotificationManagerCompat
 import com.vayunmathur.email.MainActivity
 import com.vayunmathur.email.R
 import com.vayunmathur.email.data.EmailMessage
+import com.vayunmathur.email.data.previewText
 import com.vayunmathur.library.util.ensureNotificationChannel
 
 /** Posts and manages new-mail notifications and their channels. */
@@ -240,20 +241,24 @@ object EmailNotifications {
             putExtra("accountEmail", msg.accountEmail)
             putExtra("threadId", msg.threadId ?: msg.id.toString())
         }
-        // Per-message request code so each PendingIntent is unique.
+        val nId = notificationId(msg)
+        // Account-scoped request code so same-UID messages across different
+        // accounts never overwrite each other's tap/action PendingIntents.
         val pi = PendingIntent.getActivity(
             context,
-            msg.id.hashCode(),
+            nId,
             launch,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val nId = notificationId(msg)
         fun actionPi(action: String, rc: Int): PendingIntent = PendingIntent.getBroadcast(
             context,
             rc,
             EmailNotificationActionReceiver.intent(context, action, msg.accountEmail, msg.folderName, msg.id, nId),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
+        val previewSnippet = msg.peekContent.ifBlank {
+            if (msg.body.isNullOrBlank()) "" else msg.previewText(BODY_SNIPPET_LEN)
+        }
         return NotificationCompat.Builder(context, channelId(accountEmail))
             .setSmallIcon(R.drawable.ic_notification_mail)
             .setContentTitle(msg.from.substringBefore("<").trim().ifEmpty { msg.from })
@@ -269,7 +274,7 @@ object EmailNotifications {
                 "Mark read",
                 actionPi(
                     EmailNotificationActionReceiver.ACTION_MARK_READ,
-                    msg.id.hashCode() * ACTION_ID_MULTIPLIER + MARK_READ_OFFSET,
+                    nId * ACTION_ID_MULTIPLIER + MARK_READ_OFFSET,
                 ),
             )
             .addAction(
@@ -277,16 +282,16 @@ object EmailNotifications {
                 "Delete",
                 actionPi(
                     EmailNotificationActionReceiver.ACTION_DELETE,
-                    msg.id.hashCode() * ACTION_ID_MULTIPLIER + DELETE_OFFSET,
+                    nId * ACTION_ID_MULTIPLIER + DELETE_OFFSET,
                 ),
             )
             .setStyle(
                 NotificationCompat.BigTextStyle().bigText(
                     buildString {
                         append(msg.subject.ifBlank { "(no subject)" })
-                        msg.body?.takeIf { it.isNotBlank() }?.let { snippet ->
+                        if (previewSnippet.isNotBlank()) {
                             append("\n\n")
-                            append(snippet.take(BODY_SNIPPET_LEN))
+                            append(previewSnippet.take(BODY_SNIPPET_LEN))
                         }
                     }
                 )

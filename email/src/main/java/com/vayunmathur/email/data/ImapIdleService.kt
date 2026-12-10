@@ -29,6 +29,7 @@ import com.vayunmathur.email.widget.EmailWidget
 import com.vayunmathur.library.util.ensureNotificationChannel
 import androidx.glance.appwidget.updateAll
 import java.io.IOException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -37,6 +38,8 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
@@ -46,6 +49,7 @@ import kotlinx.coroutines.withContext
 class ImapIdleService : Service() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val jobsMutex = Mutex()
     private val accountJobs = mutableMapOf<String, Job>()
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -71,33 +75,39 @@ class ImapIdleService : Service() {
     override fun onDestroy() { scope.cancel(); super.onDestroy() }
 
     private suspend fun startIdleLoops() {
-        // A database that will not open on this device (#939) must not
-        // crash the process from this SupervisorJob scope: log and stop,
-        // exactly as the no-accounts case below already does.
-        val accounts = try {
-            EmailRepository.get(applicationContext).getDatabase().accountDao().getAccounts()
-        } catch (cancelled: kotlinx.coroutines.CancellationException) {
-            throw cancelled
-        } catch (failure: Throwable) {
-            Log.status(TAG, "IDLE start skipped; database unavailable", failure)
-            stopSelf()
-            return
-        }
-        if (accounts.isEmpty()) { stopSelf(); return }
-        try { EmailSyncWorker.scheduleHourlyNonInboxSync(applicationContext) } catch (_: Exception) {}
-        // Restored accounts have no credential to log in with; do not
-        // spin an IDLE reconnect loop for them (see EmailBackup).
-        val current = accounts.map { it.email }.toSet()
-        accountJobs.keys.filter { it !in current }.forEach { accountJobs[it]?.cancel(); accountJobs.remove(it) }
-        for (account in accounts) {
-            if (account.needsReauth()) {
-                Log.status(TAG, "IDLE skipped for ${account.email}; password needed after restore")
-                continue
+        jobsMutex.withLock {
+            // A database that will not open on this device (#939) must not
+            // crash the process from this SupervisorJob scope: log and stop,
+            // exactly as the no-accounts case below already does.
+            val accounts = try {
+                EmailRepository.get(applicationContext).getDatabase().accountDao().getAccounts()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Throwable) {
+                Log.status(TAG, "IDLE start skipped; database unavailable", failure)
+                stopSelf()
+                return@withLock
             }
-            accountJobs[account.email]?.cancel()
-            accountJobs[account.email] = scope.launch { idleLoop(account) }
+            if (accounts.isEmpty()) { stopSelf(); return@withLock }
+            try {
+                EmailSyncWorker.scheduleHourlyNonInboxSync(applicationContext)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {}
+            // Restored accounts have no credential to log in with; do not
+            // spin an IDLE reconnect loop for them (see EmailBackup).
+            val current = accounts.map { it.email }.toSet()
+            accountJobs.keys.filter { it !in current }.forEach { accountJobs[it]?.cancel(); accountJobs.remove(it) }
+            for (account in accounts) {
+                if (account.needsReauth()) {
+                    Log.status(TAG, "IDLE skipped for ${account.email}; password needed after restore")
+                    continue
+                }
+                accountJobs[account.email]?.cancel()
+                accountJobs[account.email] = scope.launch { idleLoop(account) }
+            }
+            if (accountJobs.isEmpty()) stopSelf()
         }
-        if (accountJobs.isEmpty()) stopSelf()
     }
 
     private suspend fun idleLoop(account: EmailAccount) {
@@ -107,6 +117,8 @@ class ImapIdleService : Service() {
                 runIdleSessionRaw(account)
                 backoffMs = INITIAL_BACKOFF_MS
                 delay(RECONNECT_QUIET_MS)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (e: ImapAuthException) {
                 Log.status(TAG, "IDLE auth failed for ${account.email}; stop", e)
                 return
@@ -131,46 +143,49 @@ class ImapIdleService : Service() {
         return msg.contains("auth") && msg.contains("fail")
     }
 
-    private suspend fun runIdleSessionRaw(account: EmailAccount) = withContext(Dispatchers.IO) {
+    private suspend fun runIdleSessionRaw(staleAccount: EmailAccount) = withContext(Dispatchers.IO) {
+        val db = EmailRepository.get(applicationContext).getDatabase()
+        val account = try {
+            db.accountDao().getAccountByEmail(staleAccount.email) ?: staleAccount
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            staleAccount
+        }
         val server = account.imapServer()
         val user = account.loginUser()
         val auth = account.resolveAuth(applicationContext)
         val rawConn = RawImapConnection(server, trustAll = server.trustAllCertificates)
-        rawConn.connect()
-        var caps = rawConn.capability()
-        // Fail closed on STARTTLS failure (see ImapClient.withConnection):
-        // never fall through to a plaintext LOGIN with the password.
-        if (!server.useSsl && caps.has("STARTTLS")) {
-            rawConn.startTls()
-            caps = rawConn.capability()
-        }
+        try {
+            rawConn.connect()
+            var caps = rawConn.capability()
+            // Fail closed on STARTTLS failure (see ImapClient.withConnection):
+            // never fall through to a plaintext LOGIN with the password.
+            if (!server.useSsl && (caps.has("STARTTLS") || caps.has("LOGINDISABLED"))) {
+                rawConn.startTls()
+                caps = rawConn.capability()
+            }
 
-        when (auth) {
-            is EmailManager.AuthType.OAuth -> rawConn.authenticateXoauth2(user, auth.token)
-            is EmailManager.AuthType.Password -> {
-                try { rawConn.login(user, auth.value) } catch (e: IOException) {
-                    if (caps.has("AUTH=PLAIN")) rawConn.authenticatePlain(user, auth.value) else throw e
+            when (auth) {
+                is EmailManager.AuthType.OAuth -> rawConn.authenticateXoauth2(user, auth.token)
+                is EmailManager.AuthType.Password -> {
+                    try { rawConn.login(user, auth.value) } catch (e: IOException) {
+                        if (caps.has("AUTH=PLAIN")) rawConn.authenticatePlain(user, auth.value) else throw e
+                    }
                 }
             }
-        }
 
-        val supportsIdle = caps.has("IDLE")
-        Log.dev(TAG, "Raw IDLE supports $supportsIdle for ${account.email}")
+            val supportsIdle = caps.has("IDLE")
+            Log.dev(TAG, "Raw IDLE supports $supportsIdle for ${account.email}")
 
-        if (!supportsIdle) {
-            try {
+            if (!supportsIdle) {
                 while (scope.coroutineContext.isActive) {
                     delay(FALLBACK_NO_IDLE_POLL_MS)
                     pollInboxOnce(rawConn, account)
                 }
-            } finally {
-                try { rawConn.close() } catch (_: IOException) {}
+                return@withContext
             }
-            return@withContext
-        }
 
-        val db = EmailRepository.get(applicationContext).getDatabase()
-        try {
             runIdleLoops(rawConn, db, account)
         } finally {
             try { rawConn.close() } catch (_: IOException) {}
@@ -198,6 +213,8 @@ class ImapIdleService : Service() {
                 postNewMailNotification(account.email, msgs)
             }
             syncReadStatusPullRaw(applicationContext, account, known)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: Exception) { Log.status(TAG, "Raw poll fail for ${account.email}") }
     }
 
@@ -222,6 +239,8 @@ class ImapIdleService : Service() {
                 }
                 postNewMailNotification(account.email, msgs)
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: Exception) { Log.status(TAG, "quick fetch fail for ${account.email}") }
     }
 
@@ -272,6 +291,8 @@ class ImapIdleService : Service() {
                 EmailFolder(account.email, fullName, nm.ifBlank { fullName }, parent, holds, delim)
             }
             accountDao.insertFolders(folders)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: Exception) { Log.status(TAG, "folder discovery fail for ${account.email}") }
     }
 
@@ -389,7 +410,11 @@ class ImapIdleService : Service() {
         if (state.sawExpunge && state.expungedSeqs.isNotEmpty() && !state.needReopen) {
             state.sawExpunge = false
             state.expungedSeqs.clear()
-            try { EmailWidget().updateAll(applicationContext) } catch (_: Exception) {}
+            try {
+                EmailWidget().updateAll(applicationContext)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {}
         }
 
         if (state.sawFlags && !state.needReopen) {
@@ -397,6 +422,8 @@ class ImapIdleService : Service() {
             val known = db.messageDao().getKnownUids(account.email, "INBOX").toSet()
             try {
                 syncReadStatusPullRaw(applicationContext, account, known)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (_: Exception) { Log.status(TAG, "flag sync fail for ${account.email}") }
         }
     }
@@ -409,13 +436,21 @@ class ImapIdleService : Service() {
         val ctx = applicationContext ?: return
         val prefs = ctx.getSharedPreferences("email_notif_last_seen", Context.MODE_PRIVATE)
         val lastSeen = prefs.getLong("$accountEmail::INBOX", NO_LAST_SEEN_UID)
-        val notifiable = if (lastSeen == NO_LAST_SEEN_UID) messages else messages.filter { it.id > lastSeen }
-        if (notifiable.isNotEmpty() && !AppLifecycleTracker.isAppInForeground) {
-            EmailNotifications.postForNewMessages(ctx, accountEmail, notifiable)
+        // Mirror EmailSyncWorker baseline: on first sync (no lastSeen yet),
+        // record the high-water UID without flooding notifications for old mail.
+        if (lastSeen >= 0L && !AppLifecycleTracker.isAppInForeground) {
+            val notifiable = messages.filter { it.id > lastSeen }
+            if (notifiable.isNotEmpty()) {
+                EmailNotifications.postForNewMessages(ctx, accountEmail, notifiable)
+            }
         }
         val maxUid = messages.maxOfOrNull { it.id } ?: lastSeen
         if (maxUid > lastSeen) prefs.edit { putLong("$accountEmail::INBOX", maxUid) }
-        try { EmailWidget().updateAll(ctx) } catch (_: Exception) { Log.status(TAG, "widget fail $accountEmail") }
+        try {
+            EmailWidget().updateAll(ctx)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) { Log.status(TAG, "widget fail $accountEmail") }
     }
 
     private suspend fun syncReadStatusPullRaw(context: Context, account: EmailAccount, knownUids: Set<Long>) {
@@ -429,9 +464,15 @@ class ImapIdleService : Service() {
                 val results = conn.fetch.uidFetchHeaders(uidsToCheck.joinToString(","))
                 for (r in results) {
                     val isRead = r.flags.any { it.equals("\\Seen", ignoreCase = true) }
-                    try { dao.updateReadStatus(account.email, "INBOX", r.uid, isRead) } catch (_: Exception) {}
+                    try {
+                        dao.updateReadStatus(account.email, "INBOX", r.uid, isRead)
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {}
                 }
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: Exception) {}
     }
 

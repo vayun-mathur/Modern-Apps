@@ -65,6 +65,11 @@ internal const val MESSAGE_HTML_BODY_TAG = "message-html-body"
 /** Share of the message pane the footer (quotes, attachments, actions) may take before it scrolls. */
 private const val FOOTER_MAX_FRACTION = 0.4f
 
+/** Matches remote image/stylesheet/iframe/font references in HTML mail bodies. */
+internal val REMOTE_CONTENT_REF = Regex(
+    """(?i)(?:src|background|srcset|poster)\s*=\s*["']?\s*(?:https?:)?//|<link\b[^>]*\bhref\s*=\s*["']?\s*(?:https?:)?//|url\(\s*["']?(?:https?:)?//|@import\s+["']?(?:https?:)?//""",
+)
+
 /**
  * One message, laid out to fill the height it is given: the sender header on
  * top, the body in the middle taking all remaining space, and the footer
@@ -91,8 +96,8 @@ fun MessageItem(
     onShowUnsubscribe: (com.vayunmathur.email.data.UnsubscribeMethod) -> Unit = {},
     onShowMessageDetails: (EmailMessage) -> Unit = {},
 ) {
-    var attachments by remember { mutableStateOf<List<Attachment>>(emptyList()) }
-    LaunchedEffect(msg.id) {
+    var attachments by remember(msg.accountEmail, msg.folderName, msg.id) { mutableStateOf<List<Attachment>>(emptyList()) }
+    LaunchedEffect(msg.accountEmail, msg.folderName, msg.id, msg.body != null, msg.hasAttachments) {
         attachments = actions.getAttachments(msg.accountEmail, msg.id)
         if (msg.body == null) actions.fetchBodyIfNeeded(msg)
     }
@@ -185,14 +190,22 @@ private fun ColumnScope.HtmlMessageBody(
     val context = LocalContext.current
     val settings = remember(context) { EmailSettings.get(context) }
     val loadRemoteByDefault by settings.loadRemoteImages.collectAsStateWithLifecycle()
-    var loadImages by remember(msg.id, loadRemoteByDefault) { mutableStateOf(loadRemoteByDefault) }
-    var showQuotes by remember(msg.id) { mutableStateOf(false) }
-    var cidMap by remember(msg.id) { mutableStateOf<Map<String, java.io.File>>(emptyMap()) }
+    val msgKey = Triple(msg.accountEmail, msg.folderName, msg.id)
+    var loadImages by remember(msgKey, loadRemoteByDefault) { mutableStateOf(loadRemoteByDefault) }
+    var showQuotes by remember(msgKey) { mutableStateOf(false) }
+    var cidMap by remember(msgKey) { mutableStateOf<Map<String, java.io.File>>(emptyMap()) }
     val bodyHasCid = remember(body) { body.contains("cid:", ignoreCase = true) }
-    LaunchedEffect(msg.id, body) { if (bodyHasCid) { val map = actions.loadCidMap(context, msg); if (map.isNotEmpty()) cidMap = map } }
+    LaunchedEffect(msgKey, body) { if (bodyHasCid) { val map = actions.loadCidMap(context, msg); if (map.isNotEmpty()) cidMap = map } }
     val hasQuotes = remember(body) { listOf("gmail_quote", "yahoo_quoted", "moz-cite-prefix", "<blockquote").any { body.contains(it, ignoreCase = true) } }
-    val remoteBlocked = !loadImages && cidMap.isEmpty() && !bodyHasCid
-    if (remoteBlocked) {
+    // Never bypass remote-content blocking when the HTML mentions cid: — a
+    // sender embedding one inline image or "cid:" comment would otherwise load
+    // remote tracking pixels, CSS, and fonts without consent. Hide the banner
+    // only when the message has cid: images and no remote resource references;
+    // blockRemoteContent still stays true until the user opts in.
+    val hasRemoteRef = remember(body) { REMOTE_CONTENT_REF.containsMatchIn(body) }
+    val remoteBlocked = !loadImages
+    val showRemoteBanner = remoteBlocked && (hasRemoteRef || (cidMap.isEmpty() && !bodyHasCid))
+    if (showRemoteBanner) {
         Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.remote_images_blocked), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             TextButton(onClick = { loadImages = true }) { Text(stringResource(R.string.load_images)) }
@@ -201,6 +214,7 @@ private fun ColumnScope.HtmlMessageBody(
     HtmlText(
         html = body,
         blockRemoteImages = remoteBlocked,
+        blockRemoteContent = remoteBlocked,
         hideQuotes = hasQuotes && !showQuotes,
         cidMap = cidMap,
         // Received mail is untrusted: a sender's script must never run on open.

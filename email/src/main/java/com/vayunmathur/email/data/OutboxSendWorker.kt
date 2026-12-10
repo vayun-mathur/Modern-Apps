@@ -138,7 +138,7 @@ class OutboxSendWorker(
         entry: OutboxEntry,
         uris: List<android.net.Uri>,
         inline: List<InlineAttachment>,
-    ): SendResult = runCatching {
+    ): SendResult = try {
         manager.sendMessage(
             context = applicationContext,
             server = account.smtpServer(),
@@ -159,10 +159,12 @@ class OutboxSendWorker(
                 messageId = entry.messageId,
             ),
         )
-    }.fold(
-        onSuccess = { SendResult.Success },
-        onFailure = { SendResult.Failure(formatError(it), it) },
-    )
+        SendResult.Success
+    } catch (cancelled: kotlinx.coroutines.CancellationException) {
+        throw cancelled
+    } catch (t: Throwable) {
+        SendResult.Failure(formatError(t), t)
+    }
 
     private fun formatError(t: Throwable?): String {
         if (t == null) return "Unknown error"
@@ -272,10 +274,14 @@ object OutboxManager {
             inlineImageJson = OutboxSendWorker.encodeInline(inlineEntries),
         )
         dao.insertOutboxEntry(updated)
-        if (scheduledAt > System.currentTimeMillis()) {
+        // Schedule for the soonest due entry across the entire outbox so a
+        // newly-scheduled later email never clobbers an earlier timer or due retry.
+        val now = System.currentTimeMillis()
+        val soonestScheduledAt = dao.getOutbox().minOfOrNull { it.scheduledAt } ?: scheduledAt
+        if (soonestScheduledAt > now) {
             OutboxSendWorker.scheduleNext(
                 context,
-                delay = (scheduledAt - System.currentTimeMillis())
+                delay = (soonestScheduledAt - now)
                     .coerceAtLeast(OutboxSendWorker.MIN_RESCHEDULE_DELAY_MS),
                 unit = java.util.concurrent.TimeUnit.MILLISECONDS,
             )
@@ -304,8 +310,10 @@ object OutboxManager {
         dir.mkdirs()
         return attachments.mapIndexedNotNull { index, uri ->
             try {
-                val displayName = queryDisplayName(context, uri) ?: "attachment-$index"
+                val rawName = queryDisplayName(context, uri) ?: "attachment-$index"
+                val displayName = com.vayunmathur.email.network.imap.MimeParser.sanitizeFilename(rawName)
                 val outFile = File(dir, "${System.currentTimeMillis()}-$index-$displayName")
+                if (outFile.parentFile?.canonicalFile != dir.canonicalFile) return@mapIndexedNotNull null
                 context.contentResolver.openInputStream(uri)?.use { input ->
                     outFile.outputStream().use { output -> input.copyTo(output) }
                 } ?: copyFromFilePath(uri, outFile)

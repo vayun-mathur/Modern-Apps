@@ -27,7 +27,7 @@ class EmailNotificationActionReceiver : BroadcastReceiver() {
         val notifId = intent.getIntExtra(EXTRA_NOTIF_ID, 0)
         if (uid < 0) return
 
-        val pending = goAsync()
+        val pending: PendingResult? = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 val db = EmailRepository.get(context).getDatabase()
@@ -38,6 +38,8 @@ class EmailNotificationActionReceiver : BroadcastReceiver() {
                 when (action) {
                     ACTION_MARK_READ -> {
                         messageDao.updateReadStatus(accountEmail, folderName, uid, true)
+                        NotificationManagerCompat.from(context).cancel(notifId)
+                        EmailNotifications.cancelSummaryIfNoChildren(context, accountEmail)
                         account?.let {
                             manager.setSeenFlag(
                                 it.imapServer(),
@@ -54,6 +56,8 @@ class EmailNotificationActionReceiver : BroadcastReceiver() {
                         // it, a failed/lagging server expunge lets the next
                         // sync re-insert the message the user just deleted.
                         messageDao.deleteMessageRow(accountEmail, folderName, uid, tombstone = true)
+                        NotificationManagerCompat.from(context).cancel(notifId)
+                        EmailNotifications.cancelSummaryIfNoChildren(context, accountEmail)
                         account?.let {
                             manager.deleteMessage(
                                 it.imapServer(),
@@ -65,12 +69,12 @@ class EmailNotificationActionReceiver : BroadcastReceiver() {
                         }
                     }
                 }
-                NotificationManagerCompat.from(context).cancel(notifId)
-                EmailNotifications.cancelSummaryIfNoChildren(context, accountEmail)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
             } catch (_: Exception) {
                 Log.status("EmailNotifAction", "Action $action failed")
             } finally {
-                pending.finish()
+                pending?.finish()
             }
         }
     }

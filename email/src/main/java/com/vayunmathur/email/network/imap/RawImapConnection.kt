@@ -58,6 +58,7 @@ class RawImapConnection(
     companion object {
         private const val TAG = "RawImap"
         private const val SOCKET_TIMEOUT_MS = 30_000
+        private const val IDLE_SOCKET_TIMEOUT_MS = 25 * 60 * 1000
         private const val MAX_LINE = 8192 * 16
     }
 
@@ -66,7 +67,7 @@ class RawImapConnection(
     private var input: BufferedInputStream? = null
     private var output: BufferedOutputStream? = null
     internal var tagCounter = 1
-    private var inIdle = false
+    private val inIdle = java.util.concurrent.atomic.AtomicBoolean(false)
 
     private fun inputStream(): InputStream = input ?: throw IOException("Not connected")
     private fun outputStream(): OutputStream = output ?: throw IOException("Not connected")
@@ -115,8 +116,10 @@ class RawImapConnection(
         val tag = nextTag()
         sendLine("$tag STARTTLS")
         val (resp, _) = readResponse(tag)
-        if (!resp.uppercase().contains("OK")) throw IOException("STARTTLS failed: $resp")
-        val upgraded = TrustAll.upgradeToTls(plain, server.host, server.port, trustAll, false)
+        if (!isTaggedOk(resp, tag)) throw IOException("STARTTLS failed: $resp")
+        // autoClose=true so closing the upgraded SSLSocket also closes the
+        // underlying plain socket (socket is reassigned to upgraded below).
+        val upgraded = TrustAll.upgradeToTls(plain, server.host, server.port, trustAll, true)
         sslSocket = upgraded
         socket = upgraded
         upgraded.soTimeout = SOCKET_TIMEOUT_MS
@@ -138,7 +141,7 @@ class RawImapConnection(
             } else {
                 val (line, _) = pair
                 if (line.startsWith("* CAPABILITY")) lines.add(line)
-                if (line.startsWith(tag)) {
+                if (isTaggedLine(line, tag)) {
                     last = line
                     done = true
                 }
@@ -157,7 +160,7 @@ class RawImapConnection(
         val tag = nextTag()
         sendLine("$tag LOGIN ${escapeString(user)} ${escapeString(pass)}")
         val (final, _) = readResponse(tag)
-        if (!final.contains(" OK ")) throw ImapAuthException("LOGIN failed: $final")
+        if (!isTaggedOk(final, tag)) throw ImapAuthException("LOGIN failed: $final")
         return final
     }
 
@@ -167,7 +170,7 @@ class RawImapConnection(
         val tag = nextTag()
         sendLine("$tag AUTHENTICATE PLAIN $b64")
         val (final, _) = readResponse(tag)
-        if (!final.contains(" OK ")) throw ImapAuthException("AUTH PLAIN failed: $final")
+        if (!isTaggedOk(final, tag)) throw ImapAuthException("AUTH PLAIN failed: $final")
         return final
     }
 
@@ -176,12 +179,12 @@ class RawImapConnection(
         sendLine("$tag AUTHENTICATE LOGIN")
         var cont = readLineWithLiteral()?.first ?: ""
         requireContinuation(cont, "AUTH LOGIN continuation")
-        sendLine(Base64.encodeToString(user.toByteArray(Charsets.UTF_8), Base64.NO_WRAP))
+        writeLine(Base64.encodeToString(user.toByteArray(Charsets.UTF_8), Base64.NO_WRAP), redact = true)
         cont = readLineWithLiteral()?.first ?: ""
         requireContinuation(cont, "AUTH LOGIN 2nd continuation")
-        sendLine(Base64.encodeToString(pass.toByteArray(Charsets.UTF_8), Base64.NO_WRAP))
+        writeLine(Base64.encodeToString(pass.toByteArray(Charsets.UTF_8), Base64.NO_WRAP), redact = true)
         val (final, _) = readResponse(tag)
-        if (!final.contains(" OK ")) throw ImapAuthException("AUTH LOGIN failed: $final")
+        if (!isTaggedOk(final, tag)) throw ImapAuthException("AUTH LOGIN failed: $final")
         return final
     }
 
@@ -191,22 +194,29 @@ class RawImapConnection(
 
         // Try inline first
         var tag = nextTag()
-        sendLine("$tag AUTHENTICATE XOAUTH2 $b64")
-        var accum = readUntilTag(tag)
-        if (accum.finalLine.contains(" OK ", ignoreCase = true)) return accum.finalLine
+        writeLine("$tag AUTHENTICATE XOAUTH2 $b64", redact = true)
+        var accum = readAuthUntilTag(tag)
+        if (isTaggedOk(accum.finalLine, tag)) return accum.finalLine
+        if (accum.sawErrorChallenge) {
+            throw ImapAuthException("XOAUTH2 failed: ${accum.finalLine}")
+        }
 
-        // If BAD/NO, retry challenge/response variant
+        // If BAD/NO without a SASL error challenge, retry challenge/response variant
         Log.dev(TAG, "XOAUTH2 inline failed: ${accum.finalLine}, trying CR")
         tag = nextTag()
         sendLine("$tag AUTHENTICATE XOAUTH2")
         val continuation = readLineWithLiteral()?.first ?: ""
         if (!continuation.startsWith("+")) {
-            val (finalAfterCont, _) = readResponse(tag)
+            val (finalAfterCont, _) = if (isTaggedLine(continuation, tag)) {
+                continuation to listOf(continuation)
+            } else {
+                readResponse(tag)
+            }
             throw ImapAuthException("XOAUTH2 CR failed: $continuation / $finalAfterCont")
         }
-        sendLine(b64)
-        accum = readUntilTag(tag)
-        if (!accum.finalLine.contains(" OK ", ignoreCase = true)) {
+        writeLine(b64, redact = true)
+        accum = readAuthUntilTag(tag)
+        if (!isTaggedOk(accum.finalLine, tag)) {
             throw ImapAuthException("XOAUTH2 failed: ${accum.finalLine}")
         }
         return accum.finalLine
@@ -269,11 +279,11 @@ class RawImapConnection(
             literal: ByteArray?,
             entries: MutableList<ImapListEntry>,
         ) {
-            if (line.startsWith("* LIST")) {
-                ImapParser.parseList(line)?.let { entries.add(it) }
-            }
-            if (literal != null && line.startsWith("* LIST")) {
+            if (!line.startsWith("* LIST")) return
+            if (literal != null) {
                 absorbListLiteral(line, literal, entries)
+            } else {
+                ImapParser.parseList(line)?.let { entries.add(it) }
             }
         }
 
@@ -282,17 +292,11 @@ class RawImapConnection(
             literal: ByteArray,
             entries: MutableList<ImapListEntry>,
         ) {
-            // Literal contains mailbox name (non-ASCII folder)
             val mbox = String(literal, Charsets.UTF_8)
-            // The line before had placeholder; replace last entry's mailbox if needed
-            // If parsing failed due to literal, we reconstruct
-            if (entries.isEmpty() || !entries.last().mailbox.contains(mbox)) {
-                // Try to parse flags/delim from line, use literal as mailbox
-                val flags = ImapParser.extractListFlags(line)
-                val delim = ImapParser.extractListDelimiter(line)
-                val decodedMbox = ImapParser.decodeModifiedUtf7(mbox)
-                entries.add(ImapListEntry(flags, delim, decodedMbox))
-            }
+            val flags = ImapParser.extractListFlags(line)
+            val delim = ImapParser.extractListDelimiter(line)
+            val decodedMbox = ImapParser.decodeModifiedUtf7(mbox)
+            entries.add(ImapListEntry(flags, delim, decodedMbox))
         }
 
         fun examine(mailbox: String): ImapSelectResult {
@@ -310,13 +314,13 @@ class RawImapConnection(
                     Regex("""^\* (\d+) EXISTS""").find(line)?.let {
                         exists = it.groupValues[1].toIntOrNull() ?: exists
                     }
-                    if (line.startsWith(tag)) {
+                    if (line == tag || line.startsWith("$tag ")) {
                         finalLine = line
                         done = true
                     }
                 }
             }
-            if (!finalLine.uppercase().contains(" OK ")) throw IOException("EXAMINE $mailbox failed: $finalLine")
+            if (!isTaggedOkLine(finalLine, tag)) throw IOException("EXAMINE $mailbox failed: $finalLine")
             return ImapSelectResult(exists)
         }
 
@@ -331,18 +335,23 @@ class RawImapConnection(
                 } else {
                     val (line, _) = pair
                     state.absorb(line)
-                    if (line.startsWith(tag)) {
+                    if (line == tag || line.startsWith("$tag ")) {
                         finalLine = line
                         done = true
                     }
                 }
             }
-            if (!finalLine.uppercase().contains(" OK ")) throw IOException("$op $mailbox failed: $finalLine")
+            if (!isTaggedOkLine(finalLine, tag)) throw IOException("$op $mailbox failed: $finalLine")
             return state.toResult()
         }
 
+        private fun isTaggedOkLine(line: String, tag: String): Boolean =
+            (line == tag || line.startsWith("$tag ")) &&
+                line.removePrefix(tag).trimStart().substringBefore(' ').equals("OK", ignoreCase = true)
+
         private fun escapeString(s: String): String {
-            return "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+            val safe = s.replace("\r", "").replace("\n", "")
+            return "\"" + safe.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
         }
 
         private class SelectState {
@@ -379,14 +388,18 @@ class RawImapConnection(
         sendLine("$tag IDLE")
         val line = readLineWithLiteral()?.first ?: throw IOException("No response to IDLE")
         if (!line.startsWith("+")) throw IOException("IDLE continuation expected, got: $line")
-        inIdle = true
+        inIdle.set(true)
+        // Widen socket read timeout during IDLE so normal silence doesn't churn
+        // DONE/IDLE every 30 seconds before the 24-minute watchdog fires.
+        runCatching { socket?.soTimeout = IDLE_SOCKET_TIMEOUT_MS }
         return tag
     }
 
+    @Synchronized
     fun sendIdleDone() {
-        if (!inIdle) return
+        if (!inIdle.compareAndSet(true, false)) return
+        runCatching { socket?.soTimeout = SOCKET_TIMEOUT_MS }
         sendLine("DONE")
-        inIdle = false
     }
 
     fun readIdleLine(): String? {
@@ -402,7 +415,7 @@ class RawImapConnection(
                 done = true
             } else {
                 sb.appendLine(pair.first)
-                if (pair.first.startsWith(idleTag)) done = true
+                if (isTaggedLine(pair.first, idleTag)) done = true
             }
         }
         return sb.toString()
@@ -410,16 +423,28 @@ class RawImapConnection(
 
     // ---- Low level ----
 
-    private data class ResponseAccum(val lines: List<String>, val finalLine: String)
+    private data class ResponseAccum(
+        val lines: List<String>,
+        val finalLine: String,
+        val sawErrorChallenge: Boolean = false,
+    )
 
-    private fun readUntilTag(tag: String): ResponseAccum {
+    private fun readAuthUntilTag(tag: String): ResponseAccum {
         val lines = mutableListOf<String>()
+        var sawChallenge = false
         while (true) {
             val pair = readLineWithLiteral() ?: break
-            lines.add(pair.first)
-            if (pair.first.startsWith(tag)) return ResponseAccum(lines, pair.first)
+            val line = pair.first
+            lines.add(line)
+            if (isTaggedLine(line, tag)) return ResponseAccum(lines, line, sawChallenge)
+            // RFC 7628 / XOAUTH2: on auth error the server sends `+ <base64-json>`
+            // and waits for an empty client line before emitting the tagged NO.
+            if (line.startsWith("+")) {
+                sawChallenge = true
+                writeLine("", redact = true)
+            }
         }
-        return ResponseAccum(lines, lines.lastOrNull() ?: "")
+        return ResponseAccum(lines, lines.lastOrNull() ?: "", sawChallenge)
     }
 
     private fun readResponse(tag: String): Pair<String, List<String>> {
@@ -427,20 +452,28 @@ class RawImapConnection(
         while (true) {
             val pair = readLineWithLiteral() ?: break
             lines.add(pair.first)
-            if (pair.first.startsWith(tag)) return pair.first to lines
+            if (isTaggedLine(pair.first, tag)) return pair.first to lines
         }
         return (lines.lastOrNull() ?: "") to lines
     }
 
+    private fun isTaggedLine(line: String, tag: String): Boolean =
+        line == tag || line.startsWith("$tag ")
+
+    private fun isTaggedOk(line: String, tag: String): Boolean =
+        isTaggedLine(line, tag) &&
+            line.removePrefix(tag).trimStart().substringBefore(' ').equals("OK", ignoreCase = true)
+
     internal fun sendLine(line: String) {
-        writeLine(line)
+        writeLine(line, redact = false)
     }
 
-    private fun writeLine(line: String) {
+    @Synchronized
+    private fun writeLine(line: String, redact: Boolean = false) {
         val out = outputStream()
         out.write((line + "\r\n").toByteArray(Charsets.US_ASCII))
         out.flush()
-        val preview = if (line.contains("LOGIN") || line.contains("AUTHENTICATE") && line.contains("PLAIN")) {
+        val preview = if (redact || line.contains("LOGIN") || line.contains("AUTHENTICATE")) {
             line.substringBefore(" ") + " [auth redacted]"
         } else {
             line
@@ -449,7 +482,8 @@ class RawImapConnection(
     }
 
     private fun escapeString(s: String): String {
-        return "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+        val safe = s.replace("\r", "").replace("\n", "")
+        return "\"" + safe.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
     }
 
     private fun requireContinuation(line: String, op: String) {

@@ -42,7 +42,9 @@ object MimeBuilder {
 
     private fun buildMessageId(from: String): String {
         val random = SecureRandom().nextInt(MESSAGE_ID_RANDOM_BOUND)
-        val domain = from.substringAfter('@').ifBlank { "email.local" }
+        val domain = from.substringAfter('@')
+            .takeWhile { it !in " \t\r\n<>;" }
+            .ifBlank { "email.local" }
         return "${System.currentTimeMillis()}.$random@$domain"
     }
 
@@ -99,6 +101,9 @@ object MimeBuilder {
         return sb.toString()
     }
 
+    private fun stripHeaderCrlf(value: String): String =
+        value.replace("\r", "").replace("\n", " ").trim()
+
     private fun appendHeaders(
         sb: StringBuilder,
         from: String,
@@ -109,12 +114,12 @@ object MimeBuilder {
         references: String?,
         messageId: String? = null,
     ) {
-        // Standard headers
-        sb.append("From: $from\r\n")
-        val toList = splitAddresses(to)
+        // Standard headers (CRLF-stripped to prevent RFC 5322 header injection)
+        sb.append("From: ${stripHeaderCrlf(from)}\r\n")
+        val toList = splitAddresses(to).map(::stripHeaderCrlf)
         sb.append("To: ${toList.joinToString(", ")}\r\n")
         cc?.takeIf { it.isNotBlank() }?.let {
-            sb.append("Cc: ${splitAddresses(it).joinToString(", ")}\r\n")
+            sb.append("Cc: ${splitAddresses(it).map(::stripHeaderCrlf).joinToString(", ")}\r\n")
         }
         // Deliberately no Bcc header: blind-copy recipients travel only in
         // the SMTP envelope (SmtpClient.collectRecipients), so this builder
@@ -124,8 +129,8 @@ object MimeBuilder {
         val dateFormat = java.text.SimpleDateFormat(RFC_2822_DATE_PATTERN, java.util.Locale.US)
         sb.append("Date: ${dateFormat.format(java.util.Date())}\r\n")
         sb.append("MIME-Version: 1.0\r\n")
-        if (!inReplyTo.isNullOrBlank()) sb.append("In-Reply-To: $inReplyTo\r\n")
-        if (!references.isNullOrBlank()) sb.append("References: $references\r\n")
+        if (!inReplyTo.isNullOrBlank()) sb.append("In-Reply-To: ${stripHeaderCrlf(inReplyTo)}\r\n")
+        if (!references.isNullOrBlank()) sb.append("References: ${stripHeaderCrlf(references)}\r\n")
         // Message-ID: reuse the caller-supplied stable ID when present so
         // retries of the same logical message are de-duplicated downstream.
         val effectiveMessageId = sanitizeMessageId(messageId) ?: buildMessageId(from)
@@ -229,11 +234,12 @@ object MimeBuilder {
     }
 
     private fun appendInlinePart(sb: StringBuilder, context: Context, inline: InlineAttachment) {
-        val mime = inline.mimeType.ifBlank { "image/jpeg" }
+        val mime = stripHeaderCrlf(inline.mimeType).ifBlank { "image/jpeg" }
         val safeName = inline.fileName.replace("\"", "_").replace("\r", "").replace("\n", "")
+        val safeCid = stripHeaderCrlf(inline.cid).replace("<", "").replace(">", "")
         sb.append("Content-Type: $mime; name=\"$safeName\"\r\n")
         sb.append("Content-Disposition: inline; filename=\"$safeName\"\r\n")
-        sb.append("Content-ID: <${inline.cid}>\r\n")
+        sb.append("Content-ID: <$safeCid>\r\n")
         sb.append("Content-Transfer-Encoding: base64\r\n")
         sb.append("\r\n")
         val bytes = readBytes(context, inline.uri)
@@ -269,7 +275,7 @@ object MimeBuilder {
     private fun readDisplayName(c: android.database.Cursor): String? {
         if (!c.moveToFirst()) return null
         val idx = c.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
-        return if (idx != -1) c.getString(idx) else c.getString(0)
+        return if (idx != -1) c.getString(idx) else if (c.columnCount > 0) c.getString(0) else null
     }
 
     private fun guessMimeFromName(name: String): String {

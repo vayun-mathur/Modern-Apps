@@ -215,8 +215,12 @@ private fun EmlAttachmentItem(attachment: EmlAttachment) {
 private fun openEmlAttachment(context: Context, att: EmlAttachment, onResult: (Boolean) -> Unit = {}) {
     try {
         val dir = File(context.cacheDir, "eml_attachments").also { it.mkdirs() }
-        val safeName = att.fileName.replace(Regex("[/\\\\]"), "_").take(80).ifBlank { "attachment" }
+        val safeName = com.vayunmathur.email.network.imap.MimeParser.sanitizeFilename(att.fileName).take(80)
         val file = File(dir, safeName)
+        if (file.parentFile?.canonicalFile != dir.canonicalFile) {
+            onResult(false)
+            return
+        }
         FileOutputStream(file).use { it.write(att.bytes) }
         val contentUri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
         val mime = att.mimeType.ifBlank { "*/*" }

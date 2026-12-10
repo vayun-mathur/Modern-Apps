@@ -229,10 +229,10 @@ object ImapClient {
     }
 
     private fun sequenceSet(total: Int, limit: Int, offset: Int): String? {
-        if (total == 0) return null
-        val end = (total - offset).coerceAtLeast(1)
+        if (total <= 0 || limit <= 0) return null
+        val end = total - offset
+        if (end < 1) return null
         val start = (end - limit + 1).coerceAtLeast(1)
-        if (end < 1 || start > end) return null
         return "$start:$end"
     }
 
@@ -421,9 +421,10 @@ object ImapClient {
             conn.fetch.uidFetchPartBytes(uid, "$section.MIME")
         }
         val bytes = MimeParser.decodeAttachmentBytes(encoded, mimeHeader)
+        val safeFileName = MimeParser.sanitizeFilename(fileName)
         val resolver = context.contentResolver
         val values = ContentValues().apply {
-            put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, fileName)
+            put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, safeFileName)
             put(android.provider.MediaStore.MediaColumns.MIME_TYPE, mimeType.ifBlank { "application/octet-stream" })
             put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
             put(android.provider.MediaStore.MediaColumns.IS_PENDING, 1)

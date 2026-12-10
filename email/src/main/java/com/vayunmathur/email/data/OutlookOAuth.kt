@@ -14,8 +14,12 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
 import java.security.SecureRandom
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -70,6 +74,7 @@ object OutlookOAuth {
     )
 
     private val json = Json { ignoreUnknownKeys = true }
+    private val refreshLocks = ConcurrentHashMap<String, Mutex>()
 
     /**
      * Test seam: when set, token POSTs go to this endpoint instead of
@@ -263,31 +268,43 @@ object OutlookOAuth {
     }
 
     suspend fun freshAccessToken(context: Context, account: EmailAccount): String? {
-        val tokenFresh = account.expiresAt > System.currentTimeMillis() + TOKEN_REFRESH_SKEW_MS
-        if (tokenFresh && account.accessToken.isNotBlank()) {
-            return account.accessToken
+        val lock = refreshLocks.getOrPut(account.email.lowercase()) { Mutex() }
+        return lock.withLock {
+            // Re-read the latest persisted account inside the per-account lock:
+            // concurrent callers (IDLE, sync, outbox) and long-lived loops holding
+            // a stale EmailAccount snapshot must see a token already refreshed by
+            // another caller instead of racing against rotating refresh tokens.
+            val latest = runCatching {
+                EmailRepository.get(context).getDatabase().accountDao().getAccountByEmail(account.email)
+            }.getOrNull() ?: account
+
+            val tokenFresh = latest.expiresAt > System.currentTimeMillis() + TOKEN_REFRESH_SKEW_MS
+            if (tokenFresh && latest.accessToken.isNotBlank()) {
+                return@withLock latest.accessToken
+            }
+            val refresh = latest.refreshToken?.takeIf { it.isNotBlank() }
+                ?: return@withLock latest.accessToken.ifBlank { null }
+
+            val tokens = exchange(
+                mapOf(
+                    "client_id" to BuildConfig.OUTLOOK_OAUTH_CLIENT_ID,
+                    "grant_type" to "refresh_token",
+                    "refresh_token" to refresh,
+                    "redirect_uri" to BuildConfig.OUTLOOK_REDIRECT_URI.ifBlank {
+                        BuildConfig.OAUTH_REDIRECT_URI.ifBlank { DEFAULT_OAUTH_REDIRECT_URI }
+                    },
+                    "scope" to SCOPES.joinToString(" "),
+                ),
+            ) ?: return@withLock latest.accessToken.ifBlank { null }
+
+            val updated = latest.copy(
+                accessToken = tokens.accessToken,
+                refreshToken = tokens.refreshToken ?: latest.refreshToken,
+                expiresAt = tokens.expiresAtMs,
+            )
+            EmailRepository.get(context).getDatabase().accountDao().insertAccount(updated)
+            updated.accessToken
         }
-        val refresh = account.refreshToken?.takeIf { it.isNotBlank() } ?: return account.accessToken.ifBlank { null }
-
-        val tokens = exchange(
-            mapOf(
-                "client_id" to BuildConfig.OUTLOOK_OAUTH_CLIENT_ID,
-                "grant_type" to "refresh_token",
-                "refresh_token" to refresh,
-                "redirect_uri" to BuildConfig.OUTLOOK_REDIRECT_URI.ifBlank {
-                    BuildConfig.OAUTH_REDIRECT_URI.ifBlank { DEFAULT_OAUTH_REDIRECT_URI }
-                },
-                "scope" to SCOPES.joinToString(" "),
-            ),
-        ) ?: return account.accessToken.ifBlank { null }
-
-        val updated = account.copy(
-            accessToken = tokens.accessToken,
-            refreshToken = tokens.refreshToken ?: account.refreshToken,
-            expiresAt = tokens.expiresAtMs,
-        )
-        EmailRepository.get(context).getDatabase().accountDao().insertAccount(updated)
-        return updated.accessToken
     }
 
     private data class Tokens(
@@ -310,8 +327,7 @@ object OutlookOAuth {
             val (respCode, text) = postTokenForm(form)
             Log.dev(
                 TAG,
-                "token $respCode " +
-                    "body=$text formKeys=${redactedFormKeys(form)}",
+                "token $respCode len=${text.length} formKeys=${redactedFormKeys(form)}",
             )
             if (respCode !in HTTP_SUCCESS_MIN..HTTP_SUCCESS_MAX) {
                 return@withContext failedExchange(respCode, text)
@@ -322,6 +338,9 @@ object OutlookOAuth {
             ExchangeResult(null, e.javaClass.simpleName, e.message, null)
         } catch (e: IllegalArgumentException) {
             Log.error(TAG, "exchange parse failure", e)
+            ExchangeResult(null, e.javaClass.simpleName, e.message, null)
+        } catch (e: SerializationException) {
+            Log.error(TAG, "exchange JSON parse failure", e)
             ExchangeResult(null, e.javaClass.simpleName, e.message, null)
         }
     }
@@ -336,14 +355,18 @@ object OutlookOAuth {
             setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
             setRequestProperty("Accept", "application/json")
         }
-        conn.outputStream.use { it.write(body.toByteArray()) }
-        val respCode = conn.responseCode
-        val text = if (respCode in HTTP_SUCCESS_MIN..HTTP_SUCCESS_MAX) {
-            conn.inputStream.bufferedReader().readText()
-        } else {
-            conn.errorStream?.bufferedReader()?.readText() ?: ""
+        return try {
+            conn.outputStream.use { it.write(body.toByteArray()) }
+            val respCode = conn.responseCode
+            val text = if (respCode in HTTP_SUCCESS_MIN..HTTP_SUCCESS_MAX) {
+                conn.inputStream.bufferedReader().use { it.readText() }
+            } else {
+                conn.errorStream?.bufferedReader()?.use { it.readText() } ?: ""
+            }
+            respCode to text
+        } finally {
+            conn.disconnect()
         }
-        return respCode to text
     }
 
     private fun failedExchange(respCode: Int, text: String): ExchangeResult {
@@ -395,6 +418,9 @@ object OutlookOAuth {
         (obj["email"] ?: obj["preferred_username"] ?: obj["upn"] ?: obj["unique_name"])?.jsonPrimitive?.contentOrNull()
     } catch (e: IllegalArgumentException) {
         Log.error(TAG, "id_token decode", e)
+        null
+    } catch (e: SerializationException) {
+        Log.error(TAG, "id_token json", e)
         null
     }
 

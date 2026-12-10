@@ -87,29 +87,38 @@ class RawSmtpConnection(
         val sasl = "user=$user\u0001auth=Bearer $token\u0001\u0001"
         val b64 = Base64.encodeToString(sasl.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
         // Try AUTH XOAUTH2 <b64> inline
-        sendCommand("AUTH XOAUTH2 $b64")
+        sendCommand("AUTH XOAUTH2 $b64", redact = true)
         var resp = readResponse()
         if (isPositive(resp)) return
 
-        // Fallback challenge/response: AUTH XOAUTH2 -> 334 -> send b64
-        if (isContinuation(resp) || resp.any { it.startsWith("334") }) {
-            // If server already sent 334 after inline? but our previous response was not positive — try CR variant
+        // Per RFC 7628 / Gmail & Outlook XOAUTH2: a 334 after an inline token
+        // carries a base64 error JSON and expects an empty line before 535.
+        if (isContinuation(resp)) {
+            sendCommand("", redact = true)
+            val errResp = readResponse()
+            throw IOException("XOAUTH2 auth failed: $errResp")
         }
 
+        // Fallback challenge/response: AUTH XOAUTH2 -> 334 -> send b64
         sendCommand("AUTH XOAUTH2")
         resp = readResponse()
-        if (!resp.any { it.startsWith("334") }) {
+        if (!isContinuation(resp)) {
             throw IOException("XOAUTH2 auth failed: $resp")
         }
-        sendCommand(b64)
+        sendCommand(b64, redact = true)
         resp = readResponse()
+        if (isContinuation(resp)) {
+            sendCommand("", redact = true)
+            val errResp = readResponse()
+            throw IOException("XOAUTH2 auth failed: $errResp")
+        }
         if (!isPositive(resp)) throw IOException("XOAUTH2 auth failed: $resp")
     }
 
     fun authPlain(user: String, pass: String) {
         val str = "\u0000$user\u0000$pass"
         val b64 = Base64.encodeToString(str.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
-        sendCommand("AUTH PLAIN $b64")
+        sendCommand("AUTH PLAIN $b64", redact = true)
         val resp = readResponse()
         if (!isPositive(resp)) throw IOException("AUTH PLAIN failed: $resp")
     }
@@ -118,24 +127,26 @@ class RawSmtpConnection(
         sendCommand("AUTH LOGIN")
         var resp = readResponse()
         requireContinuation(resp, "AUTH LOGIN step1")
-        sendCommand(Base64.encodeToString(user.toByteArray(Charsets.UTF_8), Base64.NO_WRAP))
+        sendCommand(Base64.encodeToString(user.toByteArray(Charsets.UTF_8), Base64.NO_WRAP), redact = true)
         resp = readResponse()
         requireContinuation(resp, "AUTH LOGIN step2")
-        sendCommand(Base64.encodeToString(pass.toByteArray(Charsets.UTF_8), Base64.NO_WRAP))
+        sendCommand(Base64.encodeToString(pass.toByteArray(Charsets.UTF_8), Base64.NO_WRAP), redact = true)
         resp = readResponse()
         checkSmtpPositive(resp, "AUTH LOGIN")
     }
 
     fun mailFrom(address: String) {
-        sendCommand("MAIL FROM:<$address>")
+        val safe = sanitizeAddress(address)
+        sendCommand("MAIL FROM:<$safe>")
         val resp = readResponse()
         if (!isPositive(resp)) throw IOException("MAIL FROM failed: $resp")
     }
 
     fun rcptTo(address: String) {
-        sendCommand("RCPT TO:<$address>")
+        val safe = sanitizeAddress(address)
+        sendCommand("RCPT TO:<$safe>")
         val resp = readResponse()
-        if (!isPositive(resp)) throw IOException("RCPT TO <$address> failed: $resp")
+        if (!isPositive(resp)) throw IOException("RCPT TO <$safe> failed: $resp")
     }
 
     fun data(mimeData: String) {
@@ -175,13 +186,27 @@ class RawSmtpConnection(
 
     fun hasCap(token: String): Boolean {
         val up = token.uppercase()
-        return caps.any { it == up || it.startsWith("$up ") || it.contains(" $up") || it.contains(up) }
+        return caps.any { line ->
+            line == up || line.split(' ', '=').any { it == up }
+        }
     }
 
     // ---- low level ----
 
-    private fun sendCommand(cmd: String) {
+    private fun sanitizeAddress(address: String): String {
+        val trimmed = address.trim()
+        if (trimmed.any { it == '\r' || it == '\n' || it == '>' || it == '<' }) {
+            throw IOException("Invalid SMTP address")
+        }
+        return trimmed
+    }
+
+    private fun sendCommand(cmd: String, redact: Boolean = false) {
+        if (cmd.contains('\r') || cmd.contains('\n')) {
+            throw IOException("SMTP command contains CR/LF")
+        }
         val redacted = when {
+            redact -> "[redacted]"
             cmd.startsWith("AUTH ") -> cmd.substringBefore(' ') + " [redacted]"
             else -> cmd
         }

@@ -70,7 +70,7 @@ internal class ImapFetchPipeline(
         val op = if (add) "+FLAGS" else "-FLAGS"
         io.sendLine("$tag UID STORE $uid $op ($flag)")
         val (final, _) = readResponse(tag)
-        if (!final.uppercase().contains(" OK ")) throw IOException("STORE failed: $final")
+        if (!isTaggedOk(final, tag)) throw IOException("STORE failed: $final")
     }
 
     fun uidStoreFlagsSet(uidSet: String, flag: String, add: Boolean = true) {
@@ -79,28 +79,34 @@ internal class ImapFetchPipeline(
         val op = if (add) "+FLAGS" else "-FLAGS"
         io.sendLine("$tag UID STORE $uidSet $op ($flag)")
         val (final, _) = readResponse(tag)
-        if (!final.uppercase().contains(" OK ")) throw IOException("STORE $uidSet failed: $final")
+        if (!isTaggedOk(final, tag)) throw IOException("STORE $uidSet failed: $final")
     }
 
     fun expunge() {
         val tag = nextTag()
         io.sendLine("$tag EXPUNGE")
         val (final, _) = readResponse(tag)
-        if (!final.uppercase().contains(" OK ")) throw IOException("EXPUNGE failed: $final")
+        if (!isTaggedOk(final, tag)) throw IOException("EXPUNGE failed: $final")
     }
 
     fun uidExpunge(uid: Long): String {
-        var tag = nextTag()
-        io.sendLine("$tag UID EXPUNGE $uid")
-        var (final, _) = readResponse(tag)
-        if (final.uppercase().contains(" OK ")) return final
-        // Fallback STORE \Deleted + EXPUNGE
-        tag = nextTag()
-        io.sendLine("$tag UID STORE $uid +FLAGS (\\Deleted)")
-        readResponse(tag)
-        tag = nextTag()
-        io.sendLine("$tag EXPUNGE")
-        val (final2, _) = readResponse(tag)
+        // RFC 4315 §2.1: UID EXPUNGE only removes messages that BOTH match the
+        // UID set and carry the \Deleted flag. Calling UID EXPUNGE first
+        // returns OK on compliant servers without deleting the message.
+        val storeTag = nextTag()
+        io.sendLine("$storeTag UID STORE $uid +FLAGS (\\Deleted)")
+        val (storeResp, _) = readResponse(storeTag)
+        if (!isTaggedOk(storeResp, storeTag)) throw IOException("STORE \\Deleted failed: $storeResp")
+
+        val uidExpungeTag = nextTag()
+        io.sendLine("$uidExpungeTag UID EXPUNGE $uid")
+        val (final, _) = readResponse(uidExpungeTag)
+        if (isTaggedOk(final, uidExpungeTag)) return final
+
+        val expungeTag = nextTag()
+        io.sendLine("$expungeTag EXPUNGE")
+        val (final2, _) = readResponse(expungeTag)
+        if (!isTaggedOk(final2, expungeTag)) throw IOException("EXPUNGE failed: $final2")
         return final2
     }
 
@@ -113,7 +119,7 @@ internal class ImapFetchPipeline(
                 done = true
             } else {
                 val (line, literal) = pair
-                if (line.startsWith(tag)) {
+                if (isTaggedLine(line, tag)) {
                     accum.flush()
                     done = true
                 } else {
@@ -204,11 +210,14 @@ internal class ImapFetchPipeline(
         }
 
         private fun absorbContinuationLine(line: String) {
-            if (line.contains("UID") && currentUid == NO_UID) {
+            if (line.contains("UID", ignoreCase = true) && currentUid == NO_UID) {
                 ImapParser.parseUid(line)?.let { currentUid = it }
             }
-            if (line.contains("FLAGS") && currentFlags.isEmpty()) {
+            if (line.contains("FLAGS", ignoreCase = true) && currentFlags.isEmpty()) {
                 ImapParser.parseFlagsFromFetch(line)?.let { currentFlags = it }
+            }
+            if (line.contains("INTERNALDATE", ignoreCase = true) && currentDate == null) {
+                ImapParser.parseInternalDate(line)?.let { currentDate = it }
             }
         }
     }
@@ -224,7 +233,7 @@ internal class ImapFetchPipeline(
                 done = true
             } else {
                 lines.add(pair.first)
-                if (pair.first.startsWith(tag)) done = true
+                if (isTaggedLine(pair.first, tag)) done = true
             }
         }
         return ResponseAccum(lines, lines.lastOrNull() ?: "")
@@ -240,7 +249,7 @@ internal class ImapFetchPipeline(
                 done = true
             } else {
                 lines.add(pair.first)
-                if (pair.first.startsWith(tag)) {
+                if (isTaggedLine(pair.first, tag)) {
                     final = pair.first
                     done = true
                 }
@@ -248,4 +257,11 @@ internal class ImapFetchPipeline(
         }
         return (final.ifEmpty { lines.lastOrNull() ?: "" }) to lines
     }
+
+    private fun isTaggedLine(line: String, tag: String): Boolean =
+        line == tag || line.startsWith("$tag ")
+
+    private fun isTaggedOk(line: String, tag: String): Boolean =
+        isTaggedLine(line, tag) &&
+            line.removePrefix(tag).trimStart().substringBefore(' ').equals("OK", ignoreCase = true)
 }

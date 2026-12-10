@@ -192,14 +192,24 @@ class MainActivity : MaActivity() {
     }
 
     private fun handleShareIntent(intent: Intent) {
-        val to = if (intent.action == Intent.ACTION_SENDTO) {
-            intent.data?.schemeSpecificPart ?: ""
+        val mailTo = if (intent.action == Intent.ACTION_SENDTO) {
+            intent.data?.toString()?.takeIf { android.net.MailTo.isMailTo(it) }?.let {
+                runCatching { android.net.MailTo.parse(it) }.getOrNull()
+            }
+        } else {
+            null
+        }
+        val to = mailTo?.to ?: if (intent.action == Intent.ACTION_SENDTO) {
+            intent.data?.schemeSpecificPart?.substringBefore('?') ?: ""
         } else {
             ""
         }
-        val subject = intent.getStringExtra(Intent.EXTRA_SUBJECT) ?: ""
-        val body = intent.getStringExtra(Intent.EXTRA_TEXT) ?: ""
-        if (to.isBlank() && subject.isBlank() && body.isBlank()) {
+        val subject = intent.getStringExtra(Intent.EXTRA_SUBJECT)?.takeIf { it.isNotBlank() }
+            ?: mailTo?.subject ?: ""
+        val body = intent.getStringExtra(Intent.EXTRA_TEXT)?.takeIf { it.isNotBlank() }
+            ?: mailTo?.body ?: ""
+        val cc = mailTo?.cc ?: ""
+        if (to.isBlank() && cc.isBlank() && subject.isBlank() && body.isBlank()) {
             IntentState.navigationRoute = Route.Composer()
             return
         }
@@ -233,6 +243,7 @@ class MainActivity : MaActivity() {
                 DraftEntry(
                     accountEmail = account.email,
                     to = to,
+                    cc = cc,
                     subject = subject,
                     body = body + com.vayunmathur.email.ui.signatureBlockHtml(account),
                 ),

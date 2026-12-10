@@ -43,29 +43,41 @@ class EmailSyncWorker(appContext: Context, workerParams: WorkerParameters) :
         EmailSyncState.start()
         var hasErrors = false
         var accountsProcessed = 0
-
-        for (account in accounts) {
-            // Restored accounts carry no credential (see EmailBackup):
-            // skip them until the user re-enters the app password in
-            // Settings, instead of failing every sync run on resolveAuth.
-            if (account.needsReauth()) {
-                Log.status("EmailSync", "Skipping ${account.email}; password needed after restore")
+        try {
+            for (account in accounts) {
+                // Restored accounts carry no credential (see EmailBackup):
+                // skip them until the user re-enters the app password in
+                // Settings, instead of failing every sync run on resolveAuth.
+                if (account.needsReauth()) {
+                    Log.status("EmailSync", "Skipping ${account.email}; password needed after restore")
+                    accountsProcessed++
+                    continue
+                }
+                val ok = try {
+                    syncAccount(db, account, nonInboxOnly, accounts.size, accountsProcessed)
+                    true
+                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    Log.error("EmailSync", "Failed to sync account ${account.email}")
+                    false
+                }
+                if (!ok) hasErrors = true
                 accountsProcessed++
-                continue
             }
-            val ok = try {
-                syncAccount(db, account, nonInboxOnly, accounts.size, accountsProcessed)
-                true
-            } catch (_: Exception) {
-                Log.error("EmailSync", "Failed to sync account ${account.email}")
-                false
-            }
-            if (!ok) hasErrors = true
-            accountsProcessed++
-        }
 
-        if (!nonInboxOnly) EmailWidget().updateAll(applicationContext)
-        EmailSyncState.finish()
+            if (!nonInboxOnly) {
+                try {
+                    EmailWidget().updateAll(applicationContext)
+                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    Log.status("EmailSync", "Widget update failed")
+                }
+            }
+        } finally {
+            EmailSyncState.finish()
+        }
         return if (hasErrors) Result.retry() else Result.success()
     }
 
@@ -140,6 +152,8 @@ class EmailSyncWorker(appContext: Context, workerParams: WorkerParameters) :
                 "[${index + 1}/$folderCount] ${folder.fullName}: " +
                     "${messages.size} new (skipped ${knownUids.size}).",
             )
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
         } catch (_: Exception) {
             Log.error("EmailSync", "   x Failed folder ${folder.fullName}")
         }
@@ -213,9 +227,12 @@ class EmailSyncWorker(appContext: Context, workerParams: WorkerParameters) :
                 accountEmail = account.email,
             )
             if (body != null || attachments.isNotEmpty()) {
+                // Re-read after the IMAP round-trip so a concurrent delete,
+                // mark-read, or snooze is never resurrected or overwritten.
+                val latest = messagesDao.getMessage(msg.accountEmail, msg.folderName, msg.id) ?: return
                 messagesDao.insertMessages(
                     listOf(
-                        current.copy(
+                        latest.copy(
                             body = body,
                             isHtml = isHtml,
                             hasAttachments = attachments.isNotEmpty(),
@@ -224,6 +241,8 @@ class EmailSyncWorker(appContext: Context, workerParams: WorkerParameters) :
                 )
                 if (attachments.isNotEmpty()) messagesDao.insertAttachments(attachments)
             }
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
         } catch (_: Exception) {
             Log.status("EmailSync", "   x Backfill failed for UID ${msg.id}")
         }
@@ -259,9 +278,15 @@ class EmailSyncWorker(appContext: Context, workerParams: WorkerParameters) :
                     val results = conn.fetch.uidFetchHeaders(uidSet)
                     for (r in results) {
                         val isRead = r.flags.any { it.equals("\\Seen", ignoreCase = true) }
-                        try { dao.updateReadStatus(account.email, folderName, r.uid, isRead) } catch (_: Exception) {}
+                        try {
+                            dao.updateReadStatus(account.email, folderName, r.uid, isRead)
+                        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {}
                     }
                 }
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
             } catch (_: Exception) {}
         }
 

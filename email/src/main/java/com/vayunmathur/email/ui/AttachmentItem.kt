@@ -31,8 +31,8 @@ import com.vayunmathur.library.util.AppMessages
 fun AttachmentItem(attachment: Attachment, actions: MessageThreadActions) {
     val context = LocalContext.current
     val resources = LocalResources.current
-    var downloading by remember { mutableStateOf(false) }
-    var localPath by remember { mutableStateOf(attachment.localUri) }
+    var downloading by remember(attachment.accountEmail, attachment.messageId, attachment.partId) { mutableStateOf(false) }
+    var localPath by remember(attachment.localUri) { mutableStateOf(attachment.localUri) }
     Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(text = attachment.fileName, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
         if (localPath != null) {

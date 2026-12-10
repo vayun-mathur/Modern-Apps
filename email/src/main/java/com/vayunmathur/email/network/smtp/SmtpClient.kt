@@ -100,8 +100,10 @@ object SmtpClient {
         bcc: String?,
         mimeString: String,
     ) {
+        val recipients = collectRecipients(to, cc, bcc)
+        if (recipients.isEmpty()) throw IOException("No valid recipients")
         conn.mailFrom(fromAddress)
-        for (rcpt in collectRecipients(to, cc, bcc)) {
+        for (rcpt in recipients) {
             conn.rcptTo(rcpt)
         }
         conn.data(mimeString)

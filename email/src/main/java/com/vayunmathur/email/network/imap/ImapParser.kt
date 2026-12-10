@@ -87,9 +87,14 @@ object ImapParser {
 
     private fun encodeNextChar(s: String, i: Int, sb: StringBuilder): Int {
         val c = s[i]
+        // RFC 3501 §5.1.3: '&' is always escaped as "&-" and never grouped into
+        // a modified-BASE64 run; printable US-ASCII 0x20-0x7E goes verbatim.
+        if (c == '&') {
+            sb.append("&-")
+            return i + 1
+        }
         val code = c.code
-        // Printable ASCII 0x20-0x7E except '&' are direct
-        if (code in ASCII_PRINTABLE_MIN..ASCII_PRINTABLE_MAX && c != '&') {
+        if (code in ASCII_PRINTABLE_MIN..ASCII_PRINTABLE_MAX) {
             sb.append(c)
             return i + 1
         }
@@ -97,23 +102,18 @@ object ImapParser {
     }
 
     private fun encodeNonAsciiRun(s: String, i: Int, sb: StringBuilder): Int {
-        // Collect sequence of non-ASCII or '&'
+        // Collect contiguous characters outside printable US-ASCII (0x20-0x7E).
         var j = i
         while (j < s.length) {
-            val cc = s[j]
-            val coc = cc.code
-            if (coc in ASCII_PRINTABLE_MIN..ASCII_PRINTABLE_MAX && cc != '&') break
+            val coc = s[j].code
+            if (coc in ASCII_PRINTABLE_MIN..ASCII_PRINTABLE_MAX) break
             j++
         }
         val seq = s.substring(i, j)
-        if (seq == "&") {
-            sb.append("&-")
-        } else {
-            val utf16Bytes = seq.toByteArray(Charsets.UTF_16BE)
-            var b64 = android.util.Base64.encodeToString(utf16Bytes, android.util.Base64.NO_WRAP)
-            b64 = b64.trimEnd('=').replace('/', ',')
-            sb.append('&').append(b64).append('-')
-        }
+        val utf16Bytes = seq.toByteArray(Charsets.UTF_16BE)
+        var b64 = android.util.Base64.encodeToString(utf16Bytes, android.util.Base64.NO_WRAP)
+        b64 = b64.trimEnd('=').replace('/', ',')
+        sb.append('&').append(b64).append('-')
         return j
     }
 

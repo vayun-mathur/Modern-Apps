@@ -49,7 +49,10 @@ fun EmlViewerContent(
                 val settings = remember(context) { com.vayunmathur.email.data.EmailSettings.get(context) }
                 val loadRemoteByDefault by settings.loadRemoteImages.collectAsStateWithLifecycle()
                 var loadImages by remember(msg.id, loadRemoteByDefault) { mutableStateOf(loadRemoteByDefault) }
-                if (!loadImages && cidMap.isEmpty()) {
+                val hasRemoteRef = remember(msg.body) { REMOTE_CONTENT_REF.containsMatchIn(msg.body) }
+                val remoteBlocked = !loadImages
+                val showRemoteBanner = remoteBlocked && (hasRemoteRef || cidMap.isEmpty())
+                if (showRemoteBanner) {
                     Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.remote_images_blocked), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         TextButton(onClick = { loadImages = true }) { Text(stringResource(R.string.load_images)) }
@@ -57,7 +60,8 @@ fun EmlViewerContent(
                 }
                 HtmlText(
                     html = msg.body,
-                    blockRemoteImages = !loadImages && cidMap.isEmpty(),
+                    blockRemoteImages = remoteBlocked,
+                    blockRemoteContent = remoteBlocked,
                     cidMap = cidMap,
                     javaScriptEnabled = false,
                     scrollInternally = true,
