@@ -20,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.AppScaffold
@@ -60,6 +61,7 @@ fun ChangeScreen(
     AppScaffold(
         title = stringResource(R.string.change_flights),
         onNavigateBack = { actions.back() },
+        isRefreshing = detail.loading || change.loading,
     ) { padding ->
         val order = detail.order
         Column(
@@ -90,7 +92,16 @@ fun ChangeScreen(
                 order.slices.forEachIndexed { index, slice ->
                     SliceChoice(slice, selected = index == selectedSliceIndex) { selectedSliceIndex = index }
                 }
-                DateField(stringResource(R.string.new_date), newDate, onDate = { newDate = it }, backStack = backStack, resultKey = "travel-change-date", modifier = Modifier.fillMaxWidth())
+                val today = remember { todayLocal() }
+                DateField(
+                    stringResource(R.string.new_date),
+                    newDate,
+                    onDate = { newDate = it },
+                    backStack = backStack,
+                    resultKey = "travel-change-date",
+                    modifier = Modifier.fillMaxWidth(),
+                    minDate = today,
+                )
                 Button(
                     onClick = {
                         val slice = order.slices.getOrNull(selectedSliceIndex)
@@ -147,14 +158,21 @@ private fun SliceChoice(slice: SliceDto, selected: Boolean, onClick: () -> Unit)
         Row(
             Modifier.fillMaxWidth().padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Column {
-                Text("${slice.origin} → ${slice.destination}", style = MaterialTheme.typography.bodyLarge)
+            Column(Modifier.weight(1f)) {
+                Text(
+                    "${slice.origin} → ${slice.destination}",
+                    style = MaterialTheme.typography.bodyLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 Text(
                     TravelViewModel.prettyDate(slice.departureAt.take(10)),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             if (selected) {

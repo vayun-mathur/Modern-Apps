@@ -101,7 +101,7 @@ class TravelOpsW6Test {
         assertEquals(42, (unavailable as com.vayunmathur.travel.network.StillPricingException).retryAfterSeconds)
         val generic = travelHttpError(500, """{"message":"server boom"}""", "fallback")
         assertTrue(generic.message!!.contains("server boom"))
-        assertEquals("Something went wrong. Please try again.", travelHttpError(500, "", "fallback").message)
+        assertEquals("Something went wrong.", travelHttpError(500, "", "fallback").message)
     }
 
     @Test

@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.ElevatedCard
@@ -115,9 +116,9 @@ fun HomeScreen(
                 Row(
                     Modifier.fillMaxWidth().padding(end = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    SectionHeader(stringResource(R.string.recent_searches))
+                    SectionHeader(stringResource(R.string.recent_searches), modifier = Modifier.weight(1f))
                     TextButton(onClick = { actions.clearRecents() }) { Text(stringResource(UiR.string.clear)) }
                 }
                 recents.forEach { recent ->
@@ -157,7 +158,13 @@ private fun RecentSearchCard(recent: RecentSearch, onClick: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             IconFlight()
-            Text(recent.label, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                recent.label,
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
         }
     }
 }
@@ -173,13 +180,21 @@ private fun TripSummaryCard(trip: BookedTrip, onClick: () -> Unit) {
         Row(
             Modifier.fillMaxWidth().padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Column(Modifier.weight(1f)) {
-                Text(trip.route, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    trip.route,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 Text(
                     "${TravelViewModel.prettyDate(trip.departDate)} · ${trip.bookingReference}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             Text(

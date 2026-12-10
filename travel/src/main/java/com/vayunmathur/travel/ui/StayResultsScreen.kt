@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.image.compose.AsyncImage
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
@@ -43,9 +44,16 @@ fun StayResultsScreen(
     actions: StayResultsActions,
 ) {
     LazyListScaffold(
+        isRefreshing = state.loading,
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.hotels_in, place)) },
+                title = {
+                    Text(
+                        stringResource(R.string.hotels_in, place),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
                 navigationIcon = { IconNavigation { actions.back() } },
             )
         },
@@ -59,7 +67,7 @@ fun StayResultsScreen(
                     loading = state.loading,
                     error = state.error,
                     isEmpty = state.hasSearched && state.results.isEmpty(),
-                    emptyMessage = "No hotels found for those dates.",
+                    emptyMessage = stringResource(R.string.no_hotels_found),
                 )
             }
         }
@@ -83,27 +91,43 @@ private fun StayResultCard(result: StaySearchResultDto, onClick: () -> Unit) {
                         .sharedContainer("travel-stay-photo-${result.id}"),
                 )
             }
-            Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.Top) {
+            Row(
+                Modifier.fillMaxWidth().padding(16.dp),
+                verticalAlignment = Alignment.Top,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
                         result.name.ifBlank { stringResource(R.string.hotel) },
                         style = MaterialTheme.typography.titleMedium,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.sharedText("travel-stay-name-${result.id}"),
                     )
                     Text(
                         starLabel(result.rating, result.reviewScore),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.sharedText("travel-stay-rating-${result.id}"),
                     )
                     if (result.address.isNotBlank()) {
-                        Text(result.address, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            result.address,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                     if (result.amenities.isNotEmpty()) {
                         Text(
                             result.amenities.take(4).joinToString(" · "),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.primary,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }

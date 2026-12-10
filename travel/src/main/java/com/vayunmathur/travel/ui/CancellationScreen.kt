@@ -35,6 +35,7 @@ fun CancellationScreen(state: CancellationState, actions: CancellationActions) {
     DetailScaffold(
         title = stringResource(R.string.cancel_order),
         onNavigateBack = { actions.back() },
+        isRefreshing = state.loading,
     ) {
         Column(
             Modifier.fillMaxWidth(),
@@ -66,8 +67,12 @@ fun CancellationScreen(state: CancellationState, actions: CancellationActions) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text(stringResource(R.string.cancel_this_order), style = MaterialTheme.typography.titleMedium)
                             HorizontalDivider()
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(stringResource(R.string.refund), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(
+                                    stringResource(R.string.refund),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.weight(1f),
+                                )
                                 Text(
                                     formatMoney(quote.refundAmount, quote.refundCurrency),
                                     style = MaterialTheme.typography.titleMedium,
@@ -76,8 +81,12 @@ fun CancellationScreen(state: CancellationState, actions: CancellationActions) {
                                 )
                             }
                             if (!quote.penaltyAmount.isNullOrBlank()) {
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text(stringResource(R.string.penalty), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text(
+                                        stringResource(R.string.penalty),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.weight(1f),
+                                    )
                                     Text(
                                         formatMoney(quote.penaltyAmount, quote.refundCurrency),
                                         style = MaterialTheme.typography.bodyMedium,
@@ -118,7 +127,7 @@ fun CancellationScreen(state: CancellationState, actions: CancellationActions) {
                     loading = state.loading,
                     error = state.error,
                     isEmpty = !state.loading && state.error == null,
-                    emptyMessage = "This order can't be cancelled.",
+                    emptyMessage = stringResource(R.string.cannot_cancel_order),
                 )
             }
         }

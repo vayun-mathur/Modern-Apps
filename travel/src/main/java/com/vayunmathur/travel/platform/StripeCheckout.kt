@@ -56,7 +56,7 @@ fun rememberCardPayment(onResult: (CardPaymentResult) -> Unit): CardPayment {
                 is PaymentSheetResult.Completed -> CardPaymentResult.Completed
                 is PaymentSheetResult.Canceled -> CardPaymentResult.Canceled
                 is PaymentSheetResult.Failed ->
-                    CardPaymentResult.Failed(result.error.localizedMessage ?: "Payment failed. Please try again.")
+                    CardPaymentResult.Failed(result.error.localizedMessage ?: "Payment failed.")
             }
         )
     }

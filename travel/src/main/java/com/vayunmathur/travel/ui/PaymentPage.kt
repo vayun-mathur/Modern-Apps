@@ -6,9 +6,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.vayunmathur.library.util.AppMessages
+import com.vayunmathur.library.ui.rememberMessenger
 import com.vayunmathur.library.util.NavBackStack
+import com.vayunmathur.travel.R
 import com.vayunmathur.travel.Route
 import com.vayunmathur.travel.platform.BookingState
 import com.vayunmathur.travel.platform.CardPaymentResult
@@ -31,6 +33,8 @@ fun PaymentPage(
     val review by viewModel.review.collectAsStateWithLifecycle()
     val checkout by viewModel.checkout.collectAsStateWithLifecycle()
     val booking by viewModel.booking.collectAsStateWithLifecycle()
+    val messenger = rememberMessenger()
+    val paymentUnavailable = stringResource(R.string.payment_unavailable)
     var paying by remember { mutableStateOf(false) }
     val cardPayment = rememberCardPayment { result ->
         paying = false
@@ -41,7 +45,7 @@ fun PaymentPage(
                 backStack.reset(Route.FlightsHome, Route.Confirmation(tripId))
             }
             CardPaymentResult.Canceled -> Unit
-            is CardPaymentResult.Failed -> AppMessages.show(result.message)
+            is CardPaymentResult.Failed -> messenger.show(result.message)
         }
     }
 
@@ -59,12 +63,12 @@ fun PaymentPage(
         }
     }
 
-    val actions = remember(viewModel, backStack, checkout) {
+    val actions = remember(viewModel, backStack, checkout, messenger, paymentUnavailable) {
         object : PaymentActions {
             override fun pay() {
                 val ready = (checkout as? CheckoutState.Ready)?.checkout ?: return
                 paying = cardPayment.present(ready.clientSecret, ready.publishableKey)
-                if (!paying) AppMessages.show("Payment is unavailable right now. Please try again.")
+                if (!paying) messenger.show(paymentUnavailable)
             }
 
             override fun acceptNewPrice() = viewModel.acceptNewPrice()

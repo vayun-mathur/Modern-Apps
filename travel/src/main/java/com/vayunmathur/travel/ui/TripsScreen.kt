@@ -1,6 +1,7 @@
 package com.vayunmathur.travel.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.AssistChip
@@ -80,7 +82,7 @@ fun TripsScreen(
                             loading = false,
                             error = null,
                             isEmpty = true,
-                            emptyMessage = "No booked trips yet.",
+                            emptyMessage = stringResource(R.string.no_booked_trips),
                         )
                     }
                 }
@@ -94,18 +96,29 @@ private fun LocalTripCard(trip: BookedTrip, onClick: () -> Unit, onRefresh: () -
     ElevatedCard(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).clickable { onClick() },
     ) {
-        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.fillMaxWidth().padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             if (trip.type == "stay") {
-                IconHotel(modifier = Modifier.padding(end = 12.dp))
+                IconHotel()
             } else {
-                IconFlight(modifier = Modifier.padding(end = 12.dp))
+                IconFlight()
             }
             Column(Modifier.weight(1f)) {
-                Text(trip.route, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    trip.route,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 Text(
                     "${TravelViewModel.prettyDate(trip.departDate)} · ${trip.bookingReference.ifBlank { stringResource(tripStatusLabel(trip.status)) }}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 if (isTripPollingStatus(trip.status)) {
                     AssistChip(onClick = onClick, label = { Text(stringResource(R.string.payment_due)) })

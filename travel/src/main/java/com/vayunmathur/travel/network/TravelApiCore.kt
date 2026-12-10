@@ -36,7 +36,7 @@ internal inline fun <reified B> travelRequestBody(body: B): String? =
 internal fun travelEnc(s: String): String = URLEncoder.encode(s, "UTF-8")
 
 /** Fallback text when an error body carries no usable message. */
-internal const val GENERIC_TRAVEL_ERROR = "Something went wrong. Please try again."
+internal const val GENERIC_TRAVEL_ERROR = "Something went wrong."
 
 /**
  * Thrown when the server rejects checkout with HTTP 422: traveler details are

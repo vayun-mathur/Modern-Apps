@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.image.compose.AsyncImage
 import com.vayunmathur.library.ui.AppScaffold
@@ -46,6 +47,7 @@ fun StayDetailScreen(
     AppScaffold(
         title = name.ifBlank { stringResource(R.string.hotel) },
         onNavigateBack = { actions.back() },
+        isRefreshing = state.loading,
     ) { padding ->
         val rates = state.rates
         if (rates == null) {
@@ -127,10 +129,25 @@ private fun RateRow(rate: StayRateDto, onSelect: () -> Unit) {
     ElevatedCard(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).clickable { onSelect() },
     ) {
-        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        Row(
+            Modifier.fillMaxWidth().padding(16.dp),
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             Column(Modifier.weight(1f)) {
-                Text(rate.boardType.ifBlank { stringResource(R.string.room_only) }.replaceFirstChar(Char::uppercase), style = MaterialTheme.typography.bodyLarge)
-                Text(rate.cancellation, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    rate.boardType.ifBlank { stringResource(R.string.room_only) }.replaceFirstChar(Char::uppercase),
+                    style = MaterialTheme.typography.bodyLarge,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    rate.cancellation,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
             Text(
                 formatMoney(rate.totalAmount, rate.totalCurrency),

@@ -14,6 +14,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.ExpandVisibility
@@ -111,17 +112,26 @@ internal fun LegLines(slice: SliceDto, carrier: String) {
     val is24 = rememberIs24Hour()
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         if (carrier.isNotBlank()) {
-            Text(carrier, style = MaterialTheme.typography.titleSmall)
+            Text(
+                carrier,
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
         Text(
             "${slice.origin} → ${slice.destination}  ·  ${formatTime(slice.departureAt, is24)} – ${formatTime(slice.arrivalAt, is24)}",
             style = MaterialTheme.typography.bodyMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
         Text(
             listOf(stopsLabel(slice.stops), formatDuration(slice.durationMinutes))
                 .filter { it.isNotBlank() }.joinToString(" · "),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }

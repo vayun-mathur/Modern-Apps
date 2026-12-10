@@ -5,12 +5,12 @@
 
     <!-- Section header: saved and remote trips grouped -->
     <string name="my_trips">My trips</string>
-    <!-- Link to view all trips in overflow card. %1$s = total count e.g. 5 -->
     <!-- Outbound flight card: how many return flights pair with it. %1$d = count -->
     <plurals name="return_flight_options">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> return flight</item>
         <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> return flights</item>
     </plurals>
+    <!-- Link to view all trips in overflow card. %1$s = total count e.g. 5 -->
     <plurals name="see_all_trips">
         <item quantity="one">See all <xliff:g id="count" example="3">%1$s</xliff:g> trip</item>
         <item quantity="other">See all <xliff:g id="count" example="3">%1$s</xliff:g> trips</item>
@@ -34,9 +34,14 @@
     <string name="flights">Flights</string>
     <!-- Product tab: hotel stays search. Noun plural -->
     <string name="stays">Stays</string>
-    <!-- Product tab: car rentals search. Noun plural -->
+    <!-- Field label: flight origin airport or city. Preposition -->
+    <string name="from_origin">From</string>
+    <!-- Field label: flight destination airport or city. Preposition -->
+    <string name="to_destination">To</string>
     <!-- Label for departure segment / calendar sheet. Verb/noun departure -->
     <string name="depart">Depart</string>
+    <!-- Label for outbound flight slice. Noun/adj -->
+    <string name="outbound">Outbound</string>
     <!-- Label for return segment, avoids keyword 'return'. Noun -->
     <string name="return_label">Return</string>
     <!-- Passenger picker: adult count. Noun plural -->
@@ -45,15 +50,12 @@
     <string name="children">Children</string>
     <!-- Passenger popup subtitle: qualifying ages. Sentence fragment -->
     <string name="children_ages">Aged 2–11</string>
-    <!-- Passenger popup: infants occupying a seat. Noun phrase -->
+    <!-- Passenger popup: infants row label. Noun plural -->
     <string name="infants_in_seat">Infants</string>
     <!-- Subtitle: infant occupies a paid seat. Noun phrase -->
     <string name="in_seat">In seat</string>
     <!-- Subtitle: infant travels on lap. Noun phrase -->
     <string name="on_lap">On lap</string>
-    <!-- Passenger picker: infants on lap. Noun phrase -->
-    <string name="infants_on_lap">Infants (on lap)</string>
-    <!-- Dropdown label: maximum stops. Noun phrase -->
     <!-- Max-stops option: nonstop (0). Noun/adj -->
     <string name="stops_nonstop">Nonstop</string>
     <!-- Max-stops option: up to one stop. Noun phrase -->
@@ -131,7 +133,7 @@
     <!-- Section header: seats map section. Noun plural, title case for header -->
     <string name="seats_1">Seats</string>
     <!-- Notice: seat maps still pricing, with retry. Sentence -->
-    <string name="seat_maps_still_loading">Seat maps are still loading. You can continue without seats or try again.</string>
+    <string name="seat_maps_still_loading">Seat maps still loading.</string>
     <!-- Row showing selected seats for segment. %1$s = seat codes e.g. 12A, 12B -->
     <string name="seats">Seats: <xliff:g id="seats" example="12A, 12B">%1$s</xliff:g></string>
     <!-- Button: change selected seats. Verb -->
@@ -170,7 +172,7 @@
     <!-- Section header: passport identity document. Noun -->
     <string name="passport">Passport</string>
     <!-- Hint: passport may be requested at checkout. Sentence -->
-    <string name="passport_may_be_needed">Passport details are optional now — payment may ask for them.</string>
+    <string name="passport_may_be_needed">Optional now; may be needed at checkout.</string>
     <!-- Field label: passport number. Noun phrase -->
     <string name="passport_number">Passport number</string>
     <!-- Field label: issuing country code example GB. Keep GB as example, not translate code -->
@@ -196,8 +198,6 @@
     <string name="payment">Payment</string>
     <!-- Total due amount card header. Noun phrase -->
     <string name="total_due">Total due</string>
-    <!-- Explainer: card details go to the payment processor. Sentence -->
-    <string name="secure_checkout_explainer">Card details go straight to our payment processor and are never stored on this device.</string>
     <!-- Loading state while the checkout link is prepared -->
     <string name="preparing_checkout">Preparing checkout…</string>
     <!-- CTA: open the hosted checkout page. Verb phrase -->
@@ -248,7 +248,7 @@
     <!-- Button: re-check booking status. Verb phrase -->
     <string name="refresh_status">Refresh status</string>
     <!-- Notice: the booking session expired. Sentence -->
-    <string name="payment_link_expired">This booking session has expired. Please start a new booking.</string>
+    <string name="payment_link_expired">Booking session expired.</string>
     <!-- Detail row label: booking reference. Noun phrase -->
     <string name="booking_reference">Booking reference</string>
     <!-- Detail row label: route summary. Noun -->
@@ -336,27 +336,29 @@
     <!-- Success headline after change confirmed -->
     <string name="change_confirmed">Change confirmed</string>
     <!-- Notice: extra payment needed to finish change. Sentence -->
-    <string name="change_payment_needed">An extra payment is needed to finish this change.</string>
+    <string name="change_payment_needed">Extra payment needed to finish.</string>
 
     <!-- TopAppBar title for seat map. Verb phrase -->
     <string name="choose_seats">Choose seats</string>
+    <!-- Seat map legend: seat available to pick. Adjective -->
+    <string name="seat_available">Available</string>
+    <!-- Seat map legend: seat selected by user. Adjective -->
+    <string name="seat_selected">Selected</string>
+    <!-- Seat map legend: seat already occupied. Adjective -->
+    <string name="seat_taken">Taken</string>
 
     <!-- Section header: frequent flyer numbers saved. Noun phrase -->
     <string name="frequent_flyer_numbers">Frequent flyer numbers</string>
-    <!-- Explanatory text: how saved FF numbers are used during search and booking -->
     <!-- Empty state when no FF numbers saved -->
-    <string name="no_frequent_flyer_numbers_saved_yet">No frequent-flyer numbers saved yet.</string>
+    <string name="no_frequent_flyer_numbers_saved_yet">No frequent flyer numbers yet.</string>
     <!-- Section header: booking profiles saved on this device -->
     <string name="booking_profiles">Booking profiles</string>
-    <!-- Explanatory: profiles prefill passenger contact details -->
     <!-- Empty state when no profiles saved -->
     <string name="no_profiles_yet">No profiles yet.</string>
-    <!-- Button: delete a profile. Verb -->
     <!-- Button/form: add a booking profile. Verb phrase -->
     <string name="add_a_profile">Add a profile</string>
     <!-- Form field label: save profile submit. Verb phrase -->
     <string name="save_profile">Save profile</string>
-    <!-- Field label: optional phone for profile form. Noun with (optional) -->
     <!-- Button: add a frequent flyer number. Verb phrase -->
     <string name="add_a_number">Add a number</string>
     <!-- Field label: account number for FF -->
@@ -370,8 +372,16 @@
     <string name="check_out">Check-out</string>
     <!-- Field label: number of rooms stepper. Noun plural -->
     <string name="rooms">Rooms</string>
-    <!-- Field label: number of guests stepper. Noun plural -->
-    <string name="guests">Guests</string>
+    <!-- Dropdown chip label: selected room count. %1$d = count -->
+    <plurals name="rooms_count">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> room</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> rooms</item>
+    </plurals>
+    <!-- Dropdown chip label: selected guest count. %1$d = count -->
+    <plurals name="guests_count">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> guest</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> guests</item>
+    </plurals>
     <!-- Results title: Hotels in city. %1$s = city name e.g. Paris -->
     <string name="hotels_in">Hotels in <xliff:g id="city" example="Paris">%1$s</xliff:g></string>
     <!-- Fallback label: hotel when name missing. Noun -->
@@ -395,25 +405,29 @@
 
     <string name="destination_or_hotel">Destination or hotel</string>
 
-    <!-- Field label: car pickup location (airport code or place). Noun -->
-    <!-- Field label: car drop-off location. Noun -->
-    <!-- Field label: car pickup date and time. Noun phrase -->
-    <!-- Field label: car drop-off date and time. Noun phrase -->
-    <!-- Field label: driver age in years. Noun phrase -->
-    <!-- CTA: search rental cars submit button. Verb phrase -->
-    <!-- Results title: rental cars at place. %1$s = place name -->
-    <!-- Fallback label: car when name missing. Noun -->
-    <!-- Empty state: no cars found. Sentence -->
-    <!-- TopAppBar title for reviewing a car offer. Verb phrase -->
-    <!-- CTA: continue from car review to booking. Verb phrase -->
-    <!-- Section header: vehicle details. Noun phrase -->
-    <!-- Section header: rental package / inclusions. Noun -->
-    <!-- Row label: transmission type. Noun -->
-    <!-- Row label: fuel policy. Noun phrase -->
-    <!-- Row label: mileage terms. Noun -->
-    <!-- Value: unlimited mileage. Adjective phrase -->
-    <!-- Row label: supplier / vendor name. Noun -->
-    <!-- Row label: amount due at the desk. Noun phrase -->
-    <!-- Row label: refundable deposit. Noun -->
-    <!-- Notice: car booking, price may change at desk. Sentence -->
+    <!-- Passenger form chip group: honorific title. Noun -->
+    <string name="passenger_title">Title</string>
+    <!-- Passenger form chip group: passenger gender. Noun -->
+    <string name="passenger_gender">Gender</string>
+    <!-- Passenger gender option: male. Noun -->
+    <string name="gender_male">Male</string>
+    <!-- Passenger gender option: female. Noun -->
+    <string name="gender_female">Female</string>
+
+    <!-- Generic loading status label. Progressive verb -->
+    <string name="loading">Loading…</string>
+    <!-- Empty state: flight search returned no results. Sentence -->
+    <string name="no_flights_found">No flights found.</string>
+    <!-- Empty state: hotel search returned no results. Sentence -->
+    <string name="no_hotels_found">No hotels found.</string>
+    <!-- Empty state: no seat map for segment. Sentence -->
+    <string name="no_seat_map">No seat map available.</string>
+    <!-- Empty state: order cannot be cancelled. Sentence -->
+    <string name="cannot_cancel_order">This order can\'t be cancelled.</string>
+    <!-- Empty state: no booked trips stored locally. Sentence -->
+    <string name="no_booked_trips">No booked trips yet.</string>
+    <!-- Empty state: ancillaries screen reached with no offer. Sentence -->
+    <string name="no_offer_selected">No offer selected.</string>
+    <!-- Snackbar: payment sheet could not be launched. Sentence -->
+    <string name="payment_unavailable">Payment unavailable. Try again.</string>
 </resources>

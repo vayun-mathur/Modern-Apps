@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.library.ui.AssistChip
@@ -67,7 +68,7 @@ fun FlightResultsScreen(
         isRefreshing = state.loading,
         topBar = {
             TopAppBar(
-                title = { Text(title) },
+                title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = { IconNavigation { actions.back() } },
             )
         },
@@ -215,7 +216,11 @@ internal fun OfferCard(offer: OfferDto, onClick: () -> Unit) {
                     Text(
                         offer.owner.ifBlank { stringResource(R.string.flight) },
                         style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.sharedText("travel-offer-owner-${offer.offerId}"),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .weight(1f, fill = false)
+                            .sharedText("travel-offer-owner-${offer.offerId}"),
                     )
                     if (offer.fareBrand.isNotBlank()) {
                         FareBrandBadge(offer.fareBrand)
@@ -254,6 +259,8 @@ private fun FareBrandBadge(brand: String) {
             brand,
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onTertiaryContainer,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
         )
     }
@@ -270,11 +277,15 @@ private fun SliceRow(slice: SliceDto) {
         Text(
             "${slice.origin} → ${slice.destination}  ·  $times",
             style = MaterialTheme.typography.bodyMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
         Text(
             meta,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }

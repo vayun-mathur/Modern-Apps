@@ -130,7 +130,7 @@ fun TravelViewModel.bookStay(guest: StayGuestInputDto, email: String, phone: Str
     if (stayBookingMutable.value is StayBookingState.Loading) return
     val rateId = selectedRate?.id.orEmpty()
     if (stayQuote == null && rateId.isBlank()) {
-        stayBookingMutable.value = StayBookingState.Error("This rate is no longer available. Please pick another.")
+        stayBookingMutable.value = StayBookingState.Error("Rate unavailable. Pick another.")
         return
     }
     stayBookingMutable.value = StayBookingState.Loading
@@ -145,7 +145,7 @@ fun TravelViewModel.bookStay(guest: StayGuestInputDto, email: String, phone: Str
             null
         }
         if (quoteId == null) {
-            stayBookingMutable.value = StayBookingState.Error("This rate is no longer available. Please pick another.")
+            stayBookingMutable.value = StayBookingState.Error("Rate unavailable. Pick another.")
             return@launch
         }
         runCatching {

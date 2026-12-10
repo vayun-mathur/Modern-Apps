@@ -197,7 +197,7 @@ class TravelPagesC5bTest {
             seatMapsLoading = true,
         )
         rule.setTravelContent { AncillariesPage(stack(), v, Route.Ancillaries("off_1")) }
-        rule.onNodeWithText("Seat maps are still loading", substring = true).performScrollTo().assertExists()
+        rule.onNodeWithText("Seat maps still loading", substring = true).performScrollTo().assertExists()
         rule.onNodeWithText("Retry").performScrollTo().assertExists()
     }
 

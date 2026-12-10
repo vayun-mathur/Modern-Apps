@@ -49,7 +49,7 @@ class TravelStayResultsTest {
                 actions = StayResultsActions.Noop,
             )
         }
-        rule.onNodeWithText("No hotels found for those dates.").assertIsDisplayed()
+        rule.onNodeWithText("No hotels found.").assertIsDisplayed()
     }
 
     @Test

@@ -85,7 +85,7 @@ class TravelFlightResultsTest {
                 actions = FlightResultsActions.Noop,
             )
         }
-        rule.onNodeWithText("No flights found. Try different dates or airports.").assertIsDisplayed()
+        rule.onNodeWithText("No flights found.").assertIsDisplayed()
     }
 
     @Test
@@ -98,7 +98,7 @@ class TravelFlightResultsTest {
             )
         }
         // Loading hides the empty message.
-        rule.onNodeWithText("No flights found. Try different dates or airports.").assertDoesNotExist()
+        rule.onNodeWithText("No flights found.").assertDoesNotExist()
     }
 
     @Test

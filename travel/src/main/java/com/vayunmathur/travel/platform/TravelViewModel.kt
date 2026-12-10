@@ -202,7 +202,7 @@ class TravelViewModel(
 
 /** Shared network-error text for the travel operations. */
 internal fun TravelViewModel.errorMessage(t: Throwable): String =
-    t.message?.takeIf { it.isNotBlank() } ?: "Something went wrong. Please try again."
+    t.message?.takeIf { it.isNotBlank() } ?: "Something went wrong."
 
 /** Creates travel view model instances. */
 class TravelViewModelFactory(

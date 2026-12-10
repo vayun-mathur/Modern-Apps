@@ -186,6 +186,6 @@ class TravelViewModelStateTest {
     fun errorMessage_prefersThrowableText() {
         val vm = viewModel()
         assertEquals("nope", vm.errorMessage(RuntimeException("nope")))
-        assertEquals("Something went wrong. Please try again.", vm.errorMessage(RuntimeException()))
+        assertEquals("Something went wrong.", vm.errorMessage(RuntimeException()))
     }
 }

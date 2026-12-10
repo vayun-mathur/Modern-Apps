@@ -228,7 +228,7 @@ fun TravelViewModel.startPartialSearch(query: FlightQuery) {
 fun TravelViewModel.loadPartialFares(outboundSignature: String, inboundSignature: String) {
     val all = partialFlowMutable.value.allOffers
     if (all.isEmpty()) {
-        partialFlowMutable.value = partialFlowMutable.value.copy(error = "Please restart your search.")
+        partialFlowMutable.value = partialFlowMutable.value.copy(error = "Restart your search.")
         return
     }
     partialFlowMutable.value = partialFlowMutable.value.copy(

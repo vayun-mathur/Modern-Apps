@@ -30,7 +30,7 @@ fun TravelViewModel.createCustomer(email: String, givenName: String, familyName:
     val cleanGiven = givenName.trim()
     val cleanFamily = familyName.trim()
     if (cleanEmail.isBlank() || cleanGiven.isBlank() || cleanFamily.isBlank()) {
-        customerErrorMutable.value = "Enter a name and email for this profile."
+        customerErrorMutable.value = "Enter name and email."
         return
     }
     viewModelScope.launch {

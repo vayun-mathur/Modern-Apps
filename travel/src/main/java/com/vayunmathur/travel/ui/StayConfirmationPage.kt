@@ -7,7 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.vayunmathur.library.util.AppMessages
+import com.vayunmathur.library.ui.rememberMessenger
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.travel.Route
 import com.vayunmathur.travel.platform.CardPaymentResult
@@ -32,6 +32,7 @@ fun StayConfirmationPage(
     val poll by viewModel.tripPoll.collectAsStateWithLifecycle()
     val checkout by viewModel.checkout.collectAsStateWithLifecycle()
     val tripId = trip?.tripId?.ifBlank { route.bookingId } ?: route.bookingId
+    val messenger = rememberMessenger()
     var paying by remember { mutableStateOf(false) }
     var presentWhenReady by remember { mutableStateOf(false) }
     val cardPayment = rememberCardPayment { result ->
@@ -39,7 +40,7 @@ fun StayConfirmationPage(
         when (result) {
             CardPaymentResult.Completed -> viewModel.confirmPaidTrip(tripId)
             CardPaymentResult.Canceled -> Unit
-            is CardPaymentResult.Failed -> AppMessages.show(result.message)
+            is CardPaymentResult.Failed -> messenger.show(result.message)
         }
     }
 

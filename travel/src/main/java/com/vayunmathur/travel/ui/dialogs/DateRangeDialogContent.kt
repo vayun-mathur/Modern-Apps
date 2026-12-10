@@ -37,8 +37,8 @@ fun DateRangeDialogContent(
     onDismiss: () -> Unit,
     onConfirm: (LocalDate, LocalDate) -> Unit,
 ) {
-    var draftStart by remember { mutableStateOf(start.toJavaDate()) }
-    var draftEnd by remember { mutableStateOf(end.toJavaDate()) }
+    var draftStart by remember(start, end) { mutableStateOf(start.toJavaDate()) }
+    var draftEnd by remember(start, end) { mutableStateOf(end.toJavaDate()) }
     val complete = draftStart != null && draftEnd != null
     DatePickerDialog(
         onDismissRequest = onDismiss,
@@ -66,7 +66,7 @@ fun DateRangeDialogContent(
                 draftStart = s
                 draftEnd = e
             },
-            minDate = minDate?.let { java.time.LocalDate.parse(it) } ?: java.time.LocalDate.now(),
+            minDate = minDate?.toJavaDate() ?: java.time.LocalDate.now(),
             allowSameDay = allowSameDay,
         )
     }

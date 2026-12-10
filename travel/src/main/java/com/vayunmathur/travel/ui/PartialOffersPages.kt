@@ -16,6 +16,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.library.ui.AssistChip
@@ -93,15 +94,18 @@ internal fun PartialScaffold(
     content: LazyListScope.() -> Unit,
 ) {
     LazyListScaffold(
+        isRefreshing = state.loading,
         topBar = {
             TopAppBar(
                 title = {
                     Column {
-                        Text(title)
+                        Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(
                             subtitle,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 },

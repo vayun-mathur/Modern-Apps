@@ -98,7 +98,7 @@ class TravelServicingC5Test {
         handler = respond(mapOf("/trips/" to """{"tripId":"trip_1","status":"processing","totalAmount":"260.00","currency":"USD"}"""))
         val v = vm()
         v.loadBookingDetail("trip_1"); idle()
-        assertEquals("Payment is still pending for this trip.", v.orderDetail.value.error)
+        assertEquals("Payment still pending.", v.orderDetail.value.error)
         assertEquals("260.00", repo.trips.value.single().amount)
     }
 

@@ -4,10 +4,8 @@
 
 _Install: ./install travel (dev by default)._
 - Gradle: :travel / dir: travel/
-- Package roots present: ui, data, domain, network, platform
+- Package roots present: ui, data, domain, intents, network, platform
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt
-- Package roots present: ui, data, network, intents, domain, platform
-- Entry files: MainActivity.kt (no Route.kt — search/results/booking/manage flow with pages)
 - Deps: :library:room, :library:network, :library:image, :library:xr, Stripe Android SDK (payment sheet)
 - Metadata: metadata_data/travel.md (present)
 - Rust: no / screenshotTest: yes
@@ -24,8 +22,6 @@ _Install: ./install travel (dev by default)._
 **Architecture / data-flow:** `ui/` search/results/booking pages → `platform/TravelViewModel` (+ `TravelUiContract`/`TravelUiState`, per-area `Travel*Ops`) → `domain/` grouping + `data/TravelRepository` over Room + `network/TravelApi`/`StaysApi`; booked trips stay readable from Room when offline. Every `*Page` is a thin binder over a stateless `*Screen` (state + `*Actions` from `platform/TravelUiContract.kt`), which is what `src/screenshotTest` renders.
 **Entry points + reading order:** `MainActivity.kt` → `Navigation.kt` → `ui/HomePage.kt` → `ui/HomeScreen.kt` → `ui/FlightSearchForm.kt` → `platform/TravelViewModel.kt` → `platform/TravelSearchOps.kt` → `network/TravelApi.kt`.
 - OpenAssistant read via `intents/GetTripsIntent` (`travel_get_trips`): stored trips as summaries only (name, dates, status, destination count), provider-capped at 10, behind the signature `ACCESS_TRAVEL` permission; no traveller, reference or cost data crosses
-**Architecture / data-flow:** `ui/` search/results/booking pages → `util/TravelViewModel` (+ `TravelUiContract`/`TravelUiState`, per-area `Travel*Ops`) → `domain/` grouping + `data/TravelRepository` over Room + `network/TravelApi`/`StaysApi`; booked trips stay readable from Room when offline.
-**Entry points + reading order:** `MainActivity.kt` → `ui/HomePage.kt` → `ui/FlightSearchForm.kt` → `util/TravelViewModel.kt` → `util/TravelSearchOps.kt` → `network/TravelApi.kt`.
 **Gotchas:**
 - Dialogs are routes: `Route.DatePickerDialog`/`DateRangeDialog`/`PassengerPickerDialog` (`DialogPage()` entries in `Navigation.kt`, stateless contents in `ui/dialogs/`, results via the nav result registry under the caller's key). `DateField`/`DateRangeFields`/`PassengerField` push them; never gate a picker on `remember` show-state
 - Booking is money-moving — price/availability must be re-confirmed server-side before payment, never trusted from cached offers

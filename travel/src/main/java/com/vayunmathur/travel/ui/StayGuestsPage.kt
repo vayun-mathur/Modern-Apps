@@ -6,9 +6,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.vayunmathur.library.util.AppMessages
+import com.vayunmathur.library.ui.rememberMessenger
 import com.vayunmathur.library.util.NavBackStack
+import com.vayunmathur.travel.R
 import com.vayunmathur.travel.Route
 import com.vayunmathur.travel.network.StayGuestInputDto
 import com.vayunmathur.travel.platform.CardPaymentResult
@@ -32,6 +34,8 @@ fun StayGuestsPage(
     LaunchedEffect(route.rateId) { viewModel.selectStayRate(route.rateId) }
     val booking by viewModel.stayBooking.collectAsStateWithLifecycle()
     val quote by viewModel.stayQuoteState.collectAsStateWithLifecycle()
+    val messenger = rememberMessenger()
+    val paymentUnavailable = stringResource(R.string.payment_unavailable)
     var paying by remember { mutableStateOf(false) }
     var paidTripId by remember { mutableStateOf<String?>(null) }
     val cardPayment = rememberCardPayment { result ->
@@ -43,7 +47,7 @@ fun StayGuestsPage(
                 backStack.reset(Route.StaysHome, Route.StayConfirmation(tripId))
             }
             CardPaymentResult.Canceled -> Unit
-            is CardPaymentResult.Failed -> AppMessages.show(result.message)
+            is CardPaymentResult.Failed -> messenger.show(result.message)
         }
     }
 
@@ -53,7 +57,7 @@ fun StayGuestsPage(
             viewModel.resetStayBooking()
             paidTripId = b.result.id
             paying = cardPayment.present(b.result.clientSecret, b.result.publishableKey)
-            if (!paying) AppMessages.show("Payment is unavailable right now. Please try again.")
+            if (!paying) messenger.show(paymentUnavailable)
         }
     }
 

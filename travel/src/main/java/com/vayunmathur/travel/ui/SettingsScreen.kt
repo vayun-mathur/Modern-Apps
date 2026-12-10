@@ -17,7 +17,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
@@ -115,11 +117,18 @@ private fun CustomerRow(customer: Customer, onDelete: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Column(Modifier.weight(1f)) {
-                Text(customer.displayName, style = MaterialTheme.typography.titleSmall)
+                Text(
+                    customer.displayName,
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 Text(
                     customer.email,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             IconButton(onClick = onDelete) { IconDelete() }
@@ -145,7 +154,10 @@ private fun AddCustomerForm(
                 onValueChange = { given = it },
                 label = { Text(stringResource(R.string.first_name)) },
                 singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.PersonName),
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.PersonName,
+                    imeAction = ImeAction.Next,
+                ),
                 modifier = Modifier.weight(1f),
             )
             OutlinedTextField(
@@ -153,7 +165,10 @@ private fun AddCustomerForm(
                 onValueChange = { family = it },
                 label = { Text(stringResource(R.string.last_name)) },
                 singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.PersonName),
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.PersonName,
+                    imeAction = ImeAction.Next,
+                ),
                 modifier = Modifier.weight(1f),
             )
         }
@@ -162,7 +177,10 @@ private fun AddCustomerForm(
             onValueChange = { email = it },
             label = { Text(stringResource(UiR.string.email)) },
             singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Email,
+                imeAction = ImeAction.Next,
+            ),
             modifier = Modifier.fillMaxWidth(),
         )
         OutlinedTextField(
@@ -170,12 +188,15 @@ private fun AddCustomerForm(
             onValueChange = { phone = it },
             label = { Text(stringResource(R.string.phone_optional)) },
             singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Phone,
+                imeAction = ImeAction.Done,
+            ),
             modifier = Modifier.fillMaxWidth(),
         )
         Button(
             onClick = {
-                onAdd(email, given, family, phone)
+                onAdd(email.trim(), given.trim(), family.trim(), phone.trim())
                 email = ""
                 given = ""
                 family = ""
@@ -193,16 +214,21 @@ private fun FrequentFlyerRow(ff: FrequentFlyer, onDelete: () -> Unit) {
         Row(
             Modifier.fillMaxWidth().padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Column(Modifier.weight(1f)) {
                 Text(
                     ff.airlineName.ifBlank { ff.airlineIata },
                     style = MaterialTheme.typography.titleSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     "${ff.airlineIata} · ${ff.accountNumber}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             IconButton(onClick = onDelete) { IconDelete() }
@@ -229,12 +255,17 @@ private fun AddFrequentFlyerForm(
             onValueChange = { number = it },
             label = { Text(stringResource(R.string.account_number)) },
             singleLine = true,
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Ascii,
+                imeAction = ImeAction.Done,
+            ),
             modifier = Modifier.fillMaxWidth(),
         )
         Button(
             onClick = {
-                val name = airlines.firstOrNull { it.iataCode == iata }?.name.orEmpty()
-                onAdd(iata, number, name)
+                val cleanIata = iata.trim()
+                val name = airlines.firstOrNull { it.iataCode == cleanIata }?.name.orEmpty()
+                onAdd(cleanIata, number.trim(), name)
                 iata = ""
                 number = ""
             },

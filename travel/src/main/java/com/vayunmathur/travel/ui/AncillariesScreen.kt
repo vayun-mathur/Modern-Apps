@@ -13,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
@@ -53,9 +54,15 @@ fun AncillariesScreen(
     AppScaffold(
         title = stringResource(R.string.add_extras),
         onNavigateBack = { actions.back() },
+        isRefreshing = state.loading,
     ) { padding ->
         if (offer == null) {
-            StatusBox(loading = false, error = null, isEmpty = true, emptyMessage = "No offer selected.")
+            StatusBox(
+                loading = false,
+                error = null,
+                isEmpty = true,
+                emptyMessage = stringResource(R.string.no_offer_selected),
+            )
             return@AppScaffold
         }
         if (state.loading && services.isEmpty()) {
@@ -110,15 +117,22 @@ fun AncillariesScreen(
                         Row(
                             Modifier.fillMaxWidth().padding(16.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             Column(Modifier.weight(1f)) {
-                                Text("${seg.origin} → ${seg.destination}", style = MaterialTheme.typography.bodyLarge)
+                                Text(
+                                    "${seg.origin} → ${seg.destination}",
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
                                 if (chosenLabels.isNotBlank()) {
                                     Text(
                                         stringResource(R.string.seats, chosenLabels),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.primary,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
                                     )
                                 }
                             }
@@ -161,7 +175,12 @@ private fun BaggageRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Column(Modifier.weight(1f)) {
-                Text(service.title.ifBlank { stringResource(R.string.extra_bag) }, style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    service.title.ifBlank { stringResource(R.string.extra_bag) },
+                    style = MaterialTheme.typography.bodyLarge,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 Text(
                     formatMoney(service.totalAmount, service.totalCurrency) + stringResource(R.string.each),
                     style = MaterialTheme.typography.bodySmall,
@@ -205,7 +224,12 @@ private fun ExtraServiceRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Column(Modifier.weight(1f)) {
-                Text(service.title.ifBlank { stringResource(R.string.extra) }, style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    service.title.ifBlank { stringResource(R.string.extra) },
+                    style = MaterialTheme.typography.bodyLarge,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 Text(
                     formatMoney(service.totalAmount, service.totalCurrency),
                     style = MaterialTheme.typography.bodySmall,
@@ -265,9 +289,13 @@ private fun ExtrasSummary(
     val total = sumExtrasTotal(services, selectedBaggage, selectedExtras, selectedSeats)
     Row(
         Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(stringResource(R.string.extras), style = MaterialTheme.typography.titleMedium)
+        Text(
+            stringResource(R.string.extras),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.weight(1f),
+        )
         Text(
             formatMoney(total.toPlainString(), currency),
             style = MaterialTheme.typography.titleMedium,

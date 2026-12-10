@@ -14,12 +14,15 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
@@ -49,7 +52,6 @@ import kotlinx.coroutines.withContext
 import androidx.compose.ui.res.stringResource
 
 private val TITLES = listOf("mr", "ms", "mrs", "miss")
-private val GENDERS = listOf("m" to "Male", "f" to "Female")
 
 /**
  * Stateless passengers step: one form per traveller, with profile prefill
@@ -194,13 +196,16 @@ private fun PassengerForm(
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(
                 Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     passengerLabel(index, total, passengerRef),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
                 )
                 if (canImportContacts) {
                     OutlinedButton(onClick = { importFromContacts() }) {
@@ -210,16 +215,18 @@ private fun PassengerForm(
                 }
             }
 
-            ChipRow("Title", TITLES.map { it to it.replaceFirstChar(Char::uppercase) }, passenger.title) {
-                onChange(passenger.copy(title = it))
-            }
+            ChipRow(
+                stringResource(R.string.passenger_title),
+                TITLES.map { it to it.replaceFirstChar(Char::uppercase) },
+                passenger.title,
+            ) { onChange(passenger.copy(title = it)) }
 
             OutlinedTextField(
                 value = passenger.givenName,
                 onValueChange = { onChange(passenger.copy(givenName = it)) },
                 label = { Text(stringResource(R.string.given_name)) },
                 singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.PersonName),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.PersonName, imeAction = ImeAction.Next),
                 modifier = Modifier.fillMaxWidth(),
             )
             OutlinedTextField(
@@ -227,10 +234,11 @@ private fun PassengerForm(
                 onValueChange = { onChange(passenger.copy(familyName = it)) },
                 label = { Text(stringResource(R.string.family_name)) },
                 singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.PersonName),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.PersonName, imeAction = ImeAction.Next),
                 modifier = Modifier.fillMaxWidth(),
             )
 
+            val today = remember { todayLocal() }
             DateField(
                 stringResource(R.string.date_of_birth),
                 passenger.bornOn,
@@ -238,16 +246,23 @@ private fun PassengerForm(
                 backStack = backStack,
                 resultKey = "travel-passenger-dob-$index",
                 dateFormat = DateString::monthDayYear,
+                maxDate = today,
             )
 
-            ChipRow("Gender", GENDERS, passenger.gender) { onChange(passenger.copy(gender = it)) }
+            val genders = listOf(
+                "m" to stringResource(R.string.gender_male),
+                "f" to stringResource(R.string.gender_female),
+            )
+            ChipRow(stringResource(R.string.passenger_gender), genders, passenger.gender) {
+                onChange(passenger.copy(gender = it))
+            }
 
             OutlinedTextField(
                 value = passenger.email,
                 onValueChange = { onChange(passenger.copy(email = it)) },
                 label = { Text(if (isAdult) stringResource(UiR.string.email) else stringResource(R.string.email_optional)) },
                 singleLine = true,
-                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Email),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
                 modifier = Modifier.fillMaxWidth(),
             )
             OutlinedTextField(
@@ -255,7 +270,7 @@ private fun PassengerForm(
                 onValueChange = { onChange(passenger.copy(phoneNumber = it)) },
                 label = { Text(if (isAdult) stringResource(R.string.phone_e_g_14155550123) else stringResource(R.string.phone_optional)) },
                 singleLine = true,
-                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Phone),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Done),
                 modifier = Modifier.fillMaxWidth(),
             )
 

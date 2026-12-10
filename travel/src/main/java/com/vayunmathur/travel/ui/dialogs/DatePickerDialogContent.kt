@@ -49,11 +49,14 @@ fun DatePickerDialogContent(
     DatePickerDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
-            TextButton(onClick = {
-                state.selectedDateMillis?.let { ms ->
-                    onConfirm(Instant.fromEpochMilliseconds(ms).toLocalDateTime(TimeZone.UTC).date)
-                }
-            }) { Text(stringResource(UiR.string.ok)) }
+            TextButton(
+                onClick = {
+                    state.selectedDateMillis?.let { ms ->
+                        onConfirm(Instant.fromEpochMilliseconds(ms).toLocalDateTime(TimeZone.UTC).date)
+                    }
+                },
+                enabled = state.selectedDateMillis != null,
+            ) { Text(stringResource(UiR.string.ok)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) } },
     ) { DatePicker(state) }

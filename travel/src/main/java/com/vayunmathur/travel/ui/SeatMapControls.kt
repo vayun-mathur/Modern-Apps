@@ -15,10 +15,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.FilterChip
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.travel.R
 import com.vayunmathur.travel.domain.seatKey
 import com.vayunmathur.travel.network.SeatElementDto
 
@@ -55,9 +57,9 @@ internal fun SeatLegend() {
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        LegendSwatch(MaterialTheme.colorScheme.secondaryContainer, "Available")
-        LegendSwatch(MaterialTheme.colorScheme.primary, "Selected")
-        LegendSwatch(MaterialTheme.colorScheme.surfaceVariant, "Taken")
+        LegendSwatch(MaterialTheme.colorScheme.secondaryContainer, stringResource(R.string.seat_available))
+        LegendSwatch(MaterialTheme.colorScheme.primary, stringResource(R.string.seat_selected))
+        LegendSwatch(MaterialTheme.colorScheme.surfaceVariant, stringResource(R.string.seat_taken))
     }
 }
 

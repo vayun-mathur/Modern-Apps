@@ -33,7 +33,7 @@ fun TravelViewModel.loadBookingDetail(orderId: String) {
                 .onSuccess { trip ->
                     updateStoredTrip(trip)
                     orderDetailMutable.value = OrderDetailState(
-                        error = "Payment is still pending for this trip."
+                        error = "Payment still pending."
                     )
                 }
                 .onFailure {
@@ -79,7 +79,7 @@ fun TravelViewModel.recheckoutForStoredTrip(orderId: String) {
             ?: bookedTrips.value.find { it.orderId == orderId }
             ?: return@launch
         if (!isCheckoutUnexpired(stored.checkoutExpiresAt)) {
-            checkoutMutable.value = CheckoutState.Error("This booking session has expired. Please start a new booking.")
+            checkoutMutable.value = CheckoutState.Error("Booking session expired.")
             return@launch
         }
         val tripId = stored.tripId.ifBlank { stored.orderId }
@@ -158,7 +158,7 @@ fun TravelViewModel.confirmCancellation(orderId: String) {
                 // Surface the server's reason (e.g. window closed, already
                 // cancelled); keep a specific fallback for blank messages.
                 error = it.message?.takeIf { msg -> msg.isNotBlank() }
-                    ?: "Cancellation failed. Please try again."
+                    ?: "Cancellation failed."
             )
             return@launch
         }
@@ -170,7 +170,7 @@ fun TravelViewModel.confirmCancellation(orderId: String) {
         if (confirmed.status == "failed") {
             cancellationMutable.value = cancellationMutable.value.copy(
                 confirming = false,
-                error = confirmed.message ?: "Cancellation failed. Please try again."
+                error = confirmed.message ?: "Cancellation failed."
             )
             return@launch
         }
@@ -198,14 +198,14 @@ fun TravelViewModel.confirmCancellation(orderId: String) {
                 if (status.status == "failed") {
                     cancellationMutable.value = cancellationMutable.value.copy(
                         polling = false,
-                        error = status.message ?: "Cancellation failed. Please try again."
+                        error = status.message ?: "Cancellation failed."
                     )
                     return@launch
                 }
             }
             cancellationMutable.value = cancellationMutable.value.copy(
                 polling = false,
-                error = "Still processing. Check back shortly."
+                error = "Still processing."
             )
         }
     }
@@ -328,14 +328,14 @@ private fun TravelViewModel.pollChangeStatus(stored: BookedTrip) {
             if (status.status == "failed") {
                 changeMutable.value = changeMutable.value.copy(
                     polling = false,
-                    error = "Change failed. Please try again."
+                    error = "Change failed."
                 )
                 return@launch
             }
         }
         changeMutable.value = changeMutable.value.copy(
             polling = false,
-            error = "Still processing. Check back shortly."
+            error = "Still processing."
         )
     }
 }

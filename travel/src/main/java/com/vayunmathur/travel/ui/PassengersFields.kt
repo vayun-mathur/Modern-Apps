@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.DateString
@@ -80,7 +81,7 @@ internal fun IdentityDocumentFields(
         onValueChange = { onChange(current.copy(uniqueIdentifier = it)) },
         label = { Text(stringResource(R.string.passport_number)) },
         singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Next),
         modifier = Modifier.fillMaxWidth(),
     )
     OutlinedTextField(
@@ -88,7 +89,7 @@ internal fun IdentityDocumentFields(
         onValueChange = { onChange(current.copy(issuingCountryCode = it.uppercase().take(2))) },
         label = { Text(stringResource(R.string.issuing_country_e_g_gb)) },
         singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Next),
         modifier = Modifier.fillMaxWidth(),
     )
     DateField(
@@ -131,7 +132,7 @@ internal fun LoyaltyFields(
             },
             label = { Text(stringResource(R.string.number)) },
             singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Done),
             modifier = Modifier.weight(1f),
         )
     }
@@ -242,7 +243,10 @@ internal fun ChipRow(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             options.forEach { (value, text) ->
                 FilterChip(
                     selected = selected == value,

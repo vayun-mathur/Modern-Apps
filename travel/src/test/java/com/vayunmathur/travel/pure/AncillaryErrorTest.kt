@@ -125,17 +125,17 @@ class AncillaryErrorTest {
     @Test
     fun legacyErrorsShapeFallsBackToGeneric() {
         val body = """{"errors":[{"title":"Invalid request","message":"origin is required"}]}"""
-        assertEquals("Something went wrong. Please try again.", travelExtractError(body))
+        assertEquals("Something went wrong.", travelExtractError(body))
     }
 
     @Test
     fun plainTextBodyFallsBackToGeneric() {
-        assertEquals("Something went wrong. Please try again.", travelExtractError("upstream 500: boom"))
+        assertEquals("Something went wrong.", travelExtractError("upstream 500: boom"))
     }
 
     @Test
     fun blankBodyFallsBackToGeneric() {
-        assertEquals("Something went wrong. Please try again.", travelExtractError("   "))
+        assertEquals("Something went wrong.", travelExtractError("   "))
     }
 
     @Test

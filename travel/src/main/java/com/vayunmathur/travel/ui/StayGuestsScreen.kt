@@ -18,11 +18,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.DateString
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.ElevatedCard
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.MaterialTheme
@@ -60,85 +62,153 @@ fun StayGuestsScreen(
     var loyaltyProgramme by remember { mutableStateOf("") }
     var loyaltyNumber by remember { mutableStateOf("") }
 
+    val loading = booking is StayBookingState.Loading
     AppScaffold(
         title = stringResource(R.string.guest_details),
         onNavigateBack = { actions.back() },
+        isRefreshing = loading,
     ) { padding ->
-        val loading = booking is StayBookingState.Loading
-        Column(
-            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            ElevatedCard(Modifier.fillMaxWidth()) {
-                Row(
-                    Modifier.fillMaxWidth().padding(16.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(stringResource(R.string.total), style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        formatMoney(amount, currency),
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.SemiBold,
+        DesktopMaxWidthContainer(Modifier.padding(padding)) {
+            Column(
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                ElevatedCard(Modifier.fillMaxWidth()) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            stringResource(R.string.total),
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            formatMoney(amount, currency),
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                }
+                OutlinedTextField(
+                    givenName,
+                    { givenName = it },
+                    label = { Text(stringResource(R.string.given_name)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.PersonName,
+                        imeAction = ImeAction.Next,
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    familyName,
+                    { familyName = it },
+                    label = { Text(stringResource(R.string.family_name)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.PersonName,
+                        imeAction = ImeAction.Next,
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                val today = remember { todayLocal() }
+                DateField(
+                    stringResource(R.string.date_of_birth),
+                    bornOn,
+                    onDate = { bornOn = it },
+                    backStack = backStack,
+                    resultKey = "travel-stay-guest-dob",
+                    dateFormat = DateString::monthDayYear,
+                    maxDate = today,
+                )
+                OutlinedTextField(
+                    email,
+                    { email = it },
+                    label = { Text(stringResource(UiR.string.email)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Email,
+                        imeAction = ImeAction.Next,
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    phone,
+                    { phone = it },
+                    label = { Text(stringResource(R.string.phone_e_g_14155550123)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Phone,
+                        imeAction = ImeAction.Next,
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text(
+                    stringResource(R.string.hotel_loyalty_optional),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        loyaltyProgramme,
+                        { loyaltyProgramme = it },
+                        label = { Text(stringResource(R.string.programme)) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                        modifier = Modifier.weight(1f),
+                    )
+                    OutlinedTextField(
+                        loyaltyNumber,
+                        { loyaltyNumber = it },
+                        label = { Text(stringResource(R.string.number)) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Ascii,
+                            imeAction = ImeAction.Done,
+                        ),
+                        modifier = Modifier.weight(1f),
                     )
                 }
-            }
-            OutlinedTextField(givenName, { givenName = it }, label = { Text(stringResource(R.string.given_name)) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.PersonName), modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(familyName, { familyName = it }, label = { Text(stringResource(R.string.family_name)) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.PersonName), modifier = Modifier.fillMaxWidth())
-            DateField(stringResource(R.string.date_of_birth), bornOn, onDate = { bornOn = it }, backStack = backStack, resultKey = "travel-stay-guest-dob", dateFormat = DateString::monthDayYear)
-            OutlinedTextField(
-                email, { email = it }, label = { Text(stringResource(UiR.string.email)) }, singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            OutlinedTextField(
-                phone, { phone = it }, label = { Text(stringResource(R.string.phone_e_g_14155550123)) }, singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Text(stringResource(R.string.hotel_loyalty_optional), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    loyaltyProgramme, { loyaltyProgramme = it }, label = { Text(stringResource(R.string.programme)) }, singleLine = true,
-                    modifier = Modifier.weight(1f),
-                )
-                OutlinedTextField(
-                    loyaltyNumber, { loyaltyNumber = it }, label = { Text(stringResource(R.string.number)) }, singleLine = true,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-            (booking as? StayBookingState.Error)?.let {
-                Text(it.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-            }
-            Text(
-                stringResource(R.string.secure_checkout_explainer),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Button(
-                onClick = {
-                    val loyalty = if (loyaltyNumber.isNotBlank()) {
-                        StayLoyaltyAccountDto(
-                            programmeName = loyaltyProgramme.trim(),
-                            accountNumber = loyaltyNumber.trim(),
+                (booking as? StayBookingState.Error)?.let {
+                    Text(it.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                }
+                Button(
+                    onClick = {
+                        val loyalty = if (loyaltyNumber.isNotBlank()) {
+                            StayLoyaltyAccountDto(
+                                programmeName = loyaltyProgramme.trim(),
+                                accountNumber = loyaltyNumber.trim(),
+                            )
+                        } else {
+                            null
+                        }
+                        actions.bookStay(
+                            StayGuestInputDto(
+                                givenName.trim(),
+                                familyName.trim(),
+                                bornOn,
+                                loyaltyProgrammeAccount = loyalty,
+                            ),
+                            email.trim(),
+                            phone.trim(),
                         )
+                    },
+                    enabled = !loading && !paying &&
+                        givenName.isNotBlank() &&
+                        familyName.isNotBlank() &&
+                        bornOn.isNotBlank() &&
+                        email.contains("@") &&
+                        phone.isNotBlank(),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    if (loading) {
+                        Text(stringResource(R.string.booking))
                     } else {
-                        null
+                        Text(stringResource(R.string.continue_to_payment))
                     }
-                    actions.bookStay(
-                        StayGuestInputDto(givenName, familyName, bornOn, loyaltyProgrammeAccount = loyalty),
-                        email,
-                        phone,
-                    )
-                },
-                enabled = !loading && !paying && givenName.isNotBlank() && familyName.isNotBlank() && bornOn.isNotBlank() && email.contains("@") && phone.isNotBlank(),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                if (loading) {
-                    Text(stringResource(R.string.booking))
-                } else {
-                    Text(stringResource(R.string.continue_to_payment))
                 }
             }
         }

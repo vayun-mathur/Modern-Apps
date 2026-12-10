@@ -1,5 +1,6 @@
 package com.vayunmathur.travel.ui
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.AssistChip
@@ -76,13 +78,20 @@ fun OfferReviewScreen(
                 Text(
                     offer.owner.ifBlank { stringResource(R.string.flight) },
                     style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.sharedText("travel-offer-owner-$offerId"),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .weight(1f)
+                        .sharedText("travel-offer-owner-$offerId"),
                 )
             }
 
             val chips = conditionsLabels(offer.conditions)
             if (chips.isNotEmpty() || offer.fareBrand.isNotBlank()) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     if (offer.fareBrand.isNotBlank()) {
                         AssistChip(onClick = {}, label = { Text(offer.fareBrand) })
                     }
@@ -105,9 +114,9 @@ fun OfferReviewScreen(
             offer.slices.forEachIndexed { index, slice ->
                 SliceDetailCard(
                     title = if (offer.slices.size > 1) {
-                        if (index == 0) "Outbound" else "Return"
+                        stringResource(if (index == 0) R.string.outbound else R.string.return_label)
                     } else {
-                        "Itinerary"
+                        stringResource(R.string.itinerary)
                     },
                     slice = slice,
                 )
@@ -203,10 +212,17 @@ private fun SliceDetailCard(title: String, slice: SliceDto) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(
                 Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
                 Text(
                     listOf(stopsLabel(slice.stops), formatDuration(slice.durationMinutes))
                         .filter { it.isNotBlank() }.joinToString(" · "),
@@ -250,10 +266,14 @@ private fun PriceSummaryCard(offer: OfferDto) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(
                 Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(stringResource(R.string.total), style = MaterialTheme.typography.titleMedium)
+                Text(
+                    stringResource(R.string.total),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f),
+                )
                 Text(
                     formatMoney(offer.totalAmount, offer.currency),
                     style = MaterialTheme.typography.titleLarge,

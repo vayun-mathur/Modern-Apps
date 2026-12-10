@@ -68,7 +68,7 @@ class TravelSeatMapTest {
                 actions = SeatMapActions.Noop,
             )
         }
-        rule.onNodeWithText("No seat map available for this flight.").assertIsDisplayed()
+        rule.onNodeWithText("No seat map available.").assertIsDisplayed()
     }
 
     @Test
@@ -159,7 +159,7 @@ class TravelSeatMapTest {
                 SectionHeader("Details")
             }
         }
-        rule.onNodeWithText("No flights found. Try different dates or airports.").assertIsDisplayed()
+        rule.onNodeWithText("No flights found.").assertIsDisplayed()
         rule.onNodeWithText("Boom").assertIsDisplayed()
         rule.onNodeWithText("Details").assertIsDisplayed()
     }

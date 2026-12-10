@@ -112,7 +112,7 @@ fun FlightSearchForm(
         ) {
             androidx.compose.runtime.key(swapNonce) {
                 PlaceAutocompleteField(
-                    "From",
+                    stringResource(R.string.from_origin),
                     autocomplete,
                     onChange = { code, text -> onState(state.copy(origin = code, originText = text)) },
                     modifier = Modifier.weight(1f),
@@ -125,7 +125,7 @@ fun FlightSearchForm(
             }) { IconSwapLanguages() }
             androidx.compose.runtime.key(swapNonce) {
                 PlaceAutocompleteField(
-                    "To",
+                    stringResource(R.string.to_destination),
                     autocomplete,
                     onChange = { code, text -> onState(state.copy(destination = code, destinationText = text)) },
                     modifier = Modifier.weight(1f),

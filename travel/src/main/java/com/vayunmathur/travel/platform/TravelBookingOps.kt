@@ -181,7 +181,7 @@ fun TravelViewModel.loadAncillaries(tripId: String) {
             attempt++
         }
         ancillariesMutable.value = AncillariesState(
-            error = "Extras are taking too long to load. You can continue without them."
+            error = "Extras timed out. You can still continue."
         )
     }
 }
@@ -455,7 +455,7 @@ fun TravelViewModel.pollTrip(tripId: String) {
         if (isActiveTrip()) {
             val last = lastPolled ?: currentTrip?.takeIf { it.tripId == tripId }
             tripPollMutable.value = if (last != null) TripPollState.Done(last)
-            else TripPollState.Error("Still processing. Pull to refresh for the latest status.")
+            else TripPollState.Error("Still processing. Pull to refresh.")
         }
     }
     pollJobs[tripId] = job

@@ -234,7 +234,7 @@ class TravelPagesC5Test {
             "Change options",
         )
         rule.onNodeWithText("Change options").assertIsDisplayed()
-        rule.onNodeWithText("An extra payment is needed to finish this change.", substring = true).assertExists()
+        rule.onNodeWithText("Extra payment needed to finish.", substring = true).assertExists()
         rule.onNodeWithText("Change is processing…").assertExists()
         rule.onAllNodesWithText("Extra to pay", substring = true)[0].performScrollTo().assertExists()
         rule.onAllNodesWithText("Refund", substring = true)[0].performScrollTo().assertExists()
@@ -373,7 +373,7 @@ class TravelPagesC5Test {
         val v = vm()
         rule.setTravelContent { ConfirmationPage(stack(), v, Route.Confirmation("ord_1")) }
         rule.waitUntil(5_000) {
-            rule.onAllNodesWithText("booking session has expired", substring = true).fetchSemanticsNodes().isNotEmpty()
+            rule.onAllNodesWithText("Booking session expired", substring = true).fetchSemanticsNodes().isNotEmpty()
         }
         rule.onAllNodesWithText("Payment pending", substring = true)[0].assertExists()
     }

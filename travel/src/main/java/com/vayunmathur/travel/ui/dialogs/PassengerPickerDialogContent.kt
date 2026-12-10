@@ -5,10 +5,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -44,10 +45,20 @@ fun PassengerPickerDialogContent(
     Dialog(onDismissRequest = onCancel) {
         Surface(shape = MaterialTheme.shapes.medium) {
             Column(
-                Modifier.padding(16.dp),
+                Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                CountStepper(stringResource(R.string.adults), adults, onCount = { adults = it }, min = 1, max = 9)
+                CountStepper(
+                    stringResource(R.string.adults),
+                    adults,
+                    onCount = {
+                        adults = it
+                        infantsInSeat = infantsInSeat.coerceAtMost(it)
+                        infantsOnLap = infantsOnLap.coerceAtMost(it)
+                    },
+                    min = 1,
+                    max = 9,
+                )
                 Column {
                     CountStepper(
                         stringResource(R.string.children),
@@ -80,7 +91,7 @@ fun PassengerPickerDialogContent(
                 }
                 Column {
                     CountStepper(
-                        stringResource(R.string.infants_on_lap),
+                        stringResource(R.string.infants_in_seat),
                         infantsOnLap,
                         onCount = { infantsOnLap = it },
                         min = 0,

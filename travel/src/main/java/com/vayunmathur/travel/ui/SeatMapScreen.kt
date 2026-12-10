@@ -79,6 +79,7 @@ fun SeatMapScreen(
     AppScaffold(
         title = stringResource(R.string.choose_seats),
         onNavigateBack = { actions.back() },
+        isRefreshing = state.loading,
     ) { padding ->
         val cabins = state.cabins.filter { it.segmentId == segmentId }
         if (state.loading || state.error != null || cabins.isEmpty()) {
@@ -87,7 +88,7 @@ fun SeatMapScreen(
                 error = state.error,
                 isEmpty = !state.loading && state.error == null && cabins.isEmpty(),
                 modifier = Modifier.padding(padding),
-                emptyMessage = "No seat map available for this flight.",
+                emptyMessage = stringResource(R.string.no_seat_map),
             )
             return@AppScaffold
         }

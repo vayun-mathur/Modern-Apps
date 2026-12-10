@@ -1,6 +1,7 @@
 package com.vayunmathur.travel.ui
 import com.vayunmathur.travel.R
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,6 +13,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.library.ui.Button
@@ -52,6 +55,7 @@ fun OrderDetailScreen(
     DetailScaffold(
         title = stringResource(R.string.order),
         onNavigateBack = { actions.back() },
+        isRefreshing = state.loading || state.refreshing,
     ) {
         val order = state.order
         if (order == null) {
@@ -179,12 +183,17 @@ private fun PriceChangeNotice(
                 ),
                 style = MaterialTheme.typography.bodyMedium,
             )
-            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable(enabled = !accepted) { onAccept() },
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            ) {
                 com.vayunmathur.library.ui.Checkbox(checked = accepted, onCheckedChange = { if (it) onAccept() })
                 Text(
                     stringResource(R.string.accept_new_price),
                     style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(start = 8.dp),
+                    modifier = Modifier.weight(1f).padding(start = 8.dp),
                 )
             }
         }
@@ -217,13 +226,17 @@ private fun OrderSliceCard(title: String, slice: SliceDto) {
 
 @Composable
 private fun OrderRow(label: String, value: String, emphasize: Boolean = false) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(
             value,
             style = if (emphasize) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge,
             color = if (emphasize) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
             fontWeight = if (emphasize) FontWeight.SemiBold else FontWeight.Normal,
+            textAlign = TextAlign.End,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
         )
     }
 }
