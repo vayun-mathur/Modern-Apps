@@ -92,10 +92,18 @@ class TodoEditor internal constructor(
         val now = System.currentTimeMillis()
         val zone = TimeZone.currentSystemDefault()
         var rolledSyncId: String? = null
+        var habitSyncId: String? = null
         update { current ->
             val after = if (done) Completion.complete(current, now, zone) else Completion.uncomplete(current)
             if (Completion.rolledForward(current, after)) rolledSyncId = current.syncId
+            if (done && current.recurrence != null) habitSyncId = current.syncId
             after
+        }
+        // The editor completes on its own state and flushes through repository.upsert,
+        // not repository.setDone, so it logs habit history through the same repository
+        // entry point setDone uses; the unique (syncId, day) index prevents doubles.
+        habitSyncId?.let { syncId ->
+            scope.launch { repository.recordHabitCompletion(syncId, now, zone) }
         }
         rolledSyncId?.let { syncId -> scope.launch { repository.reopenSubtasks(syncId) } }
     }

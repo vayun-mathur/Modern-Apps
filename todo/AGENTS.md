@@ -12,8 +12,8 @@ _Install: ./install todo (dev by default)._
 - Rust: no / screenshotTest: yes
 
 ## Overview
-**Purpose:** Offline task manager: lists, smart views, subtasks, priorities, timed due dates, repeats, reminders, natural-language quick add, widgets, calendar mirror, import/export, and E2EE sync via EverySync.
-**Architecture / data-flow:** `ui/` (stateless `*Screen` + binding `*Page`) → `platform/TodoViewModel` / `platform/TodoEditor` → `data/TodoRepository` over Room (`Todo`, `TodoList`, `SyncSnapshot`). Pure logic lives in `domain/` (no Android): `TodoQuery` (views/sort/groups), `QuickAddParser`, `Recurrence`, `Completion`, `Positions`, `DueDates`, `format/` (todo.txt, CSV, VTODO). `platform/TodoBackground` (started by `TodoApplication`) reacts to any data change: reminder alarms, digest, per-list channels, widgets, calendar mirror.
+**Purpose:** Offline task manager: lists, smart views (including Habits), subtasks, priorities, timed due dates, repeats, reminders, natural-language quick add, widgets, calendar mirror, import/export, and E2EE sync via EverySync. A habit is a recurring task (`recurrence != null`); its completions are kept as local history so streaks survive the roll-forward.
+**Architecture / data-flow:** `ui/` (stateless `*Screen` + binding `*Page`) → `platform/TodoViewModel` / `platform/TodoEditor` → `data/TodoRepository` over Room (`Todo`, `TodoList`, `SyncSnapshot`, `HabitLog`). Pure logic lives in `domain/` (no Android): `TodoQuery` (views/sort/groups), `QuickAddParser`, `Recurrence`, `Completion`, `Habits` (streaks/rates from logged days), `Positions`, `DueDates`, `format/` (todo.txt, CSV, VTODO). `platform/TodoBackground` (started by `TodoApplication`) reacts to any data change: reminder alarms, digest, per-list channels, widgets, calendar mirror.
 **Entry points + reading order:** `Route` → `Navigation.kt` → `ui/TodoShell` → `ui/TodoListPage` → `platform/TodoViewModel` → `domain/TodoQuery` → `data/TodoRepository` → `sync/RelayTodoProvider`.
 
 ## One APK, two form factors (phone + watch)
@@ -54,6 +54,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - All-day `dueAt` is **local** midnight. The Material date picker speaks UTC midnight — go through `DueDates.fromPickerMillis` / `toPickerMillis` (or `ui/TodoDatePickerDialog`).
 - Editor writes run on `TodoRepository.appScope` and flush on close; a new task is only inserted once it has a title (`platform/TodoEditor`).
 - Completing a repeating task rolls the same row forward (`domain/Completion`), it does not create a copy.
+- Habit history: completing a recurring task for real logs one `HabitLog` row (todoSyncId, local date, completedAt; unique per task+day) via `TodoRepository.recordHabitCompletion` — called from `TodoRepository.setDone` (list/widget/intent/reminder and watch-originated ops applied on the phone) and from `TodoEditor.setDone` (the editor completes on its own state and flushes through `upsert`, not `setDone`). `HabitLog` is local-only: it is never added to relay envelopes (`sync/RelayEnvelopes.kt`) or sync snapshots. `TodoView.Habits` (key `habits`, in `smartViews` and the drawer with counts) shows recurring tasks; row meta shows the current streak from logs supplied through `TodoViewModel` state. The Habits view stays phone-only: `sync/WearTodoSync` does not publish it to the watch, but a watch completion of a recurring task still creates the log on the phone via the shared `setDone` path.
 - `exportSchema = true`: bump the DB version and commit `schemas/…/<n>.json` with every schema change; extend `TodoMigrationTest`.
 - `settings.gradle.kts` lists `:todo` twice — harmless Gradle quirk.
 
@@ -61,9 +62,9 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 ### Root
 - MainActivity.kt (intent capture → `platform/IntentRouter`), Navigation.kt, Route.kt, TodoApplication.kt
 ### data/
-- Todo.kt, TodoList.kt, TodoDatabase.kt (DAOs), TodoMigrations.kt, TodoRepository.kt, TodoSettings.kt (DataStore)
+- Todo.kt, TodoList.kt, HabitLog.kt (local-only habit history), TodoDatabase.kt (DAOs), TodoMigrations.kt, TodoRepository.kt, TodoSettings.kt (DataStore)
 ### domain/
-- TodoQuery.kt, TodoView.kt, QuickAddParser.kt + QuickAddWords.kt, Recurrence.kt, Completion.kt, DueDates.kt, DueBuckets.kt, Positions.kt, Reminders.kt, format/
+- TodoQuery.kt, TodoView.kt, QuickAddParser.kt + QuickAddWords.kt, Recurrence.kt, Completion.kt, Habits.kt, DueDates.kt, DueBuckets.kt, Positions.kt, Reminders.kt, format/
 ### platform/
 - TodoViewModel.kt, TodoEditor.kt, TodoListUiContract.kt, TodoEditorUiContract.kt, TodoBackground.kt, IntentRouter.kt, TodoDataTransfer.kt, AppBackupAgent.kt
 ### ui/dialogs/

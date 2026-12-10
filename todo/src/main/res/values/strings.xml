@@ -37,6 +37,18 @@
     <string name="view_all">All tasks</string>
     <!-- Smart view title: finished tasks. Adjective used as noun. -->
     <string name="view_completed">Completed</string>
+    <!-- Smart view title: recurring tasks with streaks. Noun. -->
+    <string name="view_habits">Habits</string>
+    <!-- Row meta: current habit streak, e.g. "7 day streak". -->
+    <string name="habit_streak">%1$d %2$s streak</string>
+    <!-- Streak unit for daily habits. -->
+    <string name="habit_unit_day">day</string>
+    <!-- Streak unit for weekly habits. -->
+    <string name="habit_unit_week">week</string>
+    <!-- Streak unit for monthly habits. -->
+    <string name="habit_unit_month">month</string>
+    <!-- Streak unit for yearly habits. -->
+    <string name="habit_unit_year">year</string>
 
     <!-- TodoListScreen: group header for overdue tasks. Adjective. -->
     <string name="bucket_overdue">Overdue</string>

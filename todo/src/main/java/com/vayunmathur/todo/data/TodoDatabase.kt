@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.room3.ColumnTypeConverters
 import androidx.room3.Dao
 import androidx.room3.Database
+import androidx.room3.Insert
+import androidx.room3.OnConflictStrategy
 import androidx.room3.Query
 import androidx.room3.RoomDatabase
 import androidx.room3.Upsert
@@ -169,13 +171,31 @@ interface TodoSyncSnapshotDao {
     suspend fun deleteAllExcept(excludedKind: String)
 }
 
-/** Room database holding tasks, lists and sync snapshots. */
-@Database(entities = [Todo::class, TodoList::class, SyncSnapshot::class], version = 3, exportSchema = true)
+/** Room DAO for local-only habit completion history (never synced; see [HabitLog]). */
+@Dao
+abstract class HabitLogDao {
+    @Query("SELECT * FROM HabitLog ORDER BY localDate")
+    abstract fun getAllFlow(): Flow<List<HabitLog>>
+
+    @Query("SELECT * FROM HabitLog WHERE todoSyncId = :todoSyncId ORDER BY localDate")
+    abstract suspend fun getForTodo(todoSyncId: String): List<HabitLog>
+
+    /** Inserts a completion day; the unique (todoSyncId, localDate) index ignores repeats. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    abstract suspend fun insert(log: HabitLog): Long
+
+    @Query("DELETE FROM HabitLog")
+    abstract suspend fun deleteAll()
+}
+
+/** Room database holding tasks, lists, sync snapshots and local habit history. */
+@Database(entities = [Todo::class, TodoList::class, SyncSnapshot::class, HabitLog::class], version = 4, exportSchema = true)
 @ColumnTypeConverters(TodoConverters::class)
 abstract class TodoDatabase : RoomDatabase() {
     abstract fun todoDao(): TodoDao
     abstract fun todoListDao(): TodoListDao
     abstract fun syncSnapshotDao(): TodoSyncSnapshotDao
+    abstract fun habitLogDao(): HabitLogDao
 
     /** Supplies the database migrations. */
     companion object : DatabaseMigrations {

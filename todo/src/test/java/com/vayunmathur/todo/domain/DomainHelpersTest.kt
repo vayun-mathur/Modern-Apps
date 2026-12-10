@@ -59,12 +59,13 @@ class DomainHelpersTest {
         assertTrue(TombstonePolicy.RETENTION_MS > 0)
     }
     @Test fun todoViewKeysRoundTrip() {
-        val views = listOf(TodoView.Inbox, TodoView.Today, TodoView.Upcoming, TodoView.Priority, TodoView.All, TodoView.Completed, TodoView.InList("abc"), TodoView.Tagged("home"))
+        val views = listOf(TodoView.Inbox, TodoView.Today, TodoView.Upcoming, TodoView.Habits, TodoView.Priority, TodoView.All, TodoView.Completed, TodoView.InList("abc"), TodoView.Tagged("home"))
         views.forEach { assertEquals(it, TodoView.fromKey(it.key)) }
         assertEquals(TodoView.Inbox, TodoView.fromKey(null))
         assertEquals(TodoView.Inbox, TodoView.fromKey("bogus"))
         assertEquals(TodoView.Inbox, TodoView.fromKey(""))
-        assertEquals(6, TodoView.smartViews.size)
+        assertEquals(7, TodoView.smartViews.size)
+        assertEquals("habits", TodoView.Habits.key)
         assertEquals("list:abc", TodoView.InList("abc").key)
         assertEquals("tag:home", TodoView.Tagged("home").key)
     }

@@ -300,7 +300,10 @@ class WearTodoSync private constructor(context: Context) {
         val zone = TimeZone.currentSystemDefault()
         val counts = TodoQuery.counts(todos, lists, now, zone)
         val views = mutableListOf<WearTodoViewEntry>()
-        for (view in TodoView.smartViews) {
+        // Habits stays phone-only (like settings/search): it is not published to the watch.
+        // A watch completion of a recurring task still logs habit history on the phone,
+        // because watch ops are applied here through TodoRepository.setDone.
+        for (view in TodoView.smartViews.filter { it != TodoView.Habits }) {
             val openCount = when (view) {
                 TodoView.All -> todos.count { !it.done && it.parentSyncId == null }
                 TodoView.Completed -> 0
@@ -421,6 +424,7 @@ class WearTodoSync private constructor(context: Context) {
         TodoView.Priority -> "Priority"
         TodoView.All -> "All tasks"
         TodoView.Completed -> "Completed"
+        TodoView.Habits -> "Habits"
         is TodoView.InList -> "List"
         is TodoView.Tagged -> view.tag
     }

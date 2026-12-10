@@ -12,6 +12,10 @@ data class TodoRow(
     val list: TodoList? = null,
     val blocked: Boolean = false,
     val overdue: Boolean = false,
+    /** Current habit streak for a recurring task, from its logged completions; null when not applicable. */
+    val habitStreak: Int? = null,
+    /** Recurrence behind [habitStreak], for labelling its unit in the row meta. */
+    val habitRecurrence: Recurrence? = null,
 )
 
 /** Key identifying a list section: ungrouped, a due bucket, or a named list section. */
@@ -49,11 +53,13 @@ object TodoQuery {
         val sort: SortMode = SortMode.MANUAL,
         val now: Long,
         val zone: TimeZone,
+        /** Current streak per recurring task syncId, from logged habit completions. */
+        val habitStreaks: Map<String, Int> = emptyMap(),
     )
 
     fun build(input: Input): TodoListModel {
         val listsById = input.lists.associateBy { it.syncId }
-        val rows = toRows(input.todos, listsById, input.now, input.zone)
+        val rows = toRows(input.todos, listsById, input.now, input.zone, input.habitStreaks)
         val searching = input.query.isNotBlank()
         val visible = if (searching) {
             rows.filter { TodoSearch.matches(it.todo, input.query) }
@@ -74,11 +80,18 @@ object TodoQuery {
         )
     }
 
-    fun toRows(todos: List<Todo>, listsById: Map<String, TodoList>, now: Long, zone: TimeZone): List<TodoRow> {
+    fun toRows(
+        todos: List<Todo>,
+        listsById: Map<String, TodoList>,
+        now: Long,
+        zone: TimeZone,
+        habitStreaks: Map<String, Int> = emptyMap(),
+    ): List<TodoRow> {
         val bySync = todos.associateBy { it.syncId }
         val children = todos.filter { it.parentSyncId != null }.groupBy { it.parentSyncId }
         return todos.filter { it.parentSyncId == null }.map { todo ->
             val subs = children[todo.syncId].orEmpty()
+            val recurrence = Recurrence.parse(todo.recurrence)
             TodoRow(
                 todo = todo,
                 subtasksDone = subs.count { it.done },
@@ -86,6 +99,8 @@ object TodoQuery {
                 list = todo.listSyncId?.let { listsById[it] },
                 blocked = isBlocked(todo, bySync),
                 overdue = DueBuckets.isOverdue(todo, now, zone),
+                habitStreak = recurrence?.let { habitStreaks[todo.syncId] },
+                habitRecurrence = recurrence,
             )
         }
     }
@@ -104,6 +119,7 @@ object TodoQuery {
             TodoView.Priority -> todo.priority != Todo.PRIORITY_NONE
             TodoView.All -> true
             TodoView.Completed -> todo.done
+            TodoView.Habits -> todo.recurrence != null
             is TodoView.InList -> todo.listSyncId == view.listSyncId
             is TodoView.Tagged -> todo.tags.any { it.equals(view.tag, ignoreCase = true) }
         }
@@ -111,7 +127,7 @@ object TodoQuery {
 
     /** Tasks with a future start date stay out of the focus views until then. */
     private fun hidesDeferred(view: TodoView) =
-        view !is TodoView.InList && view != TodoView.All && view != TodoView.Completed
+        view !is TodoView.InList && view != TodoView.All && view != TodoView.Completed && view != TodoView.Habits
 
     /** Open and due by today, or completed today; never while blocked. */
     private fun inToday(row: TodoRow, input: Input): Boolean {

@@ -17,6 +17,8 @@ sealed interface TodoView {
     @Serializable data object All : TodoView
     /** Tasks that have been completed. */
     @Serializable data object Completed : TodoView
+    /** Recurring tasks (habits), with their completion streaks. Phone-only: not published to the watch. */
+    @Serializable data object Habits : TodoView
     /** Tasks belonging to the list identified by listSyncId. */
     @Serializable data class InList(val listSyncId: String) : TodoView
     /** Tasks carrying the given tag. */
@@ -26,7 +28,7 @@ sealed interface TodoView {
     companion object {
         // A getter, not a stored list: the nested objects may not be initialised yet when the
         // companion is, which would leave nulls in the list.
-        val smartViews: List<TodoView> get() = listOf(Inbox, Today, Upcoming, Priority, All, Completed)
+        val smartViews: List<TodoView> get() = listOf(Inbox, Today, Upcoming, Habits, Priority, All, Completed)
 
         fun fromKey(key: String?): TodoView = when {
             key == null -> Inbox
@@ -48,6 +50,7 @@ sealed interface TodoView {
             Priority -> "priority"
             All -> "all"
             Completed -> "completed"
+            Habits -> "habits"
             is InList -> LIST_PREFIX + listSyncId
             is Tagged -> TAG_PREFIX + tag
         }

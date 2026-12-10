@@ -16,7 +16,9 @@ import com.vayunmathur.todo.data.Todo
 import com.vayunmathur.todo.data.TodoList
 import com.vayunmathur.todo.data.TodoRepository
 import com.vayunmathur.todo.data.TodoSettings
+import com.vayunmathur.todo.domain.Habits
 import com.vayunmathur.todo.domain.QuickAddParser
+import com.vayunmathur.todo.domain.Recurrence
 import com.vayunmathur.todo.domain.Reminders
 import com.vayunmathur.todo.domain.SortMode
 import com.vayunmathur.todo.domain.TodoListModel
@@ -75,6 +77,10 @@ class TodoViewModel(
     val lists: StateFlow<List<TodoList>> = repository.lists
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyList())
 
+    /** Local-only habit history, grouped for streak computation in [modelFor]. */
+    val habitLogs = repository.habitLogs
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyList())
+
     private data class Params(val query: String, val sort: SortMode, val now: Long)
 
     private val params = combine(searchQuery, sort, clock) { q, s, now -> Params(q, s, now) }
@@ -86,9 +92,12 @@ class TodoViewModel(
      * scoped to [viewModelScope]; pages should remember one instance per view.
      */
     fun modelFor(view: TodoView): StateFlow<Pair<TodoListModel, Long>> =
-        combine(todos, lists, params, settings.showCompleted) { todos, lists, p, showDone ->
+        combine(todos, lists, params, settings.showCompleted, habitLogs) { todos, lists, p, showDone, logs ->
             val zone = TimeZone.currentSystemDefault()
-            val built = TodoQuery.build(TodoQuery.Input(todos, lists, view, p.query, p.sort, p.now, zone))
+            val streaks = habitStreaks(todos, logs, p.now, zone)
+            val built = TodoQuery.build(
+                TodoQuery.Input(todos, lists, view, p.query, p.sort, p.now, zone, habitStreaks = streaks),
+            )
             (if (showDone) built else built.copy(completed = emptyList())) to p.now
         }.stateIn(
             viewModelScope,
@@ -279,6 +288,23 @@ class TodoViewModel(
             initializer { TodoViewModel(application, repository, settings, createSavedStateHandle()) }
         }
     }
+}
+
+/** Current streak per recurring task, from its logged habit days. */
+private fun habitStreaks(
+    todos: List<Todo>,
+    logs: List<com.vayunmathur.todo.data.HabitLog>,
+    now: Long,
+    zone: TimeZone,
+): Map<String, Int> {
+    if (logs.isEmpty()) return emptyMap()
+    val bySync = logs.groupBy { it.todoSyncId }
+    val today = DueDates.localDate(now, zone)
+    return todos.mapNotNull { todo ->
+        val recurrence = Recurrence.parse(todo.recurrence) ?: return@mapNotNull null
+        val dates = bySync[todo.syncId].orEmpty().mapNotNull { runCatching { kotlinx.datetime.LocalDate.parse(it.localDate) }.getOrNull() }.sorted()
+        if (dates.isEmpty()) null else todo.syncId to Habits.stats(recurrence, dates, today).currentStreak
+    }.toMap()
 }
 
 /** View context fills what the text left out: the open list, today's date, the tag. */

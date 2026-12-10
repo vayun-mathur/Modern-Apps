@@ -4,7 +4,9 @@ import android.content.Context
 import androidx.room3.withWriteTransaction
 import com.vayunmathur.library.room.RoomRepository
 import com.vayunmathur.todo.domain.Completion
+import com.vayunmathur.todo.domain.DueDates
 import com.vayunmathur.todo.domain.Positions
+import com.vayunmathur.todo.domain.Recurrence
 import com.vayunmathur.todo.domain.TombstonePolicy
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -28,9 +30,12 @@ class TodoRepository private constructor(
     internal val dao get() = db.todoDao()
     internal val listDao get() = db.todoListDao()
     internal val snapshotDao get() = db.syncSnapshotDao()
+    internal val habitLogDao get() = db.habitLogDao()
 
     val todos: Flow<List<Todo>> get() = dao.getAllFlow()
     val lists: Flow<List<TodoList>> get() = listDao.getAllFlow()
+    /** Local-only habit history; never carried by relay envelopes or sync. */
+    val habitLogs: Flow<List<HabitLog>> get() = habitLogDao.getAllFlow()
     fun todoBySyncIdFlow(syncId: String): Flow<Todo?> = dao.getBySyncIdFlow(syncId)
     fun subtasksFlow(parentSyncId: String): Flow<List<Todo>> = dao.getSubtasksFlow(parentSyncId)
     fun pendingSyncCount(since: Long): Flow<Int> = dao.countUpdatedSinceFlow(since)
@@ -78,17 +83,44 @@ class TodoRepository private constructor(
      * reopens its subtasks; returns the stored row.
      */
     suspend fun setDone(todo: Todo, done: Boolean, now: Long = System.currentTimeMillis()): Todo = inTransaction {
+        val zone = TimeZone.currentSystemDefault()
         val updated = if (done) {
-            Completion.complete(todo, now, TimeZone.currentSystemDefault())
+            Completion.complete(todo, now, zone)
         } else {
             Completion.uncomplete(todo)
         }
         dao.upsert(updated)
+        if (done) recordHabitCompletion(todo, now, zone)
         if (Completion.rolledForward(todo, updated)) {
             dao.upsertAll(dao.getSubtasks(todo.syncId).filter { it.done }.map { Completion.uncomplete(it) })
         }
         updated
     }
+
+    /**
+     * Records one habit-history day for completing [todo] at [now], when it recurs.
+     *
+     * This is the single logging implementation for every real completion: list,
+     * widget, intent, reminder-action and watch-originated completions all arrive via
+     * [setDone] (watch ops are applied on the phone through [setDone], so a watch
+     * completion creates the log on the phone), and the editor — which completes via
+     * [Completion.complete] on its own state and flushes through [upsert] — calls this
+     * directly from `TodoEditor.setDone`. The unique (syncId, local date) index makes
+     * a second call for the same task and day a no-op, so the two paths can never
+     * double-log. Habit history is local-only: no relay envelope carries it.
+     */
+    suspend fun recordHabitCompletion(todo: Todo, now: Long, zone: TimeZone = TimeZone.currentSystemDefault()) {
+        if (Recurrence.parse(todo.recurrence) == null) return
+        recordHabitCompletion(todo.syncId, now, zone)
+    }
+
+    /** [recordHabitCompletion] by sync id, for callers holding editor state rather than a stored row. */
+    suspend fun recordHabitCompletion(todoSyncId: String, now: Long, zone: TimeZone = TimeZone.currentSystemDefault()) {
+        val date = DueDates.localDate(now, zone)
+        habitLogDao.insert(HabitLog(todoSyncId = todoSyncId, localDate = date.toString(), completedAt = now))
+    }
+
+    suspend fun habitLogsFor(todoSyncId: String): List<HabitLog> = habitLogDao.getForTodo(todoSyncId)
 
     suspend fun addSubtask(parent: Todo, title: String): Long {
         val last = dao.getSubtasks(parent.syncId).maxOfOrNull { it.position }

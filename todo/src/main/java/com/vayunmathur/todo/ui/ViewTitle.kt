@@ -14,6 +14,7 @@ fun viewTitle(view: TodoView, lists: List<TodoList>): String = when (view) {
     TodoView.Priority -> stringResource(R.string.view_priority)
     TodoView.All -> stringResource(R.string.view_all)
     TodoView.Completed -> stringResource(R.string.view_completed)
+    TodoView.Habits -> stringResource(R.string.view_habits)
     is TodoView.InList -> lists.firstOrNull { it.syncId == view.listSyncId }?.name ?: stringResource(R.string.untitled)
     is TodoView.Tagged -> "#" + view.tag
 }
