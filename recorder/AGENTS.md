@@ -1,0 +1,70 @@
+# AGENTS.md — recorder/ (':recorder')
+
+> Scoped supplement. Global rules in root `AGENTS.md` apply. Stay inside `recorder/` + allowed shared modules. Do not root-scan.
+
+_Install: ./install recorder (dev by default)._
+- Gradle: :recorder / dir: recorder/
+- Package roots present: ui, data, domain, platform
+- Entry files: MainActivity.kt, Route.kt, Navigation.kt
+- Deps: :library:room, :library:xr
+- Metadata: metadata_data/recorder.md (present)
+- Rust: no / screenshotTest: yes
+
+## Overview
+**Purpose:** Minimal offline voice recorder: record, list, play back, rename, delete, and share voice recordings. 100% offline.
+**Key features:**
+- Record with the microphone (runtime permission) to M4A/AAC in app-private `files/recordings/`, with live elapsed time; stop saves a Room row
+- Recordings list newest first (title, date, duration, size) with in-app search over title and transcript; detail player with play/pause/seek; rename and delete (delete removes the audio file); share via FileProvider `ACTION_SEND` (audio only)
+- On-device transcription in the detail screen (Transcribe / Re-transcribe), with an editable, persisted transcript
+**Architecture / data-flow:** `ui/` list/detail screens (stateless `*Screen` + binding `*Page`) → `platform/RecorderViewModel` → `data/RecorderRepository` over Room (`Recording` / `RecorderDatabase`); capture in `platform/AudioRecorder` (the one `MediaRecorder` owner), playback in `platform/AudioPlayer` (the one `MediaPlayer` owner, owned by the detail page so leaving stops playback). Pure title/duration/size rules live in `domain/RecordingFormat`.
+**Entry points + reading order:** `Route` (`RecordingsList` / `RecordingDetail(id)` / rename + delete dialog routes) → `MainActivity.kt` → `Navigation.kt` → `platform/RecorderViewModel.kt` → `data/RecorderRepository.kt`.
+
+## Android XR (same APK on headsets)
+The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps `Navigation` in `:library:xr`'s `SpatialAppHost`: on headsets with spatial UI the recorder UI renders in a spatial panel; everywhere else it renders directly, unchanged.
+
+## Transcription (on-device only, Recorder-private)
+`platform/RecordingTranscriber` transcribes a saved recording with the platform `SpeechRecognizer`, preferring an on-device recognizer (`createOnDeviceSpeechRecognizer` + `EXTRA_PREFER_OFFLINE`). The platform recognizer listens live and has no file input, so the recording plays back through the speaker while the recognizer listens; each final result becomes a segment, listening restarts while playback continues, partials stream live, and a partial left behind by an error is kept rather than dropped. Playback finishing flushes the last utterance. The assembled text (pure assembly in `domain/TranscriptText`) replaces the stored transcript and stays editable in the detail screen. When the MA `speech` app provides the system recognition service, it backs this path with its offline Whisper service, so transcription stays fully offline in the MA ecosystem. If no **on-device** recognizer exists, Transcribe reports unavailable through the messenger instead of using any cloud-backed recognizer, and the recording keeps working with an empty transcript.
+**Hard rule: the transcript never leaves this app.** It lives only in Recorder's Room DB (`Recording.transcript`) and its detail UI. There are no transcript-bearing intents/IPC, share/export carries only the audio file (no text extra, no sidecar file, no clipboard copy), and no network or cloud recognition path is used. In-app search over the transcript is the only other reader.
+
+## Form factors
+Phone/tablet only in this module. A watch experience is a follow-up: it needs the single-APK watch pattern (watch detection routing, a watch activity, a local watch store, and watch listing screenshots) and is not stubbed here.
+
+## Gotchas:
+- The recorder ticker measures elapsed from the save timestamp; a take that fails to stop (too short) deletes its partial file and reports failure instead of saving a row
+- Deleting from the detail pops both the dialog route and the detail route, since the detail's row is gone
+- Playback position polls only while playing; completion resets position to zero
+- Transcription plays the recording aloud (speaker) — a quiet room and raised volume give the recognizer its best input; re-transcribing replaces the stored transcript
+
+## Key files
+### Root — entry + navigation
+- com/vayunmathur/recorder/MainActivity.kt
+- com/vayunmathur/recorder/Navigation.kt
+- com/vayunmathur/recorder/Route.kt
+### data/ — Room store + files
+- com/vayunmathur/recorder/data/Recording.kt
+- com/vayunmathur/recorder/data/RecorderDatabase.kt
+- com/vayunmathur/recorder/data/RecorderRepository.kt
+### domain/ — pure rules (no Android)
+- com/vayunmathur/recorder/domain/RecordingFormat.kt — duration/size formatting, default title, title sanitising, file naming
+- com/vayunmathur/recorder/domain/TranscriptText.kt — transcript segment joining/appending and edit cleanup
+### platform/ — ViewModel, capture, playback, share
+- com/vayunmathur/recorder/platform/RecorderViewModel.kt
+- com/vayunmathur/recorder/platform/RecorderUiContract.kt
+- com/vayunmathur/recorder/platform/AudioRecorder.kt
+- com/vayunmathur/recorder/platform/AudioPlayer.kt
+- com/vayunmathur/recorder/platform/RecordingShare.kt
+- com/vayunmathur/recorder/platform/RecordingTranscriber.kt
+### ui/ — list, player, dialogs
+- com/vayunmathur/recorder/ui/RecordingsListScreen.kt
+- com/vayunmathur/recorder/ui/RecordingsListPage.kt
+- com/vayunmathur/recorder/ui/RecordingDetailScreen.kt
+- com/vayunmathur/recorder/ui/RecordingDetailPage.kt
+- com/vayunmathur/recorder/ui/components/RecordingRow.kt
+- com/vayunmathur/recorder/ui/dialogs/RenameRecordingDialog.kt
+- com/vayunmathur/recorder/ui/dialogs/DeleteRecordingDialog.kt
+## Verify (this module only)
+```
+./gradlew :recorder:compileDevKotlin
+./gradlew :recorder:lint :recorder:lintVitalRelease :recorder:testDevUnitTest
+./gradlew :recorder:checkMetadata
+```

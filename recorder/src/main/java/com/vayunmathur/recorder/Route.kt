@@ -1,0 +1,32 @@
+package com.vayunmathur.recorder
+
+import com.vayunmathur.library.util.NavKey
+import kotlinx.serialization.Serializable
+
+/** Navigation destinations for the recorder app. */
+@Serializable
+sealed interface Route : NavKey {
+    /** The recordings list; also hosts the record controls. */
+    @Serializable
+    data object RecordingsList : Route
+
+    /** Playback detail for the recording identified by [id]. */
+    @Serializable
+    data class RecordingDetail(
+        val id: Long,
+    ) : Route
+
+    /** Rename dialog for recording [id], seeded with [currentTitle]. */
+    @Serializable
+    data class RenameRecordingDialog(
+        val id: Long,
+        val currentTitle: String,
+    ) : Route
+
+    /** Delete confirmation for recording [id] titled [title]. */
+    @Serializable
+    data class DeleteRecordingDialog(
+        val id: Long,
+        val title: String,
+    ) : Route
+}
