@@ -257,4 +257,21 @@ class LogcatReaderTest {
             context.getString(R.string.error_system_log_secondary_user),
         )
     }
+
+    @Test
+    fun `empty or blank buffers fall back to defaults without crashing title build`() {
+        var captured: List<String>? = null
+        LogcatReader.executeCommand = { command ->
+            captured = command
+            listOf("line").asSequence()
+        }
+        val doc = loaded(
+            LogcatReader.read(
+                context,
+                LogcatReader.Request(null, listOf("", "  "), LogLevel.Verbose, ""),
+            ),
+        )
+        assertTrue(captured!!.contains("--buffer=main,system,crash,events,kernel"))
+        assertEquals("System log", doc.title)
+    }
 }

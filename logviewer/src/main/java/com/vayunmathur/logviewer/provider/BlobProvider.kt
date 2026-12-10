@@ -57,7 +57,10 @@ class BlobProvider : ContentProvider(), ContentProvider.PipeDataWriter<ByteArray
         opts: Bundle?,
         args: ByteArray?,
     ) {
-        if (args == null) return
+        if (args == null) {
+            runCatching { output.close() }
+            return
+        }
         try {
             ParcelFileDescriptor.AutoCloseOutputStream(output).use { stream ->
                 GZIPInputStream(ByteArrayInputStream(args)).use { it.copyTo(stream) }

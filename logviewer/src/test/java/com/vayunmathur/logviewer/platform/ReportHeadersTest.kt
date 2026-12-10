@@ -27,6 +27,7 @@ class ReportHeadersTest {
         }
         assertNull(ReportHeaders.readFileAsString("/nonexistent/definitely/missing.txt"))
         assertNull(ReportHeaders.readFileAsString(System.getProperty("java.io.tmpdir")!!))
+        assertNull(ReportHeaders.readFileAsString("bad\u0000path"))
     }
 
     @Test

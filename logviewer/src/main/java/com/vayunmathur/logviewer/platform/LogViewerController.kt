@@ -44,7 +44,11 @@ internal open class LogViewerController(
                 putExtra(Intent.EXTRA_STREAM, uri)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            activity.startActivity(Intent.createChooser(send, fileName))
+            try {
+                activity.startActivity(Intent.createChooser(send, fileName))
+            } catch (_: ActivityNotFoundException) {
+                AppMessages.show(activity.getString(R.string.toast_unable_to_open_file))
+            }
         }
     }
 
@@ -84,7 +88,15 @@ internal open class LogViewerController(
         copyToClipboard(null, stackTrace)
     }
 
-    protected fun start(intent: Intent) = activity.startActivity(intent)
+    protected fun start(intent: Intent) {
+        try {
+            activity.startActivity(intent)
+        } catch (_: ActivityNotFoundException) {
+            AppMessages.show(activity.getString(R.string.toast_unable_to_show_more_info))
+        } catch (_: SecurityException) {
+            AppMessages.show(activity.getString(R.string.toast_unable_to_show_more_info))
+        }
+    }
 
 
     private fun copyToClipboard(label: CharSequence?, text: String) {

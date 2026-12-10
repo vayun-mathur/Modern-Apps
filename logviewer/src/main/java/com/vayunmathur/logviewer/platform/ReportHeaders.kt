@@ -6,8 +6,10 @@ import android.content.pm.PackageManager
 import android.os.UserManager
 import android.provider.Settings
 import com.vayunmathur.library.log.Log
+import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.nio.file.Files
+import java.nio.file.InvalidPathException
 import java.nio.file.Paths
 import java.util.Locale
 
@@ -104,10 +106,33 @@ internal object ReportHeaders {
         null
     }
 
+    private const val MAX_TRACES_BYTES = 16 shl 20
+
     fun readFileAsString(path: String): String? = try {
-        String(Files.readAllBytes(Paths.get(path)), Charsets.UTF_8)
+        Files.newInputStream(Paths.get(path)).use { input ->
+            val out = ByteArrayOutputStream()
+            val buffer = ByteArray(64 * 1024)
+            var total = 0
+            while (true) {
+                val read = input.read(buffer)
+                if (read < 0) break
+                total += read
+                if (total > MAX_TRACES_BYTES) {
+                    Log.error(TAG, "$path exceeded $MAX_TRACES_BYTES bytes")
+                    return null
+                }
+                out.write(buffer, 0, read)
+            }
+            String(out.toByteArray(), Charsets.UTF_8)
+        }
     } catch (e: IOException) {
         Log.error(TAG, "unable to read $path", e)
+        null
+    } catch (e: SecurityException) {
+        Log.error(TAG, "no permission to read $path", e)
+        null
+    } catch (e: InvalidPathException) {
+        Log.error(TAG, "invalid path $path", e)
         null
     }
 }

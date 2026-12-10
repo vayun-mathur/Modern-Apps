@@ -60,19 +60,19 @@ class LogDocument(
         // The budget covers the whole emitted text, not just header + body: the fences, the
         // blank separator after a multi-line header and the truncation marker are bytes the
         // clipboard transaction has to carry too, so they are accounted for up front.
-        val headerBytes = headerLines.sumOf { utf8Length(it) + 1 }
-        val separatorBytes = if (headerLines.size > 1) 1 else 0
-        val fixedBytes = headerBytes + separatorBytes + fence.length * 2
+        val headerBytes = headerLines.sumOf { utf8Length(it).toLong() + 1L }
+        val separatorBytes = if (headerLines.size > 1) 1L else 0L
+        val fixedBytes = headerBytes + separatorBytes + fence.length.toLong() * 2L
 
         var bodyStartIndex = 0
-        var wholeBodyBytes = 0
-        for (line in bodyLines) wholeBodyBytes += utf8Length(line) + 1
+        var wholeBodyBytes = 0L
+        for (line in bodyLines) wholeBodyBytes += utf8Length(line).toLong() + 1L
         if (fixedBytes + wholeBodyBytes > MAX_CLIP_BYTES) {
             // Truncated: keep the longest whole-line tail that fits alongside the marker.
-            var sumSize = fixedBytes + truncatedMarker.length
+            var sumSize = fixedBytes + truncatedMarker.length.toLong()
             bodyStartIndex = bodyLines.size
             for (i in bodyLines.indices.reversed()) {
-                val lineBytes = utf8Length(bodyLines[i]) + 1
+                val lineBytes = utf8Length(bodyLines[i]).toLong() + 1L
                 if (sumSize + lineBytes > MAX_CLIP_BYTES) break
                 sumSize += lineBytes
                 bodyStartIndex = i

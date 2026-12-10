@@ -137,7 +137,7 @@ internal fun LogViewerScreen(
                 ShareFab(
                     onCopy = actions::copy,
                     onShare = actions::share,
-                    onSave = { save.launch(state.snapshotFileName) },
+                    onSave = { runCatching { save.launch(state.snapshotFileName) } },
                 )
             }
         },

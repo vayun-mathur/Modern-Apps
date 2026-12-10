@@ -59,23 +59,34 @@ internal object LogcatReader {
      */
     internal var executeCommand: (List<String>) -> Sequence<String> = { command ->
         val process = ProcessBuilder(command).start()
-        // Drain stderr concurrently: an undrained pipe fills at ~64 KiB and then blocks the
-        // writer, which would wedge the stdout read below forever. The text itself is useless
-        // here - the exit code below is the signal - so it is read and discarded.
+        runCatching { process.outputStream.close() }
+        // Drain stderr concurrently in bounded chunks so an undrained pipe cannot wedge stdout
+        // and huge stderr output cannot OOM the process.
         Thread {
-            runCatching { process.errorStream.use { it.readBytes() } }
+            runCatching {
+                process.errorStream.use { err ->
+                    val sink = ByteArray(4096)
+                    while (err.read(sink) >= 0) {
+                        // discard stderr bytes without buffering in memory
+                    }
+                }
+            }
         }.apply { isDaemon = true }.start()
         sequence {
-            process.inputStream.bufferedReader(Charsets.UTF_8).useLines { lines ->
-                yieldAll(lines)
+            try {
+                process.inputStream.bufferedReader(Charsets.UTF_8).useLines { lines ->
+                    yieldAll(lines)
+                }
+                val returnCode = process.waitFor()
+                Log.debug(TAG, "logcat return code: $returnCode")
+                // A failed logcat (bad --regex, unknown buffer, ...) writes nothing to stdout and
+                // exits non-zero. Surfacing those zero lines would show an empty log that looks
+                // like "no entries matched", so fail the load instead and let read() map it to
+                // Unavailable like any other exec failure.
+                if (returnCode != 0) throw IOException("logcat exited with code $returnCode")
+            } finally {
+                process.destroyForcibly()
             }
-            val returnCode = process.waitFor()
-            Log.debug(TAG, "logcat return code: $returnCode")
-            // A failed logcat (bad --regex, unknown buffer, ...) writes nothing to stdout and
-            // exits non-zero. Surfacing those zero lines would show an empty log that looks
-            // like "no entries matched", so fail the load instead and let read() map it to
-            // Unavailable like any other exec failure.
-            if (returnCode != 0) throw IOException("logcat exited with code $returnCode")
         }
     }
 
@@ -94,7 +105,8 @@ internal object LogcatReader {
             return LogLoadResult.Unavailable(R.string.error_system_log_secondary_user)
         }
 
-        val buffersArg = request.buffers.joinToString(",")
+        val buffers = request.buffers.filter { it.isNotBlank() }.ifEmpty { DEFAULT_BUFFERS }
+        val buffersArg = buffers.joinToString(",")
         val command = mutableListOf("logcat", "--buffer=$buffersArg", "-d", "--dividers")
 
         val format = mutableListOf("UTC", "printable")
@@ -140,11 +152,12 @@ internal object LogcatReader {
         header += "level: ${request.level.headerValue}"
         if (request.filterRegex.isNotEmpty()) header += "filterRegex: ${request.filterRegex}"
 
+        val normalizedRequest = request.copy(buffers = buffers)
         return LogLoadResult.Loaded(
             LogDocument(
                 kind = LogKind.Logcat,
                 sourcePackage = request.targetPackage,
-                title = buildTitle(context, request),
+                title = buildTitle(context, normalizedRequest),
                 headerLines = header,
                 bodyLines = body,
             )
@@ -167,8 +180,8 @@ internal object LogcatReader {
             }
         )
         if (request.buffers != DEFAULT_BUFFERS) {
-            title.append(" | ")
-            for (buffer in request.buffers) title.append(buffer[0].uppercaseChar())
+            val letters = request.buffers.mapNotNull { it.trim().firstOrNull()?.uppercaseChar() }.joinToString("")
+            if (letters.isNotEmpty()) title.append(" | ").append(letters)
         }
         if (request.level != LogLevel.Verbose) {
             title.append(" | ").append(request.level.letter).append('+')
