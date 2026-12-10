@@ -3,10 +3,12 @@ package com.vayunmathur.backup
 import android.app.Application
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.backup.data.BackupConfig
+import com.vayunmathur.backup.domain.crypto.Bip39
 import com.vayunmathur.backup.platform.BackupViewModel
 import com.vayunmathur.backup.platform.crypto.KeyManager
 import android.os.Looper
@@ -62,8 +64,11 @@ class NavigationAndRouteTest {
     }
 
     @Test fun routesAreDistinctNavKeys() {
+        assertEquals(Route.Loading, Route.Loading)
         assertEquals(Route.Onboarding, Route.Onboarding)
         assertEquals(Route.Dashboard, Route.Dashboard)
+        assertNotEquals<Route>(Route.Loading, Route.Onboarding)
+        assertNotEquals<Route>(Route.Loading, Route.Dashboard)
         assertNotEquals<Route>(Route.Onboarding, Route.Dashboard)
         assertTrue(Route.Onboarding.toString().isNotEmpty())
     }
@@ -71,8 +76,36 @@ class NavigationAndRouteTest {
     @Test fun navigationShowsOnboardingWhenNotOnboarded() {
         val vm = vm()
         rule.setContent { Navigation(vm) }
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodesWithText("Set up Backup").fetchSemanticsNodes().isNotEmpty()
+        }
         rule.onNodeWithText("Set up Backup").assertIsDisplayed()
         rule.onNodeWithText("Recovery code").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test fun navigationResolvesLoadingToDashboardWhenAlreadyOnboarded() {
+        val words = "legal winner thank year wave sausage worth useful legal winner thank yellow".split(" ")
+        KeyManager(app).storeSeed(Bip39.mnemonicToSeed(words))
+        val done = CompletableDeferred<Unit>()
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                BackupConfig(app).setSafBackend("content://com.android.externalstorage.documents/tree/primary:Backups")
+                done.complete(Unit)
+            } catch (e: Throwable) {
+                done.completeExceptionally(e)
+            }
+        }
+        pumpUntil("backup config seed") { done.isCompleted }
+        done.getCompletionExceptionOrNull()?.let { throw it }
+
+        val vm = vm()
+        rule.setContent { Navigation(vm) }
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodesWithText("What to back up").fetchSemanticsNodes().isNotEmpty()
+        }
+        assertTrue(vm.state.hasLoaded)
+        assertTrue(vm.hasLoaded.value)
+        rule.onNodeWithText("What to back up").assertIsDisplayed()
     }
 
     @Test fun mainActivityContentType() {

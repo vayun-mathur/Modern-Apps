@@ -165,6 +165,13 @@ class ComposeScreensTest {
         assertEquals(Triple("https://dav.example.com", "alice", "secret"), saved)
     }
 
+    @Test fun loadingScreenShowsAppTitleWithoutOnboardingOrDashboardContent() {
+        rule.setContent { BackupLoadingScreen() }
+        rule.onNodeWithText("Backup").assertIsDisplayed()
+        rule.onAllNodesWithText("Set up Backup").assertCountEquals(0)
+        rule.onAllNodesWithText("What to back up").assertCountEquals(0)
+    }
+
     @Test fun backendSectionPrefillsSettings() {
         rule.setContent {
             BackendSection(

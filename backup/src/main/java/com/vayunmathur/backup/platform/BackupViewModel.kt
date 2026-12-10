@@ -27,9 +27,10 @@ import com.vayunmathur.backup.domain.crypto.Crypto
 import com.vayunmathur.backup.platform.crypto.KeyManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
@@ -37,6 +38,7 @@ import java.util.Locale
 /** Aggregate UI state for the Backup app. */
 data class BackupUiState(
     val loading: Boolean = false,
+    val hasLoaded: Boolean = false,
     val settings: BackupSettings = BackupSettings(),
     val hasKey: Boolean = false,
     /** A freshly generated recovery code awaiting user confirmation. */
@@ -53,13 +55,28 @@ class BackupViewModel(app: Application) : AndroidViewModel(app) {
     private val config = BackupConfig(app)
     private val keyManager = KeyManager(app)
 
-    var state by mutableStateOf(BackupUiState(hasKey = keyManager.hasMasterKey()))
+    private val _hasLoaded = MutableStateFlow(false)
+
+    /** Flips true once initial keystore and DataStore config state have loaded. */
+    val hasLoaded: StateFlow<Boolean> = _hasLoaded.asStateFlow()
+
+    var state by mutableStateOf(BackupUiState())
         private set
 
     init {
-        config.settings
-            .onEach { state = state.copy(settings = it) }
-            .launchIn(viewModelScope)
+        viewModelScope.launch {
+            val storedKey = withContext(Dispatchers.IO) { keyManager.hasMasterKey() }
+            var appliedInitialKey = false
+            config.settings.collect { settings ->
+                state = state.copy(
+                    settings = settings,
+                    hasKey = if (appliedInitialKey) state.hasKey else (state.hasKey || storedKey),
+                    hasLoaded = true,
+                )
+                appliedInitialKey = true
+                _hasLoaded.value = true
+            }
+        }
     }
 
     // --- Recovery code ---

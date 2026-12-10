@@ -111,6 +111,8 @@ class BackupViewModelTest {
 
     @Test fun initialStateAndOnboardedLogic() {
         val vm = vm(); idle()
+        awaitState { vm.state.hasLoaded }
+        assertTrue(vm.hasLoaded.value)
         assertFalse(vm.state.hasKey); assertFalse(vm.state.onboarded); assertFalse(vm.state.busy); assertFalse(vm.state.loading)
         assertEquals(BackupSettings(), vm.state.settings.copy(lastRun = vm.state.settings.lastRun))
         // Pure state logic

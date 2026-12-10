@@ -16,8 +16,8 @@ _Install: ./install backup (dev by default)._
 - AES-256-GCM E2EE keyed by a 12-word BIP-39 recovery code; restore from the code alone, no account
 - SAF folder backend (internal/USB/SD) + WebDAV/Nextcloud remote backend behind one `BackupBackend` interface
 - Scheduled encrypted photo/video/audio backup; system app-data transport on platform-signed installs
-**Architecture / data-flow:** `ui/` onboarding→dashboard → `platform/BackupViewModel` → `data/backend/` (`BackendFactory` picks `SafBackend`/`WebDavBackend`, `BackupRepository` orchestrates) with `domain/crypto/` pure (Bip39/Crypto) and keys in `platform/crypto/KeyManager`; `platform/FileBackupWorker` runs schedules, `service/ConfigurableBackupTransport` exposes the system transport. `Navigation`: start gated on `onboarded` flag; `reset()` not `add()` (no back-navigation to onboarding); SAF folder picker + persistable URI perms owned at `Navigation` level since both screens use it.
-**Entry points + reading order:** `Route` (`Onboarding` / `Dashboard`) → `MainActivity.kt` → `Navigation.kt` → `platform/BackupViewModel.kt` → `data/backend/BackendFactory.kt` + `BackupBackend.kt`.
+**Architecture / data-flow:** `ui/` loading/onboarding→dashboard → `platform/BackupViewModel` → `data/backend/` (`BackendFactory` picks `SafBackend`/`WebDavBackend`, `BackupRepository` orchestrates) with `domain/crypto/` pure (Bip39/Crypto) and keys in `platform/crypto/KeyManager`; `platform/FileBackupWorker` runs schedules, `service/ConfigurableBackupTransport` exposes the system transport. `Navigation`: starts on `Route.Loading` (`BackupLoadingScreen`) via `rememberLoadingNavBackStack` until `BackupViewModel` finishes loading keystore and DataStore config (`hasLoaded`), then resolves in place to `Route.Dashboard` or `Route.Onboarding` based on `onboarded`; `reset()` not `add()` (no back-navigation to onboarding); SAF folder picker + persistable URI perms owned at `Navigation` level since both screens use it.
+**Entry points + reading order:** `Route` (`Loading` / `Onboarding` / `Dashboard`) → `MainActivity.kt` → `Navigation.kt` → `platform/BackupViewModel.kt` → `data/backend/BackendFactory.kt` + `BackupBackend.kt`.
 **Gotchas:**
 - Onboarding ends when the ViewModel has key + destination, not via navigation — the stack follows the flag
 - Media-permission grant funnels straight into `backupFilesNow()`
@@ -63,7 +63,8 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 ### service/ — system backup transport
 - com/vayunmathur/backup/service/ConfigurableBackupTransport.kt
 - com/vayunmathur/backup/service/ConfigurableBackupTransportService.kt
-### ui/ — onboarding + dashboard
+### ui/ — loading, onboarding, dashboard
+- com/vayunmathur/backup/ui/BackupLoadingScreen.kt — stateless startup loading screen for `Route.Loading` (home top bar, scaffold refresh indicator, empty content area)
 - com/vayunmathur/backup/ui/OnboardingScreen.kt
 - com/vayunmathur/backup/ui/DashboardScreen.kt
 - com/vayunmathur/backup/ui/components/BackendSection.kt
