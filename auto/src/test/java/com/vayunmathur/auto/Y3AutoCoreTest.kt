@@ -121,13 +121,28 @@ class Y3AutoCoreTest {
     }
 
     @Test fun routesAreDistinct() {
-        val routes = listOf(Route.Home, Route.Pairing, Route.PinnedApps, Route.LauncherHome, Route.App("maps"))
-        assertEquals(5, routes.toSet().size)
+        val routes = listOf(
+            Route.Loading,
+            Route.Home,
+            Route.Pairing,
+            Route.PinnedApps,
+            Route.LauncherHome,
+            Route.App("maps"),
+        )
+        assertEquals(6, routes.toSet().size)
     }
 
     @Test fun routeSerializationRoundTrip() {
         val json = kotlinx.serialization.json.Json
-        for (route in listOf<Route>(Route.Home, Route.Pairing, Route.PinnedApps, Route.LauncherHome, Route.App("maps"))) {
+        val allRoutes = listOf<Route>(
+            Route.Loading,
+            Route.Home,
+            Route.Pairing,
+            Route.PinnedApps,
+            Route.LauncherHome,
+            Route.App("maps"),
+        )
+        for (route in allRoutes) {
             val text = json.encodeToString(Route.serializer(), route)
             assertEquals(route, json.decodeFromString(Route.serializer(), text))
         }

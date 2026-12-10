@@ -2,6 +2,7 @@ package com.vayunmathur.auto.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -51,6 +52,7 @@ fun PinnedAppsScreen(
 ) {
     val messenger = rememberMessenger()
     val rows by viewModel.rows.collectAsStateWithLifecycle()
+    val hasLoaded by viewModel.hasLoaded.collectAsStateWithLifecycle()
     val rejected by viewModel.rejected.collectAsStateWithLifecycle()
     val pluralFullMessage = pluralStringResource(
         R.plurals.pinned_apps_full,
@@ -69,6 +71,7 @@ fun PinnedAppsScreen(
         onToggle = { viewModel.toggle(it) },
         onMoveUp = { viewModel.moveUp(it) },
         onMoveDown = { viewModel.moveDown(it) },
+        hasLoaded = hasLoaded,
     )
 }
 
@@ -86,6 +89,7 @@ fun PinnedAppsScreen(
     onToggle: (String) -> Unit,
     onMoveUp: (String) -> Unit,
     onMoveDown: (String) -> Unit,
+    hasLoaded: Boolean = true,
 ) {
     val scrollBehavior = appBarScrollBehavior()
     val pinnedCount = rows.count { it.rank != null }
@@ -93,7 +97,13 @@ fun PinnedAppsScreen(
         title = stringResource(R.string.pinned_apps_title),
         onNavigateBack = onNavigateBack,
         scrollBehavior = scrollBehavior,
+        isRefreshing = !hasLoaded,
+        refreshEnabled = false,
     ) { padding ->
+        if (!hasLoaded) {
+            Box(Modifier.fillMaxSize().padding(padding))
+            return@AppScaffold
+        }
         if (rows.isEmpty()) {
             EmptyState(
                 title = stringResource(R.string.car_no_apps),

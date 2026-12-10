@@ -51,6 +51,7 @@ class PinnedAppsViewModelTest {
     @Test fun `defaults are empty with no discovered apps`() = runBlocking {
         PinnedAppsPrefs.setPinned(ctx, emptyList())
         val vm = vm()
+        assertTrue(vm.hasLoaded.value)
         assertEquals(emptyList(), vm.allApps.value)
         assertNull(vm.rejected.value)
     }

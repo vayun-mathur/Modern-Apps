@@ -9,7 +9,9 @@ import com.vayunmathur.auto.platform.DiscoveredApp
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -52,8 +54,20 @@ class PinnedAppsViewModel(application: Application) : AndroidViewModel(applicati
     private val _rejected = MutableStateFlow<String?>(null)
     val rejected: StateFlow<String?> = _rejected
 
+    private val _hasLoaded = MutableStateFlow(false)
+
+    /** True once initial car-app discovery and pinned-order DataStore read finish (even when empty). */
+    val hasLoaded: StateFlow<Boolean> = _hasLoaded.asStateFlow()
+
     init {
-        refresh()
+        viewModelScope.launch {
+            try {
+                _allApps.value = runCatching { CarAppDiscovery.queryAll(context) }.getOrDefault(emptyList())
+                runCatching { PinnedAppsPrefs.pinnedFlow(context).first() }
+            } finally {
+                _hasLoaded.value = true
+            }
+        }
     }
 
     /** Re-runs discovery (package changes while the picker is open). */

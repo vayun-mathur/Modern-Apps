@@ -18,6 +18,10 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 sealed interface Route : NavKey {
+    /** Startup loading hold while initial session or launcher state loads. */
+    @Serializable
+    data object Loading : Route
+
     /** Connection state and how to attach a car. */
     @Serializable
     data object Home : Route

@@ -58,6 +58,7 @@ class AutoViewModelTest {
     @Test
     fun `defaults mirror the disconnected session`() {
         val vm = viewModel()
+        assertEquals(true, vm.hasLoaded.value)
         assertEquals(AutoConnectionState.Disconnected, vm.connection.value)
         assertNull(vm.video.value)
         assertNull(vm.focusMode.value)

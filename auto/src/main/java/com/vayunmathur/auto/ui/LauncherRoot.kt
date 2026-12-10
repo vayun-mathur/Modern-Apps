@@ -1,7 +1,9 @@
 package com.vayunmathur.auto.ui
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -15,7 +17,7 @@ import com.vayunmathur.auto.platform.carRouteFor
 import com.vayunmathur.auto.platform.syncCarRoute
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Surface
-import com.vayunmathur.library.util.rememberNavBackStack
+import com.vayunmathur.library.util.rememberLoadingNavBackStack
 
 /**
  * The car launcher's Compose entry: body + bottom bar.
@@ -45,10 +47,16 @@ import com.vayunmathur.library.util.rememberNavBackStack
 fun LauncherRoot(modifier: Modifier = Modifier) {
     val selected by CarLauncherState.selectedApp.collectAsStateWithLifecycle()
     val discovered by CarLauncherState.discovered.collectAsStateWithLifecycle()
+    val hasLoadedDiscovered by CarLauncherState.hasLoadedDiscovered.collectAsStateWithLifecycle()
     val pinnedIds by CarLauncherState.pinnedOrder.collectAsStateWithLifecycle()
     val actions by CarLauncherState.actions.collectAsStateWithLifecycle()
-    val backStack = rememberNavBackStack<Route>(carRouteFor(selected))
-    LaunchedEffect(selected, discovered, actions) {
+    val backStack = rememberLoadingNavBackStack<Route>(
+        loading = Route.Loading,
+        ready = hasLoadedDiscovered,
+        target = { carRouteFor(selected) },
+    )
+    LaunchedEffect(hasLoadedDiscovered, selected, discovered, actions) {
+        if (!hasLoadedDiscovered) return@LaunchedEffect
         syncCarRoute(backStack, selected)
         // The stack above is only the screen: the host session's surface
         // and touch focus must follow the same selection, or the open
@@ -73,13 +81,13 @@ fun LauncherRoot(modifier: Modifier = Modifier) {
     }
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
         Column(Modifier.fillMaxSize()) {
-            if (top is Route.App) {
-                AppScreen(
+            when (top) {
+                is Route.Loading -> Box(Modifier.weight(1f).fillMaxWidth())
+                is Route.App -> AppScreen(
                     appId = top.appId,
                     modifier = Modifier.weight(1f),
                 )
-            } else {
-                LauncherHomeGrid(
+                else -> LauncherHomeGrid(
                     apps = discovered,
                     onOpen = { CarLauncherState.selectApp(it) },
                     modifier = Modifier.weight(1f),

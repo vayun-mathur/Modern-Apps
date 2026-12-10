@@ -76,6 +76,11 @@ object CarLauncherState {
     /** Latest discovery snapshot for the home grid. */
     val discovered: StateFlow<List<DiscoveredApp>> = _discovered.asStateFlow()
 
+    private val _hasLoadedDiscovered = MutableStateFlow(false)
+
+    /** True once [setDiscovered] has published at least one discovery snapshot (even if empty). */
+    val hasLoadedDiscovered: StateFlow<Boolean> = _hasLoadedDiscovered.asStateFlow()
+
     private val _templates = MutableStateFlow<Map<String, HostTemplate>>(emptyMap())
 
     /** Latest parsed template per component id; absent until first invalidate. */
@@ -158,6 +163,7 @@ object CarLauncherState {
     /** Publishes one discovery snapshot for the home grid. Thread-safe. */
     fun setDiscovered(apps: List<DiscoveredApp>) {
         _discovered.value = apps
+        _hasLoadedDiscovered.value = true
     }
 
     /** Drops one app from the grid and dock for the rest of the session. Thread-safe. */

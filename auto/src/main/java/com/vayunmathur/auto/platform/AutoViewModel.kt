@@ -5,9 +5,13 @@ import androidx.lifecycle.viewModelScope
 import com.vayunmathur.auto.protocol.AudioSinkRole
 import com.vayunmathur.auto.protocol.VideoFocus
 import com.vayunmathur.auto.protocol.gal.AudioFocusState
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 /**
  * What the phone status screen shows, driven by the projection session.
@@ -16,8 +20,31 @@ import kotlinx.coroutines.flow.stateIn
  * ViewModel only re-exposes those flows on a scope the UI can collect. It never writes.
  */
 class AutoViewModel : ViewModel() {
+    private val _hasLoaded = MutableStateFlow(false)
+
+    /**
+     * True once initial synchronization with [AutoSessionState] completes (even
+     * when disconnected), so startup holds on [com.vayunmathur.auto.Route.Loading]
+     * until initial session state is read.
+     */
+    val hasLoaded: StateFlow<Boolean> = _hasLoaded.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            try {
+                AutoSessionState.connection.first()
+            } finally {
+                _hasLoaded.value = true
+            }
+        }
+    }
+
     val connection: StateFlow<AutoConnectionState> = AutoSessionState.connection
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), AutoConnectionState.Disconnected)
+        .stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+            AutoSessionState.connection.value,
+        )
 
     val video: StateFlow<VideoInfo?> = AutoSessionState.video
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)

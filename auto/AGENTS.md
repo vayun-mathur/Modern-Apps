@@ -16,7 +16,7 @@ _Install: ./install auto (dev by default)._
 - USB + wireless transports (`network/UsbConnector`/`WifiDirectConnector`, `HeadUnitServer`) speaking the GAL protocol in `:auto:protocol` (framing, TLS, video/input/sensor codecs)
 - Car cards: nav guidance, media now-playing + capture, call cards, messaging with voice reply, TTS, sensor feed (speed/gear/night-mode)
 - Role negotiation (MAOS host vs mirror), pairing flow, boot/startup services, `telephony/` in-call services for car calls
-**Architecture / data-flow:** Transports → `:auto:protocol` codecs/sessions → `platform/` channels (video/audio/input/sensor/nav/media/messaging) → `HostManager`/`HostSession` (owned by `service/CarAppHostSession`) + card pushers → car display; `service/ProjectionService` owns the session, `platform/AutoViewModel` (+ `PairingViewModel`) drives `ui/` phone-side pairing/status.
+**Architecture / data-flow:** Transports → `:auto:protocol` codecs/sessions → `platform/` channels (video/audio/input/sensor/nav/media/messaging) → `HostManager`/`HostSession` (owned by `service/CarAppHostSession`) + card pushers → car display; `service/ProjectionService` owns the session, `platform/AutoViewModel` (+ `PairingViewModel`) drives `ui/` phone-side pairing/status. Phone startup holds `Route.Loading` (`ui/AutoLoadingScreen.kt`, keeping `AutoScreen`'s top app bar inside `AppScaffold(isRefreshing = true, refreshEnabled = false)` over a clean empty body) via `rememberLoadingNavBackStack` until `AutoViewModel.hasLoaded` flips true after initial `AutoSessionState` synchronization, then crossfades (`LoadingPage()`) to `Route.Home`. `PinnedAppsScreen` gates its empty state on `PinnedAppsViewModel.hasLoaded`, and the car launcher (`ui/LauncherRoot.kt`) holds `Route.Loading` over `LauncherBottomBar` via `rememberLoadingNavBackStack` until `CarLauncherState.hasLoadedDiscovered` flips true.
 **Entry points + reading order:** `Route` → `MainActivity.kt` → `service/CarAppHostSession.kt` → `service/ProjectionService.kt` → `network/HeadUnitServer.kt` → `:auto:protocol` `GalConnection.kt`.
 **Gotchas:**
 - Never evaluate this module on a phone screen — `./dhu` is the loop; car-display geometry comes from the head unit
@@ -27,7 +27,7 @@ _Install: ./install auto (dev by default)._
 ### Root — entry + navigation
 - com/vayunmathur/auto/MainActivity.kt
 - com/vayunmathur/auto/Navigation.kt
-- com/vayunmathur/auto/Route.kt — phone Home/Pairing/PinnedApps + car LauncherHome/App(appId) (car stack synced from CarLauncherState.selectedApp)
+- com/vayunmathur/auto/Route.kt — Loading + phone Home/Pairing/PinnedApps + car LauncherHome/App(appId) (car stack synced from CarLauncherState.selectedApp)
 ### network/ — head-unit transports
 - com/vayunmathur/auto/network/HeadUnitServer.kt
 - com/vayunmathur/auto/network/TransportIntake.kt
@@ -104,6 +104,7 @@ _Install: ./install auto (dev by default)._
 - com/vayunmathur/auto/notifications/MessageMirrorBus.kt
 - com/vayunmathur/auto/notifications/MessageReplyRoute.kt
 ### ui/ — phone-side pairing, dock picker, status, and car launcher
+- com/vayunmathur/auto/ui/AutoLoadingScreen.kt — startup `Route.Loading` screen keeping `AutoScreen`'s top app bar inside `AppScaffold(isRefreshing = true, refreshEnabled = false)` over a clean empty body
 - com/vayunmathur/auto/ui/AutoScreen.kt
 - com/vayunmathur/auto/ui/PairingScreen.kt
 - com/vayunmathur/auto/ui/PinnedAppsScreen.kt
