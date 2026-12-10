@@ -137,8 +137,8 @@ class GamepadDirect(
                 ranges(MotionEvent.AXIS_Y),
                 ranges(MotionEvent.AXIS_Z),
                 ranges(MotionEvent.AXIS_RZ),
-                ranges(MotionEvent.AXIS_RTRIGGER),
-                ranges(MotionEvent.AXIS_LTRIGGER),
+                maxOf(ranges(MotionEvent.AXIS_RTRIGGER), ranges(MotionEvent.AXIS_GAS)),
+                maxOf(ranges(MotionEvent.AXIS_LTRIGGER), ranges(MotionEvent.AXIS_BRAKE)),
             )
         }
         emit(event.deviceId, playerId)
@@ -182,14 +182,17 @@ class GamepadDirect(
     private fun addDevice(deviceId: Int): String? {
         val device = InputDevice.getDevice(deviceId) ?: return null
         if (!isGamepad(device)) return null
-        synchronized(lock) {
-            seats[deviceId]?.let { return it }
-            val playerId = "pad-$deviceId"
-            seats[deviceId] = playerId
+        val (playerId, added) = synchronized(lock) {
+            seats[deviceId]?.let { return@synchronized it to false }
+            val id = "pad-$deviceId"
+            seats[deviceId] = id
+            id to true
+        }
+        if (added) {
             Log.status(TAG, "seated ${device.name} as $playerId")
             onSeat(playerId, device.name, true)
-            return playerId
         }
+        return playerId
     }
 
     private fun removeDevice(deviceId: Int) {
@@ -215,7 +218,7 @@ class GamepadDirect(
 
         /** A hardware value inside the device's own noise floor is rest, not input. */
         fun Float.zeroWithin(flat: Float): Float =
-            if (kotlin.math.abs(this) <= flat) 0f else this
+            if (!this.isFinite() || kotlin.math.abs(this) <= flat) 0f else this
 
         /** `KeyEvent` buttons onto the same bitmask the phones send. */
         fun keyCodeToBit(keyCode: Int): Long? = KEY_CODE_BITS[keyCode]

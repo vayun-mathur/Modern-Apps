@@ -278,4 +278,21 @@ class KartRaceTest {
         assertTrue(PlaceholderRace.effectiveAiPace(1f, 10f) <= PlaceholderRace.AI_PACE_MAX)
         assertTrue(PlaceholderRace.effectiveAiPace(0.90f, 10f) <= PlaceholderRace.AI_PACE_MAX)
     }
+
+    @Test
+    fun nonFiniteAxesAndDtDoNotPoisonControlOrProgress() {
+        val control = GameInputLoop.normalize(
+            input(axes = listOf(Float.NaN, Float.POSITIVE_INFINITY, 0f, 0f, Float.NaN, Float.NEGATIVE_INFINITY)),
+        )
+        assertEquals(0f, control.throttle)
+        assertEquals(0f, control.steering)
+        assertEquals(0f, control.brake)
+
+        val race = PlaceholderRace(playerIds = listOf("p1"), aiCount = 0)
+        race.setControl("p1", KartControl(throttle = Float.NaN, steering = Float.NaN, brake = Float.NaN))
+        race.tick(1f)
+        race.setControl("p1", KartControl(throttle = 1f))
+        race.tick(Float.NaN)
+        assertEquals(0f, race.lapProgress("p1"))
+    }
 }

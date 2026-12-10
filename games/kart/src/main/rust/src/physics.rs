@@ -110,13 +110,18 @@ impl KartBody {
     /// Advance one tick of `dt` seconds. Clamped to one second: a hitch costs
     /// a frozen frame, never a teleport.
     pub fn tick(&mut self, input: &DriveInput, dt: f32) {
+        if !dt.is_finite() {
+            return;
+        }
         let dt = dt.clamp(0.0, 1.0);
         if dt <= 0.0 {
             return;
         }
-        let throttle = input.throttle.clamp(0.0, 1.0);
-        let brake = input.brake.clamp(0.0, 1.0);
-        let steering = input.steering.clamp(-1.0, 1.0);
+        let throttle =
+            if input.throttle.is_finite() { input.throttle.clamp(0.0, 1.0) } else { 0.0 };
+        let brake = if input.brake.is_finite() { input.brake.clamp(0.0, 1.0) } else { 0.0 };
+        let steering =
+            if input.steering.is_finite() { input.steering.clamp(-1.0, 1.0) } else { 0.0 };
 
         if self.spin_left > 0.0 {
             // Spun out: bleed speed, rotate, ignore the wheel.
@@ -283,5 +288,21 @@ mod tests {
             k.tick(&flat_out(), 1.0 / 60.0);
         }
         assert!(k.lap >= 1, "lap={} s={}", k.lap, k.track_s);
+    }
+
+    #[test]
+    fn non_finite_inputs_do_not_poison_state() {
+        let mut k = KartBody::spawn(10.0, 0.0);
+        let nan_input = DriveInput {
+            throttle: f32::NAN,
+            steering: f32::INFINITY,
+            brake: f32::NEG_INFINITY,
+            drift: true,
+            item: false,
+        };
+        k.tick(&nan_input, 1.0 / 60.0);
+        k.tick(&flat_out(), f32::NAN);
+        assert!(k.x.is_finite() && k.z.is_finite() && k.yaw.is_finite());
+        assert!(k.speed.is_finite() && k.track_s.is_finite());
     }
 }

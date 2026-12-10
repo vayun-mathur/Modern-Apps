@@ -143,7 +143,9 @@ class PlaceholderRace(
      * Progress never goes backwards: braking to a standstill holds position.
      */
     fun tick(dtSeconds: Float) {
+        if (!dtSeconds.isFinite()) return
         val dt = dtSeconds.coerceIn(0f, 1f)
+        if (dt <= 0f) return
         val leaderProgress = karts.maxOfOrNull { it.progress } ?: 0f
         for (kart in karts) {
             if (lapOf(kart) >= laps) continue
@@ -152,13 +154,16 @@ class PlaceholderRace(
                 TOP_SPEED * effectiveAiPace(kart.wobble, deficitLaps.coerceAtLeast(0f))
             } else {
                 val control = controls[kart.id] ?: KartControl.NEUTRAL
-                val scrub = 1f - kotlin.math.abs(control.steering) *
+                val throttle = if (control.throttle.isFinite()) control.throttle.coerceIn(0f, 1f) else 0f
+                val steering = if (control.steering.isFinite()) control.steering.coerceIn(-1f, 1f) else 0f
+                val brake = if (control.brake.isFinite()) control.brake.coerceIn(0f, 1f) else 0f
+                val scrub = 1f - kotlin.math.abs(steering) *
                     (if (control.drift) 1f - DRIFT_KEEP else 0.18f)
                 // Braking holds at a standstill, never reverses (the native engine
                 // clamps speed at 0 the same way): without this, full brake from
                 // speed gives a negative speed and the kart slides backwards.
-                (TOP_SPEED * control.throttle * scrub -
-                    TOP_SPEED * 0.5f * control.brake).coerceAtLeast(0f)
+                (TOP_SPEED * throttle * scrub -
+                    TOP_SPEED * 0.5f * brake).coerceAtLeast(0f)
             }
             kart.progress = (kart.progress + speed * dt).coerceAtLeast(0f)
         }

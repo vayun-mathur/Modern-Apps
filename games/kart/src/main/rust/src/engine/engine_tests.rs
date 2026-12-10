@@ -50,6 +50,9 @@ fn ensure_pending_grows_preserves_and_never_shrinks() {
     assert_eq!(s.pending.len(), 5, "seats never shrink mid-race");
     ensure_pending(&mut s, 5);
     assert_eq!(s.pending.len(), 5);
+    // Capped at MAX_SEATS so a huge seat index cannot OOM-allocate.
+    ensure_pending(&mut s, 100_000);
+    assert_eq!(s.pending.len(), crate::race::MAX_SEATS);
 }
 
 // `STEP` is a const, so the range assert is a compile-time-style
@@ -91,4 +94,29 @@ fn view_proj_depends_on_camera_aspect_swap_and_rotation() {
         view_proj_for(cam, look, 720, 1280, (false, 0.0)),
         view_proj_for(cam, look, 1280, 720, (false, 0.0))
     );
+}
+
+#[test]
+fn camera_matrix_is_finite() {
+    let m = view_proj_for([0.0, 4.0, 20.0], [0.0, 1.0, 0.0], 1280, 720, (false, 0.0));
+    for row in &m {
+        for v in row {
+            assert!(v.is_finite());
+        }
+    }
+}
+
+#[test]
+fn race_flows_without_renderer() {
+    ensure_engine();
+    start_race(vec!["p1".to_string()]);
+    on_drive_input(0, 1.0, 0.0, 0.0);
+    with_engine(|s| {
+        let race = s.race.as_mut().unwrap();
+        for _ in 0..600 {
+            race.tick(STEP);
+        }
+    });
+    let json = standings_json();
+    assert!(json.starts_with('[') && json.contains("p1"));
 }

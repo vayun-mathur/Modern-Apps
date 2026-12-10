@@ -115,15 +115,17 @@ pub extern "system" fn Java_com_vayunmathur_games_kart_util_KartNative_nativeSur
         if window.is_null() {
             return;
         }
-        unsafe { vulkan::context::ANativeWindow_acquire(window) };
+        // ANativeWindow_fromSurface already acquires one reference; ownership
+        // transfers to create_renderer on success and is released here on failure.
         if !unsafe { engine::create_renderer(window, 1280, 720) } {
             unsafe { vulkan::context::ANativeWindow_release(window) };
             return;
         }
-        std::thread::spawn(|| {
+        let gen = engine::render_generation();
+        std::thread::spawn(move || {
             let mut last = std::time::Instant::now();
             loop {
-                if !engine::has_renderer() {
+                if !engine::has_renderer() || engine::render_generation() != gen {
                     break;
                 }
                 engine::tick_and_render();
@@ -133,7 +135,7 @@ pub extern "system" fn Java_com_vayunmathur_games_kart_util_KartNative_nativeSur
                     std::thread::sleep(target - elapsed);
                 }
                 last = std::time::Instant::now();
-                if !engine::is_running() {
+                if !engine::is_running() || engine::render_generation() != gen {
                     break;
                 }
             }

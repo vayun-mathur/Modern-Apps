@@ -241,9 +241,10 @@ class KartViewModel(application: Application) : AndroidViewModel(application),
     }
 
     private fun beginRace(seat: String) {
+        localInputs.value = emptyMap()
         val slots = kartHost.latestLobby().slots
         val playerIds = slots.map { it.playerId }
-        val seats = if (playerIds.isEmpty()) listOf(seat) else playerIds
+        val seats = if (seat in playerIds) playerIds else listOf(seat) + playerIds
         val names = slots.associate { it.playerId to it.displayName }
         if (KartNative.isAvailable) {
             beginNativeRace(seat, seats, names)
@@ -391,6 +392,7 @@ class KartViewModel(application: Application) : AndroidViewModel(application),
     ) {
         tickJob?.cancel()
         tickJob = null
+        localInputs.value = emptyMap()
         // Celebration buzz for every remote phone still on the grid.
         celebrate(order)
         kartHost.host?.endRace()

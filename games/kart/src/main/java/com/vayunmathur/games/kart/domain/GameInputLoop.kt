@@ -62,8 +62,14 @@ object GameInputLoop {
             if (input.isPressed(ControllerButton.DPAD_LEFT)) steering = -0.6f
             if (input.isPressed(ControllerButton.DPAD_RIGHT)) steering = 0.6f
         }
-        val throttle = maxOf(curve(throttleAxis.coerceIn(0f, 1f)), curve(-stickY))
-        val brake = maxOf(curve(brakeAxis.coerceIn(0f, 1f)), curve(stickY))
+        val throttle = maxOf(
+            curve(if (throttleAxis.isFinite()) throttleAxis.coerceIn(0f, 1f) else 0f),
+            curve(-stickY),
+        )
+        val brake = maxOf(
+            curve(if (brakeAxis.isFinite()) brakeAxis.coerceIn(0f, 1f) else 0f),
+            curve(stickY),
+        )
 
         return KartControl(
             throttle = throttle.coerceIn(0f, 1f),
@@ -80,6 +86,7 @@ object GameInputLoop {
      * throw at the edge.
      */
     fun curve(v: Float): Float {
+        if (!v.isFinite()) return 0f
         val a = kotlin.math.abs(v)
         if (a < DEADZONE) return 0f
         // Rescale so the curve starts at zero at the deadzone edge rather than jumping.

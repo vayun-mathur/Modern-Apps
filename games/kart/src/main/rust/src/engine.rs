@@ -12,6 +12,7 @@ use crate::race::Race;
 use crate::renderer::Renderer;
 use crate::vulkan::context::{ANativeWindow, VulkanContext};
 use crate::vulkan::renderer::KartRenderer;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, OnceLock};
 use std::time::Instant;
 
@@ -49,6 +50,12 @@ pub struct EngineState {
 unsafe impl Send for EngineState {}
 
 static ENGINE: OnceLock<Mutex<Option<EngineState>>> = OnceLock::new();
+static RENDER_GEN: AtomicU64 = AtomicU64::new(0);
+
+/// Monotonic surface generation: lets an older render thread exit if a new surface took over.
+pub fn render_generation() -> u64 {
+    RENDER_GEN.load(Ordering::Acquire)
+}
 
 fn engine_lock() -> &'static Mutex<Option<EngineState>> {
     ENGINE.get_or_init(|| Mutex::new(None))
@@ -81,10 +88,10 @@ pub fn start_race(human_ids: Vec<String>) {
     });
 }
 
-/// Grow `pending` to `n` seats (no-op when already sized). Seats never shrink
-/// mid-race: a phone that joined late drives from the next race.
+/// Grow `pending` to `n` seats (capped at `MAX_SEATS`). Seats never shrink mid-race.
 fn ensure_pending(s: &mut EngineState, n: usize) {
-    while s.pending.len() < n {
+    let target = n.min(crate::race::MAX_SEATS);
+    while s.pending.len() < target {
         s.pending.push(DriveInput::default());
     }
 }
@@ -92,12 +99,15 @@ fn ensure_pending(s: &mut EngineState, n: usize) {
 /// Feed one human drive sample. Merges with (never clears) the drift/item
 /// edges the setters wrote since the last tick, so arrival order is free.
 pub fn on_drive_input(player: usize, throttle: f32, steering: f32, brake: f32) {
+    if player >= crate::race::MAX_SEATS {
+        return;
+    }
     with_engine(|s| {
         ensure_pending(s, player + 1);
         if let Some(p) = s.pending.get_mut(player) {
-            p.throttle = throttle.clamp(0.0, 1.0);
-            p.steering = steering.clamp(-1.0, 1.0);
-            p.brake = brake.clamp(0.0, 1.0);
+            p.throttle = if throttle.is_finite() { throttle.clamp(0.0, 1.0) } else { 0.0 };
+            p.steering = if steering.is_finite() { steering.clamp(-1.0, 1.0) } else { 0.0 };
+            p.brake = if brake.is_finite() { brake.clamp(0.0, 1.0) } else { 0.0 };
         }
     });
 }
@@ -105,6 +115,9 @@ pub fn on_drive_input(player: usize, throttle: f32, steering: f32, brake: f32) {
 /// Set the drift shoulder for one seat. Sticky until the next tick consumes
 /// it (the Kotlin fan-in re-sends the hold every tick while held).
 pub fn set_drift(player: usize, held: bool) {
+    if player >= crate::race::MAX_SEATS {
+        return;
+    }
     with_engine(|s| {
         ensure_pending(s, player + 1);
         if let Some(p) = s.pending.get_mut(player) {
@@ -116,6 +129,9 @@ pub fn set_drift(player: usize, held: bool) {
 /// Fire one seat's held item. Edge-triggered: the tick consumes and clears
 /// it, so holding the button does not fire twice.
 pub fn use_item(player: usize) {
+    if player >= crate::race::MAX_SEATS {
+        return;
+    }
     with_engine(|s| {
         ensure_pending(s, player + 1);
         if let Some(p) = s.pending.get_mut(player) {
@@ -172,25 +188,34 @@ fn escape(s: &str) -> String {
 /// caller acquired it via `ANativeWindow_acquire`); ownership moves here.
 pub unsafe fn create_renderer(window: *mut ANativeWindow, width: i32, height: i32) -> bool {
     with_engine(|state| {
-        state.window_ptr = Some(window);
-        state.width = width.max(1) as u32;
-        state.height = height.max(1) as u32;
-        let mut renderer =
-            match unsafe { Renderer::select(window, width, height, state.width, state.height) } {
-                Ok(r) => r,
-                Err(e) => {
-                    log_backend(&e);
-                    return false;
-                }
-            };
-        // A race may already be live (surface recreated on rotation): upload.
+        if let Some(mut old) = state.renderer.take() {
+            unsafe { old.destroy() };
+            old.destroy_context();
+        }
+        if let Some(old_win) = state.window_ptr.take() {
+            unsafe { crate::vulkan::context::ANativeWindow_release(old_win) };
+        }
+        state.running = false;
+        let w = width.max(1) as u32;
+        let h = height.max(1) as u32;
+        let mut renderer = match unsafe { Renderer::select(window, width, height, w, h) } {
+            Ok(r) => r,
+            Err(e) => {
+                log_backend(&e);
+                return false;
+            }
+        };
         if state.race.is_some() {
             let mesh = mesh::build_track_mesh();
             state.track_count = mesh.len();
             unsafe { renderer.upload_track(&mesh) };
         }
+        state.window_ptr = Some(window);
+        state.width = w;
+        state.height = h;
         state.renderer = Some(renderer);
         state.running = true;
+        RENDER_GEN.fetch_add(1, Ordering::AcqRel);
         true
     })
     .unwrap_or(false)
@@ -280,12 +305,13 @@ pub fn resize_renderer(width: i32, height: i32) {
                 }
                 Renderer::Vulkan(_) => {}
             }
+            // Destroy the old Vulkan swapchain & surface before creating a new
+            // surface on the same ANativeWindow (WSI forbids two surfaces).
+            unsafe { r.destroy() };
+            r.destroy_context();
             let ctx = match unsafe { VulkanContext::new(window, width, height) } {
                 Ok(c) => c,
-                Err(_) => {
-                    unsafe { r.destroy() };
-                    return;
-                }
+                Err(_) => return,
             };
             match unsafe { KartRenderer::new(ctx, state.width, state.height) } {
                 Ok(fresh) => {
@@ -294,11 +320,8 @@ pub fn resize_renderer(width: i32, height: i32) {
                     state.track_count = mesh.len();
                     unsafe { fresh.upload_track(&mesh) };
                     state.renderer = Some(fresh);
-                    unsafe { r.destroy() };
                 }
-                Err(_) => {
-                    state.renderer = Some(r);
-                }
+                Err(_) => {}
             }
         }
     });
@@ -310,7 +333,9 @@ pub fn destroy_renderer() {
     with_engine(|state| {
         if let Some(mut r) = state.renderer.take() {
             unsafe { r.destroy() };
+            r.destroy_context();
             state.running = false;
+            RENDER_GEN.fetch_add(1, Ordering::AcqRel);
         }
         if let Some(win) = state.window_ptr.take() {
             unsafe { crate::vulkan::context::ANativeWindow_release(win) };
@@ -461,32 +486,3 @@ pub fn has_renderer() -> bool {
 mod engine_coverage_tests;
 #[cfg(test)]
 mod engine_tests;
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn camera_matrix_is_finite() {
-        let m = view_proj_for([0.0, 4.0, 20.0], [0.0, 1.0, 0.0], 1280, 720, (false, 0.0));
-        for row in &m {
-            for v in row {
-                assert!(v.is_finite());
-            }
-        }
-    }
-
-    #[test]
-    fn race_flows_without_renderer() {
-        ensure_engine();
-        start_race(vec!["p1".to_string()]);
-        on_drive_input(0, 1.0, 0.0, 0.0);
-        with_engine(|s| {
-            let race = s.race.as_mut().unwrap();
-            for _ in 0..600 {
-                race.tick(STEP);
-            }
-        });
-        let json = standings_json();
-        assert!(json.starts_with('[') && json.contains("p1"));
-    }
-}
