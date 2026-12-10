@@ -91,6 +91,8 @@ fn mat_to_rodrigues_pi_rotations_reconstruct() {
         Matrix3::new(1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, -1.0),
         Matrix3::new(-1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, -1.0),
         Matrix3::new(-1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, 1.0),
+        // 180-degree rotation around (0, 1/sqrt(2), -1/sqrt(2)) where ax == 0 and r[(1,2)] == -1.
+        Matrix3::new(-1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, -1.0, 0.0),
     ] {
         let v = mat_to_rodrigues(&m);
         close(v.norm(), std::f64::consts::PI, 1e-9);

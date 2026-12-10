@@ -100,12 +100,17 @@ impl Rgba {
         let nw = nw.max(1);
         let nh = nh.max(1);
         let mut out = Rgba::new(nw, nh);
+        if self.w == 0 || self.h == 0 {
+            return out;
+        }
+        let max_x = (self.w - 1) as f32;
+        let max_y = (self.h - 1) as f32;
         let sx = self.w as f32 / nw as f32;
         let sy = self.h as f32 / nh as f32;
         for y in 0..nh {
-            let fy = ((y as f32 + 0.5) * sy - 0.5).max(0.0);
+            let fy = ((y as f32 + 0.5) * sy - 0.5).clamp(0.0, max_y);
             for x in 0..nw {
-                let fx = ((x as f32 + 0.5) * sx - 0.5).max(0.0);
+                let fx = ((x as f32 + 0.5) * sx - 0.5).clamp(0.0, max_x);
                 let c = self.sample(fx, fy).unwrap_or([0.0, 0.0, 0.0, 0.0]);
                 out.set(
                     x,
@@ -135,7 +140,10 @@ impl Rgba {
     /// neighbourhood is fully transparent.
     #[inline]
     pub fn sample(&self, fx: f32, fy: f32) -> Option<[f32; 4]> {
-        if fx < 0.0 || fy < 0.0 || fx > (self.w - 1) as f32 || fy > (self.h - 1) as f32 {
+        if self.w == 0 || self.h == 0 {
+            return None;
+        }
+        if !(fx >= 0.0 && fy >= 0.0 && fx <= (self.w - 1) as f32 && fy <= (self.h - 1) as f32) {
             return None;
         }
         let x0 = fx.floor() as usize;
@@ -184,15 +192,20 @@ impl Gray {
         let nw = nw.max(1);
         let nh = nh.max(1);
         let mut out = Gray::new(nw, nh);
+        if self.w == 0 || self.h == 0 {
+            return out;
+        }
+        let max_x = (self.w - 1) as f32;
+        let max_y = (self.h - 1) as f32;
         let sx = self.w as f32 / nw as f32;
         let sy = self.h as f32 / nh as f32;
         for y in 0..nh {
-            let fy = ((y as f32 + 0.5) * sy - 0.5).max(0.0);
+            let fy = ((y as f32 + 0.5) * sy - 0.5).clamp(0.0, max_y);
             let y0 = fy.floor() as usize;
             let y1 = (y0 + 1).min(self.h - 1);
             let ay = fy - y0 as f32;
             for x in 0..nw {
-                let fx = ((x as f32 + 0.5) * sx - 0.5).max(0.0);
+                let fx = ((x as f32 + 0.5) * sx - 0.5).clamp(0.0, max_x);
                 let x0 = fx.floor() as usize;
                 let x1 = (x0 + 1).min(self.w - 1);
                 let ax = fx - x0 as f32;
@@ -244,6 +257,9 @@ impl Gray {
 
 #[inline]
 fn harris_response(g: &Gray, x: usize, y: usize) -> f32 {
+    if g.w < 3 || g.h < 3 {
+        return 0.0;
+    }
     // 7x7 window Sobel approx Ix,Iy then Harris H = det(M) - K*trace^2  K=0.04
     // M = [ Ix2 IxIy ; IxIy Iy2 ] summed over window
     let mut ix2: i32 = 0;

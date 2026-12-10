@@ -72,13 +72,26 @@ pub fn mat_to_rodrigues(m: &Matrix3<f64>) -> Vector3<f64> {
         if theta < 1e-9 {
             return Vector3::zeros();
         }
-        // theta ~ pi: extract axis from diagonal
-        let xx = (r[(0, 0)] + 1.0) * 0.5;
-        let yy = (r[(1, 1)] + 1.0) * 0.5;
-        let zz = (r[(2, 2)] + 1.0) * 0.5;
-        let ax = xx.max(0.0).sqrt();
-        let ay = yy.max(0.0).sqrt() * if r[(0, 1)] < 0.0 { -1.0 } else { 1.0 };
-        let az = zz.max(0.0).sqrt() * if r[(0, 2)] < 0.0 { -1.0 } else { 1.0 };
+        // theta ~ pi: pick the largest diagonal component and derive signs from its row/col.
+        let xx = ((r[(0, 0)] + 1.0) * 0.5).max(0.0);
+        let yy = ((r[(1, 1)] + 1.0) * 0.5).max(0.0);
+        let zz = ((r[(2, 2)] + 1.0) * 0.5).max(0.0);
+        let (ax, ay, az) = if xx >= yy && xx >= zz {
+            let x = xx.sqrt();
+            let y = yy.sqrt() * if r[(0, 1)] < 0.0 { -1.0 } else { 1.0 };
+            let z = zz.sqrt() * if r[(0, 2)] < 0.0 { -1.0 } else { 1.0 };
+            (x, y, z)
+        } else if yy >= zz {
+            let y = yy.sqrt();
+            let x = xx.sqrt() * if r[(0, 1)] < 0.0 { -1.0 } else { 1.0 };
+            let z = zz.sqrt() * if r[(1, 2)] < 0.0 { -1.0 } else { 1.0 };
+            (x, y, z)
+        } else {
+            let z = zz.sqrt();
+            let x = xx.sqrt() * if r[(0, 2)] < 0.0 { -1.0 } else { 1.0 };
+            let y = yy.sqrt() * if r[(1, 2)] < 0.0 { -1.0 } else { 1.0 };
+            (x, y, z)
+        };
         return Vector3::new(ax, ay, az) * theta;
     }
     let mult = theta / (2.0 * s);

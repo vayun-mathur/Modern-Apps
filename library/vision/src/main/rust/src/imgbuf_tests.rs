@@ -64,8 +64,16 @@ fn rgba_resized_identity_down_and_up() {
     let big = img.resized(4, 4);
     assert_eq!((big.w, big.h), (4, 4));
     assert_eq!(big.get(0, 0), [0, 0, 0, 255]);
+    // Bottom-right corner of upscaled image must clamp to (w-1, h-1), not drop to black.
+    assert_eq!(big.get(3, 3), [100, 100, 100, 255]);
     // Zero size clamps to 1x1
     assert_eq!((img.resized(0, 0).w, img.resized(0, 0).h), (1, 1));
+    // Empty images and NaN coordinates must not panic.
+    let empty = Rgba::new(0, 0);
+    assert!(empty.sample(0.0, 0.0).is_none());
+    assert!(img.sample(f32::NAN, 0.0).is_none());
+    assert_eq!((empty.resized(2, 2).w, empty.resized(2, 2).h), (2, 2));
+    assert_eq!(harris_scores(&Gray::new(2, 2), &[(0, 0)]), vec![0.0]);
 }
 #[test]
 fn gray_new_at_and_clone() {
