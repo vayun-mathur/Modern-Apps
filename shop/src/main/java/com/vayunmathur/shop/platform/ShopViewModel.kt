@@ -3,7 +3,6 @@ package com.vayunmathur.shop.platform
 import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
@@ -250,9 +249,12 @@ class ShopViewModel(
      * (a product detail, or [Route.Search] for a scoped search) instead of parking a route
      * in this ViewModel for a UI effect to pick up.
      */
+    private var openLinkJob: kotlinx.coroutines.Job? = null
+
     fun openLink(url: String, navigate: (Route) -> Unit = {}) {
         val link = MerchantLinks.parse(url) ?: return
-        viewModelScope.launch {
+        openLinkJob?.cancel()
+        openLinkJob = viewModelScope.launch {
             AppInit.awaitReady()
             // Scoped directory lookup; unknown hosts (or lookup failures)
             // fall back to the raw link host.
@@ -324,6 +326,15 @@ class ShopViewModel(
         if (!order.isInProgress) return
         viewModelScope.launch {
             orders = OrderStore.remove(context, order)
+            val inFlight = CheckoutIntentStore.get(context)
+            if (inFlight != null &&
+                inFlight.platformId == order.platformId &&
+                inFlight.shopDomain == order.shopDomain &&
+                (inFlight.checkoutId.isNullOrBlank() || inFlight.checkoutId == order.checkoutId)
+            ) {
+                CheckoutIntentStore.clear(context, order.platformId, order.shopDomain)
+                nativeCheckout.forget(order.platformId, order.shopDomain)
+            }
             OrderTrackingSync.schedule(context, orders)
         }
     }
@@ -387,8 +398,11 @@ class ShopViewModel(
         }
         cart = if (existing >= 0) {
             cart.toMutableList().also {
+                val freshStoreName = variant.storeName.ifBlank { product.storeName }
                 it[existing] = it[existing].copy(
+                    unitPrice = variant.price,
                     quantity = (it[existing].quantity + quantity).coerceAtMost(MAX_QUANTITY),
+                    storeName = freshStoreName.ifBlank { it[existing].storeName },
                 )
             }
         } else {
@@ -430,11 +444,16 @@ class ShopViewModel(
     fun embeddedCheckoutCompleted(orderId: String, permalinkUrl: String?, totalMinor: Long?, context: Context) {
         val request = embeddedCheckout ?: return
         val lines = cart.filter { it.platformId == request.platformId && it.shopDomain == request.shopDomain }
-        val currency = lines.firstOrNull()?.unitPrice?.currency ?: "USD"
-        val total = totalMinor ?: lines.sumOf { it.unitPrice.amount * it.quantity }
         val session = nativeCheckout.snapshot
             .firstOrNull { it.platformId == request.platformId && it.shopDomain == request.shopDomain }
             ?.checkout
+        val sessionTotal = session?.totals?.total
+        val currency = sessionTotal?.currency?.ifBlank { null }
+            ?: lines.firstOrNull()?.unitPrice?.currency
+            ?: "USD"
+        val total = totalMinor
+            ?: sessionTotal?.amount?.takeIf { it > 0L }
+            ?: lines.sumOf { it.unitPrice.amount * it.quantity }
         val sessionId = session?.checkoutId
         val order = PlacedOrder(
             checkoutId = sessionId ?: orderId, placedAtMs = System.currentTimeMillis(), total = Money(total, currency),

@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -71,7 +71,7 @@ fun OrdersContent(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.fillMaxSize().padding(padding),
             ) {
-                items(orders, key = { "${it.shopDomain}-${it.checkoutId}-${it.placedAtMs}" }) { order ->
+                itemsIndexed(orders, key = { index, order -> "$index-${order.shopDomain}-${order.checkoutId}-${order.placedAtMs}" }) { _, order ->
                     OrderRow(order = order, onOpen = onOpenUrl, onDelete = { onDeleteOrder(order) })
                 }
             }

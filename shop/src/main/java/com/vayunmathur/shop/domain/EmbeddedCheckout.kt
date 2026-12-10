@@ -38,14 +38,17 @@ object EmbeddedCheckout {
 
     fun embeddedUrl(continueUrl: String, dark: Boolean): String? {
         val base = MerchantUrls.httpsUrl(continueUrl) ?: return null
-        val separator = if ('?' in base) '&' else '?'
+        val hashIndex = base.indexOf('#')
+        val withoutFragment = if (hashIndex >= 0) base.substring(0, hashIndex) else base
+        val fragment = if (hashIndex >= 0) base.substring(hashIndex) else ""
+        val separator = if ('?' in withoutFragment) '&' else '?'
         val scheme = if (dark) "dark" else "light"
-        return "$base${separator}ec_version=$VERSION&ec_color_scheme=$scheme&ec_delegate=window.open"
+        return "$withoutFragment${separator}ec_version=$VERSION&ec_color_scheme=$scheme&ec_delegate=window.open$fragment"
     }
 
     fun handle(message: String): EcAction {
         val obj = runCatching { json.parseToJsonElement(message).jsonObject }.getOrNull() ?: return EcAction.Ignore
-        val method = obj["method"]?.jsonPrimitive?.contentOrNull ?: return EcAction.Ignore
+        val method = (obj["method"] as? JsonPrimitive)?.contentOrNull ?: return EcAction.Ignore
         val id = obj["id"]
         val params = obj["params"] as? JsonObject
         return when (method) {

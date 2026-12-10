@@ -212,8 +212,11 @@ internal suspend fun addToCart(
     }
     val next = if (existing >= 0) {
         current.toMutableList().also {
+            val freshStoreName = variant.storeName.ifBlank { product.storeName }
             it[existing] = it[existing].copy(
+                unitPrice = variant.price,
                 quantity = (it[existing].quantity + input.quantity).coerceAtMost(MAX_QUANTITY),
+                storeName = freshStoreName.ifBlank { it[existing].storeName },
             )
         }
     } else {

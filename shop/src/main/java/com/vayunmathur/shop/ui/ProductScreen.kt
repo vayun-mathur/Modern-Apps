@@ -241,15 +241,16 @@ internal fun ProductDetailContent(
             },
         )
     }
+    val uniqueImages = remember(product.images) { product.images.distinctBy { it.url } }
     LazyColumn(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = modifier,
     ) {
-        if (product.images.isNotEmpty()) {
+        if (uniqueImages.isNotEmpty()) {
             item {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(product.images, key = { it.url }) { image ->
+                    items(uniqueImages, key = { it.url }) { image ->
                         AsyncImage(
                             model = image.url,
                             contentDescription = image.alt ?: product.title,

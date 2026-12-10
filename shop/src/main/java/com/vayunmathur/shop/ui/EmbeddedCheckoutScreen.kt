@@ -91,7 +91,14 @@ fun EmbeddedCheckoutScreen(
     }
     DisposableEffect(Unit) {
         onDispose {
-            webView?.destroy()
+            webView?.let { view ->
+                view.stopLoading()
+                if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+                    WebViewCompat.removeWebMessageListener(view, BRIDGE)
+                }
+                view.destroy()
+            }
+            webView = null
             viewModel.closeEmbeddedCheckout()
         }
     }
@@ -175,6 +182,13 @@ private fun CheckoutWebView(
                 loadUrl(request.url)
             }
         },
+        onRelease = { view ->
+            view.stopLoading()
+            if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+                WebViewCompat.removeWebMessageListener(view, BRIDGE)
+            }
+            view.destroy()
+        },
     )
 }
 
@@ -182,7 +196,7 @@ private fun CheckoutWebView(
 private fun bridgeOrigins(request: EmbeddedCheckoutRequest): Set<String> {
     val hosts = buildSet {
         MerchantUrls.domain(request.shopDomain)?.let { add(it.removePrefix("www.")) }
-        request.browserUrl.toUri().host?.let { add(it.removePrefix("www.")) }
+        MerchantUrls.domain(request.browserUrl.toUri().host.orEmpty())?.let { add(it.removePrefix("www.")) }
     }
     return hosts.flatMap { listOf("https://$it", "https://*.$it") }.toSet() + "https://shop.app"
 }
@@ -194,16 +208,21 @@ private fun WebView.send(json: String) {
     )
 }
 
+private val BLOCKED_EXTERNAL_SCHEMES = setOf("http", "javascript", "file", "content", "data", "about", "blob")
+
 private class CheckoutClient(private val onLoaded: () -> Unit, private val onFailed: () -> Unit) : WebViewClient() {
     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
         val scheme = request.url.scheme?.lowercase()
         if (scheme == "https") return false
-        // Bank apps, wallets and mailto links leave the checkout; plain http is never followed.
-        if (scheme != "http") {
+        // Bank apps, wallets and mailto links leave the checkout; plain http and unsafe
+        // local/script schemes are never followed or handed to external activities.
+        if (scheme != null && scheme !in BLOCKED_EXTERNAL_SCHEMES) {
             try {
                 view.context.startActivity(Intent(Intent.ACTION_VIEW, request.url).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             } catch (_: ActivityNotFoundException) {
                 // Nothing can handle it; stay on the checkout.
+            } catch (_: SecurityException) {
+                // External handler rejected or unreadable URI; stay on the checkout.
             }
         }
         return true
