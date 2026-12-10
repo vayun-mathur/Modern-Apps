@@ -9,10 +9,12 @@ import com.vayunmathur.updater.domain.OtaPackageValidation
 import com.vayunmathur.updater.domain.PayloadProperties
 import com.vayunmathur.updater.domain.UpdateEngineOutcome
 import kotlinx.coroutines.CancellableContinuation
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.zip.ZipFile
 import kotlin.coroutines.resume
 
@@ -164,6 +166,8 @@ object OtaInstaller {
                 null,
             )
             null
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             // IOException, GeneralSecurityException and SecurityException all land here, and
             // all of them mean the same thing: this package is not one we signed. Broad on
@@ -302,12 +306,15 @@ object OtaInstaller {
         onProgress: (percent: Int) -> Unit,
     ): Result = suspendCancellableCoroutine { continuation ->
 
+        val resumed = AtomicBoolean(false)
+
         // percent is 0..1 here, not 0..100.
         val onStatusUpdate: (Int, Float) -> Unit = { _, percent ->
             onProgress((percent * 100).toInt().coerceIn(0, 100))
         }
         val onComplete: (Int) -> Unit = { errorCode ->
             continuation.finish(
+                resumed,
                 when (val outcome = UpdateEngineOutcome.of(errorCode)) {
                     UpdateEngineOutcome.Outcome.Applied -> {
                         // Whatever happened, the 1-2 GB staged package has served its
@@ -338,7 +345,7 @@ object OtaInstaller {
                 false
             }
         if (!bound) {
-            continuation.resume(Result.Failed("could not attach to the system update service"))
+            continuation.finish(resumed, Result.Failed("could not attach to the system update service"))
             return@suspendCancellableCoroutine
         }
         continuation.invokeOnCancellation { runCatching { engine.cancel() } }
@@ -360,13 +367,13 @@ object OtaInstaller {
             // Rejected outright — most often because a payload is already applied and awaiting
             // a reboot. No completion callback follows a rejection.
             Log.error(TAG, "update_engine refused the payload", e)
-            continuation.finish(Result.Failed("the system update service refused the update"))
+            continuation.finish(resumed, Result.Failed("the system update service refused the update"))
         }
     }
 
-    /** Completion can race cancellation, and resuming twice throws. */
-    private fun CancellableContinuation<Result>.finish(result: Result) {
-        if (isActive) resume(result)
+    /** Completion can race cancellation or duplicate callbacks, and resuming twice throws. */
+    private fun CancellableContinuation<Result>.finish(resumed: AtomicBoolean, result: Result) {
+        if (resumed.compareAndSet(false, true) && isActive) resume(result)
     }
 }
 

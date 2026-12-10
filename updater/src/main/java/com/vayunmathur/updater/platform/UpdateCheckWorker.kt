@@ -47,8 +47,15 @@ class UpdateCheckWorker(context: Context, params: WorkerParameters) :
         // the only thing that resolves it.
         val pendingReboot = store.getStringAwait(UpdaterPreferences.PENDING_REBOOT_BUILD)
         if (!pendingReboot.isNullOrEmpty()) {
-            Log.status(TAG, "$pendingReboot is applied and waiting for a reboot; not checking")
-            return WorkResult.success()
+            if (SystemBuild.current()?.build == pendingReboot) {
+                // Already booted into the applied build (e.g. BOOT_COMPLETED was missed);
+                // clear the stale marker so updates are not wedged forever.
+                store.setString(UpdaterPreferences.PENDING_REBOOT_BUILD, "")
+                UpdateNotifications.clearResult(context)
+            } else {
+                Log.status(TAG, "$pendingReboot is applied and waiting for a reboot; not checking")
+                return WorkResult.success()
+            }
         }
 
         // UpdateChecker.check() blocks on a socket, and doWork runs on Dispatchers.Default.

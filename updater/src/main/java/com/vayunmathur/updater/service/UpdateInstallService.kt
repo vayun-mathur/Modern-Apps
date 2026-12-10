@@ -242,13 +242,18 @@ class UpdateInstallService : Service() {
         false
     }
 
+    @Synchronized
     private fun acquireWakeLock() {
         if (wakeLock != null) return
         wakeLock = getSystemService<PowerManager>()
             ?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, WAKE_LOCK_TAG)
-            ?.apply { acquire(WAKE_LOCK_TIMEOUT_MS) }
+            ?.apply {
+                setReferenceCounted(false)
+                acquire(WAKE_LOCK_TIMEOUT_MS)
+            }
     }
 
+    @Synchronized
     private fun releaseWakeLock() {
         wakeLock?.let { if (it.isHeld) it.release() }
         wakeLock = null

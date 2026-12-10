@@ -44,7 +44,7 @@ object OtaPackageValidation {
         checkIncrementalSource(metadata, expected)?.let { return it }
         val offset = metadata.payloadOffset()
             ?: return Result.Rejected("payload offset missing")
-        val incremental = metadata.preBuildIncremental != null
+        val incremental = metadata.preBuildIncremental != null || metadata.preBuildFingerprint != null
         return Result.Valid(payloadOffset = offset, incremental = incremental)
     }
 

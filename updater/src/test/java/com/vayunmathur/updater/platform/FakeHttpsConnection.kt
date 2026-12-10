@@ -15,12 +15,16 @@ class FakeHttpsConnection(
     private val body: ByteArray = ByteArray(0),
     private val declaredLength: Long = body.size.toLong(),
     private val failOnInput: Boolean = false,
+    private val headers: Map<String, String> = emptyMap(),
 ) : HttpsURLConnection(url) {
 
     var disconnected: Boolean = false
         private set
 
     override fun getResponseCode(): Int = code
+
+    override fun getHeaderField(name: String?): String? =
+        if (name == null) null else headers.entries.firstOrNull { it.key.equals(name, ignoreCase = true) }?.value
 
     override fun getInputStream(): InputStream {
         if (failOnInput) throw IOException("fake input failure")

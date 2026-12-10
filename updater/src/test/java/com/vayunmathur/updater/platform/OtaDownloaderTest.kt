@@ -190,4 +190,48 @@ class OtaDownloaderTest {
         assertFalse(file.exists())
         assertEquals("", store.getStringAwait(UpdaterPreferences.DOWNLOAD_FILE))
     }
+
+    @Test
+    fun `http 416 on a fresh zero-offset download fails instead of reporting complete`() {
+        respond(416)
+        val result = download()
+        val failed = assertIs<OtaDownloader.Result.Failed>(result)
+        assertTrue(failed.reason.contains("416"), failed.reason)
+    }
+
+    @Test
+    fun `http 416 with smaller server size restarts cleanly from byte zero`() = runBlocking {
+        file.writeText("oversized-corrupt-partial")
+        store.setString(UpdaterPreferences.DOWNLOAD_FILE, "shiba-ota_update-2026090700.zip")
+        responses.add {
+            FakeHttpsConnection(
+                URL("https://ota.example/$it"),
+                416,
+                headers = mapOf("Content-Range" to "bytes */10"),
+            )
+        }
+        respond(200, "0123456789")
+        val result = download()
+        assertEquals(OtaDownloader.Result.Downloaded(incremental = false), result)
+        assertEquals("0123456789", file.readText())
+    }
+
+    @Test
+    fun `http 206 with mismatched Content-Range start fails instead of corrupting the file`() = runBlocking {
+        file.writeText("alp")
+        store.setString(UpdaterPreferences.DOWNLOAD_FILE, "shiba-ota_update-2026090700.zip")
+        responses.add {
+            FakeHttpsConnection(
+                URL("https://ota.example/$it"),
+                206,
+                "ha".toByteArray(),
+                declaredLength = 2L,
+                headers = mapOf("Content-Range" to "bytes 0-1/5"),
+            )
+        }
+        val result = download()
+        val failed = assertIs<OtaDownloader.Result.Failed>(result)
+        assertTrue(failed.reason.contains("mismatched range"), failed.reason)
+        assertEquals("alp", file.readText())
+    }
 }

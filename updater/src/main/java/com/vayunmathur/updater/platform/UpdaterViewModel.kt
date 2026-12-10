@@ -18,6 +18,10 @@ class UpdaterViewModel(application: Application) : AndroidViewModel(application)
 
     private val store = DataStoreUtils.getInstance(application)
 
+    private var autoInstallTouched = false
+    private var meteredAllowedTouched = false
+    private var manualCheckCompleted = false
+
     var state by mutableStateOf(UpdaterUiState())
         private set
 
@@ -42,19 +46,22 @@ class UpdaterViewModel(application: Application) : AndroidViewModel(application)
             val available = persisted?.takeIf {
                 current != null && UpdateComparison.isNewer(current, it)
             }
-            if (persisted != null && available == null && current != null) {
+            if (!manualCheckCompleted && persisted != null && available == null && current != null) {
                 store.setString(UpdaterPreferences.AVAILABLE_BUILD, "")
                 store.setLong(UpdaterPreferences.AVAILABLE_BUILD_DATE, 0L)
             }
+            val loadedAutoInstall = store.getBooleanAwait(UpdaterPreferences.AUTO_INSTALL, default = true)
+            val loadedMeteredAllowed = store.getBooleanAwait(
+                UpdaterPreferences.METERED_ALLOWED,
+                default = false,
+            )
+            val loadedLastChecked = store.getLongAwait(UpdaterPreferences.LAST_CHECKED) ?: 0L
             state = state.copy(
                 currentBuild = current?.build.orEmpty(),
-                available = available,
-                autoInstall = store.getBooleanAwait(UpdaterPreferences.AUTO_INSTALL, default = true),
-                meteredAllowed = store.getBooleanAwait(
-                    UpdaterPreferences.METERED_ALLOWED,
-                    default = false,
-                ),
-                lastCheckedMillis = store.getLongAwait(UpdaterPreferences.LAST_CHECKED) ?: 0L,
+                available = if (manualCheckCompleted) state.available else available,
+                autoInstall = if (autoInstallTouched) state.autoInstall else loadedAutoInstall,
+                meteredAllowed = if (meteredAllowedTouched) state.meteredAllowed else loadedMeteredAllowed,
+                lastCheckedMillis = if (manualCheckCompleted) state.lastCheckedMillis else loadedLastChecked,
             )
         }
     }
@@ -67,6 +74,7 @@ class UpdaterViewModel(application: Application) : AndroidViewModel(application)
             val now = System.currentTimeMillis()
             state = when (result) {
                 is UpdateChecker.Result.Available -> {
+                    manualCheckCompleted = true
                     store.setLong(UpdaterPreferences.LAST_CHECKED, now)
                     store.setString(UpdaterPreferences.AVAILABLE_BUILD, result.metadata.build)
                     store.setLong(
@@ -81,6 +89,7 @@ class UpdaterViewModel(application: Application) : AndroidViewModel(application)
                 }
 
                 UpdateChecker.Result.UpToDate -> {
+                    manualCheckCompleted = true
                     store.setLong(UpdaterPreferences.LAST_CHECKED, now)
                     store.setString(UpdaterPreferences.AVAILABLE_BUILD, "")
                     store.setLong(UpdaterPreferences.AVAILABLE_BUILD_DATE, 0L)
@@ -103,11 +112,13 @@ class UpdaterViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun setAutoInstall(enabled: Boolean) {
+        autoInstallTouched = true
         state = state.copy(autoInstall = enabled)
         viewModelScope.launch { store.setBoolean(UpdaterPreferences.AUTO_INSTALL, enabled) }
     }
 
     fun setMeteredAllowed(allowed: Boolean) {
+        meteredAllowedTouched = true
         state = state.copy(meteredAllowed = allowed)
         viewModelScope.launch { store.setBoolean(UpdaterPreferences.METERED_ALLOWED, allowed) }
     }

@@ -171,13 +171,39 @@ object OtaDownloader {
         target: DownloadTarget,
     ): ArtifactRequest {
         // A resumed request the server says is already complete. verifyPackage is next and
-        // will catch the file if it is not in fact whole, so trusting this costs nothing.
+        // will catch the file if it is not in fact whole, so trusting this costs nothing —
+        // but only when we actually sent a Range (offset > 0) and any Content-Range total agrees.
         val first = open(target.wanted, target.offset)
-        val firstCode = first.responseCode
-        if (firstCode == HTTP_RANGE_NOT_SATISFIABLE) {
+        val firstCode = try {
+            first.responseCode
+        } catch (e: Throwable) {
             first.disconnect()
-            Log.status(TAG, "${target.wanted} was already downloaded")
-            return ArtifactRequest.Complete(target.wanted)
+            throw e
+        }
+        if (firstCode == HTTP_RANGE_NOT_SATISFIABLE && target.offset > 0L) {
+            val completeSize = parseUnsatisfiedRangeTotal(first.getHeaderField("Content-Range"))
+            first.disconnect()
+            if (completeSize == null || completeSize == target.offset) {
+                Log.status(TAG, "${target.wanted} was already downloaded")
+                return ArtifactRequest.Complete(target.wanted)
+            }
+            // Local partial file is larger than (or does not match) the server artifact;
+            // restart cleanly from byte 0 rather than claiming a corrupt file is complete.
+            Log.status(TAG, "${target.wanted} size mismatch (local=${target.offset}, server=$completeSize); restarting")
+            updateFile().delete()
+            val retry = open(target.wanted, 0L)
+            val retryCode = try {
+                retry.responseCode
+            } catch (e: Throwable) {
+                retry.disconnect()
+                throw e
+            }
+            if (retryCode == HttpURLConnection.HTTP_NOT_FOUND) {
+                retry.errorStream?.close()
+                retry.disconnect()
+                return ArtifactRequest.NotFound
+            }
+            return ArtifactRequest.Stream(retry, retryCode, target.wanted, 0L)
         }
         val fallback = maybeFallbackToFull(first, firstCode, artifacts, target)
         if (fallback != null) return fallback
@@ -206,7 +232,12 @@ object OtaDownloader {
         Log.status(TAG, "${target.wanted} is not published; falling back to ${artifacts.full}")
         updateFile().delete()
         val retry = open(artifacts.full, 0L)
-        val retryCode = retry.responseCode
+        val retryCode = try {
+            retry.responseCode
+        } catch (e: Throwable) {
+            retry.disconnect()
+            throw e
+        }
         if (retryCode == HttpURLConnection.HTTP_NOT_FOUND) {
             retry.errorStream?.close()
             retry.disconnect()
@@ -250,7 +281,16 @@ object OtaDownloader {
         onProgress: (bytes: Long, total: Long) -> Unit,
     ): Stream {
         try {
-            val append = appendModeFor(code) ?: return Stream.Error("the OTA server returned HTTP $code")
+            val append = appendModeFor(code, requestedOffset)
+                ?: return Stream.Error("the OTA server returned HTTP $code")
+            if (append) {
+                val rangeStart = parsePartialRangeStart(connection.getHeaderField("Content-Range"))
+                if (rangeStart != null && rangeStart != requestedOffset) {
+                    return Stream.Error(
+                        "the OTA server returned mismatched range start $rangeStart (expected $requestedOffset)",
+                    )
+                }
+            }
             val offset = if (append) requestedOffset else 0L
 
             // contentLengthLong is the REMAINING bytes on a 206, not the file size.
@@ -278,10 +318,29 @@ object OtaDownloader {
      * The server ignoring the Range and sending the whole file means what we have is not
      * a prefix of what is arriving, so start over.
      */
-    private fun appendModeFor(code: Int): Boolean? = when (code) {
-        HttpURLConnection.HTTP_PARTIAL -> true
+    private fun appendModeFor(code: Int, requestedOffset: Long): Boolean? = when (code) {
+        HttpURLConnection.HTTP_PARTIAL -> if (requestedOffset > 0L) true else null
         HttpURLConnection.HTTP_OK -> false
         else -> null
+    }
+
+    /** Parses `<total>` from `Content-Range: bytes * /<total>` on a 416 response, or null. */
+    private fun parseUnsatisfiedRangeTotal(header: String?): Long? {
+        val value = header?.trim() ?: return null
+        if (!value.startsWith("bytes ", ignoreCase = true)) return null
+        val slash = value.indexOf('/')
+        if (slash < 0) return null
+        return value.substring(slash + 1).trim().toLongOrNull()
+    }
+
+    /** Parses `<start>` from `Content-Range: bytes <start>-<end>/<total>` on a 206 response, or null. */
+    private fun parsePartialRangeStart(header: String?): Long? {
+        val value = header?.trim() ?: return null
+        if (!value.startsWith("bytes ", ignoreCase = true)) return null
+        val rest = value.substring(6).trim()
+        val dash = rest.indexOf('-')
+        if (dash <= 0) return null
+        return rest.substring(0, dash).trim().toLongOrNull()
     }
 
     /** Stream the body to [UPDATE_PATH], reporting progress; returns the total bytes on disk. */

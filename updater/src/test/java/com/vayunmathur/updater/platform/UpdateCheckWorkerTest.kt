@@ -67,6 +67,15 @@ class UpdateCheckWorkerTest {
     }
 
     @Test
+    fun `a stale pending reboot matching the running build is cleared and check runs`() = runBlocking {
+        store.setString(UpdaterPreferences.PENDING_REBOOT_BUILD, "2026090500")
+        fakeBody("2026090500 1000 shiba stable")
+        assertEquals(ListenableWorker.Result.success(), doWork())
+        assertEquals(1, fetchCount.get())
+        assertTrue(store.getStringAwait(UpdaterPreferences.PENDING_REBOOT_BUILD).isNullOrEmpty())
+    }
+
+    @Test
     fun `up to date is a success and stamps the last check`() = runBlocking {
         store.setString(UpdaterPreferences.AVAILABLE_BUILD, "2026090700")
         store.setLong(UpdaterPreferences.AVAILABLE_BUILD_DATE, 2000L)

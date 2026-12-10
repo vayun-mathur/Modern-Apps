@@ -78,6 +78,10 @@ data class OtaPackageMetadata(
     fun payloadOffset(): Long? = streamingPropertyFiles
         .firstNotNullOfOrNull { entry ->
             val parts = entry.split(":")
-            if (parts.size >= 2 && parts[0] == "payload.bin") parts[1].toLongOrNull() else null
+            if (parts.size >= 2 && parts[0] == "payload.bin") {
+                parts[1].toLongOrNull()?.takeIf { it >= 0L }
+            } else {
+                null
+            }
         }
 }

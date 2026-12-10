@@ -173,4 +173,12 @@ class OtaPackageMetadataTest {
         )
         assertNull(m.payloadOffset())
     }
+
+    @Test
+    fun `payload offset rejects negative values`() {
+        val m = OtaPackageMetadata.parse(
+            sequenceOf("ota-streaming-property-files=payload.bin:-42:60"),
+        )
+        assertNull(m.payloadOffset())
+    }
 }
