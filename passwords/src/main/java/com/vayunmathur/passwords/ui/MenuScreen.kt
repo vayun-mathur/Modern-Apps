@@ -94,9 +94,10 @@ fun MenuScreen(
             val secret = password.totpSecret
             // Both reads of the ticker happen here, in the trailing slot's own restart scope, so
             // the row's name, subtitle and ListItem layout are untouched by the tick.
-            val timeBucket = state.now() / 1000 / 30
+            val period = remember(secret) { TOTP.periodSeconds(secret) }
+            val timeBucket = Math.floorDiv(state.now(), period * 1000L)
             val currentCode = remember(secret, timeBucket) {
-                tryOrDefault("----") { TOTP.generate(secret, timeBucket * 30) }
+                tryOrDefault("----") { TOTP.generate(secret, timeBucket * period) }
             }
             Row(Modifier.clickable {
                 actions.copyToClipboard("totp", currentCode)

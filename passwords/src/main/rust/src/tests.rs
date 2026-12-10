@@ -105,6 +105,25 @@ fn password_field_is_stored_protected() {
 }
 
 #[test]
+fn passkey_private_key_and_otp_fields_are_stored_protected() {
+    let mut m = EntryMap::new();
+    m.insert("Title".into(), "Secret".into());
+    m.insert("Password".into(), "hunter2".into());
+    m.insert("otp".into(), "otpauth://totp/?secret=JBSWY3DPEHPK3PXP".into());
+    m.insert("KPEX_PASSKEY_PRIVATE_KEY_PEM".into(), "TUlHSEFnRUE=".into());
+    m.insert("UserName".into(), "alice".into());
+    let bytes = export_kdbx(PW, &json_array_of(&[m])).unwrap();
+
+    let db = Database::parse(&bytes, DatabaseKey::new().with_password(PW)).unwrap();
+    let root = db.root();
+    let entry = root.entries().next().unwrap();
+    assert!(entry.fields[fields::PASSWORD].is_protected());
+    assert!(entry.fields["otp"].is_protected());
+    assert!(entry.fields["KPEX_PASSKEY_PRIVATE_KEY_PEM"].is_protected());
+    assert!(!entry.fields[fields::USERNAME].is_protected());
+}
+
+#[test]
 fn recycle_bin_entries_are_not_imported_as_live() {
     // KeePass clients delete by moving entries into the recycle-bin group
     // (meta.recyclebin_uuid), not by erasing them. Importing that subtree

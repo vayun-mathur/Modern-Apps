@@ -21,15 +21,21 @@ class Crypter(private val readKey: ByteArray, private val writeKey: ByteArray) {
     private var writeSeq = 0
 
     fun encrypt(plaintext: ByteArray): ByteArray {
+        check(writeSeq < MAX_SEQUENCE) { "caBLE write nonce sequence exhausted" }
         val padded = pad(plaintext)
-        val nonce = nonce(writeSeq++)
-        return gcm(Cipher.ENCRYPT_MODE, writeKey, nonce).doFinal(padded)
+        val nonce = nonce(writeSeq)
+        val out = gcm(Cipher.ENCRYPT_MODE, writeKey, nonce).doFinal(padded)
+        writeSeq++
+        return out
     }
 
     fun decrypt(ciphertext: ByteArray): ByteArray {
-        val nonce = nonce(readSeq++)
+        check(readSeq < MAX_SEQUENCE) { "caBLE read nonce sequence exhausted" }
+        val nonce = nonce(readSeq)
         val padded = gcm(Cipher.DECRYPT_MODE, readKey, nonce).doFinal(ciphertext)
-        return unpad(padded)
+        val plain = unpad(padded)
+        readSeq++
+        return plain
     }
 
     private fun gcm(mode: Int, key: ByteArray, nonce: ByteArray): Cipher =
@@ -39,6 +45,8 @@ class Crypter(private val readKey: ByteArray, private val writeKey: ByteArray) {
 
     /** Shared constants and helpers for Crypter. */
     companion object {
+        /** Matches Chromium `kMaxSequence`: refuse to ever wrap or reuse an AES-GCM nonce. */
+        internal const val MAX_SEQUENCE = 1 shl 24
         private const val PADDING_GRANULARITY = 32
         private const val NONCE_BYTES = 12
         private const val NONCE_SEQ_OFFSET_0 = 8

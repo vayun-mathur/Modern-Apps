@@ -43,6 +43,11 @@ internal suspend fun PasskeyAuthActivity.handlePasskeyCreate(repository: Passwor
         setResult(Activity.RESULT_CANCELED)
         return
     }
+    if (privilegedOrigin != null && !PasskeyUtils.isValidRpIdForOrigin(rpId, privilegedOrigin)) {
+        Log.error(TAG, "Create rp.id=$rpId is not valid for privileged origin=$privilegedOrigin")
+        setResult(Activity.RESULT_CANCELED)
+        return
+    }
     val rpName = rp.optString("name", rpId)
     val user = json.getJSONObject("user")
     val userId = user.getString("id")

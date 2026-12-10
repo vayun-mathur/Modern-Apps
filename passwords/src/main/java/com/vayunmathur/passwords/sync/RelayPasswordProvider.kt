@@ -270,13 +270,17 @@ class RelayPasswordProvider : ContentProvider() {
             0
         }
         CODE_SNAPSHOTS -> {
-            val syncId = selectionArgs?.firstOrNull()
-            if (syncId != null) {
-                repo.snapshots.deleteBySyncId(syncId)
-                1
-            } else {
-                repo.snapshots.deleteAll()
-                0
+            val syncId = selectionArgs?.firstOrNull()?.takeIf { it.isNotBlank() }
+            when {
+                syncId != null -> {
+                    repo.snapshots.deleteBySyncId(syncId)
+                    1
+                }
+                selection != null -> 0
+                else -> {
+                    repo.snapshots.deleteAll()
+                    0
+                }
             }
         }
         else -> 0
@@ -344,12 +348,9 @@ class RelayPasswordProvider : ContentProvider() {
         selectionArgs: Array<out String>?,
         deleteOne: suspend (String) -> Int,
     ): Int? {
-        val syncId = selectionArgs?.firstOrNull()
-        return if (selection != null && syncId != null) {
-            deleteOne(syncId)
-        } else {
-            null
-        }
+        if (selection == null) return null
+        val syncId = selectionArgs?.firstOrNull()?.takeIf { it.isNotBlank() } ?: return 0
+        return deleteOne(syncId)
     }
 
     private fun cursorFromPasswords(passwords: List<Password>): MatrixCursor {

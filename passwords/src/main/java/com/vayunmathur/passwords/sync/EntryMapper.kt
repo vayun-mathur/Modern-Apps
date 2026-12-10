@@ -73,7 +73,10 @@ object EntryMapper {
             put("URL", pw.websites.first())
             if (pw.websites.size > 1) put("Websites", pw.websites.joinToString("\n"))
         }
-        pw.totpSecret?.takeIf { it.isNotBlank() }?.let { put("otp", "otpauth://totp/?secret=$it") }
+        pw.totpSecret?.takeIf { it.isNotBlank() }?.let { secret ->
+            val trimmed = secret.trim()
+            put("otp", if (trimmed.startsWith("otpauth://", ignoreCase = true)) trimmed else "otpauth://totp/?secret=$trimmed")
+        }
         put(FIELD_TYPE, "password")
         put(FIELD_SYNC_ID, pw.syncId)
         put(FIELD_MODIFIED, pw.updatedAt.toString())
@@ -127,12 +130,8 @@ object EntryMapper {
     }
 
     fun toPasskey(entry: Map<String, String>): Passkey {
-        val privateKeyB64 = entry["KPEX_PASSKEY_PRIVATE_KEY_PEM"].orEmpty()
-        val privateKeyBytes = if (privateKeyB64.isNotEmpty()) {
-            runCatching { Base64.getDecoder().decode(privateKeyB64) }.getOrDefault(ByteArray(0))
-        } else {
-            ByteArray(0)
-        }
+        val privateKeyRaw = entry["KPEX_PASSKEY_PRIVATE_KEY_PEM"].orEmpty()
+        val privateKeyBytes = decodePrivateKeyField(privateKeyRaw)
         val now = System.currentTimeMillis()
 
         return Passkey(
@@ -166,4 +165,18 @@ object EntryMapper {
     fun contentKey(pw: Password): String = "pw\u0000${pw.name}\u0000${pw.username}"
 
     fun contentKey(pk: Passkey): String = "pk\u0000${pk.rpId}\u0000${pk.credentialId}"
+
+    /**
+     * Decodes either our raw single-line base64 PKCS#8 bytes or a standard PEM block
+     * (`-----BEGIN ...-----` / line-wrapped base64 / `-----END ...-----`) as written by KeePassXC.
+     */
+    private fun decodePrivateKeyField(raw: String): ByteArray {
+        if (raw.isBlank()) return ByteArray(0)
+        val body = raw.lineSequence()
+            .map { it.trim() }
+            .filter { it.isNotEmpty() && !it.startsWith("-----") }
+            .joinToString("")
+        if (body.isEmpty()) return ByteArray(0)
+        return runCatching { Base64.getDecoder().decode(body) }.getOrDefault(ByteArray(0))
+    }
 }

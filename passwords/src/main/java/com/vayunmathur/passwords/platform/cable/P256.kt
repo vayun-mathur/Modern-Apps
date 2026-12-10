@@ -61,14 +61,16 @@ object P256 {
         val ecPoint = when (encoded[0].toInt() and 0xFF) {
             0x04 -> {
                 require(encoded.size == UNCOMPRESSED_SIZE) { "bad uncompressed point" }
-                ECPoint(
-                    BigInteger(1, encoded.copyOfRange(1, 1 + COORD_SIZE)),
-                    BigInteger(1, encoded.copyOfRange(1 + COORD_SIZE, UNCOMPRESSED_SIZE)),
-                )
+                val x = BigInteger(1, encoded.copyOfRange(1, 1 + COORD_SIZE))
+                val y = BigInteger(1, encoded.copyOfRange(1 + COORD_SIZE, UNCOMPRESSED_SIZE))
+                require(x < prime && y < prime) { "point coordinate out of field range" }
+                require(isOnCurve(x, y)) { "point is not on P-256 curve" }
+                ECPoint(x, y)
             }
             0x02, 0x03 -> {
                 require(encoded.size == COMPRESSED_SIZE) { "bad compressed point" }
                 val x = BigInteger(1, encoded.copyOfRange(1, COMPRESSED_SIZE))
+                require(x < prime) { "point x-coordinate out of field range" }
                 ECPoint(x, decompressY(x, wantOdd = (encoded[0].toInt() and 1) == 1))
             }
             else -> throw IllegalArgumentException("unsupported point encoding")
@@ -76,16 +78,28 @@ object P256 {
         return KeyFactory.getInstance("EC").generatePublic(ECPublicKeySpec(ecPoint, ecSpec))
     }
 
-    /**
-     * Recover Y from a compressed point: y² = x³ + a·x + b (mod p). secp256r1's p ≡ 3 (mod 4),
-     * so y = (rhs)^((p+1)/4) mod p; flip parity to match the requested sign bit.
-     */
-    private fun decompressY(x: BigInteger, wantOdd: Boolean): BigInteger {
+    private fun curveRhs(x: BigInteger): BigInteger {
         val a = ecSpec.curve.a
         val b = ecSpec.curve.b
-        val rhs = (x.modPow(BigInteger.valueOf(3), prime) + a.multiply(x) + b).mod(prime)
+        return (x.modPow(BigInteger.valueOf(3), prime) + a.multiply(x) + b).mod(prime)
+    }
+
+    private fun isOnCurve(x: BigInteger, y: BigInteger): Boolean =
+        y.multiply(y).mod(prime) == curveRhs(x)
+
+    /**
+     * Recover Y from a compressed point: y² = x³ + a·x + b (mod p). secp256r1's p ≡ 3 (mod 4),
+     * so y = (rhs)^((p+1)/4) mod p; verify y² ≡ rhs (mod p) so quadratic non-residues are rejected,
+     * then flip parity to match the requested sign bit.
+     */
+    private fun decompressY(x: BigInteger, wantOdd: Boolean): BigInteger {
+        val rhs = curveRhs(x)
         var y = rhs.modPow((prime + BigInteger.ONE).shiftRight(2), prime)
-        if (y.testBit(0) != wantOdd) y = prime.subtract(y)
+        require(y.multiply(y).mod(prime) == rhs) { "compressed point is not on P-256 curve" }
+        if (y.testBit(0) != wantOdd) {
+            require(y.signum() != 0) { "compressed point is not on P-256 curve" }
+            y = prime.subtract(y)
+        }
         return y
     }
 

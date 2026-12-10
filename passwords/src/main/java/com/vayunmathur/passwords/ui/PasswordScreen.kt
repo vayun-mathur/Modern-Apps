@@ -303,7 +303,9 @@ private fun PasskeyRow(passkey: Passkey, onClick: () -> Unit) {
 
 fun sanitizeUrl(input: String): String {
     val trimmed = input.trim()
-    return if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+    return if (trimmed.startsWith("http://", ignoreCase = true) ||
+        trimmed.startsWith("https://", ignoreCase = true)
+    ) {
         trimmed
     } else {
         "https://$trimmed"

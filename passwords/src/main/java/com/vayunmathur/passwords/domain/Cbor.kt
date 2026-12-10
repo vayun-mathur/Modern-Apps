@@ -23,7 +23,10 @@ object Cbor {
         is Map<*, *> -> {
             val byteMap = data.entries.associate { (k, v) -> encode(k!!) to encode(v!!) }
             val sortedKeys = byteMap.keys.sortedWith(Comparator { a, b ->
-                if (a.size != b.size) a.size - b.size
+                // CTAP2 Canonical CBOR (§6): major type first, then shorter length, then bytewise lexical.
+                val majorDiff = (a[0].toInt() and 0xE0) - (b[0].toInt() and 0xE0)
+                if (majorDiff != 0) majorDiff
+                else if (a.size != b.size) a.size - b.size
                 else a.indices.firstNotNullOfOrNull { i ->
                     ((a[i].toInt() and 0xFF) - (b[i].toInt() and 0xFF)).takeIf { it != 0 }
                 } ?: 0
@@ -37,20 +40,30 @@ object Cbor {
 
     private fun createArg(type: Int, arg: Long): ByteArray {
         val t = type shl 5
-        val a = arg.toInt()
-        if (arg < 24) return byteArrayOf(((t or a) and 0xFF).toByte())
-        if (arg <= 0xFF) return byteArrayOf(((t or 24) and 0xFF).toByte(), (a and 0xFF).toByte())
-        if (arg <= 0xFFFF) return byteArrayOf(
+        if (arg < 24L) return byteArrayOf(((t or arg.toInt()) and 0xFF).toByte())
+        if (arg <= 0xFFL) return byteArrayOf(((t or 24) and 0xFF).toByte(), (arg and 0xFFL).toByte())
+        if (arg <= 0xFFFFL) return byteArrayOf(
             ((t or 25) and 0xFF).toByte(),
-            ((a shr 8) and 0xFF).toByte(),
-            (a and 0xFF).toByte()
+            ((arg ushr 8) and 0xFFL).toByte(),
+            (arg and 0xFFL).toByte()
+        )
+        if (arg <= 0xFFFF_FFFFL) return byteArrayOf(
+            ((t or 26) and 0xFF).toByte(),
+            ((arg ushr 24) and 0xFFL).toByte(),
+            ((arg ushr 16) and 0xFFL).toByte(),
+            ((arg ushr 8) and 0xFFL).toByte(),
+            (arg and 0xFFL).toByte()
         )
         return byteArrayOf(
-            ((t or 26) and 0xFF).toByte(),
-            ((a shr 24) and 0xFF).toByte(),
-            ((a shr 16) and 0xFF).toByte(),
-            ((a shr 8) and 0xFF).toByte(),
-            (a and 0xFF).toByte()
+            ((t or 27) and 0xFF).toByte(),
+            ((arg ushr 56) and 0xFFL).toByte(),
+            ((arg ushr 48) and 0xFFL).toByte(),
+            ((arg ushr 40) and 0xFFL).toByte(),
+            ((arg ushr 32) and 0xFFL).toByte(),
+            ((arg ushr 24) and 0xFFL).toByte(),
+            ((arg ushr 16) and 0xFFL).toByte(),
+            ((arg ushr 8) and 0xFFL).toByte(),
+            (arg and 0xFFL).toByte()
         )
     }
 }

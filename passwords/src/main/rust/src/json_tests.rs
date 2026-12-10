@@ -264,3 +264,22 @@ fn jni_dispatch_roundtrips_and_propagates_failures() {
     let bytes = export_kdbx(PW, "[]").unwrap();
     assert_eq!(import_for_jni(Some("wrong".into()), Some(bytes)), None);
 }
+
+#[test]
+fn large_json_with_unicode_parses_in_linear_time() {
+    // Regression: parse_json_string previously called str::from_utf8(&bytes[*pos..])
+    // on every character, causing O(N^2) UTF-8 re-validation on large vaults.
+    let mut entries = Vec::with_capacity(500);
+    for idx in 0..500 {
+        let mut m = EntryMap::new();
+        m.insert("Title".into(), format!("Entry {idx} — café"));
+        m.insert("Password".into(), "p@ssw0rd_secret_value_0123456789".into());
+        m.insert("Notes".into(), "line1\nline2\tunicode 🔑".repeat(4));
+        entries.push(m);
+    }
+    let json = to_json_std(&entries).unwrap();
+    assert!(json.len() > 80_000);
+    let parsed = parse(&json).unwrap();
+    assert_eq!(parsed.len(), 500);
+    assert_eq!(parsed[499]["Title"], "Entry 499 — café");
+}

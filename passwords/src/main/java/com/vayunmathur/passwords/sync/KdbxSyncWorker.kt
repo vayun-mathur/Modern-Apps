@@ -6,6 +6,7 @@ import androidx.work.WorkerParameters
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.util.DatabaseHelper
 import com.vayunmathur.passwords.data.PasswordRepository
+import kotlinx.coroutines.CancellationException
 
 /** Drives the kdbx sync from WorkManager: periodically, on app open, and after local edits. */
 class KdbxSyncWorker(
@@ -32,6 +33,8 @@ class KdbxSyncWorker(
                 KdbxSyncResult.WrongPassword, KdbxSyncResult.VerifyFailed -> Result.failure()
                 KdbxSyncResult.FileMissing, is KdbxSyncResult.Error -> Result.retry()
             }
+        } catch (expected: CancellationException) {
+            throw expected
         } catch (_: Exception) {
             Result.retry()
         }

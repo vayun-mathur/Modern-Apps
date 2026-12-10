@@ -98,13 +98,13 @@ fn from_json_std(s: &str) -> Option<Vec<EntryMap>> {
         if i < bytes.len() && bytes[i] != b'}' {
             loop {
                 // key string
-                let key = parse_json_string(bytes, &mut i)?;
+                let key = parse_json_string(s, &mut i)?;
                 skip_ws(bytes, &mut i);
                 if i >= bytes.len() || bytes[i] != b':' {
                     return None;
                 }
                 i += 1;
-                let val = parse_json_string(bytes, &mut i)?;
+                let val = parse_json_string(s, &mut i)?;
                 map.insert(key, val);
                 skip_ws(bytes, &mut i);
                 if i >= bytes.len() {
@@ -146,7 +146,8 @@ fn from_json_std(s: &str) -> Option<Vec<EntryMap>> {
     Some(out)
 }
 
-fn parse_json_string(bytes: &[u8], pos: &mut usize) -> Option<String> {
+fn parse_json_string(s: &str, pos: &mut usize) -> Option<String> {
+    let bytes = s.as_bytes();
     while *pos < bytes.len() && bytes[*pos].is_ascii_whitespace() {
         *pos += 1;
     }
@@ -181,8 +182,8 @@ fn parse_json_string(bytes: &[u8], pos: &mut usize) -> Option<String> {
                         return None;
                     }
                     let hex_slice = &bytes[*pos + 1..*pos + 5];
-                    let hex_str = String::from_utf8_lossy(hex_slice);
-                    let code = u32::from_str_radix(&hex_str, 16).ok()?;
+                    let hex_str = std::str::from_utf8(hex_slice).ok()?;
+                    let code = u32::from_str_radix(hex_str, 16).ok()?;
                     if (0xD800..0xDC00).contains(&code) {
                         // High surrogate: org.json escapes astral chars as a
                         // \uXXXX\uXXXX pair; combine into one scalar value.
@@ -193,8 +194,8 @@ fn parse_json_string(bytes: &[u8], pos: &mut usize) -> Option<String> {
                             return None;
                         }
                         let lo_slice = &bytes[*pos + 7..*pos + 11];
-                        let lo_str = String::from_utf8_lossy(lo_slice);
-                        let lo = u32::from_str_radix(&lo_str, 16).ok()?;
+                        let lo_str = std::str::from_utf8(lo_slice).ok()?;
+                        let lo = u32::from_str_radix(lo_str, 16).ok()?;
                         if !(0xDC00..0xE000).contains(&lo) {
                             return None;
                         }
@@ -211,11 +212,13 @@ fn parse_json_string(bytes: &[u8], pos: &mut usize) -> Option<String> {
                 _ => return None,
             }
             *pos += 1;
+        } else if b < 0x80 {
+            out.push(b as char);
+            *pos += 1;
         } else {
-            // UTF-8 char
-            // find next byte boundary
-            let remaining = &bytes[*pos..];
-            let ch = std::str::from_utf8(remaining).ok()?.chars().next()?;
+            // `s` is already valid UTF-8 and `*pos` sits on a char boundary, so
+            // decoding the next scalar is O(1) rather than re-validating to EOF.
+            let ch = s[*pos..].chars().next()?;
             out.push(ch);
             *pos += ch.len_utf8();
         }
@@ -283,7 +286,7 @@ pub fn export_kdbx(password: &str, entries_json: &str) -> Option<Vec<u8>> {
         let mut root = db.root_mut();
         let mut entry = root.add_entry();
         for (k, val) in entry_map {
-            if k == fields::PASSWORD {
+            if k == fields::PASSWORD || k == "KPEX_PASSKEY_PRIVATE_KEY_PEM" || k == "otp" {
                 entry.set(k, Value::protected(val));
             } else {
                 entry.set(k, Value::unprotected(val));

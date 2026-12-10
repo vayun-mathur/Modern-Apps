@@ -14,6 +14,7 @@ object DomainMatch {
         s = s.substringAfter("://")
         s = s.substringBefore('/')
         s = s.substringBefore('?')
+        s = s.substringBefore('#')
         // Strip credentials and port: "user:pw@host:8443" -> "host".
         s = s.substringAfterLast('@')
         s = s.substringBefore(':')

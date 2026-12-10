@@ -21,30 +21,46 @@ class CborReader(private val bytes: ByteArray, private var pos: Int = 0) {
     /** Number of unconsumed bytes remaining. */
     val remaining: Int get() = bytes.size - pos
 
+    private var depth: Int = 0
+
     /** Reads a single CBOR data item, advancing the cursor. */
     fun readValue(): Any? {
-        val initial = readByte()
-        val major = (initial.toInt() and BYTE_MASK) ushr MAJOR_SHIFT
-        val minor = initial.toInt() and MINOR_MASK
-        return when (major) {
-            MAJOR_UNSIGNED -> readArg(minor)
-            MAJOR_NEGATIVE -> -1L - readArg(minor)
-            MAJOR_BYTE_STRING -> readBytes(readArg(minor).toIntChecked())
-            MAJOR_TEXT_STRING -> String(readBytes(readArg(minor).toIntChecked()), Charsets.UTF_8)
-            MAJOR_ARRAY -> readArray(minor)
-            MAJOR_MAP -> readMap(minor)
-            MAJOR_SIMPLE -> readSimple(minor)
-            else -> error("Unsupported CBOR major type: $major")
+        if (depth >= MAX_DEPTH) error("CBOR nesting too deep")
+        depth++
+        try {
+            val initial = readByte()
+            val major = (initial.toInt() and BYTE_MASK) ushr MAJOR_SHIFT
+            val minor = initial.toInt() and MINOR_MASK
+            return when (major) {
+                MAJOR_UNSIGNED -> readSignedArg(minor)
+                MAJOR_NEGATIVE -> -1L - readSignedArg(minor)
+                MAJOR_BYTE_STRING -> readBytes(readArg(minor).toIntChecked())
+                MAJOR_TEXT_STRING -> String(readBytes(readArg(minor).toIntChecked()), Charsets.UTF_8)
+                MAJOR_ARRAY -> readArray(minor)
+                MAJOR_MAP -> readMap(minor)
+                MAJOR_SIMPLE -> readSimple(minor)
+                else -> error("Unsupported CBOR major type: $major")
+            }
+        } finally {
+            depth--
         }
+    }
+
+    private fun readSignedArg(minor: Int): Long {
+        val value = readArg(minor)
+        if (value < 0) error("CBOR integer out of Long range")
+        return value
     }
 
     private fun readArray(minor: Int): List<Any?> {
         val n = readArg(minor).toIntChecked()
+        if (n > remaining) error("Unexpected end of CBOR input")
         return ArrayList<Any?>(n).apply { repeat(n) { add(readValue()) } }
     }
 
     private fun readMap(minor: Int): Map<Any, Any?> {
         val n = readArg(minor).toIntChecked()
+        if (n > remaining / 2) error("Unexpected end of CBOR input")
         return LinkedHashMap<Any, Any?>(n * 2).apply {
             repeat(n) {
                 val k = readValue() ?: error("CBOR map key must not be null")
@@ -97,7 +113,7 @@ class CborReader(private val bytes: ByteArray, private var pos: Int = 0) {
     }
 
     private fun readBytes(n: Int): ByteArray {
-        if (pos + n > bytes.size) error("Unexpected end of CBOR input")
+        if (n < 0 || n > bytes.size - pos) error("Unexpected end of CBOR input")
         return bytes.copyOfRange(pos, pos + n).also { pos += n }
     }
 
@@ -108,6 +124,7 @@ class CborReader(private val bytes: ByteArray, private var pos: Int = 0) {
 
     /** Shared constants and helpers for CborReader. */
     companion object {
+        private const val MAX_DEPTH = 64
         private const val MAJOR_UNSIGNED = 0
         private const val MAJOR_NEGATIVE = 1
         private const val MAJOR_BYTE_STRING = 2

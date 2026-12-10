@@ -23,10 +23,6 @@ import com.vayunmathur.passwords.ui.dialogs.ResolveQuarantineDialog
 import com.vayunmathur.passwords.ui.dialogs.VaultPasswordDialog
 import com.vayunmathur.passwords.domain.PasskeyLink
 import com.vayunmathur.passwords.sync.KdbxPasswordHelper
-import com.vayunmathur.passwords.sync.KdbxSyncScheduler
-import com.vayunmathur.passwords.sync.KdbxSyncSettings
-import kotlinx.coroutines.launch
-import androidx.compose.runtime.rememberCoroutineScope
 
 @Composable
 fun Navigation(
@@ -62,15 +58,10 @@ fun Navigation(
             )
         }
         entry<Route.ResolveQuarantineDialog>(metadata = DialogPage()) { route ->
-            val context = LocalContext.current
-            val scope = rememberCoroutineScope()
             ResolveQuarantineDialog(
                 reason = route.reason,
                 onConfirm = {
-                    scope.launch {
-                        KdbxSyncSettings.clearQuarantine(context)
-                        KdbxSyncScheduler.syncNow(context)
-                    }
+                    passwordsViewModel.resolveQuarantine()
                     backStack.pop()
                 },
                 onDismiss = { backStack.pop() },

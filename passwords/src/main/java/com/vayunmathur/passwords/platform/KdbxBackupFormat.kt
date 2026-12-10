@@ -30,8 +30,9 @@ class KdbxBackupFormat(
         requireNotNull(password) { "Password required for KDBX export" }
 
         val entries = JSONArray()
-        for (pw in repository.getAllPasswords()) entries.put(EntryMapper.toFields(pw).withoutSyncFields())
-        for (pk in repository.getAllPasskeys()) entries.put(EntryMapper.toFields(pk).withoutSyncFields())
+        for (fields in buildBackupExportEntries(repository.getAllPasswords(), repository.getAllPasskeys())) {
+            entries.put(JSONObject(fields as Map<*, *>))
+        }
 
         check(KdbxNative.available) { "KDBX native library unavailable" }
         val bytes = KdbxNative.nativeExport(password, entries.toString())
@@ -55,20 +56,47 @@ class KdbxBackupFormat(
         for (pk in passkeys) repository.upsertPasskey(pk)
     }
 
-    private fun Map<String, String>.withoutSyncFields(): JSONObject {
-        val json = JSONObject()
-        for ((key, value) in this) {
-            if (key == EntryMapper.FIELD_SYNC_ID || key == EntryMapper.FIELD_MODIFIED) continue
-            json.put(key, value)
-        }
-        return json
-    }
-
     private fun JSONObject.toStringMap(): Map<String, String> = buildMap {
         for (key in keys()) {
             put(key, getString(key))
         }
     }
+}
+
+/**
+ * Serializes backup entries without exposing real device sync identities while keeping
+ * manual passkey-to-password links intact: any password referenced by a passkey gets a
+ * fresh ephemeral export-only `_SyncId` paired with the passkey's `_LinkedPassword`,
+ * which [remapBackupEntries] then remaps to a fresh syncId on import.
+ */
+internal fun buildBackupExportEntries(
+    passwords: List<Password>,
+    passkeys: List<Passkey>,
+    nextSyncId: () -> String = ::newSyncId,
+): List<Map<String, String>> {
+    val referencedSyncIds = passkeys.mapNotNull { pk ->
+        pk.linkedPasswordSyncId?.takeIf { it.isNotBlank() && it != PASSKEY_LINK_DETACHED }
+    }.toSet()
+    val ephemeralBySyncId = mutableMapOf<String, String>()
+    val passwordEntries = passwords.map { pw ->
+        val base = EntryMapper.toFields(pw) - EntryMapper.FIELD_SYNC_ID - EntryMapper.FIELD_MODIFIED
+        if (pw.syncId in referencedSyncIds) {
+            val ephemeral = ephemeralBySyncId.getOrPut(pw.syncId) { nextSyncId() }
+            base + (EntryMapper.FIELD_SYNC_ID to ephemeral)
+        } else {
+            base
+        }
+    }
+    val passkeyEntries = passkeys.map { pk ->
+        val remappedLink = when (val link = pk.linkedPasswordSyncId) {
+            null -> null
+            PASSKEY_LINK_DETACHED -> PASSKEY_LINK_DETACHED
+            else -> ephemeralBySyncId[link]
+        }
+        EntryMapper.toFields(pk.copy(linkedPasswordSyncId = remappedLink)) -
+            EntryMapper.FIELD_SYNC_ID - EntryMapper.FIELD_MODIFIED
+    }
+    return passwordEntries + passkeyEntries
 }
 
 /**

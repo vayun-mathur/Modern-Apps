@@ -148,6 +148,28 @@ object PasskeyUtils {
     fun androidOriginFromSigner(signerBytes: ByteArray): String =
         "android:apk-key-hash:" + encodeB64Url(MessageDigest.getInstance("SHA-256").digest(signerBytes))
 
+    /**
+     * WebAuthn RP-ID validation (§5.4.2 / §13.4.9): [originHost] must equal [rpId] or be a
+     * dot-delimited subdomain of [rpId] (case-insensitive, without stripping `www.`). IP literals
+     * allow exact match only.
+     */
+    fun isValidRpIdForHost(rpId: String, originHost: String): Boolean {
+        val rp = rpId.trim().lowercase().removeSuffix(".")
+        val host = originHost.trim().lowercase().removeSuffix(".")
+        if (rp.isEmpty() || host.isEmpty()) return false
+        if (rp.any { it.isWhitespace() || it == '/' || it == ':' }) return false
+        if (host == rp) return true
+        // IPv4 / IPv6 literals cannot use suffix matching as subdomains.
+        if (host.contains(':') || host.all { it.isDigit() || it == '.' }) return false
+        return host.endsWith(".$rp")
+    }
+
+    /** Validates [rpId] against the host of a privileged browser [origin] URL. */
+    fun isValidRpIdForOrigin(rpId: String, origin: String): Boolean {
+        val host = runCatching { android.net.Uri.parse(origin).host }.getOrNull() ?: return false
+        return isValidRpIdForHost(rpId, host)
+    }
+
     // -- AuthenticatorData builder --
 
     fun buildAuthenticatorData(

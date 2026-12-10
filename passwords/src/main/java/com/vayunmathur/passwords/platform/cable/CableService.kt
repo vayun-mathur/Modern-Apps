@@ -13,8 +13,10 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import com.vayunmathur.library.util.DatabaseHelper
 import com.vayunmathur.passwords.data.PasswordRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
@@ -30,6 +32,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 class CableService : Service() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var activeJob: Job? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -37,37 +40,41 @@ class CableService : Service() {
         val uri = intent?.getStringExtra(EXTRA_FIDO_URI)
         val userVerified = intent?.getBooleanExtra(EXTRA_USER_VERIFIED, false) ?: false
         if (uri == null) {
-            stopSelf()
+            stopSelf(startId)
             return START_NOT_STICKY
         }
 
         if (!startForegroundNotification()) {
-            stopSelf()
+            stopSelf(startId)
             return START_NOT_STICKY
         }
 
-        scope.launch {
-            val ok = runCatching {
+        activeJob?.cancel()
+        activeJob = scope.launch {
+            var ok = false
+            try {
                 // Never touch PasswordRepository before the vault key has been
                 // mirrored by biometric unlock: SqlCipher would mint a fresh
                 // random passphrase in db_no_auth_key that does not match the DB.
                 if (!DatabaseHelper(applicationContext).isKeyGenerated()) {
                     Log.error(TAG, "Vault not unlocked; cannot run caBLE session")
                     updateNotification(R.string.cable_status_failed)
-                    return@runCatching false
+                } else {
+                    val qr = CableQrData.parse(uri)
+                    val repository = PasswordRepository.get(applicationContext)
+                    val processor = CtapProcessor(repository, userVerified)
+                    val advertiser = CableAdvertiser(applicationContext)
+                    val session = CableSession(qr, processor, advertiser) { updateNotification(it) }
+                    ok = withTimeoutOrNull(SESSION_TIMEOUT_MS) { session.run() } ?: false
                 }
-                val qr = CableQrData.parse(uri)
-                val repository = PasswordRepository.get(applicationContext)
-                val processor = CtapProcessor(repository, userVerified)
-                val advertiser = CableAdvertiser(applicationContext)
-                val session = CableSession(qr, processor, advertiser) { updateNotification(it) }
-                withTimeoutOrNull(SESSION_TIMEOUT_MS) { session.run() } ?: false
-            }.getOrElse {
-                Log.error(TAG, "caBLE session failed", it)
-                false
+            } catch (expected: CancellationException) {
+                throw expected
+            } catch (expected: Throwable) {
+                Log.error(TAG, "caBLE session failed", expected)
+            } finally {
+                Log.debug(TAG, "caBLE session finished, success=$ok")
+                stopSelf(startId)
             }
-            Log.debug(TAG, "caBLE session finished, success=$ok")
-            stopSelf()
         }
 
         return START_NOT_STICKY

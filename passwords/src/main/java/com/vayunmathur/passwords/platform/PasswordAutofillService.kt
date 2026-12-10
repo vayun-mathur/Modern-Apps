@@ -252,20 +252,25 @@ class PasswordAutofillService : AutofillService() {
         }
 
         private fun captureDomain(node: AssistStructure.ViewNode) {
-            if (webDomain == null && node.webDomain != null) {
-                webDomain = node.webDomain
+            val domain = node.webDomain
+            if (webDomain == null && !domain.isNullOrBlank()) {
+                webDomain = domain
             }
         }
 
         private fun captureCredentials(node: AssistStructure.ViewNode) {
             val signals = fieldSignals(node)
-            if (isUsernameField(signals) && usernameId == null) {
+            // Check password before username: fields named `user_password` or
+            // `email_pass` match both substrings and must never collide with or
+            // masquerade as the username field.
+            if (isPasswordField(signals, node.inputType)) {
+                if (passwordId == null) {
+                    passwordId = node.autofillId
+                    passwordText = node.autofillValue?.textValue?.toString() ?: node.text?.toString()
+                }
+            } else if (isUsernameField(signals) && usernameId == null) {
                 usernameId = node.autofillId
                 usernameText = node.autofillValue?.textValue?.toString() ?: node.text?.toString()
-            }
-            if (isPasswordField(signals, node.inputType) && passwordId == null) {
-                passwordId = node.autofillId
-                passwordText = node.autofillValue?.textValue?.toString() ?: node.text?.toString()
             }
         }
 
@@ -330,14 +335,15 @@ class PasswordAutofillService : AutofillService() {
  * on two-step or pre-filled-username forms.
  */
 internal fun buildAutofillSaveInfo(usernameId: AutofillId?, passwordId: AutofillId): SaveInfo {
-    val saveType = if (usernameId != null) {
+    val distinctUserId = usernameId?.takeIf { it != passwordId }
+    val saveType = if (distinctUserId != null) {
         SaveInfo.SAVE_DATA_TYPE_USERNAME or SaveInfo.SAVE_DATA_TYPE_PASSWORD
     } else {
         SaveInfo.SAVE_DATA_TYPE_PASSWORD
     }
     val builder = SaveInfo.Builder(saveType, arrayOf(passwordId))
-    if (usernameId != null) {
-        builder.setOptionalIds(arrayOf(usernameId))
+    if (distinctUserId != null) {
+        builder.setOptionalIds(arrayOf(distinctUserId))
     }
     return builder.build()
 }

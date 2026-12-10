@@ -155,6 +155,18 @@ class PasskeyAuthActivity : FragmentActivity() {
         val callingAppInfo = providerRequest.callingAppInfo
         val privilegedOrigin = PasskeyUtils.getPrivilegedOrigin(callingAppInfo, applicationContext)
         val isPrivileged = privilegedOrigin != null
+        val privilegedHost = privilegedOrigin?.let { runCatching { android.net.Uri.parse(it).host }.getOrNull() }
+        val requestRpId = json.optString("rpId", "").ifBlank { privilegedHost.orEmpty() }
+        if (requestRpId.isNotBlank() && !passkey.rpId.equals(requestRpId, ignoreCase = true)) {
+            Log.error(TAG, "Selected passkey rpId=${passkey.rpId} does not match request rpId=$requestRpId")
+            setResult(RESULT_CANCELED)
+            return
+        }
+        if (privilegedOrigin != null && !PasskeyUtils.isValidRpIdForOrigin(passkey.rpId, privilegedOrigin)) {
+            Log.error(TAG, "Passkey rpId=${passkey.rpId} is not valid for origin=$privilegedOrigin")
+            setResult(RESULT_CANCELED)
+            return
+        }
         val origin = privilegedOrigin ?: PasskeyUtils.getAndroidOrigin(callingAppInfo)
         Log.dev(TAG, "Get passkey for rpId=${passkey.rpId}, origin=$origin, privileged=$isPrivileged")
 

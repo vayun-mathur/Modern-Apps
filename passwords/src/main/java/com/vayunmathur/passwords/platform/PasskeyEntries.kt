@@ -112,6 +112,7 @@ private suspend fun addPasskeyEntries(
     // back to the origin host the service resolved from CallingAppInfo.
     val rpId = request.optString("rpId", "").ifBlank { fallbackRpId.orEmpty() }
     if (rpId.isBlank()) return
+    if (fallbackRpId != null && !PasskeyUtils.isValidRpIdForHost(rpId, fallbackRpId)) return
     // An allowCredentials list constrains which credentials may be offered;
     // offering the rest only lets the user pick one the RP will reject.
     val allowedIds = PasskeyUtils.credentialDescriptorIds(request, "allowCredentials")
@@ -173,8 +174,18 @@ private suspend fun addPasswordEntries(
     val passwords = runCatching { passwordDao.getAll() }
         .onFailure { Log.error(TAG, "Listing passwords failed", it) }
         .getOrDefault(emptyList())
+    val allowedUserIds = option.allowedUserIds
+    val filtered = if (allowedUserIds.isEmpty()) {
+        passwords
+    } else {
+        passwords.filter { pass ->
+            passwordCredentialIdentity(pass) in allowedUserIds ||
+                pass.username in allowedUserIds ||
+                pass.email in allowedUserIds
+        }
+    }
     var added = 0
-    for (pass in passwords) {
+    for (pass in filtered) {
         if (added >= MAX_ENTRIES_PER_TYPE) break
         val built = runCatching {
             val intent = Intent(context, PasskeyAuthActivity::class.java).apply {

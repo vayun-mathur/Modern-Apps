@@ -138,6 +138,15 @@ class PasswordsViewModel(
         if (KdbxSyncSettings.enabled(ctx)) KdbxSyncScheduler.scheduleDebounced(ctx)
     }
 
+    /** Clears KDBX quarantine and triggers an immediate sync on [viewModelScope] so dialog dismissal cannot cancel it. */
+    fun resolveQuarantine() {
+        val ctx = getApplication<Application>()
+        viewModelScope.launch(Dispatchers.IO) {
+            KdbxSyncSettings.clearQuarantine(ctx)
+            KdbxSyncScheduler.syncNow(ctx)
+        }
+    }
+
     /**
      * Returns a [State] tracking the password with [initialId]. If not yet
      * loaded (or absent), returns [default]. Recomposes when the underlying
@@ -255,6 +264,7 @@ class PasswordsViewModel(
                 val result = withContext(Dispatchers.IO) {
                     importCsvFromUri(ctx.contentResolver, uri, source)
                 }
+                if (result.inserted > 0) requestSync()
                 _importMessage.value =
                     "Imported ${result.inserted} rows, skipped ${result.skipped} rows"
             } catch (expected: IllegalStateException) {
@@ -368,9 +378,9 @@ class PasswordsViewModel(
     }
 
     private fun extractTotpSecret(raw: String): String? {
-        val totp = raw.takeIf { it.isNotEmpty() } ?: return null
-        if (!totp.startsWith("otpauth://")) return totp
-        val match = Regex("[?&]secret=([^&]+)").find(totp)
+        val totp = raw.trim().takeIf { it.isNotEmpty() } ?: return null
+        if (!totp.startsWith("otpauth://", ignoreCase = true)) return totp
+        val match = Regex("[?&]secret=([^&]+)", RegexOption.IGNORE_CASE).find(totp)
         return match?.groupValues?.get(1) ?: totp
     }
 

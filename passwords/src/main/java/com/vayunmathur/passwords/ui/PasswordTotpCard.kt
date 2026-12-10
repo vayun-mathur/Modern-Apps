@@ -38,12 +38,15 @@ fun PasswordTotpCard(password: Password, now: () -> Long, onCopy: (String) -> Un
             if (secret.isNullOrBlank()) {
                 Text(stringResource(R.string.totp_not_configured))
             } else {
-                val timeStep = now() / 1000 / 30
+                val period = remember(secret) { TOTP.periodSeconds(secret) }
+                val periodMs = period * 1000L
+                val nowMs = now()
+                val timeStep = Math.floorDiv(nowMs, periodMs)
                 // Imported/synced secrets may not decode to a key; show placeholder, not a crash.
                 val currentCode = remember(secret, timeStep) {
-                    tryOrDefault("----") { TOTP.generate(secret, timeStep * 30) }
+                    tryOrDefault("----") { TOTP.generate(secret, timeStep * period) }
                 }
-                val secondsRemaining = ((30000 - now() % 30000) / 1000).toInt()
+                val secondsRemaining = ((periodMs - Math.floorMod(nowMs, periodMs)) / 1000L).toInt()
 
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                     Column {
