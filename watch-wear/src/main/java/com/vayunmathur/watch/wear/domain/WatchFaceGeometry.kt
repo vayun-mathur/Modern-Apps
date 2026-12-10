@@ -1,7 +1,6 @@
 package com.vayunmathur.watch.wear.domain
 
 import java.time.ZonedDateTime
-import kotlin.math.floor
 
 /**
  * Pure clock geometry for the Watch app's own watch faces.
@@ -66,8 +65,10 @@ object WatchFaceGeometry {
     fun arcSweepDegrees(fraction: Float): Float = 360f * fraction.coerceIn(0f, 1f)
 
     /** Index of the current hour segment among [segments] equal segments of 12h. */
-    fun hourSegment(time: ZonedDateTime, segments: Int): Int =
-        ((time.hour % 12) * segments / 12).coerceIn(0, segments - 1)
+    fun hourSegment(time: ZonedDateTime, segments: Int): Int {
+        if (segments <= 1) return 0
+        return ((time.hour % 12) * segments / 12).coerceIn(0, segments - 1)
+    }
 
     /** Word-clock phrase in words, e.g. "SIX THIRTY" (5-minute rounding omitted). */
     fun wordTime(time: ZonedDateTime): String {
@@ -82,5 +83,5 @@ object WatchFaceGeometry {
 
     /** Whole-second hand angle snapped down (ambient-friendly). */
     fun steppedSecondAngleDegrees(time: ZonedDateTime): Float =
-        floor(secondAngleDegrees(time).toDouble()).toFloat()
+        time.second * 6f
 }

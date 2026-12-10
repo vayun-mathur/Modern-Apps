@@ -20,6 +20,29 @@ import com.vayunmathur.library.wearlink.conduit.ConduitStartMode
 import com.vayunmathur.library.wearlink.conduit.ForegroundPromotion
 import com.vayunmathur.library.wearlink.conduit.startWithForegroundFallback
 
+internal enum class ConduitSelfStartAction {
+    SKIP,
+    PLAIN_ONLY,
+    FOREGROUND_WITH_FALLBACK,
+}
+
+internal fun selectConduitSelfStartAction(
+    permissionGranted: Boolean,
+    alreadyForeground: Boolean,
+): ConduitSelfStartAction =
+    when {
+        alreadyForeground -> ConduitSelfStartAction.SKIP
+        !permissionGranted -> ConduitSelfStartAction.PLAIN_ONLY
+        else -> ConduitSelfStartAction.FOREGROUND_WITH_FALLBACK
+    }
+
+internal fun shouldStartConduitOnResume(
+    permissionGranted: Boolean,
+    linkState: String,
+): Boolean =
+    permissionGranted &&
+        (linkState == ConduitProtocol.STATUS_STOPPED || linkState == ConduitProtocol.STATUS_PERMISSION_MISSING)
+
 /**
  * Foreground host for the one WearLink conduit on this device.
  *
@@ -94,25 +117,42 @@ class ConduitService : Service() {
     }
 
     /**
-     * Attempt foreground promotion. Failure is logged and swallowed:
-     * it must never stop the service, or the RFCOMM listener that
+     * Attempt foreground promotion. Requires [WearLinkPermissions.isGranted]
+     * because API 34+ `connectedDevice` foreground services throw
+     * `SecurityException` without `BLUETOOTH_CONNECT`. Failure is logged and
+     * swallowed: it must never stop the service, or the RFCOMM listener that
      * [ConduitHost.start] launched in [onCreate] would die with it.
      */
     private fun tryPromoteForeground() {
+        if (!WearLinkPermissions.isGranted(this)) return
         if (!foregroundPromotion.tryPromote()) {
             Log.status(TAG, "foreground promotion denied; conduit keeps listening non-foreground")
         }
     }
 
-    /** Guarded self-start so the service stays started after unbind. */
+    /**
+     * Guarded self-start so the service stays started after unbind. Never
+     * calls `startForegroundService` when `BLUETOOTH_CONNECT` is missing,
+     * because `startForeground(CONNECTED_DEVICE)` would fail with
+     * `SecurityException` and trigger `ForegroundServiceDidNotStartInTimeException`.
+     */
     private fun ensureStarted() {
         val intent = Intent(this, ConduitService::class.java)
-        val mode = startWithForegroundFallback(
-            foregroundStart = { ContextCompat.startForegroundService(this, intent) },
-            plainStart = { startService(intent) },
-        )
-        if (mode == ConduitStartMode.FAILED) {
-            Log.status(TAG, "conduit self-start denied; bound service keeps running")
+        when (selectConduitSelfStartAction(WearLinkPermissions.isGranted(this), foregroundPromotion.isForeground)) {
+            ConduitSelfStartAction.SKIP -> return
+            ConduitSelfStartAction.PLAIN_ONLY ->
+                runCatching { startService(intent) }
+                    .onFailure { Log.status(TAG, "conduit plain self-start denied; bound service keeps running") }
+            ConduitSelfStartAction.FOREGROUND_WITH_FALLBACK -> {
+                val mode =
+                    startWithForegroundFallback(
+                        foregroundStart = { ContextCompat.startForegroundService(this, intent) },
+                        plainStart = { startService(intent) },
+                    )
+                if (mode == ConduitStartMode.FAILED) {
+                    Log.status(TAG, "conduit self-start denied; bound service keeps running")
+                }
+            }
         }
     }
 

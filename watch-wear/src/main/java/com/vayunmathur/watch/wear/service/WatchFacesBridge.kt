@@ -18,15 +18,18 @@ import com.vayunmathur.library.wearlink.watchfaces.isKnownFaceOp
 import com.vayunmathur.library.wearlink.watchfaces.selectWatchFaceComponent
 import com.vayunmathur.watch.wear.platform.FacePickerOpener
 import com.vayunmathur.watch.wear.ui.FacePickerActivity
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * Watch half of face selection: enumerates installed watch faces from
@@ -46,14 +49,18 @@ import kotlinx.serialization.encodeToString
  */
 object WatchFacesBridge {
     private const val TAG = "WatchFacesBridge"
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val stateScope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
+    private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val publishChannel = Channel<WatchFacesState>(Channel.CONFLATED)
+    private val stateLock = Any()
+    private val generation = AtomicLong(0L)
     private val _state = MutableStateFlow(WatchFacesState())
     val state: StateFlow<WatchFacesState> = _state.asStateFlow()
 
     @Volatile private var node: WearLinkClientNode? = null
     @Volatile private var observingLink = false
+    @Volatile private var publisherStarted = false
     @Volatile private var appContext: Context? = null
-    private var generation = 0L
 
     /** Undocumented keys some builds mirror the selected face into. Hints only, never written. */
     private val hintKeys = listOf(
@@ -81,8 +88,30 @@ object WatchFacesBridge {
                 .also { node = it }
         }
         client.start()
+        ensurePublisherStarted()
         observeLink(client)
         refresh()
+    }
+
+    private fun ensurePublisherStarted() {
+        synchronized(this) {
+            if (publisherStarted) return
+            publisherStarted = true
+        }
+        ioScope.launch {
+            for (snapshot in publishChannel) {
+                try {
+                    node?.putData(
+                        WearWatchFacesProtocol.STATE_PATH,
+                        WearWatchFacesProtocol.json.encodeToString(snapshot).encodeToByteArray(),
+                    )
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.status(TAG, "watch faces state publish failed: ${e.message}")
+                }
+            }
+        }
     }
 
     private fun observeLink(client: WearLinkClientNode) {
@@ -90,7 +119,7 @@ object WatchFacesBridge {
             if (observingLink) return
             observingLink = true
         }
-        scope.launch {
+        ioScope.launch {
             var wasConnected = false
             client.state.collect { linkState ->
                 val connected = linkState is WearLinkState.Connected
@@ -100,8 +129,16 @@ object WatchFacesBridge {
         }
     }
 
-    /** Re-enumerate faces (package changes, link connect) and republish the catalogue. */
+    /** Re-enumerate faces off the main thread (package changes, link connect) and republish the catalogue. */
     fun refresh() {
+        stateScope.launch {
+            synchronized(stateLock) {
+                refreshLocked()
+            }
+        }
+    }
+
+    private fun refreshLocked() {
         val context = appContext ?: return
         val faces = enumerateFaces(context)
         val hint = hintKeys.firstNotNullOfOrNull { key ->
@@ -111,42 +148,48 @@ object WatchFacesBridge {
         val next = WatchFacesState(
             faces = faces,
             selectedComponent = selectWatchFaceComponent(faces, hint)?.component ?: "",
-            generation = ++generation,
+            generation = generation.incrementAndGet(),
         )
         _state.value = next
-        scope.launch {
-            runCatching {
-                node?.putData(
-                    WearWatchFacesProtocol.STATE_PATH,
-                    WearWatchFacesProtocol.json.encodeToString(next).encodeToByteArray(),
-                )
-            }
-        }
+        publishChannel.trySend(next)
     }
 
     /** Validate and act on one phone select request. Unknown faces are ignored, never opened. */
     fun handleOp(op: WatchFaceOp) {
-        val context = appContext ?: return
-        if (op.kind == WatchFaceOpKind.PUSH_FACE) {
-            // Add-only from the phone app: push the named face into
-            // the system carousel; never sets the active face.
-            if (isKnownFaceOp(_state.value, op)) {
-                scope.launch {
-                    runCatching { WatchFacePushInstaller.pushFace(context, op.pushSlug) }
-                        .onFailure { e -> Log.error(TAG, "PUSH_FACE failed for ${op.pushSlug}", e) }
+        stateScope.launch {
+            val context = appContext ?: return@launch
+            if (op.kind == WatchFaceOpKind.PUSH_FACE) {
+                // Add-only from the phone app: push the named face into
+                // the system carousel; never sets the active face.
+                if (isKnownFaceOp(_state.value, op)) {
+                    ioScope.launch {
+                        try {
+                            WatchFacePushInstaller.pushFace(context, op.pushSlug)
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            Log.error(TAG, "PUSH_FACE failed for ${op.pushSlug}", e)
+                        }
+                    }
                 }
+                return@launch
             }
-            return
+            val currentState = synchronized(stateLock) {
+                if (op.kind == WatchFaceOpKind.SELECT_FACE && _state.value.faces.isEmpty()) {
+                    refreshLocked()
+                }
+                _state.value
+            }
+            if (!isKnownFaceOp(currentState, op)) return@launch
+            val component = if (op.kind == WatchFaceOpKind.OPEN_PICKER) "" else op.component
+            // Via the trampoline activity, delivered by a background-launch-
+            // safe pending intent: a direct activity start from this conduit
+            // callback is refused by the platform background-activity rules
+            // (no visible window), so the requester falls back to a tappable
+            // notification when the send is refused.
+            val label = currentState.faces.firstOrNull { it.component == component }?.label ?: ""
+            FacePickerActivity.start(context, component, label)
         }
-        if (!isKnownFaceOp(_state.value, op)) return
-        val component = if (op.kind == WatchFaceOpKind.OPEN_PICKER) "" else op.component
-        // Via the trampoline activity, delivered by a background-launch-
-        // safe pending intent: a direct activity start from this conduit
-        // callback is refused by the platform background-activity rules
-        // (no visible window), so the requester falls back to a tappable
-        // notification when the send is refused.
-        val label = _state.value.faces.firstOrNull { it.component == component }?.label ?: ""
-        FacePickerActivity.start(context, component, label)
     }
 
     /** Open the picker for [component] from watch-local UI (the in-app face list). */

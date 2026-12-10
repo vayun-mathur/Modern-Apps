@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
 import com.vayunmathur.library.wearlink.mediacontrols.MediaControlsState
+import com.vayunmathur.watch.wear.R
 import com.vayunmathur.watch.wear.ui.MediaControlsActivity
 
 /**
@@ -28,7 +29,11 @@ object MediaControlsNotifier {
             return
         }
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, "Media controls", NotificationManager.IMPORTANCE_LOW),
+            NotificationChannel(
+                CHANNEL_ID,
+                context.getString(R.string.media_controls),
+                NotificationManager.IMPORTANCE_LOW,
+            ),
         )
         val open = PendingIntent.getActivity(
             context, 0,
@@ -36,6 +41,10 @@ object MediaControlsNotifier {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val title = session.title.ifEmpty { session.appLabel }
+        val playPauseIcon =
+            if (session.isPlaying) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play
+        val playPauseLabel =
+            context.getString(if (session.isPlaying) R.string.media_pause else R.string.media_play)
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_media_play)
             .setContentTitle(title)
@@ -47,11 +56,13 @@ object MediaControlsNotifier {
             .setCategory(NotificationCompat.CATEGORY_TRANSPORT)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .addAction(
-                android.R.drawable.ic_media_pause, "Play/Pause",
+                playPauseIcon,
+                playPauseLabel,
                 actionIntent(context, MediaControlReceiver.ACTION_PLAY_PAUSE, 1),
             )
             .addAction(
-                android.R.drawable.ic_media_next, "Next",
+                android.R.drawable.ic_media_next,
+                context.getString(R.string.media_next),
                 actionIntent(context, MediaControlReceiver.ACTION_NEXT, 2),
             )
             .build()

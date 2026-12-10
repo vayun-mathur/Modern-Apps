@@ -2,8 +2,25 @@ package com.vayunmathur.watch.wear.ui
 
 /** Navigation destinations for the Watch (wear) app. */
 sealed interface WearRoute {
-    data object Status : WearRoute
+    val key: String
+
+    data object Status : WearRoute {
+        override val key: String = KEY_STATUS
+    }
 
     /** Face catalogue: taps open the system picker for the user to confirm the switch. */
-    data object Faces : WearRoute
+    data object Faces : WearRoute {
+        override val key: String = KEY_FACES
+    }
+
+    companion object {
+        private const val KEY_STATUS = "status"
+        private const val KEY_FACES = "faces"
+
+        fun fromKey(key: String?): WearRoute =
+            when (key) {
+                KEY_FACES -> Faces
+                else -> Status
+            }
+    }
 }

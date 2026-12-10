@@ -57,4 +57,14 @@ class WatchFaceGeometryTest {
         assertEquals(180f, WatchFaceGeometry.arcSweepDegrees(0.5f))
         assertTrue(WatchFaceGeometry.dayFraction(time) in 0f..1f)
     }
+
+    @Test
+    fun `hourSegment guards non-positive segments and steppedSecondAngleDegrees snaps to whole seconds`() {
+        val time = ZonedDateTime.of(2026, 1, 5, 6, 30, 10, 500_000_000, zone)
+        assertEquals(0, WatchFaceGeometry.hourSegment(time, 0))
+        assertEquals(0, WatchFaceGeometry.hourSegment(time, -4))
+        assertEquals(2, WatchFaceGeometry.hourSegment(time, 4))
+        assertEquals(63f, WatchFaceGeometry.secondAngleDegrees(time))
+        assertEquals(60f, WatchFaceGeometry.steppedSecondAngleDegrees(time))
+    }
 }

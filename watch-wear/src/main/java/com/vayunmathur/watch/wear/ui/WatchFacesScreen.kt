@@ -1,14 +1,28 @@
 package com.vayunmathur.watch.wear.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.vayunmathur.watch.wear.service.WatchFacesBridge
 
 /** Watch face list destination: the published catalogue, taps open the system picker. */
 @Composable
 fun WatchFacesScreen() {
     val state by WatchFacesBridge.state.collectAsState()
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                WatchFacesBridge.refresh()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     WatchFacesContent(
         state = state,
         onSelectFace = { component -> WatchFacesBridge.openPicker(component) },

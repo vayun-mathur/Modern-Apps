@@ -9,6 +9,7 @@ import com.vayunmathur.library.wearlink.mediacontrols.MediaControlsState
 import com.vayunmathur.library.wearlink.mediacontrols.MediaOpQueue
 import com.vayunmathur.library.wearlink.mediacontrols.WearMediaControlsProtocol
 import com.vayunmathur.watch.wear.platform.MediaControlsNotifier
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -16,9 +17,63 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
+
+/**
+ * Pure state tracker handling the ConduitRouter registration order:
+ * `ConduitRouter.register()` replays cached `MSG_ON_DATA` *before* delivering
+ * the current `MSG_ON_STATUS`. When the bridge registers while the link is
+ * already `Connected`, stashing the initial replay (while still `Stopped`)
+ * prevents discarding live media state, while still ensuring stale data is
+ * never surfaced when the following status turns out to be offline.
+ */
+internal class MediaBridgeStateTracker {
+    private var linkState: WearLinkState = WearLinkState.Stopped
+    private var pendingReplay: MediaControlsState? = null
+    private var current: MediaControlsState = MediaControlsState()
+
+    /** Process an inbound media snapshot; returns the new state to publish, or null if deferred. */
+    @Synchronized
+    fun onData(snapshot: MediaControlsState): MediaControlsState? =
+        when (linkState) {
+            is WearLinkState.Connected -> {
+                pendingReplay = null
+                current = snapshot
+                current
+            }
+            WearLinkState.Stopped -> {
+                pendingReplay = snapshot
+                null
+            }
+            else -> {
+                pendingReplay = null
+                current = MediaControlsState()
+                current
+            }
+        }
+
+    /** Process a link-state change; returns the new state to publish when changed or promoted. */
+    @Synchronized
+    fun onLinkState(nextLinkState: WearLinkState): MediaControlsState? {
+        val wasConnected = linkState is WearLinkState.Connected
+        linkState = nextLinkState
+        if (nextLinkState is WearLinkState.Connected) {
+            val replayed = pendingReplay
+            pendingReplay = null
+            if (!wasConnected && replayed != null) {
+                current = replayed
+                return current
+            }
+            return null
+        }
+        pendingReplay = null
+        current = MediaControlsState()
+        return current
+    }
+}
 
 /**
  * Watch half of media controls: receives phone session snapshots over
@@ -36,6 +91,7 @@ object MediaControlsBridge {
     private val _state = MutableStateFlow(MediaControlsState())
     val state: StateFlow<MediaControlsState> = _state.asStateFlow()
 
+    private val stateTracker = MediaBridgeStateTracker()
     private val pendingOps = MediaOpQueue()
     private val flushGeneration = MutableStateFlow(0L)
 
@@ -47,15 +103,10 @@ object MediaControlsBridge {
     private val listener = object : WearLinkListener {
         override fun onData(path: String, body: ByteArray) {
             if (path != WearMediaControlsProtocol.STATE_PATH) return
-            if (node?.isConnected != true) {
-                clearState()
-                return
-            }
-            runCatching {
-                val next = WearMediaControlsProtocol.json.decodeFromString<MediaControlsState>(body.decodeToString())
-                _state.value = next
-                appContext?.let { MediaControlsNotifier.update(it, next) }
-            }
+            val decoded = runCatching {
+                WearMediaControlsProtocol.json.decodeFromString<MediaControlsState>(body.decodeToString())
+            }.getOrNull() ?: return
+            stateTracker.onData(decoded)?.let { applyState(it) }
         }
     }
 
@@ -73,10 +124,9 @@ object MediaControlsBridge {
         observeLink(client)
     }
 
-    private fun clearState() {
-        val empty = MediaControlsState()
-        _state.value = empty
-        appContext?.let { MediaControlsNotifier.update(it, empty) }
+    private fun applyState(next: MediaControlsState) {
+        _state.value = next
+        appContext?.let { MediaControlsNotifier.update(it, next) }
     }
 
     private fun observeLink(client: WearLinkClientNode) {
@@ -87,11 +137,10 @@ object MediaControlsBridge {
         scope.launch {
             var wasConnected = false
             client.state.collect { linkState ->
+                stateTracker.onLinkState(linkState)?.let { applyState(it) }
                 val connected = linkState is WearLinkState.Connected
                 if (connected && !wasConnected) {
                     flushPending()
-                } else if (!connected) {
-                    clearState()
                 }
                 wasConnected = connected
             }
@@ -130,12 +179,16 @@ object MediaControlsBridge {
                     var failedAt = -1
                     for ((index, op) in ops.withIndex()) {
                         val sent =
-                            runCatching {
+                            try {
                                 client.sendMessage(
                                     WearMediaControlsProtocol.OP_PATH,
                                     WearMediaControlsProtocol.json.encodeToString(op).encodeToByteArray(),
                                 )
-                            }.getOrDefault(false)
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (_: Exception) {
+                                false
+                            }
                         if (!sent) {
                             failedAt = index
                             break
@@ -158,7 +211,7 @@ object MediaControlsBridge {
                     flushing = false
                     !hadFailure && pendingOps.size() > 0 && node?.isConnected == true
                 }
-                flushGeneration.value += 1L
+                flushGeneration.update { it + 1L }
                 if (reschedule) flushPending()
             }
         }

@@ -27,6 +27,7 @@ import androidx.wear.compose.material.Scaffold
 import com.vayunmathur.library.wearlink.mediacontrols.MediaControlOp
 import com.vayunmathur.library.wearlink.mediacontrols.MediaOpKind
 import com.vayunmathur.library.wearlink.mediacontrols.rotaryVolumeDelta
+import com.vayunmathur.watch.wear.platform.MediaControlsNotifier
 import com.vayunmathur.watch.wear.service.MediaControlsBridge
 
 /**
@@ -40,7 +41,11 @@ import com.vayunmathur.watch.wear.service.MediaControlsBridge
 class MediaControlsActivity : ComponentActivity() {
 
     private val notificationPermissionLauncher =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) { _ -> }
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (granted) {
+                MediaControlsNotifier.update(this, MediaControlsBridge.state.value)
+            }
+        }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

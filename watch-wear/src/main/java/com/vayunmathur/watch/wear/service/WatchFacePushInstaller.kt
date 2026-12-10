@@ -10,6 +10,7 @@ import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.watchfaces.PushFace
 import com.vayunmathur.library.wearlink.watchfaces.PushFaces
 import java.io.File
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.json.JSONObject
@@ -68,11 +69,14 @@ object WatchFacePushInstaller {
                     // Default isWatchFaceActive failures to true (active) so we never evict the active face.
                     val currentFaces = manager.listWatchFaces().installedWatchFaceDetails
                     val replace = currentFaces.firstOrNull { detail ->
-                        val active = runCatching { manager.isWatchFaceActive(detail.packageName) }
-                            .onFailure { err ->
-                                Log.status(TAG, "isWatchFaceActive failed for ${detail.packageName}", err)
-                            }
-                            .getOrDefault(true)
+                        val active = try {
+                            manager.isWatchFaceActive(detail.packageName)
+                        } catch (ce: CancellationException) {
+                            throw ce
+                        } catch (err: Exception) {
+                            Log.status(TAG, "isWatchFaceActive failed for ${detail.packageName}", err)
+                            true
+                        }
                         !active
                     } ?: run {
                         Log.error(TAG, "Slot limit reached for ${face.slug} and no inactive face can be evicted", e)
