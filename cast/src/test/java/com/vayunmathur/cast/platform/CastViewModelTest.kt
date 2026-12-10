@@ -142,6 +142,24 @@ class CastViewModelTest {
     }
 
     @Test
+    fun `hasLoaded flips true after initial empty discovery window and immediately for active session`() = runBlocking {
+        val cold = CastViewModel(app).apply { initialDiscoveryWindowMs = 50L }
+        assertEquals(false, cold.hasLoaded.value)
+        cold.startScan()
+        awaitWithMainIdle("cold cast viewmodel hasLoaded", maxSteps = 200_000) {
+            cold.hasLoaded.value
+        }
+        assertTrue(cold.hasLoaded.value)
+        cold.stopScan()
+
+        CastController.deviceMutable.value = device
+        CastController.sessionStateMutable.value = ClientState(phase = ClientPhase.Paired, receiverName = "TV")
+        val warm = CastViewModel(app)
+        assertTrue(warm.hasLoaded.value)
+        assertEquals(CastConnection.Connected, warm.uiState.value.connection)
+    }
+
+    @Test
     fun `actions delegate to the controller`() = runBlocking {
         val vm = CastViewModel(app)
         // A version-mismatched device fails fast in the controller without any dialling.

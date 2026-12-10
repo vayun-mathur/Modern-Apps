@@ -350,11 +350,34 @@ class CastComposeTest {
     }
 
     @Test
-    fun `navigation renders the cast screen`() {
+    fun `loading screen shows top bar without no-televisions empty state`() {
+        rule.setContent { DynamicTheme { CastLoadingScreen() } }
+        rule.waitForIdle()
+        rule.onNodeWithText("Cast").assertIsDisplayed()
+        rule.onNodeWithText("No televisions found").assertDoesNotExist()
+        rule.onNodeWithText("Searching for televisions.").assertDoesNotExist()
+    }
+
+    @Test
+    fun `every route round-trips through serialization`() {
+        for (route in listOf(com.vayunmathur.cast.Route.Loading, com.vayunmathur.cast.Route.Cast)) {
+            val encoded = kotlinx.serialization.json.Json.encodeToString(com.vayunmathur.cast.Route.serializer(), route)
+            assertEquals(
+                route,
+                kotlinx.serialization.json.Json.decodeFromString(com.vayunmathur.cast.Route.serializer(), encoded),
+            )
+        }
+    }
+
+    @Test
+    fun `navigation resolves loading to the cast screen`() {
         val app = androidx.test.core.app.ApplicationProvider
             .getApplicationContext<android.app.Application>()
-        val vm = com.vayunmathur.cast.platform.CastViewModel(app)
+        val vm = com.vayunmathur.cast.platform.CastViewModel(app).apply {
+            initialDiscoveryWindowMs = 50L
+        }
         rule.setContent { DynamicTheme { com.vayunmathur.cast.Navigation(vm) } }
+        rule.waitUntil(timeoutMillis = 10_000) { vm.hasLoaded.value }
         rule.waitForIdle()
         rule.onNodeWithText("Televisions").assertIsDisplayed()
         vm.stopScan()

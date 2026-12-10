@@ -16,8 +16,8 @@ _Install: ./install cast (dev by default)._
 - Mirroring pipeline: screen capture → video/audio encoders (`platform/mirror/`) → RTP sender → TV; codec negotiated from the receiver's capabilities so the phone sends full resolution
 - Content casting (`CastContentSession`, `MediaProxyServer`) so other apps hand media off through `:sdk:cast`
 - Discovery + pairing UI, Quick Settings tile start/stop, remote-display provider for system routing
-**Architecture / data-flow:** `ui/` picker/status → `platform/CastViewModel` (+ `CastUiContract`) + `platform/CastController` → `platform/MirrorClient`/`CastConnection` over `network/` UDP + control sockets, framed by `:cast:protocol` (`StreamingSession`, `Pairing`); `service/CastService` + `ContentCastService` own the session lifetime.
-**Entry points + reading order:** `Route` → `MainActivity.kt` → `Navigation.kt` → `platform/CastController.kt` → `platform/mirror/MirrorEngine.kt` → `network/ControlSocket.kt`.
+**Architecture / data-flow:** `Navigation.kt` starts on `Route.Loading` (`CastLoadingScreen`) via `rememberLoadingNavBackStack` until `CastViewModel.hasLoaded` flips true once initial session state or the initial mDNS discovery window settles, then resolves in place to `Route.Cast`; `ui/` picker/status → `platform/CastViewModel` (+ `CastUiContract`) + `platform/CastController` → `platform/MirrorClient`/`CastConnection` over `network/` UDP + control sockets, framed by `:cast:protocol` (`StreamingSession`, `Pairing`); `service/CastService` + `ContentCastService` own the session lifetime.
+**Entry points + reading order:** `Route` (`Loading` / `Cast`) → `MainActivity.kt` → `Navigation.kt` → `platform/CastController.kt` → `platform/mirror/MirrorEngine.kt` → `network/ControlSocket.kt`.
 
 ## Android XR (same APK on headsets)
 The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps `Navigation` in `:library:xr`'s `SpatialAppHost`: on headsets with spatial UI the cast sender UI renders in a spatial panel; everywhere else it renders directly, unchanged.
@@ -78,6 +78,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/cast/service/CastRemoteDisplayService.kt
 - com/vayunmathur/cast/service/ClientResourceResolver.kt
 ### ui/ — picker + status + pairing
+- com/vayunmathur/cast/ui/CastLoadingScreen.kt — stateless startup loading screen for `Route.Loading` (Cast top bar, disabled refresh action, scaffold refresh indicator, empty content area)
 - com/vayunmathur/cast/ui/CastScreen.kt
 - com/vayunmathur/cast/ui/CastPickerContent.kt
 - com/vayunmathur/cast/ui/CastDeviceRow.kt

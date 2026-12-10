@@ -7,7 +7,6 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -47,12 +46,6 @@ fun CastScreen(viewModel: CastViewModel) {
                 }
             }
         }
-    }
-    // The mDNS browse is tied to this screen being on screen: it is the only thing that wants
-    // it, and leaving it running once the screen is gone is a radio kept awake for nothing.
-    DisposableEffect(viewModel) {
-        viewModel.startScan()
-        onDispose { viewModel.stopScan() }
     }
     CastContent(state = state, actions = viewModel)
 }

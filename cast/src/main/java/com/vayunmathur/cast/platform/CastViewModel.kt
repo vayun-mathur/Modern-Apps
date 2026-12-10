@@ -14,13 +14,18 @@ import com.vayunmathur.cast.R
 import com.vayunmathur.cast.domain.CastDevice
 import com.vayunmathur.cast.domain.ClientFailure
 import com.vayunmathur.cast.domain.ClientPhase
+import com.vayunmathur.cast.domain.ClientState
 import com.vayunmathur.cast.platform.mirror.MirrorConsentActivity
+import com.vayunmathur.cast.platform.mirror.MirrorDegradation
 import com.vayunmathur.library.ui.ExternalIntents
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -37,6 +42,12 @@ private const val TAG = "CastVM"
 private const val SCAN_INDICATOR_MS = 6_000L
 
 /**
+ * Maximum time cold startup holds on [com.vayunmathur.cast.Route.Loading] waiting for the
+ * initial mDNS browse to answer before showing the cast screen (even when no TV responds).
+ */
+private const val INITIAL_DISCOVERY_WINDOW_MS = 1_500L
+
+/**
  * ViewModel for the Cast app.
  *
  * Owns no session state: [CastController] does, because the session outlives this ViewModel and is
@@ -47,9 +58,32 @@ class CastViewModel(application: Application) : AndroidViewModel(application), C
     private val appContext: Context get() = getApplication()
     private val discovery get() = CastController.discovery(appContext)
 
+    internal var initialDiscoveryWindowMs: Long = INITIAL_DISCOVERY_WINDOW_MS
+
     private val _isScanning = MutableStateFlow(false)
+    private val _hasLoaded = MutableStateFlow(false)
+
+    /**
+     * True once initial controller state or the initial mDNS discovery window
+     * completes (even when no televisions respond), so startup holds on
+     * [com.vayunmathur.cast.Route.Loading] instead of flashing "No televisions found".
+     */
+    val hasLoaded: StateFlow<Boolean> = _hasLoaded.asStateFlow()
 
     private var scanJob: Job? = null
+
+    init {
+        if (hasImmediateState()) {
+            _hasLoaded.value = true
+        }
+    }
+
+    private fun hasImmediateState(): Boolean =
+        CastController.device.value != null ||
+            CastController.sessionState.value.phase != ClientPhase.Idle ||
+            CastController.mirrorPhase.value != MirrorPhase.Idle ||
+            discovery.devices.value.isNotEmpty() ||
+            discovery.localNetworkBlocked.value
 
     private val discoveryState = combine(
         discovery.devices,
@@ -75,29 +109,53 @@ class CastViewModel(application: Application) : AndroidViewModel(application), C
         mirrorState,
     ) { (devices, scanning, blocked), device, connecting, session, mirror ->
         val (phase, degradation, mirrorFailure) = mirror
-        CastUiState(
-            devices = devices,
-            isScanning = scanning,
-            localNetworkBlocked = blocked,
-            connectedDevice = device,
-            connection = when {
-                session.phase == ClientPhase.Failed -> CastConnection.Failed
-                session.phase == ClientPhase.AwaitingCode -> CastConnection.AwaitingCode
-                connecting -> CastConnection.Connecting
-                device != null &&
-                    (session.phase == ClientPhase.Paired || session.phase == ClientPhase.Streaming) ->
-                    CastConnection.Connected
-                else -> CastConnection.Disconnected
-            },
-            mirrorPhase = phase,
-            pairAttemptsLeft = session.attemptsLeft,
-            pairCodeChanged = session.codeChanged,
-            videoDegraded = degradation.videoUnavailable,
-            audioDegraded = degradation.audioUnavailable,
-            // The pipeline's own message wins: it is more specific than a handshake failure.
-            failure = mirrorFailure ?: failureMessage(session.failure),
-        )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CastUiState())
+        buildUiState(devices, scanning, blocked, device, connecting, session, phase, degradation, mirrorFailure)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), currentUiState())
+
+    private fun currentUiState(): CastUiState = buildUiState(
+        devices = discovery.devices.value.sortedBy { it.friendlyName.lowercase() },
+        scanning = _isScanning.value,
+        blocked = discovery.localNetworkBlocked.value,
+        device = CastController.device.value,
+        connecting = CastController.isConnecting.value,
+        session = CastController.sessionState.value,
+        phase = CastController.mirrorPhase.value,
+        degradation = CastController.degradation.value,
+        mirrorFailure = CastController.mirrorFailure.value,
+    )
+
+    private fun buildUiState(
+        devices: List<CastDevice>,
+        scanning: Boolean,
+        blocked: Boolean,
+        device: CastDevice?,
+        connecting: Boolean,
+        session: ClientState,
+        phase: MirrorPhase,
+        degradation: MirrorDegradation,
+        mirrorFailure: String?,
+    ): CastUiState = CastUiState(
+        devices = devices,
+        isScanning = scanning,
+        localNetworkBlocked = blocked,
+        connectedDevice = device,
+        connection = when {
+            session.phase == ClientPhase.Failed -> CastConnection.Failed
+            session.phase == ClientPhase.AwaitingCode -> CastConnection.AwaitingCode
+            connecting -> CastConnection.Connecting
+            device != null &&
+                (session.phase == ClientPhase.Paired || session.phase == ClientPhase.Streaming) ->
+                CastConnection.Connected
+            else -> CastConnection.Disconnected
+        },
+        mirrorPhase = phase,
+        pairAttemptsLeft = session.attemptsLeft,
+        pairCodeChanged = session.codeChanged,
+        videoDegraded = degradation.videoUnavailable,
+        audioDegraded = degradation.audioUnavailable,
+        // The pipeline's own message wins: it is more specific than a handshake failure.
+        failure = mirrorFailure ?: failureMessage(session.failure),
+    )
 
     override fun startScan() {
         // Restart rather than ignore: the refresh button has to do something when the browse is already
@@ -113,8 +171,18 @@ class CastViewModel(application: Application) : AndroidViewModel(application), C
                 delay(SCAN_INDICATOR_MS)
                 _isScanning.value = false
             }
+            if (!_hasLoaded.value) {
+                launch(Dispatchers.Default) {
+                    delay(initialDiscoveryWindowMs)
+                    _hasLoaded.value = true
+                }
+            }
             try {
-                discovery.discover().collect { }
+                discovery.discover().collect {
+                    _hasLoaded.value = true
+                }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: SecurityException) {
                 Log.status(TAG, "discovery ended", e)
             } catch (e: IllegalStateException) {
@@ -122,6 +190,7 @@ class CastViewModel(application: Application) : AndroidViewModel(application), C
             } catch (e: IllegalArgumentException) {
                 Log.status(TAG, "discovery ended", e)
             }
+            _hasLoaded.value = true
             _isScanning.value = false
         }
     }
