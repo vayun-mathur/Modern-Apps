@@ -39,8 +39,9 @@ fun TravelViewModel.searchStays(
             longitude = longitude,
         )
     )
+    staySearchJob?.cancel()
     stayResultsMutable.value = StaySearchState(loading = true, hasSearched = true)
-    viewModelScope.launch {
+    staySearchJob = viewModelScope.launch {
         runCatching {
             StaysApi.search(
                 place,
@@ -53,7 +54,10 @@ fun TravelViewModel.searchStays(
             )
         }
             .onSuccess { stayResultsMutable.value = StaySearchState(results = it, hasSearched = true) }
-            .onFailure { stayResultsMutable.value = StaySearchState(error = errorMessage(it), hasSearched = true) }
+            .onFailure {
+                if (it is kotlinx.coroutines.CancellationException) throw it
+                stayResultsMutable.value = StaySearchState(error = errorMessage(it), hasSearched = true)
+            }
     }
 }
 
@@ -64,15 +68,19 @@ suspend fun TravelViewModel.staySuggestions(query: String): List<StaySuggestionD
 }
 
 fun TravelViewModel.loadStayRates(searchResultId: String, accommodationName: String) {
+    stayRatesJob?.cancel()
     selectedStayName = accommodationName
     stayRatesMutable.value = StayRatesState(loading = true)
-    viewModelScope.launch {
+    stayRatesJob = viewModelScope.launch {
         runCatching { StaysApi.rates(searchResultId) }
             .onSuccess {
                 if (it.name.isNotBlank()) selectedStayName = it.name
                 stayRatesMutable.value = StayRatesState(rates = it)
             }
-            .onFailure { stayRatesMutable.value = StayRatesState(error = errorMessage(it)) }
+            .onFailure {
+                if (it is kotlinx.coroutines.CancellationException) throw it
+                stayRatesMutable.value = StayRatesState(error = errorMessage(it))
+            }
     }
 }
 
@@ -84,15 +92,18 @@ fun TravelViewModel.loadStayRates(searchResultId: String, accommodationName: Str
  * enough to quote, and the quote supplies the total.
  */
 fun TravelViewModel.selectStayRate(rateId: String) {
+    stayQuoteJob?.cancel()
     selectedRate = stayRatesMutable.value.rates?.rooms
         ?.flatMap { it.rates }?.firstOrNull { it.id == rateId }
         ?: StayRateDto(id = rateId)
     stayQuote = null
     stayBookingMutable.value = StayBookingState.Idle
-    viewModelScope.launch {
+    stayQuoteJob = viewModelScope.launch {
         runCatching { StaysApi.quote(rateId) }
             .onSuccess { stayQuote = it }
-            .onFailure { /* fall back to the rate price at book time */ }
+            .onFailure {
+                if (it is kotlinx.coroutines.CancellationException) throw it
+            }
     }
 }
 
@@ -116,13 +127,27 @@ fun TravelViewModel.stayTotal(): Pair<String, String> {
  * endpoints.
  */
 fun TravelViewModel.bookStay(guest: StayGuestInputDto, email: String, phone: String) {
-    val quoteId = stayQuote?.id
-    if (quoteId == null) {
+    if (stayBookingMutable.value is StayBookingState.Loading) return
+    val rateId = selectedRate?.id.orEmpty()
+    if (stayQuote == null && rateId.isBlank()) {
         stayBookingMutable.value = StayBookingState.Error("This rate is no longer available. Please pick another.")
         return
     }
     stayBookingMutable.value = StayBookingState.Loading
     viewModelScope.launch {
+        stayQuoteJob?.join()
+        val quoteId = stayQuote?.id ?: if (rateId.isNotBlank()) {
+            runCatching { StaysApi.quote(rateId) }
+                .onSuccess { stayQuote = it }
+                .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
+                .getOrNull()?.id
+        } else {
+            null
+        }
+        if (quoteId == null) {
+            stayBookingMutable.value = StayBookingState.Error("This rate is no longer available. Please pick another.")
+            return@launch
+        }
         runCatching {
             StaysApi.book(
                 StayBookingRequestDto(
@@ -145,7 +170,10 @@ fun TravelViewModel.bookStay(guest: StayGuestInputDto, email: String, phone: Str
                 )
                 stayBookingMutable.value = StayBookingState.Success(result)
             }
-            .onFailure { stayBookingMutable.value = StayBookingState.Error(errorMessage(it)) }
+            .onFailure {
+                if (it is kotlinx.coroutines.CancellationException) throw it
+                stayBookingMutable.value = StayBookingState.Error(errorMessage(it))
+            }
     }
 }
 

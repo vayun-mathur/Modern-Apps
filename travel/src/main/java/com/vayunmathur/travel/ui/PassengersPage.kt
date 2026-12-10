@@ -15,6 +15,7 @@ import com.vayunmathur.travel.platform.TravelViewModel
 import com.vayunmathur.travel.platform.createTrip
 import com.vayunmathur.travel.platform.loadAirlines
 import com.vayunmathur.travel.platform.prefillFromProfile
+import com.vayunmathur.travel.platform.resetBooking
 import com.vayunmathur.travel.platform.updatePassenger
 
 /** Binds [TravelViewModel] and the back stack to the stateless [PassengersScreen]. */
@@ -40,7 +41,10 @@ fun PassengersPage(
     // move to ancillaries once it exists.
     val tripReady = (booking as? BookingState.TripReady)?.trip
     LaunchedEffect(tripReady) {
-        if (tripReady != null) backStack.add(Route.Ancillaries(route.offerId))
+        if (tripReady != null) {
+            viewModel.resetBooking()
+            backStack.add(Route.Ancillaries(route.offerId))
+        }
     }
 
     val missingMessage = (booking as? BookingState.MissingDetails)?.message

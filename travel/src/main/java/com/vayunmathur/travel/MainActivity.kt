@@ -44,7 +44,13 @@ class MainActivity : MaActivity() {
 
         lifecycleScope.launch(Dispatchers.IO) {
             repository = TravelRepository.get(this@MainActivity)
-            withContext(Dispatchers.Main) { ready = true }
+            val pending = withContext(Dispatchers.Main) {
+                ready = true
+                withContext(Dispatchers.IO) { viewModel.pendingTripIds() }
+            }
+            withContext(Dispatchers.Main) {
+                pending.forEach { viewModel.pollTrip(it) }
+            }
         }
     }
 

@@ -68,10 +68,11 @@ private suspend fun TravelViewModel.loyaltyParam(): String =
  * sorting/filtering is on-device ([sortOffers][com.vayunmathur.travel.domain.sortOffers]).
  */
 fun TravelViewModel.searchFlights(query: FlightQuery) {
+    flightSearchJob?.cancel()
     currentQuery = query
     recordFlightSearch(query, parseFirstLeg(query.slices))
     flightsMutable.value = FlightResultsState(loading = true, hasSearched = true)
-    viewModelScope.launch {
+    flightSearchJob = viewModelScope.launch {
         val loyalty = loyaltyParam()
         runCatching {
             TravelApi.flights(
@@ -92,6 +93,7 @@ fun TravelViewModel.searchFlights(query: FlightQuery) {
                 )
             }
             .onFailure {
+                if (it is kotlinx.coroutines.CancellationException) throw it
                 flightsMutable.value = FlightResultsState(error = errorMessage(it), hasSearched = true)
             }
     }
@@ -126,6 +128,9 @@ fun TravelViewModel.clearFilters() {
 
 /** Seed the review screen with the tapped offer; clear any prior ancillaries. */
 fun TravelViewModel.selectOffer(offer: OfferDto) {
+    offerRefreshJob?.cancel()
+    ancillariesJob?.cancel()
+    checkoutJob?.cancel()
     reviewMutable.value = OfferReviewState(offer = offer)
     selectedOfferIdsMutable.value = listOf(offer.offerId)
     selectedBaggageMutable.value = emptyMap()
@@ -145,6 +150,9 @@ fun TravelViewModel.selectOffer(offer: OfferDto) {
  * fares); booking posts all ids in one trip.
  */
 fun TravelViewModel.selectOffers(offers: List<OfferDto>) {
+    offerRefreshJob?.cancel()
+    ancillariesJob?.cancel()
+    checkoutJob?.cancel()
     val first = offers.firstOrNull()
     reviewMutable.value = OfferReviewState(offer = first)
     selectedOfferIdsMutable.value = offers.map { it.offerId }
@@ -165,11 +173,13 @@ fun TravelViewModel.selectOffers(offers: List<OfferDto>) {
  * only server call the review screen needs (process-death restore).
  */
 fun TravelViewModel.refreshOffer(offerId: String) {
+    offerRefreshJob?.cancel()
     reviewMutable.value = reviewMutable.value.copy(loading = true, error = null)
-    viewModelScope.launch {
+    offerRefreshJob = viewModelScope.launch {
         runCatching { TravelApi.offer(offerId) }
             .onSuccess { reviewMutable.value = OfferReviewState(offer = it) }
             .onFailure {
+                if (it is kotlinx.coroutines.CancellationException) throw it
                 // Keep the offer on screen; the review page blocks Continue until it verifies.
                 reviewMutable.value = reviewMutable.value.copy(loading = false, error = errorMessage(it))
             }
@@ -181,11 +191,12 @@ fun TravelViewModel.refreshOffer(offerId: String) {
  * on-device (outbound slices first).
  */
 fun TravelViewModel.startPartialSearch(query: FlightQuery) {
+    partialSearchJob?.cancel()
     // Round trips enter through here, not searchFlights: record the recent
     // here too, or a round-trip search leaves no (or a one-way) recent.
     recordFlightSearch(query, parseFirstLeg(query.slices))
     partialFlowMutable.value = PartialFlowState(loading = true)
-    viewModelScope.launch {
+    partialSearchJob = viewModelScope.launch {
         val loyalty = loyaltyParam()
         runCatching {
             TravelApi.flights(
@@ -206,7 +217,10 @@ fun TravelViewModel.startPartialSearch(query: FlightQuery) {
                     offers = groupOutboundSlices(offers),
                 )
             }
-            .onFailure { partialFlowMutable.value = PartialFlowState(error = errorMessage(it)) }
+            .onFailure {
+                if (it is kotlinx.coroutines.CancellationException) throw it
+                partialFlowMutable.value = PartialFlowState(error = errorMessage(it))
+            }
     }
 }
 

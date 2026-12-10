@@ -10,6 +10,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.travel.Route
+import com.vayunmathur.travel.platform.BookingState
 import com.vayunmathur.travel.platform.CardPaymentResult
 import com.vayunmathur.travel.platform.CheckoutState
 import com.vayunmathur.travel.platform.PaymentActions
@@ -17,6 +18,7 @@ import com.vayunmathur.travel.platform.TravelViewModel
 import com.vayunmathur.travel.platform.acceptNewPrice
 import com.vayunmathur.travel.platform.confirmPaidTrip
 import com.vayunmathur.travel.platform.rememberCardPayment
+import com.vayunmathur.travel.platform.resetCheckout
 import com.vayunmathur.travel.platform.startCheckout
 
 /** Binds [TravelViewModel], the card sheet and the back stack to [PaymentScreen]. */
@@ -24,10 +26,11 @@ import com.vayunmathur.travel.platform.startCheckout
 fun PaymentPage(
     backStack: NavBackStack<Route>,
     viewModel: TravelViewModel,
-    @Suppress("UNUSED_PARAMETER") route: Route.Payment,
+    route: Route.Payment,
 ) {
     val review by viewModel.review.collectAsStateWithLifecycle()
     val checkout by viewModel.checkout.collectAsStateWithLifecycle()
+    val booking by viewModel.booking.collectAsStateWithLifecycle()
     var paying by remember { mutableStateOf(false) }
     val cardPayment = rememberCardPayment { result ->
         paying = false
@@ -35,7 +38,7 @@ fun PaymentPage(
         when (result) {
             CardPaymentResult.Completed -> if (tripId.isNotBlank()) {
                 viewModel.confirmPaidTrip(tripId)
-                backStack.add(Route.Confirmation(tripId))
+                backStack.reset(Route.FlightsHome, Route.Confirmation(tripId))
             }
             CardPaymentResult.Canceled -> Unit
             is CardPaymentResult.Failed -> AppMessages.show(result.message)
@@ -44,6 +47,16 @@ fun PaymentPage(
 
     LaunchedEffect(Unit) {
         if (checkout is CheckoutState.Idle) viewModel.startCheckout()
+    }
+
+    LaunchedEffect(booking) {
+        if (booking is BookingState.MissingDetails) {
+            viewModel.resetCheckout()
+            val target = Route.Passengers(route.offerId)
+            if (!backStack.popTo(target)) {
+                backStack.add(target)
+            }
+        }
     }
 
     val actions = remember(viewModel, backStack, checkout) {

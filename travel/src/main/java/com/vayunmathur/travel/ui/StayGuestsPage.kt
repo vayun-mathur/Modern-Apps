@@ -31,6 +31,7 @@ fun StayGuestsPage(
 ) {
     LaunchedEffect(route.rateId) { viewModel.selectStayRate(route.rateId) }
     val booking by viewModel.stayBooking.collectAsStateWithLifecycle()
+    val quote by viewModel.stayQuoteState.collectAsStateWithLifecycle()
     var paying by remember { mutableStateOf(false) }
     var paidTripId by remember { mutableStateOf<String?>(null) }
     val cardPayment = rememberCardPayment { result ->
@@ -56,7 +57,11 @@ fun StayGuestsPage(
         }
     }
 
-    val (amount, currency) = viewModel.stayTotal()
+    val (amount, currency) = if (quote != null) {
+        quote!!.totalAmount to quote!!.totalCurrency
+    } else {
+        viewModel.stayTotal()
+    }
 
     val actions = remember(viewModel, backStack) {
         object : StayGuestsActions {

@@ -20,16 +20,19 @@ fun conditionsLabels(conditions: com.vayunmathur.travel.network.ConditionsDto): 
 
 /** A money label like "$412" / "€220.50" from a booking decimal-string amount. */
 fun formatMoney(amount: String, currency: String): String {
-    val value = amount.toDoubleOrNull() ?: return "$currency $amount"
+    val parsed = amount.trim().toBigDecimalOrNull() ?: return "$currency $amount"
+    val negative = parsed.signum() < 0
+    val abs = parsed.abs()
     val symbol = when (currency.uppercase()) {
         "USD" -> "$"
         "EUR" -> "€"
         "GBP" -> "£"
         else -> currency.uppercase() + " "
     }
-    // Pin the decimal separator: the device locale may use ',' (e.g. de-DE),
-    // while booking amounts are always decimal-point strings.
-    return symbol + (if (value % 1.0 == 0.0) value.toInt().toString() else "%.2f".format(Locale.US, value))
+    val rounded = abs.setScale(2, java.math.RoundingMode.HALF_UP)
+    val isWhole = rounded.remainder(java.math.BigDecimal.ONE).compareTo(java.math.BigDecimal.ZERO) == 0
+    val digits = if (isWhole) rounded.toBigInteger().toString() else rounded.toPlainString()
+    return (if (negative) "-" else "") + symbol + digits
 }
 
 /** "510" minutes -> "8h 30m". */

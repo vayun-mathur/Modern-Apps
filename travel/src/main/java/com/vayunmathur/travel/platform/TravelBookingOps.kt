@@ -103,9 +103,12 @@ fun TravelViewModel.setExtraQuantity(serviceId: String, quantity: Long) {
  * back to passengers with the missing fields.
  */
 fun TravelViewModel.createTrip() {
+    if (bookingMutable.value is BookingState.Loading) return
     val offerIds = selectedOfferIdsMutable.value
     val pax = passengersMutable.value
     if (offerIds.isEmpty() || pax.isEmpty()) return
+    ancillariesJob?.cancel()
+    checkoutJob?.cancel()
     val lead = pax.firstOrNull()
     bookingMutable.value = BookingState.Loading
     viewModelScope.launch {
@@ -127,6 +130,7 @@ fun TravelViewModel.createTrip() {
                 loadAncillaries(trip.tripId)
             }
             .onFailure { t ->
+                if (t is kotlinx.coroutines.CancellationException) throw t
                 bookingMutable.value = if (t is MissingDetailsException) {
                     BookingState.MissingDetails(t.missingFields, errorMessage(t))
                 } else {
@@ -150,11 +154,14 @@ private const val ANCILLARY_POLL_ROUNDS = 10
  * section shows "still loading" with a retry while pending.
  */
 fun TravelViewModel.loadAncillaries(tripId: String) {
+    ancillariesJob?.cancel()
     ancillariesMutable.value = AncillariesState(loading = true)
-    viewModelScope.launch {
+    ancillariesJob = viewModelScope.launch {
         var attempt = 0
         while (attempt < ANCILLARY_POLL_ROUNDS) {
             val result = runCatching { TravelApi.ancillaries(tripId) }
+            val failure = result.exceptionOrNull()
+            if (failure is kotlinx.coroutines.CancellationException) throw failure
             val data = result.getOrNull()
             if (data != null && data.status != "pricing") {
                 ancillariesMutable.value = AncillariesState(
@@ -164,7 +171,6 @@ fun TravelViewModel.loadAncillaries(tripId: String) {
                 if (data.seatMaps.isNotEmpty()) seatMapMutable.value = SeatMapState(cabins = data.seatMaps)
                 return@launch
             }
-            val failure = result.exceptionOrNull()
             if (failure != null && failure !is StillPricingException) {
                 ancillariesMutable.value = AncillariesState(error = errorMessage(failure))
                 return@launch
@@ -183,8 +189,9 @@ fun TravelViewModel.loadAncillaries(tripId: String) {
 /** Retry loading the seat maps only (keeps already-loaded bag services). */
 fun TravelViewModel.retrySeatMaps() {
     val tripId = currentTrip?.tripId ?: return
+    ancillariesJob?.cancel()
     ancillariesMutable.value = ancillariesMutable.value.copy(seatMapsLoading = true, error = null)
-    viewModelScope.launch {
+    ancillariesJob = viewModelScope.launch {
         runCatching { TravelApi.ancillaries(tripId) }
             .onSuccess { data ->
                 ancillariesMutable.value = ancillariesMutable.value.copy(
@@ -194,6 +201,7 @@ fun TravelViewModel.retrySeatMaps() {
                 if (data.seatMaps.isNotEmpty()) seatMapMutable.value = SeatMapState(cabins = data.seatMaps)
             }
             .onFailure { t ->
+                if (t is kotlinx.coroutines.CancellationException) throw t
                 if (t is StillPricingException) {
                     // Still pricing: stay in the loading state; the user can retry again.
                     ancillariesMutable.value = ancillariesMutable.value.copy(seatMapsLoading = false)
@@ -313,16 +321,21 @@ fun TravelViewModel.saveAncillaries(onSaved: () -> Unit) {
  */
 fun TravelViewModel.startCheckout() {
     val tripId = currentTrip?.tripId ?: return
+    checkoutJob?.cancel()
     checkoutMutable.value = CheckoutState.Loading
-    viewModelScope.launch {
+    checkoutJob = viewModelScope.launch {
         runCatching { TravelApi.checkout(tripId) }
             .onSuccess { checkout ->
+                if (currentTrip?.tripId != tripId) return@onSuccess
                 checkoutMutable.value = CheckoutState.Ready(checkout)
                 persistPendingTrip(checkout)
             }
             .onFailure { t ->
+                if (t is kotlinx.coroutines.CancellationException) throw t
                 if (t is MissingDetailsException) {
-                    bookingMutable.value = BookingState.MissingDetails(t.missingFields, errorMessage(t))
+                    val msg = errorMessage(t)
+                    checkoutMutable.value = CheckoutState.Error(msg)
+                    bookingMutable.value = BookingState.MissingDetails(t.missingFields, msg)
                 } else {
                     checkoutMutable.value = CheckoutState.Error(errorMessage(t))
                 }
@@ -383,17 +396,24 @@ internal suspend fun TravelViewModel.persistPendingTrip(checkout: CheckoutDto) {
  * confirmation screen can offer "Complete payment" again.
  */
 fun TravelViewModel.confirmPaidTrip(tripId: String) {
+    if (confirmJobs[tripId]?.isActive == true) return
     pollJobs.remove(tripId)?.cancel()
     tripPollMutable.value = TripPollState.Polling
-    viewModelScope.launch {
+    lateinit var job: kotlinx.coroutines.Job
+    job = viewModelScope.launch {
         runCatching { TravelApi.confirmPayment(tripId) }
             .onSuccess { trip ->
                 currentTrip = trip
                 updateStoredTrip(trip)
                 pollTrip(tripId)
             }
-            .onFailure { tripPollMutable.value = TripPollState.Error(errorMessage(it)) }
+            .onFailure {
+                if (it is kotlinx.coroutines.CancellationException) throw it
+                tripPollMutable.value = TripPollState.Error(errorMessage(it))
+            }
     }
+    confirmJobs[tripId] = job
+    job.invokeOnCompletion { if (confirmJobs[tripId] === job) confirmJobs.remove(tripId) }
 }
 
 private const val TRIP_POLL_ROUNDS = 40
@@ -408,28 +428,35 @@ fun TravelViewModel.pollTrip(tripId: String) {
     // Polls are per-trip: re-polling one trip must not cancel another trip's
     // poll (MainActivity.onResume starts one poll per pending trip).
     pollJobs.remove(tripId)?.cancel()
-    tripPollMutable.value = TripPollState.Polling
+    val isActiveTrip: () -> Boolean = { currentTrip == null || currentTrip?.tripId == tripId }
+    if (isActiveTrip()) tripPollMutable.value = TripPollState.Polling
     lateinit var job: kotlinx.coroutines.Job
     job = viewModelScope.launch {
         var lastPolled: TripDto? = null
         repeat(TRIP_POLL_ROUNDS) { round ->
             if (round > 0) delay(TRIP_POLL_INTERVAL_MS)
-            val trip = runCatching { TravelApi.trip(tripId) }.getOrNull()
+            val result = runCatching { TravelApi.trip(tripId) }
+            if (result.exceptionOrNull() is kotlinx.coroutines.CancellationException) {
+                throw result.exceptionOrNull()!!
+            }
+            val trip = result.getOrNull()
             if (trip != null) {
                 lastPolled = trip
-                currentTrip = trip
                 updateStoredTrip(trip)
+                if (isActiveTrip()) currentTrip = trip
                 if (!isTripPollingStatus(trip.status)) {
-                    tripPollMutable.value = TripPollState.Done(trip)
+                    if (isActiveTrip()) tripPollMutable.value = TripPollState.Done(trip)
                     return@launch
                 }
-                tripPollMutable.value = TripPollState.Polling
+                if (isActiveTrip()) tripPollMutable.value = TripPollState.Polling
             }
         }
         // Timed out still pending: surface this trip's last known state.
-        val last = lastPolled ?: currentTrip?.takeIf { it.tripId == tripId }
-        tripPollMutable.value = if (last != null) TripPollState.Done(last)
-        else TripPollState.Error("Still processing. Pull to refresh for the latest status.")
+        if (isActiveTrip()) {
+            val last = lastPolled ?: currentTrip?.takeIf { it.tripId == tripId }
+            tripPollMutable.value = if (last != null) TripPollState.Done(last)
+            else TripPollState.Error("Still processing. Pull to refresh for the latest status.")
+        }
     }
     pollJobs[tripId] = job
     job.invokeOnCompletion {
@@ -452,7 +479,7 @@ fun TravelViewModel.refreshStoredTrip(orderId: String) {
         val tripId = stored.tripId.ifBlank { stored.orderId }
         runCatching { TravelApi.trip(tripId) }
             .onSuccess { trip ->
-                currentTrip = trip
+                if (currentTrip == null || currentTrip?.tripId == tripId) currentTrip = trip
                 updateStoredTrip(trip)
             }
     }
@@ -461,11 +488,13 @@ fun TravelViewModel.refreshStoredTrip(orderId: String) {
 internal suspend fun TravelViewModel.updateStoredTrip(trip: TripDto) {
     val stored = repository.getBookedTrip(trip.tripId) ?: return
     val ref = trip.bookingReference.ifBlank { stored.bookingReference }
+    val amount = trip.totalAmount.takeIf { it.isNotBlank() && it != "0" } ?: stored.amount
+    val currency = trip.currency.ifBlank { stored.currency }
     repository.upsertBookedTrip(
         stored.copy(
             bookingReference = ref,
-            amount = trip.totalAmount,
-            currency = trip.currency,
+            amount = amount,
+            currency = currency,
             status = trip.status,
             awaitingPayment = trip.status == TRIP_STATUS_PENDING_PAYMENT,
             failureMessage = trip.failureMessage.orEmpty(),

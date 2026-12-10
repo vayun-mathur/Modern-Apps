@@ -50,6 +50,16 @@ fun formatTime(iso: String, is24Hour: Boolean): String = runCatching {
     DateString.time(LocalDateTime.parse(iso.take(19)).time, is24Hour)
 }.getOrDefault(iso.substringAfter('T').take(5))
 
+/** Format an ISO-8601 UTC instant (e.g. offer expiry) in [zone]; falls back to [formatTime]. */
+fun formatInstantTime(
+    iso: String,
+    is24Hour: Boolean,
+    zone: TimeZone = TimeZone.currentSystemDefault(),
+): String = runCatching {
+    val local = Instant.parse(iso).toLocalDateTime(zone)
+    DateString.time(local.time, is24Hour)
+}.getOrElse { formatTime(iso, is24Hour) }
+
 /** Whole seconds from now until an ISO-8601 instant; [Long.MAX_VALUE] if unparseable. */
 fun secondsUntil(iso: String): Long = runCatching {
     (Instant.parse(iso) - Clock.System.now()).inWholeSeconds

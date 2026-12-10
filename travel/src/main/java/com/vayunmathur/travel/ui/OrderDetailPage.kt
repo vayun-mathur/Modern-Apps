@@ -61,8 +61,8 @@ fun OrderDetailPage(
                 backStack.add(Route.Confirmation(route.orderId))
             }
             override fun acceptNewPrice() = viewModel.acceptNewPrice()
-            override fun openChange(orderId: String) = backStack.add(Route.Change(orderId))
-            override fun openCancel(orderId: String) = backStack.add(Route.Cancel(orderId))
+            override fun openChange(orderId: String) = backStack.add(Route.Change(route.orderId.ifBlank { orderId }))
+            override fun openCancel(orderId: String) = backStack.add(Route.Cancel(route.orderId.ifBlank { orderId }))
             override fun back() = backStack.pop()
         }
     }

@@ -110,6 +110,21 @@ class TravelViewModel(
     /** Active trip-polling jobs by trip id (each cancelled on its own re-poll / stop). */
     internal val pollJobs = mutableMapOf<String, kotlinx.coroutines.Job>()
 
+    /** Active payment-confirmation jobs by trip id (prevents duplicate confirm POSTs). */
+    internal val confirmJobs = mutableMapOf<String, kotlinx.coroutines.Job>()
+
+    /** Single-flight jobs cancelled when superseded by a newer search/load/checkout. */
+    internal var flightSearchJob: kotlinx.coroutines.Job? = null
+    internal var partialSearchJob: kotlinx.coroutines.Job? = null
+    internal var offerRefreshJob: kotlinx.coroutines.Job? = null
+    internal var ancillariesJob: kotlinx.coroutines.Job? = null
+    internal var checkoutJob: kotlinx.coroutines.Job? = null
+    internal var orderDetailJob: kotlinx.coroutines.Job? = null
+    internal var cancelQuoteJob: kotlinx.coroutines.Job? = null
+    internal var staySearchJob: kotlinx.coroutines.Job? = null
+    internal var stayRatesJob: kotlinx.coroutines.Job? = null
+    internal var stayQuoteJob: kotlinx.coroutines.Job? = null
+
     /** Active cancellation-status poll (cancelled on reset / re-quote). */
     internal var cancelPollJob: kotlinx.coroutines.Job? = null
 
@@ -142,7 +157,11 @@ class TravelViewModel(
     internal var selectedStayName: String = ""
     internal var selectedCheckIn: String = ""
     internal var selectedCheckOut: String = ""
-    internal var stayQuote: StayQuoteDto? = null
+    internal val stayQuoteMutable = MutableStateFlow<StayQuoteDto?>(null)
+    val stayQuoteState: StateFlow<StayQuoteDto?> = stayQuoteMutable.asStateFlow()
+    internal var stayQuote: StayQuoteDto?
+        get() = stayQuoteMutable.value
+        set(value) { stayQuoteMutable.value = value }
     /** Payment intent for the stay being booked. */
     internal var stayCheckout: CheckoutDto? = null
 

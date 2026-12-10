@@ -19,8 +19,9 @@ private const val STATUS_POLL_INTERVAL_MS = 3_000L
  * poll the trip endpoint.
  */
 fun TravelViewModel.loadBookingDetail(orderId: String) {
+    orderDetailJob?.cancel()
     orderDetailMutable.value = OrderDetailState(loading = true)
-    viewModelScope.launch {
+    orderDetailJob = viewModelScope.launch {
         val stored = repository.getBookedTrip(orderId)
         if (stored == null) {
             orderDetailMutable.value = OrderDetailState(error = "Trip not found.")
@@ -35,7 +36,10 @@ fun TravelViewModel.loadBookingDetail(orderId: String) {
                         error = "Payment is still pending for this trip."
                     )
                 }
-                .onFailure { orderDetailMutable.value = OrderDetailState(error = errorMessage(it)) }
+                .onFailure {
+                    if (it is kotlinx.coroutines.CancellationException) throw it
+                    orderDetailMutable.value = OrderDetailState(error = errorMessage(it))
+                }
             return@launch
         }
         runCatching { TravelOrderApi.bookingDetail(stored.bookingReference, stored.lastName) }
@@ -43,14 +47,17 @@ fun TravelViewModel.loadBookingDetail(orderId: String) {
                 // Keep the local amount/status in sync with servicing reads.
                 repository.upsertBookedTrip(
                     stored.copy(
-                        amount = detail.totalAmount,
-                        currency = detail.currency,
+                        amount = detail.totalAmount.ifBlank { stored.amount },
+                        currency = detail.currency.ifBlank { stored.currency },
                         status = detail.status,
                     )
                 )
                 orderDetailMutable.value = OrderDetailState(order = detail)
             }
-            .onFailure { orderDetailMutable.value = OrderDetailState(error = errorMessage(it)) }
+            .onFailure {
+                if (it is kotlinx.coroutines.CancellationException) throw it
+                orderDetailMutable.value = OrderDetailState(error = errorMessage(it))
+            }
     }
 }
 
@@ -66,32 +73,40 @@ fun TravelViewModel.refreshBookingDetail(orderId: String) {
  * (used by "Complete payment" while the checkout has not expired).
  */
 fun TravelViewModel.recheckoutForStoredTrip(orderId: String) {
-    val stored = bookedTrips.value.find { it.orderId == orderId } ?: return
-    if (!isCheckoutUnexpired(stored.checkoutExpiresAt)) {
-        checkoutMutable.value = CheckoutState.Error("This booking session has expired. Please start a new booking.")
-        return
-    }
-    val tripId = stored.tripId.ifBlank { stored.orderId }
-    currentTrip = currentTrip?.takeIf { it.tripId == tripId }
-    checkoutMutable.value = CheckoutState.Loading
-    viewModelScope.launch {
+    checkoutJob?.cancel()
+    checkoutJob = viewModelScope.launch {
+        val stored = repository.getBookedTrip(orderId)
+            ?: bookedTrips.value.find { it.orderId == orderId }
+            ?: return@launch
+        if (!isCheckoutUnexpired(stored.checkoutExpiresAt)) {
+            checkoutMutable.value = CheckoutState.Error("This booking session has expired. Please start a new booking.")
+            return@launch
+        }
+        val tripId = stored.tripId.ifBlank { stored.orderId }
+        currentTrip = currentTrip?.takeIf { it.tripId == tripId }
+        checkoutMutable.value = CheckoutState.Loading
         runCatching { com.vayunmathur.travel.network.TravelApi.checkout(tripId) }
             .onSuccess { checkout ->
                 checkoutMutable.value = CheckoutState.Ready(checkout)
                 repository.upsertBookedTrip(
                     stored.copy(
-                        amount = checkout.totalAmount,
-                        currency = checkout.currency,
+                        amount = checkout.totalAmount.takeIf { it.isNotBlank() && it != "0" } ?: stored.amount,
+                        currency = checkout.currency.ifBlank { stored.currency },
                         checkoutExpiresAt = checkout.expiresAt,
                     )
                 )
             }
-            .onFailure { checkoutMutable.value = CheckoutState.Error(errorMessage(it)) }
+            .onFailure {
+                if (it is kotlinx.coroutines.CancellationException) throw it
+                checkoutMutable.value = CheckoutState.Error(errorMessage(it))
+            }
     }
 }
 
 fun TravelViewModel.resetCancellation() {
     cancellationMutable.value = CancellationState()
+    cancelQuoteJob?.cancel()
+    cancelQuoteJob = null
     cancelPollJob?.cancel()
     cancelPollJob = null
 }
@@ -101,8 +116,10 @@ fun TravelViewModel.resetCancellation() {
  * commitable/message).
  */
 fun TravelViewModel.quoteCancellation(orderId: String) {
+    cancelQuoteJob?.cancel()
+    cancelPollJob?.cancel()
     cancellationMutable.value = CancellationState(loading = true)
-    viewModelScope.launch {
+    cancelQuoteJob = viewModelScope.launch {
         val stored = repository.getBookedTrip(orderId)
         if (stored == null || stored.bookingReference.isBlank()) {
             cancellationMutable.value = CancellationState(error = "This trip can't be cancelled.")
@@ -110,7 +127,10 @@ fun TravelViewModel.quoteCancellation(orderId: String) {
         }
         runCatching { TravelOrderApi.cancelPreview(stored.bookingReference, stored.lastName) }
             .onSuccess { cancellationMutable.value = CancellationState(quote = it) }
-            .onFailure { cancellationMutable.value = CancellationState(error = errorMessage(it)) }
+            .onFailure {
+                if (it is kotlinx.coroutines.CancellationException) throw it
+                cancellationMutable.value = CancellationState(error = errorMessage(it))
+            }
     }
 }
 
@@ -126,8 +146,10 @@ private suspend fun TravelViewModel.markTripCancelled(stored: BookedTrip?) {
  * update the local trip.
  */
 fun TravelViewModel.confirmCancellation(orderId: String) {
-    val quote = cancellationMutable.value.quote ?: return
-    cancellationMutable.value = cancellationMutable.value.copy(confirming = true, error = null)
+    val current = cancellationMutable.value
+    if (current.confirming || current.polling || current.done) return
+    val quote = current.quote ?: return
+    cancellationMutable.value = current.copy(confirming = true, error = null)
     viewModelScope.launch {
         val stored = repository.getBookedTrip(orderId)
         val confirmed = runCatching { TravelOrderApi.confirmCancellation(quote.id) }.getOrElse {
@@ -248,7 +270,9 @@ fun TravelViewModel.priceChange(orderId: String, offerId: String) {
  * done and the local trip amount updates.
  */
 fun TravelViewModel.confirmChange(orderId: String, offerId: String) {
-    changeMutable.value = changeMutable.value.copy(confirming = true, error = null)
+    val current = changeMutable.value
+    if (current.confirming || current.polling || current.done) return
+    changeMutable.value = current.copy(confirming = true, error = null)
     viewModelScope.launch {
         val stored = repository.getBookedTrip(orderId)
         if (stored == null || stored.bookingReference.isBlank()) {
@@ -263,7 +287,7 @@ fun TravelViewModel.confirmChange(orderId: String, offerId: String) {
                         checkoutUrl = result.checkoutUrl,
                         polling = true,
                     )
-                    pollChangeStatus(stored.bookingReference, stored.lastName)
+                    pollChangeStatus(stored)
                 } else {
                     val price = changeMutable.value.price
                     if (price != null && price.newFareAmount.isNotBlank()) {
@@ -275,24 +299,29 @@ fun TravelViewModel.confirmChange(orderId: String, offerId: String) {
                 }
             }
             .onFailure {
+                if (it is kotlinx.coroutines.CancellationException) throw it
                 changeMutable.value = changeMutable.value.copy(confirming = false, error = errorMessage(it))
             }
     }
 }
 
-private fun TravelViewModel.pollChangeStatus(ref: String, lastName: String) {
+private fun TravelViewModel.pollChangeStatus(stored: BookedTrip) {
     changePollJob?.cancel()
     changePollJob = viewModelScope.launch {
         repeat(STATUS_POLL_ROUNDS) { round ->
             if (round > 0) delay(STATUS_POLL_INTERVAL_MS)
-            val status = runCatching { TravelOrderApi.changeStatus(ref, lastName) }.getOrNull()
-            if (status == null) {
-                // Transient failure: keep polling instead of stranding the
-                // UI in polling=true (matches pollTrip); the round limit
-                // below still bounds the wait.
-                return@repeat
+            val result = runCatching { TravelOrderApi.changeStatus(stored.bookingReference, stored.lastName) }
+            if (result.exceptionOrNull() is kotlinx.coroutines.CancellationException) {
+                throw result.exceptionOrNull()!!
             }
+            val status = result.getOrNull() ?: return@repeat
             if (status.status == "confirmed") {
+                val price = changeMutable.value.price
+                if (price != null && price.newFareAmount.isNotBlank()) {
+                    repository.upsertBookedTrip(
+                        stored.copy(amount = price.newFareAmount, currency = price.currency)
+                    )
+                }
                 changeMutable.value = changeMutable.value.copy(polling = false, done = true)
                 return@launch
             }

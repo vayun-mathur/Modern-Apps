@@ -262,22 +262,42 @@ private fun ExtrasSummary(
     selectedExtras: Map<String, Long>,
     selectedSeats: Map<String, SeatElementDto>,
 ) {
-    var total = 0.0
-    (selectedBaggage + selectedExtras).forEach { (id, qty) ->
-        val svc = services.find { it.id == id }
-        total += (svc?.totalAmount?.toDoubleOrNull() ?: 0.0) * qty
-    }
-    selectedSeats.values.forEach { total += it.totalAmount?.toDoubleOrNull() ?: 0.0 }
+    val total = sumExtrasTotal(services, selectedBaggage, selectedExtras, selectedSeats)
     Row(
         Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Text(stringResource(R.string.extras), style = MaterialTheme.typography.titleMedium)
         Text(
-            formatMoney(total.toString(), currency),
+            formatMoney(total.toPlainString(), currency),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.primary,
         )
     }
+}
+
+internal fun sumExtrasTotal(
+    services: List<ServiceDto>,
+    selectedBaggage: Map<String, Long>,
+    selectedExtras: Map<String, Long>,
+    selectedSeats: Map<String, SeatElementDto>,
+): java.math.BigDecimal {
+    var total = java.math.BigDecimal.ZERO
+    val byId = services.associateBy { it.id }
+    fun addSelections(map: Map<String, Long>) {
+        map.forEach { (id, qty) ->
+            if (qty > 0) {
+                val unit = byId[id]?.totalAmount?.trim()?.toBigDecimalOrNull() ?: java.math.BigDecimal.ZERO
+                total = total.add(unit.multiply(java.math.BigDecimal.valueOf(qty)))
+            }
+        }
+    }
+    addSelections(selectedBaggage)
+    addSelections(selectedExtras)
+    selectedSeats.values.forEach { seat ->
+        val price = seat.totalAmount?.trim()?.toBigDecimalOrNull() ?: java.math.BigDecimal.ZERO
+        total = total.add(price)
+    }
+    return total
 }

@@ -264,7 +264,7 @@ private fun PriceSummaryCard(offer: OfferDto) {
             if (offer.expiresAt.isNotBlank()) {
                 HorizontalDivider()
                 Text(
-                    stringResource(R.string.offer_held_until_price_may_change, formatTime(offer.expiresAt, is24)),
+                    stringResource(R.string.offer_held_until_price_may_change, formatInstantTime(offer.expiresAt, is24)),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
