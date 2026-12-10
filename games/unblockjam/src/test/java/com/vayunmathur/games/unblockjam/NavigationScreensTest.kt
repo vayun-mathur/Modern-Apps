@@ -3,6 +3,9 @@ package com.vayunmathur.games.unblockjam
 import android.app.Application
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyAncestor
@@ -14,6 +17,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.games.unblockjam.data.Block
@@ -402,10 +406,52 @@ class NavigationScreensTest {
         val backStack =
             com.vayunmathur.library.util
                 .NavBackStack<Route>(arrayOf(Route.DailySelector))
-        // pack is null at first composition: the page shows its loading box (generation is
-        // launched, but we do not wait for the solver here)
+        // pack is null at first composition: the page shows its AppScaffold refresh state
+        // with the Daily Challenge title rather than a hardcoded loading label
         rule.setContent { DailyLevelPage(backStack, vm) }
-        rule.onRoot().assertExists()
+        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.daily_challenge)).assertExists()
+        rule.onAllNodesWithText("Loading\u2026").fetchSemanticsNodes().also { assertEquals(0, it.size) }
+    }
+
+    @Test
+    fun gameScreenRestartDialogDismissesWhenLevelChanges() {
+        val actions = RecordingActions()
+        var currentState by mutableStateOf(
+            GameUiState(
+                levelData = sampleLevel("s1"),
+                levelIndex = 0,
+                maxLevelIndex = 4,
+                moves = 2,
+                canUndo = true,
+            ),
+        )
+        rule.setContent {
+            GameScreen(
+                state = currentState,
+                actions = actions,
+                onBack = {},
+            )
+        }
+        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.restart)).performClick()
+        rule.onNodeWithText(str(R.string.restart_confirm_title)).assertIsDisplayed()
+        currentState = currentState.copy(levelData = sampleLevel("s2"), levelIndex = 1)
+        rule.onNodeWithText(str(R.string.restart_confirm_title)).assertDoesNotExist()
+    }
+
+    @Test
+    fun gameScreenShortLandscapeScrollsToActionButtons() {
+        val actions = RecordingActions()
+        rule.setContent {
+            Box(Modifier.requiredSize(800.dp, 280.dp)) {
+                GameScreen(
+                    state = GameUiState(levelData = sampleLevel(), moves = 2, canUndo = true),
+                    actions = actions,
+                    onBack = {},
+                )
+            }
+        }
+        rule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.undo)).performScrollTo().performClick()
+        assertEquals(1, actions.undo)
     }
 
     private companion object {

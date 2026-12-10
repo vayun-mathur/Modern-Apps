@@ -2,17 +2,19 @@ package com.vayunmathur.games.unblockjam
 
 import android.Manifest
 import android.os.Build
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.layout.size
@@ -21,6 +23,8 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -31,6 +35,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.games.unblockjam.data.DailyLevelGenerator
 import com.vayunmathur.games.unblockjam.data.LevelPack
@@ -248,7 +254,7 @@ fun PackScreen(
     ) { paddingValues ->
         LazyColumn(
             Modifier.fillMaxSize(),
-            contentPadding = paddingValues + PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 0.dp),
+            contentPadding = paddingValues + PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             daily?.let {
@@ -264,13 +270,23 @@ fun PackScreen(
             }
             itemsIndexed(packNames) { index, name ->
                 Card(
-                    Modifier.clickable {
-                        onOpenPack(index)
-                    },
+                    onClick = { onOpenPack(index) },
+                    modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surface),
                 ) {
-                    Box(Modifier.fillMaxWidth().padding(8.dp)) {
-                        Text(name, Modifier.align(Alignment.Center), style = MaterialTheme.typography.displayMedium)
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                    ) {
+                        Text(
+                            text = name,
+                            modifier = Modifier.align(Alignment.Center),
+                            style = MaterialTheme.typography.displayMedium,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                 }
             }
@@ -292,14 +308,20 @@ fun DailyLevelPage(
 
     val pack = dailyPack
     if (pack == null) {
-        Box(Modifier.fillMaxSize(), Alignment.Center) { Text("Loading\u2026") }
+        AppScaffold(
+            title = stringResource(UiR.string.daily_challenge),
+            onNavigateBack = { backStack.pop() },
+            isRefreshing = true,
+            refreshEnabled = false,
+        ) {}
         return
     }
     LevelScreen(
         pack = pack,
         levelStats = dailyStats,
-        title = stringResource(UiR.string.daily_challenge),
         onOpenLevel = { backStack.add(Route.DailyGame(it)) },
+        title = stringResource(UiR.string.daily_challenge),
+        onNavigateBack = { backStack.pop() },
     )
 }
 
@@ -315,6 +337,7 @@ fun LevelPage(
         pack = LevelPack.packs[packIndex],
         levelStats = levelStats,
         onOpenLevel = { backStack.add(Route.Game(packIndex, it)) },
+        onNavigateBack = { backStack.pop() },
     )
 }
 
@@ -330,25 +353,44 @@ fun LevelScreen(
     levelStats: Map<String, LevelStats>,
     onOpenLevel: (Int) -> Unit,
     title: String = stringResource(R.string.level_selector),
+    onNavigateBack: (() -> Unit)? = null,
 ) {
-    AppScaffold(title = title) { paddingValues ->
+    AppScaffold(
+        title = title,
+        onNavigateBack = onNavigateBack,
+    ) { paddingValues ->
         LazyVerticalGrid(
-            GridCells.Adaptive(88.dp),
+            GridCells.Adaptive(96.dp),
             Modifier.fillMaxSize(),
-            contentPadding = paddingValues + PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 0.dp),
+            contentPadding = paddingValues + PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             itemsIndexed(pack.levels) { index, levelData ->
                 Card(
-                    Modifier.fillMaxWidth().clickable { onOpenLevel(index) },
+                    onClick = { onOpenLevel(index) },
+                    modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surface),
                 ) {
-                    Box(Modifier.fillMaxSize().padding(8.dp)) {
-                        Text("${index + 1}", Modifier.align(Alignment.Center))
+                    Row(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .padding(horizontal = 8.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Spacer(Modifier.size(20.dp))
+                        Text(
+                            text = "${index + 1}",
+                            modifier = Modifier.weight(1f),
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                         val levelStat = levelStats[levelData.id]
                         Box(
-                            Modifier.size(20.dp).align(Alignment.CenterEnd),
+                            Modifier.size(20.dp),
                             Alignment.Center,
                         ) {
                             when {
@@ -390,7 +432,12 @@ fun GamePage(
 
     val startingLevelData = levels?.getOrNull(levelIndex)
     if (levels == null || startingLevelData == null) {
-        Box(Modifier.fillMaxSize(), Alignment.Center) { Text("Loading\u2026") }
+        AppScaffold(
+            title = {},
+            onNavigateBack = { backStack.pop() },
+            isRefreshing = true,
+            refreshEnabled = false,
+        ) {}
         return
     }
 
@@ -446,7 +493,12 @@ fun GameScreen(
 ) {
     // Restart throws away every move on the puzzle, so it asks first, as Pipes does. The buttons
     // get actions whose onRestart opens the dialog; only confirming reaches the real one.
-    var confirmRestart by remember { mutableStateOf(false) }
+    var confirmRestart by remember(state.levelData.id) { mutableStateOf(false) }
+    LaunchedEffect(state.isLevelWon, state.canUndo) {
+        if (state.isLevelWon || !state.canUndo) {
+            confirmRestart = false
+        }
+    }
     val screenActions =
         remember(actions) {
             object : GameActions by actions {
@@ -455,16 +507,20 @@ fun GameScreen(
                 }
             }
         }
-    if (confirmRestart) {
-        ConfirmDialog(
-            title = stringResource(R.string.restart_confirm_title),
-            message = stringResource(R.string.restart_confirm_message),
-            confirmLabel = stringResource(UiR.string.restart),
-            dismissLabel = stringResource(UiR.string.cancel),
-            destructive = true,
-            onConfirm = { actions.onRestart() },
-            onDismiss = { confirmRestart = false },
-        )
+    if (confirmRestart && !state.isLevelWon && state.canUndo) {
+        // Wrap in DynamicTheme so the Cancel TextButton is legible rather than painted in the
+        // board's dark surface-matched primary colour.
+        DynamicTheme {
+            ConfirmDialog(
+                title = stringResource(R.string.restart_confirm_title),
+                message = stringResource(R.string.restart_confirm_message),
+                confirmLabel = stringResource(UiR.string.restart),
+                dismissLabel = stringResource(UiR.string.cancel),
+                destructive = true,
+                onConfirm = { actions.onRestart() },
+                onDismiss = { confirmRestart = false },
+            )
+        }
     }
     AppScaffold(
         title = {},
@@ -495,12 +551,14 @@ fun GameScreen(
 private fun GameInfoBoxes(
     state: GameUiState,
     actions: GameActions,
+    boxModifier: Modifier = Modifier,
 ) {
     LevelPickerBox(
         levelIndex = state.levelIndex,
         maxLevelIndex = state.maxLevelIndex,
         isCompleted = state.isCompleted,
         onLevelChange = actions::onLevelChange,
+        modifier = boxModifier,
         // unblockjam calls its levels puzzles.
         title = stringResource(R.string.level),
     )
@@ -508,6 +566,7 @@ private fun GameInfoBoxes(
         moves = state.moves,
         bestScore = state.bestScore,
         optimalMoves = state.levelData.optimalMoves,
+        modifier = boxModifier,
     )
 }
 
@@ -523,27 +582,44 @@ private fun GameActionButtons(
             onClick = { actions.onUndo() },
             enabled = state.canUndo,
         ) {
-            Text(stringResource(UiR.string.undo))
+            Text(
+                stringResource(UiR.string.undo),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
         Button(
             onClick = { actions.onRestart() },
             enabled = state.canUndo,
         ) {
-            Text(stringResource(UiR.string.restart))
+            Text(
+                stringResource(UiR.string.restart),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     } else if (state.levelIndex < state.maxLevelIndex) {
         Button(onClick = { actions.onLevelChange(state.levelIndex + 1) }) {
-            Text(stringResource(R.string.next_level))
+            Text(
+                stringResource(R.string.next_level),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     } else {
         // The pack's last puzzle: there is no next one, but the player still needs a way on
         // rather than a board with no buttons at all.
         Button(onClick = { actions.onBackToPacks() }) {
-            Text(stringResource(R.string.back_to_packs))
+            Text(
+                stringResource(R.string.back_to_packs),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LandscapeGameLayout(
     state: GameUiState,
@@ -567,17 +643,22 @@ private fun LandscapeGameLayout(
             )
         }
         Column(
+            modifier = Modifier.verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             GameInfoBoxes(state, actions)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 GameActionButtons(state, actions)
             }
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PortraitGameLayout(
     state: GameUiState,
@@ -590,10 +671,10 @@ private fun PortraitGameLayout(
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceAround,
+            horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            GameInfoBoxes(state, actions)
+            GameInfoBoxes(state, actions, boxModifier = Modifier.weight(1f, fill = false))
         }
         Box(
             modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -607,9 +688,10 @@ private fun PortraitGameLayout(
                 modifier = Modifier.fillMaxSize(),
             )
         }
-        Row(
+        FlowRow(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceEvenly,
+            horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             GameActionButtons(state, actions)
         }
