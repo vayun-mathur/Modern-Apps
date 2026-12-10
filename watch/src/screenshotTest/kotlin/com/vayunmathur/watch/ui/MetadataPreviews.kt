@@ -100,4 +100,13 @@ class MetadataPreviews {
             )
         }
     }
+
+    @PreviewTest
+    @Preview(name = "4-loading", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview4Loading() {
+        DynamicTheme(darkTheme = true) {
+            WatchLoadingScreen()
+        }
+    }
 }

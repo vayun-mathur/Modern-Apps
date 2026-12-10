@@ -78,8 +78,8 @@ the Watch Face Push faces (`PushFaces` in `:library:wearlink`
 `watchfaces/`), and "Add to watch" sends a `PUSH_FACE` op; the
 watch pushes its bundled validated APK into the system carousel.
 The watch app has no add-face UI and never pushes on open.
-**Entry points + reading order:** `Route` (`Status`) → `MainActivity.kt`
-→ `Navigation.kt` → `ui/WatchStatusScreen.kt`; service side:
+**Entry points + reading order:** `Route` (`Loading` resolves in place to `Status` once `ConduitService.hasLoaded` emits) → `MainActivity.kt`
+→ `Navigation.kt` (`rememberLoadingNavBackStack` with `LoadingPage()` rendering `ui/WatchLoadingScreen.kt`) → `ui/WatchStatusScreen.kt`; service side:
 `service/ConduitService.kt` → `:library:wearlink` conduit package.
 **Gotchas:**
 - `applicationId com.vayunmathur.watch` and the signing key are shared
@@ -106,6 +106,7 @@ The watch app has no add-face UI and never pushes on open.
 ### platform/ — boot restart
 - com/vayunmathur/watch/platform/BootReceiver.kt
 ### ui/ — status + media screens
+- com/vayunmathur/watch/ui/WatchLoadingScreen.kt — stateless startup loading screen for `Route.Loading` (home app bar + scaffold refresh indicator, clean empty body)
 - com/vayunmathur/watch/ui/WatchStatusScreen.kt + WatchStatusContent.kt
 - com/vayunmathur/watch/ui/MediaControlsScreen.kt
 - com/vayunmathur/watch/ui/MediaControlsContent.kt

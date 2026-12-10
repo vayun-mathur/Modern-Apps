@@ -46,4 +46,12 @@ class ConduitServiceTest {
         assertFalse(shouldStartConduitOnResume(permissionGranted = true, linkState = ConduitProtocol.STATUS_CONNECTED))
         assertFalse(shouldStartConduitOnResume(permissionGranted = true, linkState = ConduitProtocol.STATUS_CONNECTING))
     }
+
+    @Test
+    fun `hasLoaded flips true when marked loaded`() {
+        ConduitService.resetLoadedForTest()
+        assertFalse(ConduitService.hasLoaded.value)
+        ConduitService.markLoaded()
+        assertTrue(ConduitService.hasLoaded.value)
+    }
 }

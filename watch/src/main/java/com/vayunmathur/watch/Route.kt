@@ -6,6 +6,10 @@ import kotlinx.serialization.Serializable
 /** Navigation destinations for the Watch (phone) app. */
 @Serializable
 sealed interface Route : NavKey {
+    /** Startup loading destination shown until the conduit service publishes its initial snapshot. */
+    @Serializable
+    data object Loading : Route
+
     /** Conduit link status, registered apps and per-app traffic. */
     @Serializable
     data object Status : Route

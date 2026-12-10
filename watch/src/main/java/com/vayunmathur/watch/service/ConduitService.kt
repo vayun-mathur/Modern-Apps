@@ -24,6 +24,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 internal enum class ConduitSelfStartAction {
     SKIP,
@@ -97,12 +103,24 @@ class ConduitService : Service() {
         // service created by a client bind must run its dial loop and
         // sync scheduler even if foreground start-command delivery is
         // delayed or denied.
+        val initialSnapshot = ConduitRuntime.state.value
         host.start()
         syncScheduler.start()
         // Promote as early as possible (see the wear half): a
         // foreground-launched service must reach startForeground
         // promptly; denial leaves the dial loop running.
         tryPromoteForeground()
+        if (!_hasLoaded.value) {
+            scope.launch {
+                try {
+                    withTimeoutOrNull(INITIAL_SNAPSHOT_WAIT_MS) {
+                        ConduitRuntime.state.first { it != initialSnapshot }
+                    }
+                } finally {
+                    markLoaded()
+                }
+            }
+        }
     }
 
     override fun onStartCommand(
@@ -199,6 +217,24 @@ class ConduitService : Service() {
         private const val TAG = "WatchConduitService"
         private const val CHANNEL_ID = "watch_conduit"
         private const val NOTIFICATION_ID = 0x5743
+        private const val INITIAL_SNAPSHOT_WAIT_MS = 300L
+
+        private val _hasLoaded = MutableStateFlow(false)
+
+        /**
+         * Flips true once the conduit service has initialized and published its
+         * initial snapshot (or determined that Bluetooth permission is missing
+         * or service startup was denied), even when zero apps are registered.
+         */
+        val hasLoaded: StateFlow<Boolean> = _hasLoaded.asStateFlow()
+
+        internal fun markLoaded() {
+            _hasLoaded.value = true
+        }
+
+        internal fun resetLoadedForTest() {
+            _hasLoaded.value = false
+        }
 
         /**
          * Start the conduit service (boot / first use). A foreground
@@ -217,6 +253,7 @@ class ConduitService : Service() {
                         ),
                     )
                 }
+                markLoaded()
                 return
             }
             val intent = Intent(appContext, ConduitService::class.java)
@@ -227,6 +264,7 @@ class ConduitService : Service() {
                 )
             if (mode == ConduitStartMode.FAILED) {
                 Log.status(TAG, "conduit start denied from background; will retry on next bind or launch")
+                markLoaded()
             }
         }
     }
