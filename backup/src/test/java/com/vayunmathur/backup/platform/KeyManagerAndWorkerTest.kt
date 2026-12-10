@@ -99,4 +99,30 @@ class KeyManagerAndWorkerTest {
         val cancelledInfos = wm.getWorkInfosForUniqueWork(FileBackupWorker.WORK_NAME).get()
         assertTrue(cancelledInfos.all { it.state == WorkInfo.State.CANCELLED })
     }
+
+    @Test fun hasMasterKeyIsFalseWhenCiphertextIsMissingFromPrefs() {
+        val km = KeyManager(ctx)
+        km.storeSeed(Bip39.mnemonicToSeed(Bip39.generate()))
+        assertTrue(km.hasMasterKey())
+        ctx.getSharedPreferences("backup_secure_prefs", Context.MODE_PRIVATE)
+            .edit().remove("encrypted_master_key").commit()
+        assertFalse(km.hasMasterKey())
+        km.clear()
+    }
+
+    @Test fun workerFailsPermanentlyWhenKeyDecryptFailsInsteadOfRetryingForever() = runBlocking<Unit> {
+        val config = BackupConfig(ctx)
+        config.clear()
+        val km = KeyManager(ctx)
+        km.storeSeed(Bip39.mnemonicToSeed(Bip39.generate()))
+        // Corrupt the stored ciphertext so KeyManager.getMasterKey() throws GeneralSecurityException.
+        ctx.getSharedPreferences("backup_secure_prefs", Context.MODE_PRIVATE)
+            .edit().putString("encrypted_master_key", "AAAA").commit()
+        config.setSafBackend("content://com.example.invalid/tree/root")
+        config.setFileBackupEnabled(true)
+        val worker = TestListenableWorkerBuilder<FileBackupWorker>(ctx).build()
+        assertEquals(ListenableWorker.Result.failure(), worker.doWork())
+        config.clear()
+        km.clear()
+    }
 }

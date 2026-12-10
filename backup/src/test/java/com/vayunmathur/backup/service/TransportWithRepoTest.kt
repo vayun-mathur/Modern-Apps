@@ -359,4 +359,81 @@ class TransportWithRepoTest {
         assertEquals(beforeTemps, afterTemps)
         transport.finishRestore()
     }
+
+    @Test fun incrementalPassWithoutExistingDataRequestsNonIncrementalAndDataNotChangedPreservesBackup() {
+        val pipe = ParcelFileDescriptor.createPipe()
+        pipe[1].close()
+        assertEquals(
+            BackupTransport.TRANSPORT_NON_INCREMENTAL_BACKUP_REQUIRED,
+            transport.performBackup(pkg("com.fresh.app"), pipe[0], BackupTransport.FLAG_INCREMENTAL),
+        )
+        pipe[0].close()
+
+        // Seed a full backup, then pass FLAG_DATA_NOT_CHANGED: must not wipe it.
+        val fullPipe = ParcelFileDescriptor.createPipe()
+        assertEquals(BackupTransport.TRANSPORT_OK, transport.performFullBackup(pkg("com.fresh.app"), fullPipe[0]))
+        ParcelFileDescriptor.AutoCloseOutputStream(fullPipe[1]).use { it.write("keep-full".toByteArray()); it.flush() }
+        assertEquals(BackupTransport.TRANSPORT_OK, transport.sendBackupData("keep-full".length))
+        assertEquals(BackupTransport.TRANSPORT_OK, transport.finishBackup())
+
+        val unchangedPipe = ParcelFileDescriptor.createPipe()
+        unchangedPipe[1].close()
+        assertEquals(
+            BackupTransport.TRANSPORT_OK,
+            transport.performBackup(pkg("com.fresh.app"), unchangedPipe[0], BackupTransport.FLAG_DATA_NOT_CHANGED),
+        )
+        unchangedPipe[0].close()
+
+        assertEquals(BackupTransport.TRANSPORT_OK, transport.startRestore(1L, arrayOf(pkg("com.fresh.app"))))
+        val desc = assertNotNull(transport.nextRestorePackage())
+        assertEquals(RestoreDescription.TYPE_FULL_STREAM, desc.dataType)
+        transport.finishRestore()
+    }
+
+    @Test fun fullRestoreDoesNotReplayAfterEofOrAbortAndCleansUpOnNextPackage() {
+        val payload = ByteArray(40 * 1024) { (it * 5).toByte() }
+        val backupPipe = ParcelFileDescriptor.createPipe()
+        assertEquals(BackupTransport.TRANSPORT_OK, transport.performFullBackup(pkg("com.full.one"), backupPipe[0]))
+        ParcelFileDescriptor.AutoCloseOutputStream(backupPipe[1]).use { it.write(payload); it.flush() }
+        assertEquals(BackupTransport.TRANSPORT_OK, transport.sendBackupData(payload.size))
+        assertEquals(BackupTransport.TRANSPORT_OK, transport.finishBackup())
+        assertEquals(BackupTransport.TRANSPORT_OK, kvBackup("com.kv.two", mapOf("k" to "v".toByteArray())))
+
+        // Drain full restore to EOF, then verify a repeated call still returns NO_MORE_DATA.
+        assertEquals(BackupTransport.TRANSPORT_OK, transport.startRestore(1L, arrayOf(pkg("com.full.one"))))
+        assertEquals(RestoreDescription.TYPE_FULL_STREAM, assertNotNull(transport.nextRestorePackage()).dataType)
+        while (true) {
+            val p = ParcelFileDescriptor.createPipe()
+            val n = transport.getNextFullRestoreDataChunk(p[1])
+            p[0].close()
+            if (n == BackupTransport.NO_MORE_DATA) break
+            assertTrue(n > 0)
+        }
+        val extra = ParcelFileDescriptor.createPipe()
+        assertEquals(BackupTransport.NO_MORE_DATA, transport.getNextFullRestoreDataChunk(extra[1]))
+        extra[0].close()
+        transport.finishRestore()
+
+        // Start full restore (1 chunk only), then advance to a KV package: temp file must be cleaned.
+        val beforeTemps = ctx.cacheDir.listFiles { _, name -> name.startsWith("full-restore") }.orEmpty().toSet()
+        assertEquals(
+            BackupTransport.TRANSPORT_OK,
+            transport.startRestore(1L, arrayOf(pkg("com.full.one"), pkg("com.kv.two"))),
+        )
+        assertEquals(RestoreDescription.TYPE_FULL_STREAM, assertNotNull(transport.nextRestorePackage()).dataType)
+        val firstChunk = ParcelFileDescriptor.createPipe()
+        assertTrue(transport.getNextFullRestoreDataChunk(firstChunk[1]) > 0)
+        firstChunk[0].close()
+        assertEquals(RestoreDescription.TYPE_KEY_VALUE, assertNotNull(transport.nextRestorePackage()).dataType)
+        val afterAdvanceTemps = ctx.cacheDir.listFiles { _, name -> name.startsWith("full-restore") }.orEmpty().toSet()
+        assertEquals(beforeTemps, afterAdvanceTemps)
+        transport.finishRestore()
+    }
+
+    @Test fun rejectsInvalidPackageNameWithTraversal() {
+        val pipe = ParcelFileDescriptor.createPipe()
+        pipe[1].close()
+        assertEquals(BackupTransport.TRANSPORT_ERROR, transport.performBackup(pkg("../evil"), pipe[0]))
+        pipe[0].close()
+    }
 }

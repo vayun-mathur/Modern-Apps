@@ -216,4 +216,27 @@ class FileBackupManagerTest {
         assertEquals("ok!", File(base, "win/evil-id").readText())
         assertFalse(File(ctx.getExternalFilesDir(null), "evil-id").exists())
     }
+
+    @Test fun restoreDoesNotDeleteDirectoryBlockingTargetAndRejectsNulAndPaddedDotDot() = runBlocking<Unit> {
+        val (repo, _, manager) = setup()
+        val base = File(ctx.getExternalFilesDir(null), "BackupRestore")
+        val blockingDir = File(base, "DirBlock/photo.jpg").apply { mkdirs() }
+        File(blockingDir, "keep.txt").writeText("preserve")
+
+        val entries = listOf(
+            FileEntry("dir1", "photo.jpg", "DirBlock/", "image/jpeg", 3, 100L, "image"),
+            FileEntry("nul1", "bad\u0000name.jpg", " .. /SafeDir/", "image/jpeg", 3, 100L, "image"),
+        )
+        repo.writeEncrypted(
+            "files/index.json",
+            Json.encodeToString(FileIndex.serializer(), FileIndex(entries)).toByteArray(),
+        )
+        repo.writeEncrypted(BackupRepository.filePath("dir1"), "abc".toByteArray())
+        repo.writeEncrypted(BackupRepository.filePath("nul1"), "xyz".toByteArray())
+
+        assertEquals(1, manager.restoreAll())
+        assertTrue(blockingDir.isDirectory)
+        assertEquals("preserve", File(blockingDir, "keep.txt").readText())
+        assertEquals("xyz", File(base, "SafeDir/nul1").readText())
+    }
 }

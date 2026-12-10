@@ -30,43 +30,60 @@ class WebDavBackend(
 ) : BackupBackend {
 
     private val base = baseUrl.trimEnd('/')
-    private val authHeader =
-        "Basic " + Base64.encodeToString("$username:$password".toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+    private val authHeader: String? =
+        if (username.isEmpty() && password.isEmpty()) {
+            null
+        } else {
+            "Basic " + Base64.encodeToString("$username:$password".toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+        }
 
     override val displayName: String = displayName ?: (base.toUri().host ?: "WebDAV")
 
-    private fun url(path: String): String {
-        val encoded = path.split('/').filter { it.isNotEmpty() }.joinToString("/") { Uri.encode(it) }
+    private fun pathSegments(path: String): List<String> =
+        path.split('/').filter { it.isNotEmpty() }.onEach { seg ->
+            if (seg == "." || seg == "..") throw IOException("invalid path segment: $seg")
+        }
+
+    private fun url(segments: List<String>): String {
+        val encoded = segments.joinToString("/") { Uri.encode(it) }
         return if (encoded.isEmpty()) base else "$base/$encoded"
     }
 
-    private fun headers(vararg extra: Pair<String, String>) =
-        mapOf("Authorization" to authHeader, *extra)
+    private fun url(path: String): String = url(pathSegments(path))
+
+    private fun headers(vararg extra: Pair<String, String>): Map<String, String> = buildMap {
+        authHeader?.let { put("Authorization", it) }
+        for ((k, v) in extra) put(k, v)
+    }
 
     override suspend fun ensureDir(path: String) {
+        ensureDirSegments(pathSegments(path))
+    }
+
+    private suspend fun ensureDirSegments(segments: List<String>) {
         // MKCOL creates a single collection; create each ancestor progressively.
-        val segments = path.split('/').filter { it.isNotEmpty() }
-        var current = ""
+        val prefix = mutableListOf<String>()
         for (seg in segments) {
-            current = if (current.isEmpty()) seg else "$current/$seg"
-            val resp = NetworkClient.execute(url(current), method = "MKCOL", headers = headers())
+            prefix.add(seg)
+            val resp = NetworkClient.execute(url(prefix), method = "MKCOL", headers = headers())
             // 201 created; 405/301/200 tolerated as "already exists"; 409 is a
             // parent race and also tolerated. Anything else (401/403/500...) is
             // a real failure and must not be silently treated as success.
             if (resp.status !in intArrayOf(HTTP_CREATED, HTTP_METHOD_NOT_ALLOWED, HTTP_MOVED, HTTP_OK, HTTP_CONFLICT)) {
-                throw IOException("WebDAV MKCOL $current failed: ${resp.status}")
+                throw IOException("WebDAV MKCOL ${prefix.joinToString("/")} failed: ${resp.status}")
             }
         }
     }
 
     override suspend fun write(path: String, writer: suspend (OutputStream) -> Unit) =
         withContext(Dispatchers.IO) {
+            val segments = pathSegments(path)
+            if (segments.isEmpty()) throw IOException("cannot write to empty path")
             val buffer = ByteArrayOutputStream()
             writer(buffer)
-            val parent = path.substringBeforeLast('/', "")
-            if (parent.isNotEmpty()) ensureDir(parent)
+            if (segments.size > 1) ensureDirSegments(segments.dropLast(1))
             val resp = NetworkClient.execute(
-                url(path),
+                url(segments),
                 method = "PUT",
                 headers = headers("Content-Type" to "application/octet-stream"),
                 body = buffer.toByteArray(),
@@ -76,23 +93,30 @@ class WebDavBackend(
 
     override suspend fun <T> read(path: String, reader: suspend (InputStream) -> T): T =
         withContext(Dispatchers.IO) {
+            val segments = pathSegments(path)
+            if (segments.isEmpty()) throw FileNotFoundException(path)
             val (status, _, stream) = NetworkClient.performRequestInputStream(
-                url(path),
+                url(segments),
                 method = "GET",
                 headers = headers(),
             )
             stream.use { input ->
-                if (status == HTTP_NOT_FOUND) throw FileNotFoundException(path)
-                if (status !in HTTP_OK..HTTP_SUCCESS_MAX) {
-                    throw IOException("WebDAV GET $path failed: $status")
-                }
+                checkGetStatus(status, path)
                 reader(input)
             }
         }
 
+    private fun checkGetStatus(status: Int, path: String) {
+        if (status == HTTP_NOT_FOUND) throw FileNotFoundException(path)
+        if (status !in HTTP_OK..HTTP_SUCCESS_MAX) {
+            throw IOException("WebDAV GET $path failed: $status")
+        }
+    }
+
     override suspend fun list(dir: String): List<String> {
+        val targetUrl = url(dir)
         val resp = NetworkClient.execute(
-            url(dir),
+            targetUrl,
             method = "PROPFIND",
             headers = headers("Depth" to "1", "Content-Type" to "application/xml"),
             body = PROPFIND_BODY,
@@ -101,18 +125,21 @@ class WebDavBackend(
         if (!resp.isSuccess && resp.status != HTTP_MULTI_STATUS) {
             throw IOException("WebDAV PROPFIND $dir failed: ${resp.status}")
         }
-        val selfPath = url(dir).toUri().path?.trimEnd('/') ?: ""
+        val selfPath = targetUrl.toUri().path?.trimEnd('/') ?: ""
+        val childPrefix = "$selfPath/"
         return HREF_REGEX.findAll(resp.text)
             .mapNotNull { normalizeHrefPath(it.groupValues[1]) }
-            .filter { it.isNotEmpty() && it != selfPath }
-            .map { it.substringAfterLast('/') }
-            .filter { it.isNotEmpty() }
+            .filter { it.startsWith(childPrefix) }
+            .map { it.removePrefix(childPrefix) }
+            .filter { it.isNotEmpty() && '/' !in it }
             .distinct()
             .toList()
     }
 
     override suspend fun delete(path: String) {
-        val resp = NetworkClient.execute(url(path), method = "DELETE", headers = headers())
+        val segments = pathSegments(path)
+        if (segments.isEmpty()) return
+        val resp = NetworkClient.execute(url(segments), method = "DELETE", headers = headers())
         if (!resp.isSuccess && resp.status != HTTP_NOT_FOUND) {
             throw IOException("WebDAV DELETE $path failed: ${resp.status}")
         }
@@ -141,7 +168,16 @@ class WebDavBackend(
     }
 
     private fun unescapeXml(value: String): String =
-        value
+        XML_NUMERIC_ENTITY.replace(value) { match ->
+            val hex = match.groupValues[1]
+            val dec = match.groupValues[2]
+            val codePoint = if (hex.isNotEmpty()) hex.toIntOrNull(HEX_RADIX) else dec.toIntOrNull()
+            if (codePoint != null && Character.isValidCodePoint(codePoint)) {
+                String(Character.toChars(codePoint))
+            } else {
+                match.value
+            }
+        }
             .replace("&lt;", "<")
             .replace("&gt;", ">")
             .replace("&quot;", "\"")
@@ -158,9 +194,14 @@ class WebDavBackend(
         private const val HTTP_CONFLICT = 409
         private const val HTTP_METHOD_NOT_ALLOWED = 405
         private const val HTTP_MULTI_STATUS = 207
+        private const val HEX_RADIX = 16
 
         private const val PROPFIND_BODY =
             """<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:"><d:prop><d:resourcetype/></d:prop></d:propfind>"""
-        private val HREF_REGEX = Regex("<[^>]*href[^>]*>([^<]+)</[^>]*href>", RegexOption.IGNORE_CASE)
+        private val HREF_REGEX = Regex(
+            "<(?:[a-zA-Z0-9_-]+:)?href(?:\\s[^>]*)?>([^<]+)</(?:[a-zA-Z0-9_-]+:)?href\\s*>",
+            RegexOption.IGNORE_CASE,
+        )
+        private val XML_NUMERIC_ENTITY = Regex("&#(?:x([0-9a-fA-F]+)|([0-9]+));")
     }
 }

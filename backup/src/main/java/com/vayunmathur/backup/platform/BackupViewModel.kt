@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.vayunmathur.backup.data.BackendType
@@ -72,22 +73,29 @@ class BackupViewModel(app: Application) : AndroidViewModel(app) {
         storeCode(words, "Recovery code accepted. You can now restore your backups.")
 
     private fun storeCode(words: List<String>, successMessage: String) {
+        if (state.busy) return
         val cleaned = words.map { it.trim().lowercase(Locale.ROOT) }.filter { it.isNotEmpty() }
         if (!Bip39.isValid(cleaned)) {
-            state = state.copy(error = "That is not a valid 12-word recovery code.")
+            state = state.copy(error = "That is not a valid 12-word recovery code.", message = null)
             return
         }
+        state = state.copy(busy = true, error = null, message = null)
         viewModelScope.launch {
-            val outcome = withContext(Dispatchers.IO) {
-                runCatching { keyManager.storeSeed(Bip39.mnemonicToSeed(cleaned)) }
+            val outcome = runCancellableIo {
+                keyManager.storeSeed(Bip39.mnemonicToSeed(cleaned))
             }
-            outcome.exceptionOrNull()?.let { if (it is CancellationException) throw it }
             state = outcome.fold(
                 onSuccess = {
-                    state.copy(hasKey = true, generatedCode = emptyList(), error = null, message = successMessage)
+                    state.copy(
+                        busy = false,
+                        hasKey = true,
+                        generatedCode = emptyList(),
+                        error = null,
+                        message = successMessage,
+                    )
                 },
                 onFailure = {
-                    state.copy(error = it.message ?: "Could not save recovery code.", message = null)
+                    state.copy(busy = false, error = it.message ?: "Could not save recovery code.", message = null)
                 },
             )
         }
@@ -106,17 +114,28 @@ class BackupViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun setWebDavBackend(url: String, user: String, password: String) {
-        if (url.isBlank()) {
-            state = state.copy(error = "Enter a WebDAV URL.")
+        val trimmedUrl = url.trim()
+        if (trimmedUrl.isEmpty()) {
+            state = state.copy(error = "Enter a WebDAV URL.", message = null)
+            return
+        }
+        if (!isValidWebDavUrl(trimmedUrl)) {
+            state = state.copy(error = "Enter a valid http:// or https:// WebDAV URL.", message = null)
             return
         }
         viewModelScope.launch {
-            config.setWebDavBackend(url.trim(), user.trim(), password)
+            config.setWebDavBackend(trimmedUrl, user.trim(), password)
             if (config.settings.first().fileBackupEnabled) {
                 FileBackupWorker.schedule(getApplication(), BackendType.WEBDAV)
             }
             state = state.copy(message = "WebDAV destination saved.", error = null)
         }
+    }
+
+    private fun isValidWebDavUrl(url: String): Boolean {
+        val uri = url.toUri()
+        val scheme = uri.scheme?.lowercase(Locale.ROOT)
+        return (scheme == "http" || scheme == "https") && !uri.host.isNullOrBlank()
     }
 
     fun setAppBackupEnabled(enabled: Boolean) {
@@ -191,21 +210,34 @@ class BackupViewModel(app: Application) : AndroidViewModel(app) {
         if (state.busy) return
         state = state.copy(busy = true, error = null, message = busyMessage)
         viewModelScope.launch {
-            val outcome = withContext(Dispatchers.IO) {
-                runCatching {
-                    val settings = config.settings.first()
-                    val backend = BackendFactory.create(getApplication(), settings)
-                        ?: error("No backup destination configured.")
-                    if (!keyManager.hasMasterKey()) error("No recovery code set.")
-                    block(BackupRepository(backend, Crypto(keyManager.getMasterKey())))
-                }
+            val outcome = runCancellableIo {
+                val settings = config.settings.first()
+                val backend = BackendFactory.create(getApplication(), settings)
+                    ?: error("No backup destination configured.")
+                if (!keyManager.hasMasterKey()) error("No recovery code set.")
+                block(BackupRepository(backend, Crypto(keyManager.getMasterKey())))
             }
-            outcome.exceptionOrNull()?.let { if (it is CancellationException) throw it }
             state = outcome.fold(
                 onSuccess = { state.copy(busy = false, message = it, error = null) },
                 onFailure = { state.copy(busy = false, message = null, error = it.message ?: "Operation failed") },
             )
         }
+    }
+
+    private suspend fun <T> runCancellableIo(block: suspend () -> T): Result<T> {
+        val outcome = try {
+            withContext(Dispatchers.IO) { runCatching { block() } }
+        } catch (ce: CancellationException) {
+            state = state.copy(busy = false)
+            throw ce
+        }
+        outcome.exceptionOrNull()?.let {
+            if (it is CancellationException) {
+                state = state.copy(busy = false)
+                throw it
+            }
+        }
+        return outcome
     }
 
     fun dismissMessages() {

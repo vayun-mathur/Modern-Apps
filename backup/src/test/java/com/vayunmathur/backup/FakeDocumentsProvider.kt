@@ -85,6 +85,7 @@ class FakeDocumentsProvider : DocumentsProvider() {
     }
 
     override fun renameDocument(documentId: String, displayName: String): String {
+        if (failRename) throw UnsupportedOperationException("rename disabled")
         val src = file(documentId)
         if (!src.exists()) throw FileNotFoundException(documentId)
         val dst = File(src.parentFile, displayName)
@@ -101,6 +102,7 @@ class FakeDocumentsProvider : DocumentsProvider() {
 
     companion object {
         var instance: FakeDocumentsProvider? = null
+        @Volatile var failRename: Boolean = false
         const val AUTHORITY = "com.vayunmathur.backup.fakedocs"
         const val ROOT_ID = "root"
         lateinit var rootDir: File

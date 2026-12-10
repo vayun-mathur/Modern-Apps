@@ -1,12 +1,16 @@
 package com.vayunmathur.backup.data
 
 import android.content.Context
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
+import java.io.IOException
 
 /** Which storage destination a backup is written to. */
 enum class BackendType { NONE, SAF, WEBDAV }
@@ -14,7 +18,7 @@ enum class BackendType { NONE, SAF, WEBDAV }
 /**
  * An immutable snapshot of the backup configuration. Credentials for a WebDAV remote
  * are held here for simplicity; on a real deployment these should be wrapped by the
- * AndroidKeyStore (see [com.vayunmathur.backup.crypto.KeyManager]).
+ * AndroidKeyStore (see [com.vayunmathur.backup.platform.crypto.KeyManager]).
  */
 data class BackupSettings(
     val backendType: BackendType = BackendType.NONE,
@@ -34,11 +38,18 @@ data class BackupSettings(
         }
 }
 
-private val Context.backupDataStore by preferencesDataStore(name = "backup_config")
+private val Context.backupDataStore by preferencesDataStore(
+    name = "backup_config",
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+)
 
 /** DataStore-backed persistence for [BackupSettings]. */
 class BackupConfig(private val context: Context) {
-    val settings: Flow<BackupSettings> = context.backupDataStore.data.map { p ->
+    val settings: Flow<BackupSettings> = context.backupDataStore.data
+        .catch { err ->
+            if (err is IOException) emit(emptyPreferences()) else throw err
+        }
+        .map { p ->
         BackupSettings(
             backendType = p[KEY_BACKEND]?.let { runCatching { BackendType.valueOf(it) }.getOrNull() }
                 ?: BackendType.NONE,

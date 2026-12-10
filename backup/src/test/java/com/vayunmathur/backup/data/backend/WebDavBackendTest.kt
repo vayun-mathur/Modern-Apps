@@ -27,6 +27,9 @@ class WebDavBackendTest {
     @Volatile var failMkcol = false
     @Volatile var failPropfindStatus: Int? = null
     @Volatile var absoluteHrefOrigin: String? = null
+    @Volatile var requireAuth = true
+    @Volatile var lastAuthHeader: String? = null
+    @Volatile var extraPropfindXml: String = ""
 
     @Before fun setUp() {
         server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
@@ -40,7 +43,8 @@ class WebDavBackendTest {
     private fun handle(ex: com.sun.net.httpserver.HttpExchange) {
         val path = URLDecoder.decode(ex.requestURI.path, "UTF-8").trim('/')
         val auth = ex.requestHeaders.getFirst("Authorization")
-        if (auth == null || !auth.startsWith("Basic ")) {
+        lastAuthHeader = auth
+        if (requireAuth && (auth == null || !auth.startsWith("Basic "))) {
             val b = "no auth".toByteArray(); ex.sendResponseHeaders(401, b.size.toLong()); ex.responseBody.use { it.write(b) }; ex.close(); return
         }
         when (ex.requestMethod) {
@@ -85,6 +89,7 @@ class WebDavBackendTest {
                 val escaped = href.replace("&", "&amp;")
                 append("<d:response><d:href>").append(escaped).append("</d:href></d:response>")
             }
+            append(extraPropfindXml)
             append("</d:multistatus>")
         }.toByteArray()
         ex.responseHeaders.set("Content-Type", "application/xml")
@@ -164,5 +169,49 @@ class WebDavBackendTest {
         assertFailsWith<IOException> { b.exists("files/index.json") }
         failPropfindStatus = null
         assertTrue(b.exists("files/index.json"))
+    }
+
+    @Test fun rejectsTraversalEmptyPathsAndPreservesRootOnEmptyDelete() = runBlocking<Unit> {
+        val b = backend()
+        b.save("kv/com.a/k1", "ok".toByteArray())
+        assertFailsWith<IOException> { b.save("../escape", "x".toByteArray()) }
+        assertFailsWith<IOException> { b.load("kv/../secret") }
+        assertFailsWith<IOException> { b.delete("../escape") }
+        assertFailsWith<IOException> { b.save("", "x".toByteArray()) }
+        assertFailsWith<FileNotFoundException> { b.load("") }
+        b.delete("")
+        b.delete("/")
+        assertTrue(b.exists("kv/com.a/k1"))
+    }
+
+    @Test fun writeWithTrailingSlashDoesNotCreateCollectionForBlob() = runBlocking<Unit> {
+        val b = backend()
+        b.save("nested/file.bin/", "data".toByteArray())
+        assertEquals("data", b.load("nested/file.bin").decodeToString())
+    }
+
+    @Test fun listFiltersUnrelatedAndGrandchildHrefsAndDecodesNumericEntities() = runBlocking<Unit> {
+        val b = backend()
+        b.save("kv/com.a/k1", "v1".toByteArray())
+        extraPropfindXml =
+            "<d:response><d:href>/principals/users/alice</d:href></d:response>" +
+            "<d:response><d:href>/dav/kv/com.a/sub/grandchild</d:href></d:response>" +
+            "<d:response><d:href>/dav/kv/com.a/a&#38;b&#x21;</d:href></d:response>"
+        try {
+            assertEquals(listOf("a&b!", "k1"), b.list("kv/com.a").sorted())
+        } finally {
+            extraPropfindXml = ""
+        }
+    }
+
+    @Test fun emptyCredentialsOmitAuthorizationHeader() = runBlocking<Unit> {
+        requireAuth = false
+        try {
+            val anon = WebDavBackend(base, "", "")
+            anon.save("anon.bin", "ok".toByteArray())
+            assertEquals(null, lastAuthHeader)
+        } finally {
+            requireAuth = true
+        }
     }
 }

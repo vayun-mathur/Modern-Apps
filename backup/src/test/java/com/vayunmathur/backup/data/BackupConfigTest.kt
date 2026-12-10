@@ -67,6 +67,20 @@ class BackupConfigTest {
         assertEquals("WebDAV: https://h/x", BackupSettings(BackendType.WEBDAV, webdavUrl = "https://h/x").destinationLabel(ctx))
         assertTrue(BackupSettings(BackendType.SAF, safTreeUri = "content://tree/primary:Documents/Backups").destinationLabel(ctx).startsWith("Folder:"))
         assertEquals("Folder: selected", BackupSettings(BackendType.SAF, safTreeUri = "noslash").destinationLabel(ctx).let { if (it.contains("noslash")) "Folder: selected" else it })
+        assertEquals(
+            "Folder: Backups",
+            BackupSettings(
+                BackendType.SAF,
+                safTreeUri = "content://com.android.externalstorage.documents/tree/primary%3ADocuments%2FBackups",
+            ).destinationLabel(ctx),
+        )
+        assertEquals(
+            "Folder: selected",
+            BackupSettings(
+                BackendType.SAF,
+                safTreeUri = "content://com.android.externalstorage.documents/tree/primary%3A",
+            ).destinationLabel(ctx),
+        )
     }
 
     @Test fun backendFactoryBranches() {

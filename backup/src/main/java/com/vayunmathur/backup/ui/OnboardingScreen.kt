@@ -64,6 +64,7 @@ fun OnboardingScreen(
 
             RecoveryCodeCard(
                 generatedCode = state.generatedCode,
+                busy = state.busy,
                 onGenerate = onGenerate,
                 onConfirmNew = onConfirmNew,
                 onRestoreWithCode = onRestoreWithCode,
@@ -77,6 +78,7 @@ fun OnboardingScreen(
 @Composable
 private fun RecoveryCodeCard(
     generatedCode: List<String>,
+    busy: Boolean,
     onGenerate: () -> Unit,
     onConfirmNew: (List<String>) -> Unit,
     onRestoreWithCode: (List<String>) -> Unit,
@@ -106,8 +108,8 @@ private fun RecoveryCodeCard(
             }
 
             when (mode) {
-                SetupMode.NEW -> NewCodeSection(generatedCode, onGenerate, onConfirmNew, onInteract)
-                SetupMode.RESTORE -> RestoreCodeSection(onRestoreWithCode, onInteract)
+                SetupMode.NEW -> NewCodeSection(generatedCode, busy, onGenerate, onConfirmNew, onInteract)
+                SetupMode.RESTORE -> RestoreCodeSection(busy, onRestoreWithCode, onInteract)
             }
         }
     }
@@ -116,6 +118,7 @@ private fun RecoveryCodeCard(
 @Composable
 private fun NewCodeSection(
     generatedCode: List<String>,
+    busy: Boolean,
     onGenerate: () -> Unit,
     onConfirmNew: (List<String>) -> Unit,
     onInteract: () -> Unit,
@@ -123,6 +126,7 @@ private fun NewCodeSection(
     if (generatedCode.isEmpty()) {
         Button(
             onClick = { onInteract(); onGenerate() },
+            enabled = !busy,
             modifier = Modifier.fillMaxWidth(),
         ) { Text(stringResource(R.string.recovery_generate)) }
         return
@@ -135,12 +139,14 @@ private fun NewCodeSection(
     )
     Button(
         onClick = { onConfirmNew(generatedCode) },
+        enabled = !busy,
         modifier = Modifier.fillMaxWidth(),
     ) { Text(stringResource(R.string.recovery_confirm_saved)) }
 }
 
 @Composable
 private fun RestoreCodeSection(
+    busy: Boolean,
     onRestoreWithCode: (List<String>) -> Unit,
     onInteract: () -> Unit,
 ) {
@@ -154,7 +160,7 @@ private fun RestoreCodeSection(
     )
     Button(
         onClick = { onRestoreWithCode(text.trim().split(Regex("\\s+"))) },
-        enabled = text.isNotBlank(),
+        enabled = !busy && text.isNotBlank(),
         modifier = Modifier.fillMaxWidth(),
     ) { Text(stringResource(R.string.recovery_restore_with_code)) }
 }

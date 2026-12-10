@@ -221,4 +221,21 @@ class BackupViewModelTest {
         assertFalse(vm.state.busy)
         assertNotNull(vm.state.error)
     }
+
+    @Test fun setWebDavBackendRejectsNonHttpUrlsAndClearsStaleMessage() {
+        val vm = vm(); idle()
+        vm.setSafBackend("content://tree/abc"); idle()
+        awaitState { vm.state.settings.backendType == BackendType.SAF }
+        assertNotNull(vm.state.message)
+
+        vm.setWebDavBackend("ftp://dav.example.com", "u", "p")
+        assertNotNull(vm.state.error)
+        assertNull(vm.state.message)
+        assertEquals(BackendType.SAF, vm.state.settings.backendType)
+
+        vm.setWebDavBackend("not-a-url", "u", "p")
+        assertNotNull(vm.state.error)
+        assertNull(vm.state.message)
+        assertEquals(BackendType.SAF, vm.state.settings.backendType)
+    }
 }

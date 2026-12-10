@@ -14,6 +14,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.security.MessageDigest
+import java.util.Locale
 
 /**
  * Standalone encrypted file/media backup: enumerates the user's photos, videos, and
@@ -32,32 +33,33 @@ class FileBackupManager(
     private val json = Json { ignoreUnknownKeys = true }
 
     /** Backs up all enumerated media; returns the number of files stored in this run. */
-    suspend fun backupAll(onProgress: (done: Int, total: Int) -> Unit = { _, _ -> }): Int {
-        val items = enumerate()
-        onProgress(0, items.size)
-        // Start from the previous manifest: an item that fails this run (or a
-        // run that enumerates nothing because media permission was revoked)
-        // must not erase its existing entry, or the still-present blob becomes
-        // unrestorable. Entries are only replaced by a successful re-backup.
-        val merged = LinkedHashMap<String, FileEntry>()
-        for (entry in listBackedUp()) merged[entry.fileId] = entry
-        var stored = 0
-        for ((i, item) in items.withIndex()) {
-            val result = runCatching {
-                val input = context.contentResolver.openInputStream(item.uri)
-                    ?: throw IOException("cannot open ${item.entry.displayName}")
-                input.use { repo.writeEncrypted(BackupRepository.filePath(item.entry.fileId), it) }
+    suspend fun backupAll(onProgress: (done: Int, total: Int) -> Unit = { _, _ -> }): Int =
+        withContext(Dispatchers.IO) {
+            val items = enumerate()
+            onProgress(0, items.size)
+            // Start from the previous manifest: an item that fails this run (or a
+            // run that enumerates nothing because media permission was revoked)
+            // must not erase its existing entry, or the still-present blob becomes
+            // unrestorable. Entries are only replaced by a successful re-backup.
+            val merged = LinkedHashMap<String, FileEntry>()
+            for (entry in listBackedUp()) merged[entry.fileId] = entry
+            var stored = 0
+            for ((i, item) in items.withIndex()) {
+                val result = runCatching {
+                    val input = context.contentResolver.openInputStream(item.uri)
+                        ?: throw IOException("cannot open ${item.entry.displayName}")
+                    input.use { repo.writeEncrypted(BackupRepository.filePath(item.entry.fileId), it) }
+                }
+                result.exceptionOrNull()?.let { if (it is CancellationException) throw it }
+                if (result.isSuccess) {
+                    merged[item.entry.fileId] = item.entry
+                    stored++
+                }
+                onProgress(i + 1, items.size)
             }
-            result.exceptionOrNull()?.let { if (it is CancellationException) throw it }
-            if (result.isSuccess) {
-                merged[item.entry.fileId] = item.entry
-                stored++
-            }
-            onProgress(i + 1, items.size)
+            repo.writeEncrypted(INDEX, json.encodeToString(FileIndex(merged.values.toList())).toByteArray())
+            stored
         }
-        repo.writeEncrypted(INDEX, json.encodeToString(FileIndex(merged.values.toList())).toByteArray())
-        return stored
-    }
 
     /**
      * The manifest of previously backed-up files (empty if none).
@@ -87,16 +89,16 @@ class FileBackupManager(
             val baseDir = File(externalRoot, "BackupRestore")
             onProgress(0, entries.size)
             var restored = 0
-            // Targets already claimed in this run, by file: two distinct
-            // backed-up files can share a directory and display name (e.g.
-            // same-named photos from two storage volumes). Writing both to
-            // the same file would silently drop the first while counting it
-            // as restored, so a later claimant is disambiguated instead.
+            // Targets already claimed in this run, keyed case-insensitively
+            // because Android external storage (FUSE/casefold) treats Photo.jpg
+            // and photo.jpg as the same file. Two distinct backed-up files
+            // sharing a directory and name would otherwise silently drop the
+            // first while counting it as restored.
             val claimed = HashMap<String, String>()
             for ((i, e) in entries.withIndex()) {
                 val outFile = claimedTarget(restoreTarget(baseDir, e), e, claimed)
                 if (restoreEntry(outFile, e)) {
-                    claimed[outFile.absolutePath] = e.fileId
+                    claimed[claimKey(outFile)] = e.fileId
                     restored++
                 }
                 onProgress(i + 1, entries.size)
@@ -122,11 +124,25 @@ class FileBackupManager(
     }
 
     private fun commitRestoredFile(staged: File, outFile: File) {
+        if (outFile.isDirectory) throw IOException("restore target is a directory: ${outFile.name}")
         if (staged.renameTo(outFile)) return
-        outFile.delete()
-        if (!staged.renameTo(outFile)) {
-            throw IOException("cannot commit restored file: ${outFile.name}")
+        if (!outFile.exists()) throw IOException("cannot commit restored file: ${outFile.name}")
+        replaceExistingFile(staged, outFile)
+    }
+
+    private fun replaceExistingFile(staged: File, outFile: File) {
+        val parent = requireNotNull(outFile.parentFile) { "invalid restore target" }
+        val backup = File.createTempFile(".restore-prev-", ".tmp", parent)
+        backup.delete()
+        if (!outFile.renameTo(backup)) {
+            throw IOException("cannot replace restored file: ${outFile.name}")
         }
+        if (staged.renameTo(outFile)) {
+            backup.delete()
+            return
+        }
+        backup.renameTo(outFile)
+        throw IOException("cannot commit restored file: ${outFile.name}")
     }
 
     /**
@@ -140,19 +156,32 @@ class FileBackupManager(
      */
     private fun restoreTarget(baseDir: File, entry: FileEntry): File {
         var dir = baseDir
-        for (segment in entry.relativePath.split('/', '\\')) {
-            if (segment.isNotBlank() && segment != "." && segment != "..") {
+        for (rawSegment in entry.relativePath.split('/', '\\')) {
+            val segment = rawSegment.trim()
+            if (isSafeSegment(segment)) {
                 dir = File(dir, segment)
             }
         }
         val fallbackName = sanitizeLeaf(entry.fileId) ?: "file"
         val name = sanitizeLeaf(entry.displayName) ?: fallbackName
-        return File(dir, name)
+        val candidate = File(dir, name)
+        val canonicalBase = baseDir.canonicalFile.toPath()
+        val canonicalTarget = candidate.canonicalFile.toPath()
+        if (!canonicalTarget.startsWith(canonicalBase)) {
+            throw IOException("restore target escapes restore directory")
+        }
+        return candidate
     }
+
+    private fun isSafeSegment(segment: String): Boolean =
+        segment.isNotEmpty() && segment !in UNSAFE_SEGMENTS && '\u0000' !in segment
 
     private fun sanitizeLeaf(raw: String): String? =
         raw.substringAfterLast('/').substringAfterLast('\\')
-            .takeIf { it.isNotBlank() && it != "." && it != ".." }
+            .trim()
+            .takeIf { isSafeSegment(it) }
+
+    private fun claimKey(file: File): String = file.absolutePath.lowercase(Locale.ROOT)
 
     /**
      * [target], unless a different backed-up file already restored to it in
@@ -161,12 +190,12 @@ class FileBackupManager(
      * repeated manifest entry) keeps the plain name.
      */
     private fun claimedTarget(target: File, entry: FileEntry, claimed: Map<String, String>): File {
-        if (claimed[target.absolutePath].let { it == null || it == entry.fileId }) return target
+        if (claimed[claimKey(target)].let { it == null || it == entry.fileId }) return target
         val suffix = entry.fileId.filter { it.isLetterOrDigit() || it == '-' || it == '_' }
             .ifEmpty { "duplicate" }
         var candidate = File(target.parentFile, disambiguatedName(target.name, suffix))
         var attempt = 2
-        while (claimed[candidate.absolutePath].let { it != null && it != entry.fileId }) {
+        while (claimed[claimKey(candidate)].let { it != null && it != entry.fileId }) {
             candidate = File(target.parentFile, disambiguatedName(target.name, "$suffix-$attempt"))
             attempt++
         }
@@ -202,17 +231,24 @@ class FileBackupManager(
             MediaStore.MediaColumns.SIZE,
             MediaStore.MediaColumns.DATE_MODIFIED,
         )
-        context.contentResolver.query(collection.uri, projection, null, null, null)?.use { c ->
+        val cursor = try {
+            context.contentResolver.query(collection.uri, projection, null, null, null)
+        } catch (ignored: SecurityException) {
+            // Partial media grants (e.g. photos granted, audio denied) must not
+            // abort backup of the granted collections.
+            return
+        }
+        cursor?.use { c ->
             val idCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns._ID)
             val nameCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.DISPLAY_NAME)
-            val pathCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.RELATIVE_PATH)
-            val mimeCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.MIME_TYPE)
-            val sizeCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.SIZE)
-            val dateCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.DATE_MODIFIED)
+            val pathCol = c.getColumnIndex(MediaStore.MediaColumns.RELATIVE_PATH)
+            val mimeCol = c.getColumnIndex(MediaStore.MediaColumns.MIME_TYPE)
+            val sizeCol = c.getColumnIndex(MediaStore.MediaColumns.SIZE)
+            val dateCol = c.getColumnIndex(MediaStore.MediaColumns.DATE_MODIFIED)
             while (c.moveToNext()) {
                 val id = c.getLong(idCol)
                 val name = c.getString(nameCol) ?: continue
-                val relPath = c.getString(pathCol) ?: ""
+                val relPath = if (pathCol >= 0) c.getString(pathCol) ?: "" else ""
                 val uri = ContentUris.withAppendedId(collection.uri, id)
                 out.add(
                     Item(
@@ -221,9 +257,13 @@ class FileBackupManager(
                             fileId = fileId(collection.type, relPath, name),
                             displayName = name,
                             relativePath = relPath,
-                            mimeType = c.getString(mimeCol) ?: "application/octet-stream",
-                            size = c.getLong(sizeCol),
-                            dateModified = c.getLong(dateCol),
+                            mimeType = if (mimeCol >= 0) {
+                                c.getString(mimeCol) ?: "application/octet-stream"
+                            } else {
+                                "application/octet-stream"
+                            },
+                            size = if (sizeCol >= 0) c.getLong(sizeCol) else 0L,
+                            dateModified = if (dateCol >= 0) c.getLong(dateCol) else 0L,
                             mediaType = collection.type,
                         ),
                     ),
@@ -242,6 +282,7 @@ class FileBackupManager(
     /** Manifest path and media collections backed up by [FileBackupManager]. */
     companion object {
         private const val INDEX = "${BackupRepository.FILES_DIR}/index.json"
+        private val UNSAFE_SEGMENTS = setOf(".", "..")
 
         private val COLLECTIONS = listOf(
             Collection(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "image"),

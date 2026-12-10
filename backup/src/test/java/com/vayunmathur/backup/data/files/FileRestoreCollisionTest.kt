@@ -44,4 +44,28 @@ class FileRestoreCollisionTest {
         assertEquals(setOf("abc", "wxyz"), restored.map { it.readText() }.toSet())
         assertTrue(File(base, "photo.jpg").exists())
     }
+
+    @Test fun restoreDisambiguatesCaseInsensitiveCollisions() = runBlocking<Unit> {
+        val repo = BackupRepository(InMemoryBackend(), Crypto(key))
+        val manager = FileBackupManager(ctx, repo)
+        val entries = listOf(
+            FileEntry("idA", "Photo.jpg", "CaseDir/", "image/jpeg", 3, 100L, "image"),
+            FileEntry("idB", "photo.jpg", "CaseDir/", "image/jpeg", 4, 200L, "image"),
+        )
+        repo.writeEncrypted(
+            "files/index.json",
+            Json.encodeToString(FileIndex.serializer(), FileIndex(entries)).toByteArray(),
+        )
+        repo.writeEncrypted(BackupRepository.filePath("idA"), "AAA".toByteArray())
+        repo.writeEncrypted(BackupRepository.filePath("idB"), "BBBB".toByteArray())
+
+        assertEquals(2, manager.restoreAll())
+
+        val base = File(ctx.getExternalFilesDir(null), "BackupRestore/CaseDir")
+        val restored = base.listFiles().orEmpty().filter { it.isFile }
+        assertEquals(2, restored.size)
+        assertEquals(setOf("AAA", "BBBB"), restored.map { it.readText() }.toSet())
+        // Both distinct file names must also differ case-insensitively.
+        assertEquals(2, restored.map { it.name.lowercase(java.util.Locale.ROOT) }.toSet().size)
+    }
 }

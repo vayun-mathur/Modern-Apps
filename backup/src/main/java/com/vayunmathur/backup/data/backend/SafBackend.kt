@@ -4,6 +4,8 @@ import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.FileNotFoundException
 import java.io.IOException
@@ -31,12 +33,16 @@ class SafBackend(
 
     private val resolver get() = context.contentResolver
     private val rootDocId get() = DocumentsContract.getTreeDocumentId(treeUri)
+    private val ioMutex = Mutex()
 
     override val displayName: String
         get() = treeUri.lastPathSegment?.substringAfterLast(':')?.ifEmpty { "SAF folder" } ?: "SAF folder"
 
     override suspend fun ensureDir(path: String) = withContext(Dispatchers.IO) {
-        resolveDir(segments(path), create = true) ?: throw IOException("cannot create dir: $path")
+        val segs = segments(path)
+        ioMutex.withLock {
+            resolveDir(segs, create = true) ?: throw IOException("cannot create dir: $path")
+        }
         Unit
     }
 
@@ -45,37 +51,67 @@ class SafBackend(
             val segments = segments(path)
             if (segments.isEmpty()) throw IOException("cannot write to empty path")
             val name = segments.last()
-            val parent = resolveDir(segments.dropLast(1), create = true)
-                ?: throw IOException("cannot create parent of: $path")
-            // Stage into a unique hidden sibling: opening the destination with "wt"
-            // truncates it before the writer runs, so a mid-write failure would
-            // destroy the previous good blob, and a unique name keeps concurrent
-            // writers from clobbering each other's in-progress staging file.
-            val stagingName = stagingName(name)
-            val stagingUri = DocumentsContract.createDocument(resolver, docUri(parent), MIME_OCTET, stagingName)
-                ?: throw IOException("cannot create file: $path")
-            val stagingDocId = DocumentsContract.getDocumentId(stagingUri)
+            val (parent, stagingUri, stagingDocId) = createStagingDoc(segments.dropLast(1), name, path)
             runCatching {
                 val out = openOutput(stagingUri) ?: throw IOException("cannot open for write: $path")
                 out.use { writer(it) }
             }.onFailure {
                 runCatching { DocumentsContract.deleteDocument(resolver, docUri(stagingDocId)) }
             }.getOrThrow()
-            commitStaged(parent, name, stagingDocId, path)
+            ioMutex.withLock { commitStaged(parent, name, stagingDocId, path) }
         }
+
+    private suspend fun createStagingDoc(
+        parentSegments: List<String>,
+        name: String,
+        path: String,
+    ): Triple<String, Uri, String> = ioMutex.withLock {
+        val parent = resolveDir(parentSegments, create = true)
+            ?: throw IOException("cannot create parent of: $path")
+        // Stage into a unique hidden sibling: opening the destination with "wt"
+        // truncates it before the writer runs, so a mid-write failure would
+        // destroy the previous good blob, and a unique name keeps concurrent
+        // writers from clobbering each other's in-progress staging file.
+        val stagingUri = DocumentsContract.createDocument(
+            resolver, docUri(parent), MIME_OCTET, stagingName(name),
+        ) ?: throw IOException("cannot create file: $path")
+        Triple(parent, stagingUri, DocumentsContract.getDocumentId(stagingUri))
+    }
 
     /** Replaces [name] under [parent] with the fully written staging file. */
     private fun commitStaged(parent: String, name: String, stagingDocId: String, path: String) {
-        val renamed = runCatching {
-            findChild(parent, name)?.let {
-                DocumentsContract.deleteDocument(resolver, docUri(it.docId))
-            }
-            DocumentsContract.renameDocument(resolver, docUri(stagingDocId), name)
-        }.getOrNull()
-        if (renamed != null) return
+        val existing = findChild(parent, name)
+        if (existing != null && existing.isDir) {
+            runCatching { DocumentsContract.deleteDocument(resolver, docUri(stagingDocId)) }
+            throw IOException("cannot overwrite directory: $path")
+        }
+        if (tryRenameIntoPlace(existing, name, stagingDocId)) return
         // Provider cannot rename (or refuses this name): the staged blob is
         // complete, so copy it over the destination and drop staging.
         copyStagedFallback(parent, name, stagingDocId, path)
+    }
+
+    private fun tryRenameIntoPlace(existing: Child?, name: String, stagingDocId: String): Boolean {
+        if (existing == null) {
+            return runCatching {
+                DocumentsContract.renameDocument(resolver, docUri(stagingDocId), name)
+            }.getOrNull() != null
+        }
+        // Move the previous blob aside first so we verify rename works before
+        // freeing [name]; if the second rename fails we restore it intact.
+        val movedOld = runCatching {
+            DocumentsContract.renameDocument(resolver, docUri(existing.docId), stagingName("$name-prev"))
+        }.getOrNull() ?: return false
+        val backupDocId = DocumentsContract.getDocumentId(movedOld)
+        val renamed = runCatching {
+            DocumentsContract.renameDocument(resolver, docUri(stagingDocId), name)
+        }.getOrNull()
+        if (renamed != null) {
+            runCatching { DocumentsContract.deleteDocument(resolver, docUri(backupDocId)) }
+            return true
+        }
+        runCatching { DocumentsContract.renameDocument(resolver, docUri(backupDocId), name) }
+        return false
     }
 
     private fun copyStagedFallback(parent: String, name: String, stagingDocId: String, path: String) {
@@ -126,10 +162,15 @@ class SafBackend(
     override suspend fun delete(path: String) = withContext(Dispatchers.IO) {
         val segments = segments(path)
         if (segments.isEmpty()) return@withContext
-        val parent = resolveDir(segments.dropLast(1), create = false) ?: return@withContext
-        val child = findChild(parent, segments.last()) ?: return@withContext
-        DocumentsContract.deleteDocument(resolver, docUri(child.docId))
-        Unit
+        ioMutex.withLock {
+            val parent = resolveDir(segments.dropLast(1), create = false) ?: return@withLock
+            val child = findChild(parent, segments.last()) ?: return@withLock
+            try {
+                DocumentsContract.deleteDocument(resolver, docUri(child.docId))
+            } catch (_: FileNotFoundException) {
+                // Already removed by a concurrent delete.
+            }
+        }
     }
 
     override suspend fun exists(path: String): Boolean = withContext(Dispatchers.IO) {
@@ -193,16 +234,18 @@ class SafBackend(
         return parent
     }
 
-    /** Resolves a file path to its doc id, or null if any segment is missing. */
+    /** Resolves a file path to its doc id, or null if any segment is missing or is a directory. */
     private fun resolveFile(path: String): String? {
         val segments = segments(path)
         if (segments.isEmpty()) return null
         val parent = resolveDir(segments.dropLast(1), create = false) ?: return null
-        return findChild(parent, segments.last())?.docId
+        return findChild(parent, segments.last())?.takeIf { !it.isDir }?.docId
     }
 
     private fun segments(path: String): List<String> =
-        path.split('/').filter { it.isNotEmpty() }
+        path.split('/').filter { it.isNotEmpty() }.onEach { seg ->
+            if (seg == "." || seg == "..") throw IOException("invalid path segment: $seg")
+        }
 
     private fun stagingName(name: String): String =
         "$STAGING_PREFIX$name-${stagingCounter.incrementAndGet()}"

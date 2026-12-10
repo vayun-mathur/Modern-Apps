@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Base64
 import com.vayunmathur.e2ee.Hkdf
 import com.vayunmathur.library.util.DatabaseHelper
+import java.security.GeneralSecurityException
 
 /**
  * Persists the AES-256 master backup key, wrapped by an AndroidKeyStore key, reusing
@@ -19,11 +20,22 @@ class KeyManager(context: Context) : DatabaseHelper(context) {
     override val passphraseKey = "encrypted_master_key"
     override val ivKey = "master_key_iv"
 
-    fun hasMasterKey(): Boolean = isKeyGenerated()
+    fun hasMasterKey(): Boolean {
+        if (!isKeyGenerated()) return false
+        val prefs = context.getSharedPreferences(sharedPrefsName, Context.MODE_PRIVATE)
+        return !prefs.getString(passphraseKey, null).isNullOrEmpty()
+    }
 
     /** Derives and persists the AES-256 master key from a BIP-0039 [seed]. */
     fun storeSeed(seed: ByteArray) {
-        storePassphrase(Base64.encodeToString(deriveMasterKey(seed), Base64.NO_WRAP))
+        val encoded = Base64.encodeToString(deriveMasterKey(seed), Base64.NO_WRAP)
+        try {
+            storePassphrase(encoded)
+        } catch (ignored: GeneralSecurityException) {
+            // If a previously generated keystore entry was invalidated, replace it cleanly.
+            deleteKey()
+            storePassphrase(encoded)
+        }
     }
 
     fun getMasterKey(): ByteArray = Base64.decode(getPassphrase(), Base64.NO_WRAP)

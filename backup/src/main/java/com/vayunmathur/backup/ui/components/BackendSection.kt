@@ -17,6 +17,7 @@ import android.content.Context
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import com.vayunmathur.backup.R
 import com.vayunmathur.backup.data.BackendType
 import com.vayunmathur.backup.data.BackupSettings
@@ -32,7 +33,10 @@ fun BackupSettings.destinationLabel(context: Context): String = when (backendTyp
     BackendType.NONE -> context.getString(R.string.destination_none)
     BackendType.SAF -> context.getString(
         R.string.destination_folder,
-        safTreeUri?.substringAfterLast(':')?.substringAfterLast('/')
+        safTreeUri?.toUri()?.lastPathSegment
+            ?.substringAfterLast(':')
+            ?.substringAfterLast('/')
+            ?.ifBlank { null }
             ?: context.getString(R.string.destination_selected),
     )
     BackendType.WEBDAV -> context.getString(R.string.destination_webdav, webdavUrl)

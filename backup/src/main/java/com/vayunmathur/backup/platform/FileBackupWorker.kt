@@ -17,6 +17,7 @@ import com.vayunmathur.backup.domain.crypto.Crypto
 import com.vayunmathur.backup.platform.crypto.KeyManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
+import java.security.GeneralSecurityException
 import java.util.concurrent.TimeUnit
 
 /**
@@ -39,15 +40,23 @@ class FileBackupWorker(
         val keyManager = KeyManager(applicationContext)
         if (!keyManager.hasMasterKey()) return Result.success()
 
-        val repo = BackupRepository(backend, Crypto(keyManager.getMasterKey()))
         return runCatching {
+            val repo = BackupRepository(backend, Crypto(keyManager.getMasterKey()))
             FileBackupManager(applicationContext, repo).backupAll()
             config.setLastRun(System.currentTimeMillis())
         }.fold(
             onSuccess = { Result.success() },
             onFailure = { err ->
-                if (err is CancellationException) throw err
-                Result.retry()
+                when (err) {
+                    is CancellationException -> throw err
+                    // Wrong recovery key, corrupt keystore entry, or revoked SAF grant
+                    // cannot heal by retrying in a loop; fail until the user intervenes.
+                    is GeneralSecurityException,
+                    is SecurityException,
+                    is IllegalArgumentException,
+                    -> Result.failure()
+                    else -> Result.retry()
+                }
             },
         )
     }

@@ -30,6 +30,7 @@ class SafBackendTest {
     private lateinit var root: File
 
     @Before fun setUp() {
+        FakeDocumentsProvider.failRename = false
         root = File(ctx.cacheDir, "saf-${System.nanoTime()}").apply { mkdirs() }
         FakeDocumentsProvider.rootDir = root
         val provider = FakeDocumentsProvider()
@@ -151,5 +152,34 @@ class SafBackendTest {
         assertFailsWith<IOException> { backend.save("", "x".toByteArray()) }
         assertFailsWith<FileNotFoundException> { backend.load("") }
         backend.delete("")
+    }
+
+    @Test fun rejectsPathTraversalSegments() = runBlocking<Unit> {
+        assertFailsWith<IOException> { backend.save("../escape", "x".toByteArray()) }
+        assertFailsWith<IOException> { backend.save("files/../escape", "x".toByteArray()) }
+        assertFailsWith<IOException> { backend.load("files/../secret") }
+        assertFailsWith<IOException> { backend.ensureDir("a/../b") }
+        assertFailsWith<IOException> { backend.delete("../escape") }
+        assertFailsWith<IOException> { backend.exists("./files") }
+    }
+
+    @Test fun cannotOverwriteOrReadDirectory() = runBlocking<Unit> {
+        backend.save("kv/com.a/k1", "keep".toByteArray())
+        assertFailsWith<IOException> { backend.save("kv", "not-a-dir".toByteArray()) }
+        assertEquals("keep", backend.load("kv/com.a/k1").decodeToString())
+        assertFailsWith<FileNotFoundException> { backend.load("kv") }
+        assertTrue(root.listFiles().orEmpty().none { it.name.startsWith(".tmp-") })
+    }
+
+    @Test fun overwriteFallsBackToCopyWhenRenameUnsupportedWithoutLosingOldBlob() = runBlocking<Unit> {
+        backend.save("files/blob", "v1".toByteArray())
+        FakeDocumentsProvider.failRename = true
+        try {
+            backend.save("files/blob", "v2".toByteArray())
+            assertEquals("v2", backend.load("files/blob").decodeToString())
+            assertTrue(File(root, "files").listFiles().orEmpty().none { it.name.startsWith(".tmp-") })
+        } finally {
+            FakeDocumentsProvider.failRename = false
+        }
     }
 }
