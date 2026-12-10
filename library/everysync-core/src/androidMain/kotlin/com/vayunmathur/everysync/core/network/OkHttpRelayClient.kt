@@ -46,7 +46,8 @@ class OkHttpRelayClient private constructor(
         val request = Request.Builder().url(wsUrl).build()
         val socket = client.newWebSocket(request, object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: okhttp3.Response) {
-                webSocket.send("""{"t":"sub","channel":"$channel"}""")
+                val escaped = channel.replace("\\", "\\\\").replace("\"", "\\\"")
+                webSocket.send("""{"t":"sub","channel":"$escaped"}""")
             }
 
             override fun onMessage(webSocket: WebSocket, text: String) {
@@ -55,6 +56,10 @@ class OkHttpRelayClient private constructor(
 
             override fun onMessage(webSocket: WebSocket, bytes: ByteString) {
                 trySend(bytes.utf8())
+            }
+
+            override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
+                close()
             }
 
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: okhttp3.Response?) {

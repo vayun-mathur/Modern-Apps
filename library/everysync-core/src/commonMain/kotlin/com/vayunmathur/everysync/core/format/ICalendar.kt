@@ -115,9 +115,13 @@ object ICalendar {
                 }
                 else -> {
                     val tzid = extractTzid(params)
-                    val zone = runCatching { TimeZone.of(tzid ?: "UTC") }.getOrDefault(TimeZone.UTC)
+                    val zone = if (tzid != null) {
+                        runCatching { TimeZone.of(tzid) }.getOrDefault(TimeZone.UTC)
+                    } else {
+                        TimeZone.currentSystemDefault()
+                    }
                     val dt = LocalDateTime.parse(dashDateTime(value))
-                    Triple(dt.toInstant(zone).toEpochMilliseconds(), false, tzid ?: "UTC")
+                    Triple(dt.toInstant(zone).toEpochMilliseconds(), false, tzid ?: zone.id)
                 }
             }
         } catch (_: Exception) {
@@ -172,7 +176,7 @@ object ICalendar {
         val out = mutableListOf<String>()
         for (raw in text.replace("\r\n", "\n").split("\n")) {
             if ((raw.startsWith(" ") || raw.startsWith("\t")) && out.isNotEmpty()) {
-                out[out.lastIndex] = out.last() + raw.trimStart()
+                out[out.lastIndex] = out.last() + raw.drop(1)
             } else {
                 out.add(raw)
             }
@@ -193,8 +197,26 @@ object ICalendar {
     private fun esc(s: String): String =
         s.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace("\n", "\\n")
 
-    private fun unescape(s: String): String =
-        s.replace("\\n", "\n").replace("\\,", ",").replace("\\;", ";").replace("\\\\", "\\")
+    /** Single-pass unescape so literal `\\n` does not turn into backslash + newline. */
+    private fun unescape(s: String): String {
+        val out = StringBuilder(s.length)
+        var i = 0
+        while (i < s.length) {
+            val c = s[i]
+            if (c == '\\' && i + 1 < s.length) {
+                when (s[i + 1]) {
+                    'n', 'N' -> out.append('\n')
+                    ',', ';', '\\' -> out.append(s[i + 1])
+                    else -> out.append(s[i + 1])
+                }
+                i += 2
+            } else {
+                out.append(c)
+                i++
+            }
+        }
+        return out.toString()
+    }
 
     private const val HOUR_MS = 60L * 60L * 1000L
     private const val DAY_MS = 24L * HOUR_MS

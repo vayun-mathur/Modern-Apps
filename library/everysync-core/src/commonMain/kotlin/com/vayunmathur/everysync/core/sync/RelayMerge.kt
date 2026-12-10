@@ -205,14 +205,25 @@ object RelayMerge {
         val unidentified = mutableListOf<T>()
         for (entity in remoteEntities) {
             val id = kind.syncId(entity).takeIf { it.isNotBlank() }
-            if (id != null && id !in remote) {
-                remote[id] = entity
+            if (id != null) {
+                val current = remote[id]
+                if (current == null || foldWins(kind, entity, current)) remote[id] = entity
             } else {
                 unidentified += entity
             }
         }
         adoptUnidentified(kind, local, remote, unidentified, accumulator)
         return remote
+    }
+
+    /** True when [candidate] beats [current] for the same id under the merge LWW rule. */
+    private fun <T> foldWins(kind: EntityKind<T>, candidate: T, current: T): Boolean {
+        val candidateStamp = kind.updatedAt(candidate)
+        val currentStamp = kind.updatedAt(current)
+        if (candidateStamp != currentStamp) return candidateStamp > currentStamp
+        val candidateDeleted = kind.isDeleted(candidate)
+        if (candidateDeleted != kind.isDeleted(current)) return candidateDeleted
+        return kind.contentHash(candidate) >= kind.contentHash(current)
     }
 
     private fun <T> adoptUnidentified(
@@ -224,8 +235,10 @@ object RelayMerge {
     ) {
         val adoptableByContentKey = local.values.filter { kind.syncId(it) !in remote }
             .associateBy({ kind.contentKey(it) }, { kind.syncId(it) })
+        val identifiedHashes = remote.values.map { kind.contentHash(it) }.toSet()
         val claimed = mutableSetOf<String>()
         for (entity in unidentified) {
+            if (kind.contentHash(entity) in identifiedHashes) continue
             val match = adoptableByContentKey[kind.contentKey(entity)]
             val id = match?.takeIf { it !in claimed && it !in remote } ?: newRelaySyncId()
             claimed += id

@@ -3,6 +3,9 @@ package com.vayunmathur.everysync.core.platform
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.io.File
+import java.nio.file.AtomicMoveNotSupportedException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.util.prefs.Preferences
 import kotlin.io.encoding.Base64
 
@@ -80,9 +83,15 @@ class JvmFileSecureStore(
             val tmp = File.createTempFile("es-", ".tmp", dir)
             try {
                 tmp.writeBytes(value)
-                if (!tmp.renameTo(f)) {
-                    f.delete()
-                    tmp.renameTo(f)
+                try {
+                    Files.move(
+                        tmp.toPath(),
+                        f.toPath(),
+                        StandardCopyOption.ATOMIC_MOVE,
+                        StandardCopyOption.REPLACE_EXISTING,
+                    )
+                } catch (_: AtomicMoveNotSupportedException) {
+                    Files.move(tmp.toPath(), f.toPath(), StandardCopyOption.REPLACE_EXISTING)
                 }
             } finally {
                 if (tmp.exists()) tmp.delete()

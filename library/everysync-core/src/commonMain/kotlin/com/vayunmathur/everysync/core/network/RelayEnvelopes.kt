@@ -6,6 +6,7 @@ import kotlinx.serialization.json.Json
 import kotlin.io.encoding.Base64
 
 private val envelopesJson = Json { ignoreUnknownKeys = true }
+private val envelopesJsonWithDefaults = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
 /**
  * Envelope encoding shared by every target, ported from the Android
@@ -88,7 +89,7 @@ suspend fun RelayTransport.sendJoinRequest(
     name: String,
 ): Boolean {
     val ownerBundle = getKey(ownerId) ?: return false
-    val req = envelopesJson.encodeToString(
+    val req = envelopesJsonWithDefaults.encodeToString(
         JoinRequest(vaultId = vaultId, dataType = dataType, requesterId = requesterId, name = name),
     )
     val blob = Base64.encode(seal(ownerBundle, req.encodeToByteArray()))
@@ -113,7 +114,15 @@ suspend fun RelayTransport.pullInbox(since: Int): InboxResult {
         if (kind == "req") {
             runCatching { envelopesJson.decodeFromString<JoinRequest>(text) }.getOrNull()?.let { requests.add(it) }
         } else {
-            runCatching { envelopesJson.decodeFromString<Invite>(text) }.getOrNull()?.let { invites.add(it) }
+            val invite = runCatching { envelopesJson.decodeFromString<Invite>(text) }.getOrNull()
+            if (invite != null) {
+                invites.add(invite)
+            } else {
+                // Backward compatibility: join requests sent before encodeDefaults omitted `kind:"req"`.
+                runCatching { envelopesJson.decodeFromString<JoinRequest>(text) }.getOrNull()
+                    ?.takeIf { it.requesterId.isNotBlank() }
+                    ?.let { requests.add(it) }
+            }
         }
     }
     return InboxResult(invites, requests, since + blobs.size)

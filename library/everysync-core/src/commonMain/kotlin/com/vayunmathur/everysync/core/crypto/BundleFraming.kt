@@ -30,7 +30,7 @@ object BundleFraming {
             ((x[1].toInt() and BYTE_MASK) shl 16) or
             ((x[2].toInt() and BYTE_MASK) shl 8) or
             (x[3].toInt() and BYTE_MASK)
-        if (LEN_PREFIX_BYTES + len > x.size) return null
+        if (len < 0 || len > x.size - LEN_PREFIX_BYTES) return null
         return x.copyOfRange(LEN_PREFIX_BYTES, LEN_PREFIX_BYTES + len) to
             x.copyOfRange(LEN_PREFIX_BYTES + len, x.size)
     }

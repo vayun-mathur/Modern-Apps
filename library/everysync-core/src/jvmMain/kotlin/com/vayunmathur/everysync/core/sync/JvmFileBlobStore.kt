@@ -3,6 +3,9 @@ package com.vayunmathur.everysync.core.sync
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.nio.file.AtomicMoveNotSupportedException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 
 /**
  * [BlobStore] over the desktop user-data dir (`<root>/<vaultId>/<name>`).
@@ -31,9 +34,9 @@ class JvmFileBlobStore(
         }
 
         internal fun checkName(vaultId: String, name: String) {
-            require(vaultId.isNotBlank() && '/' !in vaultId && '\\' !in vaultId &&
+            require(vaultId.isNotBlank() && '/' !in vaultId && '\\' !in vaultId && '\u0000' !in vaultId &&
                 vaultId != ".." && vaultId != ".") { "invalid vaultId" }
-            require(name.isNotBlank() && '/' !in name && '\\' !in name &&
+            require(name.isNotBlank() && '/' !in name && '\\' !in name && '\u0000' !in name &&
                 name != ".." && name != ".") { "invalid blob name: $name" }
         }
     }
@@ -43,7 +46,7 @@ class JvmFileBlobStore(
         return File(File(rootDir, vaultId), name)
     }
 
-    override suspend fun put(vaultId: String, name: String, bytes: ByteArray) =
+    override suspend fun put(vaultId: String, name: String, bytes: ByteArray) {
         withContext(Dispatchers.IO) {
             val f = fileFor(vaultId, name)
             val dir = f.parentFile ?: rootDir
@@ -51,14 +54,21 @@ class JvmFileBlobStore(
             val tmp = File.createTempFile("blob-", ".tmp", dir)
             try {
                 tmp.writeBytes(bytes)
-                if (!tmp.renameTo(f)) {
-                    f.delete()
-                    tmp.renameTo(f)
+                try {
+                    Files.move(
+                        tmp.toPath(),
+                        f.toPath(),
+                        StandardCopyOption.ATOMIC_MOVE,
+                        StandardCopyOption.REPLACE_EXISTING,
+                    )
+                } catch (_: AtomicMoveNotSupportedException) {
+                    Files.move(tmp.toPath(), f.toPath(), StandardCopyOption.REPLACE_EXISTING)
                 }
             } finally {
                 if (tmp.exists()) tmp.delete()
             }
         }
+    }
 
     override suspend fun get(vaultId: String, name: String): ByteArray? =
         withContext(Dispatchers.IO) {
