@@ -41,6 +41,7 @@ import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.IconBluetooth
+import com.vayunmathur.library.ui.IconChevronRight
 import com.vayunmathur.library.ui.IconHome
 import com.vayunmathur.library.ui.ListItem
 import com.vayunmathur.library.ui.MaterialTheme
@@ -61,6 +62,7 @@ fun HubPickerScreen(
     onPick: (DiscoveredHub) -> Unit,
     onRetry: () -> Unit,
     onSetupNewHub: () -> Unit,
+    onOpenAutomations: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -210,6 +212,16 @@ fun HubPickerScreen(
                                 enabled = compatible,
                             ) { Text(stringResource(R.string.picker_connect)) }
                         },
+                    )
+                }
+            }
+            item(key = "automations") {
+                Card(onClick = onOpenAutomations, modifier = Modifier.fillMaxWidth()) {
+                    ListItem(
+                        headlineContent = { Text(stringResource(R.string.auto_open)) },
+                        supportingContent = { Text(stringResource(R.string.auto_privacy)) },
+                        leadingContent = { IconHome() },
+                        trailingContent = { IconChevronRight() },
                     )
                 }
             }

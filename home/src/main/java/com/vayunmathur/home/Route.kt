@@ -42,6 +42,16 @@ sealed interface Route : NavKey {
         val nodeId: Long? = null,
     ) : Route
 
+    /** Phone: arrive/leave-home automations (phone-local, Wi-Fi triggered). */
+    @Serializable
+    data object Automations : Route
+
+    /** Phone: create or edit one automation rule. A null [ruleId] creates a new rule. */
+    @Serializable
+    data class AutomationEditor(
+        val ruleId: String? = null,
+    ) : Route
+
     /** TV: D-pad hub picker for hardware Matter hubs on the LAN. */
     @Serializable
     data object TvHubs : Route

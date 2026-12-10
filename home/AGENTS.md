@@ -6,7 +6,7 @@ _Install: ./install home (release by default). One pure-client APK for phones an
 - TV banner: `android:banner="@drawable/banner"` on the application and on `MainActivity` (Modern-Apps banner family PNGs in `drawable-xhdpi`/`drawable-xxhdpi`).
 - Gradle: :home / dir: home/ ; :home:protocol / dir: home/protocol/
 - Companion hardware hub firmware: `firmware/matter-hub/` (Zephyr on NXP RW612 / u-blox IRIS-W106-10B)
-- Package roots present: ui, data, domain, platform, network
+- Package roots present: ui, data, domain, platform, network, intents, service
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt
 - Deps: :home:protocol, :library:tv, :library:xr
 - Metadata: metadata_data/home.md (present)
@@ -20,6 +20,7 @@ _Install: ./install home (release by default). One pure-client APK for phones an
 - Full Matter device control on phone and TV (`OnOff`, `LevelControl`, `ColorControl`, `DoorLock`, plus `TemperatureMeasurement`, `RelativeHumidity`, and `OccupancySensing` readouts)
 - Matter commissioning from phone (`Route.Commission`) via QR payload (`MT:...`) or 11/21-digit manual code (`HomeMessage.CommissionByPayload`), device rename, multi-admin sharing window (`OpenCommissioningWindow`), and removal (`RemoveDevice`)
 - Shared `HomeViewModel` driving touch phone UI (`PhoneNavigation`) and D-pad TV UI (`TvNavigation`, `TvHubPickerScreen`, `TvHubScreen`, `TvDeviceScreen`)
+- Phone-local arrive/leave automations (`Route.Automations` / `Route.AutomationEditor`): each phone independently watches its own Wi-Fi (`platform/WifiHomeDetector`, one TRANSPORT_WIFI NetworkCallback, no polling), matches designated home networks from `HomePrefs` (SSID when readable, BSSID when the SSID is redacted; neither readable means no guess), and runs enabled rules through `platform/AutomationRunner` (Matter command via a remembered-hub session, Todo task via `intents/TodoTaskClient`, or a local notification). Leave is debounced 2 min and each rule has a cooldown in the pure `domain/AutomationEvaluator`; detection runs without the UI from `HomeApplication` + `service/AutomationBootReceiver`, phones only via `FormFactor`, and only while automations are enabled.
 **Architecture / data-flow:** `MainActivity` (`FormFactor.isTv` selects only UI layout) → `Navigation` → `PhoneNavigation` / `TvNavigation` → `platform/HomeViewModel` → `network/Networking` (NSD discovery, framed TCP `HubConnection`, internal `HubBleProvisioner`) → dedicated hardware Matter hub. A dropped TCP session auto-reconnects via `domain/ReconnectPolicy` backoff (1 s doubling to 30 s cap) while keeping the last snapshot visible; the hub's `HelloAck` + `Snapshot` resyncs state. Wire contracts live in `:home:protocol` and are mirrored in `firmware/matter-hub/src/`.
 **Entry points + reading order:** `Route.kt` → `MainActivity.kt` → `Navigation.kt` → `platform/HomeViewModel.kt` → `network/Networking.kt` → wire: `home/protocol/HomeContract.kt`, `HubBleContract.kt`, `HomeMessages.kt`.
 
@@ -35,25 +36,33 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 ## Key files
 ### Root — entry + navigation
 - com/vayunmathur/home/MainActivity.kt
+- com/vayunmathur/home/HomeApplication.kt — minimal Application owning phone automation startup (+ AutomationHost)
 - com/vayunmathur/home/Navigation.kt
 - com/vayunmathur/home/Route.kt
+### intents/ + service/ — automation glue
+- com/vayunmathur/home/intents/TodoTaskClient.kt — background client for Todo's InsertTodoIntent servant
+- com/vayunmathur/home/service/AutomationBootReceiver.kt — BOOT_COMPLETED restart of detection
 ### protocol/ (:home:protocol) — LAN & BLE wire contracts
 - com/vayunmathur/home/protocol/HomeContract.kt — protocol v2, `_ma-home._tcp`, TXT keys, cluster/device-type/command ids
 - com/vayunmathur/home/protocol/HubBleContract.kt — BLE GATT UUIDs and JSON codec for Wi-Fi-only hub onboarding
 - com/vayunmathur/home/protocol/HomeMessages.kt — session, snapshot, command, commissioning, and registry DTOs + framing
 ### data/ — prefs
-- com/vayunmathur/home/data/HomePrefs.kt — sole DataStore prefs owner (remembered hub)
+- com/vayunmathur/home/data/HomePrefs.kt — sole DataStore prefs owner (remembered hub, home Wi-Fi networks, automation rules + last results as JSON)
 ### domain/ — pure model + validation
 - com/vayunmathur/home/domain/MatterModel.kt — commissioning state, level/color scales, sensor formatters
 - com/vayunmathur/home/domain/MatterCommissioning.kt — QR (`MT:...`), manual code, and Wi-Fi credential validation
 - com/vayunmathur/home/domain/LocalNetworkAccess.kt — API 37 local-network gate, API 31 BLE gate, NSD `ResolveGate`
 - com/vayunmathur/home/domain/ReconnectPolicy.kt — client reconnect backoff schedule
+- com/vayunmathur/home/domain/Automations.kt — home-network, rule, and run-result models + SSID/BSSID matching
+- com/vayunmathur/home/domain/AutomationEvaluator.kt — pure arrive/leave state machine (2 min leave debounce, per-rule cooldown)
 ### network/ — single networking entry point
 - com/vayunmathur/home/network/Networking.kt — NSD discovery, client TCP socket/framing, BLE setup facade
 - com/vayunmathur/home/network/HubBleProvisioner.kt — internal BLE GATT client for hub Wi-Fi provisioning
 ### platform/ — shared client engine
 - com/vayunmathur/home/platform/FormFactor.kt — TV vs phone UI presentation detection
 - com/vayunmathur/home/platform/HomeViewModel.kt — discovery, live session, commands, commissioning, BLE hub setup
+- com/vayunmathur/home/platform/WifiHomeDetector.kt — TRANSPORT_WIFI callback reduced to pure Wi-Fi observations; current-network capture for setup
+- com/vayunmathur/home/platform/AutomationRunner.kt — executes fired rules (hub session, Todo client, notification) and records honest results
 ### ui/ — phone + TV client surfaces
 - com/vayunmathur/home/ui/PhoneNavigation.kt — phone navigation host
 - com/vayunmathur/home/ui/HubPickerScreen.kt — phone hub list, remembered hub, BLE setup entry
@@ -62,6 +71,8 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/home/ui/DeviceScreen.kt — phone controls (OnOff/Level/Color/Lock/Sensors) and management host
 - com/vayunmathur/home/ui/DeviceManagementSection.kt — device rename, multi-admin sharing code, and removal controls
 - com/vayunmathur/home/ui/CommissionScreen.kt — phone Matter QR/manual commissioning + optional Wi-Fi credentials
+- com/vayunmathur/home/ui/AutomationsScreen.kt — phone home-Wi-Fi setup + rules list with last-fired results
+- com/vayunmathur/home/ui/AutomationEditorScreen.kt — phone route-based rule editor
 - com/vayunmathur/home/ui/HomeDeviceIcon.kt — device-type icon mapping and state summary formatting
 - com/vayunmathur/home/ui/TvNavigation.kt — TV client navigation host
 - com/vayunmathur/home/ui/TvHubPickerScreen.kt — TV D-pad hub picker
