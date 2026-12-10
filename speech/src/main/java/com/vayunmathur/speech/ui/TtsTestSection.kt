@@ -1,5 +1,6 @@
 package com.vayunmathur.speech.ui
 
+import android.content.Context
 import android.speech.tts.TextToSpeech
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -8,8 +9,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -32,8 +35,6 @@ import com.vayunmathur.library.ui.Text
 import com.vayunmathur.speech.R
 import java.util.Locale
 
-
-
 @Composable
 internal fun TtsTestSection(
     enabled: Boolean,
@@ -42,16 +43,25 @@ internal fun TtsTestSection(
 ) {
     val context = LocalContext.current
     var status by remember { mutableStateOf("") }
+    var isError by remember { mutableStateOf(false) }
     var selectedCode by remember(currentLang, languages) {
         mutableStateOf(
-            if (languages.any { it.code == currentLang }) currentLang
-            else languages.firstOrNull()?.code ?: "en"
+            if (languages.any { it.code == currentLang }) {
+                currentLang
+            } else {
+                languages.firstOrNull()?.code ?: "en"
+            },
         )
     }
     // Hold the engine across recompositions and release it when leaving the screen.
     val engine = remember { mutableStateOf<TextToSpeech?>(null) }
+    val requestId = remember { mutableIntStateOf(0) }
     DisposableEffect(Unit) {
-        onDispose { engine.value?.shutdown(); engine.value = null }
+        onDispose {
+            requestId.intValue++
+            engine.value?.shutdown()
+            engine.value = null
+        }
     }
 
     // One sample sentence per language the bundle covers, and the reason each is written out rather
@@ -65,14 +75,19 @@ internal fun TtsTestSection(
         selectedCode = selectedCode,
         onSelect = { selectedCode = it },
         status = status,
+        isError = isError,
         onSpeak = {
             speakSample(
                 context = context,
                 engine = engine,
+                requestId = requestId,
                 languages = languages,
                 selectedCode = selectedCode,
                 samples = samples,
-                onStatus = { status = it },
+                onStatus = { message, error ->
+                    status = message
+                    isError = error
+                },
             )
         },
     )
@@ -113,15 +128,16 @@ private fun ttsSamples(): Map<String, String> = mapOf(
 )
 
 private fun speakSample(
-    context: android.content.Context,
-    engine: androidx.compose.runtime.MutableState<TextToSpeech?>,
+    context: Context,
+    engine: MutableState<TextToSpeech?>,
+    requestId: MutableIntState,
     languages: List<TtsVoiceUiState>,
     selectedCode: String,
     samples: Map<String, String>,
-    onStatus: (String) -> Unit,
+    onStatus: (String, Boolean) -> Unit,
 ) {
     if (languages.isEmpty()) {
-        onStatus("The bundled voices could not be read.")
+        onStatus(context.getString(R.string.status_voices_unavailable), true)
         return
     }
     val chosen = languages.firstOrNull { it.code == selectedCode }
@@ -129,21 +145,28 @@ private fun speakSample(
     val bcp47 = chosen.bcp47
     val sample = samples[chosen.code] ?: samples["en"]!!
 
-    onStatus("Loading…")
+    val id = ++requestId.intValue
+    onStatus(context.getString(R.string.status_loading), false)
     engine.value?.shutdown()
     var tts: TextToSpeech? = null
     tts = TextToSpeech(
         context,
         { st ->
+            if (requestId.intValue != id) {
+                tts?.shutdown()
+                return@TextToSpeech
+            }
             if (st == TextToSpeech.SUCCESS) {
                 tts?.language = Locale.forLanguageTag(bcp47)
                 tts?.speak(
                     sample,
-                    TextToSpeech.QUEUE_FLUSH, null, "sample",
+                    TextToSpeech.QUEUE_FLUSH,
+                    null,
+                    "sample",
                 )
-                onStatus("")
+                onStatus("", false)
             } else {
-                onStatus("Engine failed to start.")
+                onStatus(context.getString(R.string.status_engine_failed), true)
             }
         },
         context.packageName,
@@ -158,15 +181,22 @@ private fun TtsTestCard(
     selectedCode: String,
     onSelect: (String) -> Unit,
     status: String,
+    isError: Boolean,
     onSpeak: () -> Unit,
 ) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.try_the_voice), fontWeight = FontWeight.Bold)
+            Text(
+                stringResource(R.string.try_the_voice),
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
 
             if (languages.isNotEmpty()) {
                 // Language picker for the TTS test.
                 VoiceLanguageDropdown(
+                    enabled = enabled,
                     languages = languages,
                     selectedCode = selectedCode,
                     onSelect = onSelect,
@@ -177,8 +207,21 @@ private fun TtsTestCard(
             Button(
                 enabled = enabled,
                 onClick = onSpeak,
-            ) { Text(stringResource(R.string.speak_sample)) }
-            if (status.isNotBlank()) Text(status, color = MaterialTheme.colorScheme.primary)
+            ) {
+                Text(
+                    stringResource(R.string.speak_sample),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (status.isNotBlank()) {
+                Text(
+                    status,
+                    color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }
@@ -189,6 +232,7 @@ private fun TtsTestCard(
  */
 @Composable
 private fun VoiceLanguageDropdown(
+    enabled: Boolean,
     languages: List<TtsVoiceUiState>,
     selectedCode: String,
     onSelect: (String) -> Unit,
@@ -197,9 +241,13 @@ private fun VoiceLanguageDropdown(
     var expanded by remember { mutableStateOf(false) }
     val selected = languages.firstOrNull { it.code == selectedCode }
     Box(modifier) {
-        OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
+        OutlinedButton(
+            enabled = enabled,
+            onClick = { expanded = true },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
             Text(
-                selected?.let { "${it.nativeName} (${it.englishName})" } ?: selectedCode,
+                selected?.displayLabel() ?: selectedCode,
                 modifier = Modifier.weight(1f),
                 textAlign = TextAlign.Start,
                 maxLines = 1,
@@ -215,10 +263,22 @@ private fun VoiceLanguageDropdown(
                         onSelect(voice.code)
                         expanded = false
                     },
-                    text = { Text("${voice.nativeName} · ${voice.englishName} (${voice.code})") },
+                    text = {
+                        Text(
+                            voice.menuLabel(),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
                     selectedLeadingIcon = { IconCheck() },
                 )
             }
         }
     }
 }
+
+private fun TtsVoiceUiState.displayLabel(): String =
+    if (nativeName == englishName) nativeName else "$nativeName ($englishName)"
+
+private fun TtsVoiceUiState.menuLabel(): String =
+    if (nativeName == englishName) "$nativeName ($code)" else "$nativeName · $englishName ($code)"

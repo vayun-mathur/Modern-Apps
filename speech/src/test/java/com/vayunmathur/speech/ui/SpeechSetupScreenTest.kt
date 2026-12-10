@@ -60,6 +60,7 @@ class SpeechSetupScreenTest {
     fun brokenInstallStateShowsWarningAndAllSteps() {
         setScreen(SpeechSetupUiState())
         rule.onNodeWithText("Install looks damaged").assertIsDisplayed()
+        rule.onNodeWithText("Reinstall the app to restore speech models.").assertIsDisplayed()
         rule.onNodeWithText("1. Microphone access").assertIsDisplayed()
         rule.onNodeWithText("2. Set as speech recognizer").assertIsDisplayed()
         shown("3. Set as text-to-speech engine")
@@ -132,7 +133,7 @@ class SpeechSetupScreenTest {
         rule.waitForIdle()
         // Under Robolectric no recognition service is bound, so the card explains step 2.
         val shown = runCatching {
-            rule.onNodeWithText("No recognizer selected yet (finish step 2).").assertExists()
+            rule.onNodeWithText("Select a recognizer in step 2.").assertExists()
             true
         }.getOrDefault(false)
         val listening = runCatching {
@@ -147,6 +148,8 @@ class SpeechSetupScreenTest {
         setScreen(
             SpeechSetupUiState(modelReady = true, ttsModelReady = false, ttsVoices = languages),
         )
+        rule.onNodeWithText("English").performScrollTo()
+        rule.onNodeWithText("English").assertIsNotEnabled()
         rule.onNodeWithText("Speak sample").performScrollTo()
         rule.onNodeWithText("Speak sample").assertIsNotEnabled()
     }
@@ -161,6 +164,7 @@ class SpeechSetupScreenTest {
         )
         shown("Deutsch (German)")
         rule.onNodeWithText("Deutsch (German)").performClick()
+        rule.onNodeWithText("English (en)").assertIsDisplayed()
         rule.onNodeWithText("Français · French (fr)").assertIsDisplayed()
         rule.onNodeWithText("Deutsch · German (de)").assertIsSelected()
         rule.onNodeWithText("Français · French (fr)").performClick()
@@ -176,7 +180,7 @@ class SpeechSetupScreenTest {
                 ttsVoices = languages, currentTestLang = "xx",
             ),
         )
-        shown("English (English)")
+        shown("English")
     }
 
     @Test
@@ -188,7 +192,7 @@ class SpeechSetupScreenTest {
         rule.onNodeWithText("Speak sample").assertIsEnabled()
         rule.onNodeWithText("Speak sample").performClick()
         rule.waitForIdle()
-        rule.onNodeWithText("The bundled voices could not be read.").assertExists()
+        rule.onNodeWithText("Voices unavailable.").assertExists()
     }
 
     @Test

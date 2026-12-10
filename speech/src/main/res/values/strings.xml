@@ -12,5 +12,19 @@
     <string name="speak_sample">Speak sample</string>
     <string name="heard">Heard: %1$s</string>
     <string name="broken_install_title">Install looks damaged</string>
-    <string name="broken_install_body">A bundled model could not be read. Reinstalling the app should fix it.</string>
+    <string name="broken_install_body">Reinstall the app to restore speech models.</string>
+    <string name="step_microphone_access">Microphone access</string>
+    <string name="step_set_recognizer">Set as speech recognizer</string>
+    <string name="step_set_tts">Set as text-to-speech engine</string>
+    <string name="status_no_recognizer">Select a recognizer in step 2.</string>
+    <string name="status_listening">Listening…</string>
+    <string name="status_transcribing">Transcribing…</string>
+    <string name="status_no_speech">No speech heard.</string>
+    <string name="status_audio_error">Audio error.</string>
+    <string name="status_recognizer_busy">Recognizer busy.</string>
+    <string name="status_mic_permission_needed">Microphone permission needed.</string>
+    <string name="status_error">Error (%1$d)</string>
+    <string name="status_voices_unavailable">Voices unavailable.</string>
+    <string name="status_loading">Loading…</string>
+    <string name="status_engine_failed">Engine failed to start.</string>
 </resources>

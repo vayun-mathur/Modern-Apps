@@ -6,12 +6,16 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.provider.Settings
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.vayunmathur.library.ui.rememberPermissionRequest
 import com.vayunmathur.speech.domain.SupertonicVoices
 import com.vayunmathur.speech.platform.SupertonicBundle
@@ -23,6 +27,14 @@ import com.vayunmathur.speech.service.WhisperRecognitionService
 internal fun SetupScreen() {
     val context = LocalContext.current
     var refresh by remember { mutableIntStateOf(0) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) refresh++
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     // Recompute status whenever [refresh] changes (bumped when returning from settings).
     val isDefault = remember(refresh) {
@@ -101,8 +113,14 @@ internal fun SetupScreen() {
             }
 
             override fun openTtsSettings() {
-                runCatching { context.startActivity(Intent("com.android.settings.TTS_SETTINGS")) }
-                    .onFailure { runCatching { context.startActivity(Intent(Settings.ACTION_SETTINGS)) } }
+                val ttsIntent = Intent("com.android.settings.TTS_SETTINGS").apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                val fallbackIntent = Intent(Settings.ACTION_SETTINGS).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                runCatching { context.startActivity(ttsIntent) }
+                    .onFailure { runCatching { context.startActivity(fallbackIntent) } }
                 refresh++
             }
 

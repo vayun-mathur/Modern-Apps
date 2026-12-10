@@ -1,11 +1,11 @@
 package com.vayunmathur.speech.ui
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
-import android.speech.tts.TextToSpeech
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -22,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
@@ -82,6 +85,8 @@ private fun BrokenInstallCard(state: SpeechSetupUiState) {
                     stringResource(R.string.broken_install_title),
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.error,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = stringResource(R.string.broken_install_body),
@@ -97,12 +102,16 @@ private fun BrokenInstallCard(state: SpeechSetupUiState) {
 private fun MicStep(state: SpeechSetupUiState, actions: SpeechSetupActions) {
     StepCard(
         index = 1,
-        title = "Microphone access",
+        title = stringResource(R.string.step_microphone_access),
         done = state.hasMic,
     ) {
         if (!state.hasMic) {
             Button(onClick = actions::requestMicPermission) {
-                Text(stringResource(R.string.grant_microphone))
+                Text(
+                    stringResource(R.string.grant_microphone),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }
@@ -112,11 +121,15 @@ private fun MicStep(state: SpeechSetupUiState, actions: SpeechSetupActions) {
 private fun RecognizerStep(state: SpeechSetupUiState, actions: SpeechSetupActions) {
     StepCard(
         index = 2,
-        title = "Set as speech recognizer",
+        title = stringResource(R.string.step_set_recognizer),
         done = state.isRecognizerDefault,
     ) {
         OutlinedButton(onClick = actions::openVoiceInputSettings) {
-            Text(stringResource(R.string.open_voice_input_settings))
+            Text(
+                stringResource(R.string.open_voice_input_settings),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
@@ -125,11 +138,15 @@ private fun RecognizerStep(state: SpeechSetupUiState, actions: SpeechSetupAction
 private fun TtsStep(state: SpeechSetupUiState, actions: SpeechSetupActions) {
     StepCard(
         index = 3,
-        title = "Set as text-to-speech engine",
+        title = stringResource(R.string.step_set_tts),
         done = state.isTtsDefault,
     ) {
         OutlinedButton(onClick = actions::openTtsSettings) {
-            Text(stringResource(R.string.open_text_to_speech_settings))
+            Text(
+                stringResource(R.string.open_text_to_speech_settings),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
@@ -147,6 +164,8 @@ private fun StepCard(
                 "$index. $title" + if (done) "  ✓" else "",
                 fontWeight = FontWeight.Bold,
                 color = if (done) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
             action()
         }
@@ -157,45 +176,121 @@ private fun StepCard(
 private fun TestSection(enabled: Boolean) {
     val context = LocalContext.current
     var status by remember { mutableStateOf("") }
+    var isError by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf("") }
+    val recognizer = remember { mutableStateOf<SpeechRecognizer?>(null) }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            recognizer.value?.destroy()
+            recognizer.value = null
+        }
+    }
 
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.try_it), fontWeight = FontWeight.Bold)
+            Text(
+                stringResource(R.string.try_it),
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             Button(
                 enabled = enabled,
                 onClick = {
-                    if (!SpeechRecognizer.isRecognitionAvailable(context)) {
-                        status = "No recognizer selected yet (finish step 2)."
-                        return@Button
-                    }
-                    result = ""
-                    status = "Listening…"
-                    val sr = SpeechRecognizer.createSpeechRecognizer(context)
-                    sr.setRecognitionListener(object : RecognitionListener {
-                        override fun onReadyForSpeech(params: Bundle?) {}
-                        override fun onBeginningOfSpeech() {}
-                        override fun onRmsChanged(rmsdB: Float) {}
-                        override fun onBufferReceived(buffer: ByteArray?) {}
-                        override fun onEndOfSpeech() { status = "Transcribing…" }
-                        override fun onError(error: Int) { status = "Error ($error)"; sr.destroy() }
-                        override fun onResults(results: Bundle?) {
-                            result = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                                ?.firstOrNull().orEmpty()
-                            status = ""
-                            sr.destroy()
-                        }
-                        override fun onPartialResults(partialResults: Bundle?) {}
-                        override fun onEvent(eventType: Int, params: Bundle?) {}
-                    })
-                    val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                        putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                    }
-                    sr.startListening(intent)
+                    startRecognitionTest(
+                        context = context,
+                        recognizer = recognizer,
+                        onStatus = { message, error ->
+                            status = message
+                            isError = error
+                        },
+                        onResult = { result = it },
+                    )
                 },
-            ) { Text(stringResource(R.string.test_microphone)) }
-            if (status.isNotBlank()) Text(status, color = MaterialTheme.colorScheme.primary)
+            ) {
+                Text(
+                    stringResource(R.string.test_microphone),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (status.isNotBlank()) {
+                Text(
+                    status,
+                    color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
             if (result.isNotBlank()) Text(stringResource(R.string.heard, result))
         }
     }
+}
+
+private fun startRecognitionTest(
+    context: Context,
+    recognizer: MutableState<SpeechRecognizer?>,
+    onStatus: (String, Boolean) -> Unit,
+    onResult: (String) -> Unit,
+) {
+    recognizer.value?.destroy()
+    recognizer.value = null
+    if (!SpeechRecognizer.isRecognitionAvailable(context)) {
+        onStatus(context.getString(R.string.status_no_recognizer), true)
+        return
+    }
+    onResult("")
+    onStatus(context.getString(R.string.status_listening), false)
+    val sr = SpeechRecognizer.createSpeechRecognizer(context)
+    recognizer.value = sr
+    sr.setRecognitionListener(object : RecognitionListener {
+        override fun onReadyForSpeech(params: Bundle?) = Unit
+        override fun onBeginningOfSpeech() = Unit
+        override fun onRmsChanged(rmsdB: Float) = Unit
+        override fun onBufferReceived(buffer: ByteArray?) = Unit
+        override fun onEndOfSpeech() {
+            if (recognizer.value === sr) {
+                onStatus(context.getString(R.string.status_transcribing), false)
+            }
+        }
+        override fun onError(error: Int) {
+            if (recognizer.value === sr) {
+                recognizer.value = null
+                onStatus(recognitionErrorText(context, error), true)
+            }
+            sr.destroy()
+        }
+        override fun onResults(results: Bundle?) {
+            if (recognizer.value === sr) {
+                recognizer.value = null
+                val heard = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                    ?.firstOrNull().orEmpty().trim()
+                onResult(heard)
+                if (heard.isBlank()) {
+                    onStatus(context.getString(R.string.status_no_speech), true)
+                } else {
+                    onStatus("", false)
+                }
+            }
+            sr.destroy()
+        }
+        override fun onPartialResults(partialResults: Bundle?) = Unit
+        override fun onEvent(eventType: Int, params: Bundle?) = Unit
+    })
+    val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+        putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+    }
+    sr.startListening(intent)
+}
+
+private fun recognitionErrorText(context: Context, error: Int): String = when (error) {
+    SpeechRecognizer.ERROR_NO_MATCH,
+    SpeechRecognizer.ERROR_SPEECH_TIMEOUT,
+    -> context.getString(R.string.status_no_speech)
+    SpeechRecognizer.ERROR_AUDIO -> context.getString(R.string.status_audio_error)
+    SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> context.getString(R.string.status_recognizer_busy)
+    SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ->
+        context.getString(R.string.status_mic_permission_needed)
+    else -> context.getString(R.string.status_error, error)
 }

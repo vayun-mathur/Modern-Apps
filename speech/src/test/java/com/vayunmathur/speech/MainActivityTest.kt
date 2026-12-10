@@ -61,7 +61,7 @@ class MainActivityTest {
     @Test
     fun activityShowsBundledLanguageInVoicePicker() {
         rule.waitForIdle()
-        rule.onNodeWithText("English (English)").performScrollTo()
-        rule.onNodeWithText("English (English)").assertIsDisplayed()
+        rule.onNodeWithText("English").performScrollTo()
+        rule.onNodeWithText("English").assertIsDisplayed()
     }
 }
