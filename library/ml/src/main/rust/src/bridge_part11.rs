@@ -92,26 +92,19 @@ jni_fn! { /// Bring up Gemma 4 from its two `.maml`s and its tokenizer table. Re
 ///
 /// Called only by the JVM, with a valid `env`, arrays it owns, and descriptors nothing else holds.
 #[allow(clippy::too_many_arguments)] Java_com_vayunmathur_library_ml_MlNative_createGemma4 -> jlong; (_class: JClass<'l>, text_fd: jint, text_offset: jlong, text_length: jlong, embed_fd: jint, embed_offset: jlong, embed_length: jlong, head_fd: jint, head_offset: jlong, head_length: jlong, tokenizer: JByteArray<'l>, budget: jlong) |env| {
-        // Both descriptors are adopted before anything may fail. The caller detached them, so a path
-        // that returns without wrapping one leaks it for the life of the process - and there are
-        // three here (the head is optional), so the usual single-`fd` shape is not enough.
-        if text_fd < 0 || embed_fd < 0 {
+        // Adopt every non-negative descriptor into an owning `File` BEFORE any early return:
+        // the caller detached them, so returning early on one invalid fd without wrapping the
+        // other valid ones would leak those descriptors for the life of the process.
+        // SAFETY: the caller detached each non-negative descriptor, so nothing else owns it,
+        // and `File` closes it on drop on every path.
+        let text = if text_fd >= 0 { Some(unsafe { File::from_raw_fd(text_fd) }) } else { None };
+        let embed = if embed_fd >= 0 { Some(unsafe { File::from_raw_fd(embed_fd) }) } else { None };
+        let head = if head_fd >= 0 { Some(unsafe { File::from_raw_fd(head_fd) }) } else { None };
+        let (Some(text), Some(embed)) = (text, embed) else {
             let message = format!("gemma4 is unavailable: descriptors {text_fd} and {embed_fd}");
             set_gemma4_error(Some(message.clone()));
             log(&message);
             return Ok(0);
-        }
-        // SAFETY: the caller detached both, so nothing else owns them, and `File` closes them on drop
-        // including on every failure path below.
-        let text = unsafe { File::from_raw_fd(text_fd) };
-        let embed = unsafe { File::from_raw_fd(embed_fd) };
-        // The head file is optional: -1 means absent (old downloads), and native
-        // falls back to the host head. A non-negative fd is adopted like the rest.
-        let head: Option<File> = if head_fd >= 0 {
-            // SAFETY: same contract as text/embed above.
-            Some(unsafe { File::from_raw_fd(head_fd) })
-        } else {
-            None
         };
         let spans = (
             u64::try_from(text_offset),

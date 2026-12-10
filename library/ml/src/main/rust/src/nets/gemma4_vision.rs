@@ -320,10 +320,14 @@ impl Grid {
             return Err(format!("{width}x{height} resizes to nothing"));
         } else if target_h == 0 {
             target_h = SIDE_MULTIPLE;
-            target_w = ((w / h).floor() as u32 * SIDE_MULTIPLE).max(SIDE_MULTIPLE).min(longest);
+            target_w = ((w / h).floor() as u32)
+                .saturating_mul(SIDE_MULTIPLE)
+                .clamp(SIDE_MULTIPLE, longest);
         } else if target_w == 0 {
             target_w = SIDE_MULTIPLE;
-            target_h = ((h / w).floor() as u32 * SIDE_MULTIPLE).max(SIDE_MULTIPLE).min(longest);
+            target_h = ((h / w).floor() as u32)
+                .saturating_mul(SIDE_MULTIPLE)
+                .clamp(SIDE_MULTIPLE, longest);
         }
         let grid = Grid::new(target_h / PATCH, target_w / PATCH)?;
         if grid.soft_tokens() > soft_tokens {
@@ -348,10 +352,14 @@ impl Grid {
             ));
         }
         let ceiling = max_patches(SOFT_TOKEN_BUDGETS[SOFT_TOKEN_BUDGETS.len() - 1]);
-        if grid.patches() > ceiling {
+        let patches = rows.checked_mul(cols).ok_or_else(|| {
+            format!(
+                "{rows}x{cols} overflows patch count, past the {ceiling} the largest budget allows"
+            )
+        })?;
+        if patches > ceiling {
             return Err(format!(
-                "{rows}x{cols} is {} patches, past the {ceiling} the largest budget allows",
-                grid.patches()
+                "{rows}x{cols} is {patches} patches, past the {ceiling} the largest budget allows"
             ));
         }
         Ok(grid)

@@ -358,23 +358,8 @@ impl Kind {
 
     /// Every arena range this kind reads, in **fp16 elements**, given one op's [`Push`].
     ///
-    /// The mirror of [`Kind::weight_reads`] for the other buffer, and the reason it is `pub` is
-    /// [`super::schedule`]: deciding whether two ops need a barrier between them is exactly
-    /// "does the later one read what the earlier one wrote", and that question needs both sides
-    /// to be exact.
-    ///
-    /// # Why [`Reads::Unknown`] exists
-    ///
-    /// This table began as the arms of `tests::assert_no_aliasing`, which checks a *weaker*
-    /// property: that an op does not read the range it is writing. A table that under-reports an
-    /// operand still passes that check in every net where the operand happens not to overlap the
-    /// output — but a scheduler believing the same table would drop a barrier and read a value
-    /// the previous op had not finished writing, non-deterministically, on one driver.
-    ///
-    /// So there is no catch-all. A kind whose reads have not been checked against its shader
-    /// answers [`Reads::Unknown`], which every caller must treat as "reads everything". Adding a
-    /// kind is then a choice to audit it or to be conservative, rather than a default that is
-    /// silently wrong.
+    /// Mirror of [`Kind::weight_reads`] for [`super::schedule`] and `tests::assert_no_aliasing`.
+    /// Every variant is listed exhaustively; unaudited kinds would return [`Reads::Unknown`].
     pub fn arena_reads(self, push: &Push) -> Reads {
         // Every input plane, as the generic shape-driven kinds read it.
         let dense = push.in_c * push.in_h * push.in_w;
@@ -395,14 +380,27 @@ impl Kind {
             Kind::AddBroadcast => two((push.in0, written), (push.in1, push.out_c)),
             // Reads no arena at all - it is a copy out of the weights file.
             Kind::Constant => Reads::Ranges(Vec::new()),
-            // Q and K are each `in_c` channels but of their own lengths, which the score map's
-            // height and width carry.
-            Kind::AttnScores | Kind::AttnScoresRelative | Kind::AttnScoresBanded => {
-                two((push.in0, push.in_c * push.out_h), (push.in1, push.in_c * push.out_w))
+            Kind::AttnScores | Kind::AttnScoresRelative => {
+                let kc = if push.kv_heads == 0 {
+                    push.in_c
+                } else {
+                    push.in_c / push.group.max(1) * push.kv_heads
+                };
+                two((push.in0, push.in_c * push.out_h), (push.in1, kc * push.out_w))
             }
-            // The score map is `[heads, queries, keys]`; V is a sequence of keys.
-            Kind::AttnApply | Kind::AttnApplyRelative | Kind::AttnApplyBanded => {
-                two((push.in0, push.group * push.out_w * push.in_w), (push.in1, dense))
+            Kind::AttnScoresBanded => {
+                two((push.in0, push.in_c * push.out_h), (push.in1, push.in_c * push.out_h))
+            }
+            Kind::AttnApply | Kind::AttnApplyRelative => {
+                let vc = if push.kv_heads == 0 {
+                    push.in_c
+                } else {
+                    push.in_c / push.group.max(1) * push.kv_heads
+                };
+                two((push.in0, push.group * push.out_w * push.in_w), (push.in1, vc * push.in_h * push.in_w))
+            }
+            Kind::AttnApplyBanded => {
+                two((push.in0, push.group * push.out_w * push.kh), (push.in1, dense))
             }
             // One query against a position-major cache. Q is one position of `in_c` channels; the
             // cache is `out_w` positions of `kv_heads * head_dim`, which under grouped- or

@@ -150,12 +150,14 @@ pub fn decode(logits: &[f32], used: usize, dictionary: &Dictionary) -> Result<De
 
     for step in 0..used {
         let mut best = 0;
-        let mut peak = at(0, step)?;
-        for label in 1..labels {
+        let mut peak = f32::NEG_INFINITY;
+        let mut saw_finite = false;
+        for label in 0..labels {
             let value = at(label, step)?;
-            if value > peak {
+            if !value.is_nan() && (!saw_finite || value > peak) {
                 peak = value;
                 best = label;
+                saw_finite = true;
             }
         }
         // A repeat of the immediately preceding label is the same character held across
@@ -167,10 +169,15 @@ pub fn decode(logits: &[f32], used: usize, dictionary: &Dictionary) -> Result<De
                 // number is compared against a threshold by callers.
                 let mut denominator = 0.0f64;
                 for label in 0..labels {
-                    denominator += ((at(label, step)? - peak) as f64).exp();
+                    let value = at(label, step)?;
+                    if !value.is_nan() {
+                        denominator += ((value - peak) as f64).exp();
+                    }
                 }
                 text.push_str(character);
-                total += 1.0 / denominator;
+                if denominator > 0.0 && denominator.is_finite() {
+                    total += 1.0 / denominator;
+                }
                 kept += 1;
             }
         }

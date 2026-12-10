@@ -99,7 +99,9 @@ pub struct Maps<'a> {
 /// the order of equal-scoring proposals under the stable sort in [`suppress`].
 pub fn decode(maps: &Maps, stride: u32, threshold: f32, out: &mut Vec<Face>) -> Result<(), String> {
     let (h, w) = (maps.shape.h, maps.shape.w);
-    let cells = (h * w) as usize;
+    let cells = (h as usize)
+        .checked_mul(w as usize)
+        .ok_or_else(|| format!("score map {h}x{w} overflows"))?;
     if maps.shape.c as usize != ANCHORS {
         return Err(format!("a score map with {} channels, not {ANCHORS}", maps.shape.c));
     }
@@ -108,7 +110,7 @@ pub fn decode(maps: &Maps, stride: u32, threshold: f32, out: &mut Vec<Face>) -> 
         ("box", maps.bbox, ANCHORS * 4),
         ("keypoint", maps.keypoints, ANCHORS * KEYPOINTS * 2),
     ] {
-        if map.len() != cells * channels {
+        if cells.checked_mul(channels) != Some(map.len()) {
             return Err(format!(
                 "a {name} map of {} values, not {channels} x {h} x {w}",
                 map.len()
@@ -127,7 +129,7 @@ pub fn decode(maps: &Maps, stride: u32, threshold: f32, out: &mut Vec<Face>) -> 
             for column in 0..w {
                 let index = (row * w + column) as usize;
                 let score = at(maps.score, anchor, index)?;
-                if score < threshold {
+                if !(score.is_finite() && score >= threshold) {
                     continue;
                 }
                 // The centre, with no half-cell offset. See the module docs.

@@ -80,7 +80,8 @@ internal class NativeSegmenter(
      * is the network's own resolution, which the caller upsamples.
      */
     fun segment(bitmap: Bitmap): SegmentationMask? {
-        if (handle == 0L) return null
+        val live = handle
+        if (live == 0L) return null
         // `getPixels` cannot read a HARDWARE bitmap, and a null config means an unknown
         // one. Copying is the only option, and doing it here keeps both call sites from
         // each having to remember.
@@ -91,16 +92,23 @@ internal class NativeSegmenter(
         } ?: return null
 
         return try {
-            val count = readable.width * readable.height
+            if (readable.isRecycled) return null
+            val countLong = readable.width.toLong() * readable.height.toLong()
+            if (countLong <= 0L || countLong > Int.MAX_VALUE) return null
+            val count = countLong.toInt()
             var buffer = pixels
             if (buffer == null || buffer.size != count) {
                 buffer = IntArray(count)
                 pixels = buffer
             }
-            readable.getPixels(buffer, 0, readable.width, 0, 0, readable.width, readable.height)
-            val values = MlNative.segment(handle, buffer, readable.width, readable.height)
+            try {
+                readable.getPixels(buffer, 0, readable.width, 0, 0, readable.width, readable.height)
+            } catch (expected: IllegalStateException) {
+                return null
+            }
+            val values = MlNative.segment(live, buffer, readable.width, readable.height)
                 ?: return null
-            SegmentationMask(MlNative.maskWidth(handle), MlNative.maskHeight(handle), values)
+            SegmentationMask(MlNative.maskWidth(live), MlNative.maskHeight(live), values)
         } finally {
             if (readable !== bitmap) readable.recycle()
         }
@@ -114,9 +122,12 @@ internal class NativeSegmenter(
 
     /** Free the network. Idempotent, and safe to call from a `DisposableEffect`. */
     override fun close() {
-        val toDestroy = handle
-        handle = 0L
-        pixels = null
+        val toDestroy = synchronized(this) {
+            val current = handle
+            handle = 0L
+            pixels = null
+            current
+        }
         if (toDestroy != 0L) MlNative.destroy(toDestroy)
     }
 }

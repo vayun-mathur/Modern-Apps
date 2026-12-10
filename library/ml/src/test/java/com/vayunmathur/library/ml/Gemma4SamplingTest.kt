@@ -123,4 +123,25 @@ class Gemma4SamplingTest {
             }
         }
     }
+
+    @Test
+    fun `NaN logits never beat finite tokens in greedy or sampled draws`() {
+        val withNan = floatArrayOf(Float.NaN, 1f, 5f, Float.NaN, 2f)
+        assertEquals(2, sampleGemma4Logits(withNan, Sampling.Greedy, step = 0))
+        val cfg = Sampling(topK = 2, topP = 0.95f, temperature = 1f, seed = 7L)
+        val sampled = sampleGemma4Logits(withNan, cfg, step = 0)
+        assertTrue(sampled == 2 || sampled == 4, "expected finite top-2 token, got $sampled")
+        assertEquals(-1, sampleGemma4Logits(floatArrayOf(Float.NaN, Float.NaN), Sampling.Chat, 0))
+        val nanCandidates = floatArrayOf(Float.NaN, 0f, 5f, 2f, 2f, 4f)
+        assertEquals(2, sampleGemma4Candidates(nanCandidates, Sampling.Greedy, step = 0))
+    }
+
+    @Test
+    fun `tiny or NaN temperature stays finite and selects a valid token`() {
+        val values = floatArrayOf(10f, 9f, 1f)
+        val tiny = Sampling(topK = 3, topP = 0.95f, temperature = 1e-38f)
+        val nanTemp = Sampling(topK = 3, topP = 0.95f, temperature = Float.NaN)
+        assertEquals(0, sampleGemma4Logits(values, tiny, step = 0))
+        assertEquals(0, sampleGemma4Logits(values, nanTemp, step = 0))
+    }
 }

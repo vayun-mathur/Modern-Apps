@@ -34,6 +34,12 @@ impl Mapping {
         if page == 0 || len == 0 {
             return None;
         }
+        // Verify the backing file covers `offset..offset + len` before mapping: on Unix, mapping
+        // past EOF succeeds and then raises SIGBUS on read instead of returning an I/O error.
+        let file_len = file.metadata().ok()?.len();
+        if offset.checked_add(len)? > file_len {
+            return None;
+        }
         let aligned = offset - offset % page;
         let slack = usize::try_from(offset - aligned).ok()?;
         let len = slack.checked_add(usize::try_from(len).ok()?)?;

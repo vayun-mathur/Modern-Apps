@@ -215,13 +215,13 @@ impl Graph {
                             format!("emitter: node {i} input {} has no shape", input.0)
                         })?;
                     let per_group = in_shape.c / group.max(&1);
-                    let w = file_index(
-                        *weight,
-                        true,
-                        shape.c * per_group * kernel.0 * kernel.1,
-                        "kernel-int",
-                    )?;
-                    let s = file_index(*scale, false, shape.c, "scale")?;
+                    let taps = per_group * kernel.0 * kernel.1;
+                    let w = file_index(*weight, true, shape.c * taps, "kernel-int")?;
+                    let scale_len = match quant {
+                        Quant::I4 => shape.c * taps.div_ceil(I4_BLOCK),
+                        Quant::I8 | Quant::Q2K => shape.c,
+                    };
+                    let s = file_index(*scale, false, scale_len, "scale")?;
                     let b = file_index(*bias, false, shape.c, "bias")?;
                     u32s(
                         &mut nodes_bytes,

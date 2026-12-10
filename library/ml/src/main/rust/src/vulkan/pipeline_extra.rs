@@ -306,6 +306,7 @@ impl Shaders {
             self.cache_write,
             self.softcap,
             self.activate,
+            self.gated_activate,
             self.conv_vec_int4,
             self.conv_point_int4,
             self.conv_vec_q2k,

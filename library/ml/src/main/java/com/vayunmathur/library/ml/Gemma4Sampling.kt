@@ -58,12 +58,13 @@ data class Sampling(
  */
 fun sampleGemma4Logits(logits: FloatArray, config: Sampling, step: Int): Int {
     if (logits.isEmpty()) return EMPTY_LOGITS_TOKEN
-    if (config.temperature <= 0f || (config.topK <= 1 && config.topP >= 1f)) {
+    if (!(config.temperature > 0f) || (config.topK <= 1 && config.topP >= 1f)) {
         return argmaxGemma4(logits)
     }
-    // Descending logit order, truncated to top_k first: top_p then runs over at most k entries
-    // rather than all 262,144 on every step.
-    val order = logits.indices.sortedByDescending { logits[it] }
+    // Descending logit order, skipping NaNs so a NaN never sorts above finite logits, then
+    // truncated to top_k first: top_p then runs over at most k entries rather than all 262,144.
+    val order = logits.indices.filter { !logits[it].isNaN() }.sortedByDescending { logits[it] }
+    if (order.isEmpty()) return EMPTY_LOGITS_TOKEN
     val pool = if (config.topK in 1 until order.size) order.subList(0, config.topK) else order
     val weights = softmaxWeights(logits, pool, config.temperature)
     val kept = topPKept(weights, config.topP)
@@ -88,28 +89,42 @@ const val GEMMA4_TOP_K_CANDIDATES = 64
 fun sampleGemma4Candidates(candidates: FloatArray, config: Sampling, step: Int): Int {
     if (candidates.size < 2) return EMPTY_LOGITS_TOKEN
     val count = candidates.size / 2
-    val ids = List(count) { candidates[it * 2 + 1].toInt() }
-    if (config.temperature <= 0f || (config.topK <= 1 && config.topP >= 1f)) return ids[0]
-    val take = if (config.topK in 1 until count) config.topK else count
-    val pool = ids.subList(0, take)
-    val weights = softmaxOver(List(take) { candidates[it * 2] }, config.temperature)
+    val validLogits = ArrayList<Float>(count)
+    val validIds = ArrayList<Int>(count)
+    for (i in 0 until count) {
+        val logit = candidates[i * 2]
+        val id = candidates[i * 2 + 1]
+        if (!logit.isNaN() && id.isFinite()) {
+            validLogits.add(logit)
+            validIds.add(id.toInt())
+        }
+    }
+    if (validIds.isEmpty()) return EMPTY_LOGITS_TOKEN
+    if (!(config.temperature > 0f) || (config.topK <= 1 && config.topP >= 1f)) return validIds[0]
+    val take = if (config.topK in 1 until validIds.size) config.topK else validIds.size
+    val pool = validIds.subList(0, take)
+    val weights = softmaxOver(validLogits.subList(0, take), config.temperature)
     val kept = topPKept(weights, config.topP)
     return drawFromPool(pool, weights, kept, config.seed + step)
 }
 
 private fun softmaxOver(values: List<Float>, temperature: Float): DoubleArray {
-    val invTemp = 1f / temperature
     var peak = Float.NEGATIVE_INFINITY
     for (value in values) {
-        val scaled = value * invTemp
-        if (scaled > peak) peak = scaled
+        if (value > peak) peak = value
     }
-    // `exp(top - peak)`: shifting by the peak keeps the largest term at 1 rather than
-    // overflowing, and monotonicity means the ordering is unchanged.
     val mass = DoubleArray(values.size)
+    if (!peak.isFinite() || !temperature.isFinite()) {
+        val uniform = 1.0 / values.size
+        for (at in mass.indices) mass[at] = uniform
+        return mass
+    }
+    // Subtract `peak` BEFORE dividing by `temperature` in Double so small temperatures cannot
+    // overflow `value / temperature` into `+Inf - +Inf = NaN`.
+    val temp = temperature.toDouble()
     var total = 0.0
     for (at in values.indices) {
-        val weight = exp((values[at] * invTemp - peak).toDouble())
+        val weight = exp((values[at].toDouble() - peak.toDouble()) / temp)
         mass[at] = weight
         total += weight
     }
@@ -153,9 +168,14 @@ private const val EMPTY_LOGITS_TOKEN = -1
 
 /** The most likely token, and nothing else. Shared with the temperature-0 path above. */
 private fun argmaxGemma4(logits: FloatArray): Int {
-    var best = 0
-    for (index in 1 until logits.size) {
-        if (logits[index] > logits[best]) best = index
+    var best = -1
+    var peak = Float.NEGATIVE_INFINITY
+    for (index in logits.indices) {
+        val value = logits[index]
+        if (!value.isNaN() && (best < 0 || value > peak)) {
+            best = index
+            peak = value
+        }
     }
-    return best
+    return if (best < 0) EMPTY_LOGITS_TOKEN else best
 }

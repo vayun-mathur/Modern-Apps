@@ -110,12 +110,18 @@ impl Node {
 /// `floor((in + pad - dilation * (k - 1) - 1) / stride) + 1`, ONNX's convolution
 /// output size.
 fn conv_out(input: u32, kernel: u32, stride: u32, dilation: u32, pad_total: u32) -> u32 {
-    let effective = dilation * (kernel - 1) + 1;
-    let padded = input + pad_total;
-    if padded < effective || stride == 0 {
+    if kernel == 0 || stride == 0 {
         return 0;
     }
-    (padded - effective) / stride + 1
+    let Some(effective) = dilation.checked_mul(kernel - 1).and_then(|v| v.checked_add(1)) else {
+        return 0;
+    };
+    let padded = u64::from(input) + u64::from(pad_total);
+    let effective = u64::from(effective);
+    if padded < effective {
+        return 0;
+    }
+    u32::try_from((padded - effective) / u64::from(stride) + 1).unwrap_or(0)
 }
 
 /// `(in - 1) * stride + k - pad`, ONNX's transposed-convolution output size at

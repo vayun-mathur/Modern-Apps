@@ -188,12 +188,31 @@ unsafe Java_com_vayunmathur_library_ml_MlNative_topKGemma4 -> jfloatArray; (_cla
         })
     } }
 
+/// Decode `(lo, hi)` fp16 token-id lanes, rejecting non-finite or out-of-range values.
+fn decode_token_id(lo: f32, hi: f32, vocab: u32) -> Result<u32, String> {
+    if !lo.is_finite() || !hi.is_finite() || lo < 0.0 || hi < 0.0 || lo >= 2048.0 || hi >= 2048.0 {
+        return Err(format!("invalid greedy id lanes ({lo}, {hi})"));
+    }
+    let id = (hi as u32) * 2048 + (lo as u32);
+    if id >= vocab {
+        return Err(format!("the greedy id {id} is past the {vocab}-entry vocabulary"));
+    }
+    Ok(id)
+}
+
 /// The `k` largest of `logits` as `[logit, id, ...]`, descending, ties by lower id. Ids are below
 /// 2^24, so they are exact as `f32`.
 fn top_k_pairs(logits: &[f32], k: usize) -> Vec<f32> {
+    if k == 0 || logits.is_empty() {
+        return Vec::new();
+    }
     let order = |a: &u32, b: &u32| logits[*b as usize].total_cmp(&logits[*a as usize]).then(a.cmp(b));
-    let mut ids: Vec<u32> = (0..logits.len() as u32).collect();
+    let mut ids: Vec<u32> =
+        (0..logits.len() as u32).filter(|&i| !logits[i as usize].is_nan()).collect();
     let k = k.min(ids.len());
+    if k == 0 {
+        return Vec::new();
+    }
     if k < ids.len() {
         ids.select_nth_unstable_by(k - 1, order);
         ids.truncate(k);
@@ -209,6 +228,9 @@ mod top_k_tests {
         let logits = [0.5, 2.0, -1.0, 2.0, 1.5, 0.5];
         assert_eq!(super::top_k_pairs(&logits, 4), vec![2.0, 1.0, 2.0, 3.0, 1.5, 4.0, 0.5, 0.0]);
         assert_eq!(super::top_k_pairs(&logits, 9).len(), 12, "k past the vocabulary keeps all");
+        assert!(super::top_k_pairs(&logits, 0).is_empty(), "k == 0 returns empty without panic");
+        let with_nan = [f32::NAN, 1.0, f32::NAN, 3.0];
+        assert_eq!(super::top_k_pairs(&with_nan, 2), vec![3.0, 3.0, 1.0, 1.0]);
     }
 }
 impl Gemma4Handle {
@@ -234,10 +256,12 @@ impl Gemma4Handle {
         let triples = out.first().ok_or("the top-k head returned nothing")?;
         let mut pairs = Vec::with_capacity(k * 2);
         for triple in triples.chunks_exact(3).take(k) {
-            let id = triple[2] as u32 * 2048 + triple[1] as u32;
-            if id >= gemma4::VOCAB {
+            if !triple[0].is_finite() {
                 break;
             }
+            let Ok(id) = decode_token_id(triple[1], triple[2], gemma4::VOCAB) else {
+                break;
+            };
             pairs.push(gemma4::LOGIT_CAP * (triple[0] / gemma4::LOGIT_CAP).tanh());
             pairs.push(id as f32);
         }
@@ -267,10 +291,18 @@ impl Gemma4Handle {
 
     /// Prefill `pending` now, for any call that needs the cache to hold it.
     fn flush(&mut self) -> Result<(), String> {
-        let tokens = std::mem::take(&mut self.pending);
-        if !tokens.is_empty() {
-            self.prefill(&tokens, false)?;
+        if self.pending.is_empty() {
+            return Ok(());
         }
+        if self.position as usize + self.pending.len() > self.context as usize {
+            return Err(format!(
+                "a prompt of {} positions past this device's {} cache",
+                self.position as usize + self.pending.len(),
+                self.context
+            ));
+        }
+        let tokens = std::mem::take(&mut self.pending);
+        self.prefill(&tokens, false)?;
         Ok(())
     }
 
@@ -279,6 +311,13 @@ impl Gemma4Handle {
     fn fold_pending(&mut self, token: u32) -> Result<Option<Vec<f32>>, String> {
         if self.pending.is_empty() {
             return Ok(None);
+        }
+        if self.position as usize + self.pending.len() + 1 > self.context as usize {
+            return Err(format!(
+                "a prompt of {} positions past this device's {} cache",
+                self.position as usize + self.pending.len() + 1,
+                self.context
+            ));
         }
         let mut tokens = std::mem::take(&mut self.pending);
         tokens.push(token);

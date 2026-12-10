@@ -121,6 +121,23 @@ impl Net {
                 );
                 at += u64::from(elems) * 2;
             }
+            let host_visible = vk::BufferMemoryBarrier::default()
+                .src_access_mask(vk::AccessFlags::TRANSFER_WRITE)
+                .dst_access_mask(vk::AccessFlags::HOST_READ)
+                .src_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
+                .dst_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
+                .buffer(self.staging.buffer)
+                .offset(0)
+                .size(vk::WHOLE_SIZE);
+            device.cmd_pipeline_barrier(
+                self.transfer,
+                vk::PipelineStageFlags::TRANSFER,
+                vk::PipelineStageFlags::HOST,
+                vk::DependencyFlags::empty(),
+                &[],
+                std::slice::from_ref(&host_visible),
+                &[],
+            );
             device.end_command_buffer(self.transfer).map_err(|e| format!("end: {e:?}"))?;
             self.run_once()?;
         }
@@ -187,11 +204,17 @@ impl Net {
     ///
     /// `transfer` must be recorded and ended, and nothing may be in flight on this net.
     unsafe fn run_once(&mut self) -> Result<(), String> {
+        if self.poisoned {
+            return Err("the GPU did not finish an earlier pass".to_string());
+        }
         let device = &self.context.device;
         let submit =
             vk::SubmitInfo::default().command_buffers(std::slice::from_ref(&self.transfer));
         unsafe {
             device.reset_fences(&[self.fence]).map_err(|e| format!("reset: {e:?}"))?;
+            // Mark poisoned across submit/wait just like `submit()`, so a timeout cannot leave
+            // an in-flight transfer buffer or fence eligible for reuse.
+            self.poisoned = true;
             // The queue is shared with every other net in the process, so the lock is not
             // optional - see `Context::lock_queue`.
             let guard = self.context.lock_queue();
@@ -203,6 +226,7 @@ impl Net {
             device
                 .wait_for_fences(&[self.fence], true, FENCE_TIMEOUT_NS)
                 .map_err(|e| format!("wait_for_fences {e:?}"))?;
+            self.poisoned = false;
         }
         Ok(())
     }

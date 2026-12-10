@@ -132,7 +132,8 @@ void main() {
         for (uint k = lane; k < p.in_c; k += 64u) {
             float x = float(arena[p.in0 + k]);
             for (uint r = 0u; r < ROWS; r++) {
-                acc[r] += float(int8_at(p.weight, (channel_base + r) * p.in_c + k)) * x;
+                uint row = min(channel_base + r, p.out_c - 1u);
+                acc[r] += float(int8_at(p.weight, row * p.in_c + k)) * x;
             }
         }
     }

@@ -97,6 +97,7 @@ class TextRecognizer(
             if (closeRequested && inFlight == 0 && handle != 0L) {
                 val live = handle
                 handle = 0L
+                pixels = null
                 live
             } else {
                 0L
@@ -224,7 +225,9 @@ class TextRecognizer(
     override fun close() {
         val destroy = synchronized(stateLock) {
             closeRequested = true
-            pixels = null
+            if (inFlight == 0) {
+                pixels = null
+            }
             if (inFlight == 0 && handle != 0L) {
                 val live = handle
                 handle = 0L

@@ -158,7 +158,11 @@ const FORCED_ALLOCATION: &str = "max_allocation";
 impl Limits {
     /// Query them, applying [`FORCED_RANGE`] and [`FORCED_ALLOCATION`] if set to parseable
     /// non-zero values.
-    fn query(instance: &ash::Instance, physical_device: vk::PhysicalDevice) -> Limits {
+    fn query(
+        instance: &ash::Instance,
+        physical_device: vk::PhysicalDevice,
+        queue_family_index: u32,
+    ) -> Limits {
         let mut maintenance3 = vk::PhysicalDeviceMaintenance3Properties::default();
         let mut properties = vk::PhysicalDeviceProperties2::default().push_next(&mut maintenance3);
         // SAFETY: a plain property query on a device that was just enumerated. Maintenance3 is
@@ -168,19 +172,13 @@ impl Limits {
         let forced = std::env::var(FORCED_RANGE).ok().and_then(|v| v.parse::<u64>().ok());
         let forced_allocation =
             crate::knobs::get(FORCED_ALLOCATION).and_then(|v| v.parse::<u64>().ok());
-        // Timestamp validity lives on the queue family in Vulkan 1.3, not on
-        // the device: the best any compute family offers is what the query
-        // pool can rely on.
+        // Timestamp validity belongs to the specific queue family that submits work.
         //
         // SAFETY: a plain property query; the returned vec is owned.
         let families =
             unsafe { instance.get_physical_device_queue_family_properties(physical_device) };
-        let timestamp_valid_bits = families
-            .iter()
-            .filter(|f| f.queue_flags.contains(vk::QueueFlags::COMPUTE))
-            .map(|f| f.timestamp_valid_bits)
-            .max()
-            .unwrap_or(0);
+        let timestamp_valid_bits =
+            families.get(queue_family_index as usize).map_or(0, |f| f.timestamp_valid_bits);
         Limits {
             max_storage_buffer_range: forced
                 .filter(|&v| v > 0)
@@ -272,7 +270,7 @@ impl Context {
             }
         };
         let queue = device.get_device_queue(queue_family_index, 0);
-        let limits = Limits::query(&instance, physical_device);
+        let limits = Limits::query(&instance, physical_device, queue_family_index);
         Ok(Context {
             entry,
             instance,

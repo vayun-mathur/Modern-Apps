@@ -256,7 +256,7 @@ impl Gemma4Handle {
         if id_out.len() != 2 {
             return Err(format!("greedy id holds {} values, not 2", id_out.len()));
         }
-        Ok(id_out[1] as u32 * 2048 + id_out[0] as u32)
+        decode_token_id(id_out[0], id_out[1], gemma4::VOCAB)
     }
 
     /// Tied-head logits on the host: `hidden @ H^T` over the raw-scale head table.

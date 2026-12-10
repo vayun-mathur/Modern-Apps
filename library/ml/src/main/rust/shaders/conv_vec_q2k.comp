@@ -193,7 +193,8 @@ void main() {
         float dall[ROWS];
         float dmin[ROWS];
         for (uint r = 0u; r < ROWS; r++) {
-            uint pair = p.act_weight + (channel_base + r) * blocks * 2u + block * 2u;
+            uint row = min(channel_base + r, p.out_c - 1u);
+            uint pair = p.act_weight + row * blocks * 2u + block * 2u;
             float d = float(weights[pair]);
             float m = float(weights[pair + 1u]);
             dall[r] = d * d;
@@ -203,7 +204,8 @@ void main() {
         for (uint r = 0u; r < ROWS; r++) {
             // Superblock byte offset of this row's block: rows are contiguous runs of
             // `blocks` superblocks, 84 bytes each, from the word offset `p.weight`.
-            uint sbo = (p.weight * 4u) + ((channel_base + r) * blocks + block) * 84u;
+            uint row = min(channel_base + r, p.out_c - 1u);
+            uint sbo = (p.weight * 4u) + (row * blocks + block) * 84u;
             float total = 0.0;
             uint span = last - base;
             // The 256 taps are 2 halves of 128; each half is 4 lane-pairs of 16+16 taps

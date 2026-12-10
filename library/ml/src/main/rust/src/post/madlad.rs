@@ -50,19 +50,18 @@ fn profile(message: &str) {
     }
 }
 
-/// Minimal `__android_log_print` binding, so the post module need not depend on the bridge.
+/// Minimal `__android_log_write` binding, so the post module need not depend on the bridge.
 #[cfg(target_os = "android")]
 unsafe fn ndk_sys_log(tag: *const std::os::raw::c_char, text: *const std::os::raw::c_char) {
     unsafe extern "C" {
-        fn __android_log_print(
+        fn __android_log_write(
             prio: std::os::raw::c_int,
             tag: *const std::os::raw::c_char,
-            fmt: *const std::os::raw::c_char,
-            ...
+            text: *const std::os::raw::c_char,
         ) -> std::os::raw::c_int;
     }
-    // 3 = ANDROID_LOG_DEBUG. The format string is the message itself; it carries no `%`.
-    unsafe { __android_log_print(3, tag, text) };
+    // 3 = ANDROID_LOG_DEBUG. `__android_log_write` never interprets `%` in `text`.
+    unsafe { __android_log_write(3, tag, text) };
 }
 
 /// Decoder start token: `<unk>` (id 0), which is also `decoder_start_token_id`.

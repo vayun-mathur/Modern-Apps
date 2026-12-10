@@ -251,3 +251,97 @@ fn vision_passes_advertise_the_shapes_the_kotlin_uploads() {
         ppocr_rec::build(&Stub { count: ppocr_rec::TENSORS }, 100).expect_err("ragged width");
     assert!(error.contains("multiple of 8"), "{error}");
 }
+
+#[test]
+fn bug_audit_regressions_subnormal_nan_overflow_and_arena_reads() {
+    use modelrunner::microfrontend::{mel_breakpoints, Config, Frontend, NOW_PLAYING};
+    use modelrunner::nets::{gemma4_vision, Kind, Push, Reads};
+    use modelrunner::post::nms::{self, Face, Maps};
+
+    // 1. IEEE 754 round-to-nearest-even for fp16 subnormals around 2^-25.
+    let exact_half_min_subnormal = f32::from_bits((127 - 25) << 23); // 2^-25 -> rounds to even (0)
+    assert_eq!(f32_to_f16(exact_half_min_subnormal), 0x0000);
+    let above_half_min_subnormal = f32::from_bits(((127 - 25) << 23) | 1); // > 2^-25 -> 0x0001
+    assert_eq!(f32_to_f16(above_half_min_subnormal), 0x0001);
+
+    // 2. SentencePiece malformed header with huge piece count must error cleanly, never OOM.
+    let mut huge_spm = b"SPM1".to_vec();
+    huge_spm.extend(u32::MAX.to_le_bytes());
+    assert!(Table::parse(&huge_spm).is_err());
+
+    // 3. CTC decode ignores NaN at blank (label 0) and non-winning labels.
+    let dict = ctc_fixture();
+    let mut logits = vec![0.0f32; LOGITS];
+    logits[0] = f32::NAN;
+    logits[1] = 10.0;
+    logits[2] = f32::NAN;
+    let decoded = decode(&logits, 1, &dict).expect("decodes with NaNs");
+    assert_eq!(decoded.text, "a");
+    assert!(decoded.confidence.is_finite() && decoded.confidence > 0.9);
+
+    // 4. NMS decode rejects NaN scores and suppress drops NaN scores instead of ranking them first.
+    let maps = Maps {
+        score: &[f32::NAN, 0.9],
+        bbox: &[0.0; 8],
+        keypoints: &[0.0; 20],
+        shape: Shape::new(2, 1, 1),
+    };
+    let mut faces = Vec::new();
+    nms::decode(&maps, 8, 0.5, &mut faces).expect("decode");
+    assert_eq!(faces.len(), 1);
+    assert_eq!(faces[0].score, 0.9);
+    faces.push(Face { score: f32::NAN, ..faces[0] });
+    nms::suppress(&mut faces, 0.4);
+    assert_eq!(faces.len(), 1);
+    assert_eq!(faces[0].score, 0.9);
+
+    // 5. Microfrontend rejects zero sample_rate, bad window_bits, fft_size < 2, and NaN limits.
+    let bad_rate = Config { sample_rate: 0, ..NOW_PLAYING };
+    assert!(mel_breakpoints(&bad_rate).is_err());
+    let bad_bits = Config { window_bits: 16, ..NOW_PLAYING };
+    assert!(mel_breakpoints(&bad_bits).is_err());
+    let bad_nan = Config { lower_band_limit: f32::NAN, ..NOW_PLAYING };
+    assert!(mel_breakpoints(&bad_nan).is_err());
+    let bad_fft = Config { fft_size: 1, window_samples: 1, ..NOW_PLAYING };
+    assert!(Frontend::new(bad_fft).is_err());
+
+    // 6. gemma4_vision::Grid rejects u32 multiplication overflow and handles extreme slivers.
+    assert!(gemma4_vision::Grid::new(65_535, 65_538).is_err());
+    let sliver = gemma4_vision::Grid::for_image(400_000_000, 1, 70).expect("sliver clamps cleanly");
+    assert!(sliver.soft_tokens() <= 70);
+
+    // 7. Kind::arena_reads covers full K for AttnScoresBanded and band width for AttnApplyBanded.
+    let scores_push = Push {
+        in0: 0,
+        in1: 1000,
+        in_c: 16,
+        in_h: 1,
+        in_w: 100,
+        out_c: 4,
+        out_h: 100,
+        out_w: 12,
+        kh: 12,
+        ..Push::default()
+    };
+    assert_eq!(
+        Kind::AttnScoresBanded.arena_reads(&scores_push),
+        Reads::Ranges(vec![(0, 1600), (1000, 1600)])
+    );
+    let apply_push = Push {
+        in0: 0,
+        in1: 5000,
+        in_c: 16,
+        in_h: 1,
+        in_w: 100,
+        out_c: 16,
+        out_h: 1,
+        out_w: 100,
+        kh: 12,
+        group: 4,
+        ..Push::default()
+    };
+    assert_eq!(
+        Kind::AttnApplyBanded.arena_reads(&apply_push),
+        Reads::Ranges(vec![(0, 4 * 100 * 12), (5000, 1600)])
+    );
+}

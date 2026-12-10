@@ -109,11 +109,7 @@ impl madlad_post::Nets for MadladNets<'_> {
         let [lo, hi] = pair[..] else {
             return Err(format!("the greedy id holds {} values, not 2", pair.len()));
         };
-        let id = hi as u32 * 2048 + lo as u32;
-        if id >= madlad::VOCAB {
-            return Err(format!("the greedy id {id} is past the {}-entry vocabulary", madlad::VOCAB));
-        }
-        Ok(id)
+        decode_token_id(lo, hi, madlad::VOCAB)
     }
 }
 

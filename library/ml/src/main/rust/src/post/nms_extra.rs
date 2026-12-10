@@ -5,9 +5,8 @@ use super::nms::Face;
 /// Greedy and quadratic in the number of proposals, which after a 0.5 score threshold is
 /// a handful even on a group photo.
 pub fn suppress(faces: &mut Vec<Face>, threshold: f32) {
-    // Stable, unlike the reference's quicksort — see the module docs. `total_cmp` rather
-    // than `partial_cmp`: a NaN score would otherwise make the ordering inconsistent and
-    // the sort's behaviour unspecified.
+    // Drop non-finite scores so NaN cannot sort above finite detections under `total_cmp`.
+    faces.retain(|f| f.score.is_finite());
     faces.sort_by(|a, b| b.score.total_cmp(&a.score));
 
     let mut kept: Vec<Face> = Vec::new();

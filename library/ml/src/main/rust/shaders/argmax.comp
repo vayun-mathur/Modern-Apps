@@ -22,6 +22,7 @@
 //! `ARGMAX_PER_LANE` in `nets`.
 #include "common.glsl"
 #define PER_LANE 64u
+#define NONE 0xFFFFFFFFu
 shared uint best_idx[64];
 shared float best_val[64];
 void main() {
@@ -32,12 +33,12 @@ void main() {
     uint first = group * slice;
     uint end = min(first + slice, p.count);
     // Grid-stride within this workgroup's slice: with one workgroup this is one pass.
-    float mine_val = -65504.0;
-    uint mine_idx = 0u;
+    float mine_val = 0.0;
+    uint mine_idx = NONE;
     uint lanes = 64u;
     for (uint i = first + lane; i < end; i += lanes) {
         float v = float(arena[p.in0 + i]);
-        if (v > mine_val) {
+        if (!isnan(v) && (mine_idx == NONE || v > mine_val)) {
             mine_val = v;
             mine_idx = i;
         }
@@ -50,15 +51,19 @@ void main() {
     // tie compares indices, which is what keeps the FIRST index globally, matching the
     // host `argmax` loop.
     if (lane == 0u) {
-        float top_val = best_val[0];
-        uint top_idx = best_idx[0];
-        for (uint l = 1u; l < 64u; l++) {
-            if (best_val[l] > top_val || (best_val[l] == top_val && best_idx[l] < top_idx)) {
-                top_val = best_val[l];
-                top_idx = best_idx[l];
+        float top_val = 0.0;
+        uint top_idx = NONE;
+        for (uint l = 0u; l < 64u; l++) {
+            uint ci = best_idx[l];
+            float cv = best_val[l];
+            if (ci != NONE && (top_idx == NONE || cv > top_val || (cv == top_val && ci < top_idx))) {
+                top_val = cv;
+                top_idx = ci;
             }
         }
-        arena[p.out_at + group * 2u] = float16_t(float(top_idx % 2048u));
-        arena[p.out_at + group * 2u + 1u] = float16_t(float(top_idx / 2048u));
+        uint lo = top_idx == NONE ? 2047u : top_idx % 2048u;
+        uint hi = top_idx == NONE ? 2047u : top_idx / 2048u;
+        arena[p.out_at + group * 2u] = float16_t(float(lo));
+        arena[p.out_at + group * 2u + 1u] = float16_t(float(hi));
     }
 }

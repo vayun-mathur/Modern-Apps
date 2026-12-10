@@ -68,14 +68,19 @@ pub struct Rotated {
 impl Rotated {
     /// Normalise into `[-90, 0)` by swapping the axes as needed.
     fn normalise(&mut self) {
-        while self.angle >= 0.0 {
-            self.angle -= 90.0;
+        if !self.angle.is_finite() {
+            self.angle = -90.0;
+            return;
+        }
+        if (-90.0..0.0).contains(&self.angle) {
+            return;
+        }
+        let a = f64::from(self.angle);
+        let turns = (a / 90.0).floor() + 1.0;
+        if turns.rem_euclid(2.0) == 1.0 {
             std::mem::swap(&mut self.width, &mut self.height);
         }
-        while self.angle < -90.0 {
-            self.angle += 90.0;
-            std::mem::swap(&mut self.width, &mut self.height);
-        }
+        self.angle = ((a - turns * 90.0) as f32).clamp(-90.0, -f32::EPSILON);
     }
 }
 

@@ -121,6 +121,14 @@ impl<'a> Table<'a> {
             return Err("not a SPM1 tokenizer table".into());
         }
         let count = u32::from_le_bytes([bytes[4], bytes[5], bytes[6], bytes[7]]) as usize;
+        // Each piece needs at least its 6-byte header, so reject absurd counts before reserving.
+        let max_pieces = (bytes.len() - 8) / 6;
+        if count > max_pieces {
+            return Err(format!("table declares {count} pieces but only {} can fit", max_pieces));
+        }
+        if bytes.len() > u32::MAX as usize {
+            return Err("tokenizer table exceeds 4 GiB".into());
+        }
         let mut pieces = Vec::with_capacity(count);
         let mut by_piece = HashMap::with_capacity(count);
         let mut at = 8usize;

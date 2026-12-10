@@ -87,7 +87,10 @@ class Gemma4Handle private constructor(internal val directory: File) : MlHandle(
 
     /** Positions in the KV cache, which is where the next token goes. */
     val position: Int
-        get() = if (handle == 0L) 0 else MlNative.positionGemma4(handle)
+        get() {
+            val live = handle
+            return if (live == 0L) 0 else MlNative.positionGemma4(live).coerceAtLeast(0)
+        }
 
     /** Positions left before [MAX_CONTEXT] is reached. */
     val remaining: Int
@@ -343,22 +346,31 @@ class Gemma4Handle private constructor(internal val directory: File) : MlHandle(
         sampling: Sampling?,
         onToken: (String) -> Boolean
     ): String? {
-        val produced = ArrayList<Int>(limit)
+        val safeLimit = limit.coerceAtLeast(0)
+        val produced = ArrayList<Int>(safeLimit)
+        val fed = ArrayList<Int>(safeLimit)
         var next = tail.ids.last()
-        val room = minOf(limit, remaining - 1)
+        val room = minOf(safeLimit, remaining - 1)
         var step = 0
+        var failed = false
         while (step < room) {
-            val token = nextToken(next, sampling, step) ?: break
+            val token = nextToken(next, sampling, step)
+            if (token == null) {
+                failed = true
+                break
+            }
+            // Native consumed `next` into the KV cache to predict `token`; `token` itself is
+            // not in the cache until the next iteration feeds it.
+            fed.add(next)
             if (token in STOP) break
             produced.add(token)
             next = token
             if (!onToken(decode(produced.toIntArray()))) break
             step++
         }
-        // The fed token and everything generated after it are in the cache too, so record them
-        // and the next turn starts from the end of this reply rather than the start of the
-        // conversation.
-        cachedIds = cachedIds?.let { it + tail.ids.last() + produced.toIntArray() }
+        // Record only tokens actually fed into the KV cache; drop the record on native failure so
+        // the next turn never reuses a desynced cache.
+        cachedIds = if (failed) null else cachedIds?.let { it + fed.toIntArray() }
         return decode(produced.toIntArray())
     }
 

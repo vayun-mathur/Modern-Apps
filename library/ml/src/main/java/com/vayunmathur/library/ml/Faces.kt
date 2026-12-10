@@ -103,13 +103,20 @@ class FaceDetector(context: Context, assetName: String = DEFAULT_ASSET) : AutoCl
         } ?: return emptyList()
 
         return try {
-            val count = readable.width * readable.height
+            if (readable.isRecycled) return emptyList()
+            val countLong = readable.width.toLong() * readable.height.toLong()
+            if (countLong <= 0L || countLong > Int.MAX_VALUE) return emptyList()
+            val count = countLong.toInt()
             var buffer = pixels
             if (buffer == null || buffer.size != count) {
                 buffer = IntArray(count)
                 pixels = buffer
             }
-            readable.getPixels(buffer, 0, readable.width, 0, 0, readable.width, readable.height)
+            try {
+                readable.getPixels(buffer, 0, readable.width, 0, 0, readable.width, readable.height)
+            } catch (expected: IllegalStateException) {
+                return emptyList()
+            }
             val flat = MlNative.detectFaces(live, buffer, readable.width, readable.height)
                 ?: return emptyList()
             unpack(flat)
@@ -150,9 +157,12 @@ class FaceDetector(context: Context, assetName: String = DEFAULT_ASSET) : AutoCl
     }
 
     override fun close() {
-        val toDestroy = handle
-        handle = 0L
-        pixels = null
+        val toDestroy = synchronized(this) {
+            val current = handle
+            handle = 0L
+            pixels = null
+            current
+        }
         if (toDestroy != 0L) MlNative.destroy(toDestroy)
     }
 

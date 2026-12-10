@@ -382,10 +382,12 @@ fn parse_header(bytes: &[u8], expect_graph: u32) -> Result<Header, String> {
     let table_bytes = count
         .checked_mul(TENSOR_ENTRY_BYTES)
         .ok_or_else(|| format!("{count} tensors overflows the table size"))?;
-    if data_offset != HEADER_BYTES + table_bytes {
+    let expected_data_offset = HEADER_BYTES
+        .checked_add(table_bytes)
+        .ok_or_else(|| "table offset overflows".to_string())?;
+    if data_offset != expected_data_offset {
         return Err(format!(
-            "data starts at {data_offset}, but {count} tensors put it at {}",
-            HEADER_BYTES + table_bytes
+            "data starts at {data_offset}, but {count} tensors put it at {expected_data_offset}"
         ));
     }
     data_offset.checked_add(data_len).ok_or_else(|| "data section overflows".to_string())?;
@@ -420,7 +422,10 @@ fn parse_header(bytes: &[u8], expect_graph: u32) -> Result<Header, String> {
         let offset = u32(bytes, at + 24);
         let len = u32(bytes, at + 28);
 
-        let expected: u64 = dims[..rank as usize].iter().map(|&d| d as u64).product();
+        let expected = dims[..rank as usize]
+            .iter()
+            .try_fold(1u64, |acc, &d| acc.checked_mul(u64::from(d)))
+            .ok_or_else(|| format!("tensor {i} dims {dims:?} overflow"))?;
         if expected != len as u64 {
             return Err(format!("tensor {i} has dims {dims:?} but len {len}"));
         }

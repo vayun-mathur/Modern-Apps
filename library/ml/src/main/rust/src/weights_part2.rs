@@ -124,7 +124,11 @@ impl<'a> Reader<'a> {
         let at = u64::from(found.offset) + u64::from(row) * stride as u64;
         self.data.read_at(at, &mut payload).map_err(|e| format!("tensor {index} row {row}: {e}"))?;
 
-        let scale = self.table.shaped(scale_index, &[rows * blocks as u32 * 2])?;
+        let scale_len = rows
+            .checked_mul(blocks as u32)
+            .and_then(|v| v.checked_mul(2))
+            .ok_or_else(|| format!("tensor {scale_index} scale size overflows"))?;
+        let scale = self.table.shaped(scale_index, &[scale_len])?;
         if scale.dtype.is_quantised() {
             return Err(format!("tensor {scale_index} is {:?}, and a scale is fp16", scale.dtype));
         }
@@ -195,7 +199,13 @@ impl<'a> Reader<'a> {
             return Err(format!("tensor {index} is {:?}, and this dequantises int8", found.dtype));
         }
         let rows = *dims.first().ok_or("an int8 bulk read needs a row count")?;
+        if rows == 0 {
+            return Ok(Vec::new());
+        }
         let stride = (found.len / rows) as usize;
+        if stride == 0 {
+            return Ok(Vec::new());
+        }
         let mut bytes = vec![0u8; (found.len) as usize];
         self.data
             .read_at(u64::from(found.offset), &mut bytes)
@@ -265,8 +275,14 @@ impl<'a> Reader<'a> {
             return Err(format!("tensor {index} is {:?}, and the host reads fp16", found.dtype));
         }
         let rows = *dims.first().ok_or("an fp16 block read needs a row count")?;
-        if start + count > rows {
-            return Err(format!("rows {start}..{} of a {rows}-row tensor {index}", start + count));
+        let end_row = start
+            .checked_add(count)
+            .ok_or_else(|| format!("rows {start}+{count} overflow tensor {index}"))?;
+        if end_row > rows {
+            return Err(format!("rows {start}..{end_row} of a {rows}-row tensor {index}"));
+        }
+        if count == 0 {
+            return Ok(Vec::new());
         }
         let stride: usize = (found.len as usize / rows as usize) * 2;
         let mut bytes = vec![0u8; (count as usize) * stride];
@@ -297,8 +313,14 @@ impl<'a> Reader<'a> {
             return Err(format!("tensor {index} is {:?}, and this dequantises int4", found.dtype));
         }
         let rows = *dims.first().ok_or("an int4 block read needs a row count")?;
-        if start + count > rows {
-            return Err(format!("rows {start}..{} of a {rows}-row tensor {index}", start + count));
+        let end_row = start
+            .checked_add(count)
+            .ok_or_else(|| format!("rows {start}+{count} overflow tensor {index}"))?;
+        if end_row > rows {
+            return Err(format!("rows {start}..{end_row} of a {rows}-row tensor {index}"));
+        }
+        if count == 0 {
+            return Ok(Vec::new());
         }
         let stride = (found.len / rows) as usize;
         if stride % (2) != 0 {

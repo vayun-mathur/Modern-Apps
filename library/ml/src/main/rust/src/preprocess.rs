@@ -419,7 +419,7 @@ pub fn f32_to_f16(value: f32) -> u16 {
     if unbiased > 15 {
         return sign | 0x7c00;
     }
-    if unbiased < -24 {
+    if unbiased < -25 {
         // Below half of the smallest subnormal, so it rounds to zero.
         return sign;
     }

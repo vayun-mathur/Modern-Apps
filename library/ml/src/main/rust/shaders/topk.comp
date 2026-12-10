@@ -22,7 +22,10 @@ shared float best_val[64];
 shared uint best_idx[64];
 
 bool better(float av, uint ai, float bv, uint bi) {
-    return bi == NONE || (ai != NONE && (av > bv || (av == bv && ai < bi)));
+    if (ai == NONE || isnan(av)) {
+        return false;
+    }
+    return bi == NONE || isnan(bv) || av > bv || (av == bv && ai < bi);
 }
 
 void main() {
@@ -48,6 +51,9 @@ void main() {
                 }
             }
             float v = float(arena[(fold ? p.in1 : p.in0) + idx]);
+            if (isnan(v)) {
+                continue;
+            }
             // Strictly after the previous winner in the order, so each key is taken once.
             bool after = prev_idx == NONE || v < prev_val || (v == prev_val && idx > prev_idx);
             if (after && better(v, idx, mine_val, mine_idx)) {

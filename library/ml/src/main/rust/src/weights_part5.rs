@@ -214,10 +214,10 @@ impl Graph {
                         return Err(format!("{what} carries a slope without a PReLU"));
                     }
                     let (pad_t, pad_l, pad_b, pad_r) = *pads;
-                    let want_h =
-                        conv_out_shape(input_shape[1], kh, stride.0, dilation.0, pad_t + pad_b);
-                    let want_w =
-                        conv_out_shape(input_shape[2], kw, stride.1, dilation.1, pad_l + pad_r);
+                    let pad_h = pad_t.checked_add(pad_b).ok_or_else(|| format!("{what}: pad_h overflows"))?;
+                    let pad_w = pad_l.checked_add(pad_r).ok_or_else(|| format!("{what}: pad_w overflows"))?;
+                    let want_h = conv_out_shape(input_shape[1], kh, stride.0, dilation.0, pad_h);
+                    let want_w = conv_out_shape(input_shape[2], kw, stride.1, dilation.1, pad_w);
                     if (out_shape[1], out_shape[2]) != (want_h, want_w) {
                         return Err(format!(
                             "{what}: computed shape {out_shape:?} is not [{}, {want_h}, {want_w}]",
@@ -254,17 +254,21 @@ impl Graph {
                     match quant {
                         0 => weight(*scale, &[out_shape[0]], &what)?,
                         1 => {
-                            let blocks = (per_group * kh * kw).div_ceil(I4_BLOCK);
+                            let taps = per_group
+                                .checked_mul(kh)
+                                .and_then(|v| v.checked_mul(kw))
+                                .ok_or_else(|| format!("{what}: kernel taps overflow"))?;
+                            let blocks = taps.div_ceil(I4_BLOCK);
                             weight(*scale, &[out_shape[0], blocks], &what)?;
                         }
                         _ => return Err(format!("{what}: quant {quant}")),
                     }
                     weight(*b, &[out_shape[0]], &what)?;
                     let (pad_t, pad_l, pad_b, pad_r) = *pads;
-                    let want_h =
-                        conv_out_shape(input_shape[1], kh, stride.0, dilation.0, pad_t + pad_b);
-                    let want_w =
-                        conv_out_shape(input_shape[2], kw, stride.1, dilation.1, pad_l + pad_r);
+                    let pad_h = pad_t.checked_add(pad_b).ok_or_else(|| format!("{what}: pad_h overflows"))?;
+                    let pad_w = pad_l.checked_add(pad_r).ok_or_else(|| format!("{what}: pad_w overflows"))?;
+                    let want_h = conv_out_shape(input_shape[1], kh, stride.0, dilation.0, pad_h);
+                    let want_w = conv_out_shape(input_shape[2], kw, stride.1, dilation.1, pad_w);
                     if (out_shape[1], out_shape[2]) != (want_h, want_w) {
                         return Err(format!(
                             "{what}: computed shape {out_shape:?} mismatches the geometry"
@@ -304,7 +308,9 @@ impl Graph {
                 GraphNode::Reshape { input, out } => {
                     let shape = computed(*input, &what)?;
                     let result = computed(*out, &what)?;
-                    if shape[0] * shape[1] * shape[2] != result[0] * result[1] * result[2] {
+                    let lhs = u64::from(shape[0]) * u64::from(shape[1]) * u64::from(shape[2]);
+                    let rhs = u64::from(result[0]) * u64::from(result[1]) * u64::from(result[2]);
+                    if lhs != rhs {
                         return Err(format!("{what}: reshape of {shape:?} into {result:?}"));
                     }
                 }

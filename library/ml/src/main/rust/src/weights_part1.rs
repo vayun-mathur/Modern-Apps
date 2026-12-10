@@ -273,12 +273,13 @@ impl Streamed {
                 "the data section ends at {end} but this .maml is only {len} bytes"
             ));
         }
+        let file_data_at = at.checked_add(data_at).ok_or("data offset overflows")?;
         Ok(Streamed {
             graph_id: header.graph_id,
             source_sha256: header.source_sha256,
             table: Offsets { tensors: header.tensors },
             file,
-            data_at: at + data_at,
+            data_at: file_data_at,
             data_len: header.data_len as u64,
             mapping: None,
         })
@@ -330,7 +331,8 @@ impl Blob for Streamed {
         if let Some(mapped) = self.mapping.as_ref().and_then(|m| m.read_at(offset, into)) {
             return Ok(mapped);
         }
-        read_exact_at(&self.file, into, self.data_at + offset)
+        let file_at = self.data_at.checked_add(offset).ok_or("file offset overflowed")?;
+        read_exact_at(&self.file, into, file_at)
             .map_err(|e| format!("reading {} bytes at {offset}: {e}", into.len()))
     }
 }

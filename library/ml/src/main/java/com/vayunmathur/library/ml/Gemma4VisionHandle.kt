@@ -55,15 +55,29 @@ class Gemma4VisionHandle private constructor(private val file: File) : MlHandle(
         }
         val (width, height) = size
         // ARGB_8888 because `getPixels` needs a readable config, and a HARDWARE bitmap is not.
-        val scaled = runCatching {
-            image.scale(width, height).copy(Bitmap.Config.ARGB_8888, false)
-        }.getOrElse {
+        val resized = runCatching { image.scale(width, height) }.getOrElse {
             Log.status(TAG, "cannot resize to ${width}x$height: $it")
             return null
         }
-        val pixels = IntArray(width * height)
-        scaled.getPixels(pixels, 0, width, 0, 0, width, height)
-        if (scaled !== image) scaled.recycle()
+        val readable = if (resized.config == Bitmap.Config.ARGB_8888) {
+            resized
+        } else {
+            val copied = runCatching { resized.copy(Bitmap.Config.ARGB_8888, false) }.getOrNull()
+            if (resized !== image) resized.recycle()
+            copied ?: run {
+                Log.status(TAG, "cannot convert ${width}x$height bitmap to ARGB_8888")
+                return null
+            }
+        }
+        val pixels = try {
+            val countLong = width.toLong() * height.toLong()
+            if (countLong <= 0L || countLong > Int.MAX_VALUE) return null
+            val out = IntArray(countLong.toInt())
+            readable.getPixels(out, 0, width, 0, 0, width, height)
+            out
+        } finally {
+            if (readable !== image) readable.recycle()
+        }
         return MlNative.encodeImageGemma4(handle, pixels, width, height)
     }
 

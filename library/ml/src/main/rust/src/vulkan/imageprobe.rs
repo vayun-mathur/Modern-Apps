@@ -61,17 +61,20 @@ pub fn compare(context: &Arc<Context>) -> Result<(f64, f64), String> {
     let view = unsafe { context.device.create_buffer_view(&view_info, None) }
         .map_err(|e| format!("create_buffer_view: {e:?}"))?;
 
-    let ssbo = Probe::new(context, SSBO, vk::DescriptorType::STORAGE_BUFFER)?;
-    let texel = Probe::new(context, TEXEL, vk::DescriptorType::UNIFORM_TEXEL_BUFFER)?;
-    ssbo.bind_buffer(context, &source, &sink);
-    texel.bind_texel(context, view, &sink);
+    let result = (|| -> Result<(f64, f64), String> {
+        let ssbo = Probe::new(context, SSBO, vk::DescriptorType::STORAGE_BUFFER)?;
+        let texel = Probe::new(context, TEXEL, vk::DescriptorType::UNIFORM_TEXEL_BUFFER)?;
+        ssbo.bind_buffer(context, &source, &sink);
+        texel.bind_texel(context, view, &sink);
 
-    let a = ssbo.time(context, quads)?;
-    let b = texel.time(context, quads)?;
+        let a = ssbo.time(context, quads)?;
+        let b = texel.time(context, quads)?;
+        Ok((BYTES as f64 / a, BYTES as f64 / b))
+    })();
 
-    // SAFETY: both probes have finished - `time` waits on its fence - so nothing is in flight.
+    // SAFETY: `source` is still alive and any probe that ran waited on its fence.
     unsafe { context.device.destroy_buffer_view(view, None) };
-    Ok((BYTES as f64 / a, BYTES as f64 / b))
+    result
 }
 
 /// One pipeline, its descriptors and a command buffer.

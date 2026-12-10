@@ -117,10 +117,16 @@ impl Net {
         let pool_info = vk::CommandPoolCreateInfo::default()
             .queue_family_index(context.queue_family_index)
             .flags(vk::CommandPoolCreateFlags::RESET_COMMAND_BUFFER);
-        // SAFETY: a plain object creation on a device this net holds an `Arc` to. It is stored in
-        // the struct below before anything fallible runs, so `Drop` destroys it on every path.
-        let command_pool = unsafe { context.device.create_command_pool(&pool_info, None) }
-            .map_err(|e| format!("create_command_pool {e:?}"))?;
+        // SAFETY: a plain object creation on a device this net holds an `Arc` to. If it fails,
+        // `pipelines` has no `Drop` impl so destroy its descriptor pool explicitly before returning.
+        let command_pool = match unsafe { context.device.create_command_pool(&pool_info, None) } {
+            Ok(pool) => pool,
+            Err(e) => {
+                // SAFETY: nothing was submitted using `pipelines`.
+                unsafe { pipelines.destroy(&context.device) };
+                return Err(format!("create_command_pool {e:?}"));
+            }
+        };
 
         let pinned_seen = !plan.pinned.is_empty();
         let mut net = Net {
@@ -325,7 +331,10 @@ impl Net {
                 unsafe { self.context.device.free_command_buffers(self.command_pool, &[buffer]) };
             }
         }
-        self.reset_query_pool()?;
+        if let Err(e) = self.reset_query_pool() {
+            self.poisoned = true;
+            return Err(e);
+        }
         if reused {
             timing!("rebuild reused the recording for {} ops", self.plan.ops.len());
             return Ok(());

@@ -92,7 +92,8 @@ pub fn warp(
     }
 
     let (origin, along, across) = basis(corners);
-    let mut out = vec![0i32; (out_w as usize) * (out_h as usize)];
+    let out_len = (out_w as usize).checked_mul(out_h as usize).ok_or("crop dimensions overflow")?;
+    let mut out = vec![0i32; out_len];
     for y in 0..out_h {
         // Pixel centres, so a 1:1 crop samples the source's own centres.
         let v = (y as f32 + 0.5) / out_h as f32;

@@ -41,16 +41,32 @@ impl Net {
             Buffer::staging(&self.context, chunk as vk::DeviceSize)?,
         ];
         let mut buffer = vec![0u8; usize::try_from(chunk).map_err(|_| "a chunk overflowed")?];
-        let command_buffers = [self.allocate_command_buffer()?, self.allocate_command_buffer()?];
+        let cb0 = self.allocate_command_buffer()?;
+        let cb1 = match self.allocate_command_buffer() {
+            Ok(cb) => cb,
+            Err(e) => {
+                // SAFETY: `cb0` was just allocated and never submitted.
+                unsafe { self.context.device.free_command_buffers(self.command_pool, &[cb0]) };
+                return Err(e);
+            }
+        };
+        let command_buffers = [cb0, cb1];
         // One fence per side, so a side is waited on only when it is about to be reused.
         // SAFETY: plain object creations on this net's device; both are destroyed below on
         // every path, after their work has been waited on.
         let fences = unsafe {
-            let first = self
+            let first = match self
                 .context
                 .device
                 .create_fence(&vk::FenceCreateInfo::default(), None)
-                .map_err(|e| format!("create_fence {e:?}"))?;
+                .map_err(|e| format!("create_fence {e:?}"))
+            {
+                Ok(fence) => fence,
+                Err(e) => {
+                    self.context.device.free_command_buffers(self.command_pool, &command_buffers);
+                    return Err(e);
+                }
+            };
             let second = self
                 .context
                 .device
@@ -60,6 +76,7 @@ impl Net {
                 Ok(second) => [first, second],
                 Err(e) => {
                     self.context.device.destroy_fence(first, None);
+                    self.context.device.free_command_buffers(self.command_pool, &command_buffers);
                     return Err(e);
                 }
             }

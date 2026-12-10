@@ -155,13 +155,27 @@ pub struct FilterBank {
 
 /// The filter bank `config` describes, or why it cannot be built.
 pub fn mel_breakpoints(config: &Config) -> Result<FilterBank, String> {
-    if config.fft_size == 0 || config.channels == 0 {
-        return Err("a filter bank needs a non-zero FFT size and channel count".to_string());
+    if config.fft_size == 0 || config.channels == 0 || config.sample_rate == 0 {
+        return Err(
+            "a filter bank needs non-zero sample rate, FFT size, and channel count".to_string()
+        );
+    }
+    if config.window_bits >= 16 {
+        return Err(format!("window_bits {} must be < 16", config.window_bits));
+    }
+    if !config.lower_band_limit.is_finite()
+        || !config.upper_band_limit.is_finite()
+        || config.lower_band_limit < 0.0
+    {
+        return Err(format!(
+            "the band {}..{} Hz is invalid",
+            config.lower_band_limit, config.upper_band_limit
+        ));
     }
     let hz_per_bin = config.sample_rate as f32 / config.fft_size as f32;
     let low = mel(config.lower_band_limit);
     let high = mel(config.upper_band_limit);
-    if high <= low || !high.is_finite() {
+    if !low.is_finite() || !high.is_finite() || high <= low {
         return Err(format!(
             "the band {}..{} Hz is empty in mel",
             config.lower_band_limit, config.upper_band_limit
@@ -256,11 +270,17 @@ impl Frontend {
         if config.hop_samples == 0 || config.window_samples == 0 {
             return Err("a front end needs a non-zero window and hop".to_string());
         }
-        if config.fft_size < config.window_samples || !config.fft_size.is_power_of_two() {
+        if config.fft_size < 2
+            || config.fft_size < config.window_samples
+            || !config.fft_size.is_power_of_two()
+        {
             return Err(format!(
-                "an FFT of {} cannot hold a {}-sample window, or is not a power of two",
+                "an FFT of {} cannot hold a {}-sample window, or is not a power of two >= 2",
                 config.fft_size, config.window_samples
             ));
+        }
+        if config.log_correction_bits >= 32 {
+            return Err(format!("log_correction_bits {} must be < 32", config.log_correction_bits));
         }
         let bank = mel_breakpoints(&config)?;
         let bands = bank.widths.len();

@@ -319,7 +319,8 @@ fn read_pixels<'l>(
         Ok(n) => return Err(format!("a pixel array of length {n}")),
         Err(e) => return Err(format!("cannot size the pixel array: {e}")),
     };
-    if count != (width as usize) * (height as usize) {
+    let expected = (width as usize).checked_mul(height as usize);
+    if expected != Some(count) {
         return Err(format!("{count} pixels for a {width}x{height} bitmap"));
     }
     into.resize(count, 0);

@@ -181,7 +181,8 @@ unsafe Java_com_vayunmathur_library_ml_MlNative_segment -> jfloatArray; (_class:
             return Ok(null);
         }
     };
-    if count != (width as usize) * (height as usize) {
+    let expected = (width as usize).checked_mul(height as usize);
+    if expected != Some(count) {
         log(&format!("{count} pixels for a {width}x{height} bitmap"));
         return Ok(null);
     }

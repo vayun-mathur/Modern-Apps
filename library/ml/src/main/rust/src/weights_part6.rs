@@ -70,6 +70,7 @@ impl Graph {
                 3 => Ok(Act::Sigmoid),
                 5 => Ok(Act::Clip01),
                 6 => Ok(Act::Swish),
+                7 => Ok(Act::Relu6),
                 8 => Ok(Act::Gelu),
                 // PReLU carries its slope file index separately (see below); the code
                 // alone cannot reconstruct it, so it is refused rather than guessed.
