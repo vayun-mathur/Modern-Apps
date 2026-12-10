@@ -5,12 +5,21 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import com.vayunmathur.home.Route
+import com.vayunmathur.home.data.HomePrefs
+import com.vayunmathur.home.domain.HomeNetwork
 import com.vayunmathur.home.network.DiscoveredHub
 import com.vayunmathur.home.platform.HomeViewModel
+import com.vayunmathur.home.platform.WifiHomeDetector
 import com.vayunmathur.home.protocol.HomeContract
 import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.rememberNavBackStack
+import kotlinx.coroutines.launch
 
 /** Phone client navigation host: hub picker, BLE hub setup, hub, device, and commissioning routes. */
 @Composable
@@ -40,6 +49,62 @@ fun PhoneNavigation(viewModel: HomeViewModel) {
                 onSetupNewHub = {
                     viewModel.clearBleProvisionStatus()
                     backStack.add(Route.HubSetup)
+                },
+                onOpenAutomations = { backStack.add(Route.Automations) },
+            )
+        }
+        entry<Route.Automations> {
+            val context = LocalContext.current
+            val prefs = remember(context) { HomePrefs(context) }
+            val detector = remember(context) { WifiHomeDetector(context) }
+            val scope = rememberCoroutineScope()
+            val autoEnabled by prefs.automationsEnabled.collectAsState(initial = false)
+            val homeNetworks by prefs.homeNetworks.collectAsState(initial = emptyList())
+            val autoRules by prefs.automationRules.collectAsState(initial = emptyList())
+            val autoResults by prefs.automationResults.collectAsState(initial = emptyList())
+            var manualSsid by remember { mutableStateOf("") }
+            val currentLabel = detector.currentHomeNetwork()?.ssid?.ifBlank { null }
+            AutomationsScreen(
+                enabled = autoEnabled,
+                homeNetworks = homeNetworks,
+                rules = autoRules,
+                results = autoResults,
+                currentNetworkLabel = currentLabel,
+                manualSsid = manualSsid,
+                onManualSsidChange = { manualSsid = it },
+                onNavigateBack = { backStack.pop() },
+                onEnabledChange = { scope.launch { prefs.setAutomationsEnabled(it) } },
+                onUseCurrentWifi = {
+                    detector.currentHomeNetwork()?.let { net ->
+                        scope.launch { prefs.setHomeNetworks((homeNetworks + net).distinct()) }
+                    }
+                },
+                onAddManualNetwork = {
+                    val ssid = manualSsid.trim()
+                    if (ssid.isNotEmpty()) {
+                        scope.launch { prefs.setHomeNetworks((homeNetworks + HomeNetwork(ssid = ssid)).distinct()) }
+                        manualSsid = ""
+                    }
+                },
+                onRemoveNetwork = { net -> scope.launch { prefs.setHomeNetworks(homeNetworks - net) } },
+                onAddRule = { backStack.add(Route.AutomationEditor()) },
+                onEditRule = { backStack.add(Route.AutomationEditor(it)) },
+                onToggleRule = { rule, on -> scope.launch { prefs.upsertRule(rule.copy(enabled = on)) } },
+                onDeleteRule = { scope.launch { prefs.deleteRule(it) } },
+            )
+        }
+        entry<Route.AutomationEditor> { route ->
+            val context = LocalContext.current
+            val prefs = remember(context) { HomePrefs(context) }
+            val scope = rememberCoroutineScope()
+            val autoRules by prefs.automationRules.collectAsState(initial = emptyList())
+            AutomationEditorScreen(
+                existing = autoRules.firstOrNull { it.id == route.ruleId },
+                snapshot = state.snapshot,
+                onNavigateBack = { backStack.pop() },
+                onSave = { rule ->
+                    scope.launch { prefs.upsertRule(rule) }
+                    backStack.pop()
                 },
             )
         }

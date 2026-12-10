@@ -3,6 +3,10 @@ package com.vayunmathur.home.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
+import com.vayunmathur.home.domain.AutomationActionKind
+import com.vayunmathur.home.domain.AutomationRule
+import com.vayunmathur.home.domain.AutomationTrigger
+import com.vayunmathur.home.domain.HomeNetwork
 import com.vayunmathur.home.network.BleHubCandidate
 import com.vayunmathur.home.network.DiscoveredHub
 import com.vayunmathur.home.platform.ClientPhase
@@ -172,6 +176,55 @@ class MetadataPreviews {
                 onNavigateBack = {},
                 onCommissionNode = { _, _ -> },
                 onCommissionPayload = { _, _, _, _ -> },
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "6-automations", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview6Automations() {
+        DynamicTheme(darkTheme = true) {
+            AutomationsScreen(
+                enabled = true,
+                homeNetworks = listOf(HomeNetwork(ssid = "HomeWiFi", bssid = "aa:bb:cc:dd:ee:ff")),
+                rules =
+                    listOf(
+                        AutomationRule(
+                            id = "fixture-1",
+                            name = "Welcome lights",
+                            trigger = AutomationTrigger.ARRIVE_HOME,
+                            actionKind = AutomationActionKind.NOTIFICATION,
+                            text = "Arrived home",
+                        ),
+                    ),
+                results = emptyList(),
+                currentNetworkLabel = "HomeWiFi",
+                manualSsid = "",
+                onManualSsidChange = {},
+                onNavigateBack = {},
+                onEnabledChange = {},
+                onUseCurrentWifi = {},
+                onAddManualNetwork = {},
+                onRemoveNetwork = {},
+                onAddRule = {},
+                onEditRule = {},
+                onToggleRule = { _, _ -> },
+                onDeleteRule = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "7-automation-editor", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview7AutomationEditor() {
+        DynamicTheme(darkTheme = true) {
+            AutomationEditorScreen(
+                existing = null,
+                snapshot = fixtureSnapshot,
+                onNavigateBack = {},
+                onSave = {},
             )
         }
     }
