@@ -10,11 +10,36 @@ import com.vayunmathur.everysync.core.platform.SecureStore
 import com.vayunmathur.everysync.core.provider.SyncDriver
 import com.vayunmathur.everysync.core.sync.adapters.PasswordKind
 import java.io.File
+import java.nio.file.AtomicMoveNotSupportedException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import kotlin.io.encoding.Base64
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.Json
+
+internal fun writeBytesAtomic(file: File, bytes: ByteArray) {
+    val dir = file.parentFile ?: File(".")
+    dir.mkdirs()
+    val tmp = File.createTempFile("es-", ".tmp", dir)
+    try {
+        tmp.writeBytes(bytes)
+        try {
+            Files.move(
+                tmp.toPath(),
+                file.toPath(),
+                StandardCopyOption.ATOMIC_MOVE,
+                StandardCopyOption.REPLACE_EXISTING,
+            )
+        } catch (_: AtomicMoveNotSupportedException) {
+            Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING)
+        }
+    } finally {
+        if (tmp.exists()) tmp.delete()
+    }
+}
+
+internal fun writeTextAtomic(file: File, text: String) =
+    writeBytesAtomic(file, text.encodeToByteArray())
 
 /**
  * File-backed [SecureStore] for the desktop shell's PQC identity + device id.
@@ -30,43 +55,53 @@ class FileSecureStore(dataDir: File) : SecureStore {
     private val dir = File(dataDir, "secure").apply { mkdirs() }
     private val mutex = Mutex()
 
+    private fun safeFile(name: String, suffix: String = ""): File {
+        require(name.isNotBlank() && name != "." && name != ".." &&
+            '/' !in name && '\\' !in name && '\u0000' !in name) { "invalid key name: $name" }
+        return File(dir, "$name$suffix")
+    }
+
     override suspend fun getBytes(name: String): ByteArray? = mutex.withLock {
-        val f = File(dir, name)
+        val f = safeFile(name)
         if (f.isFile) runCatching { f.readBytes() }.getOrNull() else null
     }
 
     override suspend fun setBytes(name: String, value: ByteArray, onlyIfAbsent: Boolean) {
         mutex.withLock {
-            val f = File(dir, name)
+            val f = safeFile(name)
             if (onlyIfAbsent && f.isFile) return
-            runCatching { f.writeBytes(value) }
+            writeBytesAtomic(f, value)
         }
     }
 
     override suspend fun delete(name: String) {
-        mutex.withLock { runCatching { File(dir, name).delete() } }
+        mutex.withLock {
+            runCatching { safeFile(name).delete() }
+            runCatching { safeFile(name, ".str").delete() }
+            runCatching { safeFile(name, ".num").delete() }
+        }
     }
 
     override suspend fun getString(name: String): String? = mutex.withLock {
-        val f = File(dir, "$name.str")
+        val f = safeFile(name, ".str")
         if (f.isFile) runCatching { f.readText() }.getOrNull() else null
     }
 
     override suspend fun setString(name: String, value: String, onlyIfAbsent: Boolean) {
         mutex.withLock {
-            val f = File(dir, "$name.str")
+            val f = safeFile(name, ".str")
             if (onlyIfAbsent && f.isFile) return
-            runCatching { f.writeText(value) }
+            writeTextAtomic(f, value)
         }
     }
 
     override suspend fun getLong(name: String): Long? = mutex.withLock {
-        val f = File(dir, "$name.num")
+        val f = safeFile(name, ".num")
         if (f.isFile) runCatching { f.readText().trim().toLong() }.getOrNull() else null
     }
 
     override suspend fun setLong(name: String, value: Long) {
-        mutex.withLock { runCatching { File(dir, "$name.num").writeText(value.toString()) } }
+        mutex.withLock { writeTextAtomic(safeFile(name, ".num"), value.toString()) }
     }
 }
 
@@ -109,17 +144,11 @@ class PasswordSync(
         val channel = channelFor(vaultId)
         val now = System.currentTimeMillis()
 
-        // Null pull (any transport failure) aborts — never merge a failure.
+        // Null pull (any transport failure) or partial decrypt aborts — never merge a partial/failed log.
         val pulled = transport.pullRecords(channel, vaultKey, 0) ?: return SyncResult(false, 0, 0)
-        if (pulled.fullyUndecryptable) return SyncResult(false, 0, 0)
+        if (pulled.undecryptable > 0) return SyncResult(false, 0, 0)
 
-        // Fold to FULL state: last envelope per uid wins (append-only log).
-        val folded = LinkedHashMap<String, String>()
-        for (raw in pulled.items) {
-            val entity = vault.parseRemote(raw) ?: continue
-            folded[entity.uid] = raw
-        }
-        val remote = folded.values.mapNotNull { vault.parseRemote(it) }
+        val remote = pulled.items.mapNotNull { vault.parseRemote(it) }
 
         val ok = SyncDriver.drive(
             kind = PasswordKind,
@@ -136,19 +165,17 @@ class PasswordSync(
 
 /** Vault-key file helpers (`dataDir/vault-<vaultId>.key`, base64). */
 object VaultKeyFile {
-    private val json = Json { ignoreUnknownKeys = true }
-
     fun fileFor(dataDir: File, vaultId: String): File = File(dataDir, "vault-$vaultId.key")
 
     fun load(dataDir: File, vaultId: String): ByteArray? {
         val f = fileFor(dataDir, vaultId)
         if (!f.isFile) return null
-        return runCatching { Base64.decode(f.readText().trim()) }.getOrNull()
+        val raw = runCatching { f.readText().trim().removeSurrounding("\"") }.getOrNull() ?: return null
+        return runCatching { Base64.decode(raw) }.getOrNull()
             ?.takeIf { it.isNotEmpty() }
     }
 
     fun save(dataDir: File, vaultId: String, key: ByteArray) {
-        dataDir.mkdirs()
-        fileFor(dataDir, vaultId).writeText(json.encodeToString(Base64.encode(key)))
+        writeTextAtomic(fileFor(dataDir, vaultId), Base64.encode(key))
     }
 }

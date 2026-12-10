@@ -137,13 +137,12 @@ object KdbxCompat {
         return sb.toString()
     }
 
-    /** Imports a KeePassXC-compat CSV into field maps keyed by column name. */
+    /** Imports a KeePassXC-compat CSV into field maps keyed by column name (supports quoted multiline fields). */
     fun importCsv(text: String): List<Map<String, String>> {
-        val lines = text.lineSequence().filter { it.isNotBlank() }.toList()
-        if (lines.isEmpty()) return emptyList()
-        val headers = parseCsvLine(lines.first())
-        return lines.drop(1).map { line ->
-            val cells = parseCsvLine(line)
+        val records = parseCsvRecords(text).filter { row -> row.any { it.isNotBlank() } }
+        if (records.isEmpty()) return emptyList()
+        val headers = records.first()
+        return records.drop(1).map { cells ->
             headers.mapIndexed { idx, header -> header to (cells.getOrNull(idx).orEmpty()) }.toMap()
         }
     }
@@ -158,41 +157,60 @@ object KdbxCompat {
     }.getOrDefault(emptyList())
 
     private fun csvCell(value: String): String =
-        if (value.any { it == ',' || it == '"' || it == '\n' }) {
+        if (value.any { it == ',' || it == '"' || it == '\n' || it == '\r' }) {
             "\"" + value.replace("\"", "\"\"") + "\""
         } else {
             value
         }
 
-    private fun parseCsvLine(line: String): List<String> {
-        val out = mutableListOf<String>()
-        val cur = StringBuilder()
+    private fun parseCsvRecords(text: String): List<List<String>> {
+        val records = mutableListOf<List<String>>()
+        val row = mutableListOf<String>()
+        val cell = StringBuilder()
         var inQuotes = false
+        var hasContent = false
         var i = 0
-        while (i < line.length) {
-            val c = line[i]
+        while (i < text.length) {
+            val c = text[i]
             when {
-                inQuotes && c == '"' && line.getOrNull(i + 1) == '"' -> {
-                    cur.append('"')
+                inQuotes && c == '"' && text.getOrNull(i + 1) == '"' -> {
+                    cell.append('"')
                     i += 2
                 }
                 c == '"' -> {
                     inQuotes = !inQuotes
+                    hasContent = true
                     i++
                 }
                 c == ',' && !inQuotes -> {
-                    out.add(cur.toString())
-                    cur.clear()
+                    row.add(cell.toString())
+                    cell.clear()
+                    hasContent = true
+                    i++
+                }
+                (c == '\n' || c == '\r') && !inQuotes -> {
+                    if (c == '\r' && text.getOrNull(i + 1) == '\n') i++
+                    if (hasContent || row.isNotEmpty() || cell.isNotEmpty()) {
+                        row.add(cell.toString())
+                        cell.clear()
+                        records.add(row.toList())
+                        row.clear()
+                        hasContent = false
+                    }
                     i++
                 }
                 else -> {
-                    cur.append(c)
+                    cell.append(c)
+                    hasContent = true
                     i++
                 }
             }
         }
-        out.add(cur.toString())
-        return out
+        if (hasContent || row.isNotEmpty() || cell.isNotEmpty()) {
+            row.add(cell.toString())
+            records.add(row.toList())
+        }
+        return records
     }
 
     /** JVM base64 (mirrors the Android helper's NO_WRAP form). */

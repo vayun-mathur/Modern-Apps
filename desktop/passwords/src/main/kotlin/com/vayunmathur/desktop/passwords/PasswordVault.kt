@@ -170,7 +170,10 @@ class PasswordVault(
 
     private fun loadLocked() {
         val file = storeFile
-        if (!file.isFile) return
+        if (!file.isFile) {
+            rows.clear()
+            return
+        }
         try {
             val decoded = json.decodeFromString<List<RemotePassword>>(file.readText())
             rows.clear()
@@ -185,14 +188,13 @@ class PasswordVault(
     }
 
     private fun saveLocked() {
-        dataDir.mkdirs()
-        storeFile.writeText(json.encodeToString(rows.values.toList()))
+        writeTextAtomic(storeFile, json.encodeToString(rows.values.toList()))
     }
 
     private fun loadSnapshotsLocked() {
         val file = snapshotFile
-        if (!file.isFile) return
         snapshots.clear()
+        if (!file.isFile) return
         for (line in file.readLines()) {
             val parts = line.split("\t")
             if (parts.size != 7) continue
@@ -209,8 +211,8 @@ class PasswordVault(
     }
 
     private fun saveSnapshotsLocked() {
-        dataDir.mkdirs()
-        snapshotFile.writeText(
+        writeTextAtomic(
+            snapshotFile,
             snapshots.values.joinToString("\n") {
                 listOf(
                     it.syncId, it.kind, it.contentHash,
