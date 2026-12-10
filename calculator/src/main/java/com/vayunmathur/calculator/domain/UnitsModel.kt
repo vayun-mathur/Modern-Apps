@@ -112,7 +112,10 @@ class Quantity(
     val baseValue: Double
         get() = if (tempOffsetK != null) value + tempOffsetK else value
 
-    operator fun unaryMinus() = Quantity(-value, dimension, tempOffsetK)
+    operator fun unaryMinus(): Quantity {
+        if (instant) throw ExpressionError("A date only supports + or − with a duration")
+        return Quantity(-value, dimension, tempOffsetK)
+    }
 
     operator fun plus(other: Quantity) = addOrSub(other, 1.0)
 
@@ -195,14 +198,20 @@ class Quantity(
         // Plain numbers take any real exponent (`4^0.5` = 2); only a dimensional
         // base is restricted to integers, because dimension exponents are integers.
         if (isDimensionless) return Quantity(value.pow(n), Dimension.NONE)
-        if (n != floor(n)) throw ExpressionError("Cannot raise a unit to a non-integer power")
+        if (!n.isFinite() || n != floor(n) || kotlin.math.abs(n) > MAX_UNIT_EXPONENT) {
+            throw ExpressionError("Cannot raise a unit to a non-integer power")
+        }
         return Quantity(value.pow(n), dimension.pow(n.toInt()))
     }
 
-    fun abs(): Quantity = Quantity(kotlin.math.abs(value), dimension, tempOffsetK)
+    fun abs(): Quantity {
+        if (instant) throw ExpressionError("A date only supports + or − with a duration")
+        return Quantity(kotlin.math.abs(value), dimension, tempOffsetK)
+    }
 
     /** Factory for dimensionless [Quantity] values. */
     companion object {
+        private const val MAX_UNIT_EXPONENT = 100.0
         fun scalar(value: Double) = Quantity(value, Dimension.NONE)
     }
 }

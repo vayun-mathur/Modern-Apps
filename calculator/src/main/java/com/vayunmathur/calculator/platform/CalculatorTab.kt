@@ -151,7 +151,8 @@ class CalculatorTab {
                 if (quantity.isDimensionless || quantity.instant) {
                     null
                 } else if (index == targetPos) {
-                    selectedUnit ?: UnitRegistry.defaultUnitFor(quantity.dimension)
+                    selectedUnit?.takeIf { it.dimension == quantity.dimension }
+                        ?: UnitRegistry.defaultUnitFor(quantity.dimension)
                 } else {
                     UnitRegistry.defaultUnitFor(quantity.dimension)
                 }

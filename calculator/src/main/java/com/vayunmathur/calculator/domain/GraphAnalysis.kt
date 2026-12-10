@@ -123,7 +123,7 @@ object GraphAnalysis {
         }
 
         if (polar) {
-            PolarScan(expr, xMin, xMax, yMin, yMax, columns).scan(current, ::breakRun)
+            PolarScan(expr, xMin, xMax, yMin, yMax, columns).scan({ current.add(it) }, ::breakRun)
         } else {
             val steps = columns.coerceAtLeast(2)
             var i = 0
@@ -194,13 +194,13 @@ object GraphAnalysis {
         private val budgetStep = thetaMax / POLAR_SAMPLE_BUDGET
 
         fun scan(
-            current: MutableList<GraphPoint>,
+            addPoint: (GraphPoint) -> Unit,
             breakRun: () -> Unit,
         ) {
             var theta = 0.0
             var r = evalOrNaN(expr, 0.0, AngleMode.RADIANS)
             var here = if (r.isFinite()) GraphPoint(r, 0.0) else null
-            here?.let { current.add(it) }
+            here?.let(addPoint)
             var step = POLAR_MAX_STEP
             while (theta < thetaMax) {
                 step = (step * POLAR_STEP_GROWTH).coerceAtMost(POLAR_MAX_STEP)
@@ -212,7 +212,7 @@ object GraphAnalysis {
                 } else {
                     // A pole must not be bridged, exactly as for a Cartesian asymptote.
                     if (crossesPole(r, advance.r, visibleRadius)) breakRun()
-                    current.add(to)
+                    addPoint(to)
                 }
                 theta = advance.theta
                 r = advance.r

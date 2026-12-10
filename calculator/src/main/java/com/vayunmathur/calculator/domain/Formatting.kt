@@ -93,6 +93,7 @@ fun formatInstant(
     epochSeconds: Double,
     useToken: Boolean = false,
 ): String {
+    if (!epochSeconds.isFinite()) return formatResult(epochSeconds)
     if (useToken) return "#" + epochSecondsToken(epochSeconds)
     // A user-typed `#<digits>` token can name an epoch far outside the
     // range java.time.Instant supports (or overflow to Infinity, whose

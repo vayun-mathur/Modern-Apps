@@ -37,14 +37,8 @@ private const val PHI_RADICAND = 5.0
 /** Factor scaling tau to pi: tau = 2 * pi. */
 private const val TAU_FACTOR = 2.0
 
-/** Lanczos reflection cutoff and half-offset (gamma parameter g = 7, so g + 1/2). */
-private const val LANCZOS_HALF = 0.5
-
-/** Lanczos series parameter g, balancing convergence against coefficient growth. */
-private const val LANCZOS_G = 7.0
-
-/** Largest n computed with an exact iterative product; beyond it gamma takes over. */
-private const val MAX_EXACT_FACTORIAL = 170.0
+/** Maximum recursive-descent nesting depth before failing with [ExpressionError]. */
+private const val MAX_PARSE_DEPTH = 256
 
 /** Symbol chars that can start an implicit-multiplication factor (`2pi`, `2√x`, `2θ`). */
 private val IMPLICIT_FACTOR_CHARS = setOf('√', 'π', 'θ')
@@ -396,6 +390,18 @@ class Expression private constructor(
         /** How many `|…|` pairs enclose the position being parsed. See [parseTerm]. */
         private var barDepth = 0
 
+        /** Recursion depth guard to turn pathological nesting into [ExpressionError] instead of StackOverflowError. */
+        private var depth = 0
+
+        private inline fun <T> withDepth(block: () -> T): T {
+            if (++depth > MAX_PARSE_DEPTH) throw ExpressionError("Expression too deeply nested")
+            return try {
+                block()
+            } finally {
+                depth--
+            }
+        }
+
         fun parse(): Node {
             val node = parseExpr()
             skipSpaces()
@@ -487,17 +493,17 @@ class Expression private constructor(
         /** Whether [c] can start an implicit-multiplication factor (`2x`, `2√x`, `2θ`). */
         private fun isImplicitFactorStart(c: Char) = c.isLetter() || c in IMPLICIT_FACTOR_CHARS
 
-        private fun parseFactor(): Node {
+        private fun parseFactor(): Node = withDepth {
             val c = peek()
             if (c == '+') {
                 pos++
-                return parseFactor()
+                return@withDepth parseFactor()
             }
             if (c == '-') {
                 pos++
-                return Neg(parseFactor())
+                return@withDepth Neg(parseFactor())
             }
-            return parsePower()
+            parsePower()
         }
 
         private fun parsePower(): Node {
@@ -531,23 +537,23 @@ class Expression private constructor(
         }
 
         /** Parse `(…)`, the opening paren already peeked but not consumed. */
-        private fun parseParenGroup(): Node {
+        private fun parseParenGroup(): Node = withDepth {
             pos++
             val inner = parseExpr()
             if (peek() != ')') throw ExpressionError("Missing ')'")
             pos++
-            return inner
+            inner
         }
 
         /** Parse `|…|`, the opening bar already peeked but not consumed. */
-        private fun parseBarGroup(): Node {
+        private fun parseBarGroup(): Node = withDepth {
             pos++
             barDepth++
             val inner = parseExpr()
             if (peek() != '|') throw ExpressionError("Missing '|'")
             pos++
             barDepth--
-            return Call("abs", listOf(inner))
+            Call("abs", listOf(inner))
         }
 
         /** Parse a `#<epochSeconds>` date literal (the `#` has been peeked, not consumed). */
@@ -677,91 +683,4 @@ class Expression private constructor(
 private fun Quantity.requireScalar(context: String): Double {
     if (!isDimensionless) throw ExpressionError("$context requires a dimensionless value")
     return value
-}
-
-/** Lanczos approximation of the gamma function (valid across the reals except poles). */
-private fun gamma(x: Double): Double {
-    if (x < LANCZOS_HALF) return PI / (sin(PI * x) * gamma(1 - x))
-    val z = x - 1
-    var a = LANCZOS_COEFFICIENTS[0]
-    val t = z + LANCZOS_G + LANCZOS_HALF
-    for (i in 1 until LANCZOS_COEFFICIENTS.size) a += LANCZOS_COEFFICIENTS[i] / (z + i)
-    return sqrt(2 * PI) * t.pow(z + LANCZOS_HALF) * exp(-t) * a
-}
-
-/** Lanczos series coefficients for g = 7 (nine-term expansion). */
-private val LANCZOS_COEFFICIENTS =
-    doubleArrayOf(
-        0.99999999999980993,
-        676.5203681218851,
-        -1259.1392167224028,
-        771.32342877765313,
-        -176.61502916214059,
-        12.507343278686905,
-        -0.13857109526572012,
-        9.9843695780195716e-6,
-        1.5056327351493116e-7,
-    )
-
-/** Smallest factor in the exact iterative factorial product. */
-private const val FACTORIAL_FIRST_FACTOR = 2.0
-
-/** Factorial via gamma so non-integers work too; exact for small non-negative integers. */
-private fun factorial(n: Double): Double {
-    if (n < 0 && n == floor(n)) return Double.NaN // poles at negative integers
-    if (n == floor(n) && n <= MAX_EXACT_FACTORIAL) return exactFactorial(n.toInt())
-    return gamma(n + 1)
-}
-
-/** Exact integer product `1·2·…·n` for small n. */
-private fun exactFactorial(n: Int): Double {
-    var result = 1.0
-    var i = FACTORIAL_FIRST_FACTOR.toInt()
-    while (i <= n) {
-        result *= i
-        i++
-    }
-    return result
-}
-
-/**
- * The real [n]th root of [x]. `x.pow(1/n)` is NaN for every negative [x], but an
- * odd-integer root of a negative number is real (root(3, -8) = -2, exactly what
- * `cbrt` already returns); even and non-integer roots of negatives stay NaN.
- */
-private fun realRoot(
-    n: Double,
-    x: Double,
-): Double = if (x < 0 && n == floor(n) && n % 2 != 0.0) -((-x).pow(1.0 / n)) else x.pow(1.0 / n)
-
-private fun combinations(
-    n: Double,
-    r: Double,
-): Double = factorial(n) / (factorial(r) * factorial(n - r))
-
-private fun permutations(
-    n: Double,
-    r: Double,
-): Double = factorial(n) / factorial(n - r)
-
-private fun gcd(
-    a: Double,
-    b: Double,
-): Double {
-    var x = abs(round(a)).toLong()
-    var y = abs(round(b)).toLong()
-    while (y != 0L) {
-        val t = y
-        y = x % y
-        x = t
-    }
-    return x.toDouble()
-}
-
-private fun lcm(
-    a: Double,
-    b: Double,
-): Double {
-    val g = gcd(a, b)
-    return if (g == 0.0) 0.0 else abs(round(a) * round(b)) / g
 }
