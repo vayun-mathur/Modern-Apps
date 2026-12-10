@@ -13,7 +13,7 @@
      "complete": "Congratulations! You have successfully mastered the rook.",
      "levels": [
       {
-       "goal": "Click on the rook\nto bring it to the star!",
+       "goal": "Move the rook to the star!",
        "fen": "8/8/8/8/8/8/4R3/8 w - - 0 1",
        "color": "white",
        "goalType": "apples",
@@ -134,7 +134,7 @@
        "apples": "a4 b1 b3 c2 d3 e2"
       },
       {
-       "goal": "One light-squared bishop,\none dark-squared bishop.\nYou need both!",
+       "goal": "Use both light and dark-squared bishops!",
        "fen": "8/8/8/8/8/8/8/2B2B2 w - - 0 1",
        "color": "white",
        "goalType": "apples",
@@ -142,7 +142,7 @@
        "apples": "d3 d4 d5 e3 e4 e5"
       },
       {
-       "goal": "One light-squared bishop,\none dark-squared bishop.\nYou need both!",
+       "goal": "Use both light and dark-squared bishops!",
        "fen": "8/3B4/8/8/8/2B5/8/8 w - - 0 1",
        "color": "white",
        "goalType": "apples",
@@ -346,7 +346,7 @@
      "complete": "Congratulations! Pawns have no secrets for you.",
      "levels": [
       {
-       "goal": "Pawns move one square only.\nBut when they reach the other side of the board, they become a stronger piece!",
+       "goal": "Reach the far rank to promote your pawn!",
        "fen": "8/8/8/P7/8/8/8/8 w - - 0 1",
        "color": "white",
        "goalType": "apples",
@@ -377,7 +377,7 @@
        ]
       },
       {
-       "goal": "Most of the time promoting to a queen is the best.\nBut sometimes a knight can come in handy!",
+       "goal": "Sometimes a knight promotion is best!",
        "fen": "8/8/8/5P2/8/8/8/8 w - - 0 1",
        "color": "white",
        "goalType": "apples",
@@ -773,7 +773,7 @@
      "title": "Check in one",
      "subtitle": "Attack the opponent's king",
      "intro": "To check your opponent, attack their king. They must defend it!",
-     "complete": "Congratulations! You checked your opponent, forcing them to defend their king!",
+     "complete": "Well done! You checked the opponent's king.",
      "levels": [
       {
        "goal": "Aim at the opponent's king\nin one move!",
@@ -846,7 +846,7 @@
      "title": "Out of check",
      "subtitle": "Defend your king",
      "intro": "You are in check! You must escape or block the attack.",
-     "complete": "Congratulations! Your king must never be taken, so make sure you can defend against a check!",
+     "complete": "Well done! You defended your king from check.",
      "levels": [
       {
        "goal": "Escape with the king!",
@@ -1009,7 +1009,7 @@
      "complete": "Congratulations! You know how to set up the chess board.",
      "levels": [
       {
-       "goal": "This is the initial position\nof every game of chess!\nMake any move to continue.",
+       "goal": "Starting position ready. Make any move to continue.",
        "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w - - 0 1",
        "color": "white",
        "goalType": "info",
@@ -1172,7 +1172,7 @@
        ]
       },
       {
-       "goal": "You cannot castle if\nthe king has already moved\nor the rook has already moved.",
+       "goal": "You can't castle if the king or rook has moved.",
        "fen": "rnbqkbnr/pppppppp/8/8/3P4/1PN1PN2/PBPQBPPP/R3K1R1 w Qkq - 0 1",
        "color": "white",
        "goalType": "castle",
@@ -1193,7 +1193,7 @@
        ]
       },
       {
-       "goal": "You cannot castle if\nthe king is attacked on the way.\nBlock the check then castle!",
+       "goal": "Block the check first — you can't castle through check.",
        "fen": "rn1qkbnr/ppp1pppp/3p4/8/2b5/4PN2/PPPP1PPP/RNBQK2R w KQkq - 0 1",
        "color": "white",
        "goalType": "castle",
@@ -1256,11 +1256,11 @@
      "key": "enpassant",
      "title": "En passant rights",
      "subtitle": "The special pawn move",
-     "intro": "When the opponent's pawn moves two squares, you can still take it as if it had only moved one square.",
+     "intro": "Capture a pawn that advances two squares as if it moved one.",
      "complete": "Congratulations! You can now take en passant.",
      "levels": [
       {
-       "goal": "Black just moved the pawn\nby two squares!\nTake it en passant.",
+       "goal": "Black's pawn moved two squares — take it en passant.",
        "fen": "rnbqkbnr/pppppppp/8/2P5/8/8/PP1PPPPP/RNBQKBNR b KQkq - 0 1",
        "color": "white",
        "goalType": "scenario",
@@ -1272,7 +1272,7 @@
        ]
       },
       {
-       "goal": "En passant only works\nimmediately after the opponent\nmoved the pawn.",
+       "goal": "En passant only works right after the pawn moves.",
        "fen": "rnbqkbnr/ppp1pppp/8/2Pp3P/8/8/PP1PPPP1/RNBQKBNR b KQkq - 0 1",
        "color": "white",
        "goalType": "scenario",
@@ -1320,7 +1320,7 @@
      "key": "stalemate",
      "title": "Stalemate",
      "subtitle": "The game is a draw",
-     "intro": "When a player is not in check and does not have a legal move, it's a stalemate. The game is drawn: no one wins, no one loses.",
+     "intro": "Not in check with no legal moves is stalemate — a draw.",
      "complete": "Congratulations! Better be stalemated than checkmated!",
      "levels": [
       {
@@ -1398,11 +1398,11 @@
      "key": "value",
      "title": "Piece value",
      "subtitle": "Evaluate piece strength",
-     "intro": "Pieces with high mobility have a higher value!\nQueen = 9\nRook = 5\nBishop = 3\nKnight = 3\nPawn = 1\nThe king is priceless! Losing it means losing the game.",
-     "complete": "Congratulations! You know the value of material!\nQueen = 9\nRook = 5\nBishop = 3\nKnight = 3\nPawn = 1",
+     "intro": "Q = 9, R = 5, B = 3, N = 3, P = 1.\nThe king is priceless.",
+     "complete": "Well done! You know the piece values.",
      "levels": [
       {
-       "goal": "Take the piece\nwith the highest value!\nQueen > Bishop",
+       "goal": "Capture the highest-value piece (Queen > Bishop).",
        "fen": "8/8/2qrbnp1/3P4/8/8/8/8 w - - 0 1",
        "color": "white",
        "goalType": "scenario",
@@ -1422,7 +1422,7 @@
        ]
       },
       {
-       "goal": "Take the piece with the highest value!\nDo not exchange\na higher valued piece for a less valuable one.",
+       "goal": "Capture the highest-value piece without losing a better one.",
        "fen": "8/8/4b3/1p6/6r1/8/4Q3/8 w - - 0 1",
        "color": "white",
        "goalType": "scenario",
@@ -1436,7 +1436,7 @@
        ]
       },
       {
-       "goal": "Take the piece\nwith the highest value!\nMake sure your move is legal!",
+       "goal": "Capture the highest-value piece legally!",
        "fen": "5b2/8/6N1/2q5/3Kn3/2rp4/3B4/8 w - - 0 1",
        "color": "white",
        "goalType": "scenario",
@@ -1486,8 +1486,8 @@
      "key": "check2",
      "title": "Check in two",
      "subtitle": "Two moves to give a check",
-     "intro": "Find the right combination of two moves that checks the opponent's king!",
-     "complete": "Congratulations! You checked your opponent, forcing them to defend their king!",
+     "intro": "Find two moves that check the opponent's king.",
+     "complete": "Well done! You checked the opponent's king.",
      "levels": [
       {
        "goal": "Threaten the opponent's king\nin two moves!",

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -45,6 +46,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -104,6 +106,8 @@ fun LearnHomeScreen(onOpenStage: (String, String) -> Unit) {
                         cat.name,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         // Separates one category from the previous one; the first has nothing above
                         // it now that the app bar is gone.
                         modifier = Modifier.padding(top = if (index == 0) 0.dp else 12.dp)
@@ -133,21 +137,31 @@ private fun StageRow(
     Card(Modifier.fillMaxWidth().clickable { onOpenStage(catKey, stage.key) }) {
         Row(
             Modifier.fillMaxWidth().padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(Modifier.weight(1f)) {
-                Text(stage.title, fontWeight = FontWeight.Bold)
+                Text(
+                    stage.title,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
                 Text(
                     stage.subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
             Text(
                 stringResource(R.string.learn_progress, done, stage.levels.size),
                 style = MaterialTheme.typography.labelLarge,
                 color = if (done == stage.levels.size) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.onSurfaceVariant
+                else MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
@@ -230,14 +244,18 @@ private fun LearnStageContent(
             stage.subtitle,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
         )
         Spacer(Modifier.height(8.dp))
         Text(
             level.goal,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center
+            textAlign = TextAlign.Center,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis
         )
         Spacer(Modifier.height(12.dp))
         LearnBoard(ui, viewModel::onSquareClick, viewModel::onSquareDrop)
@@ -261,23 +279,41 @@ private fun LearnStatusArea(
     isLast: Boolean,
     viewModel: LearnViewModel,
 ) {
-    Box(Modifier.height(112.dp), contentAlignment = Alignment.TopCenter) {
+    Box(Modifier.heightIn(min = 112.dp), contentAlignment = Alignment.TopCenter) {
         when (ui.status) {
             LearnStatus.Completed -> if (!isLast) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     StarRow(ui.starsEarned)
-                    Text(stringResource(R.string.learn_completed), fontWeight = FontWeight.Bold)
+                    Text(
+                        stringResource(R.string.learn_completed),
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                     Spacer(Modifier.height(8.dp))
                     Button(onClick = { viewModel.nextLevel() }) {
-                        Text(stringResource(UiR.string.next))
+                        Text(
+                            stringResource(UiR.string.next),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
             }
             LearnStatus.Failed -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(stringResource(R.string.puzzle_failed), fontWeight = FontWeight.Bold)
+                Text(
+                    stringResource(R.string.puzzle_failed),
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
                 Spacer(Modifier.height(8.dp))
                 Button(onClick = { viewModel.retryLevel() }) {
-                    Text(stringResource(UiR.string.retry))
+                    Text(
+                        stringResource(UiR.string.retry),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
             LearnStatus.Playing -> {}
@@ -311,7 +347,12 @@ fun StageCompleteDialog(
             }
         },
         text = {
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
                 Text(
                     stringResource(R.string.learn_your_score, score),
                     style = MaterialTheme.typography.labelLarge,
@@ -324,13 +365,21 @@ fun StageCompleteDialog(
         confirmButton = {
             if (nextTitle != null) {
                 Button(onClick = onNext, Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.learn_next_stage, nextTitle))
+                    Text(
+                        stringResource(R.string.learn_next_stage, nextTitle),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
         },
         dismissButton = {
             TextButton(onClick = onBackToMenu, Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.learn_back_to_menu))
+                Text(
+                    stringResource(R.string.learn_back_to_menu),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
     )
@@ -358,7 +407,12 @@ fun StageIntroDialog(stage: com.vayunmathur.games.chess.data.LearnStage, onStart
             )
         },
         text = {
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
                 Icon(painterResource(stageIconRes(stage.key)), null, Modifier.size(64.dp))
                 Spacer(Modifier.height(12.dp))
                 Text(stage.intro, textAlign = TextAlign.Center)
@@ -366,7 +420,11 @@ fun StageIntroDialog(stage: com.vayunmathur.games.chess.data.LearnStage, onStart
         },
         confirmButton = {
             Button(onClick = onStart, Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.learn_lets_go))
+                Text(
+                    stringResource(R.string.learn_lets_go),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
     )

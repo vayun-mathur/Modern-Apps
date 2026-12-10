@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -25,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vayunmathur.games.chess.data.PieceColor
@@ -70,7 +72,9 @@ private fun PuzzleHeader(state: PuzzleUiState, actions: PuzzleActions) {
 
     Text(
         stringResource(R.string.puzzle_rating, state.rating),
-        fontWeight = FontWeight.Bold
+        fontWeight = FontWeight.Bold,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis
     )
     Text(
         if (state.playerColor == PieceColor.WHITE) {
@@ -78,7 +82,9 @@ private fun PuzzleHeader(state: PuzzleUiState, actions: PuzzleActions) {
         } else {
             stringResource(R.string.puzzle_black_to_move)
         },
-        style = MaterialTheme.typography.bodyMedium
+        style = MaterialTheme.typography.bodyMedium,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis
     )
     Spacer(Modifier.height(8.dp))
 }
@@ -142,17 +148,25 @@ fun PuzzleBoardScreen(state: PuzzleUiState, actions: PuzzleActions) {
                 }
             } else {
                 Column(
-                    Modifier.fillMaxSize(),
-                    Arrangement.Center,
+                    Modifier
+                        .fillMaxSize()
+                        .padding(vertical = 8.dp),
+                    Arrangement.spacedBy(8.dp),
                     Alignment.CenterHorizontally
                 ) {
                     PuzzleHeader(state = state, actions = actions)
-                    PuzzleBoardBox(
-                        state = state,
-                        actions = actions,
-                        modifier = Modifier.widthIn(max = ChessBoardMaxWidth).fillMaxWidth()
-                    )
-                    Spacer(Modifier.height(16.dp))
+                    BoxWithConstraints(
+                        Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        PuzzleBoardBox(
+                            state = state,
+                            actions = actions,
+                            modifier = Modifier.size(minOf(maxWidth, maxHeight, ChessBoardMaxWidth))
+                        )
+                    }
                     PuzzleControls(state = state, actions = actions)
                 }
             }
@@ -184,21 +198,33 @@ private fun PuzzleControls(state: PuzzleUiState, actions: PuzzleActions) {
 
     // Reserve the action-row height whether or not the Failed buttons are
     // shown, so the board and everything above it never shift.
-    Box(Modifier.height(40.dp), contentAlignment = Alignment.Center) {
+    Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
         if (state.status == PuzzleStatus.Failed) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = { actions.retry() }) {
-                    Text(stringResource(UiR.string.retry))
+                    Text(
+                        stringResource(UiR.string.retry),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
                 OutlinedButton(onClick = { actions.showSolution() }) {
-                    Text(stringResource(R.string.puzzle_show_solution))
+                    Text(
+                        stringResource(R.string.puzzle_show_solution),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
         }
     }
     Spacer(Modifier.height(8.dp))
     Button(onClick = { actions.loadRandom(state.difficulty) }) {
-        Text(stringResource(R.string.puzzle_next))
+        Text(
+            stringResource(R.string.puzzle_next),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
@@ -215,7 +241,14 @@ private fun PuzzleDifficultySelector(state: PuzzleUiState, actions: PuzzleAction
                 shape = SegmentedButtonDefaults.itemShape(idx, PUZZLE_DIFFICULTY_COUNT),
                 onClick = { if (state.difficulty != diff) actions.loadRandom(diff) },
                 selected = state.difficulty == diff,
-                label = { Text(labels[idx], style = MaterialTheme.typography.labelSmall) }
+                label = {
+                    Text(
+                        labels[idx],
+                        style = MaterialTheme.typography.labelSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             )
         }
     }
@@ -234,6 +267,8 @@ private fun PuzzleStatusText(status: PuzzleStatus) {
         statusText,
         fontSize = 18.sp,
         fontWeight = FontWeight.Bold,
-        textAlign = TextAlign.Center
+        textAlign = TextAlign.Center,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis
     )
 }

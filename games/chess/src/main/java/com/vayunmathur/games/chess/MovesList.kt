@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -15,10 +16,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.games.chess.data.Move
 import com.vayunmathur.games.chess.data.PieceColor
@@ -54,7 +55,7 @@ fun MovesList(moves: List<Move>, turn: PieceColor) {
         LazyColumn(
             Modifier
                 .fillMaxHeight()
-                .border(2.dp, Color.Gray),
+                .border(2.dp, MaterialTheme.colorScheme.outlineVariant),
             state = listState,
         ) {
             item(key = "header") {
@@ -66,14 +67,18 @@ fun MovesList(moves: List<Move>, turn: PieceColor) {
                         stringResource(R.string.color_white),
                         Modifier.weight(1f),
                         textAlign = TextAlign.Center,
-                        fontWeight = if (whiteBold) FontWeight.Bold else FontWeight.Normal
+                        fontWeight = if (whiteBold) FontWeight.Bold else FontWeight.Normal,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                     VerticalDivider(color = MaterialTheme.colorScheme.primary)
                     Text(
                         stringResource(R.string.color_black),
                         Modifier.weight(1f),
                         textAlign = TextAlign.Center,
-                        fontWeight = if (blackBold) FontWeight.Bold else FontWeight.Normal
+                        fontWeight = if (blackBold) FontWeight.Bold else FontWeight.Normal,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -81,13 +86,29 @@ fun MovesList(moves: List<Move>, turn: PieceColor) {
                 Row(Modifier.fillMaxWidth()) {
                     Text(
                         "${row.number}.",
-                        Modifier.width(MoveNumberWidth),
+                        Modifier
+                            .width(MoveNumberWidth)
+                            .padding(end = 4.dp),
                         textAlign = TextAlign.End,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
-                    Text(row.white.toString(), Modifier.weight(1f), textAlign = TextAlign.Center)
+                    Text(
+                        row.white.toString(),
+                        Modifier.weight(1f),
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                     VerticalDivider(color = MaterialTheme.colorScheme.primary)
-                    Text(row.black?.toString().orEmpty(), Modifier.weight(1f), textAlign = TextAlign.Center)
+                    Text(
+                        row.black?.toString().orEmpty(),
+                        Modifier.weight(1f),
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }

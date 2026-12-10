@@ -1,13 +1,20 @@
 package com.vayunmathur.games.chess
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -20,8 +27,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vayunmathur.games.chess.data.PieceColor
@@ -29,20 +38,24 @@ import com.vayunmathur.games.chess.network.LichessTimeControl
 import com.vayunmathur.games.chess.platform.OnlineAuth
 import com.vayunmathur.games.chess.platform.OnlineChessUiState
 import com.vayunmathur.games.chess.platform.OnlineChessViewModel
+import com.vayunmathur.games.chess.platform.OnlineConnection
+import com.vayunmathur.games.chess.platform.OnlineLobby
 import com.vayunmathur.games.chess.platform.authErrorText
 import com.vayunmathur.games.chess.platform.dismissLobbyMessage
 import com.vayunmathur.games.chess.platform.onChallengeUsernameChange
 import com.vayunmathur.games.chess.platform.selectTimeControl
-import com.vayunmathur.games.chess.platform.OnlineConnection
-import com.vayunmathur.games.chess.platform.OnlineLobby
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.ConfirmDialog
 import com.vayunmathur.library.ui.IconClock
 import com.vayunmathur.library.ui.IconFlag
+import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Messenger
 import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.OutlinedTextField
+import com.vayunmathur.library.ui.SegmentedButton
+import com.vayunmathur.library.ui.SegmentedButtonDefaults
+import com.vayunmathur.library.ui.SingleChoiceSegmentedButtonRow
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.rememberMessenger
 import com.vayunmathur.library.util.OfflineAware
@@ -51,6 +64,9 @@ import com.vayunmathur.library.ui.R as UiR
 
 private const val MILLIS_PER_SECOND = 1_000L
 private const val SECONDS_PER_MINUTE = 60L
+private const val TIME_CONTROL_OPTION_COUNT = 4
+private const val ONLINE_BOARDSIDE_WIDTH_SHARE = 0.62f
+private val LobbyControlMaxWidth = 400.dp
 
 /**
  * The online play tab: Lichess sign-in → lobby (quick seek + challenge) → live game.
@@ -124,6 +140,7 @@ internal fun ChessOnlineGameDestination(viewModel: OnlineChessViewModel, gameId:
         } else {
             AppScaffold(
                 title = stringResource(R.string.tab_online),
+                isRefreshing = true,
             ) { innerPadding ->
                 Column(
                     Modifier
@@ -132,7 +149,11 @@ internal fun ChessOnlineGameDestination(viewModel: OnlineChessViewModel, gameId:
                         .padding(16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Text(stringResource(R.string.online_reconnecting))
+                    Text(
+                        stringResource(R.string.online_reconnecting),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }
@@ -156,6 +177,7 @@ private fun ChessOnlineLobbyScreen(
 
     AppScaffold(
         title = stringResource(R.string.tab_online),
+        isRefreshing = state.auth is OnlineAuth.SigningIn,
     ) { innerPadding ->
         Column(
             Modifier
@@ -185,14 +207,15 @@ private fun ChessOnlineLobbyScreen(
                 )
                 SeekRow(
                     seeking = seeking,
-                    enabled = online,
+                    enabled = online && challenging == null,
                     onSeek = onQuickSeek,
                     onCancel = onCancelSeek,
                 )
                 ChallengeRow(
                     username = state.challengeUsername,
                     challenging = challenging,
-                    enabled = online,
+                    isBusy = seeking != null || challenging != null,
+                    enabled = online && seeking == null,
                     onUsernameChange = onChallengeUsernameChange,
                     onChallenge = onChallenge,
                 )
@@ -236,16 +259,25 @@ private fun LobbyMessages(
 @Composable
 private fun SignedInHeader(username: String, onSignOut: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        Modifier
+            .widthIn(max = LobbyControlMaxWidth)
+            .fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             stringResource(R.string.online_signed_in_as, username),
+            modifier = Modifier.weight(1f),
             fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
         OutlinedButton(onClick = onSignOut) {
-            Text(stringResource(R.string.online_sign_out))
+            Text(
+                stringResource(R.string.online_sign_out),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
@@ -256,14 +288,22 @@ private fun SigningInRow() {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(stringResource(R.string.online_signing_in))
+        Text(
+            stringResource(R.string.online_signing_in),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
 @Composable
 private fun SignInCta(enabled: Boolean, onSignIn: () -> Unit) {
     Button(onClick = onSignIn, enabled = enabled) {
-        Text(stringResource(R.string.online_sign_in))
+        Text(
+            stringResource(R.string.online_sign_in),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -279,17 +319,26 @@ private fun TimeControlRow(
         stringResource(R.string.online_tc_5_3) to LichessTimeControl.RAPID_5_3,
         stringResource(R.string.online_tc_10_0) to LichessTimeControl.RAPID_10_0,
     )
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        labels.forEach { (label, control) ->
-            if (control == selected) {
-                Button(onClick = { onSelect(control) }, enabled = enabled) {
-                    Text(label)
-                }
-            } else {
-                OutlinedButton(onClick = { onSelect(control) }, enabled = enabled) {
-                    Text(label)
-                }
-            }
+    SingleChoiceSegmentedButtonRow(
+        Modifier
+            .widthIn(max = LobbyControlMaxWidth)
+            .fillMaxWidth()
+    ) {
+        labels.forEachIndexed { idx, (label, control) ->
+            SegmentedButton(
+                shape = SegmentedButtonDefaults.itemShape(idx, TIME_CONTROL_OPTION_COUNT),
+                onClick = { onSelect(control) },
+                selected = control == selected,
+                enabled = enabled,
+                label = {
+                    Text(
+                        label,
+                        style = MaterialTheme.typography.labelSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+            )
         }
     }
 }
@@ -306,14 +355,27 @@ private fun SeekRow(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(stringResource(R.string.online_seeking, seeking.timeControl.label))
+            Text(
+                stringResource(R.string.online_seeking, seeking.timeControl.label),
+                modifier = Modifier.weight(1f, fill = false),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             OutlinedButton(onClick = onCancel) {
-                Text(stringResource(UiR.string.cancel))
+                Text(
+                    stringResource(UiR.string.cancel),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     } else {
         Button(onClick = onSeek, enabled = enabled) {
-            Text(stringResource(R.string.online_quick_seek))
+            Text(
+                stringResource(R.string.online_quick_seek),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
@@ -322,37 +384,62 @@ private fun SeekRow(
 private fun ChallengeRow(
     username: String,
     challenging: OnlineConnection.Challenging?,
+    isBusy: Boolean,
     enabled: Boolean,
     onUsernameChange: (String) -> Unit,
     onChallenge: () -> Unit,
 ) {
+    val canSubmit = enabled && username.isNotBlank()
     Column(
+        Modifier
+            .widthIn(max = LobbyControlMaxWidth)
+            .fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         OutlinedTextField(
             value = username,
             onValueChange = onUsernameChange,
-            enabled = challenging == null,
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !isBusy,
             singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
-            label = { Text(stringResource(R.string.online_challenge_username)) },
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Ascii,
+                imeAction = ImeAction.Send,
+            ),
+            keyboardActions = KeyboardActions(
+                onSend = { if (canSubmit) onChallenge() },
+            ),
+            label = {
+                Text(
+                    stringResource(R.string.online_challenge_username),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
         )
         if (challenging != null) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(stringResource(R.string.online_challenge_sent, challenging.username))
+                Text(
+                    stringResource(R.string.online_challenge_sent, challenging.username),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         } else {
-            Button(onClick = onChallenge, enabled = enabled && username.isNotBlank()) {
-                Text(stringResource(R.string.online_challenge))
+            Button(onClick = onChallenge, enabled = canSubmit) {
+                Text(
+                    stringResource(R.string.online_challenge),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }
 }
-
 
 /** Promotion and resign/abort confirmation dialogs for the online game. */
 @Composable
@@ -367,29 +454,29 @@ private fun GameDialogs(
     onDismissResign: () -> Unit,
     onDismissAbort: () -> Unit,
 ) {
-if (playing.pendingPromotion != null) {
-    PawnPromotionDialog(playing.localColor, onPromote = onPromote, onDismiss = onCancelPromotion)
-}
-if (confirmResign) {
-    ConfirmDialog(
-        title = stringResource(R.string.online_resign_title),
-        confirmLabel = stringResource(R.string.online_resign_confirm),
-        onConfirm = onResignConfirm,
-        onDismiss = onDismissResign,
-        dismissLabel = stringResource(UiR.string.cancel),
-        destructive = true,
-    )
-}
-if (confirmAbort) {
-    ConfirmDialog(
-        title = stringResource(R.string.online_abort_title),
-        confirmLabel = stringResource(R.string.online_abort_confirm),
-        onConfirm = onAbortConfirm,
-        onDismiss = onDismissAbort,
-        dismissLabel = stringResource(UiR.string.cancel),
-        destructive = true,
-    )
-}
+    if (playing.pendingPromotion != null) {
+        PawnPromotionDialog(playing.localColor, onPromote = onPromote, onDismiss = onCancelPromotion)
+    }
+    if (confirmResign) {
+        ConfirmDialog(
+            title = stringResource(R.string.online_resign_title),
+            confirmLabel = stringResource(R.string.online_resign_confirm),
+            onConfirm = onResignConfirm,
+            onDismiss = onDismissResign,
+            dismissLabel = stringResource(UiR.string.cancel),
+            destructive = true,
+        )
+    }
+    if (confirmAbort) {
+        ConfirmDialog(
+            title = stringResource(R.string.online_abort_title),
+            confirmLabel = stringResource(R.string.online_abort_confirm),
+            onConfirm = onAbortConfirm,
+            onDismiss = onDismissAbort,
+            dismissLabel = stringResource(UiR.string.cancel),
+            destructive = true,
+        )
+    }
 }
 
 /** Compact (portrait) and wide (landscape) arrangements of the online game content. */
@@ -414,22 +501,37 @@ private fun GameLayout(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                OnlineGameContent(
-                    state = state,
+                OnlineGameHeader(playing = playing)
+                Box(Modifier.widthIn(max = ChessBoardMaxWidth).fillMaxWidth()) {
+                    OnlineBoardGrid(
+                        state = state,
+                        playing = playing,
+                        onSquareClick = onSquareClick,
+                        onSquareDrop = onSquareDrop,
+                    )
+                }
+                OnlineGameFooter(
                     playing = playing,
-                    onSquareClick = onSquareClick,
-                    onSquareDrop = onSquareDrop,
                     onResign = onResign,
                     onAbort = onAbort,
                     onBackToLobby = onBackToLobby,
                 )
             }
         } else {
+            val boardSide = minOf(maxWidth * ONLINE_BOARDSIDE_WIDTH_SHARE, maxHeight, ChessBoardMaxWidth)
             Row(
                 Modifier.fillMaxSize(),
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                Box(Modifier.size(boardSide)) {
+                    OnlineBoardGrid(
+                        state = state,
+                        playing = playing,
+                        onSquareClick = onSquareClick,
+                        onSquareDrop = onSquareDrop,
+                    )
+                }
                 Column(
                     Modifier
                         .weight(1f)
@@ -437,11 +539,9 @@ private fun GameLayout(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    OnlineGameContent(
-                        state = state,
+                    OnlineGameHeader(playing = playing)
+                    OnlineGameFooter(
                         playing = playing,
-                        onSquareClick = onSquareClick,
-                    onSquareDrop = onSquareDrop,
                         onResign = onResign,
                         onAbort = onAbort,
                         onBackToLobby = onBackToLobby,
@@ -464,13 +564,18 @@ private fun ChessOnlineGame(
     onAbortConfirm: () -> Unit,
     onBackToLobby: () -> Unit,
 ) {
-    var confirmResign by remember { mutableStateOf(false) }
-    var confirmAbort by remember { mutableStateOf(false) }
+    var confirmResign by remember(playing.gameId) { mutableStateOf(false) }
+    var confirmAbort by remember(playing.gameId) { mutableStateOf(false) }
+
+    LaunchedEffect(playing.canAbort, playing.resultText) {
+        if (!playing.canAbort || playing.resultText != null) confirmAbort = false
+        if (playing.resultText != null) confirmResign = false
+    }
 
     GameDialogs(
         playing = playing,
-        confirmResign = confirmResign,
-        confirmAbort = confirmAbort,
+        confirmResign = confirmResign && playing.resultText == null,
+        confirmAbort = confirmAbort && playing.canAbort && playing.resultText == null,
         onPromote = onPromote,
         onCancelPromotion = onCancelPromotion,
         onResignConfirm = onResignConfirm,
@@ -500,22 +605,12 @@ private fun ChessOnlineGame(
 }
 
 @Composable
-private fun OnlineGameContent(
+private fun OnlineBoardGrid(
     state: OnlineChessUiState,
     playing: OnlineConnection.Playing,
     onSquareClick: (com.vayunmathur.games.chess.data.Position) -> Unit,
     onSquareDrop: (com.vayunmathur.games.chess.data.Position, com.vayunmathur.games.chess.data.Position) -> Unit,
-    onResign: () -> Unit,
-    onAbort: () -> Unit,
-    onBackToLobby: () -> Unit,
 ) {
-    if (playing.reconnecting) {
-        Text(
-            stringResource(R.string.online_reconnecting),
-            fontWeight = FontWeight.Bold,
-        )
-    }
-    ClockRow(playing = playing)
     BoardGrid(
         board = playing.board,
         selectedPiece = playing.selectedPiece,
@@ -525,11 +620,44 @@ private fun OnlineGameContent(
         onSquareDrop = onSquareDrop,
         showLastMove = true,
     )
+}
+
+@Composable
+private fun OnlineGameHeader(playing: OnlineConnection.Playing) {
+    if (playing.reconnecting) {
+        Text(
+            stringResource(R.string.online_reconnecting),
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+    ClockRow(playing = playing)
+}
+
+@Composable
+private fun OnlineGameFooter(
+    playing: OnlineConnection.Playing,
+    onResign: () -> Unit,
+    onAbort: () -> Unit,
+    onBackToLobby: () -> Unit,
+) {
     MovesList(moves = playing.board.moves, turn = playing.turn)
     playing.resultText?.let {
-        Text(it, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Text(
+            it,
+            fontSize = 24.sp,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
         Button(onClick = onBackToLobby) {
-            Text(stringResource(R.string.online_back_to_lobby))
+            Text(
+                stringResource(R.string.online_back_to_lobby),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     } ?: GameEndBar(
         canAbort = playing.canAbort,
@@ -568,6 +696,8 @@ private fun ClockCell(label: String, millis: Long?, active: Boolean) {
     Text(
         "$label ${millis?.let(::formatClock) ?: "--:--"}",
         fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
     )
 }
 
@@ -584,12 +714,21 @@ private fun GameEndBar(canAbort: Boolean, onResign: () -> Unit, onAbort: () -> U
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (canAbort) {
             OutlinedButton(onClick = onAbort) {
-                Text(stringResource(R.string.online_abort_confirm))
+                Text(
+                    stringResource(R.string.online_abort_confirm),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
         OutlinedButton(onClick = onResign) {
             IconFlag()
-            Text(stringResource(R.string.online_resign_confirm))
+            Spacer(Modifier.width(8.dp))
+            Text(
+                stringResource(R.string.online_resign_confirm),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }

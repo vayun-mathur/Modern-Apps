@@ -44,7 +44,7 @@
     <string name="puzzle_next">Puzzle suivant</string>
     <string name="puzzle_show_solution">Afficher la solution</string>
     <string name="puzzle_loading">Chargement du puzzle…</string>
-    <string name="play_as">"Jouer en tant que . . . .    "</string>
+    <string name="play_as">Jouer en tant que</string>
     <string name="draw_insufficient_material">Nul — matériel insuffisant.</string>
     <string name="piece_white_rook">Tour blanche</string>
     <string name="tab_puzzles">Puzzles</string>

@@ -3,8 +3,8 @@
     <string name="app_name">Chess</string>
     <!-- ChessGame / NewGameDialog: Dialog title when starting new Human vs AI game. Verb phrase -->
     <string name="start_new_game">Start New Game</string>
-    <!-- NewGameDialog: Label before color chooser White/Black. Verb phrase, trailing spaces separate from chips -->
-    <string name="play_as">"Play as    "</string>
+    <!-- NewGameDialog: Label before color chooser White/Black. Verb phrase -->
+    <string name="play_as">Play as</string>
     <!-- NewGameDialog: Color option White for player side. Noun/adjective -->
     <string name="color_white">White</string>
     <!-- NewGameDialog: Color option Black for player side. Noun/adjective -->
@@ -36,7 +36,7 @@
     <!-- ChessViewModel: Game over fivefold repetition draw. Sentence -->
     <string name="draw_fivefold_repetition">Draw — same position five times.</string>
     <!-- ChessViewModel: Game over seventy-five-move draw. Sentence -->
-    <string name="draw_seventy_five_move">Draw — seventy-five moves without a pawn move or capture.</string>
+    <string name="draw_seventy_five_move">Draw — 75-move rule.</string>
 
     <!-- ChessBoard: Accessibility content description for white king piece. Noun phrase -->
     <string name="piece_white_king">White King</string>
@@ -176,7 +176,7 @@
     <!-- Online: Connection banner while the game stream reconnects. Verb progressive -->
     <string name="online_reconnecting">Reconnecting…</string>
     <!-- Online: Error when the Lichess token expired (HTTP 401). Sentence -->
-    <string name="online_auth_expired">Signed out by Lichess — please sign in again.</string>
+    <string name="online_auth_expired">Session expired. Sign in again.</string>
     <!-- Online: Error when a seek or challenge fails. Sentence -->
     <string name="online_matchmaking_failed">Could not start a game. Try again.</string>
     <!-- Online: Error when sending a move fails. Sentence -->

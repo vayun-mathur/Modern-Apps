@@ -36,6 +36,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -60,6 +62,7 @@ import com.vayunmathur.library.ui.SegmentedButton
 import com.vayunmathur.library.ui.SegmentedButtonDefaults
 import com.vayunmathur.library.ui.SingleChoiceSegmentedButtonRow
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.ui.isExpandedWidth
 import com.vayunmathur.library.util.AchievementsManager
 import com.vayunmathur.library.util.DataStoreUtils
@@ -71,6 +74,7 @@ internal val ChessBoardMaxWidth = 560.dp
 internal val ChessSidePanelWidth = 300.dp
 
 private const val NEW_GAME_DIALOG_WIDTH_FRACTION = 0.9f
+private val NewGameDialogMaxWidth = 560.dp
 private const val DIFFICULTY_OPTION_COUNT = 4
 private const val COLOR_OPTION_COUNT = 2
 private const val FAST_WIN_MAX_MOVES = 40
@@ -105,29 +109,47 @@ private fun AiSettingsDialog(
     var selectedDifficulty by remember { mutableStateOf(Difficulty.INTERMEDIATE) }
     AlertDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
-        modifier = Modifier.fillMaxWidth(NEW_GAME_DIALOG_WIDTH_FRACTION),
+        modifier = Modifier
+            .widthIn(max = NewGameDialogMaxWidth)
+            .fillMaxWidth(NEW_GAME_DIALOG_WIDTH_FRACTION),
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.start_new_game)) },
         text = {
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.play_as))
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        stringResource(R.string.play_as),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                     ColorPicker(selectedColor = selectedColor, onSelect = { selectedColor = it })
                 }
                 Spacer(Modifier.height(16.dp))
                 DifficultyPicker(selectedDifficulty = selectedDifficulty, onSelect = { selectedDifficulty = it })
-                Spacer(Modifier.height(16.dp))
-                Button({
-                    onStart(selectedColor, selectedDifficulty)
-                }, Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.start_game))
-                }
             }
         },
-        confirmButton = { }
+        confirmButton = {
+            Button(onClick = { onStart(selectedColor, selectedDifficulty) }) {
+                Text(
+                    stringResource(R.string.start_game),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(UiR.string.cancel))
+            }
+        }
     )
 }
 
@@ -150,7 +172,9 @@ private fun ColorPicker(
                     label = {
                         Text(
                             label,
-                            style = MaterialTheme.typography.labelSmall
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 )
@@ -163,7 +187,7 @@ private fun DifficultyPicker(
     selectedDifficulty: Difficulty,
     onSelect: (Difficulty) -> Unit,
 ) {
-    SingleChoiceSegmentedButtonRow {
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
         val difficultyLabels = listOf(
             stringResource(UiR.string.easy),
             stringResource(UiR.string.medium),
@@ -177,7 +201,12 @@ private fun DifficultyPicker(
                     onClick = { onSelect(value) },
                     selected = selectedDifficulty == value,
                     label = {
-                        Text(label, style = MaterialTheme.typography.labelSmall)
+                        Text(
+                            label,
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 )
             }
@@ -195,23 +224,44 @@ private fun NewGameChoiceDialog(
         onDismissRequest = onDismiss,
         title = { Text(text = stringResource(UiR.string.new_game)) },
         text = {
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                Button(onClick = { onNewGame(GameMode.TwoPlayer) }) {
-                    Text(stringResource(R.string.two_player_local))
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Button(onClick = { onNewGame(GameMode.TwoPlayer) }, modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        stringResource(R.string.two_player_local),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
-                Spacer(modifier = Modifier.height(8.dp))
                 if (aiAvailable) {
-                    Button(onClick = {
-                        onShowSettings { color, difficulty ->
-                            onNewGame(GameMode.VsAI(color, difficulty))
-                        }
-                    }) {
-                        Text(stringResource(R.string.human_vs_ai))
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Button(
+                        onClick = {
+                            onShowSettings { color, difficulty ->
+                                onNewGame(GameMode.VsAI(color, difficulty))
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            stringResource(R.string.human_vs_ai),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
             }
         },
-        confirmButton = {}
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(UiR.string.cancel))
+            }
+        }
     )
 }
 
@@ -433,7 +483,15 @@ private fun GameStatusLine(state: ChessUiState) {
 
 @Composable
 private fun StatusText(text: String, modifier: Modifier = Modifier) {
-    Text(text, modifier, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+    Text(
+        text,
+        modifier,
+        fontSize = 24.sp,
+        fontWeight = FontWeight.Bold,
+        textAlign = TextAlign.Center,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+    )
 }
 
 @Composable
@@ -443,7 +501,12 @@ private fun AiThinkingIndicator() {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(stringResource(R.string.ai_thinking), style = MaterialTheme.typography.bodyLarge)
+        Text(
+            stringResource(R.string.ai_thinking),
+            style = MaterialTheme.typography.bodyLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 

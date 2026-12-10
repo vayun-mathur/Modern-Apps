@@ -2,7 +2,7 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_name">Chess</string>
     <string name="start_new_game">开始新游戏</string>
-    <string name="play_as">"执棋方    "</string>
+    <string name="play_as">执棋方</string>
     <string name="color_white">白方</string>
     <string name="color_black">黑方</string>
     <string name="difficulty_master">大师</string>

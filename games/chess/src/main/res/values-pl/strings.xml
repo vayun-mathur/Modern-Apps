@@ -2,7 +2,7 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_name">Szachy</string>
     <string name="start_new_game">Startuj nową grę</string>
-    <string name="play_as">"Graj jako    "</string>
+    <string name="play_as">Graj jako</string>
     <string name="color_white">Biały</string>
     <string name="color_black">Czarny</string>
     <string name="difficulty_master">Mistrz</string>

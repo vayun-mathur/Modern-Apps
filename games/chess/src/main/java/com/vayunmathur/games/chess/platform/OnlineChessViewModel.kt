@@ -156,7 +156,7 @@ class OnlineChessViewModel(application: Application) : AndroidViewModel(applicat
 
     fun quickSeek() {
         val connection = uiStateFlow.value.connection
-        if (connection is OnlineConnection.Seeking || connection is OnlineConnection.Playing) return
+        if (connection !is OnlineConnection.Idle) return
         uiStateFlow.update {
             it.copy(connection = OnlineConnection.Seeking(it.selectedTimeControl), lobbyError = null)
         }
@@ -183,7 +183,7 @@ class OnlineChessViewModel(application: Application) : AndroidViewModel(applicat
         val username = uiStateFlow.value.challengeUsername.trim()
         if (username.isEmpty()) return
         val connection = uiStateFlow.value.connection
-        if (connection is OnlineConnection.Seeking || connection is OnlineConnection.Playing) return
+        if (connection !is OnlineConnection.Idle) return
         uiStateFlow.update {
             it.copy(connection = OnlineConnection.Challenging(username), lobbyError = null)
         }

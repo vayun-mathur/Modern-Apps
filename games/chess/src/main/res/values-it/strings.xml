@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">Scacchi</string>
     <string name="start_new_game">Nuova partita</string>
-    <string name="play_as">"Gioca come    "</string>
+    <string name="play_as">Gioca come</string>
     <string name="color_white">Bianco</string>
     <string name="color_black">Nero</string>
     <string name="difficulty_master">Maestro</string>
