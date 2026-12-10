@@ -19,6 +19,7 @@ import com.vayunmathur.library.wearlink.conduit.ConduitRuntime
 import com.vayunmathur.library.wearlink.conduit.ConduitStartMode
 import com.vayunmathur.library.wearlink.conduit.ForegroundPromotion
 import com.vayunmathur.library.wearlink.conduit.startWithForegroundFallback
+import com.vayunmathur.watch.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -177,8 +178,8 @@ class ConduitService : Service() {
     private fun buildNotification(): Notification =
         NotificationCompat
             .Builder(this, CHANNEL_ID)
-            .setContentTitle("Watch link")
-            .setContentText("Phone and watch messaging is running")
+            .setContentTitle(getString(R.string.conduit_notification_title))
+            .setContentText(getString(R.string.conduit_notification_text))
             .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
             .setOngoing(true)
             .build()
@@ -186,7 +187,11 @@ class ConduitService : Service() {
     private fun createChannel() {
         val manager = getSystemService(NotificationManager::class.java) ?: return
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, "Watch link", NotificationManager.IMPORTANCE_LOW),
+            NotificationChannel(
+                CHANNEL_ID,
+                getString(R.string.conduit_notification_title),
+                NotificationManager.IMPORTANCE_LOW,
+            ),
         )
     }
 

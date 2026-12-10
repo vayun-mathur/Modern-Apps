@@ -13,13 +13,19 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Card
+import com.vayunmathur.library.ui.CardDefaults
+import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.OutlinedButton
+import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.wearlink.watchfaces.PushFace
 import com.vayunmathur.library.wearlink.watchfaces.WatchFacesState
@@ -42,6 +48,9 @@ fun FacesContent(
     isConnected: Boolean = true,
     onNavigateBack: (() -> Unit)? = null,
 ) {
+    val uniqueFaces = remember(state.faces) { state.faces.distinctBy { it.component } }
+    val uniquePushFaces = remember(pushFaces) { pushFaces.distinctBy { it.slug } }
+
     AppScaffold(
         title = stringResource(R.string.watch_faces),
         onNavigateBack = onNavigateBack,
@@ -51,91 +60,138 @@ fun FacesContent(
                 Modifier
                     .padding(padding)
                     .fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            contentPadding = PaddingValues(Spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(Spacing.lg),
         ) {
-            item(key = "intro") {
-                Text(stringResource(R.string.faces_intro))
-            }
             if (!isConnected) {
                 item(key = "disconnected") {
-                    Text(stringResource(R.string.faces_watch_disconnected))
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors =
+                            CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.errorContainer,
+                                contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                            ),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.faces_watch_disconnected),
+                            modifier = Modifier.padding(Spacing.lg),
+                            style = MaterialTheme.typography.bodyMedium,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
-            if (state.faces.isEmpty()) {
+            if (uniqueFaces.isEmpty()) {
                 item(key = "empty") {
-                    Text(stringResource(R.string.faces_none))
+                    Text(
+                        text = stringResource(R.string.faces_none),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             } else {
-                val uniqueFaces = state.faces.distinctBy { it.component }
                 items(items = uniqueFaces, key = { "face:${it.component}" }) { face ->
-                    Card(modifier = Modifier.fillMaxWidth()) {
-                        Row(
-                            modifier = Modifier.padding(16.dp),
-                            horizontalArrangement = Arrangement.spacedBy(16.dp),
-                        ) {
-                            val image = remember(face.simpleClassName) { previewBitmap(face.simpleClassName) }
-                            if (image != null) {
-                                Image(
-                                    bitmap = image,
-                                    contentDescription = face.label,
-                                    modifier = Modifier.size(72.dp),
-                                )
-                            }
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(face.label)
-                                if (face.component == state.selectedComponent) {
-                                    Text(stringResource(R.string.face_current))
-                                }
-                                Button(
-                                    onClick = { onSelectFace(face.component) },
-                                    enabled = isConnected,
-                                ) {
-                                    Text(stringResource(R.string.face_use))
-                                }
-                            }
-                        }
-                    }
+                    val image = remember(face.simpleClassName) { previewBitmap(face.simpleClassName) }
+                    FaceRowCard(
+                        label = face.label,
+                        preview = image,
+                        isCurrent = face.component == state.selectedComponent,
+                        actionLabel = stringResource(R.string.face_use),
+                        enabled = isConnected,
+                        onAction = { onSelectFace(face.component) },
+                    )
                 }
             }
             item(key = "open_picker") {
-                Button(
+                OutlinedButton(
                     onClick = onOpenPicker,
                     enabled = isConnected,
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text(stringResource(R.string.face_open_picker))
+                    Text(
+                        text = stringResource(R.string.face_open_picker),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
-            if (pushFaces.isNotEmpty()) {
+            if (uniquePushFaces.isNotEmpty()) {
                 item(key = "add_header") {
-                    Text(stringResource(R.string.face_add_header))
+                    Text(
+                        text = stringResource(R.string.face_add_header),
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
-                val uniquePushFaces = pushFaces.distinctBy { it.slug }
                 items(items = uniquePushFaces, key = { "push:${it.slug}" }) { face ->
-                    Card(modifier = Modifier.fillMaxWidth()) {
-                        Row(
-                            modifier = Modifier.padding(16.dp),
-                            horizontalArrangement = Arrangement.spacedBy(16.dp),
-                        ) {
-                            val image = remember(face.previewClassName) { previewBitmap(face.previewClassName) }
-                            if (image != null) {
-                                Image(
-                                    bitmap = image,
-                                    contentDescription = face.label,
-                                    modifier = Modifier.size(72.dp),
-                                )
-                            }
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(face.label)
-                                Button(
-                                    onClick = { onPushFace(face) },
-                                    enabled = isConnected,
-                                ) {
-                                    Text(stringResource(R.string.face_add_to_watch))
-                                }
-                            }
-                        }
-                    }
+                    val image = remember(face.previewClassName) { previewBitmap(face.previewClassName) }
+                    FaceRowCard(
+                        label = face.label,
+                        preview = image,
+                        isCurrent = false,
+                        actionLabel = stringResource(R.string.face_add_to_watch),
+                        enabled = isConnected,
+                        onAction = { onPushFace(face) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FaceRowCard(
+    label: String,
+    preview: ImageBitmap?,
+    isCurrent: Boolean,
+    actionLabel: String,
+    enabled: Boolean,
+    onAction: () -> Unit,
+) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(Spacing.lg),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.lg),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (preview != null) {
+                Image(
+                    bitmap = preview,
+                    contentDescription = label,
+                    modifier = Modifier.size(72.dp),
+                )
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+            ) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (isCurrent) {
+                    Text(
+                        text = stringResource(R.string.face_current),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Button(
+                    onClick = onAction,
+                    enabled = enabled,
+                ) {
+                    Text(
+                        text = actionLabel,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }

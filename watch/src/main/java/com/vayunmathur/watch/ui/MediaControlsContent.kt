@@ -2,6 +2,7 @@ package com.vayunmathur.watch.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -9,10 +10,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Card
+import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.wearlink.mediacontrols.MediaControlsState
 import com.vayunmathur.watch.R
@@ -32,42 +35,96 @@ fun MediaControlsContent(
             modifier =
                 Modifier
                     .padding(padding)
-                    .fillMaxWidth()
-                    .padding(16.dp)
-                    .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(Spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(Spacing.lg),
         ) {
             if (!state.listenerGranted) {
                 Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(stringResource(R.string.media_listener_needed))
-                        Button(onClick = onGrantListener) { Text(stringResource(R.string.grant_listener)) }
-                    }
-                }
-            }
-            if (state.sessions.isEmpty()) {
-                Text(stringResource(R.string.media_nothing_playing))
-            } else {
-                state.sessions.forEach { session ->
-                    Card(modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(session.title.ifEmpty { session.appLabel })
-                            if (session.artist.isNotEmpty()) Text(session.artist)
-                            Text(session.appLabel)
+                    Column(
+                        modifier = Modifier.padding(Spacing.lg),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.media_listener_needed),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        Button(onClick = onGrantListener) {
                             Text(
-                                if (session.isPlaying) {
-                                    stringResource(
-                                        R.string.media_playing,
-                                    )
-                                } else {
-                                    stringResource(R.string.media_paused)
-                                },
+                                text = stringResource(R.string.grant_listener),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
                 }
             }
-            Text(stringResource(R.string.media_volume, state.volume, state.maxVolume))
+            if (state.sessions.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.media_nothing_playing),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                state.sessions.forEach { session ->
+                    val hasTitle = session.title.isNotBlank()
+                    val primaryTitle = if (hasTitle) session.title else session.appLabel
+                    val statusLabel =
+                        stringResource(
+                            if (session.isPlaying) R.string.media_playing else R.string.media_paused,
+                        )
+                    val metaText =
+                        if (hasTitle && session.appLabel.isNotBlank()) {
+                            stringResource(R.string.media_session_meta, session.appLabel, statusLabel)
+                        } else {
+                            statusLabel
+                        }
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(
+                            modifier = Modifier.padding(Spacing.lg),
+                            verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+                        ) {
+                            Text(
+                                text = primaryTitle,
+                                style = MaterialTheme.typography.titleMedium,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            if (session.artist.isNotBlank()) {
+                                Text(
+                                    text = session.artist,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            Text(
+                                text = metaText,
+                                style = MaterialTheme.typography.bodySmall,
+                                color =
+                                    if (session.isPlaying) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+            }
+            if (state.maxVolume > 0) {
+                Text(
+                    text = stringResource(R.string.media_volume, state.volume, state.maxVolume),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }

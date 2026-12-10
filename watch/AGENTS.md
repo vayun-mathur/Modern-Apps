@@ -73,7 +73,7 @@ delivers the picker open through a background-launch-safe pending
 intent (tappable notification fallback) and the user confirms the
 switch there. No public Wear OS API lets a third-party app set the current
 face, so this app never claims to set it. The route is also the
-only place faces are added: its "Add a watch face" section lists
+only place faces are added: its "Add watch face" section lists
 the Watch Face Push faces (`PushFaces` in `:library:wearlink`
 `watchfaces/`), and "Add to watch" sends a `PUSH_FACE` op; the
 watch pushes its bundled validated APK into the system carousel.
@@ -106,7 +106,7 @@ The watch app has no add-face UI and never pushes on open.
 ### platform/ — boot restart
 - com/vayunmathur/watch/platform/BootReceiver.kt
 ### ui/ — status + media screens
-- com/vayunmathur/watch/ui/WatchStatusScreen.kt
+- com/vayunmathur/watch/ui/WatchStatusScreen.kt + WatchStatusContent.kt
 - com/vayunmathur/watch/ui/MediaControlsScreen.kt
 - com/vayunmathur/watch/ui/MediaControlsContent.kt
 - com/vayunmathur/watch/ui/FacesScreen.kt + FacesContent.kt — face catalogue; taps send select requests
