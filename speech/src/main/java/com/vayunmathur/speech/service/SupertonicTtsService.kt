@@ -230,7 +230,11 @@ open class SupertonicTtsService : TextToSpeechService() {
         language = selectedLanguage
         voice = selectedVoice
 
-        val maxBytes = callback.maxBufferSize
+        val maxBytes = callback.maxBufferSize and 1.inv()
+        if (maxBytes <= 0) {
+            callback.error()
+            return
+        }
         val ok = engine.synthesize(text, selectedLanguage.code) { samples ->
             if (stopped) return@synthesize false
             val pcm = floatsToPcm16(samples)

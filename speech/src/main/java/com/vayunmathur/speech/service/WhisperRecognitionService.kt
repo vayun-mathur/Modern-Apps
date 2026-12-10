@@ -85,7 +85,8 @@ open class WhisperRecognitionService : RecognitionService() {
         @Volatile private var running = false
         @Volatile private var userStopped = false
         @Volatile private var cancelled = false
-        private var record: AudioRecord? = null
+        private val recordLock = Any()
+        @Volatile private var record: AudioRecord? = null
         private var thread: Thread? = null
         // All Whisper calls (partials + final) run here, one at a time, so the engine
         // stays single-threaded while the recording thread keeps draining the mic.
@@ -325,21 +326,25 @@ open class WhisperRecognitionService : RecognitionService() {
 
         private fun finishNoMatch() {
             releaseRecord()
+            transcribeExec.shutdownNow()
             safe { cb.error(SpeechRecognizer.ERROR_NO_MATCH) }
             clearSession(this)
         }
 
         private fun finishError(code: Int) {
             releaseRecord()
+            transcribeExec.shutdownNow()
             safe { cb.error(code) }
             clearSession(this)
         }
 
         private fun releaseRecord() {
             running = false
-            try { record?.stop() } catch (_: Throwable) {}
-            try { record?.release() } catch (_: Throwable) {}
-            record = null
+            val rec = synchronized(recordLock) {
+                record.also { record = null }
+            }
+            try { rec?.stop() } catch (_: Throwable) {}
+            try { rec?.release() } catch (_: Throwable) {}
         }
     }
 

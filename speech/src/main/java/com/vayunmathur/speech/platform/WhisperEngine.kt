@@ -42,6 +42,7 @@ open class WhisperEngine(context: Context) {
     private var tokenizer: WhisperTokenizer? = null
     private var config: GenerationConfig? = null
     private var loadFailed = false
+    private var closed = false
 
     /** Ids and token maps read from `generation_config.json` rather than hardcoded. */
     private class GenerationConfig(json: JSONObject) {
@@ -93,7 +94,7 @@ open class WhisperEngine(context: Context) {
     @Synchronized
     private fun ensure(): Boolean {
         whisper?.let { return true }
-        if (loadFailed) return false
+        if (closed || loadFailed) return false
         loadFailed = true
         val cfg = loadConfig() ?: return false
         val tok = loadTokenizer() ?: return false
@@ -183,6 +184,7 @@ open class WhisperEngine(context: Context) {
 
     @Synchronized
     open fun close() {
+        closed = true
         synchronized(lock) {
             runCatching { whisper?.close() }
             whisper = null
