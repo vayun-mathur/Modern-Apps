@@ -40,6 +40,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -112,67 +115,103 @@ class MaDevViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Newest commits-request generation per repo; see [loadCommits]. */
     private var commitsGenerations: Map<String, Int> = emptyMap()
+    private var homeLoadStarted = false
+
+    private val _hasLoaded = MutableStateFlow(false)
+
+    /** Flips true once initial cached or live home data has settled. */
+    val hasLoaded: StateFlow<Boolean> = _hasLoaded.asStateFlow()
 
     // Paired stays false until the socket actually connects: holding a token
     // only proves registration, not that the owner approved this device.
     var state by mutableStateOf(MaDevUiState(pairingCode = pairing.pairingCode() ?: ""))
         private set
 
-    /** Loads home data and starts the push socket. */
+    /** Loads home data (hydrating local cache first when available) and starts the push socket. */
     fun loadHome() {
-        if (state.repos.isNotEmpty()) return
-        refresh()
+        if (state.repos.isNotEmpty()) {
+            _hasLoaded.value = true
+            return
+        }
+        if (homeLoadStarted) return
+        homeLoadStarted = true
         connectPush()
+        state = state.copy(loading = true, error = null)
+        viewModelScope.launch {
+            try {
+                val cached = runCatching { repo.cachedHome() }.getOrNull()
+                if (cached != null) {
+                    state = state.copy(
+                        repos = cached.repos.ifEmpty { state.repos },
+                        tests = cached.tests ?: state.tests,
+                        issues = cached.issues.ifEmpty { state.issues },
+                        prs = cached.prs.ifEmpty { state.prs },
+                    )
+                    if (cached.repos.isNotEmpty()) _hasLoaded.value = true
+                }
+                fetchHome()
+            } finally {
+                _hasLoaded.value = true
+            }
+        }
     }
 
     /** Reloads repositories, CI, issues and pull requests. */
     fun refresh() {
         state = state.copy(loading = true, error = null)
         viewModelScope.launch {
-            // Each fetch settles independently: one failing endpoint must not
-            // blank the others, and a failure with last-good (disk, or data
-            // already on screen) serves that instead of emptying the app.
-            coroutineScope {
-                val repos = async { runCatching { repo.reposResult() } }
-                val tests = async { runCatching { repo.testsResult() } }
-                val issues = async { runCatching { repo.issuesResult() } }
-                val prs = async { runCatching { repo.prsResult() } }
-                val reposR = repos.await()
-                val testsR = tests.await()
-                val issuesR = issues.await()
-                val prsR = prs.await()
-                val results = listOf(reposR, testsR, issuesR, prsR)
-                val anyStale = results.any { it.getOrNull()?.stale == true } ||
-                    (reposR.isFailure && state.repos.isNotEmpty()) ||
-                    (testsR.isFailure && state.tests != null) ||
-                    (issuesR.isFailure && state.issues.isNotEmpty()) ||
-                    (prsR.isFailure && state.prs.isNotEmpty())
-                val staleAt = results.mapNotNull { it.getOrNull() }
-                    .filter { it.stale }.mapNotNull { it.fetchedAtMillis }.maxOrNull()
-                    ?: if (anyStale) lastLiveFetchMillis else null
-                results.mapNotNull { it.getOrNull() }.filter { !it.stale }
-                    .mapNotNull { it.fetchedAtMillis }.maxOrNull()
-                    ?.let { lastLiveFetchMillis = it }
-                state = state.copy(
-                    loading = false,
-                    repos = reposR.getOrNull()?.value ?: state.repos,
-                    tests = testsR.getOrNull()?.value ?: state.tests,
-                    issues = issuesR.getOrNull()?.value ?: state.issues,
-                    prs = prsR.getOrNull()?.value ?: state.prs,
-                    stale = anyStale,
-                    staleAtMillis = if (anyStale) staleAt else null,
-                    // An error only when there is nothing (live, stale or
-                    // already on screen) to show for the headline fetch.
-                    error = if (reposR.isFailure && state.repos.isEmpty()) {
-                        getApplication<Application>().friendlyError(
-                            reposR.exceptionOrNull() as? java.io.IOException
-                                ?: java.io.IOException(reposR.exceptionOrNull()?.message)
-                        )
-                    } else {
-                        null
-                    },
-                )
+            try {
+                fetchHome()
+            } finally {
+                _hasLoaded.value = true
             }
+        }
+    }
+
+    private suspend fun fetchHome() {
+        // Each fetch settles independently: one failing endpoint must not
+        // blank the others, and a failure with last-good (disk, or data
+        // already on screen) serves that instead of emptying the app.
+        coroutineScope {
+            val repos = async { runCatching { repo.reposResult() } }
+            val tests = async { runCatching { repo.testsResult() } }
+            val issues = async { runCatching { repo.issuesResult() } }
+            val prs = async { runCatching { repo.prsResult() } }
+            val reposR = repos.await()
+            val testsR = tests.await()
+            val issuesR = issues.await()
+            val prsR = prs.await()
+            val results = listOf(reposR, testsR, issuesR, prsR)
+            val anyStale = results.any { it.getOrNull()?.stale == true } ||
+                (reposR.isFailure && state.repos.isNotEmpty()) ||
+                (testsR.isFailure && state.tests != null) ||
+                (issuesR.isFailure && state.issues.isNotEmpty()) ||
+                (prsR.isFailure && state.prs.isNotEmpty())
+            val staleAt = results.mapNotNull { it.getOrNull() }
+                .filter { it.stale }.mapNotNull { it.fetchedAtMillis }.maxOrNull()
+                ?: if (anyStale) lastLiveFetchMillis else null
+            results.mapNotNull { it.getOrNull() }.filter { !it.stale }
+                .mapNotNull { it.fetchedAtMillis }.maxOrNull()
+                ?.let { lastLiveFetchMillis = it }
+            state = state.copy(
+                loading = false,
+                repos = reposR.getOrNull()?.value ?: state.repos,
+                tests = testsR.getOrNull()?.value ?: state.tests,
+                issues = issuesR.getOrNull()?.value ?: state.issues,
+                prs = prsR.getOrNull()?.value ?: state.prs,
+                stale = anyStale,
+                staleAtMillis = if (anyStale) staleAt else null,
+                // An error only when there is nothing (live, stale or
+                // already on screen) to show for the headline fetch.
+                error = if (reposR.isFailure && state.repos.isEmpty()) {
+                    getApplication<Application>().friendlyError(
+                        reposR.exceptionOrNull() as? java.io.IOException
+                            ?: java.io.IOException(reposR.exceptionOrNull()?.message)
+                    )
+                } else {
+                    null
+                },
+            )
         }
     }
 

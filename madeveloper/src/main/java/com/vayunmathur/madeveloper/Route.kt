@@ -7,6 +7,10 @@ import kotlinx.serialization.Serializable
 /** Navigation destinations for Developer. */
 sealed interface Route : NavKey {
     @Serializable
+    /** Startup loading destination shown while initial cached or live home data loads. */
+    data object Loading : Route
+
+    @Serializable
     /** Home: repositories, CI summary and push status. */
     data object Home : Route
 

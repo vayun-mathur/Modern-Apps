@@ -144,8 +144,10 @@ class MaDevViewModelTest {
 
     @Test fun refreshLoadsHomeStateAndSkipsWhenLoaded() {
         val viewModel = vm()
+        assertFalse(viewModel.hasLoaded.value)
         viewModel.refresh()
         await("home loaded") { viewModel.state.repos.size == 2 && viewModel.state.tests != null }
+        assertTrue(viewModel.hasLoaded.value)
         assertEquals(false, viewModel.state.loading)
         assertNull(viewModel.state.error)
         assertEquals("Modern-Apps", viewModel.state.repos[0].name)
@@ -166,8 +168,61 @@ class MaDevViewModelTest {
         val viewModel = vm()
         viewModel.refresh()
         await("error shown") { viewModel.state.error != null }
+        assertTrue(viewModel.hasLoaded.value)
         assertEquals("Content not found.", viewModel.state.error)
         assertFalse(viewModel.state.loading)
+    }
+
+    @Test fun loadHomeFlipsHasLoadedEvenWhenReposEmpty() {
+        val viewModel = MaDevViewModel(app)
+        viewModel.repo = GitHostRepository(
+            fetcher = { url ->
+                when {
+                    url.endsWith("/api/repos") -> "[]"
+                    url.contains("/tests.json") -> """{"history":[]}"""
+                    url.contains("/issues.json") -> """{"repos":[]}"""
+                    url.contains("/prs.json") -> """{"repos":[]}"""
+                    else -> throw IOException("unexpected url: $url")
+                }
+            },
+        )
+        viewModel.deviceRegistrar = { com.vayunmathur.madeveloper.domain.DevRegistration("d", "t", "111111") }
+        viewModel.transportFactory = { _, _ -> FakeTransport() }
+        viewModel.loadHome()
+        await("empty home settled") { viewModel.hasLoaded.value && !viewModel.state.loading }
+        assertTrue(viewModel.state.repos.isEmpty())
+        assertNull(viewModel.state.error)
+    }
+
+    @Test fun loadHomeHydratesCachedReposBeforeSlowNetworkSettles() {
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val store = object : com.vayunmathur.madeveloper.data.LastGoodStore {
+            override fun read(key: String): com.vayunmathur.madeveloper.data.LastGoodEntry? =
+                if (key == "repos") {
+                    com.vayunmathur.madeveloper.data.LastGoodEntry(
+                        """[{"name":"Cached-Repo","defaultBranch":"main","headSha":"12345678","headSubject":"cached","headTime":"2026-11-16T10:00:00Z"}]""",
+                        1_700_000_000_000L,
+                    )
+                } else {
+                    null
+                }
+            override fun write(key: String, text: String, fetchedAtMillis: Long) = Unit
+        }
+        val viewModel = MaDevViewModel(app)
+        viewModel.repo = GitHostRepository(
+            fetcher = { url ->
+                gate.await()
+                host.fetcher(url)
+            },
+            lastGood = store,
+        )
+        viewModel.deviceRegistrar = { com.vayunmathur.madeveloper.domain.DevRegistration("d", "t", "111111") }
+        viewModel.transportFactory = { _, _ -> FakeTransport() }
+        viewModel.loadHome()
+        await("cached home hydrated") { viewModel.hasLoaded.value }
+        assertEquals(listOf("Cached-Repo"), viewModel.state.repos.map { it.name })
+        gate.complete(Unit)
+        await("live home replaced cache") { viewModel.state.repos.size == 2 }
     }
 
     @Test fun catalogLoadsFromFdroidIndex() {
@@ -341,6 +396,7 @@ class MaDevRouteTest {
     @Test fun everyRouteRoundTrips() {
         val json = kotlinx.serialization.json.Json
         val routes: List<com.vayunmathur.madeveloper.Route> = listOf(
+            com.vayunmathur.madeveloper.Route.Loading,
             com.vayunmathur.madeveloper.Route.Home,
             com.vayunmathur.madeveloper.Route.Repo("Modern-Apps"),
             com.vayunmathur.madeveloper.Route.Commits("Modern-Apps", "main"),

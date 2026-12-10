@@ -202,4 +202,13 @@ class MetadataPreviews {
             PushScreen(state = SampleState, onInstall = {}, onBack = {})
         }
     }
+
+    @PreviewTest
+    @Preview(name = "11-loading", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun PreviewLoading() {
+        DynamicTheme(darkTheme = true) {
+            MaDeveloperLoadingScreen()
+        }
+    }
 }

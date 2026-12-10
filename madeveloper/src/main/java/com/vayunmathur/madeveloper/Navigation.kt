@@ -2,10 +2,13 @@ package com.vayunmathur.madeveloper
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
 import com.vayunmathur.library.ui.ExternalIntents
+import com.vayunmathur.library.util.LoadingPage
 import com.vayunmathur.library.util.MainNavigation
-import com.vayunmathur.library.util.rememberNavBackStack
+import com.vayunmathur.library.util.rememberLoadingNavBackStack
 import com.vayunmathur.madeveloper.platform.MaDevViewModel
 import com.vayunmathur.madeveloper.ui.CatalogScreen
 import com.vayunmathur.madeveloper.ui.CommitScreen
@@ -13,6 +16,7 @@ import com.vayunmathur.madeveloper.ui.CommitsScreen
 import com.vayunmathur.madeveloper.ui.FileScreen
 import com.vayunmathur.madeveloper.ui.HomeScreen
 import com.vayunmathur.madeveloper.ui.IssuesScreen
+import com.vayunmathur.madeveloper.ui.MaDeveloperLoadingScreen
 import com.vayunmathur.madeveloper.ui.PullRequestsScreen
 import com.vayunmathur.madeveloper.ui.PushScreen
 import com.vayunmathur.madeveloper.ui.RepoScreen
@@ -21,10 +25,18 @@ import com.vayunmathur.madeveloper.ui.TestsScreen
 /** Navigation for Developer. */
 @Composable
 fun Navigation(viewModel: MaDevViewModel) {
-    val backStack = rememberNavBackStack<Route>(Route.Home)
+    val hasLoaded by viewModel.hasLoaded.collectAsState()
+    val backStack = rememberLoadingNavBackStack<Route>(
+        loading = Route.Loading,
+        ready = hasLoaded,
+        target = { Route.Home },
+    )
     val context = LocalContext.current
     LaunchedEffect(Unit) { viewModel.loadHome() }
     MainNavigation(backStack) {
+        entry<Route.Loading>(metadata = LoadingPage()) {
+            MaDeveloperLoadingScreen()
+        }
         entry<Route.Home> {
             HomeScreen(
                 state = viewModel.state,

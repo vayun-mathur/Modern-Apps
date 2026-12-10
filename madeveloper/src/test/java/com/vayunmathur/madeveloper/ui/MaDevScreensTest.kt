@@ -196,6 +196,29 @@ class MaDevScreensTest {
         rule.onNodeWithText("HTTP 404 for repos").assertIsDisplayed()
     }
 
+    @Test fun loadingScreenShowsHomeChromeWithoutEmptyState() {
+        rule.setContent { MaDeveloperLoadingScreen() }
+        rule.onNodeWithText("Developer").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Refresh").assertIsDisplayed()
+        assertEquals(0, rule.onAllNodesWithText("No repositories").fetchSemanticsNodes().size)
+        assertEquals(0, rule.onAllNodesWithText("Loading repositories…").fetchSemanticsNodes().size)
+        assertEquals(0, rule.onAllNodesWithText("Push socket offline").fetchSemanticsNodes().size)
+    }
+
+    @Test fun navigationResolvesLoadingToHome() {
+        val viewModel = vm()
+        viewModel.deviceRegistrar = { com.vayunmathur.madeveloper.domain.DevRegistration("d", "t", "111111") }
+        viewModel.transportFactory = { _, _ -> com.vayunmathur.madeveloper.platform.FakeTransport() }
+        rule.setContent { com.vayunmathur.madeveloper.Navigation(viewModel) }
+        await("home resolved from loading") {
+            viewModel.hasLoaded.value &&
+                rule.onAllNodesWithText("Pushed installs").fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onNode(androidx.compose.ui.test.hasScrollAction())
+            .performScrollToNode(androidx.compose.ui.test.hasText("Modern-Apps"))
+        rule.onNodeWithText("Modern-Apps").assertIsDisplayed()
+    }
+
     @Test fun homeEmptyAndLanguageChipRender() {
         rule.setContent {
             HomeScreen(MaDevUiState(pairingCode = "ABC234"), {}, {}, {}, {}, {}, {}, {})

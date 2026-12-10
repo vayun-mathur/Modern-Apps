@@ -16,8 +16,8 @@ _Install: ./install madeveloper (dev by default)._
 - Git pages over the host JSON (`/tests.json`, `/issues.json`, `/prs.json`) and native repo browsing via the first-party JSON API (`/api/repos[/<repo>]`, `/commits`, `/tree`, `/file` on git.maproj.org) with branch switching and commit detail (no diff endpoint: metadata + link-out)
 - Read-only F-Droid catalog (`static.maproj.org/fdroid/repo/index-v2.json`, newest build per package)
 - Pushed installs: paired WebSocket to `wss://api.maproj.org/dev/ws`, download + SHA-256 verify, then a user-tapped PackageInstaller session (never silent)
-**Architecture / data-flow:** `ui/` screens → `platform/MaDevViewModel` → `data/GitHostRepository` (NetworkClient, FIRST_PARTY) + `data/DevPushClient` seam over `WebSocketClient`; pure parsing and the install state machine live in `domain/` (`GitParsers`, `DevProtocol`) with no Android imports.
-**Entry points + reading order:** `Route` → `MainActivity.kt` → `Navigation.kt` → `platform/MaDevViewModel.kt` → `data/GitHostRepository.kt` / `domain/DevProtocol.kt`.
+**Architecture / data-flow:** `Navigation.kt` starts on `Route.Loading` (`MaDeveloperLoadingScreen`) via `rememberLoadingNavBackStack` until `MaDevViewModel.hasLoaded` flips true after initial cached or live home data settles, then resolves in place to `Route.Home`; `ui/` screens → `platform/MaDevViewModel` → `data/GitHostRepository` (NetworkClient, FIRST_PARTY) + `data/DevPushClient` seam over `WebSocketClient`; pure parsing and the install state machine live in `domain/` (`GitParsers`, `DevProtocol`) with no Android imports.
+**Entry points + reading order:** `Route` (`Loading` / `Home` / …) → `MainActivity.kt` → `Navigation.kt` → `platform/MaDevViewModel.kt` → `data/GitHostRepository.kt` / `domain/DevProtocol.kt`.
 **Gotchas:**
 - The JSON API has no diff endpoint — commit detail shows metadata (subject/body/author/time) plus a link-out to the git host; do not invent a diff view. The API may 404 until deployed server-side
 - Android forbids silent installs here by design: a push only downloads and verifies, the Install button and system prompt do the rest
@@ -45,6 +45,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/madeveloper/platform/InstallNotifications.kt
 - com/vayunmathur/madeveloper/platform/InstallStatusReceiver.kt
 ### ui/ — screens
+- com/vayunmathur/madeveloper/ui/MaDeveloperLoadingScreen.kt — stateless startup loading screen for `Route.Loading` (Developer top bar, disabled refresh action, scaffold refresh indicator, empty content area)
 - com/vayunmathur/madeveloper/ui/HomeScreen.kt
 - com/vayunmathur/madeveloper/ui/RepoScreen.kt
 - com/vayunmathur/madeveloper/ui/RepoScreenContent.kt

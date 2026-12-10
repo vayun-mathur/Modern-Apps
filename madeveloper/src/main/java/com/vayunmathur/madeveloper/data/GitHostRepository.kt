@@ -18,6 +18,14 @@ import java.net.URLEncoder
 /** A parsed payload plus provenance: [stale] means it came from the last-good disk cache. */
 data class LastGoodResult<T>(val value: T, val stale: Boolean, val fetchedAtMillis: Long?)
 
+/** Cached home payloads read from the local last-good disk store without network I/O. */
+data class CachedHomeData(
+    val repos: List<GitRepo> = emptyList(),
+    val tests: TestsStatus? = null,
+    val issues: List<GitIssue> = emptyList(),
+    val prs: List<GitPr> = emptyList(),
+)
+
 /**
  * Reads the maproj git host through [NetworkClient] (FIRST_PARTY trust is
  * set once by the activity). Repositories, branches, commits, trees and
@@ -56,6 +64,22 @@ class GitHostRepository(
             val cached = lastGood?.read(key) ?: throw e
             LastGoodResult(withContext(Dispatchers.IO) { parse(cached.text) }, stale = true, fetchedAtMillis = cached.fetchedAtMillis)
         }
+    }
+
+    /** Reads any previously persisted home payloads from [lastGood] without hitting the network. */
+    suspend fun cachedHome(): CachedHomeData? = withContext(Dispatchers.IO) {
+        val store = lastGood ?: return@withContext null
+        val repos = store.read("repos")?.let { runCatching { GitParsers.parseRepos(it.text) }.getOrNull() }
+        val tests = store.read("tests")?.let { runCatching { GitParsers.parseTests(it.text) }.getOrNull() }
+        val issues = store.read("issues")?.let { runCatching { GitParsers.parseIssues(it.text) }.getOrNull() }
+        val prs = store.read("prs")?.let { runCatching { GitParsers.parsePrs(it.text) }.getOrNull() }
+        if (repos == null && tests == null && issues == null && prs == null) return@withContext null
+        CachedHomeData(
+            repos = repos.orEmpty(),
+            tests = tests,
+            issues = issues.orEmpty(),
+            prs = prs.orEmpty(),
+        )
     }
 
     /** Repositories from `GET /api/repos`. */
