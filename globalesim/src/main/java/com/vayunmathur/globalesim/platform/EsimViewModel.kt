@@ -23,6 +23,9 @@ import kotlin.time.TimeSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /** UI state for the single-eSIM storefront. */
@@ -51,8 +54,18 @@ class EsimViewModel(app: Application) : AndroidViewModel(app) {
     private val idStore = AnonymousIdStore(app.applicationContext)
     private val keyStore = StripeKeyStore(app.applicationContext)
 
-    var state by mutableStateOf(EsimUiState())
+    var state by mutableStateOf(EsimUiState(ratesRefreshing = true))
         private set
+
+    private val _hasLoaded = MutableStateFlow(false)
+
+    /**
+     * True once initial local account state ([AnonymousIdStore]) finishes
+     * loading (even when a fresh account is minted or read fails), so startup
+     * holds on [com.vayunmathur.globalesim.Route.Loading] until local state is
+     * ready.
+     */
+    val hasLoaded: StateFlow<Boolean> = _hasLoaded.asStateFlow()
 
     private var creditWatch: Job? = null
     private var creditBaselineCents: Long = 0
@@ -60,12 +73,20 @@ class EsimViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         viewModelScope.launch {
-            // Mint the anonymous id only. The server creates the eSIM itself
-            // once the account's first payment lands.
-            state = state.copy(simId = idStore.getOrCreate())
+            try {
+                // Mint the anonymous id only. The server creates the eSIM itself
+                // once the account's first payment lands.
+                state = state.copy(simId = idStore.getOrCreate())
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                state = state.copy(message = friendly(e))
+            } finally {
+                _hasLoaded.value = true
+            }
+            launch { refreshRates() }
+            launch { loadStatus() }
             prefetchStripeKey()
-            refreshRates()
-            refreshStatus()
         }
     }
 

@@ -18,7 +18,7 @@ _Install: ./install globalesim (dev by default)._
 - Rate catalog (server-scaled to the wallet's face value), Stripe card and NOWPayments crypto (+5%) top-ups, $5–$20 per payment
 - One-tap install via the standard `https://esimsetup.android.com/esim_qrcode_provisioning?carddata=LPA:1$<smdp>$<code>` link (unpinned ACTION_VIEW, raw carddata)
 **Architecture / data-flow:** `ui/` screens → `platform/EsimViewModel` (single `EsimUiState`) → `network/EsimApi` (own `/esim/v1/*` on api.maproj.org, FIRST_PARTY) with pure `domain/QuoteMath` and `data/AnonymousIdStore` (DataStore UUID). The reseller vendor is server-only (`location_share_server/src/handlers/esim*.rs`) and never named here.
-**Entry points + reading order:** `Route.Purchase` / `Route.Pricing` (sibling tab routes, no other routes) → `MainActivity.kt` → `Navigation.kt` → `platform/EsimViewModel.kt` → `network/EsimApi.kt`.
+**Entry points + reading order:** `Route.Loading` (startup hold via `rememberLoadingNavBackStack` + `TabbedPagerScaffold(..., loadingRoute = Route.Loading)` until `EsimViewModel.hasLoaded` flips true after initial `AnonymousIdStore` load) → `Route.Purchase` / `Route.Pricing` (sibling tab routes) → `MainActivity.kt` → `Navigation.kt` → `platform/EsimViewModel.kt` → `network/EsimApi.kt`.
 **Gotchas:**
 - After any payment the ViewModel polls `/status` until the wallet rises (server-owned pending checkout + `pending_credit_cents` keep it going); pull-to-refresh reloads status on Purchase and rates on Pricing
 - One open crypto checkout per account, owned by the server and restored from `/status`
@@ -49,6 +49,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 ### platform/ — ViewModel
 - com/vayunmathur/globalesim/platform/EsimViewModel.kt
 ### ui/ — one public @Composable per file
+- com/vayunmathur/globalesim/ui/GlobalEsimLoadingScreen.kt — startup `Route.Loading` screen keeping the Purchase top app bar inside `AppScaffold(isRefreshing = true, refreshEnabled = false)` over a clean empty body
 - com/vayunmathur/globalesim/ui/HomeScreen.kt — Purchase tab (balance, top-up, install, Copy SIM ID / Claim)
 - com/vayunmathur/globalesim/ui/PricingScreen.kt — Pricing tab (searchable expandable rates with pull-to-refresh)
 - com/vayunmathur/globalesim/ui/TopUpCard.kt — custom USD amount + Card / Crypto (+5%) top-up buttons

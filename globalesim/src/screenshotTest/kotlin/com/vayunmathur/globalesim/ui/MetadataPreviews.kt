@@ -75,4 +75,13 @@ class MetadataPreviews {
             )
         }
     }
+
+    @PreviewTest
+    @Preview(name = "3-loading", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview3Loading() {
+        DynamicTheme(darkTheme = true) {
+            GlobalEsimLoadingScreen()
+        }
+    }
 }

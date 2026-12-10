@@ -7,8 +7,6 @@
     <string name="purchase_title">Purchase</string>
     <!-- Navigation: Pricing tab label. Noun. -->
     <string name="pricing_title">Pricing</string>
-    <!-- HomeScreen: Status text while initial account status loads. -->
-    <string name="loading">Loading…</string>
     <!-- HomeScreen: Heading shown after a payment while the eSIM is being created. -->
     <string name="payment_received">Payment received</string>
     <!-- HomeScreen: Body under payment_received while the eSIM provisions. -->

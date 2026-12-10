@@ -92,6 +92,7 @@ class EsimViewModelTest {
         assertTrue(
             await("init settles offline") { vm.state.statusLoaded && vm.state.simId != null },
             "state=${vm.state}")
+        assertTrue(vm.hasLoaded.value)
         assertFalse(vm.state.loading)
         assertNull(vm.state.profile)
         assertEquals(
@@ -185,6 +186,14 @@ class EsimViewModelTest {
     }
 
     @Test fun routeAndStateValueSemantics() {
+        val loadingEncoded = kotlinx.serialization.json.Json.encodeToString(
+            com.vayunmathur.globalesim.Route.serializer(),
+            com.vayunmathur.globalesim.Route.Loading)
+        assertEquals(
+            com.vayunmathur.globalesim.Route.Loading,
+            kotlinx.serialization.json.Json.decodeFromString(
+                com.vayunmathur.globalesim.Route.serializer(),
+                loadingEncoded))
         val encoded = kotlinx.serialization.json.Json.encodeToString(
             com.vayunmathur.globalesim.Route.serializer(),
             com.vayunmathur.globalesim.Route.Purchase)

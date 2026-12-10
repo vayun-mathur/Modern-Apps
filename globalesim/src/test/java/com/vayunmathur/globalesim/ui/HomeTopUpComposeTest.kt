@@ -47,9 +47,16 @@ class HomeTopUpComposeTest {
         }
     }
 
+    @Test fun loadingScreenKeepsPurchaseTitleWithoutEmptyState() {
+        composeRule.setContent { DynamicTheme { GlobalEsimLoadingScreen() } }
+        composeRule.onNodeWithText("Purchase").assertIsDisplayed()
+        composeRule.onNodeWithText("One global eSIM for 200+ countries").assertDoesNotExist()
+    }
+
     @Test fun loadingStateShowsPurchaseShell() {
         home(EsimUiState(statusLoaded = false))
         composeRule.onNodeWithText("Purchase").assertIsDisplayed()
+        composeRule.onNodeWithText("One global eSIM for 200+ countries").assertDoesNotExist()
     }
 
     @Test fun noProfileShowsSetupTermsAndClaim() {

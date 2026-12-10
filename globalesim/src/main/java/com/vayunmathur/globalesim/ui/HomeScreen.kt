@@ -95,34 +95,29 @@ fun HomeScreen(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding).padding(16.dp),
             ) {
                 val profile = state.profile
-                Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp)) {
-                        when {
-                            !state.statusLoaded -> Text(
-                                stringResource(R.string.loading),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            profile == null && state.pendingCreditCents > 0 -> {
-                                Text(
-                                    stringResource(R.string.payment_received),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                Text(
-                                    stringResource(R.string.creating_esim),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.padding(top = 4.dp),
-                                )
+                if (state.statusLoaded) {
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp)) {
+                            when {
+                                profile == null && state.pendingCreditCents > 0 -> {
+                                    Text(
+                                        stringResource(R.string.payment_received),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        stringResource(R.string.creating_esim),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.padding(top = 4.dp),
+                                    )
+                                }
+                                profile == null -> SetupTerms()
+                                else -> BalanceSummary(profile, state.balanceStale, state.pendingCreditCents)
                             }
-                            profile == null -> SetupTerms()
-                            else -> BalanceSummary(profile, state.balanceStale, state.pendingCreditCents)
                         }
                     }
                 }
