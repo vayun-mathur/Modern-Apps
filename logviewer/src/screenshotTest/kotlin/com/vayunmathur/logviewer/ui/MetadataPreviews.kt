@@ -186,4 +186,13 @@ class MetadataPreviews {
             )
         }
     }
+
+    @PreviewTest
+    @Preview(name = "6-loading", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview6Loading() {
+        DynamicTheme(darkTheme = true) {
+            LogViewerLoadingScreen()
+        }
+    }
 }

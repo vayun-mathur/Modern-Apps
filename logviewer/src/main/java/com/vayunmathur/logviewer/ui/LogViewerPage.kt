@@ -7,10 +7,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.library.util.DialogPage
+import com.vayunmathur.library.util.LoadingPage
 import com.vayunmathur.library.util.LocalNavResultRegistry
 import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.ResultEffect
-import com.vayunmathur.library.util.rememberNavBackStack
+import com.vayunmathur.library.util.rememberLoadingNavBackStack
 import com.vayunmathur.library.xr.ui.SpatialAppHost
 import com.vayunmathur.logviewer.R
 import com.vayunmathur.logviewer.Route
@@ -42,17 +43,25 @@ internal fun LogViewerPage(
     onFinish: () -> Unit,
 ) {
     val state by viewModel.state.collectAsState()
+    val hasLoaded by viewModel.hasLoaded.collectAsState()
 
     LaunchedEffect(state.unavailable, state.unavailableMessageRes) {
         if (state.unavailable && state.unavailableMessageRes == null) onFinish()
     }
 
-    val backStack = rememberNavBackStack<Route>(Route.Viewer)
+    val backStack = rememberLoadingNavBackStack<Route>(
+        loading = Route.Loading,
+        ready = hasLoaded,
+        target = { Route.Viewer },
+    )
     // XR: spatial panel on headsets, direct render everywhere else. This
     // page hosts the navigation for both entry activities, so one wrap
     // covers every viewer surface.
     SpatialAppHost {
         MainNavigation(backStack) {
+            entry<Route.Loading>(metadata = LoadingPage()) {
+                LogViewerLoadingScreen()
+            }
             entry<Route.Viewer> {
                 ResultEffect<String>(RESULT_SET_FILTER) { actions.setFilter(it) }
                 LogViewerScreen(

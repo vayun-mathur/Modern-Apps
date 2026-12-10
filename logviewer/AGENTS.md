@@ -40,10 +40,11 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/logviewer/platform/ReportHeaders.kt
 - com/vayunmathur/logviewer/platform/LogLoadResult.kt
 ### Root — navigation
-- com/vayunmathur/logviewer/Route.kt — Viewer + SetFilterDialog (DialogPage, initialFilter in route, result via RESULT_SET_FILTER)
+- com/vayunmathur/logviewer/Route.kt — Loading (startup hold until initial log/report load settles) + Viewer + SetFilterDialog (DialogPage, initialFilter in route, result via RESULT_SET_FILTER)
 ### ui/ — viewer + dialogs
+- com/vayunmathur/logviewer/ui/LogViewerLoadingScreen.kt — stateless startup loading screen for `Route.Loading` (Log Viewer top bar, scaffold refresh indicator, empty content area)
 - com/vayunmathur/logviewer/ui/LogViewerScreen.kt
-- com/vayunmathur/logviewer/ui/LogViewerPage.kt — MainNavigation host; Viewer entry renders the screen, SetFilterDialog entry renders TextInputDialog
+- com/vayunmathur/logviewer/ui/LogViewerPage.kt — MainNavigation host via `rememberLoadingNavBackStack` gated on `LogViewerViewModel.hasLoaded`; Loading (`LoadingPage`) holds until initial load settles, Viewer entry renders the screen, SetFilterDialog entry renders TextInputDialog
 - com/vayunmathur/logviewer/ui/components/LogLineList.kt
 - com/vayunmathur/logviewer/ui/components/StackTraceSidePanel.kt
 - com/vayunmathur/logviewer/ui/dialogs/StackTraceDialog.kt

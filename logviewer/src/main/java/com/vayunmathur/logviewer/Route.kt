@@ -6,6 +6,10 @@ import kotlinx.serialization.Serializable
 /** Navigation destinations for the log viewer. */
 @Serializable
 sealed interface Route : NavKey {
+    /** Startup loading hold while the initial logcat buffer or error report loads. */
+    @Serializable
+    data object Loading : Route
+
     /** The log or report viewer — the one screen both entry points show. */
     @Serializable
     data object Viewer : Route

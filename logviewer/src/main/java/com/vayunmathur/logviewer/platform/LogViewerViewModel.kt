@@ -8,6 +8,7 @@ import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.logviewer.R
 import com.vayunmathur.logviewer.domain.LogDocument
 import com.vayunmathur.logviewer.provider.BlobProvider
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,6 +35,14 @@ internal class LogViewerViewModel(application: Application) : AndroidViewModel(a
 
     private val _state = MutableStateFlow(LogViewerUiState())
     val state: StateFlow<LogViewerUiState> = _state.asStateFlow()
+
+    private val _hasLoaded = MutableStateFlow(false)
+
+    /**
+     * True once the initial logcat buffer or error report load settles (whether
+     * loaded with lines, loaded empty, or unavailable).
+     */
+    val hasLoaded: StateFlow<Boolean> = _hasLoaded.asStateFlow()
 
     private var document: LogDocument? = null
     private var started = false
@@ -68,45 +77,50 @@ internal class LogViewerViewModel(application: Application) : AndroidViewModel(a
     private fun load(loader: suspend () -> LogLoadResult, chrome: suspend (LogDocument) -> Chrome) {
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
-            // Both run on IO: `chrome` decides whether "More info" applies, which means reading
-            // /data/tombstones.
-            val outcome = withContext(Dispatchers.IO) {
-                when (val result = loader()) {
-                    is LogLoadResult.Unavailable -> result to null
-                    is LogLoadResult.Loaded -> result to chrome(result.document)
+            try {
+                // Both run on IO: `chrome` decides whether "More info" applies, which means reading
+                // /data/tombstones.
+                val outcome = withContext(Dispatchers.IO) {
+                    when (val result = loader()) {
+                        is LogLoadResult.Unavailable -> result to null
+                        is LogLoadResult.Loaded -> result to chrome(result.document)
+                    }
                 }
-            }
-            when (val result = outcome.first) {
-                is LogLoadResult.Unavailable -> _state.update {
-                    it.copy(
-                        loading = false,
-                        refreshing = false,
-                        unavailable = true,
-                        unavailableMessageRes = result.messageRes,
-                    )
-                }
+                when (val result = outcome.first) {
+                    is LogLoadResult.Unavailable -> _state.update {
+                        it.copy(
+                            loading = false,
+                            refreshing = false,
+                            unavailable = true,
+                            unavailableMessageRes = result.messageRes,
+                        )
+                    }
 
-                is LogLoadResult.Loaded -> {
-                    val loaded = result.document
-                    document = loaded
-                    val resolved = outcome.second ?: Chrome()
-                    val previous = _state.value
-                    _state.value = LogViewerUiState(
-                        loading = false,
-                        title = loaded.title,
-                        sourcePackage = loaded.sourcePackage,
-                        lines = loaded.lines,
-                        kind = loaded.kind,
-                        // A reload keeps the size the user pinched to.
-                        fontSizeSp =
-                            if (previous.loading) loaded.kind.initialFontSizeSp else previous.fontSizeSp,
-                        showReportButton = resolved.showReportButton,
-                        snapshotFileName = LogDocument.snapshotFileName(loaded.title),
-                        logcat = resolved.logcat,
-                        extraActions = resolved.extraActions,
-                        stackTrace = previous.stackTrace,
-                    )
+                    is LogLoadResult.Loaded -> {
+                        val loaded = result.document
+                        document = loaded
+                        val resolved = outcome.second ?: Chrome()
+                        val previous = _state.value
+                        _state.value = LogViewerUiState(
+                            loading = false,
+                            title = loaded.title,
+                            sourcePackage = loaded.sourcePackage,
+                            lines = loaded.lines,
+                            kind = loaded.kind,
+                            // A reload keeps the size the user pinched to.
+                            fontSizeSp =
+                                if (previous.loading) loaded.kind.initialFontSizeSp else previous.fontSizeSp,
+                            showReportButton = resolved.showReportButton,
+                            snapshotFileName = LogDocument.snapshotFileName(loaded.title),
+                            logcat = resolved.logcat,
+                            extraActions = resolved.extraActions,
+                            stackTrace = previous.stackTrace,
+                        )
+                    }
                 }
+                _hasLoaded.value = true
+            } catch (e: CancellationException) {
+                throw e
             }
         }
     }

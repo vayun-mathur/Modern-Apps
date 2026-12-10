@@ -62,6 +62,7 @@ class LogViewerViewModelTest {
     @Test
     fun `initial state is loading and nothing can be clipped shared or dismissed`() = runBlocking {
         val vm = viewModel()
+        assertFalse(vm.hasLoaded.value)
         assertTrue(vm.state.value.loading)
         assertNull(vm.clipText())
         assertNull(vm.shareUri())
@@ -70,7 +71,24 @@ class LogViewerViewModelTest {
         // Saving with no document is a no-op (and must not throw).
         vm.save(Uri.parse("file:///tmp/never-written"))
         shadowOf(Looper.getMainLooper()).idle()
+        assertFalse(vm.hasLoaded.value)
         assertTrue(vm.state.value.loading)
+    }
+
+    @Test
+    fun `empty loaded log still flips hasLoaded true`() {
+        val vm = viewModel()
+        val emptyDoc = LogDocument(
+            kind = LogKind.Logcat,
+            sourcePackage = null,
+            title = "Empty log",
+            headerLines = emptyList(),
+            bodyLines = emptyList(),
+        )
+        vm.start(loader = { LogLoadResult.Loaded(emptyDoc) }, chrome = { LogViewerViewModel.Chrome() })
+        val state = await(vm) { !it.loading }
+        assertTrue(vm.hasLoaded.value)
+        assertTrue(state.lines.isEmpty())
     }
 
     @Test
@@ -120,6 +138,7 @@ class LogViewerViewModelTest {
         val vm = viewModel()
         vm.start(loader = { LogLoadResult.Unavailable(77) }, chrome = { LogViewerViewModel.Chrome() })
         val state = await(vm) { !it.loading }
+        assertTrue(vm.hasLoaded.value)
         assertTrue(state.unavailable)
         assertEquals(77, state.unavailableMessageRes)
         assertFalse(state.refreshing)
@@ -127,6 +146,7 @@ class LogViewerViewModelTest {
         val silent = viewModel()
         silent.start(loader = { LogLoadResult.Unavailable() }, chrome = { LogViewerViewModel.Chrome() })
         val silentState = await(silent) { !it.loading }
+        assertTrue(silent.hasLoaded.value)
         assertTrue(silentState.unavailable)
         assertNull(silentState.unavailableMessageRes)
     }
