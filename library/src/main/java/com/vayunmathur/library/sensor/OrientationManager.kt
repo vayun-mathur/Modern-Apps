@@ -201,7 +201,7 @@ class OrientationManager(private val context: Context) : SensorEventListener {
         smoothedPointingAzMag = smoothHeading(smoothedPointingAzMag, pointAzMag, alphaPointing)
         smoothedPointingAlt += (pointAlt - smoothedPointingAlt) * alphaPointing
         if (!viewRot.isNaN()) {
-            smoothedViewRot += angleDelta(smoothedViewRot, viewRot) * alpha
+            smoothedViewRot = wrapSigned(smoothedViewRot + angleDelta(smoothedViewRot, viewRot) * alpha)
         }
     }
 
@@ -347,8 +347,12 @@ class OrientationManager(private val context: Context) : SensorEventListener {
         SensorManager.remapCoordinateSystem(source, x, y, out)
     }
 
-    private fun angleDelta(from: Double, to: Double): Double {
-        return ((to - from + ANGLE_WRAP_OFFSET_DEG) % FULL_CIRCLE_DEG) - HALF_CIRCLE_DEG
+    internal fun angleDelta(from: Double, to: Double): Double {
+        return wrapSigned(to - from)
+    }
+
+    internal fun wrapSigned(deg: Double): Double {
+        return wrapPositive(deg + HALF_CIRCLE_DEG) - HALF_CIRCLE_DEG
     }
 
     private fun wrapPositive(deg: Double): Double {
@@ -362,7 +366,6 @@ class OrientationManager(private val context: Context) : SensorEventListener {
         private const val MATRIX_UP_Z = 8
         private const val FULL_CIRCLE_DEG = 360.0
         private const val HALF_CIRCLE_DEG = 180.0
-        private const val ANGLE_WRAP_OFFSET_DEG = 540.0
         private const val ROLL_UNDEFINED_EPSILON = 1e-6
     }
 }

@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.UserManager
 import com.vayunmathur.library.log.Log
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
@@ -21,6 +22,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -45,7 +47,11 @@ class DataStoreUtils internal constructor(private val dataStore: DataStore<Prefe
     private val state: StateFlow<Preferences> = mirror
 
     init {
-        scope.launch { dataStore.data.collect { mirror.value = it } }
+        scope.launch {
+            dataStore.data
+                .catch { Log.error(TAG, "DataStore mirror read failed", it) }
+                .collect { mirror.value = it }
+        }
     }
 
     /**
@@ -57,8 +63,7 @@ class DataStoreUtils internal constructor(private val dataStore: DataStore<Prefe
      * snapshot — most visibly under load, where the collector lags.
      */
     private suspend fun editAndSync(transform: (MutablePreferences) -> Unit) {
-        dataStore.edit(transform)
-        mirror.value = dataStore.data.first()
+        mirror.value = dataStore.edit(transform)
     }
 
     private fun <T> getWithFallback(key: Preferences.Key<T>): T? {
@@ -368,7 +373,9 @@ class DataStoreUtils internal constructor(private val dataStore: DataStore<Prefe
 }
 
 private fun createDataStore(context: Context): DataStore<Preferences> =
-    PreferenceDataStoreFactory.create { context.filesDir.resolve("datastore_default.preferences_pb") }
+    PreferenceDataStoreFactory.create(
+        corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+    ) { context.filesDir.resolve("datastore_default.preferences_pb") }
 
 /**
  * Copy the entries [source] holds under [keys] into these preferences, leaving a key that is

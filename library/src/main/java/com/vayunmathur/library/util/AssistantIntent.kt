@@ -14,6 +14,7 @@ import android.os.Parcel
 import android.os.ResultReceiver
 import androidx.activity.ComponentActivity
 import androidx.core.content.IntentCompat
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -84,7 +85,9 @@ abstract class AssistantIntent<Input : Any, Output : Any>(
                 receiver?.send(Activity.RESULT_OK, Bundle().apply {
                     putString("RESPONSE_DATA", responseData)
                 })
-            } catch (expected: RuntimeException) {
+            } catch (e: CancellationException) {
+                throw e
+            } catch (expected: Exception) {
                 Log.error(TAG, "performCalculation failed for ${javaClass.name}", expected)
                 receiver?.send(Activity.RESULT_CANCELED, Bundle())
             }
@@ -175,6 +178,7 @@ class IntentLauncher(private val activity: ComponentActivity) {
                 // startActivity is main-thread only; the inference path that calls
                 // this runs on a background dispatcher.
                 activity.runOnUiThread {
+                    if (!cont.isActive) return@runOnUiThread
                     try {
                         activity.startActivity(intent)
                     } catch (security: SecurityException) {
@@ -183,6 +187,9 @@ class IntentLauncher(private val activity: ComponentActivity) {
                     } catch (notFound: ActivityNotFoundException) {
                         Log.error(INTENT_TAG, "Failed to launch $className in $packageName", notFound)
                         if (cont.isActive) cont.resumeWithException(notFound)
+                    } catch (illegalState: IllegalStateException) {
+                        Log.error(INTENT_TAG, "Failed to launch $className in $packageName", illegalState)
+                        if (cont.isActive) cont.resumeWithException(illegalState)
                     }
                 }
             }

@@ -31,9 +31,9 @@ open class DatabaseHelper(val context: Context) {
         // If key exists but IV doesn't, the data is corrupted (e.g., user cleared app data)
         // In that case, we need to regenerate the key
         val prefs = context.getSharedPreferences(sharedPrefsName, Context.MODE_PRIVATE)
-        val ivExists = prefs.contains(ivKey)
-        if (!ivExists) {
-            // Key exists but IV doesn't - clean up the orphaned key
+        val persistedComplete = prefs.contains(ivKey) && prefs.contains(passphraseKey)
+        if (!persistedComplete) {
+            // Key exists but IV/passphrase doesn't - clean up the orphaned key
             try {
                 keyStore.deleteEntry(keyStoreAlias)
             } catch (expected: KeyStoreException) {
