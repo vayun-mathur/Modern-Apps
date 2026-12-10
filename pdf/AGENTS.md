@@ -16,7 +16,7 @@ _Install: ./install pdf (dev by default)._
 - Full viewer: text search, text selection, form fields, outlines, zoom state, print via share menu; several documents open as separate Recents entries
 - Capture mode: photograph pages with auto-framing, crop, and compose them into a PDF; cut-and-glue screen for assembling pages
 - Native Rust PDF engine (`PdfNative`) for parsing, rendering, and export
-**Architecture / data-flow:** `MainActivity` hosts `Navigation.kt` (`Route.Home/Viewer/Capture/CapturePage/Crop/CutGlue`) over a single `platform/PdfViewModel` + `platform/PdfStateStore`, with `SafePdf*` platform wrappers around the Rust engine for document access, page rendering, and edits; capture flows through `data/CapturedImage` → `AutoFrameDetector` → `ComposePdfDocument` → `PdfExporter`. `onCreateBeforeContent` only captures the launch intent's data URI; `Content()` picks viewer vs capture vs cut-glue vs picker.
+**Architecture / data-flow:** `MainActivity` hosts `Navigation.kt` (`Route.Loading/Home/Viewer/Capture/CapturePage/Crop/CutGlue`) over a single `platform/PdfViewModel` (which exposes `hasLoaded: StateFlow<Boolean>` after off-main `PdfStateStore` + `PdfNative` startup hydration) + `platform/PdfStateStore`, with `SafePdf*` platform wrappers around the Rust engine for document access, page rendering, and edits; capture flows through `data/CapturedImage` → `AutoFrameDetector` → `ComposePdfDocument` → `PdfExporter`. `onCreateBeforeContent` only captures the launch intent's data URI; `Content()` starts on `Route.Loading` (with external VIEW intents stacked on top so they open immediately) and resolves to `Route.Home`.
 **Entry points + reading order:** `MainActivity.kt` + `Route.kt` + `Navigation.kt` (`InitialScreen` → viewer/capture/cut-glue) → `ui/SafePdfViewerScreen.kt` → `platform/PdfViewModel.kt` → `platform/SafePdfDocument.kt` → `platform/SafePdfParser.kt`.
 
 ## Android XR (same APK on headsets)
@@ -37,11 +37,12 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 ## Key files
 ### Root — entry + navigation
 - com/vayunmathur/pdf/MainActivity.kt — host, intent → Route.Viewer routing
-- com/vayunmathur/pdf/Route.kt — Home/Viewer(uri)/Capture/CapturePage(index)/Crop(index)/CutGlue
-- com/vayunmathur/pdf/Navigation.kt — MainNavigation host
+- com/vayunmathur/pdf/Route.kt — Loading/Home/Viewer(uri)/Capture/CapturePage(index)/Crop(index)/CutGlue
+- com/vayunmathur/pdf/Navigation.kt — `rememberLoadingNavBackStack` startup `Route.Loading` gated on `PdfViewModel.hasLoaded` (resolves to `Route.Home`, preserving external VIEW `Route.Viewer` intents above the root)
 ### data/ — capture model
 - com/vayunmathur/pdf/data/CapturedImage.kt
-### ui/ — viewer chrome + state
+### ui/ — loading + viewer chrome + state
+- com/vayunmathur/pdf/ui/PdfLoadingScreen.kt — stateless startup loading screen for `Route.Loading` (`AppScaffold` with `isRefreshing = true`, `refreshEnabled = false`, and clean empty body)
 - com/vayunmathur/pdf/ui/SafePdfViewerScreen.kt
 - com/vayunmathur/pdf/ui/SafePdfViewerState.kt
 - com/vayunmathur/pdf/ui/SafePdfViewerModels.kt

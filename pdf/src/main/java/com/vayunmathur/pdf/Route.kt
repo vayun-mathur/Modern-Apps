@@ -7,6 +7,10 @@ import kotlinx.serialization.Serializable
 /** Navigation destinations for the PDF viewer, capture and cut-and-glue flows. */
 sealed interface Route : NavKey {
     @Serializable
+    /** Startup loading screen shown while local viewer state hydrates. */
+    data object Loading : Route
+
+    @Serializable
     /** The start screen: open a document, capture one, or cut-and-glue. */
     data object Home : Route
 

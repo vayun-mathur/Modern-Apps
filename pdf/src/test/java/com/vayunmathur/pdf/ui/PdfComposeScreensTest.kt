@@ -45,6 +45,30 @@ class PdfComposeScreensTest {
         assertEquals(1, opened); assertEquals(1, captured); assertEquals(1, cut)
     }
 
+    @Test fun loadingScreenShowsAppBarAndOmitsBodyButtons() {
+        rule.setContent { DynamicTheme { PdfLoadingScreen() } }
+        rule.onNodeWithText("PDF").assertIsDisplayed()
+        rule.onNodeWithText("Open PDF").assertDoesNotExist()
+        rule.onNodeWithText("Capture PDF").assertDoesNotExist()
+        rule.onNodeWithText("PDF cut and glue").assertDoesNotExist()
+    }
+
+    @Test fun navigationResolvesLoadingToHome() {
+        val vm = com.vayunmathur.pdf.platform.PdfViewModel(rule.activity.application)
+        rule.setContent {
+            DynamicTheme {
+                com.vayunmathur.pdf.Navigation(viewModel = vm)
+            }
+        }
+        rule.waitUntil(timeoutMillis = 10_000) {
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper())
+                .idleFor(50, java.util.concurrent.TimeUnit.MILLISECONDS)
+            vm.hasLoaded.value
+        }
+        rule.onNodeWithText("Open PDF").assertIsDisplayed()
+        assertTrue(vm.hasLoaded.value)
+    }
+
     @Test fun pageCanvasRendersSample() {
         rule.setContent { DynamicTheme { SafePdfPageCanvas(samplePage) } }
         rule.waitForIdle()

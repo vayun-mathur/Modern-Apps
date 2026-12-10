@@ -18,6 +18,13 @@ object PdfStateStore {
 
     // --- Safe (Rust) viewer: remember the first-visible page per document. ---
 
+    /** Preloads the viewer state preferences file on a background thread. */
+    fun warmUp(context: Context) {
+        runCatching {
+            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).all
+        }
+    }
+
     fun saveSafePage(context: Context, uri: Uri, page: Int) {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         prefs.edit { putInt(safeKey(uri), page) }

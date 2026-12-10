@@ -196,9 +196,10 @@ private val SampleOutline = listOf(
  * of edit state are welded to that handle. What it is built from can be previewed, so these
  * images use the pieces that were split out of it — [PdfOutlineDrawer] and
  * [SafePdfPageCanvas] — over the literal document above, plus the screens and
- * stateless slices that are free of the native handle ([InitialScreen],
- * [CaptureContent], [CropOverlay], [CutGlueContent]). Every `Route` leaf has a
- * capture named `<n>-<route-kebab>`; the wide viewer is a `viewer` variant.
+ * stateless slices that are free of the native handle ([PdfLoadingScreen],
+ * [InitialScreen], [CaptureContent], [CropOverlay], [CutGlueContent]). Every
+ * `Route` leaf has a capture named `<n>-<route-kebab>`; the wide viewer is a
+ * `viewer` variant.
  *
  * Each preview needs @PreviewTest as well as @Preview: @Preview alone renders in Studio but
  * is not collected as a screenshot test. Previews must also be class members, not top-level
@@ -323,6 +324,15 @@ class MetadataPreviews {
                     ) {}
                 },
             )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "8-loading", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview8Loading() {
+        DynamicTheme(darkTheme = true) {
+            PdfLoadingScreen()
         }
     }
 }

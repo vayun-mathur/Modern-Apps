@@ -6,6 +6,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.vayunmathur.pdf.data.CapturedImage
 import com.vayunmathur.pdf.data.Quadrilateral
+import com.vayunmathur.pdf.util.PdfNative
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -13,9 +15,33 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Pdf View Model: a application implementation for pdf view model. */
 class PdfViewModel(application: Application) : AndroidViewModel(application) {
+
+    // --- Startup local state hydration -------------------------------------
+
+    private val _hasLoaded = MutableStateFlow(false)
+
+    /**
+     * Flips true once initial local viewer preferences and native library
+     * availability have been hydrated off the main thread (even when empty).
+     */
+    val hasLoaded: StateFlow<Boolean> = _hasLoaded.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    PdfStateStore.warmUp(getApplication())
+                    PdfNative.isAvailable
+                }
+            } finally {
+                _hasLoaded.value = true
+            }
+        }
+    }
 
     // --- Captured images / cropping ----------------------------------------
 
