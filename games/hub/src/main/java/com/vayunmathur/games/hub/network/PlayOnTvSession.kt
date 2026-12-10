@@ -4,7 +4,6 @@ import android.content.Context
 import android.os.Build
 import android.os.VibrationEffect
 import android.os.VibratorManager
-import android.util.Base64
 import androidx.datastore.preferences.core.byteArrayPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.preferencesDataStore
@@ -63,10 +62,10 @@ class PlayOnTvSession(context: Context) {
      * DataStore file read, once per screen open, off the composition hot path (the screen
      * `remember`s the session, which blocks composition for ~ms only on a cold file read).
      */
-    private val senderId: String = runBlocking(Dispatchers.IO) {
+    internal val senderId: String = runBlocking(Dispatchers.IO) {
         val stored = appContext.controllerStore.data
             .map { it[byteArrayPreferencesKey(KEY_SENDER)] }
-            .first()?.let { Base64.encodeToString(it, Base64.NO_WRAP) }
+            .first()?.takeIf { it.isNotEmpty() }?.toString(Charsets.UTF_8)
         if (stored != null) return@runBlocking stored
         val fresh = UUID.randomUUID().toString()
         runCatching {

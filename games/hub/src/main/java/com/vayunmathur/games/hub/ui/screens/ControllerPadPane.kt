@@ -232,9 +232,12 @@ private fun PadHoldButton(label: String, bit: Long, snapshot: PadSnapshot, spoke
                     onPress = {
                         pressed = true
                         snapshot.buttons = snapshot.buttons or bit
-                        tryAwaitRelease()
-                        pressed = false
-                        snapshot.buttons = snapshot.buttons and bit.inv()
+                        try {
+                            tryAwaitRelease()
+                        } finally {
+                            pressed = false
+                            snapshot.buttons = snapshot.buttons and bit.inv()
+                        }
                     },
                 )
             },

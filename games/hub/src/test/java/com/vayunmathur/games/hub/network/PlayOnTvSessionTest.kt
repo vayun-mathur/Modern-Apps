@@ -25,7 +25,12 @@ class PlayOnTvSessionTest {
     }
     @Test fun secondSessionReusesPersistedSenderId() {
         val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
-        val s1 = PlayOnTvSession(ctx); s1.close()
-        val s2 = PlayOnTvSession(ctx); assertNotNull(s2.state.value); s2.close()
+        val s1 = PlayOnTvSession(ctx)
+        val firstId = s1.senderId
+        s1.close()
+        val s2 = PlayOnTvSession(ctx)
+        kotlin.test.assertEquals(firstId, s2.senderId)
+        assertNotNull(s2.state.value)
+        s2.close()
     }
 }

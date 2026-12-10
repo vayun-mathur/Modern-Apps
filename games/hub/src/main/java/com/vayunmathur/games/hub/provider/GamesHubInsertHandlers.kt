@@ -168,10 +168,19 @@ private suspend fun insertSessionInternal(
     } else {
         session
     }
-    if (repo.sessions.getSessionById(session.sessionId) == null) {
-        database.gameDao().markPlayed(session.gameId, session.startTime)
-        completedDuration?.let { database.gameDao().addPlaytime(session.gameId, it) }
+    val existing = repo.sessions.getSessionById(session.sessionId)
+    if (existing != null) {
+        // Never overwrite an already-ended session with a retried/late open insert,
+        // which would wipe durationMs and allow updateSession to double-count playtime.
+        if (existing.endTime != null) return
+        if (completedDuration != null) {
+            database.gameDao().addPlaytime(session.gameId, completedDuration)
+            repo.sessions.upsertSession(toStore)
+        }
+        return
     }
+    database.gameDao().markPlayed(session.gameId, session.startTime)
+    completedDuration?.let { database.gameDao().addPlaytime(session.gameId, it) }
     repo.sessions.upsertSession(toStore)
 }
 

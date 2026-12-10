@@ -106,4 +106,41 @@ class HubCompletedSessionInsertTest {
         }
         assertEquals(60_000L, repo.games.getGame(gameId)?.totalPlaytimeMs)
     }
+
+    @Test fun lateRetriedStartInsertDoesNotWipeEndedSessionOrDoubleCountPlaytime() = runBlocking {
+        val gameId = "retry-after-end-game"
+        val sessionUri = uri("sessions/$gameId/ended-1")
+        with(provider) {
+            insertSessionItem(
+                sessionUri,
+                v { put(GameHubContract.Sessions.START_TIME, 4_000_000L) },
+                repo,
+                repo.database,
+            )
+            updateSession(
+                sessionUri,
+                v { put(GameHubContract.Sessions.END_TIME, 4_060_000L) },
+                repo,
+                repo.database,
+            )
+            // Late retry of the initial open insert must not erase endTime/durationMs.
+            insertSessionItem(
+                sessionUri,
+                v { put(GameHubContract.Sessions.START_TIME, 4_000_000L) },
+                repo,
+                repo.database,
+            )
+            // A subsequent end update must remain idempotent.
+            updateSession(
+                sessionUri,
+                v { put(GameHubContract.Sessions.END_TIME, 4_060_000L) },
+                repo,
+                repo.database,
+            )
+        }
+        val stored = repo.sessions.getSessionById("ended-1")!!
+        assertEquals(4_060_000L, stored.endTime)
+        assertEquals(60_000L, stored.durationMs)
+        assertEquals(60_000L, repo.games.getGame(gameId)?.totalPlaytimeMs)
+    }
 }

@@ -68,12 +68,13 @@ object StreakCalculator {
     private fun currentStreak(sortedDays: List<LocalDate>, now: Long): Int {
         val tz = TimeZone.currentSystemDefault()
         val today = Instant.fromEpochMilliseconds(now).toLocalDateTime(tz).date
-        val lastDay = sortedDays.last()
-        val lastEpochDay = lastDay.toEpochDays()
         val todayEpochDay = today.toEpochDays()
+        val lastIdx = sortedDays.indexOfLast { it.toEpochDays() <= todayEpochDay }
+        if (lastIdx < 0) return 0
+        val lastEpochDay = sortedDays[lastIdx].toEpochDays()
         if (lastEpochDay != todayEpochDay && lastEpochDay != todayEpochDay - 1) return 0
         var streak = 1
-        var idx = sortedDays.lastIndex - 1
+        var idx = lastIdx - 1
         var expectedEpochDay = lastEpochDay - 1
         while (idx >= 0 && sortedDays[idx].toEpochDays() >= expectedEpochDay) {
             if (sortedDays[idx].toEpochDays() == expectedEpochDay) {

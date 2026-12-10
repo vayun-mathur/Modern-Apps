@@ -91,6 +91,12 @@ class HubCalculatorsTest {
         // Yesterday still counts as current.
         val yesterday = StreakCalculator.calculate(listOf(session(1)), now = now)
         assertEquals(1, yesterday.currentStreak)
+        // A future-timestamped session (clock skew) must not erase today's streak.
+        val withFuture = StreakCalculator.calculate(
+            listOf(session(1), session(0), session(-3)),
+            now = now,
+        )
+        assertEquals(2, withFuture.currentStreak)
     }
 
     @Test
