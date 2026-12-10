@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.map.CameraPosition
 import com.vayunmathur.library.map.GeoPoint
@@ -23,6 +24,7 @@ import com.vayunmathur.library.ui.IconNavigationArrow
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.taxi.R
 import com.vayunmathur.taxi.data.ActiveRide
 import com.vayunmathur.taxi.data.DriverLocation
 import com.vayunmathur.taxi.data.RideStopInfo
@@ -44,7 +46,7 @@ internal fun TrackingMap(ride: ActiveRide?, driverLoc: DriverLocation?, modifier
     if (points.isEmpty()) {
         Surface(modifier = modifier, color = MaterialTheme.colorScheme.surfaceContainer) {
             Box(contentAlignment = Alignment.Center) {
-                Text("Loading\u2026")
+                Text(stringResource(R.string.loading))
             }
         }
         return

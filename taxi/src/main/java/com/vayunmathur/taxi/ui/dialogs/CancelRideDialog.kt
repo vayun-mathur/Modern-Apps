@@ -16,18 +16,22 @@ import com.vayunmathur.taxi.R
 fun CancelRideDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
+    cancelling: Boolean = false,
 ) {
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (!cancelling) onDismiss() },
         title = { Text(stringResource(R.string.cancel_ride_title)) },
         text = { Text(stringResource(R.string.cancel_ride_message)) },
         confirmButton = {
-            TextButton(onClick = onConfirm) {
-                Text(stringResource(R.string.cancel_ride), color = MaterialTheme.colorScheme.error)
+            TextButton(enabled = !cancelling, onClick = onConfirm) {
+                Text(
+                    stringResource(if (cancelling) R.string.cancelling else R.string.cancel_ride),
+                    color = MaterialTheme.colorScheme.error,
+                )
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(enabled = !cancelling, onClick = onDismiss) {
                 Text(stringResource(R.string.keep_ride))
             }
         },

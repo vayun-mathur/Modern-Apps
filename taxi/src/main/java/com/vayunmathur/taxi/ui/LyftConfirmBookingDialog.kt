@@ -3,11 +3,15 @@ package com.vayunmathur.taxi.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.MaterialTheme
@@ -30,11 +34,25 @@ fun LyftConfirmBookingDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.confirm_booking)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(quote.displayName, fontWeight = FontWeight.SemiBold)
-                Text(formatFareRange(quote))
+            Column(
+                modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(
+                    quote.displayName,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(formatFare(quote))
                 quote.pickupEtaMinutes?.let { Text(stringResource(R.string.eta_minutes, it)) }
-                account?.let { Text(stringResource(R.string.booking_charge_to, it.label)) }
+                account?.let {
+                    Text(
+                        stringResource(R.string.booking_charge_to, it.label),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
                 if (!LyftProvider.BOOKING_LIVE) {
                     Spacer(Modifier.size(4.dp))
                     Text(
@@ -57,15 +75,6 @@ fun LyftConfirmBookingDialog(
                 )
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.dismiss)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) } },
     )
-}
-
-private fun formatFareRange(quote: RideQuote): String {
-    fun money(minor: Long) = "$%.2f".format(minor / 100.0)
-    return if (quote.isRange) {
-        "${money(quote.fareLowMinor)} – ${money(quote.fareHighMinor)}"
-    } else {
-        money(quote.fareLowMinor)
-    }
 }

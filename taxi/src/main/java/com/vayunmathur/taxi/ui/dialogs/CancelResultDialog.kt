@@ -1,7 +1,13 @@
 package com.vayunmathur.taxi.ui.dialogs
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
@@ -20,14 +26,19 @@ fun CancelResultDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = {
-            Text(
-                when (outcome) {
-                    "done" -> stringResource(R.string.ride_cancelled)
-                    "failed" -> stringResource(R.string.cancel_failed, message)
-                    else -> stringResource(R.string.cancel_failed, "unsupported")
-                },
-            )
+        title = when (outcome) {
+            "done" -> { { Text(stringResource(R.string.ride_cancelled)) } }
+            "failed" -> null
+            else -> { { Text(stringResource(R.string.cancel_unsupported)) } }
+        },
+        text = if (outcome == "failed") {
+            {
+                Column(Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState())) {
+                    Text(stringResource(R.string.cancel_failed, message))
+                }
+            }
+        } else {
+            null
         },
         confirmButton = {
             TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.close)) }

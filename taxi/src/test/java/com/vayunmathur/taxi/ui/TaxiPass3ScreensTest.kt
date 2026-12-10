@@ -16,6 +16,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.library.network.RawResponse
+import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.taxi.R
 import com.vayunmathur.taxi.data.ActiveRide
 import com.vayunmathur.taxi.data.BookingTrip
@@ -272,7 +273,7 @@ class TaxiPass3ScreensTest {
         waitForText(str(R.string.choose_payment))
         rule.onNodeWithText("Visa ••1111").assertIsDisplayed()
         rule.onNodeWithText("Mastercard ••2222").performClick()
-        rule.onNodeWithText(str(R.string.book)).performClick()
+        rule.onNodeWithText(str(UiR.string.continue_label)).performClick()
         waitForText(str(R.string.confirm_booking))
         rule.onNodeWithText("Lyft Standard").assertIsDisplayed()
         rule.onNodeWithText(str(R.string.book)).performClick()

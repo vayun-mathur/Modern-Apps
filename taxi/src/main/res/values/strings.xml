@@ -11,17 +11,17 @@
     <string name="pickup_label">Pickup</string>
     <string name="pickup_placeholder">Pickup location</string>
     <string name="searching">Searching…</string>
-    <string name="no_places_found">No fares available for this route</string>
+    <string name="no_places_found">No fares for this route</string>
     <string name="choose_ride">Choose a ride</string>
     <string name="comparing_fares">Comparing fares…</string>
-    <string name="enter_destination">Enter a destination to see Lyft fares</string>
+    <string name="enter_destination">Enter a destination to see fares</string>
     <string name="best_price">Best price</string>
     <plurals name="seats">
         <item quantity="one">%1$d seat</item>
         <item quantity="other">%1$d seats</item>
     </plurals>
     <string name="surge_short">%1$s× surge</string>
-    <string name="connect_prompt">Connect your %1$s account to see live fares</string>
+    <string name="connect_prompt">Sign in to %1$s to see fares</string>
 
     <!-- Providers -->
     <string name="provider_uber">Uber</string>
@@ -41,8 +41,9 @@
     <string name="account_email">Account email</string>
     <string name="country_code">Country code</string>
     <string name="uber_next_screen">Uber next screen: %1$s</string>
-    <string name="uber_use_webview">Sign in with web instead</string>
-    <string name="uber_try_native">Try native sign-in (experimental)</string>
+    <string name="uber_use_webview">Sign in with web</string>
+    <string name="uber_try_native">Try native sign-in</string>
+    <string name="lyft_web_challenge">Complete sign-in in browser: %1$s</string>
 
     <!-- Uber API discovery (see uber-re/api-notes.md) -->
     <string name="uber_captured_calls">Captured %1$d GraphQL calls</string>
@@ -50,9 +51,9 @@
     <!-- Payment methods (Settings) -->
     <string name="payment_methods">Payment methods</string>
     <string name="payment_methods_loading">Loading payment methods…</string>
-    <string name="payment_methods_none">No payment methods on file</string>
+    <string name="payment_methods_none">No payment methods</string>
     <string name="payment_methods_error">Couldn\'t load payment methods: %1$s</string>
-    <string name="payment_sign_in">Sign in to Lyft to manage payment methods</string>
+    <string name="payment_sign_in">Sign in to Lyft to manage payments</string>
     <string name="payment_default">Default</string>
 
     <!-- Add card -->
@@ -64,11 +65,11 @@
     <string name="card_zip">ZIP code</string>
     <string name="card_set_default">Set as default</string>
     <string name="adding_card">Adding card…</string>
-    <string name="card_invalid_number">Enter a valid card number</string>
-    <string name="card_invalid_expiry">Enter the expiry as MM/YY</string>
-    <string name="card_expired">This card has expired</string>
-    <string name="card_invalid_cvc">Enter a valid CVC</string>
-    <string name="add_card_unsupported">Adding a card isn\'t available for this account</string>
+    <string name="card_invalid_number">Invalid card number</string>
+    <string name="card_invalid_expiry">Use MM/YY expiry</string>
+    <string name="card_expired">Card expired</string>
+    <string name="card_invalid_cvc">Invalid CVC</string>
+    <string name="add_card_unsupported">Adding cards isn\'t available</string>
 
     <!-- In-app booking -->
     <string name="choose_payment">Choose payment</string>
@@ -76,45 +77,47 @@
     <string name="book">Book</string>
     <string name="booking">Booking…</string>
     <string name="booking_failed">Booking failed: %1$s</string>
-    <string name="booking_no_payment">No payment methods on file. Add a card in the Lyft app first.</string>
-    <string name="booking_charge_to">You will be charged to %1$s.</string>
-    <string name="booking_dry_run_notice">Dry run — the request below is shown for verification and will NOT be sent. No charge occurs.</string>
+    <string name="booking_no_payment">Add a card in Settings to book.</string>
+    <string name="booking_charge_to">Charge to %1$s</string>
+    <string name="booking_dry_run_notice">Dry run: request will not be sent.</string>
     <string name="booking_dry_run_title">Dry run: create ride</string>
-    <string name="booking_dry_run_done">Dry run complete — request built, nothing sent.</string>
+    <string name="booking_dry_run_done">Dry run complete — nothing sent.</string>
     <string name="ride_created">Ride created%1$s</string>
     <string name="cancel_ride">Cancel ride</string>
-    <string name="cancel_ride_title">Cancel this ride?</string>
-    <string name="cancel_ride_message">Cancelling may incur a fee. Lyft\'s response will be shown.</string>
+    <string name="cancel_ride_title">Cancel ride?</string>
+    <string name="cancel_ride_message">Cancelling may incur a fee.</string>
     <string name="keep_ride">Keep ride</string>
 
     <!-- Live ride tracking -->
     <string name="tracking_title">Track ride</string>
+    <string name="loading">Loading…</string>
     <string name="ride_in_progress">Ride in progress</string>
-    <string name="driver_arriving_now">Driver is arriving now</string>
-    <string name="status_en_route">Driver is on the way</string>
-    <string name="status_arrived">Your driver has arrived</string>
-    <string name="status_on_trip">On the way to your destination</string>
+    <string name="driver_arriving_now">Driver arriving</string>
+    <string name="status_en_route">Driver on the way</string>
+    <string name="status_arrived">Driver arrived</string>
+    <string name="status_on_trip">Heading to destination</string>
     <string name="driver_label">Driver</string>
-    <string name="ride_ended">This ride has ended</string>
+    <string name="ride_ended">Ride ended</string>
     <string name="tracking_loading">Loading ride…</string>
     <string name="tracking_error">Couldn\'t load ride: %1$s</string>
     <string name="ride_cancelled">Ride cancelled</string>
     <string name="cancel_failed">Couldn\'t cancel ride: %1$s</string>
+    <string name="cancel_unsupported">Cancellation isn\'t supported</string>
     <string name="cancelling">Cancelling…</string>
     <string name="nav_current_ride">Current ride</string>
     <string name="no_current_ride">No ride in progress</string>
     <string name="your_driver">Your driver</string>
-    <string name="status_finding_driver">Finding your driver</string>
+    <string name="status_finding_driver">Finding a driver</string>
     <string name="ride_complete">Ride complete</string>
 
     <!-- Live Update notification -->
     <string name="ride_tracking_channel">Ride tracking</string>
-    <string name="ride_tracking_channel_desc">Ongoing updates while your ride is in progress</string>
-    <!-- %1$s = status label e.g. Driver is on the way, %2$d = minutes remaining -->
+    <string name="ride_tracking_channel_desc">Live updates during your ride</string>
+    <!-- %1$s = status label e.g. Driver on the way, %2$d = minutes remaining -->
     <string name="notif_status_eta">%1$s · %2$d min</string>
 
     <!-- Account -->
     <string name="sign_out">Sign out</string>
     <string name="sign_out_title">Sign out of Lyft?</string>
-    <string name="sign_out_message">This revokes this device\'s Lyft session. You can sign in again anytime.</string>
+    <string name="sign_out_message">Revokes your Lyft session on this device.</string>
 </resources>

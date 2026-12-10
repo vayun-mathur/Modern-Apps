@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -19,10 +21,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Card
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.HorizontalDivider
 import com.vayunmathur.library.ui.ListItem
 import com.vayunmathur.library.ui.MaterialTheme
@@ -98,80 +102,105 @@ fun AccountsScreen(
         busyId = null
     }
 
-    AppScaffold(title = stringResource(UiR.string.settings)) { padding ->
-        Column(
-            modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Card {
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.provider_lyft)) },
-                    supportingContent = {
-                        Text(
-                            stringResource(
-                                if (lyftSignedIn) R.string.signed_in else R.string.not_signed_in,
-                            ),
-                        )
-                    },
-                    modifier = Modifier.clickable(onClick = onConnectLyft),
-                )
-            }
-
-            if (lyftSignedIn) {
-                TextButton(
-                    onClick = onSignOutRequest,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(stringResource(R.string.sign_out), color = MaterialTheme.colorScheme.error)
+    AppScaffold(
+        title = stringResource(UiR.string.settings),
+        isRefreshing = loadingPayments,
+        onRefresh = if (lyftSignedIn) {
+            { scope.launch { loadPayments() } }
+        } else {
+            null
+        },
+        refreshEnabled = lyftSignedIn,
+    ) { padding ->
+        DesktopMaxWidthContainer(modifier = Modifier.padding(padding)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Card {
+                    ListItem(
+                        headlineContent = {
+                            Text(
+                                stringResource(R.string.provider_lyft),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
+                        supportingContent = {
+                            Text(
+                                stringResource(
+                                    if (lyftSignedIn) R.string.signed_in else R.string.not_signed_in,
+                                ),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
+                        modifier = Modifier.clickable(onClick = onConnectLyft),
+                    )
                 }
-            }
 
-            Text(
-                stringResource(R.string.payment_methods),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-
-            when {
-                !lyftSignedIn -> InfoCard(stringResource(R.string.payment_sign_in))
-                loadingPayments -> LoadingCard(stringResource(R.string.payment_methods_loading))
-                paymentError != null -> InfoCard(
-                    stringResource(R.string.payment_methods_error, paymentError.orEmpty()),
-                )
-                accounts.isEmpty() -> InfoCard(stringResource(R.string.payment_methods_none))
-                else -> Card {
-                    accounts.forEachIndexed { index, account ->
-                        PaymentRow(
-                            account = account,
-                            busy = busyId == account.id,
-                            onSetDefault = {
-                                busyId = account.id
-                                scope.launch {
-                                    applyAction(provider.setDefaultPaymentMethod(account.id)) {
-                                        loadPayments()
-                                    }
-                                }
-                            },
-                            onRemove = {
-                                busyId = account.id
-                                scope.launch {
-                                    applyAction(provider.removePaymentMethod(account.id)) {
-                                        loadPayments()
-                                    }
-                                }
-                            },
-                        )
-                        if (index < accounts.lastIndex) HorizontalDivider()
+                if (lyftSignedIn) {
+                    TextButton(
+                        onClick = onSignOutRequest,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(stringResource(R.string.sign_out), color = MaterialTheme.colorScheme.error)
                     }
                 }
-            }
 
-            if (lyftSignedIn && !loadingPayments) {
-                Button(
-                    onClick = onAddCardRequest,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(stringResource(R.string.add_card))
+                Text(
+                    stringResource(R.string.payment_methods),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+
+                val currentError = paymentError
+                when {
+                    !lyftSignedIn -> InfoCard(stringResource(R.string.payment_sign_in))
+                    loadingPayments -> Unit
+                    currentError != null -> ErrorCard(
+                        message = stringResource(R.string.payment_methods_error, currentError),
+                        onRetry = { scope.launch { loadPayments() } },
+                    )
+                    accounts.isEmpty() -> InfoCard(stringResource(R.string.payment_methods_none))
+                    else -> Card {
+                        val anyBusy = busyId != null
+                        accounts.forEachIndexed { index, account ->
+                            PaymentRow(
+                                account = account,
+                                enabled = !anyBusy,
+                                onSetDefault = {
+                                    busyId = account.id
+                                    scope.launch {
+                                        applyAction(provider.setDefaultPaymentMethod(account.id)) {
+                                            loadPayments()
+                                        }
+                                    }
+                                },
+                                onRemove = {
+                                    busyId = account.id
+                                    scope.launch {
+                                        applyAction(provider.removePaymentMethod(account.id)) {
+                                            loadPayments()
+                                        }
+                                    }
+                                },
+                            )
+                            if (index < accounts.lastIndex) HorizontalDivider()
+                        }
+                    }
+                }
+
+                if (lyftSignedIn && !loadingPayments) {
+                    Button(
+                        onClick = onAddCardRequest,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(stringResource(R.string.add_card))
+                    }
                 }
             }
         }
@@ -181,37 +210,44 @@ fun AccountsScreen(
 @Composable
 private fun PaymentRow(
     account: ChargeAccount,
-    busy: Boolean,
+    enabled: Boolean,
     onSetDefault: () -> Unit,
     onRemove: () -> Unit,
 ) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Column(Modifier.weight(1f)) {
-            Text(account.label, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                account.label,
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             if (account.isDefault) {
                 Text(
                     stringResource(R.string.payment_default),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
-        if (!busy) {
-            if (!account.isDefault) {
-                TextButton(onClick = onSetDefault) {
-                    Text(stringResource(R.string.card_set_default))
-                }
+        if (!account.isDefault) {
+            TextButton(onClick = onSetDefault, enabled = enabled) {
+                Text(stringResource(R.string.card_set_default), maxLines = 1)
             }
-            TextButton(onClick = onRemove) {
-                Text(
-                    stringResource(UiR.string.remove),
-                    color = MaterialTheme.colorScheme.error,
-                )
-            }
+        }
+        TextButton(onClick = onRemove, enabled = enabled) {
+            Text(
+                stringResource(UiR.string.remove),
+                color = MaterialTheme.colorScheme.error,
+                maxLines = 1,
+            )
         }
     }
 }
@@ -229,17 +265,24 @@ private fun InfoCard(message: String) {
 }
 
 @Composable
-private fun LoadingCard(message: String) {
+private fun ErrorCard(message: String, onRetry: () -> Unit) {
     Card(Modifier.fillMaxWidth()) {
         Row(
-            Modifier.fillMaxWidth().padding(14.dp),
+            Modifier.fillMaxWidth().padding(start = 14.dp, top = 8.dp, end = 6.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
                 message,
+                Modifier.weight(1f),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.error,
+                maxLines = 4,
+                overflow = TextOverflow.Ellipsis,
             )
+            TextButton(onClick = onRetry) {
+                Text(stringResource(UiR.string.retry), maxLines = 1)
+            }
         }
     }
 }

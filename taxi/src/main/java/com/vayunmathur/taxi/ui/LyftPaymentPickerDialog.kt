@@ -5,12 +5,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.MaterialTheme
@@ -33,7 +37,7 @@ fun LyftPaymentPickerDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.choose_payment)) },
         text = {
-            Column {
+            Column(Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState())) {
                 accounts.forEach { account ->
                     Row(
                         Modifier
@@ -47,16 +51,22 @@ fun LyftPaymentPickerDialog(
                             onClick = { onSelect(account.id) },
                         )
                         Spacer(Modifier.width(8.dp))
-                        Text(account.label, style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            account.label,
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodyLarge,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                 }
             }
         },
         confirmButton = {
             TextButton(onClick = onConfirm, enabled = selectedId != null) {
-                Text(stringResource(R.string.book))
+                Text(stringResource(UiR.string.continue_label))
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.dismiss)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) } },
     )
 }

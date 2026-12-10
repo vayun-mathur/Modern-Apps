@@ -8,16 +8,10 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -27,16 +21,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.RadioButton
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.taxi.R
@@ -89,7 +80,7 @@ fun LyftBookingFlow(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val provider = remember { LyftProvider(context.applicationContext) }
-    var step by remember { mutableStateOf<Step>(Step.LoadingPayments) }
+    var step by remember(request) { mutableStateOf<Step>(Step.LoadingPayments) }
     // Contextual notification ask (todo/files pattern): only when a booking is
     // confirmed and ride tracking starts, ask once and persist that we asked.
     val notificationsLauncher = rememberLauncherForActivityResult(
@@ -110,7 +101,10 @@ fun LyftBookingFlow(
         }
     }
     val noPaymentMessage = stringResource(R.string.booking_no_payment)
-    val connectPromptMessage = stringResource(R.string.connect_prompt, "Lyft")
+    val connectPromptMessage = stringResource(
+        R.string.connect_prompt,
+        stringResource(R.string.provider_lyft),
+    )
 
     LaunchedEffect(request) {
         step = when (val result = provider.paymentMethods()) {
@@ -183,7 +177,11 @@ fun LyftBookingFlow(
     }
 
     when (val current = step) {
-        Step.LoadingPayments -> ProgressDialog(stringResource(R.string.booking), onDismiss)
+        Step.LoadingPayments -> ProgressDialog(
+            message = stringResource(R.string.payment_methods_loading),
+            onDismiss = onDismiss,
+            canDismiss = true,
+        )
 
         is Step.PickPayment -> LyftPaymentPickerDialog(
             accounts = current.accounts,
@@ -203,7 +201,11 @@ fun LyftBookingFlow(
             onDismiss = onDismiss,
         )
 
-        Step.Booking -> ProgressDialog(stringResource(R.string.booking), onDismiss = {})
+        Step.Booking -> ProgressDialog(
+            message = stringResource(R.string.booking),
+            onDismiss = {},
+            canDismiss = false,
+        )
 
         is Step.DryRun -> DryRunDialog(current.requestJson, onDismiss)
 
@@ -213,7 +215,7 @@ fun LyftBookingFlow(
         )
 
         is Step.Failed -> MessageDialog(
-            title = stringResource(R.string.booking_failed, current.message),
+            body = stringResource(R.string.booking_failed, current.message),
             onDismiss = onDismiss,
         )
     }
@@ -246,24 +248,39 @@ private fun DryRunDialog(requestJson: String, onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun ProgressDialog(message: String, onDismiss: () -> Unit) {
+private fun ProgressDialog(
+    message: String,
+    onDismiss: () -> Unit,
+    canDismiss: Boolean,
+) {
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (canDismiss) onDismiss() },
         title = { Text(message) },
-        text = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Loading\u2026")
-            }
-        },
         confirmButton = {},
+        dismissButton = if (canDismiss) {
+            { TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) } }
+        } else {
+            null
+        },
     )
 }
 
 @Composable
-private fun MessageDialog(title: String, onDismiss: () -> Unit) {
+private fun MessageDialog(
+    onDismiss: () -> Unit,
+    title: String? = null,
+    body: String? = null,
+) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(title) },
+        title = title?.let { { Text(it) } },
+        text = body?.let {
+            {
+                Column(Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState())) {
+                    Text(it)
+                }
+            }
+        },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.close)) } },
     )
 }

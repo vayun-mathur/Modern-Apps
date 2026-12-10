@@ -27,10 +27,7 @@ class UberProvider(private val context: android.content.Context) : RideProvider 
 
     override suspend fun quotes(pickup: Place, dropoff: Place): QuoteResult {
         if (!isSignedIn()) return QuoteResult.NotSignedIn
-        return QuoteResult.Failed(
-            "Signed in, but the fare query hasn't been captured yet — " +
-                "open Uber under Settings and request a ride to record it",
-        )
+        return QuoteResult.Failed("Uber fare query not captured yet.")
     }
 
     override fun bookingUri(pickup: Place, dropoff: Place, quote: RideQuote?): String =

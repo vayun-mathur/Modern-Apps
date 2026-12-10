@@ -41,7 +41,7 @@ internal class LyftRidesClient(
     ): BookingResult {
         val token = session.accessToken() ?: return BookingResult.Failed("Not signed in to Lyft")
         val offerId = quote.offerId
-            ?: return BookingResult.Failed("This fare has no offer id — re-quote and try again")
+            ?: return BookingResult.Failed("Fare has no offer id; re-quote.")
         if (!pickup.location.latitude.isFinite() || !pickup.location.longitude.isFinite() ||
             !dropoff.location.latitude.isFinite() || !dropoff.location.longitude.isFinite()
         ) {

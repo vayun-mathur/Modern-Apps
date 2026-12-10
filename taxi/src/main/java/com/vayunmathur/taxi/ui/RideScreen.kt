@@ -242,6 +242,7 @@ fun RideScreen(bookingTrip: MutableState<BookingTrip?>? = null) {
         scope.launch {
             val q = (if (field == RouteField.PICKUP) pickupQuery else destinationQuery).trim()
             val current = if (field == RouteField.PICKUP) pickup else destination
+            if (current == null && q.isEmpty()) return@launch
             val place = current
                 ?: suggestions.firstOrNull()
                 ?: LocationProvider.search(context, q).firstOrNull()

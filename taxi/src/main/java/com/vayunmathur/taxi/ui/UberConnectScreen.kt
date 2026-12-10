@@ -2,6 +2,7 @@ package com.vayunmathur.taxi.ui
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -44,7 +45,7 @@ fun UberConnectScreen(onBack: () -> Unit, onTryNative: () -> Unit = {}) {
                 Text(stringResource(R.string.uber_try_native))
             }
             UberWebView(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.weight(1f).fillMaxWidth(),
                 onGraphqlCaptured = { captured++ },
             )
         }

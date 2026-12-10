@@ -1,14 +1,13 @@
 package com.vayunmathur.taxi.ui.dialogs
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -20,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -51,6 +51,17 @@ internal fun AddCardDialog(
     // processor/Lyft [error] is surfaced verbatim underneath.
     var validationError by remember { mutableStateOf<String?>(null) }
 
+    fun submit() {
+        if (adding) return
+        validateCard(context, number, expiry, cvc, zip).fold(
+            onSuccess = {
+                validationError = null
+                onSubmit(it, makeDefault)
+            },
+            onFailure = { validationError = it.message },
+        )
+    }
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.add_card_title)) },
@@ -65,50 +76,71 @@ internal fun AddCardDialog(
             ) {
                 OutlinedTextField(
                     value = number,
-                    onValueChange = { number = it },
+                    onValueChange = { number = it; validationError = null },
                     label = { Text(stringResource(R.string.card_number)) },
                     singleLine = true,
                     enabled = !adding,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Number,
+                        imeAction = ImeAction.Next,
+                    ),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = expiry,
-                        onValueChange = { expiry = it },
+                        onValueChange = { expiry = it; validationError = null },
                         label = { Text(stringResource(R.string.card_expiry)) },
                         singleLine = true,
                         enabled = !adding,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Number,
+                            imeAction = ImeAction.Next,
+                        ),
                         modifier = Modifier.weight(1f),
                     )
                     OutlinedTextField(
                         value = cvc,
-                        onValueChange = { cvc = it },
+                        onValueChange = { cvc = it; validationError = null },
                         label = { Text(stringResource(R.string.card_cvc)) },
                         singleLine = true,
                         enabled = !adding,
                         visualTransformation = PasswordVisualTransformation(),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.NumberPassword,
+                            imeAction = ImeAction.Next,
+                        ),
                         modifier = Modifier.weight(1f),
                     )
                 }
                 OutlinedTextField(
                     value = zip,
-                    onValueChange = { zip = it },
+                    onValueChange = { zip = it; validationError = null },
                     label = { Text(stringResource(R.string.card_zip)) },
                     singleLine = true,
                     enabled = !adding,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Number,
+                        imeAction = ImeAction.Done,
+                    ),
+                    keyboardActions = KeyboardActions(onDone = { submit() }),
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(enabled = !adding) { makeDefault = !makeDefault },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Checkbox(
                         checked = makeDefault,
                         onCheckedChange = { makeDefault = it },
                         enabled = !adding,
                     )
-                    Text(stringResource(R.string.card_set_default))
+                    Text(
+                        stringResource(R.string.card_set_default),
+                        modifier = Modifier.weight(1f),
+                    )
                 }
                 val shownError = validationError ?: error
                 if (shownError != null) {
@@ -126,18 +158,7 @@ internal fun AddCardDialog(
             }
         },
         confirmButton = {
-            TextButton(
-                enabled = !adding,
-                onClick = {
-                    validateCard(context, number, expiry, cvc, zip).fold(
-                        onSuccess = {
-                            validationError = null
-                            onSubmit(it, makeDefault)
-                        },
-                        onFailure = { validationError = it.message },
-                    )
-                },
-            ) { Text(stringResource(UiR.string.add)) }
+            TextButton(enabled = !adding, onClick = ::submit) { Text(stringResource(UiR.string.add)) }
         },
         dismissButton = {
             TextButton(enabled = !adding, onClick = onDismiss) {

@@ -44,6 +44,8 @@ internal fun StatusHeader(ride: ActiveRide, ended: Boolean) {
             stringResource(statusLabel(ride.status, ended)),
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
         )
 
         if (!over) {
@@ -62,6 +64,8 @@ internal fun StatusHeader(ride: ActiveRide, ended: Boolean) {
                     etaText,
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -101,15 +105,18 @@ internal fun DriverCard(ride: ActiveRide, onCall: (String) -> Unit) {
                 }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
+                    val driverName = driver?.displayName?.takeIf { it.isNotBlank() }
+                    if (driverName != null) {
+                        Text(
+                            stringResource(R.string.your_driver),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                     Text(
-                        stringResource(R.string.your_driver),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    val name = driver?.displayName?.takeIf { it.isNotBlank() }
-                        ?: stringResource(R.string.driver_label)
-                    Text(
-                        name,
+                        driverName ?: stringResource(R.string.driver_label),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Medium,
                         maxLines = 1,
@@ -124,13 +131,15 @@ internal fun DriverCard(ride: ActiveRide, onCall: (String) -> Unit) {
                                 "%.1f".format(rating),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
                             )
                         }
                     }
                 }
                 driver?.phoneNumber?.takeIf { it.isNotBlank() }?.let { phone ->
+                    Spacer(Modifier.width(8.dp))
                     OutlinedButton(onClick = { onCall(phone) }) {
-                        Text(stringResource(UiR.string.call))
+                        Text(stringResource(UiR.string.call), maxLines = 1)
                     }
                 }
             }
@@ -138,10 +147,18 @@ internal fun DriverCard(ride: ActiveRide, onCall: (String) -> Unit) {
             vehicle?.let { v ->
                 val desc = v.description
                 if (desc.isNotBlank() || v.licensePlate != null) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                         Column(Modifier.weight(1f)) {
                             if (desc.isNotBlank()) {
-                                Text(desc, style = MaterialTheme.typography.bodyLarge)
+                                Text(
+                                    desc,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
                             }
                         }
                         v.licensePlate?.let { plate ->
@@ -154,6 +171,8 @@ internal fun DriverCard(ride: ActiveRide, onCall: (String) -> Unit) {
                                     Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    softWrap = false,
                                 )
                             }
                         }

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -20,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
@@ -123,7 +125,10 @@ fun RideTrackingScreen(
             TrackingMap(ride, driverLoc, Modifier.fillMaxSize())
 
             Surface(
-                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .heightIn(max = 380.dp),
                 shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
                 tonalElevation = 3.dp,
                 shadowElevation = 12.dp,
@@ -137,6 +142,7 @@ fun RideTrackingScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     val current = ride
+                    val currentError = error
                     when {
                         current != null -> {
                             StatusHeader(current, ended)
@@ -159,11 +165,13 @@ fun RideTrackingScreen(
                             }
                         }
 
-                        error != null ->
+                        currentError != null ->
                             Text(
-                                stringResource(R.string.tracking_error, error!!),
+                                stringResource(R.string.tracking_error, currentError),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.error,
+                                maxLines = 4,
+                                overflow = TextOverflow.Ellipsis,
                             )
 
                         else ->

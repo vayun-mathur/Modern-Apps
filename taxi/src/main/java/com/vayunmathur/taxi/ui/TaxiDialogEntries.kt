@@ -124,9 +124,13 @@ private fun CancelRideDialogHost(
     val scope = rememberCoroutineScope()
     val provider = remember { LyftProvider(context.applicationContext) }
     val registry = LocalNavResultRegistry.current
+    var cancelling by remember { mutableStateOf(false) }
     CancelRideDialog(
-        onDismiss = { backStack.pop() },
+        cancelling = cancelling,
+        onDismiss = { if (!cancelling) backStack.pop() },
         onConfirm = {
+            if (cancelling) return@CancelRideDialog
+            cancelling = true
             scope.launch {
                 registry.dispatchResult(RESULT_RIDE_CANCEL_ATTEMPT, "started:")
                 val result = provider.cancelRide(route.rideId)

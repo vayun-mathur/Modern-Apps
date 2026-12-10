@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -16,13 +18,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedTextField
+import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.taxi.R
 import com.vayunmathur.taxi.network.lyft.LyftAuth
@@ -60,99 +64,121 @@ fun LyftSignInScreen(onBack: () -> Unit) {
                 error = result.description
             }
             is LyftAuthResult.NeedsWebChallenge ->
-                error = "Lyft wants a web challenge first: ${result.url}"
+                error = context.getString(R.string.lyft_web_challenge, result.url)
             is LyftAuthResult.Failed -> error = result.message
         }
     }
 
-    AppScaffold(title = stringResource(R.string.provider_lyft), onNavigateBack = onBack) { padding ->
-        // The scaffold padding already includes the keyboard; scrolling is
-        // what keeps the later fields and the submit button reachable once
-        // that padding shrinks the column (challenge field, short windows).
-        Column(
-            modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            if (done) {
-                Text(stringResource(R.string.signed_in_as, phone))
-                return@Column
-            }
+    val canSubmit = !busy && phone.isNotBlank() &&
+        (!codeSent || code.isNotBlank()) &&
+        (challenge == null || email.isNotBlank())
 
-            OutlinedTextField(
-                value = phone,
-                onValueChange = { phone = it },
-                label = { Text(stringResource(R.string.phone_number)) },
-                placeholder = { Text("+15551234567") },
-                singleLine = true,
-                enabled = !codeSent && !busy,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                modifier = Modifier.fillMaxWidth(),
-            )
-
-            if (codeSent) {
-                OutlinedTextField(
-                    value = code,
-                    onValueChange = { code = it },
-                    label = { Text(stringResource(R.string.verification_code)) },
-                    singleLine = true,
-                    enabled = !busy,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                    modifier = Modifier.fillMaxWidth(),
+    fun submit() {
+        if (!canSubmit) return
+        busy = true
+        error = null
+        scope.launch {
+            if (!codeSent) {
+                handle(LyftAuth.requestSmsCode(phone.trim())) {
+                    codeSent = true
+                }
+            } else {
+                val result = LyftAuth.verifySmsCode(
+                    phoneNumber = phone.trim(),
+                    code = code.trim(),
+                    sessionUuid = sessionUuid,
+                    email = email.trim().takeIf { it.isNotBlank() },
                 )
-            }
-
-            challenge?.let { pending ->
-                OutlinedTextField(
-                    value = email,
-                    onValueChange = { email = it },
-                    label = { Text(stringResource(R.string.account_email)) },
-                    placeholder = { pending.hint?.let { Text(it) } },
-                    singleLine = true,
-                    enabled = !busy,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-
-            Button(
-                onClick = {
-                    busy = true
-                    error = null
+                handle(result) {
                     scope.launch {
-                        if (!codeSent) {
-                            handle(LyftAuth.requestSmsCode(phone.trim())) {
-                                codeSent = true
-                            }
-                        } else {
-                            val result = LyftAuth.verifySmsCode(
-                                phoneNumber = phone.trim(),
-                                code = code.trim(),
-                                sessionUuid = sessionUuid,
-                                email = email.trim().takeIf { it.isNotBlank() },
-                            )
-                            handle(result) {
-                                scope.launch {
-                                    tokens.save((result as LyftAuthResult.Success).token)
-                                    done = true
-                                }
-                            }
-                        }
+                        tokens.save((result as LyftAuthResult.Success).token)
+                        done = true
                     }
-                },
-                enabled = !busy && phone.isNotBlank() &&
-                    (!codeSent || code.isNotBlank()) &&
-                    (challenge == null || email.isNotBlank()),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(
-                    stringResource(
-                        if (codeSent) R.string.verify else R.string.send_code,
-                    ),
-                )
+                }
             }
+        }
+    }
 
-            error?.let {
-                Text(text = it, color = MaterialTheme.colorScheme.error)
+    AppScaffold(title = stringResource(R.string.provider_lyft), onNavigateBack = onBack) { padding ->
+        DesktopMaxWidthContainer(modifier = Modifier.padding(padding)) {
+            // The scaffold padding already includes the keyboard; scrolling is
+            // what keeps the later fields and the submit button reachable once
+            // that padding shrinks the column (challenge field, short windows).
+            Column(
+                modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                if (done) {
+                    Text(stringResource(R.string.signed_in_as, phone.trim()))
+                    Button(onClick = onBack, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(UiR.string.done))
+                    }
+                    return@Column
+                }
+
+                OutlinedTextField(
+                    value = phone,
+                    onValueChange = { phone = it },
+                    label = { Text(stringResource(R.string.phone_number)) },
+                    placeholder = { Text("+15551234567") },
+                    singleLine = true,
+                    enabled = !codeSent && !busy,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Phone,
+                        imeAction = ImeAction.Done,
+                    ),
+                    keyboardActions = KeyboardActions(onDone = { submit() }),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                if (codeSent) {
+                    OutlinedTextField(
+                        value = code,
+                        onValueChange = { code = it },
+                        label = { Text(stringResource(R.string.verification_code)) },
+                        singleLine = true,
+                        enabled = !busy,
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.NumberPassword,
+                            imeAction = if (challenge != null) ImeAction.Next else ImeAction.Done,
+                        ),
+                        keyboardActions = KeyboardActions(onDone = { submit() }),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+
+                challenge?.let { pending ->
+                    OutlinedTextField(
+                        value = email,
+                        onValueChange = { email = it },
+                        label = { Text(stringResource(R.string.account_email)) },
+                        placeholder = { pending.hint?.let { Text(it) } },
+                        singleLine = true,
+                        enabled = !busy,
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Email,
+                            imeAction = ImeAction.Done,
+                        ),
+                        keyboardActions = KeyboardActions(onDone = { submit() }),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+
+                Button(
+                    onClick = ::submit,
+                    enabled = canSubmit,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        stringResource(
+                            if (codeSent) R.string.verify else R.string.send_code,
+                        ),
+                    )
+                }
+
+                error?.let {
+                    Text(text = it, color = MaterialTheme.colorScheme.error)
+                }
             }
         }
     }

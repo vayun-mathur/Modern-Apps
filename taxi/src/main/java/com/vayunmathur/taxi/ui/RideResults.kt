@@ -6,10 +6,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -25,20 +25,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.Card
-import com.vayunmathur.library.ui.HorizontalDivider
-import com.vayunmathur.library.ui.IconLocationOn
+import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.IconSearch
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.taxi.R
-import com.vayunmathur.taxi.data.Place
 import com.vayunmathur.taxi.data.Provider
 import com.vayunmathur.taxi.data.QuoteResult
 import com.vayunmathur.taxi.data.RideQuote
@@ -64,7 +61,11 @@ internal fun ResultsSection(
             )
         }
 
-        !hasRoute -> EmptyPrompt(modifier)
+        !hasRoute -> EmptyState(
+            title = stringResource(R.string.enter_destination),
+            modifier = modifier,
+            icon = { IconSearch(Modifier.size(48.dp)) },
+        )
 
         else -> {
             val quotes = results.values
@@ -76,30 +77,29 @@ internal fun ResultsSection(
                 .map { it.key to it.value }
             val cheapest = quotes.firstOrNull()
 
-            LazyColumn(
-                modifier.padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                if (quotes.isNotEmpty()) {
-                    item { SectionHeader(stringResource(R.string.choose_ride)) }
-                    items(quotes) { quote ->
-                        RideOptionCard(
-                            quote = quote,
-                            isCheapest = quote === cheapest,
-                            onBook = { onBook(quote.provider, quote) },
-                        )
+            if (quotes.isEmpty() && notes.isEmpty()) {
+                EmptyState(
+                    title = stringResource(R.string.no_places_found),
+                    modifier = modifier,
+                )
+            } else {
+                LazyColumn(
+                    modifier = modifier,
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    if (quotes.isNotEmpty()) {
+                        item { SectionHeader(stringResource(R.string.choose_ride)) }
+                        items(quotes) { quote ->
+                            RideOptionCard(
+                                quote = quote,
+                                isCheapest = quote === cheapest,
+                                onBook = { onBook(quote.provider, quote) },
+                            )
+                        }
                     }
-                }
-                items(notes) { (provider, result) ->
-                    ProviderNoteCard(provider, result) { onBook(provider, null) }
-                }
-                if (quotes.isEmpty() && notes.isEmpty()) {
-                    item {
-                        Text(
-                            stringResource(R.string.no_places_found),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                    items(notes) { (provider, result) ->
+                        ProviderNoteCard(provider, result) { onBook(provider, null) }
                     }
                 }
             }
@@ -127,6 +127,7 @@ private fun RideOptionCard(quote: RideQuote, isCheapest: Boolean, onBook: () -> 
                 ) {
                     Text(
                         quote.displayName,
+                        modifier = Modifier.weight(1f, fill = false),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
@@ -149,6 +150,8 @@ private fun RideOptionCard(quote: RideQuote, isCheapest: Boolean, onBook: () -> 
                         sub,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -161,6 +164,8 @@ private fun RideOptionCard(quote: RideQuote, isCheapest: Boolean, onBook: () -> 
                             textDecoration = TextDecoration.LineThrough,
                         ),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        softWrap = false,
                     )
                 }
                 Text(
@@ -172,12 +177,16 @@ private fun RideOptionCard(quote: RideQuote, isCheapest: Boolean, onBook: () -> 
                     } else {
                         MaterialTheme.colorScheme.onSurface
                     },
+                    maxLines = 1,
+                    softWrap = false,
                 )
                 quote.surgeMultiplier?.takeIf { it > 1.0 }?.let {
                     Text(
                         stringResource(R.string.surge_short, "%.1f".format(it)),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.error,
+                        maxLines = 1,
+                        softWrap = false,
                     )
                 }
             }
@@ -204,16 +213,20 @@ private fun ProviderNoteCard(provider: Provider, result: QuoteResult, onBook: ()
                     provider.label,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     message,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             Spacer(Modifier.width(8.dp))
             TextButton(onClick = onBook) {
-                Text(stringResource(R.string.book_with, provider.label))
+                Text(stringResource(R.string.book_with, provider.label), maxLines = 1)
             }
         }
     }
@@ -252,6 +265,8 @@ private fun Tag(text: String, container: Color, content: Color) {
             Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
             style = MaterialTheme.typography.labelSmall,
             color = content,
+            maxLines = 1,
+            softWrap = false,
         )
     }
 }
@@ -266,24 +281,6 @@ internal fun LoadingRow(text: String) {
             text,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
-
-@Composable
-private fun EmptyPrompt(modifier: Modifier) {
-    Column(
-        modifier.padding(32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        IconSearch(Modifier.size(48.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.height(12.dp))
-        Text(
-            stringResource(R.string.enter_destination),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
         )
     }
 }
