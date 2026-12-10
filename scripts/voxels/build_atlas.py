@@ -402,7 +402,7 @@ def main():
             for ty in range(TILE):
                 for tx in range(TILE):
                     s = ((orow*TILE + ty) * old_w + (oc*TILE + tx)) * 4
-                    tile[(ty*TILE + tx)*4:(ty*TILE + tx)*4+4] = old[s:s+4]
+                    tile[(ty*TILE + tx)*4:(ty*TILE + tx)*4+4] = raw[s:s+4]
             blit(new, NEW_W, i, NEW_COLS, tile, TILE)
     else:
         raise SystemExit("unexpected atlas.bin size %d" % len(raw))

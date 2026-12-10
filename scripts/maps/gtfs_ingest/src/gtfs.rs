@@ -122,7 +122,7 @@ pub fn parse_gtfs_time(s: &str) -> Option<u32> {
     let h: u32 = parts.next()?.trim().parse().ok()?;
     let m: u32 = parts.next()?.trim().parse().ok()?;
     let sec: u32 = parts.next().unwrap_or("0").trim().parse().ok()?;
-    Some(h * 3600 + m * 60 + sec)
+    h.checked_mul(3600)?.checked_add(m.checked_mul(60)?)?.checked_add(sec)
 }
 
 /// Parse a GTFS `YYYYMMDD` service date into an integer `yyyymmdd`.
@@ -335,7 +335,7 @@ pub fn read_shapes(dir: &Path) -> Option<HashMap<String, Shape>> {
     let mut out = HashMap::with_capacity(acc.len());
     for (id, mut pts) in acc {
         pts.sort_by_key(|p| p.0);
-        let all_dist = pts.iter().all(|p| !p.3.is_nan());
+        let all_dist = pts.iter().all(|p| p.3.is_finite());
         out.insert(
             id,
             Shape {
@@ -377,6 +377,8 @@ mod tests {
         // one. (A value like -91 stays in range for an i32 — still nonsense, but
         // it is the saturating case that breaks the device.)
         assert_eq!((500.0f64 * 1e7) as i32, i32::MAX);
+        // Overflowing GTFS hours must return None rather than panicking.
+        assert_eq!(parse_gtfs_time("99999999:00:00"), None);
     }
 
     /// The `shapes.txt` intermediate is one of the two structures a world build

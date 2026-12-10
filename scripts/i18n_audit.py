@@ -70,18 +70,18 @@ def parse_strings(path: Path):
         name = elem.get("name")
         if not name:
             continue
+        if elem.get("translatable") == "false":
+            continue
         if elem.tag == "string":
-            if elem.get("translatable") == "false":
-                continue
-            keys[name] = elem_text(elem)
+            keys[(elem.tag, name)] = elem_text(elem)
         elif elem.tag == "string-array":
-            keys[name] = "\x1f".join(
+            keys[(elem.tag, name)] = "\x1f".join(
                 elem_text(i) for i in elem if i.tag == "item")
         elif elem.tag == "plurals":
             items = sorted(
                 (i.get("quantity", ""), elem_text(i))
                 for i in elem if i.tag == "item")
-            keys[name] = "\x1f".join(f"{q}={t}" for q, t in items)
+            keys[(elem.tag, name)] = "\x1f".join(f"{q}={t}" for q, t in items)
     return keys, None
 
 

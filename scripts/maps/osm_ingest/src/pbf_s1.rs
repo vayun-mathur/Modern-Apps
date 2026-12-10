@@ -67,16 +67,28 @@ where
         let mut handles = Vec::with_capacity(n_threads);
         for _ in 0..n_threads {
             handles.push(scope.spawn(|| -> Result<()> {
-                struct Alive<'a>(&'a AtomicUsize, std::thread::Thread);
-                impl Drop for Alive<'_> {
+                struct Alive<'a, S>(&'a Mutex<Shared<S>>, &'a AtomicUsize, std::thread::Thread);
+                impl<S> Drop for Alive<'_, S> {
                     fn drop(&mut self) {
-                        self.0.fetch_sub(1, Ordering::AcqRel);
-                        self.1.unpark();
+                        if std::thread::panicking() {
+                            let mut st = self.0.lock().unwrap_or_else(|e| e.into_inner());
+                            st.failed = true;
+                            for (_, t) in st.waiters.drain(..) {
+                                t.unpark();
+                            }
+                        }
+                        self.1.fetch_sub(1, Ordering::AcqRel);
+                        self.2.unpark();
                     }
                 }
-                let _alive = Alive(&alive, drain_thread.clone());
+                let _alive = Alive(&shared, &alive, drain_thread.clone());
                 let fail = |e: Error| -> Error {
-                    shared.lock().expect("chunk slot mutex").failed = true;
+                    let mut st = shared.lock().unwrap_or_else(|p| p.into_inner());
+                    st.failed = true;
+                    for (_, t) in st.waiters.drain(..) {
+                        t.unpark();
+                    }
+                    drain_thread.unpark();
                     e
                 };
                 let mut file = File::open(path)
@@ -92,8 +104,12 @@ where
                     // owns the lowest outstanding chunk always passes this test, so it
                     // always makes progress and the wait cannot deadlock.
                     loop {
-                        let mut st = shared.lock().expect("chunk slot mutex");
-                        if chunk < st.next + window || st.failed {
+                        let mut st = shared.lock().unwrap_or_else(|p| p.into_inner());
+                        if st.failed {
+                            st.waiters.retain(|(c, _)| *c != chunk);
+                            return Ok(());
+                        }
+                        if chunk < st.next + window {
                             st.waiters.retain(|(c, _)| *c != chunk);
                             break;
                         }
@@ -120,7 +136,12 @@ where
                         }
                         report(spec.label, &done_blobs, &last_pct, blobs.len(), &pass_start);
                     }
-                    shared.lock().expect("chunk slot mutex").slots[chunk] = Some(state);
+                    let mut st = shared.lock().unwrap_or_else(|p| p.into_inner());
+                    if st.failed {
+                        return Ok(());
+                    }
+                    st.slots[chunk] = Some(state);
+                    drop(st);
                     drain_thread.unpark();
                 }
             }));
@@ -164,15 +185,14 @@ where
                     if failed || alive.load(Ordering::Acquire) == 0 {
                         // A worker failed (its chunk will never arrive), or every
                         // worker is gone: release anyone parked on the window and
-                        // stop; the join below reports the error.
-                        let mut st = shared.lock().expect("chunk slot mutex");
+                        // stop; the join below waits for workers and reports the error.
+                        let mut st = shared.lock().unwrap_or_else(|p| p.into_inner());
                         st.failed = true;
+                        st.slots.clear();
                         for (_, t) in st.waiters.drain(..) {
                             t.unpark();
                         }
-                        if alive.load(Ordering::Acquire) == 0 {
-                            break;
-                        }
+                        break;
                     }
                     std::thread::park_timeout(std::time::Duration::from_millis(50));
                 }

@@ -455,7 +455,18 @@ class State:
 
 def pread(fd: int, want: int, off: int) -> bytes:
     if hasattr(os, "pread"):
-        return os.pread(fd, want, off)
+        chunks = []
+        remaining = want
+        pos = off
+        while remaining > 0:
+            chunk = os.pread(fd, remaining, pos)
+            if not chunk:
+                break
+            chunks.append(chunk)
+            n = len(chunk)
+            remaining -= n
+            pos += n
+        return chunks[0] if len(chunks) == 1 else b"".join(chunks)
     # No positional read (Windows): a private handle per call, so threads never
     # share a file cursor.
     with open(_fd_paths[fd], "rb") as f:
@@ -470,6 +481,11 @@ def open_ro(path: str) -> int:
     fd = os.open(path, os.O_RDONLY | getattr(os, "O_BINARY", 0))
     _fd_paths[fd] = path
     return fd
+
+
+def close_ro(fd: int) -> None:
+    _fd_paths.pop(fd, None)
+    os.close(fd)
 
 
 def read_part(fd: int, n: int, part_size: int, size: int) -> bytes:
@@ -544,7 +560,7 @@ def multipart_upload(s3, src: str, bucket: str, key: str, part_mb: int, concurre
                     elif f'"{hashlib.md5(read_part(fd, n, part_size, size)).hexdigest()}"' == etag:
                         done[n] = etag
             finally:
-                os.close(fd)
+                close_ro(fd)
             if old.get("sha256") and expected_sha and old["sha256"] != expected_sha:
                 log("  expected hash changed since the interrupted run; aborting it and starting over")
                 try:
@@ -626,7 +642,8 @@ def multipart_upload(s3, src: str, bucket: str, key: str, part_mb: int, concurre
                 last_mark[0] = sent[0]
                 rate = (sent[0] - already) / max(time.time() - t0, 1e-6)
                 eta = (size - sent[0]) / rate if rate > 0 else 0
-                log(f"  {sent[0] / 1e9:.1f}/{size / 1e9:.1f} GB ({100.0 * sent[0] / size:.1f}%) "
+                pct = 100.0 if size == 0 else (100.0 * sent[0] / size)
+                log(f"  {sent[0] / 1e9:.1f}/{size / 1e9:.1f} GB ({pct:.1f}%) "
                     f"{rate / 1e6:.0f} MB/s, ETA {eta / 60:.1f} min")
         return etag
 
@@ -643,7 +660,7 @@ def multipart_upload(s3, src: str, bucket: str, key: str, part_mb: int, concurre
                     for other in futures:
                         other.cancel()
     finally:
-        os.close(fd)
+        close_ro(fd)
     if failed:
         log(f"UPLOAD FAILED at part {failed[0]}: {failed[1]}")
         log(f"  {len(done)}/{n_parts} part(s) are on the server; rerun the same command to resume "
@@ -835,7 +852,7 @@ def publish_manifest(argv: list) -> int:
         "base": {
             "url": f"{CDN}/{base_key}",
             "build_id": args.base_build_id,
-            "len": args.base_len or 0,
+            "len": int(base_len) if base_len is not None else 0,
         },
         "overlay_seq": args.overlay_seq,
         "overlay_build_id": descriptor.get("overlay_build_id", "0x0"),

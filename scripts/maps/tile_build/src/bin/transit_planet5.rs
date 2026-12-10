@@ -47,14 +47,17 @@ fn u32_at(b: &[u8], o: usize) -> u32 {
     u32::from_le_bytes(b[o..o + 4].try_into().unwrap())
 }
 
-fn uvar(b: &[u8], pos: &mut usize) -> u64 {
-    let (mut r, mut s) = (0u64, 0);
+fn uvar(b: &[u8], pos: &mut usize) -> Result<u64, String> {
+    let (mut r, mut s) = (0u64, 0u32);
     loop {
-        let c = b[*pos];
+        let c = *b.get(*pos).ok_or("truncated varint in SHAPE_COORDS")?;
         *pos += 1;
+        if s >= 64 {
+            return Err("varint overflow in SHAPE_COORDS".into());
+        }
         r |= ((c & 0x7f) as u64) << s;
         if c < 0x80 {
-            return r;
+            return Ok(r);
         }
         s += 7;
     }
@@ -89,17 +92,33 @@ fn main() -> ExitCode {
     let mut i = 1;
     while i < args.len() {
         if args[i] == "--shape-tol-m" {
-            tol = args[i + 1].parse().expect("--shape-tol-m M");
+            let Some(val) = args.get(i + 1) else {
+                eprintln!("transit_planet5: --shape-tol-m needs a value");
+                return ExitCode::from(2);
+            };
+            tol = val.parse().expect("--shape-tol-m M");
             i += 2;
             continue;
         }
         if args[i] == "--zsec-block" {
-            block = args[i + 1].parse().expect("--zsec-block BYTES");
+            let Some(val) = args.get(i + 1) else {
+                eprintln!("transit_planet5: --zsec-block needs a value");
+                return ExitCode::from(2);
+            };
+            block = val.parse().expect("--zsec-block BYTES");
+            if block == 0 {
+                eprintln!("transit_planet5: --zsec-block must be positive");
+                return ExitCode::from(2);
+            }
             i += 2;
             continue;
         }
         if args[i] == "--zsec" {
-            zsec = match args[i + 1].as_str() {
+            let Some(val) = args.get(i + 1) else {
+                eprintln!("transit_planet5: --zsec needs a value");
+                return ExitCode::from(2);
+            };
+            zsec = match val.as_str() {
                 "all" => (0..DEVICE_SECTIONS).collect(),
                 "cold" => COLD_SECTIONS.to_vec(),
                 "none" => Vec::new(),
@@ -135,22 +154,34 @@ fn run(input: &str, output: &str, tol: f64, zsec: &[usize], block: usize) -> Res
         return Err(format!("expected a v7 pack, got v{version}"));
     }
     let count = u32_at(&m, 8) as usize;
+    let dir_end = count
+        .checked_mul(16)
+        .and_then(|n| HEADER_LEN.checked_add(n))
+        .ok_or("TRIX section directory overflows")?;
+    if dir_end > m.len() {
+        return Err("TRIX section directory runs past end of file".into());
+    }
     let route_count = u32_at(&m, 16) as usize;
-    let sec = |i: usize| -> &[u8] {
+    let sec = |i: usize| -> Result<&[u8], String> {
         if i >= count {
-            return &[];
+            return Ok(&[]);
         }
         let at = HEADER_LEN + i * 16;
         let off = u64::from_le_bytes(m[at..at + 8].try_into().unwrap()) as usize;
         let len = u64::from_le_bytes(m[at + 8..at + 16].try_into().unwrap()) as usize;
-        &m[off..off + len]
+        let end = off.checked_add(len).ok_or_else(|| format!("section {i} overflows"))?;
+        m.get(off..end).ok_or_else(|| format!("section {i} runs past end of file"))
     };
-    let mut sections: Vec<Vec<u8>> = (0..DEVICE_SECTIONS).map(|i| sec(i).to_vec()).collect();
-    let routes = sec(SEC_ROUTES);
+    let mut sections: Vec<Vec<u8>> =
+        (0..DEVICE_SECTIONS).map(|i| sec(i).map(<[u8]>::to_vec)).collect::<Result<_, _>>()?;
+    let routes = sec(SEC_ROUTES)?;
+    if routes.len() < route_count.saturating_mul(ROUTE_REC) {
+        return Err("ROUTES section shorter than route_count".into());
+    }
 
     // ROUTE_TRIPS: drop only when every route's strided table agrees with its record.
-    let trip_off = sec(SEC_ROUTE_TRIP_OFF);
-    let recs_len = sec(SEC_ROUTE_TRIP_RECS).len();
+    let trip_off = sec(SEC_ROUTE_TRIP_OFF)?;
+    let recs_len = sec(SEC_ROUTE_TRIP_RECS)?.len();
     let table_ok = trip_off.len() >= (route_count + 1) * 4
         && (0..route_count).all(|r| {
             let n_trips = u32_at(routes, r * ROUTE_REC + 24);
@@ -161,9 +192,9 @@ fn run(input: &str, output: &str, tol: f64, zsec: &[usize], block: usize) -> Res
         if table_ok { std::mem::take(&mut sections[SEC_ROUTE_TRIPS]).len() } else { 0 };
 
     // SHAPE_COORDS thinning with stop vertices protected.
-    let shapes = sec(SEC_SHAPE_COORDS);
-    let shape_idx = sec(SEC_ROUTE_SHAPE_IDX);
-    let rss = sec(SEC_ROUTE_STOP_SHAPE);
+    let shapes = sec(SEC_SHAPE_COORDS)?;
+    let shape_idx = sec(SEC_ROUTE_SHAPE_IDX)?;
+    let rss = sec(SEC_ROUTE_STOP_SHAPE)?;
     let (mut pts_in, mut pts_out) = (0u64, 0u64);
     if !shapes.is_empty() && shape_idx.len() >= (route_count + 1) * 4 && tol > 0.0 {
         let mut prot: std::collections::BTreeMap<u32, Vec<u32>> = Default::default();
@@ -189,13 +220,16 @@ fn run(input: &str, output: &str, tol: f64, zsec: &[usize], block: usize) -> Res
         let mut remap: std::collections::HashMap<u32, Vec<u32>> = Default::default();
         for (&off, protected) in &prot {
             let mut p = off as usize;
+            if p.checked_add(4).is_none_or(|e| e > shapes.len()) {
+                return Err(format!("shape offset {off} runs past SHAPE_COORDS"));
+            }
             let n = u32_at(shapes, p) as usize;
             p += 4;
             let (mut la, mut lo) = (0i64, 0i64);
-            let mut pts = Vec::with_capacity(n);
+            let mut pts = Vec::with_capacity(n.min(shapes.len() - p));
             for _ in 0..n {
-                let a = uvar(shapes, &mut p);
-                let b = uvar(shapes, &mut p);
+                let a = uvar(shapes, &mut p)?;
+                let b = uvar(shapes, &mut p)?;
                 la += ((a >> 1) as i64) ^ -((a & 1) as i64);
                 lo += ((b >> 1) as i64) ^ -((b & 1) as i64);
                 pts.push((la, lo));

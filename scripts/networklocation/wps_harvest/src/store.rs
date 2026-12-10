@@ -179,8 +179,8 @@ where
         return Err(invalid(format!("select sample stride 2^{sample_log2} out of range")));
     }
     let l = choose_l(universe_bits, n);
-    if (universe_bits as u32).saturating_sub(l as u32) > 64 {
-        return Err(invalid("bucket space wider than 64 bits".to_string()));
+    if (universe_bits as u32).saturating_sub(l as u32) >= 64 {
+        return Err(invalid("bucket space wider than 63 bits".to_string()));
     }
     let buckets = 1u64 << (universe_bits as u32 - l as u32);
 
@@ -379,6 +379,12 @@ where
     }
     let universe_bits = head[9];
     let l = head[11] as u32;
+    if universe_bits == 0 || universe_bits > 127 {
+        return Err(invalid(format!("universe_bits {universe_bits} out of range")));
+    }
+    if l > MAX_L as u32 {
+        return Err(invalid(format!("low width {l} exceeds {MAX_L}")));
+    }
     let n =
         u64::from_le_bytes(head[16..24].try_into().map_err(|_| invalid("short header".into()))?);
     let high_len_bits =
@@ -394,11 +400,18 @@ where
         f.read_exact(buf)?;
         Ok(u64::from_le_bytes(*buf))
     };
-    let zeros_len_off = 40 + high_len;
+    let zeros_len_off =
+        40u64.checked_add(high_len).ok_or_else(|| invalid("offset overflow".into()))?;
     let zeros_len = read_u64_at(zeros_len_off, &mut len_buf)?;
-    let low_len_off = zeros_len_off + 8 + zeros_len;
+    let low_len_off = zeros_len_off
+        .checked_add(8)
+        .and_then(|v| v.checked_add(zeros_len))
+        .ok_or_else(|| invalid("offset overflow".into()))?;
     let low_len = read_u64_at(low_len_off, &mut len_buf)?;
-    let payload_len_off = low_len_off + 8 + low_len;
+    let payload_len_off = low_len_off
+        .checked_add(8)
+        .and_then(|v| v.checked_add(low_len))
+        .ok_or_else(|| invalid("offset overflow".into()))?;
     let _payload_len = read_u64_at(payload_len_off, &mut len_buf)?;
 
     let mut high = BitStream::new(section_reader(path, 40)?);

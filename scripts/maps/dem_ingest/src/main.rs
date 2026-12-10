@@ -73,6 +73,9 @@ fn run() -> Result<(), String> {
     if args.dim < 2 {
         return Err("--dim must be at least 2".to_string());
     }
+    if args.out_zoom > 26 {
+        return Err(format!("--out-zoom {} out of range (0..=26)", args.out_zoom));
+    }
     let dem_dir = resolve_dem_dir(&args.dem_dir)?;
     let n = 1u64 << args.out_zoom;
     // The output tile range the bbox covers, clamped to the world.
@@ -148,11 +151,11 @@ fn run() -> Result<(), String> {
 
     // Stream to disk: header with a zero count, one record per tile, then the
     // real count patched into the header (see dataset.rs).
+    let written = u32::try_from(tiles.len())
+        .map_err(|_| format!("{} tiles exceeds u32 header count", tiles.len()))?;
     let mut out = open_dataset(&args.out, args.out_zoom, args.dim)?;
-    let mut written = 0u32;
     for (id, grid) in &tiles {
         write_tile(&mut out, *id, grid)?;
-        written += 1;
     }
     finish_dataset(out, written)?;
     println!(

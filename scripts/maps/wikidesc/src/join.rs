@@ -94,8 +94,9 @@ pub fn join(wanted: &Wanted, dump: impl Iterator<Item = Abstract>) -> (Builder, 
             continue;
         }
         for &id in ids {
-            builder.add(id, &text);
-            stats.described += 1;
+            if builder.add(id, &text) {
+                stats.described += 1;
+            }
         }
     }
     stats.missing = wanted.titles() - stats.matched;

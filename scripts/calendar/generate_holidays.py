@@ -95,6 +95,8 @@ BASE_DIR = pathlib.Path(__file__).resolve().parents[2] / "calendar/src/main/asse
 
 
 def print_progress(label, current, total):
+    if total <= 0:
+        return
     width = 30
     filled = int(current / total * width)
     bar = "\r%s [%s] %d/%d (%d%%)" % (
@@ -192,9 +194,9 @@ def parse_events(lines):
                 continue
             left = line[:colon].upper()
             value = line[colon + 1:]
-            if left == "SUMMARY":
+            if left == "SUMMARY" or left.startswith("SUMMARY;"):
                 summary = unescape(value)
-            elif left.startswith("DTSTART"):
+            elif left == "DTSTART" or left.startswith("DTSTART;"):
                 m = re.search(r"([0-9]{4})([0-9]{2})([0-9]{2})", value)
                 if m:
                     date = "%s-%s-%s" % m.groups()
@@ -209,13 +211,14 @@ def load_country_languages(path):
     """Parses an existing country_languages.json into {code: [langs]} (ordered)."""
     country_langs = {}
     try:
-        text = path.read_text(encoding="utf-8")
-        for m in re.finditer(r'"([^"]+)":\[([^\]]*)\]', text):
-            langs = [lang.strip().strip('"') for lang in m.group(2).split(",")]
-            langs = [lang for lang in langs if lang]
-            if langs:
-                country_langs[m.group(1)] = langs
-    except OSError:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if isinstance(data, dict):
+            for code, langs in data.items():
+                if isinstance(code, str) and isinstance(langs, list):
+                    cleaned = [str(lang) for lang in langs if lang]
+                    if cleaned:
+                        country_langs[code] = cleaned
+    except (OSError, ValueError):
         pass
     return country_langs
 

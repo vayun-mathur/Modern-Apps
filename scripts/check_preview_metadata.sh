@@ -56,23 +56,38 @@ chrome_wrapped() {
     local file="$1" screens="$2"
     local screen_pat
     screen_pat=$(printf '%s' "$screens" | sed 's/,/|/g')
-    awk -v pat="($screen_pat)\\(" '
+    awk -v pat="($screen_pat)[(]" '
         function flush() {
             if (in_preview && has_screen && !has_chrome && !exempt) {
                 print FILENAME":"start": preview renders chrome screen without chrome"
                 failed = 1
             }
         }
-        /CHROME EXEMPT/ { exempt_next = 1; next }
+        /^[[:space:]]*@(PreviewTest|Preview\(|Composable)/ {
+            if (in_fn) { flush(); in_preview = 0; in_fn = 0 }
+            next
+        }
+        /CHROME EXEMPT/ {
+            if (in_fn) { exempt = 1 } else { exempt_next = 1 }
+            next
+        }
         /^[[:space:]]*((private|internal)[[:space:]]+)?fun / {
             flush()
             in_preview = ($0 ~ /fun Preview[0-9]/)
+            in_fn = 1
+            match($0, /^[[:space:]]*/)
+            fun_indent = substr($0, 1, RLENGTH)
             exempt = exempt_next; exempt_next = 0
             start = FNR
             has_screen = 0; has_chrome = 0
             next
         }
-        /CHROME EXEMPT/ { exempt = 1 }
+        in_fn && $0 ~ ("^" fun_indent "\\}[[:space:]]*$") {
+            flush()
+            in_preview = 0
+            in_fn = 0
+            next
+        }
         /ChromePreview\(|TabbedPagerScaffold\(|ModalNavigationDrawer\(|MusicTabsBar\(/ { has_chrome = 1 }
         $0 ~ pat { has_screen = 1 }
         END { flush(); if (failed) exit 1 }
@@ -180,12 +195,12 @@ for gradle_file in $(app_modules); do
                 *'@Preview('*)
                     g=$(printf '%s' "$line" | grep -oE 'group[[:space:]]*=[[:space:]]*"[^"]*"' \
                         | sed -E 's/.*group[[:space:]]*=[[:space:]]*"([^"]*)".*/\1/' || true)
-                    [[ -n "$g" ]] && pending="$g"
+                    pending="$g"
                     ;;
             esac
-            if [[ "$line" =~ ^[[:space:]]*fun\ (Preview[0-9]+[A-Za-z0-9_]*)\(\) ]]; then
+            if [[ "$line" =~ ^[[:space:]]*((private|internal)[[:space:]]+)?fun[[:space:]]+(Preview[0-9]+[A-Za-z0-9_]*)\(\) ]]; then
                 if [[ -n "$pending" ]]; then
-                    n="${BASH_REMATCH[1]}"
+                    n="${BASH_REMATCH[3]}"
                     bucket_numbers="$bucket_numbers
 ${pending}:${n}"
                 fi

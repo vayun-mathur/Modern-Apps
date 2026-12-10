@@ -92,19 +92,33 @@ pub fn parse(buf: &[u8]) -> io::Result<StoreV1> {
     }
     let n = rd_u64(buf, 12)?;
     let l = *buf.get(28).ok_or_else(|| bad("truncated header"))?;
+    if l > 64 {
+        return Err(bad("low width exceeds 64 bits"));
+    }
     let universe_bits = *buf.get(29).ok_or_else(|| bad("truncated header"))?;
     let high_len_bits = rd_u64(buf, 30)?;
-    let high_len = rd_u64(buf, 38)? as usize;
-
-    let high = buf.get(46..46 + high_len).ok_or_else(|| bad("truncated high bitvector"))?;
-    let low_len_off = 46 + high_len;
-    let low_len = rd_u64(buf, low_len_off)? as usize;
-    let low_off = low_len_off + 8;
-    let low = buf.get(low_off..low_off + low_len).ok_or_else(|| bad("truncated low array"))?;
+    let high_len =
+        usize::try_from(rd_u64(buf, 38)?).map_err(|_| bad("truncated high bitvector"))?;
+    let high_end = 46usize.checked_add(high_len).ok_or_else(|| bad("truncated high bitvector"))?;
+    let high = buf.get(46..high_end).ok_or_else(|| bad("truncated high bitvector"))?;
+    if high_len_bits > (high.len() as u64).saturating_mul(8) {
+        return Err(bad("high_len_bits runs past high bitvector"));
+    }
+    if n > high_len_bits {
+        return Err(bad("header declares more keys than high bitvector bits"));
+    }
+    let low_len_off = high_end;
+    let low_len =
+        usize::try_from(rd_u64(buf, low_len_off)?).map_err(|_| bad("truncated low array"))?;
+    let low_off = low_len_off.checked_add(8).ok_or_else(|| bad("truncated low array"))?;
+    let low_end = low_off.checked_add(low_len).ok_or_else(|| bad("truncated low array"))?;
+    let low = buf.get(low_off..low_end).ok_or_else(|| bad("truncated low array"))?;
     // Checked so a truncated file is rejected rather than silently yielding a partial key set.
-    let clen_off = low_off + low_len;
-    let clen = rd_u64(buf, clen_off)? as usize;
-    let _ = buf.get(clen_off + 8..clen_off + 8 + clen).ok_or_else(|| bad("truncated coords"))?;
+    let clen_off = low_end;
+    let clen = usize::try_from(rd_u64(buf, clen_off)?).map_err(|_| bad("truncated coords"))?;
+    let coords_off = clen_off.checked_add(8).ok_or_else(|| bad("truncated coords"))?;
+    let coords_end = coords_off.checked_add(clen).ok_or_else(|| bad("truncated coords"))?;
+    let _ = buf.get(coords_off..coords_end).ok_or_else(|| bad("truncated coords"))?;
 
     let mut keys = Vec::with_capacity(n as usize);
     let mut idx = 0u64;
@@ -246,5 +260,13 @@ mod tests {
         for cut in [8, 40, bytes.len() / 2, bytes.len() - 1] {
             assert!(parse(&bytes[..cut]).is_err(), "truncation at {cut} must be caught");
         }
+    }
+
+    #[test]
+    fn a_corrupt_high_len_bits_past_buffer_errors_without_panicking() {
+        let mut bytes = build_v1(48, &[(1, 0)]);
+        // Overwrite high_len_bits (offset 30..38) to claim far more bits than `high` holds.
+        bytes[30..38].copy_from_slice(&1_000_000u64.to_le_bytes());
+        assert!(parse(&bytes).is_err());
     }
 }

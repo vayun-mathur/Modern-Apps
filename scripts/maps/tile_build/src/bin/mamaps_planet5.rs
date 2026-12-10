@@ -142,14 +142,20 @@ fn main() -> ExitCode {
     let (mut dict_bytes, mut per_band, mut verify) = (112 * 1024usize, 20_000usize, false);
     let mut superblocks = true;
     let mut i = 1;
+    let parse_pos = |flag: &str, v: Option<&String>| -> usize {
+        v.and_then(|s| s.parse().ok()).filter(|&n| n > 0).unwrap_or_else(|| {
+            eprintln!("mamaps_planet5: {flag} wants a positive integer");
+            std::process::exit(2);
+        })
+    };
     while i < args.len() {
         match args[i].as_str() {
             "--dict-bytes" => {
-                dict_bytes = args[i + 1].parse().expect("--dict-bytes N");
+                dict_bytes = parse_pos("--dict-bytes", args.get(i + 1));
                 i += 1;
             }
             "--train-per-band" => {
-                per_band = args[i + 1].parse().expect("--train-per-band N");
+                per_band = parse_pos("--train-per-band", args.get(i + 1));
                 i += 1;
             }
             "--verify" => verify = true,
@@ -232,8 +238,11 @@ fn run(
     let t0 = Instant::now();
     let f = File::open(input).map_err(|e| format!("open {input}: {e}"))?;
     let map = unsafe { memmap2::Mmap::map(&f) }.map_err(|e| format!("mmap {input}: {e}"))?;
-    let hdr =
-        Header::parse(&map[..tilecodec::stream::OPEN_PREFIX_BYTES as usize]).map_err(|e| e.0)?;
+    let prefix_len = tilecodec::stream::OPEN_PREFIX_BYTES as usize;
+    if map.len() < prefix_len {
+        return Err(format!("{input} is too short ({} bytes)", map.len()));
+    }
+    let hdr = Header::parse(&map[..prefix_len]).map_err(|e| e.0)?;
     if hdr.compression == tile_build::mamaps::header::COMPRESSION_ZSTD_DICT {
         return Err("the input is already a planet5 archive".into());
     }
@@ -328,15 +337,25 @@ fn run(
     const BATCH: usize = 1 << 21;
     let groups = if superblocks { superblock_groups(&ents) } else { vec![None; ents.len()] };
     let (mut sb_count, mut sb_members) = (0u64, 0u64);
-    // Batches end only between superblocks, so a block is encoded within one batch.
+    // Batches end only where no superblock group spans the boundary (a group can contain
+    // intervening shared/run `None` entries, so track each group's last member index).
+    let mut last_of_group: HashMap<u32, usize> = HashMap::new();
+    for (i, g) in groups.iter().enumerate() {
+        if let Some(g) = *g {
+            last_of_group.insert(g, i);
+        }
+    }
     let mut ranges: Vec<(usize, usize)> = Vec::new();
     let mut start = 0usize;
-    for i in 1..=ents.len() {
-        if i == ents.len()
-            || (i - start >= BATCH && (groups[i].is_none() || groups[i] != groups[i - 1]))
-        {
-            ranges.push((start, i));
-            start = i;
+    let mut active_end = 0usize;
+    for (i, g) in groups.iter().enumerate() {
+        if let Some(g) = *g {
+            active_end = active_end.max(last_of_group[&g]);
+        }
+        let next = i + 1;
+        if next == ents.len() || (next - start >= BATCH && i >= active_end) {
+            ranges.push((start, next));
+            start = next;
         }
     }
     for (bi, &(lo, hi)) in ranges.iter().enumerate() {

@@ -231,7 +231,7 @@ def read_rrf(zf: zipfile.ZipFile, name: str):
     """Yield each RRF row as a list of fields."""
     with zf.open(name) as handle:
         for raw in handle:
-            yield raw.decode("utf-8", errors="replace").rstrip("\n").split("|")
+            yield raw.decode("utf-8", errors="replace").rstrip("\r\n").split("|")
 
 
 def load_concepts(zf: zipfile.ZipFile):

@@ -222,7 +222,7 @@ fn parse_colour(raw: &str) -> Option<u32> {
                 }
                 v
             }
-            6 => u32::from_str_radix(hex, 16).ok()?,
+            6 if hex.bytes().all(|b| b.is_ascii_hexdigit()) => u32::from_str_radix(hex, 16).ok()?,
             _ => return None,
         };
         return Some(0xFF00_0000 | rgb);

@@ -281,7 +281,10 @@ pub fn encode_grid(cells: &[(i64, u32)]) -> Vec<u8> {
 
 /// Write one section: a big-endian length, then the body.
 pub fn write_section<W: Write>(out: &mut W, body: &[u8]) -> io::Result<u64> {
-    out.write_all(&(body.len() as u32).to_be_bytes())?;
+    let len = u32::try_from(body.len()).map_err(|_| {
+        io::Error::new(io::ErrorKind::InvalidData, "section exceeds 4 GiB u32 length limit")
+    })?;
+    out.write_all(&len.to_be_bytes())?;
     out.write_all(body)?;
     Ok(body.len() as u64 + 4)
 }

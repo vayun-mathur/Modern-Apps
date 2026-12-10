@@ -300,7 +300,7 @@ cd "$REPO" || die "cannot cd $REPO"
 log "preflight: required static inputs"
 for f in "$IN/planet.osm.pbf" "$IN/coastline.shp" "$IN/world.mdem" "$IN/reviews_archive.tsv"; do
     [ -f "$f" ] || die "missing input: $f"
-    log "  ok $(basename $f) ($(stat -c%s "$f") B)"
+    log "  ok $(basename "$f") ($(stat -c%s "$f") B)"
 done
 
 log "[1/7] tools: cargo build --release (all phase 2-7 bins, poi_extract included)"
@@ -600,9 +600,9 @@ rm -rf "$GRAPH5" "$TRANSIT5" "$TILES5"
 # Graph v9 (column ZBLK, zstd-block shape points / names / name offsets). Thinning stays 1 m: the
 # aggressive preset's 2 m changed the step list of ~half of all routes on US West.
 run_tool g5 60 0 1 -- nice -n 10 "$BIN/examples/graph_thin" "$GRAPH" "$GRAPH5" 100 25 --v9 \
-    >"$TMP/graph5.log" 2>&1 & G5_PID=$!
+    >"$TMP/graph5.log" 2>&1 & G5_PID=$!; BG_PIDS+=("$G5_PID")
 run_tool t5 24 0 1 -- nice -n 10 "$BIN/transit_planet5" "$WT" "$TRANSIT5" --shape-tol-m 1 \
-    >"$TMP/transit5.log" 2>&1 & T5_PID=$!
+    >"$TMP/transit5.log" 2>&1 & T5_PID=$!; BG_PIDS+=("$T5_PID")
 run_tool m5 120 1 1 -- "$BIN/mamaps_planet5" "$TILES" "$TILES5" >"$TMP/tiles5.log" 2>&1 \
     || die "mamaps_planet5 failed (see $TMP/tiles5.log)"
 wait "$T5_PID" || die "transit_planet5 failed (see $TMP/transit5.log)"

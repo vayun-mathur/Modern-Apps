@@ -39,8 +39,9 @@ bool FLAGS_color = false;
 
 class NumberLink {
  public:
-	// The type of the number written in a cell
-	typedef char CellNumber;
+	// The type of the number written in a cell (explicitly signed: holes use -1,
+	// which would never match on unsigned-char targets such as aarch64)
+	typedef signed char CellNumber;
 	// The type of the ID number of a cell
 	typedef short CellKey;
 	// The type of a coordinate represented by (y * width + x)
@@ -317,13 +318,20 @@ int main(int argc, char **argv) {
 	int width, height;
 	// Until the input ends or 0x0 is given
 	while (2 == scanf("%d%d", &width, &height) && width && height) {
+		if (width < 0 || height < 0 || (long long)width * height > 32767) {
+			fprintf(stderr, "invalid board size: %dx%d\n", width, height);
+			return 1;
+		}
 		NumberLink nl((int)width, (int)height);
 		nl.Initialize();
 		for (int y = 0; y < nl.height_; y++) {
 			for (int x = 0; x < nl.width_; x++) {
-				int value;
-				scanf("%d", &value);
-				nl.Cell(x, y) = value;
+				int value = 0;
+				if (scanf("%d", &value) != 1) {
+					fprintf(stderr, "unexpected EOF reading cell (%d,%d)\n", x, y);
+					return 1;
+				}
+				nl.Cell(x, y) = (NumberLink::CellNumber)value;
 			}
 		}
 		double solution_count = nl.Solve();

@@ -33,7 +33,7 @@ def png_size(p: Path):
     try:
         with p.open("rb") as f:
             head = f.read(24)
-        if head[:8] == b"\x89PNG\r\n\x1a\n":
+        if len(head) >= 24 and head[:8] == b"\x89PNG\r\n\x1a\n":
             w, h = struct.unpack(">II", head[16:24])
             return w, h
     except OSError:
@@ -64,7 +64,7 @@ def modules():
             text = bf.read_text(errors="ignore")
         except OSError:
             continue
-        if 'id("common-conventions-preview-metadata")' not in text:
+        if not re.search(r'^\s*id\("common-conventions-preview-metadata"\)', text, re.MULTILINE):
             continue
         rel_posix = rel.as_posix()
         gradle = dir_to_gradle.get(rel_posix, ":" + rel_posix.replace("/", ":"))

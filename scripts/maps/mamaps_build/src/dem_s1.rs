@@ -37,6 +37,9 @@ impl Dem {
             ));
         }
         let out_zoom = bytes[5];
+        if out_zoom > 26 {
+            return err(format!("unsupported .mdem zoom {out_zoom}"));
+        }
         let dim = u16::from_le_bytes([bytes[6], bytes[7]]);
         if dim < 2 {
             return err("a .mdem grid dimension is less than 2");
@@ -45,7 +48,8 @@ impl Dem {
         let cells = dim as usize * dim as usize;
         // One tile: an 8-byte id then `cells` little-endian u16 samples.
         let stride = 8 + cells * 2;
-        if bytes.len() < 12 + count.saturating_mul(stride) {
+        let needed = count.checked_mul(stride).and_then(|n| 12usize.checked_add(n));
+        if needed.is_none_or(|n| bytes.len() < n) {
             return err("a .mdem dataset ends before its tile count");
         }
         // Both columns on the pool (see [`Grids`]): the ids straight off their fixed-stride
@@ -147,10 +151,11 @@ impl Dem {
     /// or `None` when that grid was not fetched.
     fn sample_at(&self, lon: f64, lat: f64) -> Option<u16> {
         let n = (1u64 << self.out_zoom) as f64;
-        // The fractional tile position at the dataset zoom. Clamped so a point exactly on the
-        // world's right/bottom edge lands in the last tile rather than one past it.
-        let tx = lon_to_tile_x(lon, self.out_zoom).clamp(0.0, n - f64::EPSILON);
-        let ty = lat_to_tile_y(lat, self.out_zoom).clamp(0.0, n - f64::EPSILON);
+        // Largest f64 strictly below `n` (`n - f64::EPSILON == n` for n >= 2),
+        // so a point on the world's right/bottom edge lands in the last tile rather than past it.
+        let max_coord = f64::from_bits(n.to_bits() - 1);
+        let tx = lon_to_tile_x(lon, self.out_zoom).clamp(0.0, max_coord);
+        let ty = lat_to_tile_y(lat, self.out_zoom).clamp(0.0, max_coord);
         let ix = tx.floor() as u64;
         let iy = ty.floor() as u64;
         let grid = self.grids.get(&tile_id(self.out_zoom, ix, iy))?;
@@ -365,6 +370,16 @@ mod tests {
             hm.samples.iter().all(|&s| s == SEA_LEVEL + 100),
             "resampling a flat 100 m field is still 100 m everywhere",
         );
+    }
+
+    #[test]
+    fn sample_at_eastern_antimeridian_hits_last_tile() {
+        let (z, dim) = (12u8, 9u16);
+        let last = (1u64 << z) - 1;
+        let flat = vec![SEA_LEVEL + 42; dim as usize * dim as usize];
+        let dem = Dem::from_grids(z, dim, vec![(tile_id(z, last, 0), flat)]);
+        // At z=12, n=4096.0, n - f64::EPSILON == n, so clamping with next_down() is required.
+        assert_eq!(dem.sample_at(180.0, 85.05112878), Some(SEA_LEVEL + 42));
     }
 
     #[test]

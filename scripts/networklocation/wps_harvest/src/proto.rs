@@ -82,7 +82,7 @@ impl<'a> Reader<'a> {
             }
             shift += 7;
             // A varint is at most ten bytes; anything longer is corrupt, not merely large.
-            if shift > 63 && b & 0x80 != 0 && shift > 70 {
+            if shift >= 70 {
                 return None;
             }
         }
@@ -200,5 +200,13 @@ mod tests {
             // Must terminate and must not index out of bounds.
             while r.next().is_some() {}
         }
+    }
+
+    #[test]
+    fn an_overlong_eleven_byte_varint_is_rejected() {
+        let mut bad = vec![1 << 3]; // field 1, varint
+        bad.extend_from_slice(&[0x80; 10]);
+        bad.push(0x00);
+        assert!(Reader::new(&bad).next().is_none());
     }
 }

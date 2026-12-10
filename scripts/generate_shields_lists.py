@@ -151,7 +151,8 @@ def parse_redirect_map(mapfile: str) -> list[dict]:
     for line in lines[start:]:
         if re.match(r"^\s*\]\s*\)", line):
             break
-        line = line.split("//")[0]
+        # Strip JS line comments without truncating URLs (`https://...`) inside strings.
+        line = re.sub(r"(?<!:)//.*$", "", line)
         line = re.sub(r"\s*/\*[^'\"]*\*/\s*$", "", line)
         body.append(line)
 
@@ -247,7 +248,7 @@ def build_resources() -> bytes:
             print(f"  ! {name} listed in the map but missing upstream, skipping")
             continue
         raw = fetch(f"{UBO_WEB_ACCESSIBLE}/{name}")
-        mime = MIME_BY_EXTENSION.get(Path(name).suffix, "application/octet-stream")
+        mime = MIME_BY_EXTENSION.get(Path(name).suffix.lower(), "application/octet-stream")
         if mime in ("application/javascript", "text/html", "text/plain"):
             raw = raw.decode("utf-8").replace("\r", "").encode("utf-8")
         resources.append(

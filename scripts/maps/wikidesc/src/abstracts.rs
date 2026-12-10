@@ -67,11 +67,11 @@ impl<R: BufRead> Iterator for Abstracts<R> {
             } else if let Some(raw) = tag_body(line, "abstract") {
                 text = Some(unescape(raw));
             } else if line.starts_with("</doc>") {
-                // `<abstract/>` and a missing abstract both arrive as no text at all.
-                return Some(Abstract {
-                    title: title.take()?,
-                    text: text.take().unwrap_or_default(),
-                });
+                // Skip a malformed <doc> without a <title> rather than terminating the whole dump.
+                if let Some(title) = title.take() {
+                    return Some(Abstract { title, text: text.take().unwrap_or_default() });
+                }
+                text = None;
             }
         }
         None
@@ -115,7 +115,10 @@ pub fn english_title(tag: &str) -> Option<&str> {
         return None;
     }
     match tag.split_once(':') {
-        Some(("en", title)) => Some(title.trim()),
+        Some(("en", title)) => {
+            let t = title.trim();
+            (!t.is_empty()).then_some(t)
+        }
         // A colon inside a title with no language prefix, e.g. "Toronto: A City".
         Some((prefix, _)) if prefix.len() == 2 || prefix.len() == 3 => None,
         _ => Some(tag),
@@ -201,9 +204,20 @@ mod tests {
     }
 
     #[test]
+    fn a_doc_without_a_title_is_skipped_without_stopping_the_stream() {
+        let got = parse(
+            "<doc>\n<abstract>orphan</abstract>\n</doc>\n\
+             <doc>\n<title>Wikipedia: Berlin</title>\n<abstract>Berlin is in Germany.</abstract>\n</doc>",
+        );
+        assert_eq!(got.len(), 1);
+        assert_eq!(got[0].title, "Berlin");
+    }
+
+    #[test]
     fn the_join_key_comes_from_the_osm_wikipedia_tag() {
         assert_eq!(english_title("en:Săcălaz"), Some("Săcălaz"));
         assert_eq!(english_title("  en:Paris  "), Some("Paris"));
+        assert_eq!(english_title("en:   "), None);
         // The older convention: no prefix meant English.
         assert_eq!(english_title("Paris"), Some("Paris"));
         // Another language cannot match an English dump, so it must not be guessed at.

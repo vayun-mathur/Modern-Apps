@@ -285,6 +285,30 @@ class Manifest(unittest.TestCase):
         self.assertEqual(rc, 2, out)
         self.assertNotIn("maps/planet3.manifest.json", self.bucket())
 
+    def test_manifest_uses_descriptor_base_len_when_flag_is_omitted(self):
+        captured = {}
+        orig_dry = up.dry_run_client
+
+        def fake_client(state_path):
+            c = orig_dry(state_path)
+            real_put = c.put_object
+
+            def put(Bucket, Key, Body, **kw):
+                if Key.endswith(".manifest.json"):
+                    captured[Key] = json.loads(bytes(Body))
+                return real_put(Bucket=Bucket, Key=Key, Body=Body, **kw)
+
+            c.put_object = put
+            return c
+
+        up.dry_run_client = fake_client
+        try:
+            rc, out = self.run_manifest()
+        finally:
+            up.dry_run_client = orig_dry
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(captured["planet3.manifest.json"]["base"]["len"], 5000)
+
 
 class ManifestKey(unittest.TestCase):
     """--key / --manifest-key: a planetN stack never touches planet3.*."""

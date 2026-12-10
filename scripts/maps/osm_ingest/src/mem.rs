@@ -161,14 +161,21 @@ pub fn disk_free_bytes(path: &std::path::Path) -> Option<u64> {
     }
     #[cfg(target_os = "linux")]
     {
-        let dir = path.parent().unwrap_or(path);
+        let dir = if path.is_dir() {
+            path
+        } else {
+            path.parent()
+                .filter(|p| !p.as_os_str().is_empty())
+                .unwrap_or_else(|| std::path::Path::new("."))
+        };
         let cstr = std::ffi::CString::new(dir.as_os_str().as_encoded_bytes()).ok()?;
         // SAFETY: `cstr` is a valid null-terminated path; `statvfs` only reads through it.
         let mut st: libc::statvfs = unsafe { std::mem::zeroed() };
         if unsafe { libc::statvfs(cstr.as_ptr(), &mut st) } != 0 {
             return None;
         }
-        (st.f_bavail as u64).checked_mul(st.f_bsize as u64)
+        let unit = if st.f_frsize != 0 { st.f_frsize } else { st.f_bsize };
+        (st.f_bavail as u64).checked_mul(unit as u64)
     }
     #[cfg(not(any(windows, target_os = "linux")))]
     {
@@ -190,8 +197,8 @@ fn proc_meminfo() -> Option<Meminfo> {
     for line in text.lines() {
         // `CommitLimit:   123456 kB` -- the field width varies, the unit does not.
         let mut parts = line.split_whitespace();
-        let (key, value) = (parts.next()?, parts.next()?);
-        let kb: u64 = value.parse().ok()?;
+        let (Some(key), Some(value)) = (parts.next(), parts.next()) else { continue };
+        let Ok(kb) = value.parse::<u64>() else { continue };
         match key {
             "CommitLimit:" => out.commit_limit = Some(kb.saturating_mul(1024)),
             "Committed_AS:" => out.committed_as = Some(kb.saturating_mul(1024)),

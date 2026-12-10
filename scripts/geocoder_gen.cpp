@@ -101,8 +101,9 @@ static inline int toMicro(double deg) {
     return (int)std::floor(deg * 1000000.0 + 0.5);
 }
 static inline int64_t cellIdOf(int latM, int lonM) {
-    int64_t row = (int64_t)(latM - MIN_LAT_MICRO) / CELL_MICRO;
-    int64_t col = (int64_t)(lonM - MIN_LON_MICRO) / CELL_MICRO;
+    int64_t row = ((int64_t)latM - MIN_LAT_MICRO) / CELL_MICRO;
+    int64_t col = ((int64_t)lonM - MIN_LON_MICRO) / CELL_MICRO;
+    if (col >= COLS) col = COLS - 1;
     return row * COLS + col;
 }
 // Interleave the low 16 bits of x into even bit positions (for a 2D Morton/Z-order key).
@@ -118,8 +119,10 @@ static inline uint64_t interleave16(uint32_t x) {
 // Sorting a cell's records by this makes both lat and lon vary in small steps, so both delta
 // columns compress well (plain (lat,lon) sort only helps lat and leaves lon oscillating).
 static inline uint64_t mortonInCell(int32_t latM, int32_t lonM) {
-    uint32_t latOff = (uint32_t)(((int64_t)latM - MIN_LAT_MICRO) % CELL_MICRO);
-    uint32_t lonOff = (uint32_t)(((int64_t)lonM - MIN_LON_MICRO) % CELL_MICRO);
+    int64_t dLat = (int64_t)latM - MIN_LAT_MICRO;
+    int64_t dLon = (int64_t)lonM - MIN_LON_MICRO;
+    uint32_t latOff = (uint32_t)(((dLat % CELL_MICRO) + CELL_MICRO) % CELL_MICRO);
+    uint32_t lonOff = (uint32_t)(((dLon % CELL_MICRO) + CELL_MICRO) % CELL_MICRO);
     return (interleave16(latOff) << 1) | interleave16(lonOff);
 }
 
@@ -149,6 +152,7 @@ static std::u16string toUtf16(const std::string& s) {
         else if ((c >> 4) == 0xE && i + 2 < n) { cp = (c & 0x0F); cp = (cp << 6) | (s[i + 1] & 0x3F); cp = (cp << 6) | (s[i + 2] & 0x3F); i += 3; }
         else if ((c >> 3) == 0x1E && i + 3 < n) { cp = (c & 0x07); cp = (cp << 6) | (s[i + 1] & 0x3F); cp = (cp << 6) | (s[i + 2] & 0x3F); cp = (cp << 6) | (s[i + 3] & 0x3F); i += 4; }
         else { cp = 0xFFFD; i += 1; }
+        if (cp > 0x10FFFF) cp = 0xFFFD;
         if (cp <= 0xFFFF) o.push_back((char16_t)cp);
         else { cp -= 0x10000; o.push_back((char16_t)(0xD800 + (cp >> 10))); o.push_back((char16_t)(0xDC00 + (cp & 0x3FF))); }
     }
@@ -190,7 +194,7 @@ static std::string encodeColumn(const std::vector<int32_t>& values, bool delta) 
         int32_t prev = 0;
         for (int i = start; i < end; i++) {
             int32_t v = values[i];
-            int32_t enc = delta ? (v - prev) : v;
+            int32_t enc = delta ? (int32_t)((uint32_t)v - (uint32_t)prev) : v;
             writeVarInt(raw, zigzag(enc));
             prev = v;
         }
@@ -212,7 +216,9 @@ static std::string encodeDict(const std::vector<std::string>& sorted) {
     std::string raw;
     be32(raw, (uint32_t)sorted.size());
     for (const auto& s : sorted) { be32(raw, (uint32_t)s.size()); raw += s; }
+    if (raw.size() > 0xFFFFFFFFULL) die("dictionary raw size exceeds u32");
     std::string comp = zstdCompress(raw);
+    if (comp.size() > 0xFFFFFFFFULL) die("dictionary compressed size exceeds u32");
     std::string out;
     be32(out, (uint32_t)raw.size());
     be32(out, (uint32_t)comp.size());
@@ -221,6 +227,7 @@ static std::string encodeDict(const std::vector<std::string>& sorted) {
 }
 
 static void writeSection(FILE* f, const std::string& bytes) {
+    if (bytes.size() > 0xFFFFFFFFULL) die("section size exceeds u32");
     std::string h; be32(h, (uint32_t)bytes.size());
     if (fwrite(h.data(), 1, 4, f) != 4) die("write section size");
     if (fwrite(bytes.data(), 1, bytes.size(), f) != bytes.size()) die("write section body");
@@ -332,9 +339,15 @@ static void generate(const char* inPath, const char* outPath) {
             std::string country = getStr(props, "addr:country");
             std::string postcode = getStr(props, "addr:postcode");
 
+            double avgLat = sumLat / cnt;
+            double avgLon = sumLon / cnt;
+            if (!std::isfinite(avgLat) || !std::isfinite(avgLon) ||
+                avgLat < -90.0 || avgLat > 90.0 || avgLon < -180.0 || avgLon > 180.0) {
+                skipped++; goto progress;
+            }
             Rec r;
-            r.latM = toMicro(sumLat / cnt);
-            r.lonM = toMicro(sumLon / cnt);
+            r.latM = toMicro(avgLat);
+            r.lonM = toMicro(avgLon);
             r.f[F_HOUSE] = interns[F_HOUSE].intern(house);
             r.f[F_STREET] = interns[F_STREET].intern(street);
             r.f[F_CITY] = interns[F_CITY].intern(city);
@@ -531,15 +544,21 @@ struct ColReader {
     std::vector<size_t> blockOff;
     int cachedBlock = -1;
     std::vector<int32_t> cachedVals;
-    void init(const uint8_t* fileBase, size_t bodyOff, bool d) {
+    void init(const uint8_t* fileBase, size_t bodyOff, size_t bodyLen, bool d) {
         delta = d;
+        if (bodyLen < 8) die("column section truncated");
         const uint8_t* q = fileBase + bodyOff;
         n = (int)rd32(q); q += 4;
         blocks = (int)rd32(q); q += 4;
+        if (n < 0 || blocks < 0 || 8ULL + (uint64_t)blocks * 8ULL > bodyLen) die("column directory truncated");
         rawLens.resize(blocks); compLens.resize(blocks); blockOff.resize(blocks);
         for (int b = 0; b < blocks; b++) { rawLens[b] = (int)rd32(q); q += 4; compLens[b] = (int)rd32(q); q += 4; }
         size_t off = (size_t)(q - fileBase);
-        for (int b = 0; b < blocks; b++) { blockOff[b] = off; off += compLens[b]; }
+        size_t endOff = bodyOff + bodyLen;
+        for (int b = 0; b < blocks; b++) {
+            if (rawLens[b] < 0 || compLens[b] < 0 || (size_t)compLens[b] > endOff - off) die("column block out of bounds");
+            blockOff[b] = off; off += (size_t)compLens[b];
+        }
         base = fileBase;
     }
     void decode(int block) {
@@ -547,12 +566,15 @@ struct ColReader {
         int count = std::min(BLOCK, n - block * BLOCK);
         cachedVals.assign(count, 0);
         const uint8_t* r = (const uint8_t*)raw.data();
-        size_t rp = 0; int32_t prev = 0;
+        size_t rp = 0, rlen = raw.size(); int32_t prev = 0;
         for (int k = 0; k < count; k++) {
             uint32_t v = 0; int shift = 0;
-            while (true) { uint8_t b = r[rp++]; v |= (uint32_t)(b & 0x7F) << shift; if (!(b & 0x80)) break; shift += 7; }
+            while (true) {
+                if (rp >= rlen || shift >= 35) die("corrupt varint in column block");
+                uint8_t b = r[rp++]; v |= (uint32_t)(b & 0x7F) << shift; if (!(b & 0x80)) break; shift += 7;
+            }
             int32_t dv = unzigzag(v);
-            int32_t actual = delta ? prev + dv : dv;
+            int32_t actual = delta ? (int32_t)((uint32_t)prev + (uint32_t)dv) : dv;
             cachedVals[k] = actual; prev = actual;
         }
         cachedBlock = block;
@@ -564,42 +586,58 @@ struct ColReader {
     }
 };
 
-static std::vector<std::string> decodeDict(const uint8_t* section) {
+static std::vector<std::string> decodeDict(const uint8_t* section, size_t secLen) {
+    if (secLen < 8) die("dict section truncated");
     uint32_t rawSize = rd32(section), compSize = rd32(section + 4);
+    if ((size_t)compSize > secLen - 8) die("dict payload runs past section");
     std::string raw = zstdDecompress(section + 8, compSize, rawSize);
     const uint8_t* r = (const uint8_t*)raw.data();
-    uint32_t count = rd32(r); r += 4;
+    size_t rem = raw.size();
+    if (rem < 4) die("dict body truncated");
+    uint32_t count = rd32(r); r += 4; rem -= 4;
     std::vector<std::string> out; out.reserve(count);
-    for (uint32_t i = 0; i < count; i++) { uint32_t len = rd32(r); r += 4; out.emplace_back((const char*)r, len); r += len; }
+    for (uint32_t i = 0; i < count; i++) {
+        if (rem < 4) die("dict entry length truncated");
+        uint32_t len = rd32(r); r += 4; rem -= 4;
+        if (len > rem) die("dict entry runs past body");
+        out.emplace_back((const char*)r, len); r += len; rem -= len;
+    }
     return out;
 }
 
 static void verify(const char* dbPath) {
     MappedDb db; db.openFile(dbPath);
+    if (db.size < 12) die("verify: truncated header");
     const uint8_t* p = db.p;
     if (rd32(p) != MAGIC) die("verify: bad magic");
     if (rd32(p + 4) != VERSION) die("verify: bad version");
     int n = (int)rd32(p + 8);
+    if (n < 0) die("verify: negative record count");
     size_t cursor = 12;
-    auto readSectionOff = [&](size_t& bodyOff) {
-        uint32_t sz = rd32(p + cursor); cursor += 4; bodyOff = cursor; cursor += sz;
+    auto readSectionOff = [&](size_t& bodyOff, size_t& bodyLen) {
+        if (cursor + 4 > db.size) die("verify: truncated section size");
+        uint32_t sz = rd32(p + cursor); cursor += 4;
+        if (sz > db.size - cursor) die("verify: section runs past EOF");
+        bodyOff = cursor; bodyLen = sz; cursor += sz;
     };
 
     std::vector<std::vector<std::string>> dict(FIELDS);
-    for (int fi = 0; fi < FIELDS; fi++) { size_t off; readSectionOff(off); dict[fi] = decodeDict(p + off); }
+    for (int fi = 0; fi < FIELDS; fi++) { size_t off, len; readSectionOff(off, len); dict[fi] = decodeDict(p + off, len); }
     ColReader cols[8];
     bool delta[8] = {true, true, false, false, false, false, false, false};
-    for (int i = 0; i < 8; i++) { size_t off; readSectionOff(off); cols[i].init(p, off, delta[i]); }
+    for (int i = 0; i < 8; i++) { size_t off, len; readSectionOff(off, len); cols[i].init(p, off, len, delta[i]); }
 
-    size_t gridOff; readSectionOff(gridOff);
+    size_t gridOff, gridLen; readSectionOff(gridOff, gridLen);
+    if (gridLen < 4) die("verify: grid truncated");
     const uint8_t* g = p + gridOff;
     uint32_t cellCount = rd32(g); g += 4;
+    if ((uint64_t)cellCount * 12ULL > gridLen - 4) die("verify: grid entries truncated");
     std::vector<int64_t> cellIds(cellCount);
     std::vector<int32_t> cellStarts(cellCount);
     for (uint32_t i = 0; i < cellCount; i++) { cellIds[i] = (int64_t)rd64(g); g += 8; cellStarts[i] = (int32_t)rd32(g); g += 4; }
 
-    size_t fwdOff; readSectionOff(fwdOff);
-    ColReader fwd; fwd.init(p, fwdOff, true);
+    size_t fwdOff, fwdLen; readSectionOff(fwdOff, fwdLen);
+    ColReader fwd; fwd.init(p, fwdOff, fwdLen, true);
     if (cursor != db.size) die("verify: trailing bytes / size mismatch");
 
     // Force-decode every block of every column to catch any zstd/varint/framing error.
@@ -621,7 +659,7 @@ static void verify(const char* dbPath) {
                     int64_t cc = ((c % COLS) + COLS) % COLS;
                     int64_t cellv = (int64_t)r * COLS + cc;
                     int lo = 0, hi = (int)cellCount - 1, gi = -1;
-                    while (lo <= hi) { int mid = (lo + hi) >> 1; if (cellIds[mid] < cellv) lo = mid + 1; else if (cellIds[mid] > cellv) hi = mid - 1; else { gi = mid; break; } }
+                    while (lo <= hi) { int mid = lo + ((hi - lo) >> 1); if (cellIds[mid] < cellv) lo = mid + 1; else if (cellIds[mid] > cellv) hi = mid - 1; else { gi = mid; break; } }
                     if (gi < 0) continue;
                     int start = cellStarts[gi];
                     int end = (gi + 1 < (int)cellCount) ? cellStarts[gi + 1] : n;
@@ -651,7 +689,7 @@ static void verify(const char* dbPath) {
                 dict[F_COUNTRY][cols[6].get(rec)].c_str(), dict[F_POSTCODE][cols[7].get(rec)].c_str());
     };
 
-    int samples[] = {0, n / 3, (2 * n) / 3, n - 1};
+    int samples[] = {0, n / 3, (int)((2LL * n) / 3), n - 1};
     int prev = -1;
     for (int s : samples) {
         if (s < 0 || s >= n || s == prev) continue;
@@ -660,7 +698,7 @@ static void verify(const char* dbPath) {
         // Forward round-trip: this record must be findable by its own key.
         int co = cols[6].get(s), stt = cols[5].get(s), ci = cols[4].get(s), str = cols[3].get(s);
         int lo = 0, hi = n;
-        while (lo < hi) { int mid = (lo + hi) >> 1; if (compareKey(fwd.get(mid), co, stt, ci, str) < 0) lo = mid + 1; else hi = mid; }
+        while (lo < hi) { int mid = lo + ((hi - lo) >> 1); if (compareKey(fwd.get(mid), co, stt, ci, str) < 0) lo = mid + 1; else hi = mid; }
         bool found = false;
         for (int k = lo; k < n; k++) { int rec = fwd.get(k); if (compareKey(rec, co, stt, ci, str) != 0) break; if (rec == s) { found = true; break; } }
         if (!found) die("verify: forward round-trip failed");
@@ -684,21 +722,26 @@ static void verify(const char* dbPath) {
 // sorted; writeDb re-derives grid order, forward index, and house/postcode dict order.
 static void reencode(const char* inDb, const char* outDb) {
     MappedDb db; db.openFile(inDb);
+    if (db.size < 12) die("reencode: truncated header");
     const uint8_t* p = db.p;
     if (rd32(p) != MAGIC) die("reencode: bad magic");
     if (rd32(p + 4) != VERSION) die("reencode: bad version");
     int n = (int)rd32(p + 8);
+    if (n < 0) die("reencode: negative record count");
     size_t cursor = 12;
-    auto readSectionOff = [&](size_t& bodyOff) {
-        uint32_t sz = rd32(p + cursor); cursor += 4; bodyOff = cursor; cursor += sz;
+    auto readSectionOff = [&](size_t& bodyOff, size_t& bodyLen) {
+        if (cursor + 4 > db.size) die("reencode: truncated section size");
+        uint32_t sz = rd32(p + cursor); cursor += 4;
+        if (sz > db.size - cursor) die("reencode: section runs past EOF");
+        bodyOff = cursor; bodyLen = sz; cursor += sz;
     };
 
     fprintf(stderr, "Reencoding %s (%d records)...\n", inDb, n);
     std::vector<std::vector<std::string>> dicts(FIELDS);
-    for (int fi = 0; fi < FIELDS; fi++) { size_t off; readSectionOff(off); dicts[fi] = decodeDict(p + off); }
+    for (int fi = 0; fi < FIELDS; fi++) { size_t off, len; readSectionOff(off, len); dicts[fi] = decodeDict(p + off, len); }
     ColReader cols[8];
     bool delta[8] = {true, true, false, false, false, false, false, false};
-    for (int i = 0; i < 8; i++) { size_t off; readSectionOff(off); cols[i].init(p, off, delta[i]); }
+    for (int i = 0; i < 8; i++) { size_t off, len; readSectionOff(off, len); cols[i].init(p, off, len, delta[i]); }
     // grid + fwd sections are recomputed on write; ignore them here.
 
     std::vector<Rec> recs((size_t)n);

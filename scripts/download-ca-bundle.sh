@@ -36,7 +36,7 @@ awk -v tmpdir="$TMP_DIR" '
   BEGIN { n=0; out="" }
   /BEGIN CERTIFICATE/ { out=tmpdir"/cert-"n".pem"; n++ }
   { if(out!="") print > out }
-  /END CERTIFICATE/ { out="" }
+  /END CERTIFICATE/ { if(out!="") close(out); out="" }
 ' "$TMP_DIR/cacert.pem"
 
 typeset -A ROOTS
@@ -115,16 +115,16 @@ sha256_of() {
 
 find_pem_in_bundle() {
   local label=$1 pattern=$2
-  for cert in "$TMP_DIR"/cert-*.pem; do
-    if openssl x509 -in "$cert" -noout -subject 2>/dev/null | grep -q "$pattern"; then
+  for cert in "$TMP_DIR"/cert-*.pem(N); do
+    if openssl x509 -in "$cert" -noout -subject 2>/dev/null | grep -Fq -- "$pattern"; then
       cp "$cert" "$TMP_DIR/$label.pem"
       echo "  Found $label <- $pattern"
       return 0
     fi
   done
   # fallback text grep
-  for cert in "$TMP_DIR"/cert-*.pem; do
-    if openssl x509 -in "$cert" -noout -text 2>/dev/null | grep -q "$pattern"; then
+  for cert in "$TMP_DIR"/cert-*.pem(N); do
+    if openssl x509 -in "$cert" -noout -text 2>/dev/null | grep -Fq -- "$pattern"; then
       cp "$cert" "$TMP_DIR/$label.pem"
       echo "  Found $label <- $pattern (text)"
       return 0

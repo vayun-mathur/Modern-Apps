@@ -19,6 +19,7 @@ Exit code 0 when the vocabulary holds, 1 otherwise.
 
 from __future__ import annotations
 
+import argparse
 import subprocess
 import sys
 from pathlib import Path
@@ -111,17 +112,14 @@ def summary_kinds(cmd: list[str], archive: Path) -> dict[str, set[str]]:
 
 
 def main() -> int:
-    args = [a for a in sys.argv[1:] if not a.startswith("--dump")]
-    dump = None
-    for i, a in enumerate(sys.argv[1:]):
-        if a == "--dump":
-            dump = Path(sys.argv[1:][i + 1])
-    if not args:
-        print("usage: diff_kinds.py after.mamaps [before.mamaps] [--dump BIN]", file=sys.stderr)
-        return 2
-    cmd = dump_command(dump)
-    after = Path(args[0])
-    before = Path(args[1]) if len(args) > 1 else None
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("after", type=Path, help="archive under test")
+    ap.add_argument("before", type=Path, nargs="?", default=None, help="optional baseline archive")
+    ap.add_argument("--dump", type=Path, default=None, help="path to mamaps_dump binary")
+    args = ap.parse_args()
+    cmd = dump_command(args.dump)
+    after = args.after
+    before = args.before
 
     failures: list[str] = []
 

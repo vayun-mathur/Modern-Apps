@@ -22,7 +22,7 @@
 //! a planet the repeats are not rare. It costs nothing — the terminator already delimits the text,
 //! so a length field would only be redundant.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::io::{Read, Write};
 
 pub const MAGIC: &[u8; 8] = b"WIKIDESC";
@@ -36,6 +36,8 @@ const ENTRY_LEN: usize = 16;
 pub struct Builder {
     /// `osm_id -> offset into `blob``.
     entries: Vec<(u64, u64)>,
+    /// Ids already recorded, for O(1) deduplication (linear scan is quadratic on planet runs).
+    seen_ids: HashSet<u64>,
     /// Text already written, so a repeat costs one index entry rather than a second copy.
     seen: HashMap<String, u64>,
     blob: Vec<u8>,
@@ -46,14 +48,14 @@ impl Builder {
         Self::default()
     }
 
-    /// Record `text` for `osm_id`.
+    /// Record `text` for `osm_id`. Returns `true` if inserted.
     ///
     /// Empty text is dropped rather than stored: an entry that resolves to nothing is worse than
     /// no entry, because the caller cannot tell "no article" from "an article that said nothing".
     /// A repeated id keeps the first text, which makes the build order-independent.
-    pub fn add(&mut self, osm_id: u64, text: &str) {
-        if text.is_empty() || self.entries.iter().any(|&(id, _)| id == osm_id) {
-            return;
+    pub fn add(&mut self, osm_id: u64, text: &str) -> bool {
+        if text.is_empty() || !self.seen_ids.insert(osm_id) {
+            return false;
         }
         let offset = match self.seen.get(text) {
             Some(&at) => at,
@@ -66,6 +68,7 @@ impl Builder {
             }
         };
         self.entries.push((osm_id, offset));
+        true
     }
 
     pub fn len(&self) -> usize {
@@ -90,9 +93,12 @@ impl Builder {
         // Sorted here rather than demanded of the caller: the reader binary-searches, and a
         // generator that streams a dump has no reason to produce ids in order.
         self.entries.sort_unstable_by_key(|&(id, _)| id);
+        let count = u32::try_from(self.entries.len()).map_err(|_| {
+            std::io::Error::new(std::io::ErrorKind::InvalidData, "archive exceeds u32 entry count")
+        })?;
         out.write_all(MAGIC)?;
         out.write_all(&VERSION.to_le_bytes())?;
-        out.write_all(&(self.entries.len() as u32).to_le_bytes())?;
+        out.write_all(&count.to_le_bytes())?;
         for (id, offset) in &self.entries {
             out.write_all(&id.to_le_bytes())?;
             out.write_all(&offset.to_le_bytes())?;
@@ -120,7 +126,10 @@ impl Archive {
             return Err(format!("wikidesc version {version}, expected {VERSION}"));
         }
         let count = u32::from_le_bytes(bytes[12..16].try_into().unwrap()) as usize;
-        let blob_at = HEADER_LEN + count * ENTRY_LEN;
+        let blob_at = count
+            .checked_mul(ENTRY_LEN)
+            .and_then(|n| HEADER_LEN.checked_add(n))
+            .ok_or_else(|| format!("index of {count} overflows archive bounds"))?;
         if bytes.len() < blob_at {
             return Err(format!(
                 "index of {count} needs {blob_at} bytes, file has {}",

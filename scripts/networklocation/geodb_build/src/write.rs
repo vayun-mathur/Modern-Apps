@@ -259,6 +259,9 @@ pub fn verify(path: &Path, expected: &[Row]) -> io::Result<()> {
     p.finish();
     let bad = |m: String| io::Error::new(io::ErrorKind::InvalidData, m);
 
+    if buf.len() < 12 {
+        return Err(bad("database shorter than 12-byte header".into()));
+    }
     let rd32 =
         |p: usize| -> u32 { u32::from_be_bytes([buf[p], buf[p + 1], buf[p + 2], buf[p + 3]]) };
     if rd32(0) != MAGIC {
@@ -417,6 +420,9 @@ pub fn verify(path: &Path, expected: &[Row]) -> io::Result<()> {
         }
         if expected[i].ids[D_NAME] as i32 != name_id {
             return Err(bad(format!("name index entry {k} disagrees with the name column")));
+        }
+        if name_id < 0 || name_id as usize >= dicts[D_NAME].len() {
+            return Err(bad(format!("name index entry {k} has out-of-range name id {name_id}")));
         }
         if dicts[D_NAME][name_id as usize].is_empty() {
             return Err(bad(format!("name index entry {k} points at an unnamed record")));

@@ -265,6 +265,8 @@ def ensure_csv(path: Path) -> Path:
 
 def encode_varint(n: int) -> bytes:
     """LEB128, the length and delta encoding used throughout the asset."""
+    if n < 0:
+        raise ValueError(f"varint requires a non-negative integer, got {n}")
     out = bytearray()
     while True:
         seven, n = n & 0x7F, n >> 7
@@ -333,7 +335,7 @@ def build(csv_path: Path, db_path: Path, max_products):
     insert_sql = ("INSERT INTO products (id, product_name, brands, nutrients, score, "
                   "nutrient_count, popularity) VALUES (?, ?, ?, ?, ?, ?, ?)")
 
-    csv.field_size_limit(sys.maxsize)
+    csv.field_size_limit(min(sys.maxsize, 2**31 - 1))
     started = time.time()
     total_rows = 0
     kept = 0

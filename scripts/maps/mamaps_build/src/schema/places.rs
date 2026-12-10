@@ -83,9 +83,9 @@ pub fn classify(tags: &(impl TagSource + ?Sized)) -> Option<Class> {
 /// fallback is upstream's own preprocessing and has no OSM source, so it is not read here.
 pub fn display_name(tags: &(impl TagSource + ?Sized)) -> Option<String> {
     tags.get("name:en")
-        .or_else(|| tags.get("name"))
         .map(str::trim)
         .filter(|name| !name.is_empty())
+        .or_else(|| tags.get("name").map(str::trim).filter(|name| !name.is_empty()))
         .map(str::to_string)
 }
 
@@ -223,6 +223,11 @@ mod tests {
         );
         assert_eq!(name_of(&[("name", "München")]), Some("München".to_string()));
         assert_eq!(name_of(&[("place", "city")]), None, "unnamed");
+        assert_eq!(
+            name_of(&[("name:en", "  "), ("name", "München")]),
+            Some("München".to_string()),
+            "blank name:en falls back to name",
+        );
         assert_eq!(name_of(&[("name", "  ")]), None, "blank");
     }
 

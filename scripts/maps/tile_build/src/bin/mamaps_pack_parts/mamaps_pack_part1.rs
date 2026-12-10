@@ -116,7 +116,14 @@ fn validate_sidecars(
             }
             // Block count -> table end -> last offset = records end.
             let blocks = u32::from_le_bytes(head[24..28].try_into().unwrap()) as u64;
-            let mut offbytes = vec![0u8; ((blocks + 1) * 8) as usize];
+            let table_bytes = blocks
+                .checked_add(1)
+                .and_then(|n| n.checked_mul(8))
+                .ok_or_else(|| "edges.bin block table overflows".to_string())?;
+            if table_bytes > len.saturating_sub(28) {
+                return Err(format!("edges.bin block table ({table_bytes} B) exceeds file size"));
+            }
+            let mut offbytes = vec![0u8; table_bytes as usize];
             f.read_exact(&mut offbytes)
                 .map_err(|e| format!("cannot read {}: {e}", path.display()))?;
             let end = u64::from_le_bytes(

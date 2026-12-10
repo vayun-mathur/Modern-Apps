@@ -75,7 +75,7 @@ pub fn distance_m(a: (i32, i32), b: (i32, i32)) -> f64 {
 /// [`project`]: that measures across a polyline, this measures along one, and
 /// together they are enough to ask whether two polylines are the same line.
 pub fn resample(points: &[(i32, i32)], step_m: f64) -> Vec<(i32, i32)> {
-    if points.len() < 2 || step_m.partial_cmp(&0.0) != Some(std::cmp::Ordering::Greater) {
+    if points.len() < 2 || !step_m.is_finite() || step_m <= 0.0 {
         return points.to_vec();
     }
     let lerp = |a: i32, b: i32, t: f64| (a as f64 + (b as f64 - a as f64) * t).round() as i32;
@@ -105,7 +105,7 @@ pub fn resample(points: &[(i32, i32)], step_m: f64) -> Vec<(i32, i32)> {
 }
 
 fn non_decreasing(v: &[f64]) -> bool {
-    v.windows(2).all(|w| w[1] >= w[0])
+    v.iter().all(|x| x.is_finite()) && v.windows(2).all(|w| w[1] >= w[0])
 }
 
 /// Segment index whose `shape_dist_traveled` span contains `d`, searched from
@@ -409,9 +409,10 @@ mod tests {
         assert_eq!(resample(&[], 10.0), Vec::new());
         let one = [(37_700_000, -122_400_000)];
         assert_eq!(resample(&one, 10.0), one.to_vec());
-        // A step of zero would loop forever rather than divide by it.
+        // A step of zero or infinity must return early rather than looping or producing NaN.
         let two = [(37_700_000, -122_400_000), (37_700_100, -122_400_000)];
         assert_eq!(resample(&two, 0.0), two.to_vec());
+        assert_eq!(resample(&two, f64::INFINITY), two.to_vec());
         // A duplicated point is a zero-length segment, not a division by zero.
         let doubled = [(37_700_000, -122_400_000), (37_700_000, -122_400_000)];
         assert_eq!(resample(&doubled, 10.0), vec![doubled[0]]);

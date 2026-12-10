@@ -49,6 +49,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import sqlite3
 import subprocess
 import sys
@@ -146,7 +147,7 @@ def build_places(
         name = next(n for n in zf.namelist() if n.endswith(".txt"))
         with zf.open(name) as handle:
             for raw in handle:
-                line = raw.decode("utf-8", errors="replace").rstrip("\n")
+                line = raw.decode("utf-8", errors="replace").rstrip("\r\n")
                 if not line.strip():
                     continue
                 # geonameid, name, asciiname, alternatenames, lat, lon,
@@ -161,7 +162,7 @@ def build_places(
                     lon = float(c[5])
                 except ValueError:
                     continue
-                if gid == 0:
+                if gid == 0 or not (math.isfinite(lat) and math.isfinite(lon)):
                     continue
                 cc = c[8]
                 admin1 = admin1_names.get(f"{cc}.{c[10]}", "")

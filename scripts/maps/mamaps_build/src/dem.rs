@@ -58,7 +58,7 @@ fn relief(samples: &[u16]) -> u16 {
         lo = lo.min(s);
         hi = hi.max(s);
     }
-    hi - lo
+    hi.saturating_sub(lo)
 }
 
 /// Downsample a `dim x dim` grid to `FLAT_DIM x FLAT_DIM` by picking the

@@ -33,8 +33,20 @@ impl CopTile {
     /// Nearest-neighbour sample as a biased `u16`; out-of-range, nodata and NaN
     /// cells read as sea level.
     pub fn sample(&self, lon: f64, lat: f64) -> u16 {
-        let col = ((lon - self.west) / self.pixel_w).floor() as i64;
-        let row = ((self.north - lat) / self.pixel_h).floor() as i64;
+        if !self.pixel_w.is_finite()
+            || self.pixel_w <= 0.0
+            || !self.pixel_h.is_finite()
+            || self.pixel_h <= 0.0
+        {
+            return SEA_LEVEL;
+        }
+        let col_f = ((lon - self.west) / self.pixel_w).floor();
+        let row_f = ((self.north - lat) / self.pixel_h).floor();
+        if !col_f.is_finite() || !row_f.is_finite() {
+            return SEA_LEVEL;
+        }
+        let col = col_f as i64;
+        let row = row_f as i64;
         if col < 0 || row < 0 || col >= self.width as i64 || row >= self.height as i64 {
             return SEA_LEVEL;
         }
@@ -63,7 +75,9 @@ pub fn sample_tile(
         let lat = tile_y_to_lat(fy, out_zoom);
         for col in 0..dim {
             let fx = ox as f64 + col as f64 / (dim as f64 - 1.0);
-            let lon = tile_x_to_lon(fx, out_zoom);
+            // Wrap +180° onto -180°: COP90 tiles span W180..E179 (no E180 tile exists).
+            let raw_lon = tile_x_to_lon(fx, out_zoom);
+            let lon = if raw_lon >= 180.0 { raw_lon - 360.0 } else { raw_lon };
             // The 1° COP90 cell this lon/lat lands in, by its south-west corner.
             let key = (lon.floor() as i32, lat.floor() as i32);
             let sample = match cache.get_or_decode(dem_dir, key)? {
@@ -152,13 +166,15 @@ fn decode_cop_tile(path: &Path, key: (i32, i32)) -> Result<CopTile, String> {
     }
     // Filename grid fallback: the 1° cell the name promises.
     let geo = read_geotags(path).unwrap_or_default();
+    let valid_pos = |v: Option<f64>| v.filter(|x| x.is_finite() && *x > 0.0);
+    let valid_fin = |v: Option<f64>| v.filter(|x| x.is_finite());
     Ok(CopTile {
         width,
         height,
-        west: geo.west.unwrap_or(key.0 as f64),
-        north: geo.north.unwrap_or((key.1 + 1) as f64),
-        pixel_w: geo.pixel_w.unwrap_or(1.0 / width as f64),
-        pixel_h: geo.pixel_h.unwrap_or(1.0 / height as f64),
+        west: valid_fin(geo.west).unwrap_or(key.0 as f64),
+        north: valid_fin(geo.north).unwrap_or((key.1 + 1) as f64),
+        pixel_w: valid_pos(geo.pixel_w).unwrap_or(1.0 / width as f64),
+        pixel_h: valid_pos(geo.pixel_h).unwrap_or(1.0 / height as f64),
         nodata: geo.nodata,
         data,
     })

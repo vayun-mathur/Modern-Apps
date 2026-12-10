@@ -106,9 +106,16 @@ fn transit_without_host_sections(path: &Path, file_len: u64) -> Result<(Vec<u8>,
     };
     let cut =
         (TRANSIT_HOST_SECTIONS_FROM..count).map(|i| entry(&head, i).0).min().unwrap_or(file_len);
+    if cut < dir_end as u64 || cut > file_len {
+        return Err(format!(
+            "{}: host-only section cut {cut} is outside directory..EOF ({dir_end}..={file_len})",
+            path.display()
+        ));
+    }
     for i in 0..TRANSIT_HOST_SECTIONS_FROM {
-        let (off, len) = entry(&head, i);
-        if off + len > cut {
+        let (off, raw_len) = entry(&head, i);
+        let len = raw_len & !tilecodec::mamaps::archive::TRANSIT_ZSEC_FLAG;
+        if off.checked_add(len).is_none_or(|end| end > cut) {
             return Err(format!(
                 "{}: section {i} runs past the host-only sections at {cut}",
                 path.display()

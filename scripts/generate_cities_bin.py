@@ -23,6 +23,7 @@ city names resolve identically to the original `associate { name to tz }`
 """
 
 import csv
+import math
 import struct
 import sys
 from pathlib import Path
@@ -49,7 +50,7 @@ def generate(csv_path: Path, bin_path: Path) -> None:
                 pop = float(pop_raw)
             except (ValueError, TypeError):
                 continue
-            if pop <= POP_THRESHOLD:
+            if not (math.isfinite(pop) and pop > POP_THRESHOLD):
                 continue
             name = row[NAME_COL]
             tz = row[TZ_COL]

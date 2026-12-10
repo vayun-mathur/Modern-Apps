@@ -79,7 +79,15 @@ pub fn distance_m(lat_a_e8: i64, lon_a_e8: i64, lat_b_e8: i64, lon_b_e8: i64) ->
     let lat_b = lat_b_e8 as f64 / 1e8;
     let dlat = (lat_a - lat_b) * M_PER_DEG_LAT;
     let mid = ((lat_a + lat_b) / 2.0).to_radians();
-    let dlon = (lon_a_e8 - lon_b_e8) as f64 / 1e8 * M_PER_DEG_LAT * mid.cos();
+    // Wrap longitude delta across the ±180° antimeridian so adjacent fixes on opposite sides
+    // of the dateline are measured by their short arc, not ~360°.
+    let mut dlon_deg = (lon_a_e8 - lon_b_e8) as f64 / 1e8;
+    if dlon_deg > 180.0 {
+        dlon_deg -= 360.0;
+    } else if dlon_deg < -180.0 {
+        dlon_deg += 360.0;
+    }
+    let dlon = dlon_deg * M_PER_DEG_LAT * mid.cos();
     (dlat * dlat + dlon * dlon).sqrt()
 }
 
@@ -169,6 +177,9 @@ mod tests {
         let high = distance_m(60_00000000, 0, 60_00000000, 1_00000000);
         assert!(high < equator * 0.55, "{high} vs {equator}");
         assert_eq!(distance_m(SF_LAT, SF_LON, SF_LAT, SF_LON), 0.0);
+        // Antimeridian: 0.0002 deg across ±180° is ~22 m, not ~38,000 km.
+        let across = distance_m(0, 179_99990000, 0, -179_99990000);
+        assert!(across < 30.0, "antimeridian distance should wrap, got {across}");
     }
 
     #[test]

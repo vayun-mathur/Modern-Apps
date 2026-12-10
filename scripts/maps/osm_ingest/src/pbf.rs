@@ -98,6 +98,11 @@ pub fn scan_blobs(path: &Path) -> Result<Vec<BlobLoc>> {
             out.push(BlobLoc { offset: blob_offset, datasize });
         }
         pos = blob_offset + datasize as u64;
+        if pos > total {
+            return proto::err(format!(
+                "truncated blob at {blob_offset}: claims {datasize} bytes past file end {total}"
+            ));
+        }
         // seek_relative keeps the read buffer when the target is already inside it.
         // Blobs average tens of KB, so one 1 MiB fill covers many headers; a plain
         // `seek` would discard the buffer and refill it for every single blob.

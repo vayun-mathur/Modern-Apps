@@ -65,13 +65,16 @@ def extract(path):
                             break
                 if endpos is not None:
                     break
+            if endpos is None:
+                i = j
+                continue
             name = re.match(r"\s*fun (Icon\w+|AppIcon)\b", text).group(1)
             params = " ".join(text[text.find("(") + 1 : endpos].split()).rstrip(",")
             params = re.sub(r",\s*\)", ")", params)
             tail = text[endpos + 1 :].strip()
             if tail.startswith("="):
                 stmt = tail[1:].strip()
-                if not stmt:
+                if not stmt and j < len(lines):
                     stmt = lines[j].strip()
                     j += 1
                 body = " ".join(stmt.split())

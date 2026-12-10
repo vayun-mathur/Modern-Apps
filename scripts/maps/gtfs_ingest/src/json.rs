@@ -213,25 +213,30 @@ fn string(b: &[u8], i: &mut usize) -> Result<String, String> {
                     Some(b'r') => out.push('\r'),
                     Some(b't') => out.push('\t'),
                     Some(b'u') => {
-                        let hi = hex4(b, i)?;
+                        let mut cur = hex4(b, i)?;
                         // A high surrogate must be followed by its low half, or the
-                        // agency name comes out as two replacement characters.
-                        if (0xD800..0xDC00).contains(&hi) {
-                            if b.get(*i + 1) == Some(&b'\\') && b.get(*i + 2) == Some(&b'u') {
-                                *i += 2;
-                                let lo = hex4(b, i)?;
-                                if (0xDC00..0xE000).contains(&lo) {
-                                    let c = 0x10000 + ((hi - 0xD800) << 10) + (lo - 0xDC00);
-                                    out.push(char::from_u32(c).unwrap_or('\u{fffd}'));
-                                } else {
+                        // agency name comes out as two replacement characters. Loop so
+                        // a lone high surrogate followed by a valid pair (`\uD800\uD83D\uDE80`)
+                        // emits `\u{fffd}` for the lone one and still joins the pair.
+                        loop {
+                            if (0xD800..0xDC00).contains(&cur) {
+                                if b.get(*i + 1) == Some(&b'\\') && b.get(*i + 2) == Some(&b'u') {
+                                    *i += 2;
+                                    let next = hex4(b, i)?;
+                                    if (0xDC00..0xE000).contains(&next) {
+                                        let c = 0x10000 + ((cur - 0xD800) << 10) + (next - 0xDC00);
+                                        out.push(char::from_u32(c).unwrap_or('\u{fffd}'));
+                                        break;
+                                    }
                                     out.push('\u{fffd}');
-                                    out.push(char::from_u32(lo).unwrap_or('\u{fffd}'));
+                                    cur = next;
+                                    continue;
                                 }
-                            } else {
                                 out.push('\u{fffd}');
+                                break;
                             }
-                        } else {
-                            out.push(char::from_u32(hi).unwrap_or('\u{fffd}'));
+                            out.push(char::from_u32(cur).unwrap_or('\u{fffd}'));
+                            break;
                         }
                     }
                     other => {
@@ -320,6 +325,9 @@ mod tests {
         // A lone high surrogate becomes a replacement character rather than an error.
         let v = parse(r#"{"a":"\ud83dx"}"#).unwrap();
         assert_eq!(v.get("a").unwrap().as_str(), Some("\u{fffd}x"));
+        // A lone high surrogate followed by a valid pair must not swallow the pair.
+        let v = parse(r#"{"a":"\ud800\ud83d\ude80"}"#).unwrap();
+        assert_eq!(v.get("a").unwrap().as_str(), Some("\u{fffd}🚀"));
     }
 
     #[test]
