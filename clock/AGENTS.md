@@ -58,8 +58,8 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 ## Key files
 ### Root — entry + navigation
 - com/vayunmathur/clock/MainActivity.kt
-- com/vayunmathur/clock/Navigation.kt
-- com/vayunmathur/clock/Route.kt
+- com/vayunmathur/clock/Navigation.kt — `rememberLoadingNavBackStack` startup `Route.Loading` gated on `ClockViewModel.hasLoaded` for Alarm/WorldClock/Timer launches while preserving tab and dialog/settings deep links
+- com/vayunmathur/clock/Route.kt — `Loading` startup route, five tab routes, settings, and dialog destinations
 ### data/ — Room store
 - com/vayunmathur/clock/data/ClockDatabase.kt
 - com/vayunmathur/clock/data/ClockRepository.kt
@@ -80,7 +80,8 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/clock/service/AlarmSoundService.kt
 - com/vayunmathur/clock/service/WearRingService.kt — watch ringing foreground service (mediaPlayback, Direct Boot aware)
 ### ui/ + ui/components/ + ui/dialogs/ — tab pages and controls
-- com/vayunmathur/clock/ui/ClockTabs.kt — five route tabs; `CLOCK_SWIPE_PAGES` (clock face, world clock, alarms) is the swipe-between-routes group on its content region
+- com/vayunmathur/clock/ui/ClockTabs.kt — five route tabs (`TabbedPagerScaffold(loadingRoute = Route.Loading, loadingTabRoute = ...)`) and `LoadingPage()` entry; `CLOCK_SWIPE_PAGES` (clock face, world clock, alarms) is the swipe-between-routes group on its content region
+- com/vayunmathur/clock/ui/ClockLoadingScreen.kt — stateless startup loading screen for `Route.Loading` (`LazyListScaffold` with `isRefreshing = true`, `refreshEnabled = false`, settings action, add-alarm FAB, and clean empty content)
 - com/vayunmathur/clock/ui/ClockPage.kt
 - com/vayunmathur/clock/ui/ClockScreen.kt
 - com/vayunmathur/clock/ui/WorldClockPage.kt

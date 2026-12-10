@@ -12,6 +12,9 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 sealed interface Route : NavKey {
+    /** Startup placeholder shown while initial alarms, timers, and world clocks load. */
+    @Serializable
+    data object Loading : Route
     /** The alarm tab destination. */
     @Serializable
     data object Alarm : Route

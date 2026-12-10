@@ -22,6 +22,7 @@ import com.vayunmathur.library.ui.dialog.TimePickerDialogContent
 import com.vayunmathur.library.ui.swipeBetweenRoutes
 import com.vayunmathur.library.util.DataStoreUtils
 import com.vayunmathur.library.util.DialogPage
+import com.vayunmathur.library.util.LoadingPage
 import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.SiblingPage
@@ -52,6 +53,7 @@ fun ClockTabs(
     backStack: NavBackStack<Route>,
     ds: DataStoreUtils,
     clockViewModel: ClockViewModel,
+    loadingTabRoute: Route = Route.Alarm,
 ) {
     val tabs =
         listOf<RouteTab<Route>>(
@@ -61,7 +63,12 @@ fun ClockTabs(
             RouteTab(Route.Timer, stringResource(R.string.label_timer)) { IconHourglass() },
             RouteTab(Route.Stopwatch, stringResource(R.string.channel_stopwatch_name)) { IconTimer() },
         )
-    TabbedPagerScaffold(backStack = backStack, tabs = tabs) {
+    TabbedPagerScaffold(
+        backStack = backStack,
+        tabs = tabs,
+        loadingRoute = Route.Loading,
+        loadingTabRoute = loadingTabRoute,
+    ) {
         Box(
             Modifier
                 .fillMaxSize()
@@ -70,6 +77,12 @@ fun ClockTabs(
                 },
         ) {
             MainNavigation(backStack) {
+                entry<Route.Loading>(metadata = LoadingPage()) {
+                    ClockLoadingScreen(
+                        onOpenSettings = { backStack.add(Route.AlarmSettings) },
+                        onAddAlarm = { backStack.add(Route.NewAlarmDialog()) },
+                    )
+                }
                 entry<Route.Clock>(metadata = SiblingPage()) {
                     ClockPage()
                 }

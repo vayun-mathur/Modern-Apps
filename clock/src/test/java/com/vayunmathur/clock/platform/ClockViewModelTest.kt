@@ -172,6 +172,11 @@ class ClockViewModelTest {
     }
 
     @Test
+    fun hasLoadedStartsFalseBeforeDataEmits() {
+        assertFalse(vm().hasLoaded.value)
+    }
+
+    @Test
     fun factoryCreatesAndRejects() {
         val factory = ClockViewModelFactory(app, ClockRepository.get(app))
         assertTrue(factory.create(ClockViewModel::class.java) is ClockViewModel)

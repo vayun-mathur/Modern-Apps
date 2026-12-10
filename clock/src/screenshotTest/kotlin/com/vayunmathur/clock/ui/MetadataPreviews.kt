@@ -1,9 +1,12 @@
 package com.vayunmathur.clock.ui
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
 import com.vayunmathur.clock.Route
@@ -69,7 +72,8 @@ private val MORNING = Instant.parse("2026-02-13T17:41:09Z")
  * app's real tabs — not bare screens, so the bottom bar users see is in the shot.
  * Only the selected tab is literal.
  *
- * Coverage beyond the five tabs: `AlarmSettings` from its stateless
+ * Coverage beyond the five tabs: `Loading` (`ClockLoadingScreen` inside the
+ * real 5-tab bottom bar), `AlarmSettings` from its stateless
  * [AlarmSettingsContent] slice, and the four dialog routes
  * (`SelectTimeZonesDialog`, `NewTimerDialog`, `NewAlarmDialog`,
  * `AlarmSetTimeDialog`) from their stateless dialog contents, all on phone.
@@ -199,6 +203,28 @@ class MetadataPreviews {
                     initialTime = LocalTime(6, 30),
                 )
             }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "11-loading", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview11Loading() {
+        DynamicTheme(darkTheme = true) {
+            val tabs = listOf(
+                PagerTab("Clock", { IconAccessTime() }) { Box(Modifier.fillMaxSize()) },
+                PagerTab("World clock", { IconGlobe() }) { Box(Modifier.fillMaxSize()) },
+                PagerTab("Alarm", { IconAlarm() }) {
+                    ClockLoadingScreen(onOpenSettings = {}, onAddAlarm = {})
+                },
+                PagerTab("Timer", { IconHourglass() }) { Box(Modifier.fillMaxSize()) },
+                PagerTab("Stopwatch", { IconTimer() }) { Box(Modifier.fillMaxSize()) },
+            )
+            TabbedPagerScaffold(
+                tabs = tabs,
+                pagerState = rememberPagerState(initialPage = 2, pageCount = { tabs.size }),
+                tabStyle = TabStyle.BottomNav,
+            )
         }
     }
 }

@@ -22,7 +22,10 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -80,17 +83,66 @@ class ClockViewModel(
 
     // --- Database-backed lists -----------------------------------------------
 
-    val timers: StateFlow<List<Timer>> = repository.timers.stateIn(
-        viewModelScope,
-        SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
-        emptyList(),
-    )
+    private val loadedLock = Any()
+    private var hasLoadedAlarms = false
+    private var hasLoadedTimers = false
+    private var hasLoadedCities = false
+    private var hasLoadedWorldClockCities = false
+    private val _hasLoaded = MutableStateFlow(false)
 
-    val alarms: StateFlow<List<Alarm>> = repository.alarms.stateIn(
-        viewModelScope,
-        SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
-        emptyList(),
-    )
+    /**
+     * Flips true once initial alarms, timers, and world-clock city data have all
+     * emitted at least once (even when empty), so [Route.Loading] never resolves
+     * to a premature empty state.
+     */
+    val hasLoaded: StateFlow<Boolean> = _hasLoaded.asStateFlow()
+
+    private fun updateHasLoadedLocked() {
+        if (hasLoadedAlarms && hasLoadedTimers && hasLoadedCities && hasLoadedWorldClockCities) {
+            _hasLoaded.value = true
+        }
+    }
+
+    val timers: StateFlow<List<Timer>> = flow { emitAll(repository.timers) }
+        .onEach {
+            synchronized(loadedLock) {
+                hasLoadedTimers = true
+                updateHasLoadedLocked()
+            }
+        }
+        .flowOn(Dispatchers.IO)
+        .stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+            emptyList(),
+        )
+
+    val alarms: StateFlow<List<Alarm>> = flow { emitAll(repository.alarms) }
+        .onEach {
+            synchronized(loadedLock) {
+                hasLoadedAlarms = true
+                updateHasLoadedLocked()
+            }
+        }
+        .flowOn(Dispatchers.IO)
+        .stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+            emptyList(),
+        )
+
+    val worldClockCities: StateFlow<List<String>> = WorldClockCities.flow(ds)
+        .onEach {
+            synchronized(loadedLock) {
+                hasLoadedWorldClockCities = true
+                updateHasLoadedLocked()
+            }
+        }
+        .stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+            emptyList(),
+        )
 
     fun upsert(timer: Timer, andThen: (Long) -> Unit = {}) {
         viewModelScope.launch(Dispatchers.IO) {
@@ -424,6 +476,10 @@ class ClockViewModel(
                 emptyMap()
             }
             _cities.value = map
+            synchronized(loadedLock) {
+                hasLoadedCities = true
+                updateHasLoadedLocked()
+            }
         }
     }
 

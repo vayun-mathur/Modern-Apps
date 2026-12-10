@@ -3,6 +3,7 @@ package com.vayunmathur.clock.ui
 import android.content.Intent
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
@@ -44,7 +45,7 @@ class ClockPagesUiTest {
     @Test
     fun routeSerializationRoundTrips() {
         val routes: List<Route> = listOf(
-            Route.Alarm, Route.Clock, Route.WorldClock, Route.Timer, Route.Stopwatch,
+            Route.Loading, Route.Alarm, Route.Clock, Route.WorldClock, Route.Timer, Route.Stopwatch,
             Route.AlarmSettings, Route.SelectTimeZonesDialog,
             Route.NewTimerDialog(300, "tea"), Route.NewAlarmDialog(7, 30, "wake", arrayListOf(1, 3), false),
         )
@@ -56,6 +57,36 @@ class ClockPagesUiTest {
         val setTime = Route.AlarmSetTimeDialog(5, kotlinx.datetime.LocalTime(8, 15))
         val encoded = Json.encodeToString(Route.serializer(), setTime)
         assertEquals(setTime.toString(), Json.decodeFromString(Route.serializer(), encoded).toString())
+    }
+
+    @Test
+    fun loadingRouteShowsHomeChromeAndTabsWithoutEmptyState() {
+        val backStack = NavBackStack(arrayOf<Route>(Route.Loading))
+        rule.setContent { ClockTabs(backStack, ds(), vm(), loadingTabRoute = Route.Alarm) }
+        rule.waitForIdle()
+        rule.onNodeWithText("Alarm").assertExists()
+        rule.onNodeWithText("World clock").assertExists()
+        rule.onNodeWithText("Set an alarm").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Settings").performClick()
+        rule.waitForIdle()
+        assertEquals(Route.AlarmSettings, backStack.last())
+    }
+
+    @Test
+    fun clockLoadingScreenWiresSettingsAndAddActions() {
+        var openedSettings = false
+        var addedAlarm = false
+        rule.setContent {
+            ClockLoadingScreen(
+                onOpenSettings = { openedSettings = true },
+                onAddAlarm = { addedAlarm = true },
+            )
+        }
+        rule.onNodeWithText("Set an alarm").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Settings").performClick()
+        rule.onNodeWithContentDescription("Add").performClick()
+        assertTrue(openedSettings)
+        assertTrue(addedAlarm)
     }
 
     @Test

@@ -33,7 +33,7 @@ fun WorldClockPage(
     val clock = rememberClock()
     val now = remember(clock) { { Instant.fromEpochMilliseconds(clock()) } }
     val cities by clockViewModel.cities.collectAsState()
-    val selectedCities by WorldClockCities.flow(ds).collectAsState(listOf())
+    val selectedCities by clockViewModel.worldClockCities.collectAsState()
 
     WorldClockScreen(
         backStack = backStack,
