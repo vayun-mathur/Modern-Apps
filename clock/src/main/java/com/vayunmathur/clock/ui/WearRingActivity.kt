@@ -13,6 +13,9 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.lifecycle.lifecycleScope
+import com.vayunmathur.clock.service.WearRingServiceState
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -71,8 +74,30 @@ class WearRingActivity : ComponentActivity() {
         private set
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        setShowWhenLocked(true)
+        setTurnScreenOn(true)
         super.onCreate(savedInstanceState)
         applyAlertIntent(intent)
+        val initialDismissSeq = (WearRingService.state.value as? WearRingServiceState.Dismissed)?.seq
+        lifecycleScope.launch {
+            WearRingService.state.collect { serviceState ->
+                when (serviceState) {
+                    is WearRingServiceState.Ringing -> {
+                        if (serviceState.kind == currentAlert.kind && serviceState.id == currentAlert.id) {
+                            // Service took over ringing; retire local audio/vibration so they never overlap.
+                            stopLocalRinging()
+                        }
+                    }
+                    is WearRingServiceState.Dismissed -> {
+                        if (serviceState.seq != initialDismissSeq && !isFinishing && !isDestroyed) {
+                            stopLocalRinging()
+                            finish()
+                        }
+                    }
+                    WearRingServiceState.Idle -> Unit
+                }
+            }
+        }
         setContent {
             val alert = currentAlert
             val alarm = alert.alarm
@@ -125,7 +150,7 @@ class WearRingActivity : ComponentActivity() {
                             item {
                                 WearFilledButton(
                                     label = stringResource(R.string.wear_dismiss),
-                                    onClick = { stopAndFinish(alert.id) },
+                                    onClick = { dismissAndFinish(alert) },
                                     icon = { IconClose(tint = LocalContentColor.current) },
                                 )
                             }
@@ -165,16 +190,18 @@ class WearRingActivity : ComponentActivity() {
             null
         }
         val previousId = currentAlert.id
-        if (previousId >= 0L && previousId != id) {
+        if (previousId >= 0L && (previousId != id || currentAlert.kind != kind)) {
             stopLocalRinging()
         }
         currentAlert = WearRingAlert(kind = kind, id = id, label = label, alarm = alarm)
 
         val vibrate = if (kind == RingKind.ALARM) (alarm?.vibrate ?: true) else true
-        if (!WearRingService.isRingingFor(kind, id)) {
+        if (WearRingService.isRingingFor(kind, id)) {
+            stopLocalRinging()
+        } else {
             startLocalRinging(vibrate = vibrate)
         }
-        scheduleAutoStop(id)
+        scheduleAutoStop(kind, id)
     }
 
     private fun startLocalRinging(vibrate: Boolean) {
@@ -208,10 +235,10 @@ class WearRingActivity : ComponentActivity() {
         }
     }
 
-    private fun scheduleAutoStop(alertId: Long) {
+    private fun scheduleAutoStop(kind: RingKind, alertId: Long) {
         timeoutRunnable?.let { timeoutHandler.removeCallbacks(it) }
         val runnable = Runnable {
-            if (!isFinishing && !isDestroyed && currentAlert.id == alertId) {
+            if (!isFinishing && !isDestroyed && currentAlert.kind == kind && currentAlert.id == alertId) {
                 stopAndFinish(alertId)
             }
         }
@@ -249,6 +276,14 @@ class WearRingActivity : ComponentActivity() {
                     exact = attempt.record.exact,
                 ),
             )
+        }
+        stopAndFinish(alert.id)
+    }
+
+    private fun dismissAndFinish(alert: WearRingAlert) {
+        if (alert.kind == RingKind.ALARM && alert.id >= 0L) {
+            WatchAlarmScheduler.cancelSnooze(this, alert.id)
+            WearClockStore.get(this).removeSnooze(alert.id)
         }
         stopAndFinish(alert.id)
     }

@@ -19,6 +19,7 @@ import com.vayunmathur.library.wearlink.conduit.OpenOnPhoneLauncher
 import com.vayunmathur.library.wearlink.conduit.WearLinkClientNode
 import java.io.DataInputStream
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -27,8 +28,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -141,6 +142,10 @@ class WearClockSync private constructor(context: Context) {
             val repository = ClockRepository.get(appContext)
             val ds = DataStoreUtils.getInstance(appContext)
             combine(repository.alarms, WorldClockCities.flow(ds)) { alarms, _ -> alarms }
+                .catch { e ->
+                    if (e is CancellationException) throw e
+                    Log.status(TAG, "clock change observer stopped: ${e.message}")
+                }
                 .collect { onClockChanged() }
         }
         node.start()
@@ -194,7 +199,9 @@ class WearClockSync private constructor(context: Context) {
         return sent
     }
 
-    private suspend fun buildSnapshot(): WearClockSnapshot? = runCatching {
+    // Broad catch is deliberate: Room or asset parsing can throw undocumented RuntimeExceptions.
+    @Suppress("TooGenericExceptionCaught")
+    private suspend fun buildSnapshot(): WearClockSnapshot? = try {
         val repository = ClockRepository.get(appContext)
         val alarms = repository.getAllAlarms().map { alarm ->
             WearClockAlarm(
@@ -215,7 +222,7 @@ class WearClockSync private constructor(context: Context) {
             )
         }
         val ds = DataStoreUtils.getInstance(appContext)
-        val cities = WorldClockCities.flow(ds).first()
+        val cities = WorldClockCities.get(ds)
         val zoneByCity = loadCityZones()
         val worldClocks = cities.mapNotNull { city ->
             zoneByCity[city]?.let { WearWorldClock(city = city, timezoneId = it) }
@@ -225,7 +232,12 @@ class WearClockSync private constructor(context: Context) {
             worldClocks = worldClocks,
             generatedAtMillis = Clock.System.now().toEpochMilliseconds(),
         )
-    }.onFailure { Log.status(TAG, "build snapshot failed: ${it.message}") }.getOrNull()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.status(TAG, "build snapshot failed: ${e.message}")
+        null
+    }
 
     /**
      * City -> IANA zone from the bundled cities.bin (same packed format the

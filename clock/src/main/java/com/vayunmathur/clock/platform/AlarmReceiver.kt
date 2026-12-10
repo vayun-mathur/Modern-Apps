@@ -13,6 +13,7 @@ import com.vayunmathur.clock.data.ClockRepository
 import com.vayunmathur.clock.service.AlarmSoundService
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.RINGTONE_SILENT
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -153,12 +154,12 @@ class AlarmReceiver : BroadcastReceiver() {
         val pendingResult = goAsync()
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
-                val alarm = repository.getAlarm(alarmId)
+                val alarm = repository.getAlarmOrNull(alarmId) ?: return@launch
                 if (isSnooze) {
                     // The snooze that just fired is spent; the alarm's own schedule was
                     // never touched (it lives on its own request code), so just clear it.
                     if (alarm.snoozedUntil != null) {
-                        repository.upsertAlarm(alarm.copy(snoozedUntil = null))
+                        repository.updateAlarmSnoozedUntil(alarmId, null)
                     }
                 } else {
                     if (alarm.days == 0) {
@@ -167,6 +168,8 @@ class AlarmReceiver : BroadcastReceiver() {
                         AlarmScheduler.schedule(context, alarm)
                     }
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.error(TAG, "Alarm $alarmId: could not reschedule", e)
             } finally {

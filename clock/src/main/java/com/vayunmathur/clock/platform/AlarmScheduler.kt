@@ -173,8 +173,12 @@ object AlarmScheduler {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         setAlarmClockOrFallback(alarmManager, triggerMillis, pendingIntent, alarm.id)
-        repository.upsertAlarm(
-            alarm.copy(snoozedUntil = Instant.fromEpochMilliseconds(triggerMillis))
+        // Update only snoozedUntil rather than upserting a potentially stale Alarm
+        // copy: AlarmReceiver disables a fired one-shot alarm concurrently with
+        // AlarmActivity loading it, so a full upsert can clobber enabled=false.
+        repository.updateAlarmSnoozedUntil(
+            alarm.id,
+            Instant.fromEpochMilliseconds(triggerMillis),
         )
     }
 
@@ -187,8 +191,19 @@ object AlarmScheduler {
         val alarmManager = context.getSystemService(AlarmManager::class.java)
         cancelSnooze(context, alarmManager, alarm.id)
         if (alarm.snoozedUntil != null) {
-            repository.upsertAlarm(alarm.copy(snoozedUntil = null))
+            repository.updateAlarmSnoozedUntil(alarm.id, null)
         }
+    }
+
+    /** Drops any armed and persisted snooze for [alarmId] without touching its regular schedule. */
+    suspend fun clearSnooze(
+        context: Context,
+        repository: ClockRepository,
+        alarmId: Long,
+    ) {
+        val alarmManager = context.getSystemService(AlarmManager::class.java)
+        cancelSnooze(context, alarmManager, alarmId)
+        repository.updateAlarmSnoozedUntil(alarmId, null)
     }
 
     internal fun ringRequestCode(alarmId: Long): Int = alarmId.toInt() * 2 + REQUEST_RING

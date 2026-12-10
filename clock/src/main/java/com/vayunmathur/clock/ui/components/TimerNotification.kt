@@ -24,16 +24,24 @@ fun sendTimerNotification(context: Context, timer: Timer, isStarting: Boolean) {
         putExtra("timer_name", timer.name)
     }
 
+    if (!isStarting) {
+        nm.cancel(notificationId)
+        val existingAlarm = PendingIntent.getBroadcast(
+            context, notificationId, alarmIntent,
+            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+        )
+        existingAlarm?.let {
+            am.cancel(it)
+            it.cancel()
+        }
+        return
+    }
+
+    com.vayunmathur.clock.platform.createNotificationChannels(context)
     val pendingAlarm = PendingIntent.getBroadcast(
         context, notificationId, alarmIntent,
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     )
-
-    if (!isStarting) {
-        nm.cancel(notificationId)
-        am.cancel(pendingAlarm)
-        return
-    }
 
     val monoNowMs = com.vayunmathur.clock.platform.DualTimeBase.elapsedRealtimeMs()
     val remaining = com.vayunmathur.clock.platform.timerRemaining(timer, Clock.System.now(), monoNowMs)
@@ -79,6 +87,11 @@ fun sendTimerNotification(context: Context, timer: Timer, isStarting: Boolean) {
     builder.addAction(R.drawable.ic_reset_24, context.getString(UiR.string.reset), resetIntent)
 
     nm.notify(notificationId, builder.build())
+    if (!timer.isRunning) {
+        am.cancel(pendingAlarm)
+        pendingAlarm.cancel()
+        return
+    }
     try {
         if (monoTriggerMs != null) {
             am.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, monoTriggerMs, pendingAlarm)

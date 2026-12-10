@@ -21,6 +21,7 @@ class SetTimerIntent : AssistantIntent<SetTimerData, Unit>(
     serializer<Unit>(),
 ) {
     override suspend fun performCalculation(input: SetTimerData) {
+        require(input.seconds > 0) { "timer seconds must be positive: ${input.seconds}" }
         val length = input.seconds.seconds
         val timer = Timer(
             isRunning = true,
@@ -32,6 +33,7 @@ class SetTimerIntent : AssistantIntent<SetTimerData, Unit>(
         )
         val repository = ClockRepository.get(this)
         val id = repository.upsertTimer(timer)
+        com.vayunmathur.clock.platform.createNotificationChannels(this)
         sendTimerNotification(this, timer.copy(id = id), true)
     }
 }

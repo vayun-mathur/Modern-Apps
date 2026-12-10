@@ -3,6 +3,7 @@ package com.vayunmathur.clock.service
 import android.content.Context
 import android.text.format.DateFormat
 import com.vayunmathur.clock.data.WearClockStore
+import com.vayunmathur.clock.domain.ArmedSnoozeRecord
 import com.vayunmathur.clock.domain.formatWearAlarmTime
 import com.vayunmathur.clock.sync.WearLinkBridge
 import com.vayunmathur.library.wearlink.clock.WearClockAlarm
@@ -29,13 +30,16 @@ class ClockTileService : MaTileService() {
         WearLinkBridge.get(context)
         val persisted = WearClockStore.get(context).state.value
         val snapshot = persisted.snapshot
-        if (snapshot.generatedAtMillis == 0L) return TileSnapshot.empty("Clock")
+        if (snapshot.generatedAtMillis == 0L && persisted.armedSnoozes.isEmpty()) {
+            return TileSnapshot.empty("Clock")
+        }
         val firedOneShotIds = persisted.firedOneShotIdsFor(snapshot.generatedAtMillis)
         return clockTileSnapshot(
             alarms = snapshot.alarms.filterNot { it.daysMask == 0 && it.alarmId in firedOneShotIds },
             nowMillis = System.currentTimeMillis(),
             zone = ZoneId.systemDefault(),
             is24Hour = DateFormat.is24HourFormat(context),
+            armedSnoozes = persisted.armedSnoozes,
         )
     }
 
@@ -53,13 +57,19 @@ fun clockTileSnapshot(
     nowMillis: Long,
     zone: ZoneId,
     is24Hour: Boolean = false,
+    armedSnoozes: List<ArmedSnoozeRecord> = emptyList(),
 ): TileSnapshot {
-    val next = alarms.filter { it.enabled }
-        .mapNotNull { alarm -> nextTriggerMillis(alarm, nowMillis, zone)?.let { it to alarm } }
-        .minByOrNull { it.first }
+    val alarmCandidates = alarms.filter { it.enabled }
+        .mapNotNull { alarm ->
+            nextTriggerMillis(alarm, nowMillis, zone)?.let { it to alarm.label.ifEmpty { "Alarm" } }
+        }
+    val snoozeCandidates = armedSnoozes
+        .filter { it.triggerMillis > nowMillis }
+        .map { it.triggerMillis to it.label.ifEmpty { "Alarm" } }
+    val next = (alarmCandidates + snoozeCandidates).minByOrNull { it.first }
         ?: return TileSnapshot(appName = "Clock", primary = "No alarms")
     val at = LocalDateTime.ofInstant(Instant.ofEpochMilli(next.first), zone)
-    val label = next.second.label.ifEmpty { "Alarm" }
+    val label = next.second
     val freshnessMillis = (next.first - nowMillis).coerceIn(
         MIN_FRESHNESS_MILLIS,
         TileSnapshot.DEFAULT_FRESHNESS_MILLIS,

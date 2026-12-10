@@ -83,10 +83,11 @@ internal fun NewTimerDialogContent(
     // Internal state is just the raw digits (up to 6)
     var timeInput by remember {
         mutableStateOf(
-            initialLengthSeconds?.let {
-                val h = it / 3600
-                val m = (it % 3600) / 60
-                val s = it % 60
+            initialLengthSeconds?.takeIf { it > 0 }?.let { raw ->
+                val clamped = raw.coerceAtMost(99 * 3600 + 59 * 60 + 59)
+                val h = clamped / 3600
+                val m = (clamped % 3600) / 60
+                val s = clamped % 60
                 "%02d%02d%02d".format(h, m, s).trimStart('0')
             } ?: ""
         )

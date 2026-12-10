@@ -1,5 +1,6 @@
 package com.vayunmathur.clock.platform
 
+import android.app.AlarmManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -7,6 +8,7 @@ import android.os.SystemClock
 import com.vayunmathur.clock.data.WearClockStore
 import com.vayunmathur.clock.domain.rebaseWatchStopwatchAfterBoot
 import com.vayunmathur.clock.domain.rebaseWatchTimerAfterBoot
+import com.vayunmathur.clock.domain.watchTimerRemainingMillis
 import com.vayunmathur.clock.sync.WearLinkBridge
 
 /**
@@ -43,9 +45,16 @@ class WearBootReceiver : BroadcastReceiver() {
                 rearmAlarms(context, store, rearmSnoozes = false)
                 WearLinkBridge.publishWatchState(context)
             }
+            Intent.ACTION_MY_PACKAGE_REPLACED,
+            AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED -> {
+                val now = System.currentTimeMillis()
+                val elapsed = SystemClock.elapsedRealtime()
+                rearmAlarms(context, store, rearmSnoozes = true, nowMillis = now)
+                rearmTimersInPlace(context, store, now, elapsed)
+                WearLinkBridge.publishWatchState(context)
+            }
             Intent.ACTION_LOCKED_BOOT_COMPLETED,
             Intent.ACTION_BOOT_COMPLETED,
-            Intent.ACTION_MY_PACKAGE_REPLACED,
             ACTION_QUICKBOOT_POWERON -> {
                 val now = System.currentTimeMillis()
                 val postBootElapsed = SystemClock.elapsedRealtime()
@@ -75,6 +84,31 @@ class WearBootReceiver : BroadcastReceiver() {
             rearmSnoozes = rearmSnoozes,
         )
         store.setArming(result.armed, result.failures, result.armedSnoozes)
+    }
+
+    /** Re-arm running timers without discarding monotonic anchors (app update / exact-alarm grant). */
+    private fun rearmTimersInPlace(
+        context: Context,
+        store: WearClockStore,
+        wallNowMillis: Long,
+        elapsedNowMillis: Long,
+    ) {
+        for (timer in store.state.value.timers) {
+            if (!timer.running || timer.finished) continue
+            val remaining = watchTimerRemainingMillis(timer, wallNowMillis, elapsedNowMillis)
+            if (remaining <= 0L) {
+                val done = timer.copy(
+                    running = false,
+                    finished = true,
+                    remainingMillis = 0L,
+                    startElapsedMillis = null,
+                )
+                store.upsertTimer(done)
+                WatchRingNotifier.show(context, RingKind.TIMER, done.id, done.label, vibrate = true)
+            } else {
+                WatchTimerScheduler.schedule(context, timer)
+            }
+        }
     }
 
     private fun restoreTimersAndStopwatch(

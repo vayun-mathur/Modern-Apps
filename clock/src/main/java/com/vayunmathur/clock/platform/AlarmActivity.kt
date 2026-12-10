@@ -16,7 +16,11 @@ import com.vayunmathur.clock.ui.components.formatAlarmTime
 import com.vayunmathur.clock.service.AlarmSoundService
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.DynamicTheme
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -24,6 +28,8 @@ import kotlinx.coroutines.withContext
 class AlarmActivity : ComponentActivity() {
     private var alarmId: Long = -1L
     private var alarm: Alarm? by mutableStateOf(null)
+    private var loadJob: Job? = null
+    private var actionHandled: Boolean = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         setShowWhenLocked(true); setTurnScreenOn(true); super.onCreate(savedInstanceState)
@@ -54,11 +60,15 @@ class AlarmActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        actionHandled = false
         alarmId = intent.getLongExtra("ALARM_ID", -1L)
         loadAlarm(intent)
     }
 
+    // Broad catch is deliberate: Room and SQLCipher can throw RuntimeExceptions or linkage Errors.
+    @Suppress("TooGenericExceptionCaught")
     private fun loadAlarm(intent: Intent) {
+        loadJob?.cancel()
         val id = intent.getLongExtra("ALARM_ID", -1L)
         if (id == -1L) {
             Log.error(TAG, "Ringing activity started without an alarm id")
@@ -66,55 +76,81 @@ class AlarmActivity : ComponentActivity() {
             return
         }
         alarm = null
-        lifecycleScope.launch(Dispatchers.IO) {
-            runCatching { ClockRepository.get(applicationContext).getAlarm(id) }
-                .onSuccess { loaded -> withContext(Dispatchers.Main) { alarm = loaded } }
-                .onFailure {
-                    Log.error(TAG, "Alarm $id: could not load ringing alarm", it)
-                    withContext(Dispatchers.Main) { finish() }
+        val appCtx = applicationContext
+        loadJob = lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                val loaded = ClockRepository.get(appCtx).getAlarm(id)
+                withContext(Dispatchers.Main) {
+                    if (alarmId == id) alarm = loaded
                 }
-        }
-    }
-
-    private fun dismissAlarm() {
-        val ringing = alarm
-        stopService(Intent(this, AlarmSoundService::class.java))
-        val nm = getSystemService(NotificationManager::class.java)
-        nm.cancel(ALARM_RING_NOTIFICATION_ID); finish()
-        if (ringing != null) {
-            // Dismissing also drops any pending snooze: the user stopped the alarm,
-            // they did not ask to be woken again in five minutes.
-            val ctx = this
-            lifecycleScope.launch(Dispatchers.IO) {
-                runCatching {
-                    AlarmScheduler.clearSnooze(ctx, ClockRepository.get(ctx), ringing)
-                }.onFailure {
-                    Log.error(TAG, "Alarm ${ringing.id}: could not clear snooze on dismiss", it)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                Log.error(TAG, "Alarm $id: could not load ringing alarm", e)
+                withContext(Dispatchers.Main) {
+                    if (alarmId == id) finish()
                 }
             }
         }
     }
 
+    // Broad catch is deliberate: Room and SQLCipher can throw RuntimeExceptions or linkage Errors.
+    @Suppress("TooGenericExceptionCaught")
+    private fun dismissAlarm() {
+        if (actionHandled) return
+        actionHandled = true
+        val ringing = alarm
+        val id = ringing?.id ?: alarmId
+        val appCtx = applicationContext
+        stopService(Intent(appCtx, AlarmSoundService::class.java))
+        val nm = getSystemService(NotificationManager::class.java)
+        nm.cancel(ALARM_RING_NOTIFICATION_ID)
+        if (id != -1L) {
+            // Cancel the armed snooze synchronously before finishing, and persist
+            // snoozedUntil=null on an independent IO scope so finish() destroying
+            // lifecycleScope cannot abort the database clear.
+            AlarmScheduler.cancelPendingSnooze(appCtx, id)
+            if (ringing == null || ringing.snoozedUntil != null) {
+                persistScope.launch {
+                    try {
+                        ClockRepository.get(appCtx).updateAlarmSnoozedUntil(id, null)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Throwable) {
+                        Log.error(TAG, "Alarm $id: could not clear snooze on dismiss", e)
+                    }
+                }
+            }
+        }
+        finish()
+    }
+
+    // Broad catch is deliberate: Room and SQLCipher can throw RuntimeExceptions or linkage Errors.
+    @Suppress("TooGenericExceptionCaught")
     private fun snoozeAlarm() {
+        if (actionHandled) return
         // Snooze is disabled until the alarm loads (snoozeEnabled above), but a
         // stale click could still land here; guard rather than schedule garbage.
         val ringing = alarm ?: return
+        actionHandled = true
+        val appCtx = applicationContext
         // Stop the sound first so the snooze tap never overlaps the old ring, and
         // clear the insistent notification the receiver posted: it keeps sounding
         // on the system side after the service dies.
-        stopService(Intent(this, AlarmSoundService::class.java))
+        stopService(Intent(appCtx, AlarmSoundService::class.java))
         getSystemService(NotificationManager::class.java).cancel(ALARM_RING_NOTIFICATION_ID)
-        val ctx = this
         lifecycleScope.launch(Dispatchers.IO) {
-            runCatching {
+            try {
                 AlarmScheduler.scheduleSnooze(
-                    ctx,
-                    ClockRepository.get(ctx),
+                    appCtx,
+                    ClockRepository.get(appCtx),
                     ringing,
                     ringing.snoozeMinutes,
                 )
-            }.onFailure {
-                Log.error(TAG, "Alarm ${ringing.id}: could not schedule snooze", it)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                Log.error(TAG, "Alarm ${ringing.id}: could not schedule snooze", e)
             }
             withContext(Dispatchers.Main) { finish() }
         }
@@ -122,5 +158,6 @@ class AlarmActivity : ComponentActivity() {
 
     private companion object {
         const val TAG = "AlarmActivity"
+        val persistScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     }
 }

@@ -7,6 +7,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
 import android.media.MediaPlayer
 import android.media.RingtoneManager
 import android.net.Uri
@@ -26,8 +28,18 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+/** Process-wide state of [WearRingService] so [WearRingActivity] avoids double-ringing and honors notification dismiss. */
+sealed interface WearRingServiceState {
+    data object Idle : WearRingServiceState
+    data class Ringing(val kind: RingKind, val id: Long) : WearRingServiceState
+    data class Dismissed(val seq: Long) : WearRingServiceState
+}
 
 /**
  * Lightweight watch foreground service that plays alarm/timer audio (`USAGE_ALARM`)
@@ -41,10 +53,15 @@ import kotlinx.coroutines.withContext
  */
 class WearRingService : Service() {
 
+    private val ringLock = Any()
     private var mediaPlayer: MediaPlayer? = null
     private var vibrator: Vibrator? = null
+    private var audioFocusRequest: AudioFocusRequest? = null
     private var timeoutJob: Job? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    @Volatile
+    private var ringGeneration: Long = 0L
 
     @Volatile
     private var destroyed = false
@@ -62,6 +79,9 @@ class WearRingService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent == null || intent.action == ACTION_STOP) {
             WatchRingNotifier.cancelFallbackNotification(this)
+            if (intent?.action == ACTION_STOP) {
+                _state.value = WearRingServiceState.Dismissed(++dismissSeq)
+            }
             stopSelf()
             return START_NOT_STICKY
         }
@@ -77,9 +97,15 @@ class WearRingService : Service() {
         val label = intent.getStringExtra(WatchRingNotifier.EXTRA_LABEL).orEmpty()
         val vibrate = intent.getBooleanExtra(WatchRingNotifier.EXTRA_VIBRATE, true)
 
-        stopRingLocked()
+        val token = synchronized(ringLock) {
+            timeoutJob?.cancel()
+            timeoutJob = null
+            stopRingLocked()
+            ++ringGeneration
+        }
         activeKind = kind
         activeId = id
+        _state.value = WearRingServiceState.Ringing(kind, id)
 
         // Refresh the ongoing foreground notification with the actual alert details + dismiss action.
         startForeground(
@@ -88,15 +114,16 @@ class WearRingService : Service() {
             ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK,
         )
 
-        timeoutJob?.cancel()
         timeoutJob = scope.launch {
             if (vibrate) {
-                withContext(Dispatchers.Main) { startVibration() }
+                withContext(Dispatchers.Main) { startVibration(token) }
             }
+            if (destroyed || ringGeneration != token) return@launch
             val alarmUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
             val fallbackUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
                 ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
-            val sounding = tryPlay(alarmUri) || tryPlay(fallbackUri)
+            val sounding = tryPlay(alarmUri, token) || tryPlay(fallbackUri, token)
+            if (destroyed || ringGeneration != token) return@launch
             if (sounding || vibrate) {
                 // Service owns the sound/vibration now; retire the insistent fallback so it does not double-ring.
                 WatchRingNotifier.cancelFallbackNotification(this@WearRingService)
@@ -104,7 +131,7 @@ class WearRingService : Service() {
                 Log.status(TAG, "Watch ring $kind/$id: no ringtone played; keeping fallback notification")
             }
             delay(RING_TIMEOUT_MS)
-            if (activeId == id && activeKind == kind) {
+            if (!destroyed && ringGeneration == token && activeId == id && activeKind == kind) {
                 Log.status(TAG, "Watch ring $kind/$id timed out; stopping")
                 stopSelf()
             }
@@ -148,26 +175,32 @@ class WearRingService : Service() {
             .build()
     }
 
-    private fun tryPlay(uri: Uri?): Boolean {
-        if (uri == null || destroyed) return false
+    private fun tryPlay(uri: Uri?, token: Long): Boolean {
+        if (uri == null || destroyed || ringGeneration != token) return false
+        val attributes = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_ALARM)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build()
         val player = MediaPlayer()
         return try {
-            player.setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_ALARM)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                    .build(),
-            )
+            player.setAudioAttributes(attributes)
             player.setDataSource(applicationContext, uri)
             player.isLooping = true
             player.prepare()
-            if (destroyed) {
-                runCatching { player.release() }
-                return false
+            val adopted = synchronized(ringLock) {
+                if (destroyed || ringGeneration != token) {
+                    false
+                } else {
+                    requestAlarmAudioFocus(attributes)
+                    mediaPlayer = player
+                    player.start()
+                    true
+                }
             }
-            mediaPlayer = player
-            player.start()
-            true
+            if (!adopted) {
+                runCatching { player.release() }
+            }
+            adopted
         } catch (e: Exception) {
             Log.status(TAG, "ringtone $uri failed: ${e.message}")
             runCatching { player.release() }
@@ -175,17 +208,30 @@ class WearRingService : Service() {
         }
     }
 
-    @Suppress("DEPRECATION")
-    private fun startVibration() {
-        if (destroyed) return
-        val vib = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            getSystemService(VibratorManager::class.java)?.defaultVibrator
-        } else {
-            getSystemService(Vibrator::class.java)
-        }
-        vibrator = vib
+    private fun requestAlarmAudioFocus(attributes: AudioAttributes) {
         runCatching {
-            vib?.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 400, 200), 0))
+            val am = getSystemService(AudioManager::class.java) ?: return
+            val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+                .setAudioAttributes(attributes)
+                .build()
+            audioFocusRequest = req
+            am.requestAudioFocus(req)
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun startVibration(token: Long) {
+        synchronized(ringLock) {
+            if (destroyed || ringGeneration != token) return
+            val vib = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                getSystemService(VibratorManager::class.java)?.defaultVibrator
+            } else {
+                getSystemService(Vibrator::class.java)
+            }
+            vibrator = vib
+            runCatching {
+                vib?.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 400, 200), 0))
+            }
         }
     }
 
@@ -193,6 +239,10 @@ class WearRingService : Service() {
         runCatching { mediaPlayer?.stop() }
         runCatching { mediaPlayer?.release() }
         mediaPlayer = null
+        audioFocusRequest?.let { req ->
+            audioFocusRequest = null
+            runCatching { getSystemService(AudioManager::class.java)?.abandonAudioFocusRequest(req) }
+        }
         runCatching { vibrator?.cancel() }
         vibrator = null
     }
@@ -201,9 +251,16 @@ class WearRingService : Service() {
         destroyed = true
         activeKind = null
         activeId = -1L
-        timeoutJob?.cancel()
+        synchronized(ringLock) {
+            ringGeneration++
+            timeoutJob?.cancel()
+            timeoutJob = null
+            stopRingLocked()
+        }
+        if (_state.value is WearRingServiceState.Ringing) {
+            _state.value = WearRingServiceState.Idle
+        }
         scope.cancel()
-        stopRingLocked()
         super.onDestroy()
     }
 
@@ -221,6 +278,12 @@ class WearRingService : Service() {
 
         @Volatile
         private var activeId: Long = -1L
+
+        @Volatile
+        private var dismissSeq: Long = 0L
+
+        private val _state = MutableStateFlow<WearRingServiceState>(WearRingServiceState.Idle)
+        val state: StateFlow<WearRingServiceState> = _state.asStateFlow()
 
         /** True when this service is actively ringing for the specified alert. */
         fun isRingingFor(kind: RingKind, id: Long): Boolean =

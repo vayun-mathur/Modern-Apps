@@ -164,8 +164,14 @@ class WearClockStore private constructor(private val context: Context) {
     }
 
     fun removeSnooze(alarmId: Long) {
+        var removed = false
         update { persisted ->
-            persisted.copy(armedSnoozes = persisted.armedSnoozes.filterNot { it.alarmId == alarmId })
+            val filtered = persisted.armedSnoozes.filterNot { it.alarmId == alarmId }
+            removed = filtered.size != persisted.armedSnoozes.size
+            persisted.copy(armedSnoozes = filtered)
+        }
+        if (removed) {
+            requestTileUpdate()
         }
     }
 

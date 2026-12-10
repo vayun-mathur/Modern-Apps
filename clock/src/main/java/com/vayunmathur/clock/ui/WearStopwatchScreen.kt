@@ -104,7 +104,12 @@ fun WearStopwatchScreen(
             item {
                 Chip(
                     onClick = {
-                        store.setStopwatch(stopwatch.copy(lapsMillis = stopwatch.lapsMillis + elapsed))
+                        val liveElapsed = watchStopwatchElapsedMillis(
+                            stopwatch,
+                            System.currentTimeMillis(),
+                            SystemClock.elapsedRealtime(),
+                        )
+                        store.setStopwatch(stopwatch.copy(lapsMillis = stopwatch.lapsMillis + liveElapsed))
                     },
                     label = { Text(stringResource(R.string.wear_lap), maxLines = 1) },
                     colors = ChipDefaults.secondaryChipColors(),

@@ -3,6 +3,7 @@ package com.vayunmathur.clock.platform
 import com.vayunmathur.library.util.DataStoreUtils
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 
 /**
  * The cities on the world clock list, in the order the user dragged them into.
@@ -14,7 +15,12 @@ object WorldClockCities {
     private const val KEY = "time_zones_order"
     private const val LEGACY_KEY = "time_zones"
 
-    fun flow(ds: DataStoreUtils): Flow<List<String>> = ds.stringFlow(KEY).map(::decode)
+    fun flow(ds: DataStoreUtils): Flow<List<String>> = ds.stringFlow(KEY).map(::decode).onStart {
+        if (ds.getStringAwait(KEY) == null) emit(emptyList())
+    }
+
+    /** Suspend read that returns an empty list when unset (never blocks like `stringFlow().first()`). */
+    suspend fun get(ds: DataStoreUtils): List<String> = decode(ds.getStringAwait(KEY))
 
     suspend fun set(ds: DataStoreUtils, cities: List<String>) {
         ds.setString(KEY, encode(cities))

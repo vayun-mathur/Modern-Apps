@@ -44,7 +44,9 @@ fun WorldClockPage(
                 is24Hour = DateFormat.is24HourFormat(context),
                 worldClocks =
                     selectedCities.mapNotNull { city ->
-                        cities?.get(city)?.let { WorldClock(city, TimeZone.of(it)) }
+                        cities?.get(city)?.let { tzId ->
+                            runCatching { WorldClock(city, TimeZone.of(tzId)) }.getOrNull()
+                        }
                     },
             ),
         onReorder = { reordered -> scope.launch { WorldClockCities.set(ds, reordered) } },

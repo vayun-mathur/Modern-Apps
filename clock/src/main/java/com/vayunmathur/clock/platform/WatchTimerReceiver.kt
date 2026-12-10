@@ -12,8 +12,11 @@ class WatchTimerReceiver : BroadcastReceiver() {
         if (timerId < 0L) return
         val label = intent.getStringExtra(WatchTimerScheduler.EXTRA_LABEL).orEmpty()
         val store = WearClockStore.get(context)
+        var shouldRing = false
         store.update { persisted ->
             val existing = persisted.timers.firstOrNull { it.id == timerId } ?: return@update persisted
+            if (!existing.running || existing.finished) return@update persisted
+            shouldRing = true
             val updated = existing.copy(
                 running = false,
                 finished = true,
@@ -24,6 +27,8 @@ class WatchTimerReceiver : BroadcastReceiver() {
                 timers = (persisted.timers.filterNot { it.id == timerId } + updated).sortedBy { it.id },
             )
         }
-        WatchRingNotifier.show(context, RingKind.TIMER, timerId, label, vibrate = true)
+        if (shouldRing) {
+            WatchRingNotifier.show(context, RingKind.TIMER, timerId, label, vibrate = true)
+        }
     }
 }

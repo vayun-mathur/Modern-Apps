@@ -21,7 +21,27 @@ object StopwatchNotificationHelper {
         val startMs = ds.getLong(StopwatchActionReceiver.KEY_STOPWATCH_START) ?: 0L
         val startMonoMs = (ds.getLong(StopwatchActionReceiver.KEY_STOPWATCH_START_MONO) ?: 0L)
             .takeIf { it > 0L }
+        postOrCancel(context, isRunning, totalMs, startMs, startMonoMs)
+    }
 
+    /** Suspend variant awaiting DataStore hydration (safe on cold-started receiver actions). */
+    suspend fun updateNotificationAwait(context: Context) {
+        val ds = DataStoreUtils.getInstance(context)
+        val isRunning = ds.getBooleanAwait(StopwatchActionReceiver.KEY_STOPWATCH_RUNNING, false)
+        val totalMs = ds.getLongAwait(StopwatchActionReceiver.KEY_STOPWATCH_TOTAL) ?: 0L
+        val startMs = ds.getLongAwait(StopwatchActionReceiver.KEY_STOPWATCH_START) ?: 0L
+        val startMonoMs = (ds.getLongAwait(StopwatchActionReceiver.KEY_STOPWATCH_START_MONO) ?: 0L)
+            .takeIf { it > 0L }
+        postOrCancel(context, isRunning, totalMs, startMs, startMonoMs)
+    }
+
+    private fun postOrCancel(
+        context: Context,
+        isRunning: Boolean,
+        totalMs: Long,
+        startMs: Long,
+        startMonoMs: Long?,
+    ) {
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
         if (!isRunning && totalMs == 0L) {
@@ -30,6 +50,7 @@ object StopwatchNotificationHelper {
             return
         }
 
+        createNotificationChannels(context)
         val contentText = formatElapsed(isRunning, totalMs, startMs, startMonoMs)
         val builder = baseBuilder(context, contentText)
         addActions(context, builder, isRunning)

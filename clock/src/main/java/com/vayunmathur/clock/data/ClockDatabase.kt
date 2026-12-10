@@ -104,6 +104,9 @@ interface TimerDao {
     @Query("SELECT * FROM Timer WHERE id = :id")
     suspend fun get(id: Long): Timer
 
+    @Query("SELECT * FROM Timer WHERE id = :id")
+    suspend fun getOrNull(id: Long): Timer?
+
     @Upsert
     suspend fun upsert(value: Timer): Long
 
@@ -122,6 +125,12 @@ interface AlarmDao {
 
     @Query("SELECT * FROM Alarm WHERE id = :id")
     suspend fun get(id: Long): Alarm
+
+    @Query("SELECT * FROM Alarm WHERE id = :id")
+    suspend fun getOrNull(id: Long): Alarm?
+
+    @Query("UPDATE Alarm SET snoozedUntil = :snoozedUntil WHERE id = :id")
+    suspend fun updateSnoozedUntil(id: Long, snoozedUntil: Instant?)
 
     @Upsert
     suspend fun upsert(value: Alarm): Long

@@ -10,6 +10,7 @@ import com.vayunmathur.clock.MainActivity
 import com.vayunmathur.clock.data.ClockRepository
 import com.vayunmathur.clock.data.Timer
 import com.vayunmathur.clock.R
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -23,6 +24,7 @@ class TimerReceiver : BroadcastReceiver() {
     // undocumented RuntimeExceptions (not just SQLiteException).
     @Suppress("TooGenericExceptionCaught")
     override fun onReceive(context: Context, intent: Intent) {
+        createNotificationChannels(context)
         val name = intent.getStringExtra("timer_name") ?: context.getString(R.string.label_timer)
         val id = intent.getLongExtra("timer_id", 0L)
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -50,24 +52,30 @@ class TimerReceiver : BroadcastReceiver() {
                     .setPriority(NotificationCompat.PRIORITY_HIGH)
                     .setCategory(NotificationCompat.CATEGORY_ALARM)
                     .setAutoCancel(true)
-                    .setFullScreenIntent(null, true)
                     .build()
                 nm.notify(id.hashCode(), notification)
 
                 val repository = ClockRepository.get(context)
-                // Persistence: keep timer visible after completion instead of deleting.
+                // Persistence: keep timer visible after completion instead of deleting,
+                // but never resurrect a timer that the user already deleted.
                 try {
-                    val existing = repository.getTimer(id)
-                    val completed = existing.copy(
-                        isRunning = false,
-                        remainingLength = Duration.ZERO,
-                        remainingStartTime = Clock.System.now(),
-                        remainingStartElapsedRealtime = null,
-                    )
-                    repository.upsertTimer(completed)
+                    val existing = repository.getTimerOrNull(id)
+                    if (existing == null) {
+                        nm.cancel(id.hashCode())
+                    } else {
+                        val completed = existing.copy(
+                            isRunning = false,
+                            remainingLength = Duration.ZERO,
+                            remainingStartTime = Clock.System.now(),
+                            remainingStartElapsedRealtime = null,
+                        )
+                        repository.upsertTimer(completed)
+                    }
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     Log.status(TAG, "could not load timer $id; writing minimal completed row", e)
-                    // Fallback: upsert a minimal completed timer if get fails
+                    // Fallback: upsert a minimal completed timer if DB read fails unexpectedly
                     val completedFallback = Timer(
                         isRunning = false,
                         name = name,
@@ -76,13 +84,16 @@ class TimerReceiver : BroadcastReceiver() {
                         totalLength = Duration.ZERO,
                         id = id,
                     )
-                    // Try to preserve totalLength from name-based heuristic: keep ZERO if unknown
                     try {
                         repository.upsertTimer(completedFallback)
-                    } catch (ignored: Exception) {
-                        // Best-effort: if even fallback fails, keep original delete behavior skipped
+                    } catch (ce: CancellationException) {
+                        throw ce
+                    } catch (_: Exception) {
+                        // Best-effort: skip if fallback write also fails
                     }
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.error(TAG, "could not complete timer $id", e)
             } finally {

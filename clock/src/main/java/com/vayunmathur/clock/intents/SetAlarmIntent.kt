@@ -20,6 +20,8 @@ class SetAlarmIntent : AssistantIntent<SetAlarmData, Unit>(
     serializer<Unit>(),
 ) {
     override suspend fun performCalculation(input: SetAlarmData) {
+        require(input.hour in 0..23) { "hour out of range: ${input.hour}" }
+        require(input.minute in 0..59) { "minute out of range: ${input.minute}" }
         val alarm = Alarm(
             time = LocalTime(input.hour, input.minute),
             name = input.label,

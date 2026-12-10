@@ -11,11 +11,13 @@ import androidx.core.app.NotificationCompat
 import com.vayunmathur.clock.R
 import com.vayunmathur.clock.data.ClockRepository
 import com.vayunmathur.clock.data.Timer
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
+import kotlin.time.Duration
 
 /** Handles timer notification actions (pause, resume, cancel, reset) against persisted timers. */
 class TimerActionReceiver : BroadcastReceiver() {
@@ -30,6 +32,8 @@ class TimerActionReceiver : BroadcastReceiver() {
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
                 handleAction(context, action, timerId)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.error(TAG, "Timer $timerId: action $action failed", e)
             } finally {
@@ -40,7 +44,7 @@ class TimerActionReceiver : BroadcastReceiver() {
 
     private suspend fun handleAction(context: Context, action: String, timerId: Long) {
         val repository = ClockRepository.get(context)
-        val timer = repository.getTimer(timerId)
+        val timer = repository.getTimerOrNull(timerId) ?: return
         when (action) {
             ACTION_PAUSE -> pauseTimer(context, repository, timer)
             ACTION_RESUME -> resumeTimer(context, repository, timer)
@@ -68,8 +72,15 @@ class TimerActionReceiver : BroadcastReceiver() {
         repository: ClockRepository,
         timer: Timer,
     ) {
-        // Resume the timer: update DB with fresh dual anchors, reschedule notification
-        val resumedTimer = timer.started()
+        // Ignore duplicate resume on an already-running timer: calling started()
+        // again would reset the start anchor without deducting elapsed time.
+        if (timer.isRunning) return
+        val base = if (timer.remainingLength <= Duration.ZERO) {
+            timer.copy(remainingLength = timer.totalLength)
+        } else {
+            timer
+        }
+        val resumedTimer = base.started()
         repository.upsertTimer(resumedTimer)
         com.vayunmathur.clock.ui.components.sendTimerNotification(
             context,
@@ -119,9 +130,12 @@ class TimerActionReceiver : BroadcastReceiver() {
             context,
             timer.id.hashCode(),
             alarmIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
         )
-        am.cancel(pendingAlarm)
+        pendingAlarm?.let {
+            am.cancel(it)
+            it.cancel()
+        }
     }
 
         /** Notification action names broadcast to this receiver. */

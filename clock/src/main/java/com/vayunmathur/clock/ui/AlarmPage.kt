@@ -9,6 +9,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -32,7 +33,7 @@ fun AlarmPage(backStack: NavBackStack<Route>, clockViewModel: ClockViewModel) {
     val soundTitle = stringResource(R.string.sound)
     val alarmScheduler = AlarmScheduler
 
-    var pickingAlarmId by remember { mutableStateOf<Long?>(null) }
+    var pickingAlarmId by rememberSaveable { mutableStateOf<Long?>(null) }
     val ringtoneLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->

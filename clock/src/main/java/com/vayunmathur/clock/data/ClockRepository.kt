@@ -3,6 +3,7 @@ package com.vayunmathur.clock.data
 import android.content.Context
 import com.vayunmathur.library.room.RoomRepository
 import kotlinx.coroutines.flow.Flow
+import kotlin.time.Instant
 
 /**
  * Single source of truth for all Clock persisted data.
@@ -32,6 +33,7 @@ class ClockRepository private constructor(context: Context) :
     // ------------------------------------------------------------------
 
     suspend fun getTimer(id: Long): Timer = timerDao.get(id)
+    suspend fun getTimerOrNull(id: Long): Timer? = timerDao.getOrNull(id)
     suspend fun getAllTimers(): List<Timer> = timerDao.getAll()
     suspend fun upsertTimer(timer: Timer): Long = timerDao.upsert(timer)
     suspend fun deleteTimer(timer: Timer): Int = timerDao.delete(timer)
@@ -41,8 +43,11 @@ class ClockRepository private constructor(context: Context) :
     // ------------------------------------------------------------------
 
     suspend fun getAlarm(id: Long): Alarm = alarmDao.get(id)
+    suspend fun getAlarmOrNull(id: Long): Alarm? = alarmDao.getOrNull(id)
     suspend fun getAllAlarms(): List<Alarm> = alarmDao.getAll()
     suspend fun upsertAlarm(alarm: Alarm): Long = alarmDao.upsert(alarm)
+    suspend fun updateAlarmSnoozedUntil(id: Long, snoozedUntil: Instant?) =
+        alarmDao.updateSnoozedUntil(id, snoozedUntil)
     suspend fun deleteAlarm(alarm: Alarm): Int = alarmDao.delete(alarm)
 
     /** Holds the process-wide [ClockRepository] singleton. */
