@@ -125,10 +125,16 @@ object UsbConnector {
     private fun onAttached(context: Context, accessory: UsbAccessory) {
         lastAccessory = accessory
         val manager = context.getSystemService(UsbManager::class.java)
+        if (manager == null) {
+            session.onOpenFailed("no USB service")
+            TransportState.publishUsb(session)
+            return
+        }
+        val granted = manager.hasPermission(accessory)
         session.onAttachedWithPermission(
             accessory.manufacturer,
             accessory.model,
-            hasPermission = manager?.hasPermission(accessory) == true,
+            hasPermission = granted,
         )
         TransportState.publishUsb(session)
         // TPlus variant note: a TPlus head unit arrives on this same ATTACHED
@@ -138,7 +144,6 @@ object UsbConnector {
         // agnostic and the session reuses TLS/GAL verbatim. MANAGE_USB would
         // gate only the reset/role-switch side (see ConnectionResetReceiver).
         Log.status(TAG, "USB accessory attached: ${session.accessoryLabel}")
-        val granted = manager?.hasPermission(accessory) == true
         if (granted) open(context, accessory) else requestPermission(context, accessory)
     }
 
@@ -162,7 +167,11 @@ object UsbConnector {
     }
 
     private fun open(context: Context, accessory: UsbAccessory) {
-        val manager = context.getSystemService(UsbManager::class.java) ?: return
+        val manager = context.getSystemService(UsbManager::class.java) ?: run {
+            session.onOpenFailed("no USB service")
+            TransportState.publishUsb(session)
+            return
+        }
         val fd: ParcelFileDescriptor = runCatching { manager.openAccessory(accessory) }
             .getOrNull() ?: run {
                 session.onOpenFailed("could not open ${accessory.model}")

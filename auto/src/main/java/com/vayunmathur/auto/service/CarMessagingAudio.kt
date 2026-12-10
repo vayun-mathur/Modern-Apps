@@ -33,6 +33,10 @@ class CarMessagingAudio(
     private val transcribe: (ByteArray, (String) -> Unit) -> Unit = { _, _ -> },
 ) : MessagingAudio {
 
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val timeoutLock = Any()
+    private var pendingTimeout: Runnable? = null
+
     override fun speakOnCar(text: String) {
         tts()?.speak(text) ?: onEvent(AudioEvent.TtsDropped("no-tts"))
     }
@@ -42,7 +46,18 @@ class CarMessagingAudio(
             Log.status(TAG, "voice reply for $threadId with no mic channel")
             return
         }
+        val timeout = Runnable { channel.endTurn() }
+        synchronized(timeoutLock) {
+            pendingTimeout?.let(mainHandler::removeCallbacks)
+            pendingTimeout = timeout
+        }
         channel.beginTurn { pcm ->
+            synchronized(timeoutLock) {
+                if (pendingTimeout === timeout) {
+                    mainHandler.removeCallbacks(timeout)
+                    pendingTimeout = null
+                }
+            }
             if (pcm.isEmpty()) {
                 Log.dev(TAG, "mic turn for $threadId yielded nothing")
                 return@beginTurn
@@ -55,15 +70,9 @@ class CarMessagingAudio(
                     Log.dev(TAG, "mic turn for $threadId transcribed nothing")
                 }
             }
-            // The turn stays open until the head unit ends it; the service
-            // closes it on release or on the next reply-begin.
-            channel.endTurn()
         }
         // Bound the turn: an unanswered mic stream must not retain forever.
-        Handler(Looper.getMainLooper()).postDelayed(
-            { channel.endTurn() },
-            TURN_TIMEOUT_MS,
-        )
+        mainHandler.postDelayed(timeout, TURN_TIMEOUT_MS)
     }
 
     private companion object {

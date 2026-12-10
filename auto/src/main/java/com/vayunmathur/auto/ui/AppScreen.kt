@@ -53,7 +53,9 @@ private fun MapSurfaceIsland(modifier: Modifier = Modifier) {
                         prev?.release()
                     }
 
-                    override fun onSurfaceTextureSizeChanged(surface: SurfaceTexture, width: Int, height: Int) = Unit
+                    override fun onSurfaceTextureSizeChanged(surface: SurfaceTexture, width: Int, height: Int) {
+                        activeSurface?.let { CarLauncherState.mapSurfaceListener?.invoke(it, width, height) }
+                    }
 
                     override fun onSurfaceTextureDestroyed(surface: SurfaceTexture): Boolean {
                         CarLauncherState.mapSurfaceListener?.invoke(null, 0, 0)

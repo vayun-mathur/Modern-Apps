@@ -80,8 +80,14 @@ private fun ProjectionService.maybeCreateVideoSink(next: GalServiceProto, connec
                 snapshots = { guidanceMonitor?.snapshots?.value },
             )
             // Rail cluster + call card feeds: the display caches
-            // both for presentations created later.
-            sink.wiring.setPhoneStatusSource { phoneStatusMonitor?.snapshot }
+            // both for presentations created later. Refresh DND + badge
+            // on the 1Hz pull so updates during a drive show live.
+            sink.wiring.setPhoneStatusSource {
+                phoneStatusMonitor?.let { monitor ->
+                    monitor.refreshDndAndBadge()
+                    monitor.snapshot
+                }
+            }
             sink.wiring.setCallSource(
                 get = { AutoSessionState.activeCall.value },
                 onAnswer = { CarProjectionInCallService.answerCall() },

@@ -69,8 +69,18 @@ class ProjectionService : Service() {
     @androidx.car.app.annotations.ExperimentalCarApi
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (running) return START_STICKY
+        val promoted = runCatching {
+            startForeground(ProjectionNotification.NOTIFICATION_ID, ProjectionNotification.build(this))
+            true
+        }.getOrElse {
+            Log.status(TAG, "could not promote ProjectionService to foreground", it)
+            false
+        }
+        if (!promoted) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
         running = true
-        startForeground(ProjectionNotification.NOTIFICATION_ID, ProjectionNotification.build(this))
         publishCredentialExpiry()
         // The now-playing feed outlives any one session: the phone card shows it
         // between connections, and the car card picks the latest up on bring-up.
@@ -227,7 +237,7 @@ class ProjectionService : Service() {
 
     @androidx.car.app.annotations.ExperimentalCarApi
     private fun session(server: HeadUnitServer) {
-        server.accept().use { socket ->
+        server.accept(shouldAbort = { !running || TransportIntake.hasPending() }).use { socket ->
             // The TCP loopback path wraps its socket as an intake pending so
             // it runs the same body as USB/wireless: one session shape, three
             // intakes. The socket `use` still owns the socket itself; the
@@ -250,14 +260,19 @@ class ProjectionService : Service() {
     private fun sessionOnTransport(transport: GalTransport, carName: String) {
         // A head unit is on the wire; the phone status screen leaves Disconnected.
         AutoSessionState.onSocketAccepted()
-        val connection = GalConnection(
-            transport = transport,
-            sslContext = GalCredential.fromAssets(assets),
-            deviceModel = Build.MODEL,
-            deviceManufacturer = Build.MANUFACTURER,
-            onChannelMessage = { message -> routeChannelMessage(message) },
-            trace = { Log.dev(TAG, it) },
-        )
+        val connection = try {
+            GalConnection(
+                transport = transport,
+                sslContext = GalCredential.fromAssets(assets),
+                deviceModel = Build.MODEL,
+                deviceManufacturer = Build.MANUFACTURER,
+                onChannelMessage = { message -> routeChannelMessage(message) },
+                trace = { Log.dev(TAG, it) },
+            )
+        } catch (t: Throwable) {
+            AutoSessionState.onSessionEnd(t.message ?: "credential error")
+            throw t
+        }
 
         // The session owns focus arbitration; mirror accepted changes to the
         // phone flows so the status screen, input gate and audio sinks all
@@ -595,7 +610,7 @@ class ProjectionService : Service() {
         }
     }
 
-    internal var video: VideoSinkChannel? = null
+    @Volatile internal var video: VideoSinkChannel? = null
 
     /**
      * The Phase 2 input owner, created when the entry carrying `input_source`
@@ -606,9 +621,9 @@ class ProjectionService : Service() {
      * forward into the car UI and count as consumed when the render pair is
      * up.
      */
-    internal var input: InputChannel? = null
+    @Volatile internal var input: InputChannel? = null
     /** Discovery-bound input channel id; null until the input entry opens. */
-    internal var inputChannelId: Int? = null
+    @Volatile internal var inputChannelId: Int? = null
 
     /**
      * The Phase 7 messaging owner, created when ch14 opens in [openNext] like
@@ -618,7 +633,7 @@ class ProjectionService : Service() {
      * replies on the ch6 mic source); [MessagingAudio.NoOp] remains the seam's
      * pre-audio holder for tests. Assumptions live in `MessagingAudio.kt`.
      */
-    internal var messaging: MessagingCarAppService? = null
+    @Volatile internal var messaging: MessagingCarAppService? = null
 
     /**
      * The Phase 3 audio owners: system sink (ch4, transient) and media sink
@@ -629,8 +644,8 @@ class ProjectionService : Service() {
      * 0x13 via the session's focus listener. Ch3 guidance stays with
      * sensors-dev's [GuidanceChannel] stub -- this owner answers only for 4/5.
      */
-    internal var audioSys: AudioSinkChannel? = null
-    internal var audioMedia: AudioSinkChannel? = null
+    @Volatile internal var audioSys: AudioSinkChannel? = null
+    @Volatile internal var audioMedia: AudioSinkChannel? = null
 
     /**
      * The Phase 3 mic owner (upstream), created when the entry carrying
@@ -639,9 +654,9 @@ class ProjectionService : Service() {
      * session above. Retention is permission-gated ([MicPermission]) --
      * without the grant chunks are acked and counted only.
      */
-    internal var mic: MicSourceChannel? = null
+    @Volatile internal var mic: MicSourceChannel? = null
     /** Discovery-bound mic channel id; null until the mic entry opens. */
-    internal var micChannelId: Int? = null
+    @Volatile internal var micChannelId: Int? = null
 
     /**
      * Phone-side TTS feeding the system sink. Outlives nothing: started with
@@ -649,7 +664,7 @@ class ProjectionService : Service() {
      * arrive before ch4 opens), stopped with it. Feeds through the sink's
      * thread-safe `feedWav`; never blocks the caller.
      */
-    internal var tts: CarTts? = null
+    @Volatile internal var tts: CarTts? = null
 
     /**
      * The Phase 5 sensor owner, created when the entry carrying
@@ -660,9 +675,9 @@ class ProjectionService : Service() {
      * 0); live values land with Phase 6 maps-dev through the [SensorChannel]
      * seams.
      */
-    internal var sensors: SensorChannel? = null
+    @Volatile internal var sensors: SensorChannel? = null
     /** Discovery-bound sensor channel id; null until the sensor entry opens. */
-    internal var sensorChannelId: Int? = null
+    @Volatile internal var sensorChannelId: Int? = null
 
     /**
      * The Phase 5 guidance owner, created when ch3 opens in [openNext] like
@@ -671,7 +686,7 @@ class ProjectionService : Service() {
      * shape and stays idle; live TTS starts the stream through the
      * [GuidanceChannel] seam.
      */
-    internal var guidance: GuidanceChannel? = null
+    @Volatile internal var guidance: GuidanceChannel? = null
 
     /**
      * The Phase 5 nav-status owner, created when ch10 opens in [openNext]
@@ -679,17 +694,17 @@ class ProjectionService : Service() {
      * Posts the inactive stub on its grant; live turn updates land with Phase
      * 6 maps-dev through [NavStatusChannel.postStatus].
      */
-    internal var navStatus: NavStatusChannel? = null
+    @Volatile internal var navStatus: NavStatusChannel? = null
 
     /** Outlives sessions; owned by the service, not the pump thread. */
-    internal var mediaMonitor: MediaPlaybackMonitor? = null
+    @Volatile internal var mediaMonitor: MediaPlaybackMonitor? = null
 
     /**
      * Session-scoped phone status (signal/battery/DND/badge) for the rail
      * cluster. Started with the session like TTS; the cluster pulls the
      * latest snapshot on its 1Hz tick. Stopped with the session.
      */
-    internal var phoneStatusMonitor: PhoneStatusMonitor? = null
+    @Volatile internal var phoneStatusMonitor: PhoneStatusMonitor? = null
 
     /**
      * Session-scoped guidance, like TTS: started with the session (position
@@ -698,7 +713,7 @@ class ProjectionService : Service() {
      * last-known. The car-app host rides alongside through
      * [carAppHostSession] (split for the 800-line limit).
      */
-    internal var guidanceMonitor: NavGuidanceMonitor? = null
+    @Volatile internal var guidanceMonitor: NavGuidanceMonitor? = null
     internal val carAppHostSession = CarAppHostSession(this) { video }
 
     /**
@@ -737,7 +752,9 @@ class ProjectionService : Service() {
         private const val CAR_NAME = "Desktop Head Unit"
 
         fun start(context: Context) {
-            context.startForegroundService(Intent(context, ProjectionService::class.java))
+            runCatching {
+                context.startForegroundService(Intent(context, ProjectionService::class.java))
+            }.onFailure { Log.status(TAG, "could not start ProjectionService", it) }
         }
     }
 }

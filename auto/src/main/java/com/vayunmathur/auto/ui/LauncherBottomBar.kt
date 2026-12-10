@@ -30,8 +30,10 @@ import com.vayunmathur.library.ui.LocalContentColor
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.rememberClock
 import java.text.DateFormat
 import java.util.Date
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * The car launcher's bottom bar: home | pins | status.
@@ -69,7 +71,14 @@ fun LauncherBottomBar(
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                for (app in pinned.take(MAX_DOCK_APPS)) {
+                val baseDock = pinned.take(MAX_DOCK_APPS)
+                val visibleDock = if (selectedId != null && baseDock.none { it.id == selectedId }) {
+                    val transient = pinned.firstOrNull { it.id == selectedId }
+                    if (transient != null) baseDock + transient else baseDock
+                } else {
+                    baseDock
+                }
+                for (app in visibleDock) {
                     DockCell(
                         app = app,
                         selected = app.id == selectedId,
@@ -155,10 +164,9 @@ private fun StatusCluster(status: PhoneStatus?, modifier: Modifier = Modifier) {
 
 @Composable
 private fun rememberClockText(): String {
-    val formatted = androidx.compose.runtime.remember {
-        DateFormat.getTimeInstance(DateFormat.SHORT).format(Date())
-    }
-    return formatted
+    val now = rememberClock(1.seconds)
+    val millis = now()
+    return DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(millis))
 }
 
 private const val MAX_DOCK_APPS = 5

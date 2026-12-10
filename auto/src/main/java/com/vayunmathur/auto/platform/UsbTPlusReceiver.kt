@@ -3,6 +3,7 @@ package com.vayunmathur.auto.platform
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.hardware.usb.UsbManager
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.auto.network.UsbConnector
 
@@ -19,16 +20,21 @@ import com.vayunmathur.auto.network.UsbConnector
 class UsbTPlusReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != ACTION_USB_TPLUS_ATTACHED &&
-            intent.action != ACTION_USB_TPLUS_DETACHED
-        ) {
-            return
-        }
-        Log.status(TAG, "TPlus accessory event ${intent.action}; entering the USB attach path")
-        if (!UsbConnector.onAccessoryIntent(context, intent)) {
-            // Not a stock accessory extra: re-drive as a force-start so the
-            // last accessory still brings up without a replug.
-            UsbConnector.forceStart(context)
+        when (intent.action) {
+            ACTION_USB_TPLUS_ATTACHED -> {
+                Log.status(TAG, "TPlus accessory attached; entering the USB attach path")
+                val translated = Intent(intent).setAction(UsbManager.ACTION_USB_ACCESSORY_ATTACHED)
+                if (!UsbConnector.onAccessoryIntent(context, translated)) {
+                    // No stock accessory extra: re-drive as a force-start so the
+                    // last accessory still brings up without a replug.
+                    UsbConnector.forceStart(context)
+                }
+            }
+            ACTION_USB_TPLUS_DETACHED -> {
+                Log.status(TAG, "TPlus accessory detached; clearing USB state")
+                val translated = Intent(intent).setAction(UsbManager.ACTION_USB_ACCESSORY_DETACHED)
+                UsbConnector.onAccessoryIntent(context, translated)
+            }
         }
     }
 

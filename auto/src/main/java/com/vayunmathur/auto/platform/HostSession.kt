@@ -83,12 +83,13 @@ class HostSession(
     /** Whether the app registered an API 8 media playback token. */
     private val mediaToken = AtomicReference(false)
 
+    private val surfaceLock = Any()
     private var localSurface: Surface? = null
     private var localWidth = 0
     private var localHeight = 0
     private var localDpi = DEFAULT_DPI
 
-    private var connection: ServiceConnection? = null
+    @Volatile private var connection: ServiceConnection? = null
 
     /** Host-side mirror of the app's 5-template task stack (SPEC §2.2). */
     internal val taskStack = HostTaskStack()
@@ -141,11 +142,15 @@ class HostSession(
 
             override fun onBindingDied(name: ComponentName?) {
                 Log.status(TAG, "$component binding died")
+                carApp = null
+                bound = false
+                handshakeDone = false
                 postError("$label stopped unexpectedly.")
             }
 
             override fun onNullBinding(name: ComponentName?) {
                 Log.status(TAG, "$component returned null binding")
+                bound = false
                 mainHandler.post { onTemplate(HostTemplate.Pane(title = null)) }
             }
         }
@@ -156,7 +161,10 @@ class HostSession(
         }.getOrDefault(false)
         bound = ok
         Log.status(TAG, "bindService returned $ok")
-        if (!ok) postError("Couldn't connect to $label.")
+        if (!ok) {
+            connection = null
+            postError("Couldn't connect to $label.")
+        }
     }
 
     /** Replaces the loading spinner with a terminal message; every dead-end bind path ends here. */
@@ -169,10 +177,12 @@ class HostSession(
      * Safe from any thread; the binder answer hops off the caller.
      */
     fun setSurface(surface: Surface, widthPx: Int, heightPx: Int) {
-        localSurface = surface
-        localWidth = widthPx
-        localHeight = heightPx
-        localDpi = appContext.resources.displayMetrics.densityDpi
+        synchronized(surfaceLock) {
+            localSurface = surface
+            localWidth = widthPx
+            localHeight = heightPx
+            localDpi = appContext.resources.displayMetrics.densityDpi
+        }
         thread(name = "ma-auto-carhost-surface", isDaemon = true) { pushSurface() }
     }
 
@@ -183,11 +193,20 @@ class HostSession(
      */
     fun clearSurface() {
         val cb = surfaceCallback
-        val last = localSurface
-        localSurface = null
+        val last: Surface?
+        val w: Int
+        val h: Int
+        val dpi: Int
+        synchronized(surfaceLock) {
+            last = localSurface
+            w = localWidth
+            h = localHeight
+            dpi = localDpi
+            localSurface = null
+        }
         if (cb != null && last != null) {
             runCatching {
-                val container = SurfaceContainer(last, localWidth, localHeight, localDpi)
+                val container = SurfaceContainer(last, w, h, dpi)
                 bundleOf(container)?.let { cb.onSurfaceDestroyed(it, doneCallback()) }
             }.onFailure { Log.status(TAG, "onSurfaceDestroyed failed", it) }
         }
@@ -299,10 +318,14 @@ class HostSession(
         }
         val config = Configuration(appContext.resources.configuration)
         val intent = Intent(Intent.ACTION_MAIN)
+        if (carApp !== app) return
         val started =
             roundTrip("onAppCreate") { cb -> app.onAppCreate(carHostBinder, intent, config, cb) } == CallResult.OK &&
+                carApp === app &&
                 roundTrip("onAppStart") { cb -> app.onAppStart(cb) } == CallResult.OK &&
+                carApp === app &&
                 roundTrip("onAppResume") { cb -> app.onAppResume(cb) } == CallResult.OK
+        if (carApp !== app) return
         if (!started) {
             postError("$label couldn't start.")
             return
@@ -377,7 +400,7 @@ class HostSession(
                 postError("$label didn't respond.")
                 return
             }
-        latch.await(CALL_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+        runCatching { latch.await(CALL_TIMEOUT_MS, TimeUnit.MILLISECONDS) }
         val manager = managerRef.get() ?: run {
             Log.status(TAG, "getManager returned no manager")
             postError("$label didn't respond.")
@@ -404,7 +427,7 @@ class HostSession(
                 postError("$label didn't respond.")
                 return
             }
-        templateLatch.await(CALL_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+        runCatching { templateLatch.await(CALL_TIMEOUT_MS, TimeUnit.MILLISECONDS) }
         val wrapper = templateRef.get() as? androidx.car.app.model.TemplateWrapper ?: run {
             Log.status(TAG, "getTemplate returned no template for $component")
             postError("$label didn't respond.")
@@ -422,10 +445,19 @@ class HostSession(
 
     private fun pushSurface() {
         val cb = surfaceCallback ?: return
-        val surface = localSurface ?: return
-        if (localWidth <= 0 || localHeight <= 0) return
+        val surface: Surface
+        val w: Int
+        val h: Int
+        val dpi: Int
+        synchronized(surfaceLock) {
+            surface = localSurface ?: return
+            w = localWidth
+            h = localHeight
+            dpi = localDpi
+        }
+        if (w <= 0 || h <= 0) return
         runCatching {
-            bundleOf(SurfaceContainer(surface, localWidth, localHeight, localDpi))
+            bundleOf(SurfaceContainer(surface, w, h, dpi))
                 ?.let { cb.onSurfaceAvailable(it, doneCallback()) }
         }.onFailure { Log.status(TAG, "onSurfaceAvailable failed", it) }
     }
@@ -609,6 +641,7 @@ internal class HostTaskStack {
     private var depth = 0
     private var lastKind: String? = null
 
+    @Synchronized
     fun record(template: HostTemplate) {
         val kind = template.javaClass.simpleName
         if (template is HostTemplate.Navigation) {
@@ -621,6 +654,7 @@ internal class HostTaskStack {
         depth += 1
     }
 
+    @Synchronized
     fun isAllowed(template: HostTemplate): Boolean {
         if (depth <= MAX_TASK_TEMPLATES) return true
         // Task enders are always allowed — the stack unwinds from here.
@@ -629,6 +663,7 @@ internal class HostTaskStack {
             template is HostTemplate.Message
     }
 
+    @Synchronized
     fun reset() {
         depth = 0
         lastKind = null

@@ -2,7 +2,9 @@ package com.vayunmathur.auto.network
 
 import com.vayunmathur.library.log.Log
 import java.io.Closeable
+import java.io.IOException
 import java.net.InetAddress
+import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
 
@@ -19,44 +21,56 @@ import java.net.Socket
  */
 class HeadUnitServer(private val port: Int = DHU_PORT) : Closeable {
 
+    private val lock = Any()
     private var server: ServerSocket? = null
 
-    /** Blocks until a head unit connects. */
-    fun accept(): Socket {
-        // `getLoopbackAddress()` returns the IPv6 `::1` on dual-stack ART, which
-        // leaves the socket unreachable from an `adb forward` that dials IPv4
-        // 127.0.0.1 on-device. Bind IPv4 explicitly and fall back to dual-stack
-        // `::` only if the bind fails: adb can reach either, and the wildcard
-        // would expose the socket only to the phone itself either way.
-        // The bound socket must be kept in `server` on BOTH bind paths:
-        // the also-chain below used to attach only to the dual-stack
-        // fallback, so the normal IPv4 socket was never stored. Every
-        // later accept() then tried to bind a second ServerSocket on the
-        // same port (BindException), close() closed nothing, and the
-        // leaked first socket kept the port while accepting nobody --
-        // reconnect after the first DHU session could never work.
-        val socket = server ?: (tryIpv4Loopback() ?: ServerSocket(port, BACKLOG).also {
-            Log.status(TAG, "IPv4 loopback bind failed; listening dual-stack instead")
-        }).also {
-            server = it
-            Log.status(TAG, "listening for a head unit on ${it.inetAddress.hostAddress}:$port")
+    /**
+     * Blocks until a head unit connects.
+     *
+     * [shouldAbort] is checked under the same lock as [close] right before
+     * binding/accepting so a concurrent wakeup or shutdown never loses its
+     * close signal between checking external state and entering `accept()`.
+     */
+    fun accept(shouldAbort: () -> Boolean = { false }): Socket {
+        val socket = synchronized(lock) {
+            if (shouldAbort()) throw IOException("accept aborted before listen")
+            server ?: (tryIpv4Loopback() ?: bindDualStack()).also {
+                server = it
+                Log.status(TAG, "listening for a head unit on ${it.inetAddress.hostAddress}:$port")
+            }
         }
-        return socket.accept().apply {
+        val accepted = socket.accept()
+        try {
             // Projection is latency-sensitive and its writes are small and frequent; Nagle
             // would coalesce frames and add a visible stutter.
-            tcpNoDelay = true
-            Log.status(TAG, "head unit connected from $remoteSocketAddress")
+            accepted.tcpNoDelay = true
+            Log.status(TAG, "head unit connected from ${accepted.remoteSocketAddress}")
+            return accepted
+        } catch (t: Throwable) {
+            runCatching { accepted.close() }
+            throw t
         }
     }
 
     override fun close() {
-        server?.close()
-        server = null
+        val toClose = synchronized(lock) {
+            server.also { server = null }
+        }
+        runCatching { toClose?.close() }
     }
 
     private fun tryIpv4Loopback(): ServerSocket? = runCatching {
-        ServerSocket(port, BACKLOG, InetAddress.getByName(IPV4_LOOPBACK))
+        ServerSocket().apply {
+            reuseAddress = true
+            bind(InetSocketAddress(InetAddress.getByName(IPV4_LOOPBACK), port), BACKLOG)
+        }
     }.getOrNull()
+
+    private fun bindDualStack(): ServerSocket = ServerSocket().apply {
+        reuseAddress = true
+        bind(InetSocketAddress(port), BACKLOG)
+        Log.status(TAG, "IPv4 loopback bind failed; listening dual-stack instead")
+    }
 
     /** Constants for [HeadUnitServer], including the Desktop Head Unit port. */
     companion object {

@@ -21,10 +21,14 @@ class WirelessStartupReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != ACTION_WIRELESS_STARTUP) return
         Log.status(TAG, "wireless startup announced; entering the BT_START chain")
-        context.startForegroundService(
-            Intent(context, CarStartupService::class.java)
-                .setAction(CarStartupService.ACTION_BT_START),
-        )
+        // CarStartupService is not a foreground service; never call startForegroundService
+        // on it (that triggers ForegroundServiceDidNotStartInTimeException).
+        runCatching {
+            context.startService(
+                Intent(context, CarStartupService::class.java)
+                    .setAction(CarStartupService.ACTION_BT_START),
+            )
+        }.onFailure { Log.status(TAG, "could not start CarStartupService from background", it) }
         ProjectionService.start(context)
     }
 

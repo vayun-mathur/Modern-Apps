@@ -85,6 +85,7 @@ class NavGuidanceMonitor(
 
     private var locationManager: LocationManager? = null
     private var listener: LocationListener? = null
+    @Volatile private var stopped = false
 
     /**
      * Subscribes to GPS + network fixes. Safe from any thread; the subscribe
@@ -92,7 +93,11 @@ class NavGuidanceMonitor(
      * position before the next GPS tick.
      */
     fun start() {
+        stopped = false
         mainHandler.post {
+            if (stopped) return@post
+            listener?.let { existing -> runCatching { locationManager?.removeUpdates(existing) } }
+            listener = null
             val manager = context.getSystemService(LocationManager::class.java) ?: run {
                 Log.status(TAG, "no location manager; guidance stays empty")
                 return@post
@@ -119,11 +124,15 @@ class NavGuidanceMonitor(
                 if (manager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
                     manager.requestLocationUpdates(LocationManager.GPS_PROVIDER, FIX_MIN_MS, 0f, active)
                 }
+            }.onFailure { Log.status(TAG, "GPS updates unavailable", it) }
+            runCatching {
                 if (manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
                     manager.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, FIX_MIN_MS, 0f, active)
                 }
-                val last = manager.getLastKnownLocation(LocationManager.GPS_PROVIDER)
-                    ?: manager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
+            }.onFailure { Log.status(TAG, "network location updates unavailable", it) }
+            runCatching {
+                val last = runCatching { manager.getLastKnownLocation(LocationManager.GPS_PROVIDER) }.getOrNull()
+                    ?: runCatching { manager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER) }.getOrNull()
                 last?.let { publish(it) }
             }.onFailure {
                 // No permission (or no provider): last-known stays, live fixes
@@ -135,6 +144,7 @@ class NavGuidanceMonitor(
 
     /** Drops the subscription. Safe from any thread. */
     fun stop() {
+        stopped = true
         mainHandler.post {
             listener?.let { runCatching { locationManager?.removeUpdates(it) } }
             listener = null
@@ -153,11 +163,17 @@ class NavGuidanceMonitor(
      * the dot without a cone, which is different from pointing it north.
      */
     private fun publish(location: Location) {
-        val speed = if (location.hasSpeed()) location.speed.toDouble() else 0.0
-        val course = if (location.hasBearing() && location.hasSpeed() &&
+        if (!location.latitude.isFinite() || !location.longitude.isFinite()) return
+        val speed = if (location.hasSpeed() && location.speed.isFinite()) location.speed.toDouble() else 0.0
+        val course = if (location.hasBearing() && location.bearing.isFinite() && location.hasSpeed() &&
             location.speed >= GPS_COURSE_MIN_SPEED_MPS
         ) {
             location.bearing
+        } else {
+            null
+        }
+        val accuracy = if (location.hasAccuracy() && location.accuracy.isFinite()) {
+            location.accuracy.roundToInt()
         } else {
             null
         }
@@ -165,7 +181,7 @@ class NavGuidanceMonitor(
         val snapshot = MapsGuidance.snapshotFromFix(
             latitude = location.latitude,
             longitude = location.longitude,
-            accuracyM = if (location.hasAccuracy()) location.accuracy.roundToInt() else null,
+            accuracyM = accuracy,
             fixTimestampMs = location.time,
             speedMps = speed,
             parked = speed < PARKED_MAX_SPEED_MPS,

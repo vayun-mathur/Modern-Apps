@@ -3,6 +3,7 @@ package com.vayunmathur.auto.service
 import android.content.ComponentName
 import android.content.Context
 import androidx.car.app.CarAppService
+import com.vayunmathur.auto.data.PinnedAppsPrefs
 import com.vayunmathur.auto.platform.CarAppDiscovery
 import com.vayunmathur.auto.platform.CarLauncherState
 import com.vayunmathur.auto.platform.DiscoveredApp
@@ -40,6 +41,8 @@ class CarAppHostSession(
         val apps = discover()
         // Publish before binding: a refusing app's hideApp must land after this snapshot.
         CarLauncherState.setDiscovered(apps)
+        runCatching { PinnedAppsPrefs.pinnedNow(context) }
+            .onSuccess { CarLauncherState.setPinnedOrder(it) }
         host.bindAll(apps)
         CarLauncherState.updateActions {
             it.copy(

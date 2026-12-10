@@ -73,7 +73,6 @@ internal class CarPresentation(
                 ViewGroup.LayoutParams.MATCH_PARENT,
             ),
         )
-        applyNight(appContext.resources.configuration.uiMode)
     }
 
     override fun onStart() {

@@ -67,6 +67,11 @@ fun MusicCaptureCard(modifier: Modifier = Modifier) {
                     onCheckedChange = {
                         consented = it
                         MusicCapturePrefs.setMusicCaptureConsented(context, it)
+                        if (it) {
+                            com.vayunmathur.auto.service.MusicCaptureService.startIfGranted(context)
+                        } else {
+                            com.vayunmathur.auto.service.MusicCaptureService.stop(context)
+                        }
                     },
                     supportingText = stringResource(
                         if (consented) R.string.music_capture_consent_on

@@ -10,6 +10,7 @@ import com.vayunmathur.library.carhost.HostTemplate
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 
 /**
  * Owns one [HostSession] per bound car-app component.
@@ -24,6 +25,7 @@ import kotlinx.coroutines.flow.asStateFlow
  * `CarAppHostSession` (see `CarAppHostSession.wireInto`).
  */
 class HostManager(private val context: Context) {
+    private val lock = Any()
     private val sessions = linkedMapOf<ComponentName, HostSession>()
 
     private val _templates = MutableStateFlow<Map<String, HostTemplate>>(emptyMap())
@@ -45,34 +47,38 @@ class HostManager(private val context: Context) {
     /** Binds one app unless it is already bound or has no category. */
     private fun bindMissing(app: DiscoveredApp) {
         val key = app.component
-        if (sessions.containsKey(key)) return
         val category = app.categories.firstOrNull() ?: return
-        val session = HostSession(
-            context = context,
-            component = key,
-            category = category,
-            label = app.label,
-            onRefused = {
-                RefusedCarApps.markRefused(context, key)
-                CarLauncherState.hideApp(key.flattenToString())
-            },
-        ) { template ->
-            val id = key.flattenToString()
-            _templates.value += id to template
-            CarLauncherState.setTemplate(id, template)
-            HostTemplateBus.publish(template)
+        val session = synchronized(lock) {
+            if (sessions.containsKey(key)) return
+            HostSession(
+                context = context,
+                component = key,
+                category = category,
+                label = app.label,
+                onRefused = {
+                    RefusedCarApps.markRefused(context, key)
+                    CarLauncherState.hideApp(key.flattenToString())
+                },
+            ) { template ->
+                val id = key.flattenToString()
+                _templates.update { it + (id to template) }
+                CarLauncherState.setTemplate(id, template)
+                HostTemplateBus.publish(template)
+            }.also { sessions[key] = it }
         }
-        sessions[key] = session
         session.bind()
     }
 
     /** Drops sessions whose app disappeared. */
     private fun dropGone(apps: List<DiscoveredApp>) {
         val alive = apps.map { it.component }.toSet()
-        val gone = sessions.keys - alive
-        for (key in gone) {
-            sessions.remove(key)?.unbind()
-            _templates.value -= key.flattenToString()
+        val removed = synchronized(lock) {
+            val gone = sessions.keys - alive
+            gone.mapNotNull { key -> sessions.remove(key)?.let { key to it } }
+        }
+        for ((key, session) in removed) {
+            session.unbind()
+            _templates.update { it - key.flattenToString() }
         }
     }
 
@@ -85,7 +91,8 @@ class HostManager(private val context: Context) {
         val previous = _focused.value
         if (previous == component) return
         if (previous != null) {
-            runCatching { sessions[previous]?.clearSurface() }
+            val prevSession = synchronized(lock) { sessions[previous] }
+            runCatching { prevSession?.clearSurface() }
                 .onFailure { Log.status(TAG, "clearSurface failed for $previous", it) }
         }
         _focused.value = component
@@ -94,6 +101,7 @@ class HostManager(private val context: Context) {
         }
     }
 
+    @Volatile
     private var pendingSurface: Triple<Surface?, Int, Int>? = null
 
     /**
@@ -104,7 +112,7 @@ class HostManager(private val context: Context) {
     fun forwardSurface(surface: Surface?, width: Int, height: Int) {
         pendingSurface = Triple(surface, width, height)
         val focused = _focused.value ?: return
-        val session = sessions[focused] ?: return
+        val session = synchronized(lock) { sessions[focused] } ?: return
         if (surface != null) session.setSurface(surface, width, height)
         else session.clearSurface()
     }
@@ -112,12 +120,14 @@ class HostManager(private val context: Context) {
     /** Forwards one map touch to the focused session. Main thread only. */
     fun injectMapTouch(action: Int, xPx: Float, yPx: Float): Boolean {
         val focused = _focused.value ?: return false
-        return sessions[focused]?.injectMapTouch(action, xPx, yPx) ?: false
+        val session = synchronized(lock) { sessions[focused] } ?: return false
+        return session.injectMapTouch(action, xPx, yPx)
     }
 
     /** Pushes night to every bound session; each app restyles itself. */
     fun setNight(dark: Boolean) {
-        for (session in sessions.values) session.setNight(dark)
+        val snapshot = synchronized(lock) { sessions.values.toList() }
+        for (session in snapshot) session.setNight(dark)
     }
 
     /** Template for [component], or null until its first invalidate. */
@@ -126,8 +136,10 @@ class HostManager(private val context: Context) {
 
     /** Tears every session down. */
     fun unbindAll() {
-        for (session in sessions.values) runCatching { session.unbind() }
-        sessions.clear()
+        val snapshot = synchronized(lock) {
+            sessions.values.toList().also { sessions.clear() }
+        }
+        for (session in snapshot) runCatching { session.unbind() }
         _templates.value = emptyMap()
         _focused.value = null
         pendingSurface = null
@@ -141,10 +153,13 @@ class HostManager(private val context: Context) {
      * blocking unbind off the caller.
      */
     fun resetApp(component: ComponentName) {
-        val session = sessions[component] ?: return
+        val session = synchronized(lock) { sessions[component] } ?: return
         kotlin.concurrent.thread(name = "ma-auto-carhost-reset", isDaemon = true) {
             runCatching { session.unbind() }
                 .onFailure { Log.status(TAG, "reset unbind failed for $component", it) }
+            // Never rebind if unbindAll() or dropGone() already removed this session.
+            val stillOwned = synchronized(lock) { sessions[component] === session }
+            if (!stillOwned) return@thread
             session.bind()
             if (component == _focused.value) {
                 pendingSurface?.let { (surface, w, h) ->

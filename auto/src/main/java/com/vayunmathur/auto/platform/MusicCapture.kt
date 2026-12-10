@@ -43,6 +43,7 @@ class MusicCapture(
     private val appContext = context.applicationContext
 
     private var thread: HandlerThread? = null
+    @Volatile
     private var handler: Handler? = null
 
     @Volatile
@@ -50,6 +51,9 @@ class MusicCapture(
 
     @Volatile
     private var running = false
+
+    @Volatile
+    private var threadReleased = false
 
     /**
      * Starts capturing into the media sink. Safe from any thread; hops to the
@@ -63,7 +67,7 @@ class MusicCapture(
             return
         }
         target.post {
-            if (running) return@post
+            if (running || threadReleased) return@post
             if (!MusicCapturePrefs.isMusicCaptureConsented(appContext)) {
                 Log.status(TAG, "music capture not consented; ch5 stays silent")
                 return@post
@@ -102,6 +106,7 @@ class MusicCapture(
     /** Starts the capture thread; called with the session, not per channel grant. */
     fun startThread() {
         if (thread != null) return
+        threadReleased = false
         thread = HandlerThread("ma-auto-music-capture").also {
             it.start()
             handler = Handler(it.looper)
@@ -115,6 +120,7 @@ class MusicCapture(
      * [HandlerThread.quitSafely] drains that final cleanup task before exiting.
      */
     fun releaseThread() {
+        threadReleased = true
         running = false
         runCatching { record?.stop() }
         val target = handler
@@ -130,6 +136,7 @@ class MusicCapture(
     }
 
     private fun releaseRecord() {
+        running = false
         val active = record
         record = null
         if (active != null) {

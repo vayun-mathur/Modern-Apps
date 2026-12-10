@@ -69,14 +69,24 @@ class MusicCaptureService : Service() {
         capture = null
         runCatching { activeProjection?.stop() }
         activeProjection = projection
-        capture = MusicCapture(
+        val newCapture = MusicCapture(
             this,
             mediaSink = { MusicCaptureSinkHolder.sink },
             isPlayingNow = { AutoSessionState.nowPlaying.value?.playing == true },
             onEvent = AutoSessionState::onAudioEvent,
-        ).also {
-            it.startThread()
-            it.start(projection)
+        )
+        capture = newCapture
+        runCatching {
+            newCapture.startThread()
+            newCapture.start(projection)
+        }.onFailure {
+            Log.status(TAG, "could not start music capture", it)
+            newCapture.releaseThread()
+            capture = null
+            runCatching { activeProjection?.stop() }
+            activeProjection = null
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            stopSelf()
         }
         // MediaProjection grants are in-memory; a sticky process restart has no grant.
         return START_NOT_STICKY

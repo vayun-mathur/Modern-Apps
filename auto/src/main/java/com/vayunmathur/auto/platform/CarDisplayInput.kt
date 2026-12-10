@@ -33,7 +33,7 @@ internal class CarDisplayInput(
      * false when the presentation is not up yet.
      */
     fun injectTouch(action: Int, pointers: List<Triple<Float, Float, Int>>, actionIndex: Int): Boolean {
-        if (decorView() == null) return false
+        if (pointers.isEmpty() || decorView() == null) return false
         mainHandler.post { dispatchTouch(action, pointers, actionIndex) }
         return true
     }
@@ -78,8 +78,11 @@ internal class CarDisplayInput(
             )
             // ACTION_SCROLL is a generic motion event (not a touch event):
             // Android/Compose views handle it in dispatchGenericMotionEvent.
-            view.dispatchGenericMotionEvent(event)
-            event.recycle()
+            try {
+                view.dispatchGenericMotionEvent(event)
+            } finally {
+                event.recycle()
+            }
         }
         return true
     }
@@ -107,23 +110,38 @@ internal class CarDisplayInput(
      */
     private var gestureDownTime: Long = 0
 
+    /** True while the current gesture's ACTION_DOWN was consumed by a card tap. Main thread only. */
+    private var cardTapConsumed = false
+
     /** Main thread only: builds one multi-pointer event and dispatches it. */
     private fun dispatchTouch(
         action: Int,
         pointers: List<Triple<Float, Float, Int>>,
         actionIndex: Int,
     ) {
+        if (pointers.isEmpty()) return
         val view = decorView() ?: return
         // A tap on the now-playing card toggles playback directly: the tap
         // coordinates are display pixels and the card bounds are too, so a
         // DOWN inside them is an unambiguous card hit. Other gestures (and
         // taps elsewhere) still dispatch normally so app tiles stay tappable.
-        if (action == MotionEvent.ACTION_DOWN && pointers.size == SINGLE_POINTER) {
-            val (x, y, _) = pointers[0]
-            if (handleCarTap(x, y)) return
+        if (action == MotionEvent.ACTION_DOWN) {
+            cardTapConsumed = false
+            if (pointers.size == SINGLE_POINTER) {
+                val (x, y, _) = pointers[0]
+                if (handleCarTap(x, y)) {
+                    cardTapConsumed = true
+                    return
+                }
+            }
+        } else if (cardTapConsumed) {
+            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                cardTapConsumed = false
+            }
+            return
         }
         val now = android.os.SystemClock.uptimeMillis()
-        val downTime = if (action == MotionEvent.ACTION_DOWN) {
+        val downTime = if (action == MotionEvent.ACTION_DOWN || gestureDownTime == 0L) {
             gestureDownTime = now
             now
         } else {
@@ -151,8 +169,11 @@ internal class CarDisplayInput(
             0, 0, 1f, 1f, 0, 0,
             android.view.InputDevice.SOURCE_TOUCHSCREEN, 0,
         )
-        view.dispatchTouchEvent(event)
-        event.recycle()
+        try {
+            view.dispatchTouchEvent(event)
+        } finally {
+            event.recycle()
+        }
         if (action == MotionEvent.ACTION_UP ||
             action == MotionEvent.ACTION_CANCEL
         ) {

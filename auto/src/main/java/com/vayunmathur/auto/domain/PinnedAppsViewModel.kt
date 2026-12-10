@@ -67,10 +67,7 @@ class PinnedAppsViewModel(application: Application) : AndroidViewModel(applicati
     /** Pins or unpins [id]; reports rejection when the dock is full. */
     fun toggle(id: String) {
         viewModelScope.launch {
-            val pinned = PinnedAppsPrefs.pinnedNow(context)
-            if (id in pinned) {
-                PinnedAppsPrefs.unpin(context, id)
-            } else if (!PinnedAppsPrefs.pin(context, id)) {
+            if (!PinnedAppsPrefs.toggle(context, id)) {
                 _rejected.value = id
             }
         }
@@ -84,18 +81,14 @@ class PinnedAppsViewModel(application: Application) : AndroidViewModel(applicati
     /** Moves [id] one step toward the front of the dock. */
     fun moveUp(id: String) {
         viewModelScope.launch {
-            val pinned = PinnedAppsPrefs.pinnedNow(context)
-            val index = pinned.indexOf(id)
-            if (index > 0) PinnedAppsPrefs.move(context, id, index - 1)
+            PinnedAppsPrefs.moveBy(context, id, -1)
         }
     }
 
     /** Moves [id] one step toward the back of the dock. */
     fun moveDown(id: String) {
         viewModelScope.launch {
-            val pinned = PinnedAppsPrefs.pinnedNow(context)
-            val index = pinned.indexOf(id)
-            if (index >= 0) PinnedAppsPrefs.move(context, id, index + 1)
+            PinnedAppsPrefs.moveBy(context, id, 1)
         }
     }
 

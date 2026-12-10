@@ -84,6 +84,14 @@ class VideoSinkChannel(
      */
     @Volatile
     private var streamStarted = false
+
+    @Volatile
+    private var released = false
+
+    /** Actual live CarDisplay pixel dimensions; null before streaming or after release. */
+    @Volatile
+    private var activeDisplaySize: Pair<Int, Int>? = null
+
     /** Display delegation: feeds, actions and pushes; the channel keeps the wire protocol. */
     internal val wiring = VideoSinkWiring(current = { display })
 
@@ -110,9 +118,8 @@ class VideoSinkChannel(
      * The input sink scales head-unit touch pixels into this space.
      */
     fun displaySize(): Pair<Int, Int>? {
-        val config = configuration ?: return null
         if (display == null) return null
-        return config.codecResolution.dimensions()
+        return activeDisplaySize ?: configuration?.codecResolution?.dimensions()
     }
 
     /**
@@ -176,7 +183,10 @@ class VideoSinkChannel(
     }
 
     private fun onSetupResponse(payload: ByteArray) {
-        val response = MediaSetupResponse.parseFrom(payload)
+        val response = runCatching { MediaSetupResponse.parseFrom(payload) }.getOrElse {
+            Log.status(TAG, "malformed video setup response; ignoring", it)
+            return
+        }
         configurationIndex = response.configurationIndicesList.firstOrNull() ?: 0
         // The answer selects INTO the offered list: re-index so geometry and
         // rate come from the entry the head unit actually accepted, not entry 0.
@@ -208,7 +218,10 @@ class VideoSinkChannel(
     }
 
     private fun onFocus(payload: ByteArray) {
-        val indication = VideoFocusIndication.parseFrom(payload)
+        val indication = runCatching { VideoFocusIndication.parseFrom(payload) }.getOrElse {
+            Log.status(TAG, "malformed video focus indication; ignoring", it)
+            return
+        }
         // The session owns arbitration: it folds the mode -- or ignores an absent
         // one, since the lite runtime drops unknown enum values on parse -- and
         // notifies the service, which mirrors it to the phone UI and the
@@ -230,7 +243,10 @@ class VideoSinkChannel(
         // Flow control: the head unit has consumed frames. Nothing to do while we send
         // unthrottled, but parsing it confirms the session id lines up — and the ack
         // counter plus field3 entries are the sender-side sequence track of the stream.
-        val ack = MediaAck.parseFrom(payload)
+        val ack = runCatching { MediaAck.parseFrom(payload) }.getOrElse {
+            Log.status(TAG, "malformed video ack; ignoring", it)
+            return
+        }
         if (ack.sessionId != sessionId) {
             Log.status(TAG, "ack for session ${ack.sessionId}, expected $sessionId")
             onEvent(VideoEvent.AckMismatch(expected = sessionId, actual = ack.sessionId))
@@ -256,13 +272,24 @@ class VideoSinkChannel(
         Log.status(TAG, "starting video ${width}x$height @${frameRate} dpi $density")
         onEvent(VideoEvent.Setup(VideoInfo(width, height, frameRate, configurationIndex)))
 
-        // Clean up any prior render pair if the head unit re-sends setup response.
-        display?.stopFrameInvalidation()
-        display?.release()
+        // Clean up any prior render pair on the main thread so vsync callbacks
+        // are removed before stopping the old MediaCodec.
+        val prevDisplay = display
+        val prevEncoder = encoder
         display = null
-        encoder?.stop()
         encoder = null
+        activeDisplaySize = null
+        if (prevDisplay != null || prevEncoder != null) {
+            mainHandler.post {
+                choreographer?.removeFrameCallback(vsyncCallback)
+                choreographer = null
+                prevDisplay?.stopFrameInvalidation()
+                prevDisplay?.release()
+                prevEncoder?.stop()
+            }
+        }
 
+        if (released) return
         sessionId = 0
         firstFrameSent = false
         val encoder = VideoEncoder(width, height, frameRate, onFrame = ::sendFrame)
@@ -286,6 +313,7 @@ class VideoSinkChannel(
         }
         this.encoder = encoder
         display = carDisplay
+        activeDisplaySize = width to height
         // The render pair is up: a private virtual display compositing straight into
         // the encoder's input surface. Validity dump for the Phase 0 probe.
         dumpSurfaces(width, height, density, surface)
@@ -338,7 +366,9 @@ class VideoSinkChannel(
      * configured rate, so the drain cannot oversend.
      */
     private fun startVsyncDrain(negotiatedFps: Int) {
+        if (released || encoder == null) return
         val choreographer = Choreographer.getInstance()
+        this.choreographer?.removeFrameCallback(vsyncCallback)
         this.choreographer = choreographer
         Log.status(TAG, "draining encoder at vsync cadence for ${negotiatedFps}fps video")
         choreographer.postFrameCallback(vsyncCallback)
@@ -346,8 +376,9 @@ class VideoSinkChannel(
 
     /** One vsync tick: drain, count, re-arm. Main thread only. */
     private val vsyncCallback: Choreographer.FrameCallback = Choreographer.FrameCallback {
+        if (released) return@FrameCallback
         pumpEncoder()
-        choreographer?.postFrameCallback(vsyncCallback)
+        if (!released) choreographer?.postFrameCallback(vsyncCallback)
     }
 
     /**
@@ -442,6 +473,7 @@ class VideoSinkChannel(
      * never-started channel parts with no STOP, like a never-bound input.
      */
     fun release() {
+        released = true
         if (streamStarted) {
             streamStarted = false
             val (type, payload) = AudioCodec.encodeStop()
@@ -453,6 +485,7 @@ class VideoSinkChannel(
             display?.stopFrameInvalidation()
             display?.release()
             display = null
+            activeDisplaySize = null
             encoder?.stop()
             encoder = null
             onEvent(VideoEvent.SurfaceChanged(valid = false))

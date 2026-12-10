@@ -44,6 +44,7 @@ class GuidanceChannel(
 ) {
     val channelId: Int get() = service.id
 
+    private val lock = Any()
     private var open = false
     private var selected: SelectedConfig? = null
     private var sessionId = -1
@@ -57,7 +58,9 @@ class GuidanceChannel(
 
     /** The grant arrived: claim the channel for audio. Called once per channel open. */
     fun onChannelOpen() {
-        open = true
+        synchronized(lock) {
+            open = true
+        }
         val (type, payload) = AudioCodec.encodeSetup()
         connection.send(channelId, type, payload)
         Log.status(TAG, "guidance setup requested")
@@ -78,11 +81,17 @@ class GuidanceChannel(
                 // Confirm against discovery like the other sinks, then start
                 // when the TTS session armed the stream -- otherwise stay
                 // idle: confirmed-but-never-started is the no-TTS state.
-                val pick = selected ?: AudioCodec.selectConfig(service)
-                selected = pick?.let { AudioCodec.confirmConfig(inbound.response, it, service) }
-                Log.status(TAG, "guidance configured (accepted=${selected != null})")
-                onEvent(SensorEvent.GuidanceConfigured(accepted = selected != null))
-                if (startRequested && selected != null) startStream(sessionId.coerceAtLeast(0))
+                val accepted: Boolean
+                val shouldStart: Int?
+                synchronized(lock) {
+                    val pick = selected ?: AudioCodec.selectConfig(service)
+                    selected = pick?.let { AudioCodec.confirmConfig(inbound.response, it, service) }
+                    accepted = selected != null
+                    shouldStart = if (startRequested && accepted) sessionId.coerceAtLeast(0) else null
+                }
+                Log.status(TAG, "guidance configured (accepted=$accepted)")
+                onEvent(SensorEvent.GuidanceConfigured(accepted = accepted))
+                shouldStart?.let { startStream(it) }
             }
             is InboundAudio.Ack -> Log.debug(TAG, "guidance ack (no stream running)")
             is InboundAudio.Sync -> Log.debug(TAG, "guidance sync pulse")
@@ -98,12 +107,15 @@ class GuidanceChannel(
      * is harmless (same session id and config).
      */
     fun startStream(sessionId: Int = 0) {
-        startRequested = true
-        val config = selected ?: run {
-            Log.status(TAG, "guidance start armed; starts on CONFIG confirm")
-            return
+        val config = synchronized(lock) {
+            startRequested = true
+            val cfg = selected ?: run {
+                Log.status(TAG, "guidance start armed; starts on CONFIG confirm")
+                return
+            }
+            this.sessionId = sessionId
+            cfg
         }
-        this.sessionId = sessionId
         val (type, payload) = AudioCodec.encodeStart(sessionId, config.index)
         connection.send(channelId, type, payload)
         Log.status(TAG, "guidance stream started (session $sessionId, config ${config.index})")
@@ -115,18 +127,27 @@ class GuidanceChannel(
      * later CONFIG confirm cannot restart a parked stream by itself.
      */
     fun stopStream() {
-        startRequested = false
-        if (sessionId < 0) return
+        val hadSession = synchronized(lock) {
+            startRequested = false
+            if (sessionId < 0) {
+                false
+            } else {
+                sessionId = -1
+                true
+            }
+        }
+        if (!hadSession) return
         val (type, payload) = AudioCodec.encodeStop()
         connection.send(channelId, type, payload)
-        sessionId = -1
         Log.status(TAG, "guidance stream stopped")
     }
 
     fun release() {
         runCatching { stopStream() }
-        open = false
-        selected = null
+        synchronized(lock) {
+            open = false
+            selected = null
+        }
     }
 
     private companion object {

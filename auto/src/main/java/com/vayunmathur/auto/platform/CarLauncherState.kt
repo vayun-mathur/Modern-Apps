@@ -147,7 +147,7 @@ object CarLauncherState {
 
     /** Replaces the card/call actions wholesale. Thread-safe. */
     fun updateActions(transform: (CarLauncherActions) -> CarLauncherActions) {
-        _actions.value = transform(_actions.value)
+        _actions.update(transform)
     }
 
     /** Selects an app (or null for home). Thread-safe. */
@@ -167,7 +167,7 @@ object CarLauncherState {
 
     /** Publishes one parsed template for [id]. Thread-safe. */
     fun setTemplate(id: String, template: HostTemplate) {
-        _templates.value += id to template
+        _templates.update { it + (id to template) }
     }
 
     /** Publishes the pinned order for the dock. Thread-safe. */

@@ -32,6 +32,7 @@ class ReassembledMessage(
 class FrameReader(
     private val decrypt: (ByteArray) -> ByteArray = { it },
     private val onFramingError: () -> Unit = {},
+    private val maxMessageSize: Int = MAX_MESSAGE_SIZE,
 ) {
     private var pending = ByteBuffer.allocate(0)
     private val partial = mutableMapOf<Int, ByteArrayOutputStream>()
@@ -43,8 +44,8 @@ class FrameReader(
         while (true) {
             when (val step = takeFrame()) {
                 is FrameStep.Completed -> completed += step.message
-                FrameStep.Consumed -> Unit // a fragment (or dropped bad frame); keep draining
-                FrameStep.NeedMore -> break
+                FrameStep.Consumed -> Unit // a fragment; keep draining
+                FrameStep.NeedMore, FrameStep.Error -> break
             }
         }
         return completed
@@ -55,9 +56,11 @@ class FrameReader(
         data class Completed(val message: ReassembledMessage) : FrameStep
         data object Consumed : FrameStep
         data object NeedMore : FrameStep
+        data object Error : FrameStep
     }
 
     private fun append(bytes: ByteArray, offset: Int, count: Int) {
+        if (count == 0) return
         val combined = ByteBuffer.allocate(pending.remaining() + count)
         combined.put(pending)
         combined.put(bytes, offset, count)
@@ -100,12 +103,12 @@ class FrameReader(
         compact()
 
         // A frame that fails to decrypt is malformed input, not a short read:
-        // drop it and fire the teardown hook rather than feeding garbage to
-        // reassembly or throwing out of the pump loop.
+        // drop it, clear buffered state so trailing frames from a poisoned
+        // stream are never parsed, and fire the teardown hook.
         val plaintext = if (header.isEncrypted) {
             runCatching { decrypt(raw) }.getOrElse {
-                onFramingError()
-                return FrameStep.Consumed
+                failFraming()
+                return FrameStep.Error
             }
         } else {
             raw
@@ -137,6 +140,10 @@ class FrameReader(
             // orphan: drop it instead of emitting its tail as a whole message.
             partial[header.channelId] ?: return FrameStep.Consumed
         }
+        if (buffer.size().toLong() + plaintext.size > maxMessageSize) {
+            failFraming()
+            return FrameStep.Error
+        }
         buffer.write(plaintext)
 
         if (!header.isLast) return FrameStep.Consumed
@@ -144,6 +151,12 @@ class FrameReader(
         return FrameStep.Completed(
             ReassembledMessage(header.channelId, header.isControl, buffer.toByteArray()),
         )
+    }
+
+    private fun failFraming() {
+        pending = EMPTY
+        partial.clear()
+        onFramingError()
     }
 
     /** Drops consumed bytes so [pending] does not grow without bound. */
@@ -163,5 +176,8 @@ class FrameReader(
 
         /** Largest peer-supplied totalLength honoured as an allocation hint. */
         const val MAX_INITIAL_CAPACITY = 64 * 1024
+
+        /** Upper bound on one reassembled fragmented message; prevents OOM DoS. */
+        const val MAX_MESSAGE_SIZE = 4 * 1024 * 1024
     }
 }

@@ -33,6 +33,8 @@ class MediaPlaybackMonitor(
 ) {
     private val mainHandler = Handler(Looper.getMainLooper())
     private var controller: MediaController? = null
+    private var controllerFuture: com.google.common.util.concurrent.ListenableFuture<MediaController>? = null
+    @Volatile private var stopped = false
 
     private val listener = object : Player.Listener {
         override fun onMediaMetadataChanged(metadata: MediaMetadata) = publish()
@@ -49,17 +51,20 @@ class MediaPlaybackMonitor(
      * browser service on the phone this logs and leaves now-playing empty.
      */
     fun start() {
+        stopped = false
         mainHandler.post {
+            if (stopped || controller != null || controllerFuture != null) return@post
             val component = resolveMediaSession() ?: run {
                 Log.status(TAG, "no media browser service; now-playing stays empty")
                 return@post
             }
             val future =
                 MediaController.Builder(context, SessionToken(context, component)).buildAsync()
+            controllerFuture = future
             future.addListener(
                 {
                     val connected = runCatching { future.get() }.getOrNull()
-                    mainHandler.post { onConnected(connected) }
+                    mainHandler.post { onConnected(future, connected) }
                 },
                 { it.run() },
             )
@@ -100,16 +105,29 @@ class MediaPlaybackMonitor(
 
     /** Drops the controller. Safe from any thread. */
     fun stop() {
+        stopped = true
         mainHandler.post {
+            controllerFuture?.let { future ->
+                runCatching { MediaController.releaseFuture(future) }
+            }
+            controllerFuture = null
             controller?.removeListener(listener)
             runCatching { controller?.release() }
             controller = null
         }
     }
 
-    private fun onConnected(connected: MediaController?) {
+    private fun onConnected(
+        future: com.google.common.util.concurrent.ListenableFuture<MediaController>,
+        connected: MediaController?,
+    ) {
+        if (controllerFuture === future) controllerFuture = null
         if (connected == null) {
             Log.status(TAG, "media controller connect failed; now-playing stays empty")
+            return
+        }
+        if (stopped || controller != null) {
+            runCatching { connected.release() }
             return
         }
         connected.addListener(listener)

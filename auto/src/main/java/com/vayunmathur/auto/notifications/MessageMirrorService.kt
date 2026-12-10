@@ -27,15 +27,25 @@ class MessageMirrorService : NotificationListenerService() {
         if (notification.category != Notification.CATEGORY_MESSAGE) return
         val (thread, message) = extract(sbn) ?: return
         MessageMirrorBus.post(thread, message, replyRoute(sbn))
-        activeCount.incrementAndGet()
+        activeKeys += notificationKey(sbn)
         Log.dev(TAG, "mirrored message for thread ${thread.threadId}")
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification) {
         // Dismissals on the phone side stay local: without a per-thread read
-        // store there is nothing truthful to tell the head unit.
-        activeCount.updateAndGet { count -> (count - 1).coerceAtLeast(0) }
+        // store there is nothing truthful to tell the head unit. Only remove
+        // keys that were actually mirrored so unrelated notifications never
+        // zero out the message badge.
+        activeKeys -= notificationKey(sbn)
     }
+
+    override fun onListenerDisconnected() {
+        activeKeys.clear()
+        super.onListenerDisconnected()
+    }
+
+    private fun notificationKey(sbn: StatusBarNotification): String =
+        sbn.key ?: "${sbn.packageName}:${sbn.tag}:${sbn.id}"
 
     /**
      * Pulls a ch14 snapshot out of a message notification, or null when it
@@ -126,15 +136,14 @@ class MessageMirrorService : NotificationListenerService() {
         const val TAG = "MaAuto.MsgMirror"
 
         /**
-         * Live message notifications currently held by the bound listener.
-         * Incremented on post, decremented on remove (floored at zero); the
-         * rail status badge reads this for its count. Zero before the first
-         * bind, which keeps the badge gone like the layout default.
+         * Live mirrored message notification keys currently held by the bound
+         * listener. Keyed so reposting the same notification does not inflate
+         * the badge and dismissing non-message notifications does not decrement it.
          */
-        private val activeCount = java.util.concurrent.atomic.AtomicInteger(0)
+        private val activeKeys = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
 
-        /** See [activeCount]; fail-closed zero when the listener never bound. */
+        /** See [activeKeys]; fail-closed zero when the listener never bound. */
         @JvmStatic
-        fun activeMessageCount(): Int = activeCount.get().coerceAtLeast(0)
+        fun activeMessageCount(): Int = activeKeys.size
     }
 }

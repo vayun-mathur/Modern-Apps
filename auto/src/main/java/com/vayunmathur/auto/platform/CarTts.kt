@@ -38,6 +38,7 @@ class CarTts(
     private val appContext = context.applicationContext
 
     private var thread: HandlerThread? = null
+    @Volatile
     private var handler: Handler? = null
 
     @Volatile
@@ -47,6 +48,7 @@ class CarTts(
     private var engineReady = false
 
     fun start() {
+        if (thread != null) return
         val worker = HandlerThread("ma-auto-tts").also { it.start() }
         thread = worker
         handler = Handler(worker.looper)
@@ -78,6 +80,10 @@ class CarTts(
         // Parks the guidance stream with the session; the channel itself
         // stays open and idle until teardown releases it.
         runCatching { guidance()?.stopStream() }
+        val leftover = synchronized(pending) {
+            pending.values.toList().also { pending.clear() }
+        }
+        leftover.forEach { runCatching { it.file.delete() } }
         handler?.removeCallbacksAndMessages(null)
         handler?.post {
             runCatching { engine?.stop(); engine?.shutdown() }
@@ -143,6 +149,12 @@ class CarTts(
             }
             Log.status(TAG, "tts utterance $utteranceId failed")
             onEvent(AudioEvent.TtsDropped("utterance-error"))
+        }
+
+        override fun onStop(utteranceId: String?, interrupted: Boolean) {
+            synchronized(pending) { pending.remove(utteranceId) }?.let {
+                runCatching { it.file.delete() }
+            }
         }
     }
 

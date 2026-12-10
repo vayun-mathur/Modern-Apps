@@ -1,6 +1,4 @@
 package com.vayunmathur.auto.ui
-import com.vayunmathur.auto.platform.carRouteFor
-import com.vayunmathur.auto.platform.syncCarRoute
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,8 +9,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.auto.Route
-import com.vayunmathur.auto.platform.carRouteFor
+import com.vayunmathur.auto.data.PinnedAppsPrefs
 import com.vayunmathur.auto.platform.CarLauncherState
+import com.vayunmathur.auto.platform.carRouteFor
 import com.vayunmathur.auto.platform.syncCarRoute
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Surface
@@ -62,7 +61,7 @@ fun LauncherRoot(modifier: Modifier = Modifier) {
     val pinned = remember(pinnedIds, discovered) {
         val byId = discovered.associateBy { it.id }
         val ordered = pinnedIds.mapNotNull { byId[it] }
-        if (ordered.isNotEmpty()) ordered else discovered
+        (if (ordered.isNotEmpty()) ordered else discovered).take(PinnedAppsPrefs.MAX_PINNED)
     }
     val dock = remember(pinned, openAppId, discovered) {
         if (openAppId != null && pinned.none { it.id == openAppId }) {

@@ -6,6 +6,7 @@ import com.vayunmathur.library.log.Log
 import com.vayunmathur.auto.protocol.AudioCodec
 import com.vayunmathur.auto.protocol.GalConnection
 import com.vayunmathur.auto.protocol.GalMessage
+import java.io.ByteArrayOutputStream
 
 /**
  * The microphone source channel: the car's microphone.
@@ -50,15 +51,17 @@ class MicSourceChannel(
     val channelId: Int = com.vayunmathur.auto.protocol.GalService.AUDIO_SOURCE.id,
 ) {
 
+    @Volatile
     private var open = false
 
     @Volatile
-    private var retained: ByteArray? = null
+    private var retained: ByteArrayOutputStream? = null
 
     @Volatile
     private var turnCallback: ((ByteArray) -> Unit)? = null
 
     private var thread: HandlerThread? = null
+    @Volatile
     private var handler: Handler? = null
 
     /** The grant arrived: mark the channel open. Called once per channel open. */
@@ -90,8 +93,12 @@ class MicSourceChannel(
         }
         val snapshot = chunk.pcm.copyOf()
         target.post {
-            if (retentionAllowed() && retained != null) {
-                retained = retained!! + snapshot
+            val buffer = retained
+            if (retentionAllowed() && buffer != null) {
+                val room = MAX_RETAINED_BYTES - buffer.size()
+                if (room > 0) {
+                    buffer.write(snapshot, 0, minOf(snapshot.size, room))
+                }
             } else {
                 onEvent(AudioEvent.MicIdle)
             }
@@ -114,7 +121,7 @@ class MicSourceChannel(
                 retained = null
                 return@post
             }
-            retained = ByteArray(0)
+            retained = ByteArrayOutputStream()
             turnCallback = onResult
             Log.status(TAG, "mic turn started")
         }
@@ -124,7 +131,7 @@ class MicSourceChannel(
     fun endTurn() {
         val target = handler ?: return
         target.post {
-            val pcm = retained ?: ByteArray(0)
+            val pcm = retained?.toByteArray() ?: ByteArray(0)
             val callback = turnCallback
             retained = null
             turnCallback = null
@@ -166,5 +173,8 @@ class MicSourceChannel(
 
         /** Radix for hex message-id logging. */
         const val HEX_RADIX = 16
+
+        /** Upper bound on one retained voice turn (~64s of 16kHz 16-bit mono PCM). */
+        const val MAX_RETAINED_BYTES = 2 * 1024 * 1024
     }
 }

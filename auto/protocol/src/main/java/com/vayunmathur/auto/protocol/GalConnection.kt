@@ -1,9 +1,11 @@
 package com.vayunmathur.auto.protocol
 
 import java.io.Closeable
+import java.util.concurrent.CancellationException
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.Future
 import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.locks.ReentrantLock
@@ -143,6 +145,8 @@ class GalConnection(
             io.submit(block).get()
         } catch (e: ExecutionException) {
             throw e.cause ?: e
+        } catch (e: CancellationException) {
+            if (closed.get()) trace("drop send after close: $e") else throw e
         } catch (e: RejectedExecutionException) {
             trace("drop send after close: $e")
         } catch (e: InterruptedException) {
@@ -188,7 +192,7 @@ class GalConnection(
                     decoded.type == GalMessage.Control.CHANNEL_OPEN_RESPONSE
                 ) {
                     val before = session.state
-                    val replies = session.onMessage(decoded.type, decoded.payload)
+                    val replies = session.onMessage(decoded.type, decoded.payload, message.channelId)
                     // Log the payload: incoming message bodies are otherwise invisible, and
                     // the head unit's answers (discovery list, open status, errors) carry
                     // the only explanation we ever get for a rejection. Control payloads
@@ -342,7 +346,11 @@ class GalConnection(
             runCatching { transport.close() }
             return
         }
-        io.shutdownNow()
+        val dropped = io.shutdownNow()
+        // ThreadPoolExecutor.shutdownNow() drains unstarted FutureTasks without
+        // cancelling them; cancel each one so callers blocked in runOnIo() wake
+        // up immediately instead of hanging forever.
+        dropped.forEach { (it as? Future<*>)?.cancel(false) }
         sendQueue.clear()
         transport.close()
     }

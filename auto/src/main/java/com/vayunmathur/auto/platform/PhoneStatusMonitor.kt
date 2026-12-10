@@ -35,30 +35,30 @@ class PhoneStatusMonitor(private val context: Context) {
     var snapshot: PhoneStatus = PhoneStatus()
         private set
 
+    private val snapshotLock = Any()
     private val mainHandler = Handler(Looper.getMainLooper())
     private var telephony: TelephonyManager? = null
     private var signalListener: PhoneStateListener? = null
     private var batteryReceiver: BroadcastReceiver? = null
-    private var started = false
+    @Volatile private var started = false
+
+    private fun updateSnapshot(transform: (PhoneStatus) -> PhoneStatus) {
+        synchronized(snapshotLock) {
+            snapshot = transform(snapshot)
+        }
+    }
 
     fun start() {
         if (started) return
         started = true
-        // Signal bars 0-4; needs READ_PHONE_STATE, otherwise stays gone.
-        runCatching {
-            val manager = context.getSystemService(TelephonyManager::class.java) ?: return@runCatching
-            telephony = manager
-            val listener = object : PhoneStateListener() {
-                @Deprecated("Deprecated in Java")
-                override fun onSignalStrengthsChanged(strength: SignalStrength?) {
-                    val level = strength?.level ?: return
-                    snapshot = snapshot.copy(signalBars = level.coerceIn(0, 4))
-                }
-            }
-            signalListener = listener
-            @Suppress("DEPRECATION")
-            manager.listen(listener, PhoneStateListener.LISTEN_SIGNAL_STRENGTHS)
-        }.onFailure { Log.status(TAG, "signal listener unavailable", it) }
+        // PhoneStateListener requires a Looper; ProjectionService calls start()
+        // from the Looper-free ma-auto-projection thread, so hop to main when
+        // off-main while staying synchronous on main (including Robolectric).
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            registerSignalListener()
+        } else {
+            mainHandler.post { if (started) registerSignalListener() }
+        }
         // Battery level + charging: sticky broadcast, no permission needed.
         runCatching {
             val receiver = object : BroadcastReceiver() {
@@ -68,11 +68,13 @@ class PhoneStatusMonitor(private val context: Context) {
                     val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
                     val status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
                     if (level < 0 || scale <= 0) return
-                    snapshot = snapshot.copy(
-                        batteryPercent = (level * 100 / scale).coerceIn(0, 100),
-                        batteryCharging = status == BatteryManager.BATTERY_STATUS_CHARGING ||
-                            status == BatteryManager.BATTERY_STATUS_FULL,
-                    )
+                    updateSnapshot {
+                        it.copy(
+                            batteryPercent = (level * 100 / scale).coerceIn(0, 100),
+                            batteryCharging = status == BatteryManager.BATTERY_STATUS_CHARGING ||
+                                status == BatteryManager.BATTERY_STATUS_FULL,
+                        )
+                    }
                 }
             }
             batteryReceiver = receiver
@@ -84,6 +86,25 @@ class PhoneStatusMonitor(private val context: Context) {
             )
         }.onFailure { Log.status(TAG, "battery receiver unavailable", it) }
         refreshDndAndBadge()
+    }
+
+    private fun registerSignalListener() {
+        if (!started || signalListener != null) return
+        // Signal bars 0-4; needs READ_PHONE_STATE, otherwise stays gone.
+        runCatching {
+            val manager = context.getSystemService(TelephonyManager::class.java) ?: return@runCatching
+            telephony = manager
+            val listener = object : PhoneStateListener() {
+                @Deprecated("Deprecated in Java")
+                override fun onSignalStrengthsChanged(strength: SignalStrength?) {
+                    val level = strength?.level ?: return
+                    updateSnapshot { it.copy(signalBars = level.coerceIn(0, 4)) }
+                }
+            }
+            signalListener = listener
+            @Suppress("DEPRECATION")
+            manager.listen(listener, PhoneStateListener.LISTEN_SIGNAL_STRENGTHS)
+        }.onFailure { Log.status(TAG, "signal listener unavailable", it) }
     }
 
     /**
@@ -98,24 +119,29 @@ class PhoneStatusMonitor(private val context: Context) {
             manager.currentInterruptionFilter != NotificationManager.INTERRUPTION_FILTER_ALL
         }.getOrDefault(false)
         val badge = runCatching { MessageMirrorService.activeMessageCount() }.getOrDefault(0)
-        snapshot = snapshot.copy(doNotDisturb = dnd, notificationCount = badge)
+        updateSnapshot { it.copy(doNotDisturb = dnd, notificationCount = badge) }
     }
 
     fun stop() {
         started = false
-        signalListener?.let { listener ->
-            runCatching {
-                @Suppress("DEPRECATION")
-                telephony?.listen(listener, PhoneStateListener.LISTEN_NONE)
-            }
-        }
+        mainHandler.removeCallbacksAndMessages(null)
+        val listener = signalListener
+        val manager = telephony
         signalListener = null
         telephony = null
+        if (listener != null && manager != null) {
+            val unregister = {
+                runCatching {
+                    @Suppress("DEPRECATION")
+                    manager.listen(listener, PhoneStateListener.LISTEN_NONE)
+                }
+            }
+            if (Looper.myLooper() == Looper.getMainLooper()) unregister() else mainHandler.post { unregister() }
+        }
         batteryReceiver?.let { receiver ->
             runCatching { context.unregisterReceiver(receiver) }
         }
         batteryReceiver = null
-        mainHandler.removeCallbacksAndMessages(null)
     }
 
     private companion object {

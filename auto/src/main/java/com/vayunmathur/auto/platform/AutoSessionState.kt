@@ -9,6 +9,7 @@ import com.vayunmathur.auto.protocol.gal.AudioFocusState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 
 /** The video stream the head unit accepted, for the phone status screen. */
 data class VideoInfo(
@@ -365,7 +366,7 @@ object AutoSessionState {
     /** One telecom call entered an InCall owner; see [activeCall]. */
     fun onCallAdded(info: ActiveCallInfo) {
         _activeCall.value = info
-        _activeCalls.value++
+        _activeCalls.update { it + 1 }
     }
 
     /** One telecom call changed state; replaces the card snapshot wholesale. */
@@ -376,7 +377,7 @@ object AutoSessionState {
     /** One telecom call left its InCall owner; floors at zero, never negative. */
     fun onCallRemoved() {
         _activeCall.value = null
-        _activeCalls.value = (_activeCalls.value - 1).coerceAtLeast(0)
+        _activeCalls.update { (it - 1).coerceAtLeast(0) }
     }
 
     /** The head unit went away cleanly. */
@@ -448,7 +449,7 @@ object AutoSessionState {
             is VideoEvent.FocusChanged -> _focusMode.value = event.mode
             VideoEvent.FirstFrame -> Unit
             is VideoEvent.FrameSent -> {
-                _framesSent.value++
+                _framesSent.update { it + 1 }
                 val now = SystemClock.uptimeMillis()
                 val fps = synchronized(telemetryLock) {
                     frameTimes.addLast(now)
@@ -459,25 +460,25 @@ object AutoSessionState {
                 }
                 _encodedFps.value = fps
                 // Blend this frame's encode-to-send latency into the rolling mean.
-                val previous = _avgEncodeLatencyUs.value
-                _avgEncodeLatencyUs.value =
+                _avgEncodeLatencyUs.update { previous ->
                     if (previous == null) event.latencyUs else (previous + event.latencyUs) / 2
+                }
                 // Keep the ack age live while frames flow: it is the gap since the
                 // last ack, recomputed on every frame, not just when an ack lands.
                 refreshAckAge(System.currentTimeMillis())
             }
             is VideoEvent.AckReceived -> {
-                _acksSeen.value++
+                _acksSeen.update { it + 1 }
                 recordAck(event.ackSeq)
             }
             is VideoEvent.AckMismatch -> {
-                _acksSeen.value++
-                _ackMismatches.value++
+                _acksSeen.update { it + 1 }
+                _ackMismatches.update { it + 1 }
                 // A mismatched ack still proves the head unit is alive and consuming.
                 _lastAckAt.value = System.currentTimeMillis()
                 _lastAckAgeMs.value = 0
             }
-            is VideoEvent.EncoderDrained -> _encoderDrains.value++
+            is VideoEvent.EncoderDrained -> _encoderDrains.update { it + 1 }
             is VideoEvent.SurfaceChanged -> _surfaceValid.value = event.valid
         }
     }
@@ -495,9 +496,9 @@ object AutoSessionState {
             // Absolute, not incremental: the owner posts the whole thread map per
             // message, so its size is the session total.
             is MessagingEvent.ThreadsPosted -> _threadsPosted.value = event.count.toLong()
-            is MessagingEvent.MessagePosted -> _messagesPosted.value++
-            is MessagingEvent.ReplyReceived -> _repliesReceived.value++
-            is MessagingEvent.ReplySent -> _repliesReceived.value++
+            is MessagingEvent.MessagePosted -> _messagesPosted.update { it + 1 }
+            is MessagingEvent.ReplyReceived -> _repliesReceived.update { it + 1 }
+            is MessagingEvent.ReplySent -> _repliesReceived.update { it + 1 }
             is MessagingEvent.ReplyFailed -> Unit
             is MessagingEvent.MarkedRead -> Unit
         }
@@ -508,12 +509,12 @@ object AutoSessionState {
         when (event) {
             is InputEvent.BindingRequested -> Unit
             is InputEvent.BindingAnswered -> Unit
-            is InputEvent.Touch -> _touchesInjected.value++
-            is InputEvent.Key -> _keysInjected.value++
-            is InputEvent.Scroll -> _scrollsInjected.value++
-            is InputEvent.VolumeKey -> _keysInjected.value++
+            is InputEvent.Touch -> _touchesInjected.update { it + 1 }
+            is InputEvent.Key -> _keysInjected.update { it + 1 }
+            is InputEvent.Scroll -> _scrollsInjected.update { it + 1 }
+            is InputEvent.VolumeKey -> _keysInjected.update { it + 1 }
             is InputEvent.FeedbackSent -> Unit
-            InputEvent.DroppedNoFocus -> _inputDropped.value++
+            InputEvent.DroppedNoFocus -> _inputDropped.update { it + 1 }
         }
     }
 
@@ -538,7 +539,7 @@ object AutoSessionState {
     private fun onSinkEvent(event: AudioEvent) {
         when (event) {
             is AudioEvent.SinkSetup -> Unit
-            is AudioEvent.SinkStatus -> _sinkStatus.value += event.status.role to event.status
+            is AudioEvent.SinkStatus -> _sinkStatus.update { it + (event.status.role to event.status) }
             is AudioEvent.SinkStarted -> Unit
             is AudioEvent.SinkStopped -> Unit
             else -> Unit
@@ -547,12 +548,12 @@ object AutoSessionState {
 
     private fun onStreamEvent(event: AudioEvent) {
         when (event) {
-            is AudioEvent.FramesSent -> _audioBytesSent.value += event.bytes
-            is AudioEvent.SyncReceived -> _audioSyncs.value++
-            is AudioEvent.AckReceived -> _audioAcks.value++
-            is AudioEvent.TtsSpoken -> _ttsSpoken.value++
-            is AudioEvent.TtsDropped -> _ttsDropped.value++
-            is AudioEvent.MusicCaptured -> _musicBytesCaptured.value += event.bytes
+            is AudioEvent.FramesSent -> _audioBytesSent.update { it + event.bytes }
+            is AudioEvent.SyncReceived -> _audioSyncs.update { it + 1 }
+            is AudioEvent.AckReceived -> _audioAcks.update { it + 1 }
+            is AudioEvent.TtsSpoken -> _ttsSpoken.update { it + 1 }
+            is AudioEvent.TtsDropped -> _ttsDropped.update { it + 1 }
+            is AudioEvent.MusicCaptured -> _musicBytesCaptured.update { it + event.bytes }
             is AudioEvent.MusicDropped -> Unit
             else -> Unit
         }
@@ -560,8 +561,8 @@ object AutoSessionState {
 
     private fun onMicEvent(event: AudioEvent) {
         when (event) {
-            is AudioEvent.MicTurn -> _micTurns.value++
-            AudioEvent.MicAcked -> _micAcks.value++
+            is AudioEvent.MicTurn -> _micTurns.update { it + 1 }
+            AudioEvent.MicAcked -> _micAcks.update { it + 1 }
             AudioEvent.MicIdle -> Unit
             else -> Unit
         }
@@ -570,13 +571,13 @@ object AutoSessionState {
     /** Records a sensor/guidance/nav-status observation. Thread-safe like every other flow write here. */
     fun onSensorEvent(event: SensorEvent) {
         when (event) {
-            is SensorEvent.Subscribed -> _sensorsSubscribed.value++
+            is SensorEvent.Subscribed -> _sensorsSubscribed.update { it + 1 }
             is SensorEvent.SubscriptionAnswered -> Unit
-            is SensorEvent.BatchReceived -> _sensorBatches.value++
-            is SensorEvent.SensorError -> _sensorErrors.value++
-            SensorEvent.GuidanceSetup -> _guidanceEvents.value++
-            is SensorEvent.GuidanceConfigured -> _guidanceEvents.value++
-            SensorEvent.NavStatusPosted -> _navStatusPosts.value++
+            is SensorEvent.BatchReceived -> _sensorBatches.update { it + 1 }
+            is SensorEvent.SensorError -> _sensorErrors.update { it + 1 }
+            SensorEvent.GuidanceSetup -> _guidanceEvents.update { it + 1 }
+            is SensorEvent.GuidanceConfigured -> _guidanceEvents.update { it + 1 }
+            SensorEvent.NavStatusPosted -> _navStatusPosts.update { it + 1 }
         }
     }
 

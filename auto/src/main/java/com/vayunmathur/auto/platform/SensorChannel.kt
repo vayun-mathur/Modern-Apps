@@ -13,6 +13,7 @@ import com.vayunmathur.auto.protocol.gal.SensorType
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.updateAndGet
 
 /**
  * How the channel answers "is it night": the head unit's NIGHT_MODE stream wins
@@ -76,6 +77,7 @@ class SensorChannel(
     /** Last-known sensor values; parked / speed 0 / night-unknown until batches move them. */
     val snapshot: StateFlow<SensorSnapshot> = _snapshot.asStateFlow()
 
+    @Volatile
     private var open = false
 
     /**
@@ -147,8 +149,7 @@ class SensorChannel(
             is InboundSensor.Readings -> {
                 // A NIGHT_MODE event with a payload overrides the phone seed;
                 // payload-less events keep last-known inside withEvents.
-                val next = _snapshot.value.withEvents(inbound.events)
-                _snapshot.value = next
+                val next = _snapshot.updateAndGet { it.withEvents(inbound.events) }
                 onValues(next)
                 Log.dev(TAG, "sensor batch: ${inbound.events.size} events")
                 onEvent(SensorEvent.BatchReceived(inbound.events.size))
@@ -171,8 +172,7 @@ class SensorChannel(
      */
     fun postLiveEvents(events: List<GalSensorEvent>) {
         if (!open) return
-        val next = _snapshot.value.withEvents(events)
-        _snapshot.value = next
+        val next = _snapshot.updateAndGet { it.withEvents(events) }
         onValues(next)
         Log.dev(TAG, "sensor live batch: ${events.size} events")
         onEvent(SensorEvent.BatchReceived(events.size))

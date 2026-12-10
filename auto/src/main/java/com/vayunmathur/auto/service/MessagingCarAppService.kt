@@ -38,6 +38,8 @@ class MessagingCarAppService(
 ) {
     val channelId: Int get() = GalService.NOTIFICATION.id
 
+    private val lock = Any()
+    @Volatile
     private var open = false
     private var mirror: AutoCloseable? = null
     private val threads = LinkedHashMap<String, MessagingThread>()
@@ -51,11 +53,16 @@ class MessagingCarAppService(
 
     /** The channel grant arrived; start mirroring the phone side. */
     fun onChannelOpen() {
-        open = true
-        Log.status(TAG, "messaging channel open; mirroring message threads")
-        mirror = MessageMirrorBus.register { thread, message, route ->
-            onPhoneMessage(thread, message, route)
+        val oldMirror = synchronized(lock) {
+            open = true
+            mirror.also {
+                mirror = MessageMirrorBus.register { thread, message, route ->
+                    onPhoneMessage(thread, message, route)
+                }
+            }
         }
+        runCatching { oldMirror?.close() }
+        Log.status(TAG, "messaging channel open; mirroring message threads")
     }
 
     /** One message for this channel; anything else is ignored, never misparsed. */
@@ -96,7 +103,7 @@ class MessagingCarAppService(
      * count, never a crash.
      */
     private fun sendReply(threadId: String, text: String) {
-        val route = routes[threadId]
+        val route = synchronized(lock) { routes[threadId] }
         val intent = route?.replyIntent
         val remoteInput = route?.remoteInput
         if (intent == null || remoteInput == null) {
@@ -131,7 +138,7 @@ class MessagingCarAppService(
 
     /** Fires the thread's mark-read intent, if the app advertised one. */
     private fun sendMarkRead(threadId: String) {
-        val readIntent = routes[threadId]?.readIntent ?: run {
+        val readIntent = synchronized(lock) { routes[threadId]?.readIntent } ?: run {
             Log.dev(TAG, "mark-read for $threadId with no app route")
             return
         }
@@ -145,12 +152,15 @@ class MessagingCarAppService(
         message: MessagingMessage,
         route: MessageReplyRoute?,
     ) {
-        if (!open) return
-        threads[thread.threadId] = thread
-        if (route != null) routes[route.threadId] = route
-        val (threadsType, threadsPayload) = MessagingCodec.encodeThreads(threads.values.toList())
+        val threadList = synchronized(lock) {
+            if (!open) return
+            threads[thread.threadId] = thread
+            if (route != null) routes[route.threadId] = route
+            threads.values.toList()
+        }
+        val (threadsType, threadsPayload) = MessagingCodec.encodeThreads(threadList)
         connection.send(channelId, threadsType, threadsPayload)
-        onEvent(MessagingEvent.ThreadsPosted(threads.size))
+        onEvent(MessagingEvent.ThreadsPosted(threadList.size))
         val (messageType, messagePayload) = MessagingCodec.encodeMessage(message)
         connection.send(channelId, messageType, messagePayload)
         onEvent(MessagingEvent.MessagePosted(thread.threadId))
@@ -158,10 +168,13 @@ class MessagingCarAppService(
     }
 
     fun release() {
-        runCatching { mirror?.close() }
-        mirror = null
-        open = false
-        routes.clear()
+        val oldMirror = synchronized(lock) {
+            open = false
+            routes.clear()
+            threads.clear()
+            mirror.also { mirror = null }
+        }
+        runCatching { oldMirror?.close() }
     }
 
     private companion object {

@@ -72,6 +72,7 @@ class AudioSinkChannel(
     private val ackSeq = AtomicInteger(-1)
 
     private var thread: HandlerThread? = null
+    @Volatile
     private var handler: Handler? = null
 
     /**
@@ -212,6 +213,10 @@ class AudioSinkChannel(
         lastGain = gain
         if (gain == AudioGain.MUTED) {
             Log.dev(TAG, "$role muted; dropping ${pcm.size}B")
+            return
+        }
+        if (sampleRateHz <= 0) {
+            Log.dev(TAG, "$role dropping ${pcm.size}B with invalid rate $sampleRateHz")
             return
         }
         val resampled = AudioCodec.resampleLinearMono16(pcm, sampleRateHz, config.config.samplingRate)

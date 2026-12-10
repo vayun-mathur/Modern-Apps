@@ -46,10 +46,11 @@ class CarDisplay(
      */
     private val trusted: Boolean = false,
 ) {
-    private var virtualDisplay: VirtualDisplay? = null
-    private var presentation: CarPresentation? = null
+    @Volatile private var virtualDisplay: VirtualDisplay? = null
+    @Volatile private var presentation: CarPresentation? = null
     private var carLifecycle: CarDisplayLifecycle? = null
     private val mainHandler = Handler(Looper.getMainLooper())
+    @Volatile private var released = false
 
     /** Latest now-playing card bounds, reported by the card; null until first layout. */
     @Volatile private var mediaCardBounds: TapBounds? = null
@@ -168,7 +169,7 @@ class CarDisplay(
     @Volatile private var nightDark: Boolean = false
 
     /** The encoder input surface [show] was last called with; kept for [updateConfig]. */
-    private var cachedSurface: Surface? = null
+    @Volatile private var cachedSurface: Surface? = null
 
     private val isMainThread get() = Looper.myLooper() == Looper.getMainLooper()
 
@@ -237,6 +238,7 @@ class CarDisplay(
      */
     fun updateConfig(width: Int, height: Int, densityDpi: Int) {
         mainHandler.post {
+            if (released) return@post
             if (width == this.width && height == this.height && densityDpi == this.densityDpi) return@post
             val surface = cachedSurface ?: return@post
             this.width = width
@@ -398,10 +400,12 @@ class CarDisplay(
     fun startFrameInvalidation(fps: Int) {
         mainHandler.post {
             stopInvalidationLoop()
+            if (released) return@post
             val root = presentation?.window?.decorView ?: return@post
             val delayMs = (MILLIS_PER_SECOND / fps.coerceAtLeast(1)).toLong().coerceAtLeast(1L)
             val loop = object : Runnable {
                 override fun run() {
+                    if (released) return
                     root.invalidate()
                     mainHandler.postDelayed(this, delayMs)
                 }
@@ -431,16 +435,30 @@ class CarDisplay(
      * depends on the window being gone.
      */
     fun release() {
+        released = true
+        cachedSurface = null
         val shown = presentation
         presentation = null
         if (shown != null) {
             if (isMainThread) {
+                stopInvalidationLoop()
                 destroyPresentation(shown)
             } else {
-                mainHandler.post { destroyPresentation(shown) }
+                mainHandler.post {
+                    stopInvalidationLoop()
+                    destroyPresentation(shown)
+                }
             }
         } else {
-            mainHandler.post { tearDownLifecycle() }
+            if (isMainThread) {
+                stopInvalidationLoop()
+                tearDownLifecycle()
+            } else {
+                mainHandler.post {
+                    stopInvalidationLoop()
+                    tearDownLifecycle()
+                }
+            }
         }
         virtualDisplay?.release()
         virtualDisplay = null
@@ -580,18 +598,23 @@ class CarDisplay(
         }
         val lifecycle = CarDisplayLifecycle()
         carLifecycle = lifecycle
-        return CarPresentation(
-            context,
-            display,
-        ).also { shown ->
-            shown.setInnerPhoneStatusSource(initialPhoneStatusSource ?: { phoneStatusSource?.invoke() })
-            shown.show()
-            shown.window?.decorView?.let { decor ->
-                decor.setViewTreeLifecycleOwner(lifecycle)
-                decor.setViewTreeViewModelStoreOwner(lifecycle)
-                decor.setViewTreeSavedStateRegistryOwner(lifecycle)
+        return try {
+            CarPresentation(
+                context,
+                display,
+            ).also { shown ->
+                shown.setInnerPhoneStatusSource(initialPhoneStatusSource ?: { phoneStatusSource?.invoke() })
+                shown.show()
+                shown.window?.decorView?.let { decor ->
+                    decor.setViewTreeLifecycleOwner(lifecycle)
+                    decor.setViewTreeViewModelStoreOwner(lifecycle)
+                    decor.setViewTreeSavedStateRegistryOwner(lifecycle)
+                }
+                lifecycle.moveToResumed()
             }
-            lifecycle.moveToResumed()
+        } catch (t: Throwable) {
+            tearDownLifecycle()
+            throw t
         }
     }
 

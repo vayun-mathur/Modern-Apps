@@ -49,11 +49,19 @@ class VideoEncoder(
                 )
             }
 
-        codec = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC).apply {
-            configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
-            surface = createInputSurface()
-            start()
+        val created = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
+        var createdSurface: Surface? = null
+        try {
+            created.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+            createdSurface = created.createInputSurface()
+            created.start()
+        } catch (t: Throwable) {
+            runCatching { createdSurface?.release() }
+            runCatching { created.release() }
+            throw t
         }
+        surface = createdSurface
+        codec = created
     }
 
     /**
@@ -97,11 +105,11 @@ class VideoEncoder(
     }
 
     fun stop() {
-        surface?.release()
+        runCatching { surface?.release() }
         surface = null
         codec?.run {
             runCatching { stop() }
-            release()
+            runCatching { release() }
         }
         codec = null
     }

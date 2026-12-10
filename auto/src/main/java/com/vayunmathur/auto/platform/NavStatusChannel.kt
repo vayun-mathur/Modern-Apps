@@ -27,6 +27,8 @@ class NavStatusChannel(
 ) {
     val channelId: Int get() = GalService.NAVIGATION_STATUS.id
 
+    private val lock = Any()
+    @Volatile
     private var open = false
 
     /**
@@ -38,8 +40,10 @@ class NavStatusChannel(
 
     /** The grant arrived: post the inactive stub. Called once per channel open. */
     fun onChannelOpen() {
-        open = true
-        lastPosted = NavStatusUpdate(guidanceActive = false)
+        synchronized(lock) {
+            open = true
+            lastPosted = NavStatusUpdate(guidanceActive = false)
+        }
         val (type, payload) = NavStatusCodec.encodeInactive()
         connection.send(channelId, type, payload)
         Log.status(TAG, "nav-status posted: no guidance")
@@ -63,9 +67,15 @@ class NavStatusChannel(
      * state, and posts before the grant are dropped, never queued.
      */
     fun postUpdate(update: NavStatusUpdate) {
-        if (!open) return
-        if (update == lastPosted) return
-        lastPosted = update
+        val shouldPost = synchronized(lock) {
+            if (!open || update == lastPosted) {
+                false
+            } else {
+                lastPosted = update
+                true
+            }
+        }
+        if (!shouldPost) return
         postStatus(update.guidanceActive, update.nextRoad, update.nextTurnDistanceM, update.maneuver)
     }
 
@@ -92,7 +102,9 @@ class NavStatusChannel(
     }
 
     fun release() {
-        open = false
+        synchronized(lock) {
+            open = false
+        }
     }
 
     private companion object {

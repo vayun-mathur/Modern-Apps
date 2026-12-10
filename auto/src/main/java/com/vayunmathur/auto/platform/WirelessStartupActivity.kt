@@ -21,10 +21,15 @@ class WirelessStartupActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Log.status(TAG, "wireless startup; entering the BT_START chain")
-        startForegroundService(
-            Intent(this, CarStartupService::class.java)
-                .setAction(CarStartupService.ACTION_BT_START),
-        )
+        // CarStartupService is a plain short-lived Service (no startForeground);
+        // starting it via startForegroundService crashes with
+        // ForegroundServiceDidNotStartInTimeException.
+        runCatching {
+            startService(
+                Intent(this, CarStartupService::class.java)
+                    .setAction(CarStartupService.ACTION_BT_START),
+            )
+        }.onFailure { Log.status(TAG, "could not start CarStartupService", it) }
         ProjectionService.start(this)
         finish()
     }

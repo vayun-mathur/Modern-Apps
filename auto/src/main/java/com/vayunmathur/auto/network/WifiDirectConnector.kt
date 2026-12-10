@@ -46,8 +46,10 @@ import kotlin.concurrent.thread
  */
 object WifiDirectConnector {
 
+    private val sessionLock = Any()
     private val session = WirelessSession()
-    private var worker: Thread? = null
+    @Volatile private var worker: Thread? = null
+    @Volatile private var pendingSocket: Socket? = null
     @Volatile private var cancelled = false
 
     private var appContext: Context? = null
@@ -95,13 +97,20 @@ object WifiDirectConnector {
     }
 
     private fun startInternal(context: Context, btAddress: String?) {
+        runCatching { pendingSocket?.close() }
+        pendingSocket = null
+        worker?.interrupt()
+        worker = null
+        closeP2pChannel()
         unregisterNetworkCallbacks()
         cancelled = false
         appContext = context.applicationContext
         btPeerAddress = btAddress
         huNetwork = null
-        session.onBluetoothAssociated()
-        TransportState.publishWireless(session)
+        synchronized(sessionLock) {
+            session.onBluetoothAssociated()
+            TransportState.publishWireless(session)
+        }
         // A head unit on a hidden SSID (or a phone that must not drop its
         // home WiFi) needs the local-network request up front: it yields the
         // Network the GAL socket binds to in openSocket (dual-STA), instead
@@ -113,13 +122,27 @@ object WifiDirectConnector {
     /** Cancels an in-flight bring-up; safe to call when idle. */
     fun cancel() {
         cancelled = true
+        runCatching { pendingSocket?.close() }
+        pendingSocket = null
         worker?.interrupt()
         worker = null
         btPeerAddress = null
         huNetwork = null
+        closeP2pChannel()
         unregisterNetworkCallbacks()
-        session.reset()
-        TransportState.publishWireless(session)
+        runCatching {
+            appContext?.getSystemService(ConnectivityManager::class.java)?.bindProcessToNetwork(null)
+        }
+        synchronized(sessionLock) {
+            session.reset()
+            TransportState.publishWireless(session)
+        }
+    }
+
+    private fun closeP2pChannel() {
+        runCatching { channel?.close() }
+        channel = null
+        manager = null
     }
 
     private fun registerNetworkCallback(
@@ -171,8 +194,12 @@ object WifiDirectConnector {
         if (manager == null || channel == null) return
         // Nearby-devices permission was granted to reach start(); the framework
         // enforces it again here, hence the suppression rather than a re-check.
-        manager.requestConnectionInfo(channel) { info ->
-            info?.groupOwnerAddress?.hostAddress?.let(::onGroupAddress)
+        try {
+            manager.requestConnectionInfo(channel) { info ->
+                info?.groupOwnerAddress?.hostAddress?.let(::onGroupAddress)
+            }
+        } catch (e: SecurityException) {
+            fail("WiFi Direct permission missing: ${e.message}")
         }
     }
 
@@ -188,37 +215,52 @@ object WifiDirectConnector {
             fail("no WiFi Direct service")
             return
         }
-        val channel = manager.initialize(context, Looper.getMainLooper(), null)
+        val channel = manager.initialize(context, Looper.getMainLooper(), null) ?: run {
+            fail("WiFi Direct channel unavailable")
+            return
+        }
         this.manager = manager
         this.channel = channel
-        manager.discoverPeers(
-            channel,
-            object : WifiP2pManager.ActionListener {
-                override fun onSuccess() = requestGroup(manager, channel)
-                override fun onFailure(reason: Int) = fail("peer discovery failed: $reason")
-            },
-        )
+        try {
+            manager.discoverPeers(
+                channel,
+                object : WifiP2pManager.ActionListener {
+                    override fun onSuccess() = requestGroup(manager, channel)
+                    override fun onFailure(reason: Int) = fail("peer discovery failed: $reason")
+                },
+            )
+        } catch (e: SecurityException) {
+            fail("WiFi Direct permission missing: ${e.message}")
+        }
     }
 
     @SuppressLint("MissingPermission")
     private fun requestGroup(manager: WifiP2pManager, channel: WifiP2pManager.Channel) {
         if (cancelled) return
-        manager.requestGroupInfo(
-            channel,
-        ) { group ->
-            if (cancelled) return@requestGroupInfo
-            // When the phone is already a client in the head unit's P2P group,
-            // resolve the group owner's IP via requestConnectionInfo (owner.deviceAddress
-            // is a MAC address, never a socket host). Otherwise form/join the group.
-            if (group == null || group.isGroupOwner) {
-                connect(manager, channel)
-            } else {
-                manager.requestConnectionInfo(channel) { info ->
-                    if (cancelled) return@requestConnectionInfo
-                    val host = info?.groupOwnerAddress?.hostAddress
-                    if (host != null) onGroupAddress(host) else connect(manager, channel)
+        try {
+            manager.requestGroupInfo(
+                channel,
+            ) { group ->
+                if (cancelled) return@requestGroupInfo
+                // When the phone is already a client in the head unit's P2P group,
+                // resolve the group owner's IP via requestConnectionInfo (owner.deviceAddress
+                // is a MAC address, never a socket host). Otherwise form/join the group.
+                if (group == null || group.isGroupOwner) {
+                    connect(manager, channel)
+                } else {
+                    try {
+                        manager.requestConnectionInfo(channel) { info ->
+                            if (cancelled) return@requestConnectionInfo
+                            val host = info?.groupOwnerAddress?.hostAddress
+                            if (host != null) onGroupAddress(host) else connect(manager, channel)
+                        }
+                    } catch (e: SecurityException) {
+                        fail("WiFi Direct permission missing: ${e.message}")
+                    }
                 }
             }
+        } catch (e: SecurityException) {
+            fail("WiFi Direct permission missing: ${e.message}")
         }
     }
 
@@ -227,17 +269,21 @@ object WifiDirectConnector {
         // Group owner unknown yet: connect to the associated peer and let the group form.
         // The head unit drives the persistent-group invitation on its side after the
         // Bluetooth association; an empty config joins whatever it offers.
-        manager.connect(
-            channel,
-            WifiP2pConfig(),
-            object : WifiP2pManager.ActionListener {
-                override fun onSuccess() {
-                    // Connection info arrives via the framework broadcast, which the
-                    // pairing screen forwards to onConnectionChanged above.
-                }
-                override fun onFailure(reason: Int) = fail("WiFi Direct connect failed: $reason")
-            },
-        )
+        try {
+            manager.connect(
+                channel,
+                WifiP2pConfig(),
+                object : WifiP2pManager.ActionListener {
+                    override fun onSuccess() {
+                        // Connection info arrives via the framework broadcast, which the
+                        // pairing screen forwards to onConnectionChanged above.
+                    }
+                    override fun onFailure(reason: Int) = fail("WiFi Direct connect failed: $reason")
+                },
+            )
+        } catch (e: SecurityException) {
+            fail("WiFi Direct permission missing: ${e.message}")
+        }
     }
 
     /**
@@ -245,21 +291,25 @@ object WifiDirectConnector {
      * matters ever blocks on connect.
      */
     private fun onGroupAddress(hostAddress: String) {
-        if (cancelled) return
-        session.onWifiNegotiated(WirelessLinkParams(host = hostAddress, port = GAL_PORT))
-        TransportState.publishWireless(session)
+        val params = synchronized(sessionLock) {
+            if (cancelled || session.state != WirelessSessionState.NEGOTIATING_WIFI) return
+            val next = WirelessLinkParams(host = hostAddress, port = GAL_PORT)
+            session.onWifiNegotiated(next)
+            TransportState.publishWireless(session)
+            next
+        }
         worker = thread(name = "ma-auto-wireless") {
-            openSocket(hostAddress)
+            openSocket(params)
         }
     }
 
-    private fun openSocket(hostAddress: String) {
-        val params = session.linkParams ?: return
+    private fun openSocket(params: WirelessLinkParams) {
         bindToWifiNetwork()
         // NOT `use {}`: the service loop takes ownership of these streams and closes
         // the transport at session end. Closing here would hand it dead streams.
         val socket = Socket()
-        try {
+        pendingSocket = socket
+        val transport = try {
             socket.tcpNoDelay = true
             // Dual-STA: pin this socket to the head-unit network when the
             // local-network request produced one, so GAL bytes never leave
@@ -270,8 +320,14 @@ object WifiDirectConnector {
                     .onFailure { Log.status(TAG, "could not bind the GAL socket to the car network", it) }
             }
             socket.connect(InetSocketAddress(params.host, params.port), CONNECT_TIMEOUT_MS)
+            LeasedSocketTransport(
+                StreamTransport(socket.getInputStream(), socket.getOutputStream()),
+                socket,
+            )
         } catch (e: IOException) {
+            if (pendingSocket === socket) pendingSocket = null
             runCatching { socket.close() }
+            if (cancelled) return
             // T-minus fallback: the TCP leg failed after WiFi negotiated. When
             // the CDM association named a BT peer, fall back to the RFCOMM
             // credential handshake before giving up (see tryRfcommFallback).
@@ -279,10 +335,7 @@ object WifiDirectConnector {
             fail(e.message ?: "wireless socket failed")
             return
         }
-        val transport = LeasedSocketTransport(
-            StreamTransport(socket.getInputStream(), socket.getOutputStream()),
-            socket,
-        )
+        if (pendingSocket === socket) pendingSocket = null
         if (cancelled) {
             runCatching { transport.close() }
             return
@@ -294,9 +347,11 @@ object WifiDirectConnector {
                 kind = TransportKind.WIRELESS,
             ),
         )
-        session.onSocketConnected()
-        TransportState.publishWireless(session)
-        Log.status(TAG, "wireless socket connected to $hostAddress, parked for the service loop")
+        synchronized(sessionLock) {
+            session.onSocketConnected()
+            TransportState.publishWireless(session)
+        }
+        Log.status(TAG, "wireless socket connected to ${params.host}, parked for the service loop")
     }
 
     /**
@@ -469,12 +524,14 @@ object WifiDirectConnector {
 
     private fun fail(reason: String) {
         Log.status(TAG, reason)
-        if (session.state == WirelessSessionState.NEGOTIATING_WIFI) {
-            session.onWifiFailed(reason)
-        } else {
-            session.onDisconnected(reason)
+        synchronized(sessionLock) {
+            if (session.state == WirelessSessionState.NEGOTIATING_WIFI) {
+                session.onWifiFailed(reason)
+            } else {
+                session.onDisconnected(reason)
+            }
+            TransportState.publishWireless(session)
         }
-        TransportState.publishWireless(session)
     }
 
     /**

@@ -23,6 +23,7 @@ import java.nio.ByteBuffer
 import javax.net.ssl.SSLEngine
 import javax.net.ssl.SSLEngineResult.HandshakeStatus
 import javax.net.ssl.SSLEngineResult.Status
+import javax.net.ssl.SSLException
 
 /** A control message the session wants sent. */
 class OutboundMessage(
@@ -144,8 +145,8 @@ class GalControlSession(
     )
 
     /** Handles one control-channel message and returns whatever should go back. */
-    fun onMessage(type: Int, payload: ByteArray): List<OutboundMessage> =
-        onSessionMessage(type, payload)
+    fun onMessage(type: Int, payload: ByteArray, channelId: Int = 0): List<OutboundMessage> =
+        onSessionMessage(type, payload, channelId)
             ?: onKeepAliveMessage(type, payload)
             ?: onFocusMessage(type, payload)
             ?: fail("unexpected control message type 0x${type.toString(HEX_RADIX)}")
@@ -154,12 +155,16 @@ class GalControlSession(
      * Bring-up traffic: version, TLS, auth, discovery and channel opens.
      * Null when [type] belongs to another group below.
      */
-    private fun onSessionMessage(type: Int, payload: ByteArray): List<OutboundMessage>? = when (type) {
+    private fun onSessionMessage(
+        type: Int,
+        payload: ByteArray,
+        channelId: Int,
+    ): List<OutboundMessage>? = when (type) {
         GalMessage.Control.VERSION_REQUEST -> onVersionRequest(payload)
         GalMessage.Control.SSL_HANDSHAKE -> onHandshakeData(payload)
         GalMessage.Control.AUTH_COMPLETE -> onAuthComplete(payload)
         GalMessage.Control.SERVICE_DISCOVERY_RESPONSE -> onServiceDiscovery(payload)
-        GalMessage.Control.CHANNEL_OPEN_RESPONSE -> onChannelOpen(payload)
+        GalMessage.Control.CHANNEL_OPEN_RESPONSE -> onChannelOpen(payload, channelId)
         // Hot-add/update of one service after the initial discovery (FINDINGS.md
         // control table, id 26): merged into [services] so the driver's
         // wire-order open loop picks it up without a reconnect. This is how an
@@ -301,7 +306,9 @@ class GalControlSession(
     // ---- handlers ----
 
     private fun onVersionRequest(payload: ByteArray): List<OutboundMessage> {
-        val requested = VersionNegotiation.parseRequest(payload)
+        val requested = runCatching { VersionNegotiation.parseRequest(payload) }.getOrElse {
+            return fail("malformed version request: ${it.message}")
+        }
         val agreed = VersionNegotiation.negotiate(requested, supportedVersion)
         val status = if (agreed == null) {
             MessageStatus.STATUS_NO_COMPATIBLE_VERSION.number
@@ -324,7 +331,11 @@ class GalControlSession(
 
         negotiatedVersion = agreed
         state = SessionState.HANDSHAKING
-        engine.beginHandshake()
+        try {
+            engine.beginHandshake()
+        } catch (e: SSLException) {
+            return fail("TLS beginHandshake failed: ${e.message}")
+        }
         // The head unit is the TLS client, so it sends the first record; nothing to pump yet.
         return listOf(response)
     }
@@ -333,12 +344,14 @@ class GalControlSession(
         if (state != SessionState.HANDSHAKING) {
             return fail("handshake data arrived in state $state")
         }
-        handshakePump.appendInbound(payload)
+        if (!handshakePump.appendInbound(payload)) return emptyList()
         return handshakePump.pump()
     }
 
     private fun onAuthComplete(payload: ByteArray): List<OutboundMessage> {
-        val status = AuthComplete.parseFrom(payload).status
+        val status = runCatching { AuthComplete.parseFrom(payload).status }.getOrElse {
+            return fail("malformed auth complete: ${it.message}")
+        }
         if (status != MessageStatus.STATUS_SUCCESS.number) {
             return fail("head unit rejected authentication: status $status")
         }
@@ -372,7 +385,10 @@ class GalControlSession(
     }
 
     private fun onServiceDiscovery(payload: ByteArray): List<OutboundMessage> {
-        services = ServiceDiscoveryResponse.parseFrom(payload).servicesList
+        val response = runCatching { ServiceDiscoveryResponse.parseFrom(payload) }.getOrElse {
+            return fail("malformed service discovery response: ${it.message}")
+        }
+        services = response.servicesList
         state = SessionState.ACTIVE
         return emptyList()
     }
@@ -386,7 +402,8 @@ class GalControlSession(
      * service is ignored -- an absent field is "no update", never a removal.
      */
     private fun onServiceDiscoveryUpdate(payload: ByteArray): List<OutboundMessage> {
-        val update = ServiceDiscoveryUpdate.parseFrom(payload)
+        val update = runCatching { ServiceDiscoveryUpdate.parseFrom(payload) }.getOrNull()
+            ?: return emptyList()
         if (!update.hasService()) return emptyList()
         val incoming = update.service
         services = services.filter { it.id != incoming.id } + incoming
@@ -407,13 +424,16 @@ class GalControlSession(
      * on when the refusal is visible via [refusedChannels] or a bare 0xff
      * (see [onMessageError], which drains the same queue).
      */
-    private fun onChannelOpen(payload: ByteArray): List<OutboundMessage> {
-        val status = ChannelOpenResponse.parseFrom(payload).status
-        if (status != MessageStatus.STATUS_SUCCESS.number) {
-            drainPendedToRefused()
+    private fun onChannelOpen(payload: ByteArray, channelId: Int): List<OutboundMessage> {
+        val status = runCatching { ChannelOpenResponse.parseFrom(payload).status }.getOrElse {
+            drainPendedToRefused(channelId)
             return emptyList()
         }
-        val id = pendingChannels.firstOrNull() ?: return emptyList()
+        if (status != MessageStatus.STATUS_SUCCESS.number) {
+            drainPendedToRefused(channelId)
+            return emptyList()
+        }
+        val id = matchPendingChannel(channelId) ?: return emptyList()
         pendingChannels -= id
         openChannels += id
         return emptyList()
@@ -470,8 +490,11 @@ class GalControlSession(
         )
     }
 
-    private fun drainPendedToRefused() {
-        val id = pendingChannels.firstOrNull() ?: return
+    private fun matchPendingChannel(channelId: Int): Int? =
+        if (channelId != 0 && channelId in pendingChannels) channelId else pendingChannels.firstOrNull()
+
+    private fun drainPendedToRefused(channelId: Int = 0) {
+        val id = matchPendingChannel(channelId) ?: return
         pendingChannels -= id
         refusedChannels += id
     }
@@ -481,7 +504,9 @@ class GalControlSession(
      * answered: like gearhead's `izu`, the session carries on regardless.
      */
     private fun onAudioFocusNotification(payload: ByteArray): List<OutboundMessage> {
-        notifyFocus(focus.onAudioFocus(AudioFocusNotification.parseFrom(payload).state))
+        runCatching { AudioFocusNotification.parseFrom(payload) }.getOrNull()
+            ?.takeIf { it.isInitialized && it.hasState() }
+            ?.let { notifyFocus(focus.onAudioFocus(it.state)) }
         return emptyList()
     }
 
@@ -490,7 +515,9 @@ class GalControlSession(
      * never answered.
      */
     private fun onNavigationFocusNotification(payload: ByteArray): List<OutboundMessage> {
-        notifyFocus(focus.onNavigationFocus(NavigationFocusNotification.parseFrom(payload).focus))
+        runCatching { NavigationFocusNotification.parseFrom(payload) }.getOrNull()
+            ?.takeIf { it.isInitialized && it.hasFocus() }
+            ?.let { notifyFocus(focus.onNavigationFocus(it.focus)) }
         return emptyList()
     }
 
@@ -498,16 +525,21 @@ class GalControlSession(
         if (change.any) onFocusChange(change)
     }
 
-    private fun onPing(payload: ByteArray): List<OutboundMessage> = listOf(
-        OutboundMessage(
-            type = GalMessage.Control.PING_RESPONSE,
-            payload = PingResponse.newBuilder()
-                .setTimestamp(PingRequest.parseFrom(payload).timestamp)
-                .build()
-                .toByteArray(),
-            encrypted = true,
-        ),
-    )
+    private fun onPing(payload: ByteArray): List<OutboundMessage> {
+        val request = runCatching { PingRequest.parseFrom(payload) }.getOrNull()
+            ?.takeIf { it.isInitialized }
+            ?: return emptyList()
+        return listOf(
+            OutboundMessage(
+                type = GalMessage.Control.PING_RESPONSE,
+                payload = PingResponse.newBuilder()
+                    .setTimestamp(request.timestamp)
+                    .build()
+                    .toByteArray(),
+                encrypted = true,
+            ),
+        )
+    }
 
     private fun onByeBye(): List<OutboundMessage> {
         state = SessionState.CLOSED
@@ -549,12 +581,19 @@ private class HandshakePump(
 ) {
     private var tlsInbound: ByteBuffer = ByteBuffer.allocate(0)
 
-    fun appendInbound(payload: ByteArray) {
-        val combined = ByteBuffer.allocate(tlsInbound.remaining() + payload.size)
+    fun appendInbound(payload: ByteArray): Boolean {
+        val nextSize = tlsInbound.remaining().toLong() + payload.size
+        if (nextSize > MAX_HANDSHAKE_BUFFER_BYTES) {
+            tlsInbound = ByteBuffer.allocate(0)
+            onFailed("TLS handshake buffer overflow")
+            return false
+        }
+        val combined = ByteBuffer.allocate(nextSize.toInt())
         combined.put(tlsInbound)
         combined.put(payload)
         combined.flip()
         tlsInbound = combined
+        return true
     }
 
     /**
@@ -615,15 +654,30 @@ private class HandshakePump(
      */
     private fun pumpUnwrap(): Boolean? {
         if (!tlsInbound.hasRemaining()) return null
-        val plain = ByteBuffer.allocate(engine.session.applicationBufferSize)
-        val status = engine.unwrap(tlsInbound, plain).status
-        return when (status) {
-            // Partial record: wait for the next message 3.
-            Status.BUFFER_UNDERFLOW -> null
-            Status.OK -> true
-            else -> {
-                onFailed("TLS unwrap failed: $status")
-                false
+        var plain = ByteBuffer.allocate(engine.session.applicationBufferSize.coerceAtLeast(MIN_TLS_BUFFER))
+        while (true) {
+            val status = try {
+                engine.unwrap(tlsInbound, plain).status
+            } catch (e: SSLException) {
+                onFailed("TLS unwrap failed: ${e.message}")
+                return false
+            }
+            when (status) {
+                // Partial record: wait for the next message 3.
+                Status.BUFFER_UNDERFLOW -> return null
+                Status.BUFFER_OVERFLOW -> {
+                    val nextCap = plain.capacity() * 2
+                    if (nextCap > MAX_HANDSHAKE_BUFFER_BYTES) {
+                        onFailed("TLS unwrap buffer overflow")
+                        return false
+                    }
+                    plain = ByteBuffer.allocate(nextCap)
+                }
+                Status.OK -> return true
+                else -> {
+                    onFailed("TLS unwrap failed: $status")
+                    return false
+                }
             }
         }
     }
@@ -636,11 +690,29 @@ private class HandshakePump(
         empty: ByteBuffer,
         outgoing: MutableList<OutboundMessage>,
     ): Boolean {
-        val record = ByteBuffer.allocate(engine.session.packetBufferSize)
-        val result = engine.wrap(empty, record)
-        if (result.status != Status.OK) {
-            onFailed("TLS wrap failed: ${result.status}")
-            return false
+        var record = ByteBuffer.allocate(engine.session.packetBufferSize.coerceAtLeast(MIN_TLS_BUFFER))
+        while (true) {
+            val result = try {
+                engine.wrap(empty, record)
+            } catch (e: SSLException) {
+                onFailed("TLS wrap failed: ${e.message}")
+                return false
+            }
+            when (result.status) {
+                Status.OK -> break
+                Status.BUFFER_OVERFLOW -> {
+                    val nextCap = record.capacity() * 2
+                    if (nextCap > MAX_HANDSHAKE_BUFFER_BYTES) {
+                        onFailed("TLS wrap buffer overflow")
+                        return false
+                    }
+                    record = ByteBuffer.allocate(nextCap)
+                }
+                else -> {
+                    onFailed("TLS wrap failed: ${result.status}")
+                    return false
+                }
+            }
         }
         record.flip()
         val bytes = ByteArray(record.remaining())
@@ -653,6 +725,11 @@ private class HandshakePump(
             encrypted = false,
         )
         return true
+    }
+
+    private companion object {
+        const val MIN_TLS_BUFFER = 1024
+        const val MAX_HANDSHAKE_BUFFER_BYTES = 256 * 1024
     }
 }
 

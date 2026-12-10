@@ -85,6 +85,9 @@ class CarProjectionInCallService : InCallService() {
 
     override fun onCallAudioStateChanged(state: android.telecom.CallAudioState) {
         lastMuted = state.isMuted
+        // Push refreshed mute state to the car card so the mute button updates immediately.
+        val active = runCatching { calls?.firstOrNull() }.getOrNull() ?: return
+        pushSnapshot(active, active.state)
     }
 
     private fun snapshotOf(call: Call, state: Int): ActiveCallInfo {
@@ -93,9 +96,8 @@ class CarProjectionInCallService : InCallService() {
         // stay null (never faked) and the card shows the unknown string.
         val number = runCatching { details?.handle?.schemeSpecificPart }
             .getOrNull()?.takeIf { it.isNotBlank() }
-        val held = state == Call.STATE_HOLDING ||
-            runCatching { details?.let { it.callCapabilities and Call.Details.CAPABILITY_HOLD } != 0 }
-                .getOrDefault(false) && state != Call.STATE_ACTIVE
+        // CAPABILITY_HOLD indicates the call *can* be held, not that it *is* held.
+        val held = state == Call.STATE_HOLDING
         return ActiveCallInfo(
             telecomState = state,
             number = number,

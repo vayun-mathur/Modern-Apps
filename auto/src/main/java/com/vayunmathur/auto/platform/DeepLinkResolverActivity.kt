@@ -26,11 +26,20 @@ class DeepLinkResolverActivity : Activity() {
             CarStartupService.ACTION_BT_START,
             WirelessStartupReceiver.ACTION_WIRELESS_STARTUP,
             -> {
+                val startupAction = if (intent.action == WirelessStartupReceiver.ACTION_WIRELESS_STARTUP) {
+                    CarStartupService.ACTION_BT_START
+                } else {
+                    intent.action
+                }
                 Log.status(TAG, "deep link ${intent.action}; entering the startup chain")
-                startForegroundService(
-                    Intent(this, CarStartupService::class.java)
-                        .setAction(intent.action),
-                )
+                // CarStartupService is not a foreground service; use startService
+                // so Android does not crash with ForegroundServiceDidNotStartInTimeException.
+                runCatching {
+                    startService(
+                        Intent(this, CarStartupService::class.java)
+                            .setAction(startupAction),
+                    )
+                }.onFailure { Log.status(TAG, "could not start CarStartupService", it) }
             }
             else -> {
                 Log.status(TAG, "deep link without a chain action; starting the listener")
