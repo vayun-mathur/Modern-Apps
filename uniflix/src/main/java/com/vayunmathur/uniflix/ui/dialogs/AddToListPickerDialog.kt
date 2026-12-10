@@ -3,6 +3,10 @@ package com.vayunmathur.uniflix.ui.dialogs
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -10,6 +14,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.Button
@@ -34,7 +40,10 @@ fun AddToListPickerDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.add_to_list_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 if (lists.isEmpty()) {
                     Text(
                         stringResource(R.string.no_lists_create_first),
@@ -45,7 +54,13 @@ fun AddToListPickerDialog(
                     TextButton(
                         onClick = { onAddToList(list) },
                         modifier = Modifier.fillMaxWidth(),
-                    ) { Text(list.name) }
+                    ) {
+                        Text(
+                            list.name,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
                 OutlinedTextField(
                     value = newName,
@@ -53,9 +68,13 @@ fun AddToListPickerDialog(
                     label = { Text(stringResource(R.string.new_list_name)) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(
+                        onDone = { if (newName.isNotBlank()) onCreateListAndAdd(newName.trim()) },
+                    ),
                 )
                 Button(
-                    onClick = { onCreateListAndAdd(newName) },
+                    onClick = { onCreateListAndAdd(newName.trim()) },
                     enabled = newName.isNotBlank(),
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text(stringResource(R.string.create_and_add)) }

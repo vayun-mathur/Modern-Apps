@@ -8,6 +8,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.DesktopMaxWidthContainer
@@ -16,6 +17,7 @@ import com.vayunmathur.library.ui.IconSearch
 import com.vayunmathur.library.ui.IconWidgets
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.uniflix.R
 import com.vayunmathur.uniflix.domain.MediaItem
 import com.vayunmathur.uniflix.platform.HomeUiState
 
@@ -29,7 +31,7 @@ fun HomeScreen(
 ) {
     AppScaffold(
         isRefreshing = state.loading,
-        title = "Uniflix",
+        title = stringResource(R.string.app_name),
         actions = {
             IconButton(onClick = onOpenSearch) { IconSearch() }
             IconButton(onClick = onOpenAddons) { IconWidgets() }
@@ -40,10 +42,10 @@ fun HomeScreen(
                 modifier = Modifier.fillMaxWidth().padding(16.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                HomeRow("Trending movies", state.trendingMovies, state.trendingMoviesError, onOpenDetail)
-                HomeRow("Trending series", state.trendingTv, state.trendingTvError, onOpenDetail)
-                HomeRow("Top-rated movies", state.topMovies, state.topMoviesError, onOpenDetail)
-                HomeRow("Top-rated series", state.topTv, state.topTvError, onOpenDetail)
+                HomeRow(stringResource(R.string.trending_movies), state.trendingMovies, state.trendingMoviesError, onOpenDetail)
+                HomeRow(stringResource(R.string.trending_series), state.trendingTv, state.trendingTvError, onOpenDetail)
+                HomeRow(stringResource(R.string.top_rated_movies), state.topMovies, state.topMoviesError, onOpenDetail)
+                HomeRow(stringResource(R.string.top_rated_series), state.topTv, state.topTvError, onOpenDetail)
             }
         }
     }

@@ -89,7 +89,7 @@ class ArkoseProbeViewModelTest {
         )
         val stored = runBlocking { repo().addonById(entity.dbId)?.lastError }.orEmpty()
         assertEquals(
-            "Max needs a security check — open the Max addon and Sign in again to complete it",
+            "Security check required — sign in again from Addons.",
             stored,
         )
         assertFalse(stored.contains("blob-secret-1234"), stored)

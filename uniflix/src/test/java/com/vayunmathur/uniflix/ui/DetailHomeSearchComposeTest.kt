@@ -92,7 +92,7 @@ class DetailHomeSearchComposeTest {
             }
         }
         composeRule.onNodeWithText("Nothing here yet.").assertIsDisplayed()
-        composeRule.onNodeWithText("No results for \"zzz\". Try a different search.").assertIsDisplayed()
+        composeRule.onNodeWithText("No results for \"zzz\"").assertIsDisplayed()
     }
 
     @Test fun searchLoadingDoesNotShowNoResults() {

@@ -17,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.DropdownMenu
@@ -30,6 +31,7 @@ import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.SelectableDropdownMenuItem
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.uniflix.R
 import com.vayunmathur.uniflix.domain.SubtitleTrack
 
 internal const val SKIP_MS = 10_000L
@@ -115,14 +117,14 @@ internal fun WatchTopBar(
         )
 
         PickerChip(
-            label = selectedHeight?.let(::resolutionLabel) ?: "Auto",
+            label = selectedHeight?.let(::resolutionLabel) ?: stringResource(R.string.auto),
             onClick = { resolutionMenu = true },
         ) {
             DropdownMenu(expanded = resolutionMenu, onDismissRequest = { resolutionMenu = false }) {
                 SelectableDropdownMenuItem(
                     selected = selectedHeight == null,
                     onClick = { onSelectHeight(null); resolutionMenu = false },
-                    text = { Text("Auto") },
+                    text = { Text(stringResource(R.string.auto)) },
                     selectedLeadingIcon = { IconCheck() },
                 )
                 videoHeights.forEach { height ->
@@ -157,7 +159,7 @@ internal fun WatchTopBar(
                         onSelectEmbeddedTextTrack(null)
                         subtitleMenu = false
                     },
-                    text = { Text("Off") },
+                    text = { Text(stringResource(R.string.subtitles_off)) },
                     selectedLeadingIcon = { IconCheck() },
                 )
                 if (showEmbedded) {
@@ -184,7 +186,7 @@ internal fun WatchTopBar(
 
         if (audioTracks.size > 1) {
             PickerChip(
-                label = selectedAudioTrack?.displayName ?: "Audio",
+                label = selectedAudioTrack?.displayName ?: stringResource(R.string.audio),
                 leadingIcon = { IconVolumeUp(tint = Color.White, modifier = Modifier.size(16.dp)) },
                 onClick = { audioMenu = true },
             ) {
@@ -192,7 +194,7 @@ internal fun WatchTopBar(
                     SelectableDropdownMenuItem(
                         selected = selectedAudioTrack == null,
                         onClick = { onSelectAudioTrack(null); audioMenu = false },
-                        text = { Text("Auto") },
+                        text = { Text(stringResource(R.string.auto)) },
                         selectedLeadingIcon = { IconCheck() },
                     )
                     audioTracks.forEach { track ->
@@ -245,7 +247,13 @@ private fun PickerChip(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 leadingIcon?.invoke()
-                Text(text = label, color = Color.White, style = MaterialTheme.typography.labelMedium)
+                Text(
+                    text = label,
+                    color = Color.White,
+                    style = MaterialTheme.typography.labelMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 IconArrowDropDown(tint = Color.White)
             }
         }

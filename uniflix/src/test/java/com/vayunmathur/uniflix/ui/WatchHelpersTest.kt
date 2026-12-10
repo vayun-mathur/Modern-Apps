@@ -72,7 +72,7 @@ class WatchHelpersTest {
         assertEquals(true, stream.contains("stream") && stream.contains("403"))
         assertEquals(true, playbackErrorText(2004, 503, isDrm = false).contains("503"))
         assertEquals(
-            "This provider returned a stream format this player cannot read.",
+            "Unsupported stream format. Try another server.",
             playbackErrorText(3004, null, isDrm = false),
         )
     }

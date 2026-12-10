@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.runtime.Composable
@@ -58,6 +57,8 @@ fun AddonsContent(
     AppScaffold(
         title = stringResource(R.string.stream_addons),
         onNavigateBack = onBack,
+        isRefreshing = refreshing,
+        onRefresh = onRefreshAll,
         actions = {
             IconButton(
                 onClick = onRefreshAll, enabled = !refreshing,
@@ -112,9 +113,6 @@ fun AddonsContent(
                         onRefresh = { onRefresh(row) },
                         onOpenDetail = { onOpenDetail(row.entity.dbId) },
                     )
-                }
-                if (refreshing) {
-                    item(span = { GridItemSpan(maxLineSpan) }) { Text(stringResource(R.string.loading)) }
                 }
             }
         }

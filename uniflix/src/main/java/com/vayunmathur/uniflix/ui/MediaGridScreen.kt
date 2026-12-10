@@ -13,10 +13,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.uniflix.R
 import com.vayunmathur.uniflix.domain.MediaItem
 
 /** Poster grid for the Movies and Series hubs. */
@@ -47,7 +49,7 @@ fun MediaGridScreen(
                 return@DesktopMaxWidthContainer
             }
             if (items.isEmpty()) {
-                Text("Nothing here yet.", modifier = Modifier.padding(16.dp))
+                Text(stringResource(R.string.no_results), modifier = Modifier.padding(16.dp))
                 return@DesktopMaxWidthContainer
             }
             LazyVerticalGrid(

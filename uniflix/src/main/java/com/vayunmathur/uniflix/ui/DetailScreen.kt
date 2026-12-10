@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -12,12 +14,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.uniflix.R
 import com.vayunmathur.uniflix.data.UniflixRepository
 import com.vayunmathur.uniflix.data.UserList
 import com.vayunmathur.uniflix.domain.MediaItem
@@ -75,19 +80,31 @@ private fun NoteSection(
     val context = LocalContext.current
     val repository = remember(context) { UniflixRepository.get(context) }
     val notes by repository.notesFor(tmdbId, mediaType.name.lowercase()).collectAsState(initial = emptyList())
-    var draft by remember { mutableStateOf("") }
+    var draft by remember(tmdbId, mediaType) { mutableStateOf("") }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Notes", style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.title_notes), style = MaterialTheme.typography.titleMedium)
         OutlinedTextField(
             value = draft,
             onValueChange = { draft = it },
-            label = { Text("Add a note") },
+            label = { Text(stringResource(R.string.add_a_note)) },
             modifier = Modifier.fillMaxWidth(),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(
+                onDone = {
+                    if (draft.isNotBlank()) {
+                        onAddNote(draft.trim(), 0)
+                        draft = ""
+                    }
+                },
+            ),
         )
-        Button(onClick = {
-            onAddNote(draft, 0)
-            draft = ""
-        }, enabled = draft.isNotBlank()) { Text("Save note") }
+        Button(
+            onClick = {
+                onAddNote(draft.trim(), 0)
+                draft = ""
+            },
+            enabled = draft.isNotBlank(),
+        ) { Text(stringResource(R.string.save_note)) }
         notes.forEach { note ->
             Card(modifier = Modifier.fillMaxWidth()) {
                 Text(note.body, modifier = Modifier.padding(12.dp))

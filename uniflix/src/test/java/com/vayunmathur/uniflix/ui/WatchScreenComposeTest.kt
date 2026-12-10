@@ -47,8 +47,8 @@ class WatchScreenComposeTest {
         watch(
             DetailUiState(providerMissing = true),
             onBack = { backs++ }, onOpenAddons = { addons++ })
-        composeRule.onNodeWithText(
-            "No stream addons installed. Add one to watch this title.").assertIsDisplayed()
+        composeRule.onNodeWithText("No stream addons installed").assertIsDisplayed()
+        composeRule.onNodeWithText("Add one to watch this title.").assertIsDisplayed()
         composeRule.onNodeWithText("Open addon manager").performClick()
         assertEquals(1, addons)
         composeRule.onNodeWithText("Back").performClick()

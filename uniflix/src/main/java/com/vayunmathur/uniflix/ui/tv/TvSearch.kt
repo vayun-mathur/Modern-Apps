@@ -57,7 +57,7 @@ fun TvSearchTab(onOpenDetail: (MediaItem) -> Unit) {
         TvTextField(
             value = state.query,
             onValueChange = vm::onQueryChange,
-            placeholder = stringResource(R.string.search_hint),
+            placeholder = stringResource(UiR.string.search),
             modifier = Modifier.fillMaxWidth()
                 .padding(start = tvContentStart(), end = 48.dp, bottom = 8.dp),
             focusRequester = fieldFocus,

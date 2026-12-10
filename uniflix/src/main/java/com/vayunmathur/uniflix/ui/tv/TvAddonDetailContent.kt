@@ -2,6 +2,7 @@ package com.vayunmathur.uniflix.ui.tv
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -227,7 +228,7 @@ fun TvAddonDetailContent(
                                 // Clicks are ignored while busy instead; the
                                 // "Signing in…" label carries the busy state.
                                 onClick = {
-                                    if (!signingIn) onSignIn(entity.dbId, username, password)
+                                    if (!signingIn) onSignIn(entity.dbId, username.trim(), password)
                                 },
                                 enabled = username.isNotBlank() && password.isNotBlank(),
                                 primary = true,
@@ -276,7 +277,10 @@ fun TvAddonDetailContent(
                         }
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
                     TvButton(
                         text = stringResource(R.string.test),
                         onClick = { onTest(row) },

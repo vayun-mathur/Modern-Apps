@@ -50,7 +50,7 @@ class UniflixScreensComposeTest {
             }
         }
         composeRule.onNodeWithText("Stream addons").assertIsDisplayed()
-        composeRule.onNodeWithText("No stream addons yet. Add one to enable playback.").assertIsDisplayed()
+        composeRule.onNodeWithText("No stream addons installed.").assertIsDisplayed()
         composeRule.onNodeWithText("Add addon").performClick()
         composeRule.onNodeWithText("Import .js").performClick()
         assertEquals(1, adds)

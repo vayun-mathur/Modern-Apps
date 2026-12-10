@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
@@ -41,11 +42,12 @@ fun TvDetailNotes(notes: List<TitleNote>, onAddNote: (String) -> Unit) {
             value = noteDraft,
             onValueChange = { noteDraft = it },
             placeholder = stringResource(R.string.add_a_note),
+            imeAction = ImeAction.Done,
         )
         TvButton(
             text = stringResource(R.string.save_note),
             onClick = {
-                onAddNote(noteDraft)
+                onAddNote(noteDraft.trim())
                 noteDraft = ""
             },
             enabled = noteDraft.isNotBlank(),

@@ -2,10 +2,14 @@ package com.vayunmathur.uniflix.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -14,14 +18,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
@@ -46,14 +50,8 @@ import com.vayunmathur.uniflix.platform.removeConfigKeys
 
 /**
  * Stateless per-addon detail body: manifest identity, health, toggles and
- * settings JSON for one [AddonRow]. Split out of [AddonDetailScreen] so
- * screenshot captures render it from a literal row.
- *
- * On medium/expanded widths the identity/account column and the settings
- * column sit side by side (the same Row split DetailContent uses for
- * poster + overview), the container widens past the phone measure, and
- * the config editor grows tall enough to edit JSON in place. On compact
- * widths everything stacks in one column as before.
+ * settings JSON for one [AddonRow]. On medium/expanded widths the
+ * identity/account column and the settings column sit side by side.
  */
 @Composable
 fun AddonDetailContent(
@@ -75,23 +73,45 @@ fun AddonDetailContent(
         title = row?.entity?.name ?: stringResource(R.string.addon),
         onNavigateBack = onBack,
     ) { padding ->
-        DesktopMaxWidthContainer(
-            Modifier.padding(padding),
-            maxWidth = if (wide) 1080.dp else 720.dp,
-        ) {
+        DesktopMaxWidthContainer(Modifier.padding(padding), maxWidth = if (wide) 1080.dp else 720.dp) {
             if (row == null) {
                 Text(stringResource(R.string.addon_not_found), modifier = Modifier.padding(16.dp))
                 return@DesktopMaxWidthContainer
             }
             val entity = row.entity
             var configDraft by remember(entity.configJson) { mutableStateOf(entity.configJson) }
+            val accountSection: @Composable () -> Unit = {
+                AddonTogglesAndAccount(
+                    row = row, wide = wide, signingIn = signingIn,
+                    onToggleEnabled = onToggleEnabled, onToggleDefault = onToggleDefault,
+                    onTest = onTest, onRefresh = onRefresh, onSignIn = onSignIn,
+                    onSignOut = onSignOut, onCopyDiagnostics = onCopyDiagnostics,
+                    onConfigDraftChange = { configDraft = it }, configDraft = configDraft,
+                )
+            }
+            val settingsSection: @Composable () -> Unit = {
+                AddonSettingsColumn(
+                    row = row, wide = wide, configDraft = configDraft,
+                    onConfigDraftChange = { configDraft = it },
+                    onSaveConfig = onSaveConfig, onRemove = onRemove,
+                )
+            }
             Column(
                 modifier = Modifier.fillMaxWidth().padding(16.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text(stringResource(R.string.manifest_value, entity.manifestUrl), style = MaterialTheme.typography.bodySmall)
+                Text(
+                    stringResource(R.string.manifest_value, entity.manifestUrl),
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 if (entity.version.isNotBlank()) {
-                    Text(stringResource(R.string.version_value, entity.version))
+                    Text(
+                        stringResource(R.string.version_value, entity.version),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
                 entity.lastError?.let { error ->
                     Card(
@@ -110,9 +130,7 @@ fun AddonDetailContent(
                             Text(
                                 error,
                                 style = MaterialTheme.typography.bodyMedium,
-                                modifier = Modifier.semantics {
-                                    liveRegion = LiveRegionMode.Polite
-                                },
+                                modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
                             )
                         }
                     }
@@ -122,62 +140,16 @@ fun AddonDetailContent(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(24.dp),
                     ) {
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            AddonTogglesAndAccount(
-                                row = row,
-                                wide = true,
-                                signingIn = signingIn,
-                                onToggleEnabled = onToggleEnabled,
-                                onToggleDefault = onToggleDefault,
-                                onTest = onTest,
-                                onRefresh = onRefresh,
-                                onSignIn = onSignIn,
-                                onSignOut = onSignOut,
-                                onCopyDiagnostics = onCopyDiagnostics,
-                                onConfigDraftChange = { configDraft = it },
-                                configDraft = configDraft,
-                            )
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            accountSection()
                         }
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            AddonSettingsColumn(
-                                row = row,
-                                wide = true,
-                                configDraft = configDraft,
-                                onConfigDraftChange = { configDraft = it },
-                                onSaveConfig = onSaveConfig,
-                                onRemove = onRemove,
-                            )
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            settingsSection()
                         }
                     }
                 } else {
-                    AddonTogglesAndAccount(
-                        row = row,
-                        wide = false,
-                        signingIn = signingIn,
-                        onToggleEnabled = onToggleEnabled,
-                        onToggleDefault = onToggleDefault,
-                        onTest = onTest,
-                        onRefresh = onRefresh,
-                        onSignIn = onSignIn,
-                        onSignOut = onSignOut,
-                        onCopyDiagnostics = onCopyDiagnostics,
-                        onConfigDraftChange = { configDraft = it },
-                        configDraft = configDraft,
-                    )
-                    AddonSettingsColumn(
-                        row = row,
-                        wide = false,
-                        configDraft = configDraft,
-                        onConfigDraftChange = { configDraft = it },
-                        onSaveConfig = onSaveConfig,
-                        onRemove = onRemove,
-                    )
+                    accountSection()
+                    settingsSection()
                 }
             }
         }
@@ -202,28 +174,39 @@ private fun AddonTogglesAndAccount(
     val entity = row.entity
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(stringResource(R.string.enabled))
+        Text(
+            stringResource(R.string.enabled),
+            modifier = Modifier.weight(1f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
         Switch(checked = entity.enabled, onCheckedChange = { onToggleEnabled(row) })
     }
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(stringResource(R.string.default_addon))
-        Switch(
-            checked = row.isDefault,
-            onCheckedChange = { onToggleDefault(row) },
+        Text(
+            stringResource(R.string.default_addon),
+            modifier = Modifier.weight(1f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
+        Switch(checked = row.isDefault, onCheckedChange = { onToggleDefault(row) })
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         Button(onClick = { onTest(row) }) { Text(stringResource(R.string.test)) }
         OutlinedButton(onClick = { onRefresh(row) }) { Text(stringResource(R.string.refresh_manifest)) }
         OutlinedButton(onClick = { onCopyDiagnostics(row) }) {
             IconCopy()
+            Spacer(Modifier.width(6.dp))
             Text(stringResource(R.string.copy_diagnostics))
         }
     }
@@ -233,34 +216,31 @@ private fun AddonTogglesAndAccount(
         }
         var password by remember(entity.dbId) { mutableStateOf("") }
         val signedIn = isAddonSignedIn(entity.configJson)
+        val canSignIn = !signingIn && username.isNotBlank() && password.isNotBlank()
         Text(stringResource(R.string.account), style = MaterialTheme.typography.titleMedium)
-        if (signedIn) {
-            Text(stringResource(R.string.signed_in_session_saved))
-        } else {
-            Text(stringResource(R.string.not_signed_in))
-        }
+        Text(stringResource(if (signedIn) R.string.signed_in else R.string.not_signed_in))
         AddonCredentialFields(
             username = username,
             onUsernameChange = { username = it },
             password = password,
             onPasswordChange = { password = it },
             wide = wide,
+            onSubmit = { if (canSignIn) onSignIn(entity.dbId, username.trim(), password) },
         )
-        Button(
-            onClick = { onSignIn(entity.dbId, username, password) },
-            enabled = !signingIn && username.isNotBlank() && password.isNotBlank(),
-        ) { Text(stringResource(if (signingIn) R.string.signing_in else R.string.sign_in)) }
-        if (signedIn) {
-            OutlinedButton(onClick = { onSignOut(entity.dbId) }) { Text(stringResource(R.string.sign_out)) }
-            Text(
-                stringResource(R.string.sign_out_hint),
-                style = MaterialTheme.typography.bodySmall,
-            )
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Button(
+                onClick = { onSignIn(entity.dbId, username.trim(), password) },
+                enabled = canSignIn,
+            ) { Text(stringResource(if (signingIn) R.string.signing_in else R.string.sign_in)) }
+            if (signedIn) {
+                OutlinedButton(onClick = { onSignOut(entity.dbId) }) {
+                    Text(stringResource(R.string.sign_out))
+                }
+            }
         }
-        Text(
-            stringResource(R.string.password_storage_hint),
-            style = MaterialTheme.typography.bodySmall,
-        )
         if (entity.addonId.contains("netflix", ignoreCase = true)) {
             var viewableId by remember(entity.configJson) {
                 mutableStateOf(configString(entity.configJson, "viewableId") ?: "")
@@ -274,21 +254,19 @@ private fun AddonTogglesAndAccount(
                         if (newValue.isBlank()) {
                             removeConfigKeys(configDraft, setOf("viewableId"))
                         } else {
-                            mergeConfigJson(
-                                configDraft, mapOf("viewableId" to newValue.trim()),
-                            )
+                            mergeConfigJson(configDraft, mapOf("viewableId" to newValue.trim()))
                         },
                     )
                 },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 label = { Text(stringResource(R.string.netflix_title_id)) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Text,
+                    imeAction = ImeAction.Done,
+                ),
             )
-            Text(
-                stringResource(R.string.netflix_detail_hint),
-                style = MaterialTheme.typography.bodySmall,
-            )
+            Text(stringResource(R.string.netflix_title_id_hint), style = MaterialTheme.typography.bodySmall)
         }
     }
 }
@@ -305,20 +283,10 @@ private fun AddonSettingsColumn(
     val entity = row.entity
     Text(
         stringResource(
-            if (entity.kind == AddonKind.JS) {
-                R.string.addon_settings_advanced
-            } else {
-                R.string.addon_settings
-            },
+            if (entity.kind == AddonKind.JS) R.string.addon_settings_advanced else R.string.addon_settings,
         ),
         style = MaterialTheme.typography.titleMedium,
     )
-    if (entity.kind == AddonKind.JS) {
-        Text(
-            stringResource(R.string.js_session_keys_hint),
-            style = MaterialTheme.typography.bodySmall,
-        )
-    }
     OutlinedTextField(
         value = configDraft,
         onValueChange = onConfigDraftChange,

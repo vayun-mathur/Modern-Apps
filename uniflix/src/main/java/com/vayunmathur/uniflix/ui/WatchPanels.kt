@@ -15,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -22,6 +23,8 @@ import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.R as UiR
+import com.vayunmathur.uniflix.R
 
 @Composable
 internal fun WatchErrorPanel(
@@ -45,7 +48,7 @@ internal fun WatchErrorPanel(
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )
-        Button(onClick = onRetry, enabled = retryEnabled) { Text("Retry") }
+        Button(onClick = onRetry, enabled = retryEnabled) { Text(stringResource(UiR.string.retry)) }
     }
 }
 
@@ -62,12 +65,17 @@ internal fun WatchNoAddonsPanel(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
-            text = "No stream addons installed. Add one to watch this title.",
+            text = stringResource(R.string.no_addons_title),
+            color = Color.White,
+            style = MaterialTheme.typography.titleMedium,
+        )
+        Text(
+            text = stringResource(R.string.no_addons_body),
             color = Color.White,
             style = MaterialTheme.typography.bodyMedium,
         )
-        Button(onClick = onOpenAddons) { Text("Open addon manager") }
-        Button(onClick = onBack) { Text("Back") }
+        Button(onClick = onOpenAddons) { Text(stringResource(R.string.open_addon_manager)) }
+        Button(onClick = onBack) { Text(stringResource(UiR.string.back)) }
     }
 }
 

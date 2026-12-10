@@ -129,7 +129,7 @@ private val FORBIDDEN_SESSION_KEYS = setOf("__proto__", "__definegetter__", "__d
  * screen's Sign in is where the challenge is completed.
  */
 internal const val ARKOSE_CHALLENGE_REQUIRED_MESSAGE =
-    "Max needs a security check — open the Max addon and Sign in again to complete it"
+    "Security check required — sign in again from Addons."
 
 /** True when [message] carries a parseable Arkose challenge marker. */
 internal fun isArkoseChallengeMarker(message: String?): Boolean {

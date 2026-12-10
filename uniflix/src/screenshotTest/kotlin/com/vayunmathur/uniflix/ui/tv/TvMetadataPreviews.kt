@@ -51,8 +51,7 @@ private val maxArkoseGuidanceRow = AddonRow(
         priority = 2,
         kind = "js",
         configJson = """{"username":"viewer@example.com"}""",
-        lastError = "Max asked for a security check. Complete Max sign-in in " +
-            "UniFlix on your phone, then this TV can use the saved session.",
+        lastError = "Security check required. Sign in on your phone first.",
         updatedAt = 0L,
     ),
     isDefault = false,

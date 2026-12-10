@@ -15,6 +15,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.IconArrowDownward
@@ -56,14 +57,26 @@ fun AddonCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text(entity.name, style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        entity.name,
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                     if (entity.version.isNotBlank()) {
-                        Text(stringResource(R.string.version_prefix, entity.version), style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            stringResource(R.string.version_prefix, entity.version),
+                            style = MaterialTheme.typography.bodySmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                     if (entity.kind == AddonKind.JS) {
                         Text(
                             stringResource(if (isAddonSignedIn(entity.configJson)) R.string.signed_in else R.string.not_signed_in),
                             style = MaterialTheme.typography.bodySmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -86,8 +99,9 @@ fun AddonCard(
                 Switch(checked = entity.enabled, onCheckedChange = { onToggle() })
             }
             entity.lastError?.let { error ->
-                TextButton(onClick = onOpenDetail) {
+                TextButton(onClick = onOpenDetail, modifier = Modifier.fillMaxWidth()) {
                     Row(
+                        modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -95,6 +109,8 @@ fun AddonCard(
                         Text(
                             error,
                             style = MaterialTheme.typography.bodySmall,
+                            maxLines = 3,
+                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f)
                                 .semantics { liveRegion = LiveRegionMode.Polite },
                         )
@@ -105,7 +121,11 @@ fun AddonCard(
             val moveDownLabel = stringResource(R.string.move_addon_down, entity.name)
             val refreshLabel = stringResource(R.string.refresh_addon_named, entity.name)
             val removeLabel = stringResource(R.string.remove_addon_named, entity.name)
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 IconButton(
                     onClick = onMoveUp,
                     modifier = Modifier.semantics { contentDescription = moveUpLabel },
@@ -122,7 +142,13 @@ fun AddonCard(
                     onClick = onRemove,
                     modifier = Modifier.semantics { contentDescription = removeLabel },
                 ) { IconDelete() }
-                TextButton(onClick = onOpenDetail) { Text(stringResource(R.string.details)) }
+                TextButton(onClick = onOpenDetail) {
+                    Text(
+                        stringResource(R.string.details),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
     }

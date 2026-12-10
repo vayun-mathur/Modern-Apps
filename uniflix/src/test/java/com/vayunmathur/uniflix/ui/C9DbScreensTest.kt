@@ -159,7 +159,7 @@ class C9DbScreensTest {
         }
         rule.onNodeWithText("Import .js").assertExists()
         rule.onNodeWithText(
-            "Re-importing the same .js file updates this plugin in place — settings and sign-in are kept."
+            "Re-import to update without losing settings."
         ).assertExists()
     }
 }

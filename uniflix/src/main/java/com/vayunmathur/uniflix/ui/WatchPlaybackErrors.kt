@@ -90,46 +90,40 @@ internal fun playbackErrorText(
     if (isDrm) return drmPlaybackErrorText(errorCode, httpStatus)
     return when {
         httpStatus == 401 || httpStatus == 403 ->
-            "This provider rejected the stream (HTTP $httpStatus). " +
-                "Your sign-in may have expired \u2014 sign in again from Addons, then retry."
+            "Provider rejected stream (HTTP $httpStatus). Sign in again."
         httpStatus == 400 ->
-            "This provider rejected the stream request (HTTP 400). Try another server."
+            "Stream request rejected (HTTP 400). Try another server."
         httpStatus == 402 ->
-            "This provider says this title needs a paid plan or rental (HTTP 402). " +
-                "Check your subscription, or try another server."
-        httpStatus == 404 -> "This provider no longer offers this stream (HTTP 404). Try another server."
-        httpStatus == 410 -> "This provider no longer offers this stream (HTTP 410). Try another server."
+            "Needs a paid plan or rental (HTTP 402). Try another server."
+        httpStatus == 404 -> "Stream unavailable (HTTP 404). Try another server."
+        httpStatus == 410 -> "Stream unavailable (HTTP 410). Try another server."
         httpStatus == 416 ->
-            "This provider cannot serve the requested part of the stream (HTTP 416). " +
-                "Retry, or try another server."
-        httpStatus == 429 -> "This provider is rate-limiting playback (HTTP 429). Wait a moment, then retry."
+            "Stream range error (HTTP 416). Retry or switch server."
+        httpStatus == 429 -> "Rate limited (HTTP 429). Wait a moment, then retry."
         httpStatus in 400..499 ->
-            "This provider rejected the stream (HTTP $httpStatus). Try another server."
-        httpStatus in 500..599 -> "This provider's streaming server failed (HTTP $httpStatus). Try again later."
+            "Stream rejected (HTTP $httpStatus). Try another server."
+        httpStatus in 500..599 -> "Streaming server error (HTTP $httpStatus). Try later."
         errorCode in 4000..4999 ->
-            "This device cannot decode this stream. The provider's video codec or " +
-                "resolution is not supported here \u2014 try another server."
+            "This device cannot decode this video. Try another server."
         errorCode in 5000..5999 ->
-            "The audio track of this stream could not be played on this device. " +
-                "Try another server, or another audio track if one is offered."
+            "Audio track unsupported on this device. Try another track."
         errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED ||
             errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_PARSING_MANIFEST_MALFORMED ->
-            "This provider returned a corrupted or malformed stream this player cannot read. " +
-                "Try another server."
+            "Stream is malformed. Try another server."
         errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED ||
             errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_PARSING_MANIFEST_UNSUPPORTED ->
-            "This provider returned a stream format this player cannot read."
+            "Unsupported stream format. Try another server."
         errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW ->
-            "Playback fell behind the live window. Retry to rejoin the stream."
+            "Behind the live window. Retry to rejoin."
         errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_REMOTE_ERROR ->
-            "The provider's streaming server reported an error. Try again later, or try another server."
+            "Streaming server reported an error. Try again later."
         errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT ||
             errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_TIMEOUT ->
-            "The stream timed out. Check your connection, then retry."
-        errorCode in 2000..2999 -> "The stream could not be loaded. Check your connection, then retry."
+            "Stream timed out. Try again."
+        errorCode in 2000..2999 -> "Couldn't load stream. Check your connection."
         errorCode in 1000..1999 ->
-            "Playback stopped unexpectedly. Retry, or try another server."
-        else -> "Playback failed. Retry, or try another server."
+            "Playback stopped. Retry or try another server."
+        else -> "Playback failed. Retry or try another server."
     }
 }
 
@@ -139,30 +133,22 @@ private fun drmPlaybackErrorText(
     httpStatus: Int?,
 ): String {
     if (httpStatus != null) {
-        return "This provider rejected the playback licence (HTTP $httpStatus). " +
-            "Your sign-in may have expired \u2014 sign in again from Addons, then retry."
+        return "Playback licence rejected (HTTP $httpStatus). Sign in again."
     }
     return when (errorCode) {
         androidx.media3.common.PlaybackException.ERROR_CODE_DRM_LICENSE_EXPIRED ->
-            "The playback licence for this title has expired. " +
-                "Sign in again from Addons, then retry."
+            "Playback licence expired. Sign in again from Addons."
         androidx.media3.common.PlaybackException.ERROR_CODE_DRM_DEVICE_REVOKED ->
-            "This device is no longer authorised for protected playback with this provider. " +
-                "Try another server, or check the provider's device list."
+            "Device is no longer authorised by this provider."
         androidx.media3.common.PlaybackException.ERROR_CODE_DRM_PROVISIONING_FAILED ->
-            "This device could not be provisioned for protected playback. " +
-                "Check your connection, restart the app, then retry."
+            "Device could not be provisioned for DRM. Restart and retry."
         androidx.media3.common.PlaybackException.ERROR_CODE_DRM_SYSTEM_ERROR ->
-            "The device's protected-playback system reported an error. " +
-                "Restart the device, then retry."
+            "DRM system error. Restart the device, then retry."
         androidx.media3.common.PlaybackException.ERROR_CODE_DRM_SCHEME_UNSUPPORTED ->
-            "This device does not support this provider's protection scheme. " +
-                "Try another server."
+            "DRM scheme unsupported on this device. Try another server."
         androidx.media3.common.PlaybackException.ERROR_CODE_DRM_LICENSE_ACQUISITION_FAILED ->
-            "Could not obtain a playback licence from this provider. " +
-                "Check your connection, sign in again from Addons, then retry."
+            "Couldn't get playback licence. Sign in again from Addons."
         else ->
-            "Could not obtain a playback licence from this provider. " +
-                "Sign in again from Addons, then retry."
+            "Couldn't get playback licence. Sign in again from Addons."
     }
 }

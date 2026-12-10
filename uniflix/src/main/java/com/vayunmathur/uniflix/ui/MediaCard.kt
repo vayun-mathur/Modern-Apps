@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.image.compose.AsyncImage
 import com.vayunmathur.library.ui.Card
@@ -28,8 +29,13 @@ fun MediaCard(item: MediaItem, onOpen: () -> Unit, modifier: Modifier = Modifier
                 modifier = Modifier.fillMaxWidth().aspectRatio(2f / 3f),
                 contentScale = ContentScale.Crop,
             )
-            Text(item.title, style = MaterialTheme.typography.titleSmall, maxLines = 2)
-            item.year?.let { Text("$it", style = MaterialTheme.typography.bodySmall) }
+            Text(
+                item.title,
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            item.year?.let { Text("$it", style = MaterialTheme.typography.bodySmall, maxLines = 1) }
         }
     }
 }

@@ -172,7 +172,7 @@ internal fun removeConfigKeys(configJson: String, keys: Set<String>): String {
 internal fun pluginErrorText(
     error: Throwable?,
     vararg secrets: String,
-    fallback: String = "The addon failed without an error message.",
+    fallback: String = "Addon failed.",
 ): String {
     var text = error?.message?.trim().orEmpty()
     if (text.isBlank()) text = fallback

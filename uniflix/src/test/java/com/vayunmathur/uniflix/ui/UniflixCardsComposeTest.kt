@@ -126,7 +126,7 @@ class UniflixCardsComposeTest {
                     onSignOut = { signedOut = it })
             }
         }
-        composeRule.onNodeWithText("Signed in — session saved on this device.").assertIsDisplayed()
+        composeRule.onNodeWithText("Signed in").assertIsDisplayed()
         composeRule.onNodeWithText("Netflix title ID (viewableId)").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Sign out").performScrollTo().performClick()
         assertEquals(6L, signedOut)

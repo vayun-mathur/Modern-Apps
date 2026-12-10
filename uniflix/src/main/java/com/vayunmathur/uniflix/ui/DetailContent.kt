@@ -168,10 +168,12 @@ fun DetailContent(
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             Text(
-                                "No stream addons installed — playback needs at least one addon.",
+                                stringResource(R.string.no_addons_yet),
                                 style = MaterialTheme.typography.bodyMedium,
                             )
-                            Button(onClick = onOpenAddons) { Text("Open addon manager") }
+                            Button(onClick = onOpenAddons) {
+                                Text(stringResource(R.string.open_addon_manager))
+                            }
                         }
                     }
                 }
@@ -185,7 +187,7 @@ fun DetailContent(
                 state.source?.let { source ->
                     Text("Resolved: ${source.title}", style = MaterialTheme.typography.bodySmall)
                 }
-                MediaRow("More like this", detail.recommendations, onOpenDetail)
+                MediaRow(stringResource(R.string.more_like_this), detail.recommendations, onOpenDetail)
                 notesSection()
             }
         }

@@ -13,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.image.compose.AsyncImage
 import com.vayunmathur.library.ui.Card
@@ -43,6 +44,8 @@ fun EpisodeCard(episode: Episode, onPlay: () -> Unit) {
                     "E${episode.episodeNumber} · ${episode.name}",
                     style = MaterialTheme.typography.titleSmall,
                     color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 if (episode.overview.isNotBlank()) {
                     Text(
@@ -50,6 +53,7 @@ fun EpisodeCard(episode: Episode, onPlay: () -> Unit) {
                         style = MaterialTheme.typography.bodySmall,
                         color = Color.White.copy(alpha = 0.85f),
                         maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }

@@ -2,17 +2,25 @@ package com.vayunmathur.uniflix.ui.tv
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.vayunmathur.library.tv.TvButton
 import com.vayunmathur.library.tv.TvDialog
+import com.vayunmathur.library.tv.TvInitialFocus
 import com.vayunmathur.library.tv.TvListRow
 import com.vayunmathur.library.tv.TvTextField
 import com.vayunmathur.library.ui.R as UiR
@@ -33,11 +41,17 @@ fun TvAddToListPicker(
     onCreateListAndAdd: (String) -> Unit,
 ) {
     var newName by remember { mutableStateOf("") }
+    val initialFocus = remember { FocusRequester() }
+    val fieldFocus = remember { FocusRequester() }
+    TvInitialFocus(initialFocus, key = lists.isEmpty())
     TvDialog(
         title = stringResource(R.string.add_to_list_title),
         onDismissRequest = onDismiss,
         content = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 if (lists.isEmpty()) {
                     Text(
                         text = stringResource(R.string.no_lists_create_first),
@@ -45,17 +59,23 @@ fun TvAddToListPicker(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                lists.forEach { list ->
-                    TvListRow(headline = list.name, onClick = { onAddToList(list) })
+                lists.forEachIndexed { index, list ->
+                    TvListRow(
+                        headline = list.name,
+                        onClick = { onAddToList(list) },
+                        modifier = if (index == 0) Modifier.focusRequester(initialFocus) else Modifier,
+                    )
                 }
                 TvTextField(
                     value = newName,
                     onValueChange = { newName = it },
                     placeholder = stringResource(R.string.new_list_name),
+                    imeAction = ImeAction.Done,
+                    focusRequester = if (lists.isEmpty()) initialFocus else fieldFocus,
                 )
                 TvButton(
                     text = stringResource(R.string.create_and_add),
-                    onClick = { onCreateListAndAdd(newName) },
+                    onClick = { onCreateListAndAdd(newName.trim()) },
                     enabled = newName.isNotBlank(),
                 )
             }
@@ -65,4 +85,3 @@ fun TvAddToListPicker(
         },
     )
 }
-

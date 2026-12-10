@@ -53,10 +53,11 @@ fun TvMyListTab(
         }
     }
 
+    val firstListItem = lists.firstNotNullOfOrNull { itemsByList[it.id]?.firstOrNull() }
     val firstKey = when {
         entries.isNotEmpty() -> "cw:${entries.first().key}"
         watchlist.isNotEmpty() -> "wl:${watchlist.first().key}"
-        lists.isNotEmpty() -> "list:${lists.first().id}"
+        firstListItem != null -> "li:${firstListItem.id}"
         else -> null
     }
     val restorer = rememberTvFocusRestorer(
@@ -65,11 +66,15 @@ fun TvMyListTab(
         firstKey = firstKey,
     )
 
-    if ((!hasLoadedLocal || !hasLoadedLists) && entries.isEmpty() && watchlist.isEmpty() && lists.isEmpty()) {
+    val allListsLoaded = lists.all { it.id in itemsByList }
+    val hasAnyListItem = lists.any { itemsByList[it.id].orEmpty().isNotEmpty() }
+    if ((!hasLoadedLocal || !hasLoadedLists || !allListsLoaded) &&
+        entries.isEmpty() && watchlist.isEmpty() && !hasAnyListItem
+    ) {
         TvLoading()
         return
     }
-    if (entries.isEmpty() && watchlist.isEmpty() && lists.isEmpty()) {
+    if (entries.isEmpty() && watchlist.isEmpty() && !hasAnyListItem) {
         TvEmptyState(
             title = stringResource(R.string.lists_empty),
             body = stringResource(R.string.empty_list_hint),

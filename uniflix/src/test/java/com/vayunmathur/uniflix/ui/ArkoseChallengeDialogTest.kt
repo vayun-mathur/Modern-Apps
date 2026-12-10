@@ -156,7 +156,7 @@ class ArkoseChallengeDialogTest {
         }
         composeRule.onNodeWithText("Security check").assertIsDisplayed()
         composeRule.onNodeWithText(
-            "Max asked for a security check. Complete it to finish signing in.",
+            "Complete this security check to sign in.",
         ).assertIsDisplayed()
         composeRule.onNodeWithText("Cancel").assertIsDisplayed().performClick()
         assertTrue(dismissed)

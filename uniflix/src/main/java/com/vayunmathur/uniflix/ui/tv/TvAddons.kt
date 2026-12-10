@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -220,6 +221,7 @@ internal fun TvAddAddonDialog(
                 value = url,
                 onValueChange = { url = it },
                 placeholder = stringResource(R.string.addon_url_hint),
+                imeAction = ImeAction.Done,
                 keyboardType = KeyboardType.Uri,
                 focusRequester = urlFocus,
             )
@@ -244,7 +246,7 @@ internal fun TvAddAddonDialog(
             )
             TvButton(
                 text = stringResource(UiR.string.add),
-                onClick = { onConfirm(url) },
+                onClick = { onConfirm(url.trim()) },
                 enabled = !adding && url.isNotBlank(),
                 primary = true,
             )

@@ -6,7 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.library.ui.DropdownMenu
 import com.vayunmathur.library.ui.DropdownMenuItem
 import com.vayunmathur.library.ui.OutlinedButton
@@ -35,7 +35,11 @@ fun SeasonDropdown(
         }
     Box {
         OutlinedButton(onClick = { expanded = true }) {
-            Text(current?.let { seasonLabel(it) } ?: "Season")
+            Text(
+                current?.let { seasonLabel(it) } ?: "Season",
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             options.forEach { season ->
