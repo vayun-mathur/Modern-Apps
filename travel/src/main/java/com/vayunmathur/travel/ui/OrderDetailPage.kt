@@ -53,9 +53,22 @@ fun OrderDetailPage(
         viewModel.loadBookingDetail(route.orderId)
     }
 
-    val actions = remember(viewModel, backStack, route) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val messenger = com.vayunmathur.library.ui.rememberMessenger()
+    val walletOpened = stringResource(R.string.wallet_pass_opened)
+    val walletShared = stringResource(R.string.wallet_pass_shared)
+    val walletFailed = stringResource(R.string.wallet_pass_failed)
+    val actions = remember(viewModel, backStack, route, stored, state.order, context) {
         object : OrderDetailActions {
             override fun refresh() = viewModel.refreshBookingDetail(route.orderId)
+            override fun addToWallet() {
+                val current = stored ?: return
+                when (com.vayunmathur.travel.platform.exportWalletPass(context, current, state.order)) {
+                    com.vayunmathur.travel.platform.WalletPassResult.OPENED -> messenger.show(walletOpened)
+                    com.vayunmathur.travel.platform.WalletPassResult.SHARED -> messenger.show(walletShared)
+                    else -> messenger.show(walletFailed)
+                }
+            }
             // The confirmation screen owns the in-app payment sheet and polling.
             override fun completePayment() {
                 backStack.add(Route.Confirmation(route.orderId))
@@ -74,6 +87,7 @@ fun OrderDetailPage(
             order = state.order,
             refreshing = state.loading,
             checkout = checkout,
+            walletEligible = stored?.let { com.vayunmathur.travel.domain.Pkpass.isEligible(it) } == true,
         ),
         pendingCheckout = stored?.status == "pending_payment" &&
             isCheckoutUnexpired(stored.checkoutExpiresAt),

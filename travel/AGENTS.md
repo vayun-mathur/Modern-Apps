@@ -18,6 +18,7 @@ _Install: ./install travel (dev by default)._
 **Key features:**
 - Flight search form (one-way / round-trip) → results → offer review → passengers → trip → ancillaries → payment sheet → confirm → confirmation; cancel/manage on booked trips (online changes are not offered — server sends `canChange=false`)
 - Round-trip step-by-step (grouped on-device); stays search → detail → guests → payment sheet → confirm → confirmation; seat-map picker
+- Wallet pass export: confirmed/partial trips with a booking reference export an unsigned .pkpass (flights `boardingPass`, stays `generic`) from order detail / flight confirmation via "Add to Wallet"; `ACTION_VIEW` (`application/vnd.apple.pkpass`) falls back to a share chooser, with messenger feedback. No seat/gate fields are emitted (no such data exists on booked-trip/order models), and passes have no `signature` entry, so wallets mark them Unverified
 - `data/` Room (trips, local booking profiles, frequent-flyer, recent searches) + `domain/` on-device grouping/status + `network/` trip/stays DTOs + APIs
 **Architecture / data-flow:** `ui/` search/results/booking pages → `platform/TravelViewModel` (+ `TravelUiContract`/`TravelUiState`, per-area `Travel*Ops`) → `domain/` grouping + `data/TravelRepository` over Room + `network/TravelApi`/`StaysApi`; booked trips stay readable from Room when offline. Every `*Page` is a thin binder over a stateless `*Screen` (state + `*Actions` from `platform/TravelUiContract.kt`), which is what `src/screenshotTest` renders.
 **Entry points + reading order:** `MainActivity.kt` → `Navigation.kt` → `ui/HomePage.kt` → `ui/HomeScreen.kt` → `ui/FlightSearchForm.kt` → `platform/TravelViewModel.kt` → `platform/TravelSearchOps.kt` → `network/TravelApi.kt`.
@@ -46,6 +47,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 ### domain/ — on-device offer + trip logic
 - com/vayunmathur/travel/domain/OfferGrouping.kt
 - com/vayunmathur/travel/domain/TripStatus.kt
+- com/vayunmathur/travel/domain/Pkpass.kt — pure Wallet pass builder: `passJson`/`buildPkpass` (deterministic unsigned zip: `pass.json` + SHA-1 `manifest.json`, fixed entry timestamps), `isEligible` gate, covered by `PkpassTest`
 ### intents/ — assistant IPC
 - com/vayunmathur/travel/intents/GetTripsIntent.kt — `travel_get_trips` over `TravelRepository.getAllBookedTrips`
 - com/vayunmathur/travel/intents/TripSummaries.kt — validated window/limit (max 10), summary mapping + destination count
@@ -73,6 +75,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/travel/platform/ContactAutofill.kt
 - com/vayunmathur/travel/platform/StripeCheckout.kt
 - com/vayunmathur/travel/platform/AppBackupAgent.kt — platform backup: `SqlCipherDbCodec` export/re-encrypt of `travel-db` (`travelDbConfigs` in `data/TravelDatabase.kt`) + `datastore_default`; raw DB/`secure_prefs` excluded in `res/xml/data_extraction_rules.xml`
+- com/vayunmathur/travel/platform/WalletPassResult.kt — `exportWalletPass`: writes the .pkpass under `cacheDir/pkpass/`, opens it via the manifest FileProvider (`@xml/file_paths`, cache-path) with `ACTION_VIEW`, share-chooser fallback
 ### ui/ — search, results, booking, trips, stays
 - com/vayunmathur/travel/ui/HomePage.kt
 - com/vayunmathur/travel/ui/FlightSearchForm.kt
@@ -108,6 +111,8 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 ## Verify (this module only)
 ```
 ./gradlew :travel:compileDevKotlin
+./gradlew :travel:testDevUnitTest
 ./gradlew :travel:lint
+./gradlew :travel:lintVitalRelease
 ./gradlew :travel:checkMetadata
 ```

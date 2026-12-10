@@ -265,6 +265,14 @@
     <string name="view_full_itinerary">View full itinerary</string>
     <!-- Navigation: go to my trips list -->
     <string name="view_my_trips">View my trips</string>
+    <!-- Button: export this booking as a Wallet pass. Verb phrase -->
+    <string name="add_to_wallet">Add to Wallet</string>
+    <!-- Messenger: pass opened in a wallet app. Sentence -->
+    <string name="wallet_pass_opened">Pass opened in your wallet. Unsigned passes show as Unverified.</string>
+    <!-- Messenger: no wallet app, pass shared instead. Sentence -->
+    <string name="wallet_pass_shared">No wallet app found, so the pass was shared instead. Unsigned passes show as Unverified.</string>
+    <!-- Messenger: pass export failed. Sentence -->
+    <string name="wallet_pass_failed">Could not create the wallet pass.</string>
 
     <!-- TopAppBar title for order detail. Noun -->
     <string name="order">Order</string>

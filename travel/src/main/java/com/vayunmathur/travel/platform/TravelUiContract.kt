@@ -29,6 +29,8 @@ data class OrderDetailUiState(
     val order: OrderDetailDto? = null,
     val refreshing: Boolean = false,
     val checkout: CheckoutState = CheckoutState.Idle,
+    /** True when the stored trip is booked with a reference and can export a Wallet pass. */
+    val walletEligible: Boolean = false,
 )
 
 /**
@@ -83,6 +85,7 @@ interface StayResultsActions {
 /** Order-detail callbacks. Same no-op-default arrangement as [FlightResultsActions]. */
 interface OrderDetailActions {
     fun refresh() {}
+    fun addToWallet() {}
     fun completePayment() {}
     fun acceptNewPrice() {}
     fun openChange(orderId: String) {}
@@ -187,6 +190,7 @@ interface PaymentActions {
 /** Flight-confirmation callbacks. */
 interface ConfirmationActions {
     fun completePayment() {}
+    fun addToWallet() {}
     fun refreshStatus() {}
     fun done() {}
     fun viewItinerary() {}

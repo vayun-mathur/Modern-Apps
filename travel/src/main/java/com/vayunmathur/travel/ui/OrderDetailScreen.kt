@@ -143,6 +143,13 @@ fun OrderDetailScreen(
                 modifier = Modifier.fillMaxWidth(),
             ) { Text(stringResource(R.string.refresh_status)) }
 
+            if (state.walletEligible) {
+                OutlinedButton(
+                    onClick = { actions.addToWallet() },
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(stringResource(R.string.add_to_wallet)) }
+            }
+
             if (order.status != "cancelled") {
                 if (order.canChange) {
                     OutlinedButton(
