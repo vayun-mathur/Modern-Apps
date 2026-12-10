@@ -29,6 +29,7 @@ import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.util.DialogPage
 import com.vayunmathur.library.util.ListDetailPage
 import com.vayunmathur.library.util.ListPage
+import com.vayunmathur.library.util.LoadingPage
 import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.MorphPage
 import com.vayunmathur.library.util.NavBackStack
@@ -40,6 +41,7 @@ internal fun NavGraphEntries(
     backStack: NavBackStack<Route>,
     tabsCallbacks: TabsCallbacks,
     groupsExpandId: Long?,
+    loadingTabRoute: Route,
     goBack: () -> Unit,
 ) {
     TabbedPagerScaffold(
@@ -49,8 +51,18 @@ internal fun NavGraphEntries(
             RouteTab(Route.GroupsList(), stringResource(R.string.groups)) { IconGroup() },
             RouteTab(Route.Settings, stringResource(com.vayunmathur.library.ui.R.string.settings)) { IconSettings() },
         ),
+        loadingRoute = Route.Loading,
+        loadingTabRoute = loadingTabRoute,
     ) {
     MainNavigation(backStack) {
+        entry<Route.Loading>(metadata = LoadingPage()) {
+            val sortMode by viewModel.sortMode.collectAsStateWithLifecycle()
+            ContactsLoadingScreen(
+                sortMode = sortMode,
+                onSortModeChange = viewModel::setSortMode,
+                onAddContact = tabsCallbacks.onAddContactClick,
+            )
+        }
         entry<Route.ContactsList>(metadata = ListPage() + SiblingPage()) {
             ContactList(
                 viewModel = viewModel,

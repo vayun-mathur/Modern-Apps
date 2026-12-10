@@ -9,7 +9,7 @@ import com.vayunmathur.library.util.NavBackStack
 /** True for a non-tab deep-link that is not already on top of [backStack]. */
 internal fun Route?.shouldPushOnto(backStack: NavBackStack<Route>): Boolean {
     if (this == null) return false
-    if (this is Route.ContactsList || this is Route.GroupsList || this is Route.Settings) {
+    if (this is Route.ContactsList || this is Route.GroupsList || this is Route.Settings || this is Route.Loading) {
         return false
     }
     return backStack.last() != this

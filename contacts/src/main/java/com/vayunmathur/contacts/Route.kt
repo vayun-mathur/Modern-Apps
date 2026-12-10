@@ -20,6 +20,10 @@ import kotlinx.serialization.Serializable
 /** Navigation destinations for the contacts host: sibling tab routes, the rest push onto the back stack. */
 sealed interface Route: NavKey {
     @Serializable
+    /** Startup loading destination shown until the initial contacts load completes. */
+    data object Loading : Route
+
+    @Serializable
     /** Contacts tab destination (sibling route, the home tab). */
     object ContactsList : Route
 

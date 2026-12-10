@@ -67,6 +67,7 @@ class MainActivityPass2Test {
         fun <T> roundTrip(value: T, serializer: kotlinx.serialization.KSerializer<T>) {
             assertEquals(value, json.decodeFromString(serializer, json.encodeToString(serializer, value)))
         }
+        roundTrip(Route.Loading, Route.Loading.serializer())
         roundTrip(Route.ContactsList, Route.ContactsList.serializer())
         roundTrip(Route.GroupsList(3L), Route.GroupsList.serializer())
         roundTrip(Route.GroupsList(), Route.GroupsList.serializer())

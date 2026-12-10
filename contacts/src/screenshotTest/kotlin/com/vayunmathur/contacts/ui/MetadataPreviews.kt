@@ -141,7 +141,7 @@ private fun groupRow(group: ContactGroup) = GroupWithContacts(
  * scheme rather than a user's accent colour. Contact photos are absent too — an avatar is
  * decoded in a coroutine, and a preview never runs one — so every row shows its initial.
  *
- * Coverage: `ContactsList`, `GroupsList` and `ContactDetail` on phone, plus the list
+ * Coverage: `Loading`, `ContactsList`, `GroupsList` and `ContactDetail` on phone, plus the list
  * (main) and detail (landscape-header wide layout) on large-tablet. The dialog
  * routes `AddGroupDialog`, `DeleteGroupDialog` and `DeleteSelectedContactsDialog`
  * are captured from their stateless dialog contents like any other route.
@@ -230,6 +230,24 @@ class MetadataPreviews {
     fun Preview8DeleteSelectedContactsDialog() {
         DynamicTheme(darkTheme = true) {
             com.vayunmathur.contacts.ui.dialogs.DeleteSelectedContactsDialog(count = 3, onConfirm = {}, onDismiss = {})
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "9-loading", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview9Loading() {
+        DynamicTheme(darkTheme = true) {
+            val tabs = listOf(
+                PagerTab("Contacts", { IconPerson() }) { ContactsLoadingScreen(onAddContact = {}) },
+                PagerTab("Groups", { IconGroup() }) { Box(Modifier.fillMaxSize()) },
+                PagerTab("Settings", { IconSettings() }) { Box(Modifier.fillMaxSize()) },
+            )
+            TabbedPagerScaffold(
+                tabs = tabs,
+                pagerState = rememberPagerState(initialPage = 0, pageCount = { tabs.size }),
+                tabStyle = TabStyle.BottomNav,
+            )
         }
     }
 }

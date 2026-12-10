@@ -54,6 +54,7 @@ class NavigationRoutesW5Test {
         assertTrue(rule.onAllNodes(isRoot()).fetchSemanticsNodes().isNotEmpty(), "route $route should render")
     }
 
+    @Test fun loadingRoute() = render(Route.Loading)
     @Test fun contactsListRoute() = render(Route.ContactsList)
 
     @Test
