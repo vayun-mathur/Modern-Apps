@@ -37,7 +37,7 @@ import Foundation
 ///   2. Re-schedule the next refresh (system gives no repeating schedule).
 ///   3. Call `task.setTaskCompleted(success:)` exactly once.
 public enum BackgroundSync {
-    public static func register(handlers: [String: @Sendable @escaping (BGTask) -> Void]) {
+    public static func register(handlers: [String: @Sendable (BGTask) -> Void]) {
         for (identifier, handler) in handlers {
             BGTaskScheduler.shared.register(forTaskWithIdentifier: identifier, using: nil, launchHandler: handler)
         }

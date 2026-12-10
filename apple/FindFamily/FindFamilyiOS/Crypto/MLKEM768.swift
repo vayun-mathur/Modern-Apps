@@ -407,10 +407,35 @@ enum MLKEM768 {
         return seed
     }
 
+    /// FIPS 203 §7.2 encapsulation key modulus check: every 12-bit coefficient in
+    /// `ek[0..<384*k]` must be strictly less than `q` (3329).
+    private static func hasValidModulus(_ ek: [UInt8]) -> Bool {
+        let polyBytes = 384 * k
+        guard ek.count == ekLength else { return false }
+        let q16 = UInt16(q)
+        var i = 0
+        while i < polyBytes {
+            let b0 = UInt16(ek[i])
+            let b1 = UInt16(ek[i + 1])
+            let b2 = UInt16(ek[i + 2])
+            let c0 = b0 | ((b1 & 0x0F) << 8)
+            let c1 = (b1 >> 4) | (b2 << 4)
+            if c0 >= q16 || c1 >= q16 { return false }
+            i += 3
+        }
+        return true
+    }
+
     /// FIPS 203 Algorithm 17 (Encaps_internal) with caller-supplied message — deterministic, for tests.
     static func encapsulate(ek: [UInt8], message m: [UInt8]) throws -> (ciphertext: [UInt8], sharedSecret: [UInt8]) {
         guard ek.count == ekLength else {
             throw MLKEMError.badLength("ML-KEM public key must be \(ekLength) bytes, got \(ek.count)")
+        }
+        guard hasValidModulus(ek) else {
+            throw MLKEMError.badLength("ML-KEM public key has out-of-range coefficient (>= q)")
+        }
+        guard m.count == 32 else {
+            throw MLKEMError.badLength("ML-KEM message must be 32 bytes, got \(m.count)")
         }
         let g = Keccak.sha3_512(m + Keccak.sha3_256(ek))
         let sharedSecret = Array(g[0..<32])

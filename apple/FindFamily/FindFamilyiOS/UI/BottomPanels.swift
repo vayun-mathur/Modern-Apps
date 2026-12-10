@@ -1,4 +1,5 @@
 import SwiftUI
+import Combine
 
 // MARK: - Default list
 
@@ -61,27 +62,31 @@ struct UserDetailPanel: View {
     let onToggleSending: (Bool) -> Void
     let onSetAutoToggle: (TimeInterval?) -> Void
 
+    private var isSelf: Bool { user.id == Networking.shared.userid }
+
     var body: some View {
         VStack(spacing: 12) {
             UserCard(user: user, latest: latest, showSupporting: true) {}
-            VStack(spacing: 8) {
-                HStack {
-                    Text(Strings.shareYourLocation)
-                    Spacer()
-                    Toggle("", isOn: Binding(get: { user.sendingEnabled }, set: { onToggleSending($0) }))
-                        .labelsHidden()
+            if !isSelf {
+                VStack(spacing: 8) {
+                    HStack {
+                        Text(Strings.shareYourLocation)
+                        Spacer()
+                        Toggle("", isOn: Binding(get: { user.sendingEnabled }, set: { onToggleSending($0) }))
+                            .labelsHidden()
+                    }
+                    AutoToggleRow(user: user, onSet: onSetAutoToggle)
                 }
-                AutoToggleRow(user: user, onSet: onSetAutoToggle)
-            }
-            .padding(12)
-            .background(RoundedRectangle(cornerRadius: 12).fill(Color(.secondarySystemBackground)))
+                .padding(12)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Color(.secondarySystemBackground)))
 
-            // Precision Finding entry — pushed onto the MainView's NavigationStack.
-            NavigationLink(value: user) {
-                Label("Find with Precision", systemImage: "location.north.line.fill")
-                    .frame(maxWidth: .infinity)
+                // Precision Finding entry — pushed onto the MainView's NavigationStack.
+                NavigationLink(value: user) {
+                    Label("Find with Precision", systemImage: "location.north.line.fill")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
             }
-            .buttonStyle(.borderedProminent)
 
             Button(Strings.changeConnectedContact) {
                 Platform.presentContactPicker { name, photo in
@@ -185,7 +190,7 @@ struct WaypointEditorPanel: View {
                     .textFieldStyle(.roundedBorder)
                 Text(Strings.waypointRangeSuffix).foregroundStyle(.secondary)
             }
-            if Double(range) == nil {
+            if !(Double(range).map { $0.isFinite && $0 > 0 } ?? false) {
                 Text(Strings.waypointRangeError).font(.caption).foregroundStyle(.red)
             }
         }

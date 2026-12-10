@@ -42,9 +42,13 @@ struct BatteryBar: View {
     let width: CGFloat = 30
     let height: CGFloat = 15
 
+    private var clampedPercent: Float {
+        percent.isFinite ? min(100, max(0, percent)) : 0
+    }
+
     var fillColor: Color {
-        if percent > 50 { return .green }
-        if percent > 20 { return .yellow }
+        if clampedPercent > 50 { return .green }
+        if clampedPercent > 20 { return .yellow }
         return .red
     }
 
@@ -56,9 +60,9 @@ struct BatteryBar: View {
                     .frame(width: width, height: height)
                 RoundedRectangle(cornerRadius: 3)
                     .fill(fillColor)
-                    .frame(width: max(0, width * CGFloat(percent / 100)), height: height)
+                    .frame(width: width * CGFloat(clampedPercent / 100), height: height)
             }
-            Text(Strings.batteryPercentage(Int(percent)))
+            Text(Strings.batteryPercentage(Int(clampedPercent)))
                 .font(.caption2)
         }
     }
@@ -81,7 +85,12 @@ struct UserCard: View {
         let since = Date().timeIntervalSince(user.lastLocationChangeTime)
         if since < 60 { return Strings.sinceJustNow }
         if since < 900 { return Strings.sinceMinutesAgo(Int64(since) / 60) }
-        let dayDiff = Calendar.current.dateComponents([.day], from: user.lastLocationChangeTime, to: Date()).day ?? 0
+        let cal = Calendar.current
+        let dayDiff = cal.dateComponents(
+            [.day],
+            from: cal.startOfDay(for: user.lastLocationChangeTime),
+            to: cal.startOfDay(for: Date())
+        ).day ?? 0
         let datePart: String
         switch dayDiff {
         case 0: datePart = Strings.today

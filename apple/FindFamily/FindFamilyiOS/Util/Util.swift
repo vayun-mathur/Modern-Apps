@@ -152,7 +152,8 @@ enum TimeFormatting {
     }()
 
     static func timestring(_ timestamp: Date, future: Bool) -> String {
-        let secs = abs(Int64(Date().timeIntervalSince(timestamp)))
+        let delta = future ? timestamp.timeIntervalSinceNow : -timestamp.timeIntervalSinceNow
+        let secs = max(0, Int64(delta))
         let mins = secs / 60
         let hours = mins / 60
         let days = hours / 24
@@ -209,6 +210,7 @@ struct AddInvite: Equatable {
 /// link carries the sender's public id and a hash of their public key — never a key and
 /// never a secret — so prefilling the Add Person dialog from it is safe; the user still
 /// explicitly accepts, and the fingerprint is checked against the relay's key on connect.
+@MainActor
 final class DeepLinkRouter: ObservableObject {
     static let shared = DeepLinkRouter()
     private init() {}
@@ -227,16 +229,14 @@ final class DeepLinkRouter: ObservableObject {
         pendingAddInvite = AddInvite(id: id, fingerprint: Self.fingerprint(from: url))
     }
 
-    /// The `k` query value, accepted only if it looks like base64url. Anything else is
-    /// dropped, which leaves the invite unverified rather than failing the whole link.
+    /// The `k` query value. Any non-empty value is passed through verbatim so
+    /// `InviteFingerprint.matches` fails closed on truncated/mangled links instead of
+    /// silently dropping the fingerprint and skipping verification.
     private static func fingerprint(from url: URL) -> String? {
         guard let value = URLComponents(url: url, resolvingAgainstBaseURL: false)?
             .queryItems?.first(where: { $0.name == "k" })?.value?
             .trimmingCharacters(in: .whitespaces), !value.isEmpty else { return nil }
-        let isBase64url = value.allSatisfy {
-            $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-" || $0 == "_")
-        }
-        return isBase64url ? value : nil
+        return value
     }
 }
 
@@ -249,6 +249,11 @@ enum Platform {
     static func share(_ text: String) {
         guard let vc = topViewController() else { return }
         let av = UIActivityViewController(activityItems: [text], applicationActivities: nil)
+        if let popover = av.popoverPresentationController {
+            popover.sourceView = vc.view
+            popover.sourceRect = CGRect(x: vc.view.bounds.midX, y: vc.view.bounds.midY, width: 0, height: 0)
+            popover.permittedArrowDirections = []
+        }
         vc.present(av, animated: true)
     }
 

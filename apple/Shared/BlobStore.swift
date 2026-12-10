@@ -10,6 +10,7 @@ import Foundation
 
 public enum BlobStoreError: Error {
     case containerUnavailable
+    case invalidVaultId
     case invalidFileName
     case io(Error)
 }
@@ -46,6 +47,7 @@ public final class BlobStore {
                     caught = error
                 }
             }
+            if let coordError { throw BlobStoreError.io(coordError) }
             if let caught { throw BlobStoreError.io(caught) }
             return result
         }
@@ -66,6 +68,7 @@ public final class BlobStore {
                     caught = error
                 }
             }
+            if let coordError { throw BlobStoreError.io(coordError) }
             if let caught { throw BlobStoreError.io(caught) }
         }
     }
@@ -75,10 +78,19 @@ public final class BlobStore {
         try queue.sync {
             let dir = try blobsDirectory(vaultId: vaultId)
             var coordError: NSError?
+            var caught: Error?
             var names: [String] = []
             coordinator.coordinate(readingItemAt: dir, options: [], error: &coordError) { readDir in
-                names = (try? fileManager.contentsOfDirectory(atPath: readDir.path)) ?? []
+                do {
+                    names = try fileManager.contentsOfDirectory(atPath: readDir.path)
+                } catch let error as NSError where error.domain == NSCocoaErrorDomain && error.code == NSFileReadNoSuchFileError {
+                    names = []
+                } catch {
+                    caught = error
+                }
             }
+            if let coordError { throw BlobStoreError.io(coordError) }
+            if let caught { throw BlobStoreError.io(caught) }
             return names
         }
     }
@@ -86,7 +98,15 @@ public final class BlobStore {
     // MARK: - Paths
 
     func blobsDirectory(vaultId: String) throws -> URL {
-        precondition(!vaultId.isEmpty && !vaultId.contains("/"), "vaultId must be a bare id")
+        guard !vaultId.isEmpty,
+              !vaultId.contains("/"),
+              !vaultId.contains("\\"),
+              !vaultId.contains("\0"),
+              vaultId != ".",
+              vaultId != "..",
+              !vaultId.contains("..") else {
+            throw BlobStoreError.invalidVaultId
+        }
         guard let container = fileManager.containerURL(forSecurityApplicationGroupIdentifier: EverysyncGroup.identifier) else {
             throw BlobStoreError.containerUnavailable
         }
@@ -105,6 +125,7 @@ public final class BlobStore {
         guard !raw.isEmpty,
               !raw.contains("/"),
               !raw.contains("\\"),
+              !raw.contains("\0"),
               raw != ".",
               raw != "..",
               !raw.contains("..") else {

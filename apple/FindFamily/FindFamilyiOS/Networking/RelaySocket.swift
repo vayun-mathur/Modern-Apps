@@ -81,8 +81,9 @@ final class RelaySocket {
     private var httpDrainInFlight = false
     private var lifecycleObservers: [NSObjectProtocol] = []
 
-    /// Outstanding GETKEYs on the live socket, keyed by target userid.
-    private var pendingKeys: [Int64: AsyncStream<RelayKeyLookup.KeyResult?>.Continuation] = [:]
+    /// Outstanding GETKEYs on the live socket, keyed by target userid + per-call token so a
+    /// timed-out/cancelled lookup's defer cannot remove a newer lookup's continuation.
+    private var pendingKeys: [Int64: (token: UUID, continuation: AsyncStream<RelayKeyLookup.KeyResult?>.Continuation)] = [:]
 
     private init() {
         let cfg = URLSessionConfiguration.default
@@ -166,8 +167,7 @@ final class RelaySocket {
         loopTask?.cancel()
         loopTask = nil
         if let task {
-            task.cancel(with: .normalClosure, reason: nil)
-            teardown(task)
+            teardown(task, closeCode: .normalClosure)
         }
     }
 
@@ -218,20 +218,20 @@ final class RelaySocket {
         } catch {
             relayLog.notice("relay socket ended: \(error.localizedDescription)")
         }
-        return everSubscribed
+        return everSubscribed || isSubscribed
     }
 
     /// Clears per-socket state, but only if `task` is still the current socket (a stop()
     /// followed by start() may already have replaced it).
-    private func teardown(_ task: URLSessionWebSocketTask) {
+    private func teardown(_ task: URLSessionWebSocketTask, closeCode: URLSessionWebSocketTask.CloseCode = .goingAway) {
         guard self.task === task else { return }
-        task.cancel(with: .goingAway, reason: nil)
+        task.cancel(with: closeCode, reason: nil)
         self.task = nil
         pingTask?.cancel()
         pingTask = nil
         isSubscribed = false
         reliable = false
-        for (_, waiter) in pendingKeys { waiter.finish() }
+        for (_, waiter) in pendingKeys { waiter.continuation.finish() }
         pendingKeys.removeAll()
     }
 
@@ -315,7 +315,10 @@ final class RelaySocket {
             await deliver(Data(bytes[2...]), isUwb: bytes[1] & Self.flagUwb != 0)
         case Self.opGetKeyResponse:
             guard let reply = RelayKeyLookup.parseAny(frame) else { return }
-            pendingKeys.removeValue(forKey: reply.target)?.yield(reply.result)
+            if let waiter = pendingKeys.removeValue(forKey: reply.target) {
+                waiter.continuation.yield(reply.result)
+                waiter.continuation.finish()
+            }
         default:
             break
         }
@@ -324,7 +327,8 @@ final class RelaySocket {
     /// Decrypts and hands one pushed payload to the same pipeline the HTTP drain feeds.
     /// A repeat (redelivered after a lost ACK) is skipped but still ACKed by the caller.
     private func deliver(_ sealed: Data, isUwb: Bool) async {
-        if RelayDedup.shared.contains(sealed) { return }
+        guard let digest = RelayDedup.shared.beginProcessing(sealed) else { return }
+        defer { RelayDedup.shared.finishProcessing(digest, commit: true) }
         if isUwb {
             if let env = Networking.shared.decodeUwb(sealed: sealed) {
                 BackgroundTask.shared.handleIncomingUwb([env])
@@ -332,8 +336,7 @@ final class RelaySocket {
         } else if let loc = Networking.shared.decodeLocation(sealed: sealed) {
             await BackgroundTask.shared.handleIncomingLocations([loc])
         }
-        // Recorded even when decryption failed: a byte-identical retry fails the same way.
-        RelayDedup.shared.insert(sealed)
+        // Committed in defer even when decryption failed: a byte-identical retry fails the same way.
     }
 
     // MARK: - Requests
@@ -359,10 +362,15 @@ final class RelaySocket {
     /// lookup for the same target is in flight, or no reply within the timeout.
     func getKey(userId: Int64) async -> RelayKeyLookup.KeyResult? {
         guard let task, isSubscribed, pendingKeys[userId] == nil else { return nil }
+        let token = UUID()
         let (stream, continuation) = AsyncStream<RelayKeyLookup.KeyResult?>.makeStream()
-        pendingKeys[userId] = continuation
+        pendingKeys[userId] = (token, continuation)
         defer {
-            pendingKeys.removeValue(forKey: userId)?.finish()
+            if pendingKeys[userId]?.token == token {
+                pendingKeys.removeValue(forKey: userId)?.continuation.finish()
+            } else {
+                continuation.finish()
+            }
         }
         var request = Data([Self.opGetKeyRequest])
         Self.appendU64(&request, UInt64(bitPattern: userId))
@@ -430,22 +438,37 @@ final class RelayDedup {
 
     private var order: [String]
     private var seen: Set<String>
+    private var inFlight: Set<String> = []
 
     private init() {
         order = UserDefaults.standard.stringArray(forKey: Self.defaultsKey) ?? []
         seen = Set(order)
     }
 
-    private static func digest(_ payload: Data) -> String {
+    static func digest(_ payload: Data) -> String {
         Data(Array(SHA256.hash(data: payload)).prefix(16)).base64EncodedString()
     }
 
     func contains(_ payload: Data) -> Bool {
-        seen.contains(Self.digest(payload))
+        let d = Self.digest(payload)
+        return seen.contains(d) || inFlight.contains(d)
     }
 
-    func insert(_ payload: Data) {
+    /// Marks `payload` as in-flight if not already seen or in-flight. Returns its digest
+    /// to pass to `finishProcessing(_:commit:)`, or nil if it is a duplicate.
+    func beginProcessing(_ payload: Data) -> String? {
         let d = Self.digest(payload)
+        guard !seen.contains(d), !inFlight.contains(d) else { return nil }
+        inFlight.insert(d)
+        return d
+    }
+
+    func finishProcessing(_ d: String, commit: Bool) {
+        inFlight.remove(d)
+        if commit { insertDigest(d) }
+    }
+
+    func insertDigest(_ d: String) {
         guard seen.insert(d).inserted else { return }
         order.append(d)
         if order.count > Self.capacity {
@@ -454,5 +477,9 @@ final class RelayDedup {
             order.removeFirst(overflow)
         }
         UserDefaults.standard.set(order, forKey: Self.defaultsKey)
+    }
+
+    func insert(_ payload: Data) {
+        insertDigest(Self.digest(payload))
     }
 }

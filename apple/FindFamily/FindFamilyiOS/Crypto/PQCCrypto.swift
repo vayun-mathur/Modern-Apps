@@ -259,6 +259,10 @@ enum PQCCrypto {
         try linkPublicBundle(fromSeed: Array(seed))
     }
 
+    /// Domain-separation string for link-seed expansion. Wire format: matches
+    /// `LINK_SEED_DOMAIN` in `library/e2ee-p2p/src/main/rust/src/lib.rs` and the web share page.
+    private static let linkSeedDomain = Array("ff-link-v1".utf8)
+
     /// A link bundle keeps the [4B kemLen][kemPub][dsaPub] framing with an empty ML-DSA half,
     /// matching `pqc_link_keygen`'s `len_prefix(&kem_pub, &[])`, so `splitPublic` and
     /// `encryptTo` need no special casing for links.
@@ -266,18 +270,14 @@ enum PQCCrypto {
         guard seed.count == linkSeedLength else {
             throw NSError(domain: "pqc", code: -8, userInfo: [NSLocalizedDescriptionKey: "link seed must be \(linkSeedLength) bytes, got \(seed.count)"])
         }
-        let kem = try MLKEM768.keyGen(seed: try expandLinkSeed(seed))
+        let kem = try MLKEM768.keyGen(seed: expandLinkSeed(seed))
         return PQCBundle.buildPublic(kemPub: PQCDer.wrapKemPublic(kem.ek), dsaPub: Data())
     }
 
     /// Expands a 32-byte link seed into the 64-byte `d‖z` that FIPS 203 KeyGen_internal takes.
-    ///
-    /// FIPS 203 defines no 32-byte seed form, so this must reproduce whatever
-    /// `mlkem_link_keygen_from_seed` in the Rust crate does, byte for byte — the web share
-    /// page expands the same seed and must land on the same public key.
-    private static func expandLinkSeed(_ seed: [UInt8]) throws -> [UInt8] {
-        throw NSError(domain: "pqc", code: -9, userInfo: [
-            NSLocalizedDescriptionKey: "link seed expansion not ported from mlkem_link_keygen_from_seed",
-        ])
+    /// Matches `link_seed_expand` in `library/e2ee-p2p/src/main/rust/src/lib.rs`:
+    /// `SHAKE256("ff-link-v1" || seed) -> 64 bytes`.
+    static func expandLinkSeed(_ seed: [UInt8]) -> [UInt8] {
+        Keccak.shake256(linkSeedDomain + seed, outputCount: MLKEM768.seedLength)
     }
 }

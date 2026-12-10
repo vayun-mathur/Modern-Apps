@@ -72,6 +72,7 @@ public enum EnvelopeTable: String, CaseIterable {
 
 public enum EnvelopeIPCError: Error {
     case containerUnavailable
+    case invalidVaultId
     case sqlite(String)
     case unhealthyRead(String)
 }
@@ -184,8 +185,15 @@ public final class EnvelopeIPC {
             try coordinateWriting(url: url) {
                 do {
                     try self.withDatabase(at: url) { db in
-                        for table in EnvelopeTable.allCases {
-                            try self.exec(db: db, sql: "DELETE FROM \(table.sql);", bind: [])
+                        try self.exec(db: db, sql: "BEGIN IMMEDIATE;", bind: [])
+                        do {
+                            for table in EnvelopeTable.allCases {
+                                try self.exec(db: db, sql: "DELETE FROM \(table.sql);", bind: [])
+                            }
+                            try self.exec(db: db, sql: "COMMIT;", bind: [])
+                        } catch {
+                            _ = try? self.exec(db: db, sql: "ROLLBACK;", bind: [])
+                            throw error
                         }
                     }
                 } catch {
@@ -206,7 +214,15 @@ public final class EnvelopeIPC {
     }
 
     func vaultDirectory(vaultId: String) throws -> URL {
-        precondition(!vaultId.isEmpty && !vaultId.contains("/"), "vaultId must be a bare id")
+        guard !vaultId.isEmpty,
+              !vaultId.contains("/"),
+              !vaultId.contains("\\"),
+              !vaultId.contains("\0"),
+              vaultId != ".",
+              vaultId != "..",
+              !vaultId.contains("..") else {
+            throw EnvelopeIPCError.invalidVaultId
+        }
         return try containerURL().appendingPathComponent("vault/\(vaultId)", isDirectory: true)
     }
 
@@ -223,6 +239,7 @@ public final class EnvelopeIPC {
         var db: OpaquePointer?
         let flags = SQLITE_OPEN_CREATE | SQLITE_OPEN_READWRITE | SQLITE_OPEN_FULLMUTEX
         guard sqlite3_open_v2(url.path, &db, flags, nil) == SQLITE_OK, let db else {
+            if let db { sqlite3_close(db) }
             throw EnvelopeIPCError.sqlite("open failed: \(url.path)")
         }
         defer { sqlite3_close(db) }
@@ -289,7 +306,7 @@ public final class EnvelopeIPC {
             }
             try exec(db: db, sql: "COMMIT;", bind: [])
         } catch {
-            try? exec(db: db, sql: "ROLLBACK;", bind: [])
+            _ = try? exec(db: db, sql: "ROLLBACK;", bind: [])
             throw error
         }
     }

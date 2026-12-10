@@ -63,6 +63,6 @@ public enum KeychainSecureStoreContract {
 
     public static func decodeLong(_ data: Data) -> Int64? {
         guard data.count == MemoryLayout<Int64>.size else { return nil }
-        return data.withUnsafeBytes { $0.load(as: Int64.self).bigEndian }
+        return data.withUnsafeBytes { Int64(bigEndian: $0.loadUnaligned(as: Int64.self)) }
     }
 }

@@ -45,10 +45,12 @@ enum BackupManager {
             let decoder = JSONDecoder()
             decoder.dateDecodingStrategy = .secondsSince1970
             let snap = try decoder.decode(Snapshot.self, from: data)
-            for u in snap.users { Database.shared.upsertUser(u) }
-            for w in snap.waypoints { _ = Database.shared.upsertWaypoint(w) }
-            for l in snap.locationValues { Database.shared.insertLocationValue(l) }
-            for t in snap.temporaryLinks { _ = Database.shared.upsertTemporaryLink(t) }
+            Database.shared.importSnapshot(
+                users: snap.users,
+                waypoints: snap.waypoints,
+                locationValues: snap.locationValues,
+                temporaryLinks: snap.temporaryLinks
+            )
         } catch {
             print("Backup import error: \(error)")
         }

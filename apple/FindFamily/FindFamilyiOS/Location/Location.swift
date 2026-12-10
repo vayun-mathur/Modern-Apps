@@ -1,6 +1,7 @@
 import Foundation
 import Combine
 import CoreLocation
+import NearbyInteraction
 import UIKit
 import UserNotifications
 import OSLog
@@ -20,6 +21,7 @@ final class LocationsHandler: ObservableObject {
     private var background: CLBackgroundActivitySession?
     private var session: CLServiceSession?
     private var task: Task<Void, Never>?
+    private var taskID = 0
     private var sharingWatchers = Set<AnyCancellable>()
 
     private init() {
@@ -42,7 +44,18 @@ final class LocationsHandler: ObservableObject {
         manager.allowsBackgroundLocationUpdates = true
         guard task == nil else { return }
         logger.info("Starting location updates")
+        taskID += 1
+        let id = taskID
         task = Task { [weak self] in
+            defer {
+                if let self, self.taskID == id {
+                    self.task = nil
+                    self.background?.invalidate()
+                    self.background = nil
+                    self.session?.invalidate()
+                    self.session = nil
+                }
+            }
             do {
                 self?.background = CLBackgroundActivitySession()
                 self?.session = CLServiceSession(authorization: .always)
@@ -69,6 +82,7 @@ final class LocationsHandler: ObservableObject {
     }
 
     func stopLocationUpdates() {
+        taskID += 1
         task?.cancel()
         task = nil
         background?.invalidate()
@@ -96,7 +110,7 @@ final class LocationsHandler: ObservableObject {
         let now = Date()
         let users = Database.shared.usersSubject.value
         let me = Networking.shared.userid
-        if users.contains(where: { $0.id != me && ($0.sendingEnabled || $0.sharingAutoToggleAt != nil) }) {
+        if users.contains(where: { $0.id != me && $0.requestStatus != .awaitingRequest && ($0.sendingEnabled || $0.sharingAutoToggleAt != nil) }) {
             return true
         }
         return Database.shared.temporaryLinksSubject.value.contains(where: { $0.deleteAt > now })
@@ -158,10 +172,14 @@ final class BackgroundTask {
     static let shared = BackgroundTask()
 
     static let shareIntervalSeconds: TimeInterval = 3.0
+    /// Maximum allowed future clock skew for inbound peer timestamps (matches Android PairAuth).
+    static let maxFutureSkewSeconds: TimeInterval = 5 * 60
 
     private var lastUpdateAt: Date = .distantPast
     private var tickCount = 0
     private var lastBatteryLevels: [Int64: Float] = [:]
+    private var lastValidBattery: Float?
+    private var lastSavedSelfTimestamp: Date?
     private var isProcessing = false
 
     /// Last location delivered by CoreLocation. Cached so the timer-driven
@@ -187,8 +205,31 @@ final class BackgroundTask {
             while !Task.isCancelled {
                 if let loc = self?.lastKnownLocation {
                     self?.onLocationUpdate(loc, sleep: false)
+                } else {
+                    await self?.runHousekeepingTick()
                 }
                 try? await Task.sleep(nanoseconds: UInt64(Self.shareIntervalSeconds * 1_000_000_000))
+            }
+        }
+    }
+
+    /// Runs auto-toggle timers, link expiry, and HTTP fallback drains even when no GPS
+    /// fix has arrived yet (e.g. cold start indoors).
+    private func runHousekeepingTick() async {
+        guard Networking.shared.isReady, !isProcessing else { return }
+        isProcessing = true
+        defer { isProcessing = false }
+        let now = Date()
+        for link in Database.shared.temporaryLinksSubject.value where link.deleteAt <= now {
+            Database.shared.deleteTemporaryLink(link)
+        }
+        Database.shared.applyDueAutoToggles(now: now)
+        if !RelaySocket.shared.isSubscribed {
+            if let incoming = await Networking.shared.receiveLocations() {
+                await handleIncomingLocations(incoming)
+            }
+            if let envelopes = await Networking.shared.receiveUwbMessages() {
+                handleIncomingUwb(envelopes)
             }
         }
     }
@@ -197,6 +238,7 @@ final class BackgroundTask {
         heartbeatTask?.cancel()
         heartbeatTask = nil
         lastKnownLocation = nil
+        lastSavedSelfTimestamp = nil
     }
 
     /// Whether location tracking (the heartbeat) is running.
@@ -209,8 +251,8 @@ final class BackgroundTask {
         lastKnownLocation = loc
         let now = Date()
         if !sleep && now.timeIntervalSince(lastUpdateAt) < Self.shareIntervalSeconds { return }
-        lastUpdateAt = now
         if isProcessing { return }
+        lastUpdateAt = now
         isProcessing = true
         Task { [weak self] in
             await self?.runTick(loc: loc, sleep: sleep)
@@ -220,15 +262,20 @@ final class BackgroundTask {
 
     private func runTick(loc: CLLocation, sleep: Bool) async {
         guard Networking.shared.isReady else { return }
-        let battery = max(0, UIDevice.current.batteryLevel) * 100
+        let rawBattery = UIDevice.current.batteryLevel
+        if rawBattery >= 0 && rawBattery.isFinite {
+            lastValidBattery = min(100, rawBattery * 100)
+        }
+        let battery = lastValidBattery ?? 100
         let coord = Coord(lat: loc.coordinate.latitude, lon: loc.coordinate.longitude)
+        let fixTime = loc.timestamp
         let me = LocationValue(
-            id: Int64.random(in: Int64.min...Int64.max),
+            id: Int64.random(in: 1...Int64.max),
             userid: Networking.shared.userid,
             coord: coord,
-            speed: Float(max(0, loc.speed)),
-            acc: Float(max(0, loc.horizontalAccuracy)),
-            timestamp: Date(),
+            speed: Float(loc.speed.isFinite ? max(0, loc.speed) : 0),
+            acc: Float(loc.horizontalAccuracy.isFinite ? max(0, loc.horizontalAccuracy) : 0),
+            timestamp: fixTime,
             battery: battery
         )
 
@@ -236,10 +283,14 @@ final class BackgroundTask {
         tickCount += 1
         if tickCount % 100 == 1 { _ = await Networking.shared.ensureUserExists() }
 
-        // 1 + 2. Persist our own fix, then compute our current waypoint (with 1.2× exit
-        // hysteresis) and a display name. Uses the atomic partial update so timers/flags
-        // set elsewhere (sharingAutoToggleAt / sendingEnabled) aren't clobbered.
-        Database.shared.insertLocationValue(me)
+        // 1 + 2. Persist our own fix when a new measurement arrived (avoid flooding SQLite
+        // with identical rows every 3s while stationary), then compute our current waypoint
+        // (with 1.2× exit hysteresis) and display name. Uses the atomic partial update so
+        // timers/flags set elsewhere (sharingAutoToggleAt / sendingEnabled) aren't clobbered.
+        if lastSavedSelfTimestamp != fixTime {
+            Database.shared.insertLocationValue(me)
+            lastSavedSelfTimestamp = fixTime
+        }
         if let meUser = Database.shared.user(id: Networking.shared.userid) {
             let (currentId, resolvedName) = await resolveWaypoint(coord: coord, prevId: meUser.lastWaypointId)
             let displayName = resolvedName ?? (meUser.locationName.isEmpty ? "Unnamed Location" : meUser.locationName)
@@ -255,20 +306,19 @@ final class BackgroundTask {
 
         // 3. Delete expired temporary links.
         let now = Date()
-        for link in Database.shared.temporaryLinksSubject.value where link.deleteAt < now {
+        for link in Database.shared.temporaryLinksSubject.value where link.deleteAt <= now {
             Database.shared.deleteTemporaryLink(link)
         }
 
         // 4. Apply any due auto-toggle timers, then publish. Mirrors Android: flip
-        // `sendingEnabled` atomically for due timers, then publish only to peers with
-        // sharing enabled (`id != me && sendingEnabled`) so the "Share your location"
-        // toggle — and the auto-toggle countdown — are actually honored.
+        // `sendingEnabled` atomically for due timers, then publish only to accepted peers
+        // with sharing enabled (`id != me && requestStatus != .awaitingRequest && sendingEnabled`).
         Database.shared.applyDueAutoToggles(now: now)
         let users = Database.shared.usersSubject.value
-        for u in users where u.id != Networking.shared.userid && u.sendingEnabled {
+        for u in users where u.id != Networking.shared.userid && u.sendingEnabled && u.requestStatus != .awaitingRequest {
             _ = await Networking.shared.publishLocation(me, toUser: u)
         }
-        for link in Database.shared.temporaryLinksSubject.value {
+        for link in Database.shared.temporaryLinksSubject.value where link.deleteAt > now {
             _ = await Networking.shared.publishLocation(me, toLink: link)
         }
 
@@ -291,19 +341,28 @@ final class BackgroundTask {
     }
 
     /// Stores incoming peer fixes — from the relay socket or an HTTP drain. Any sender we
-    /// don't already know about is added as AWAITING_REQUEST (Modern-Apps uses received
-    /// locations — not a separate `/api/request_sharing` endpoint — to discover incoming
-    /// requests).
+    /// don't already know about is added as AWAITING_REQUEST with `sendingEnabled: false`
+    /// (never auto-sharing our location with unaccepted strangers) and their coordinates
+    /// are not persisted until accepted. Matches Android `LocationTrackingInbound`.
     func handleIncomingLocations(_ incoming: [LocationValue]) async {
         guard !incoming.isEmpty else { return }
+        let myId = Networking.shared.userid
+        let now = Date()
+        let maxTimestamp = now.addingTimeInterval(Self.maxFutureSkewSeconds)
         let users = Database.shared.usersSubject.value
-        let knownIds = Set(users.map { $0.id } + [Networking.shared.userid])
+        let knownIds = Set(users.map { $0.id } + [myId])
+        let eligibleIds = Set(
+            users.filter {
+                $0.id != myId && ($0.requestStatus == .mutualConnection || $0.requestStatus == .awaitingResponse)
+            }.map { $0.id }
+        )
+
         let newSenderIds = Set(incoming.map { $0.userid }).subtracting(knownIds)
         for id in newSenderIds {
             let user = User(
                 id: id, name: "ID \(Base26.encode(id))", photo: nil,
-                locationName: "Unknown Location", sendingEnabled: true,
-                requestStatus: .awaitingRequest, lastLocationChangeTime: Date(),
+                locationName: "Unknown Location", sendingEnabled: false,
+                requestStatus: .awaitingRequest, lastLocationChangeTime: now,
                 encryptionKey: nil
             )
             Database.shared.upsertUser(user)
@@ -313,20 +372,43 @@ final class BackgroundTask {
                 category: "SHARING_REQUEST"
             )
         }
-        for loc in incoming {
-            Database.shared.insertLocationValue(loc)
+
+        let accepted: [LocationValue] = incoming.compactMap { raw in
+            guard eligibleIds.contains(raw.userid) else { return nil }
+            var clamped = raw
+            if clamped.timestamp > maxTimestamp { clamped.timestamp = maxTimestamp }
+            return clamped
+        }
+        guard !accepted.isEmpty else { return }
+        Database.shared.insertLocationValues(accepted)
+        for loc in accepted {
             await updateUserLocationName(loc)
             await maybeNotifyBatteryDrop(loc)
         }
     }
 
     /// Hands incoming UWB envelopes (relay socket or HTTP drain) to UwbInbox so an open
-    /// Precision Finding view can react; a REQUEST with no view open posts a notification.
+    /// Precision Finding view can react; a REQUEST with no view open posts a notification
+    /// (or immediately replies with `cancel(reason: "unsupported")` when this device lacks UWB).
     func handleIncomingUwb(_ envelopes: [UwbEnvelope]) {
+        let supportsUwb = NISession.deviceCapabilities.supportsPreciseDistanceMeasurement
         for env in envelopes {
+            let senderId = Int64(bitPattern: env.sender)
+            guard senderId != Networking.shared.userid else { continue }
+            if env.kind == UwbEnvelopeKind.request && !supportsUwb {
+                let decline = UwbEnvelope(
+                    sessionId: env.sessionId,
+                    sender: UInt64(bitPattern: Networking.shared.userid),
+                    senderPlatform: Networking.platformTag,
+                    kind: UwbEnvelopeKind.cancel,
+                    payload: nil,
+                    reason: UwbCancelReason.unsupported
+                )
+                Task { _ = await Networking.shared.publishUwbMessage(decline, to: senderId) }
+                continue
+            }
             UwbInbox.shared.emit(env)
             if env.kind == UwbEnvelopeKind.request {
-                let senderId = Int64(bitPattern: env.sender)
                 let senderName = Database.shared.user(id: senderId)?.name ?? "Someone"
                 NotificationsUtil.send(
                     title: "Precision Finding request",

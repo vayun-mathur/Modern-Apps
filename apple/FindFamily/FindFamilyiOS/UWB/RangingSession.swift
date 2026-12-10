@@ -85,13 +85,13 @@ final class RangingSession: NSObject, ObservableObject, NISessionDelegate {
 
         // Send our discovery token to the peer.
         guard let myToken = s.discoveryToken else {
-            phase = .failed("Could not generate UWB token.")
+            invalidateLocal(nextPhase: .failed("Could not generate UWB token."))
             return
         }
         guard let archived = try? NSKeyedArchiver.archivedData(
             withRootObject: myToken, requiringSecureCoding: true
         ) else {
-            phase = .failed("Could not encode UWB token.")
+            invalidateLocal(nextPhase: .failed("Could not encode UWB token."))
             return
         }
 
@@ -107,9 +107,9 @@ final class RangingSession: NSObject, ObservableObject, NISessionDelegate {
         Task { [weak self] in
             guard let self = self else { return }
             let ok = await Networking.shared.publishUwbMessage(envelope, to: peer.id)
+            guard self.session === s else { return }
             if !ok {
-                self.phase = .failed("Could not reach peer.")
-                self.invalidateLocal()
+                self.invalidateLocal(nextPhase: .failed("Could not reach peer."))
             }
         }
     }
@@ -147,8 +147,7 @@ final class RangingSession: NSObject, ObservableObject, NISessionDelegate {
                 s.run(config)
                 phase = .ranging
             } catch {
-                phase = .failed("Could not start accessory session: \(error.localizedDescription)")
-                invalidateLocal()
+                invalidateLocal(nextPhase: .failed("Could not start accessory session: \(error.localizedDescription)"))
             }
             return
         }
@@ -160,7 +159,7 @@ final class RangingSession: NSObject, ObservableObject, NISessionDelegate {
               let peerToken = try? NSKeyedUnarchiver.unarchivedObject(
                 ofClass: NIDiscoveryToken.self, from: tokenData
               ) else {
-            phase = .failed("Invalid peer token.")
+            invalidateLocal(nextPhase: .failed("Invalid peer token."))
             return
         }
 
@@ -169,12 +168,16 @@ final class RangingSession: NSObject, ObservableObject, NISessionDelegate {
         s.delegateQueue = .main
         self.session = s
 
+        inboxSub = UwbInbox.shared.publisher
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] envelope in self?.handleIncoming(envelope) }
+
         // Send our discovery token back as the ack.
         guard let myToken = s.discoveryToken,
               let archived = try? NSKeyedArchiver.archivedData(
                 withRootObject: myToken, requiringSecureCoding: true
               ) else {
-            phase = .failed("Could not encode local UWB token.")
+            invalidateLocal(nextPhase: .failed("Could not encode local UWB token."))
             return
         }
         let ack = UwbEnvelope(
@@ -187,9 +190,9 @@ final class RangingSession: NSObject, ObservableObject, NISessionDelegate {
         Task { [weak self] in
             guard let self = self else { return }
             let ok = await Networking.shared.publishUwbMessage(ack, to: peer.id)
+            guard self.session === s else { return }
             if !ok {
-                self.phase = .failed("Could not reach peer.")
-                self.invalidateLocal()
+                self.invalidateLocal(nextPhase: .failed("Could not reach peer."))
                 return
             }
             // Start ranging immediately with the peer's token from the request.
@@ -214,7 +217,7 @@ final class RangingSession: NSObject, ObservableObject, NISessionDelegate {
         invalidateLocal()
     }
 
-    private func invalidateLocal() {
+    private func invalidateLocal(nextPhase: Phase = .idle) {
         timeoutTask?.cancel(); timeoutTask = nil
         inboxSub?.cancel(); inboxSub = nil
         session?.invalidate(); session = nil
@@ -222,7 +225,7 @@ final class RangingSession: NSObject, ObservableObject, NISessionDelegate {
         peer = nil
         distance = nil
         direction = nil
-        phase = .idle
+        phase = nextPhase
         lastHapticBucket = -1
     }
 
@@ -230,10 +233,9 @@ final class RangingSession: NSObject, ObservableObject, NISessionDelegate {
         timeoutTask?.cancel()
         timeoutTask = Task { [weak self] in
             try? await Task.sleep(nanoseconds: 60 * 1_000_000_000)
-            guard let self = self else { return }
+            guard let self = self, !Task.isCancelled else { return }
             if self.phase == .waitingForPeer {
-                self.phase = .failed("Peer did not respond.")
-                self.invalidateLocal()
+                self.invalidateLocal(nextPhase: .failed("Peer did not respond."))
             }
         }
     }
@@ -246,7 +248,11 @@ final class RangingSession: NSObject, ObservableObject, NISessionDelegate {
         case UwbEnvelopeKind.config:
             handleCrossPlatformConfig(envelope)
         case UwbEnvelopeKind.cancel:
-            invalidateLocal()
+            if envelope.reason == UwbCancelReason.unsupported {
+                invalidateLocal(nextPhase: .unsupported("The other device doesn't support Precision Finding."))
+            } else {
+                invalidateLocal()
+            }
         default:
             break
         }
@@ -263,6 +269,7 @@ final class RangingSession: NSObject, ObservableObject, NISessionDelegate {
     // the same encrypted /api/uwb/* channel as same-platform.
 
     private func beginCrossPlatformAsController(peer: User) {
+        let s = session
         inboxSub = UwbInbox.shared.publisher
             .receive(on: DispatchQueue.main)
             .sink { [weak self] envelope in self?.handleIncoming(envelope) }
@@ -281,9 +288,9 @@ final class RangingSession: NSObject, ObservableObject, NISessionDelegate {
         Task { [weak self] in
             guard let self = self else { return }
             let ok = await Networking.shared.publishUwbMessage(envelope, to: peer.id)
+            guard self.session === s else { return }
             if !ok {
-                self.phase = .failed("Could not reach peer.")
-                self.invalidateLocal()
+                self.invalidateLocal(nextPhase: .failed("Could not reach peer."))
             }
         }
     }
@@ -293,8 +300,7 @@ final class RangingSession: NSObject, ObservableObject, NISessionDelegate {
         guard let payload = envelope.payload,
               let accessoryDataB64 = payload.accessoryConfigDataB64,
               let accessoryData = Data(base64Encoded: accessoryDataB64) else {
-            phase = .failed("Invalid accessory data from peer.")
-            invalidateLocal()
+            invalidateLocal(nextPhase: .failed("Invalid accessory data from peer."))
             return
         }
         timeoutTask?.cancel(); timeoutTask = nil
@@ -314,8 +320,7 @@ final class RangingSession: NSObject, ObservableObject, NISessionDelegate {
             // The framework will call `session(_:didGenerateShareableConfigurationData:for:)`
             // shortly afterward so we can ship the resulting blob to the accessory.
         } catch {
-            phase = .failed("Could not start accessory session: \(error.localizedDescription)")
-            invalidateLocal()
+            invalidateLocal(nextPhase: .failed("Could not start accessory session: \(error.localizedDescription)"))
         }
     }
 
@@ -326,7 +331,7 @@ final class RangingSession: NSObject, ObservableObject, NISessionDelegate {
     ) {
         let b64 = shareableConfigurationData.base64EncodedString()
         Task { @MainActor in
-            guard let sid = self.currentSessionId, let peer = self.peer else { return }
+            guard self.session === session, let sid = self.currentSessionId, let peer = self.peer else { return }
             let env = UwbEnvelope(
                 sessionId: sid,
                 sender: UInt64(bitPattern: Networking.shared.userid),
@@ -346,8 +351,7 @@ final class RangingSession: NSObject, ObservableObject, NISessionDelegate {
               let peerToken = try? NSKeyedUnarchiver.unarchivedObject(
                 ofClass: NIDiscoveryToken.self, from: tokenData
               ) else {
-            phase = .failed("Invalid peer ack.")
-            invalidateLocal()
+            invalidateLocal(nextPhase: .failed("Invalid peer ack."))
             return
         }
         timeoutTask?.cancel(); timeoutTask = nil
@@ -375,7 +379,7 @@ final class RangingSession: NSObject, ObservableObject, NISessionDelegate {
 
     nonisolated func session(_ session: NISession, didUpdate nearbyObjects: [NINearbyObject]) {
         Task { @MainActor in
-            guard let obj = nearbyObjects.first else { return }
+            guard self.session === session, let obj = nearbyObjects.first else { return }
             self.distance = obj.distance
             self.direction = obj.direction
             self.maybeHaptic()
@@ -388,6 +392,7 @@ final class RangingSession: NSObject, ObservableObject, NISessionDelegate {
         reason: NINearbyObject.RemovalReason
     ) {
         Task { @MainActor in
+            guard self.session === session else { return }
             self.distance = nil
             self.direction = nil
             self.phase = .peerLost
@@ -399,17 +404,18 @@ final class RangingSession: NSObject, ObservableObject, NISessionDelegate {
 
     nonisolated func session(_ session: NISession, didInvalidateWith error: Error) {
         Task { @MainActor in
+            guard self.session === session else { return }
             if let niError = error as? NIError {
                 switch niError.code {
                 case .userDidNotAllow:
-                    self.phase = .unsupported("Precision Finding permission was denied.")
+                    self.invalidateLocal(nextPhase: .unsupported("Precision Finding permission was denied."))
                 case .invalidConfiguration:
-                    self.phase = .failed("Invalid ranging configuration.")
+                    self.invalidateLocal(nextPhase: .failed("Invalid ranging configuration."))
                 default:
-                    self.phase = .failed(niError.localizedDescription)
+                    self.invalidateLocal(nextPhase: .failed(niError.localizedDescription))
                 }
             } else {
-                self.phase = .failed(error.localizedDescription)
+                self.invalidateLocal(nextPhase: .failed(error.localizedDescription))
             }
         }
     }

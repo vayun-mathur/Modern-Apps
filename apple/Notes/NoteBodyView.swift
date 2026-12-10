@@ -49,11 +49,17 @@ struct NoteBodyView: View {
 /// Converts a `UIColor` to the shared-model argb int (`InkStroke.brushColor`).
 /// Display helper only — the mapping itself lives in `PencilKitMapping.swift`.
 enum InkColorHelp {
+    private static func channelByte(_ v: Double) -> UInt32 {
+        guard v.isFinite else { return 0 }
+        let clamped = min(1.0, max(0.0, v))
+        return UInt32((clamped * 255.0).rounded()) & 0xFF
+    }
+
     static func argbInt(red: Double, green: Double, blue: Double, alpha: Double = 1.0) -> Int32 {
-        let a = Int32((alpha * 255).rounded()) & 0xFF
-        let r = Int32((red * 255).rounded()) & 0xFF
-        let g = Int32((green * 255).rounded()) & 0xFF
-        let b = Int32((blue * 255).rounded()) & 0xFF
-        return (a << 24) | (r << 16) | (g << 8) | b
+        let a = channelByte(alpha)
+        let r = channelByte(red)
+        let g = channelByte(green)
+        let b = channelByte(blue)
+        return Int32(bitPattern: (a << 24) | (r << 16) | (g << 8) | b)
     }
 }

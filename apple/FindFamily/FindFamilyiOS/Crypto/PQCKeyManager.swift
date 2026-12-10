@@ -43,15 +43,8 @@ final class PQCKeyManager {
     // MARK: - Load / Create (mirrors PqcIdentity.loadOrCreate)
 
     /// Returns the device PQC identity, generating + persisting on first use.
-    /// Throws if Rust native lib is not linked (native not available on this build) or generation fails.
+    /// Throws if Keychain is inaccessible (e.g. before first unlock) or generation fails.
     func identity() throws -> PQCIdentity {
-        // Fast path in-memory.
-        if isLoaded, let pubB = _publicBundle, let privB = _privateBundle,
-           let kemPriv = _kemPriv, let kemPub = _kemPub {
-            return PQCIdentity(publicBundle: pubB, privateBundle: privB,
-                               kemPublic: kemPub, kemPrivate: kemPriv,
-                               dsaPublic: _dsaPub, dsaPrivate: _dsaPriv)
-        }
         return try loadQueue.sync {
             if isLoaded, let pubB = _publicBundle, let privB = _privateBundle,
                let kemPriv = _kemPriv, let kemPub = _kemPub {
@@ -60,70 +53,79 @@ final class PQCKeyManager {
                                    dsaPublic: _dsaPub, dsaPrivate: _dsaPriv)
             }
 
-            // Try restore from Keychain.
-            if let kemPub = Keychain.getData(key: KC.kemPub),
-               let kemPriv = Keychain.getData(key: KC.kemPriv),
-               let dsaPub = Keychain.getData(key: KC.dsaPub),
-               let dsaPriv = Keychain.getData(key: KC.dsaPriv) {
-                // Validate DER sizes roughly (to avoid corrupt entries).
-                if kemPub.count > 1000 && kemPriv.count > 1000 {
-                    let pubBundle = PQCBundle.buildPublic(kemPub: kemPub, dsaPub: dsaPub)
-                    let privBundle = PQCBundle.buildPrivate(kemPriv: kemPriv, dsaPriv: dsaPriv)
-                    _kemPub = kemPub
-                    _kemPriv = kemPriv
-                    _dsaPub = dsaPub
-                    _dsaPriv = dsaPriv
-                    _publicBundle = pubBundle
-                    _privateBundle = privBundle
-                    isLoaded = true
-                    Keychain.setData(pubBundle, key: KC.publicBundle) // cache
-                    print("PQCKeyManager: restored identity from Keychain pubBundle=\(pubBundle.count) privBundle=\(privBundle.count)")
-                    return PQCIdentity(publicBundle: pubBundle, privateBundle: privBundle,
-                                       kemPublic: kemPub, kemPrivate: kemPriv,
-                                       dsaPublic: dsaPub, dsaPrivate: dsaPriv)
+            // Read all 4 entries, distinguishing "not found" from transient Keychain errors
+            // (e.g. errSecInteractionNotAllowed during prewarm) so a locked Keychain never
+            // triggers regenerating and overwriting the user's real identity.
+            func readRequired(_ key: String) throws -> Data? {
+                switch Keychain.readData(key: key) {
+                case .found(let data): return data
+                case .notFound: return nil
+                case .error(let status):
+                    throw NSError(domain: "pqc_keymanager", code: Int(status), userInfo: [
+                        NSLocalizedDescriptionKey: "Keychain read failed for \(key) (OSStatus \(status))",
+                    ])
                 }
             }
 
-            // Generate fresh via Rust bridge. This requires libe2ee_pqc.a linked.
-            // If not linked, PQCCrypto.generateIdentity throws "native not linked" → PQC unavailable.
+            let storedKemPub = try readRequired(KC.kemPub)
+            let storedKemPriv = try readRequired(KC.kemPriv)
+            let storedDsaPub = try readRequired(KC.dsaPub)
+            let storedDsaPriv = try readRequired(KC.dsaPriv)
+
+            // Restore only when all 4 keys are present with valid DER lengths.
+            let expectedKemPubLen = PQCDer.kemPubPrefix.count + MLKEM768.ekLength
+            let expectedDsaPubLen = PQCDer.dsaPubPrefix.count + MLDSA65.publicKeyLength
+            if let kemPub = storedKemPub,
+               let kemPriv = storedKemPriv,
+               let dsaPub = storedDsaPub,
+               let dsaPriv = storedDsaPriv,
+               kemPub.count == expectedKemPubLen,
+               kemPriv.count >= MLKEM768.dkLength,
+               dsaPub.count == expectedDsaPubLen,
+               dsaPriv.count >= MLDSA65.privateKeyLength {
+                let pubBundle = PQCBundle.buildPublic(kemPub: kemPub, dsaPub: dsaPub)
+                let privBundle = PQCBundle.buildPrivate(kemPriv: kemPriv, dsaPriv: dsaPriv)
+                _kemPub = kemPub
+                _kemPriv = kemPriv
+                _dsaPub = dsaPub
+                _dsaPriv = dsaPriv
+                _publicBundle = pubBundle
+                _privateBundle = privBundle
+                isLoaded = true
+                Keychain.setData(pubBundle, key: KC.publicBundle) // cache
+                print("PQCKeyManager: restored identity from Keychain pubBundle=\(pubBundle.count) privBundle=\(privBundle.count)")
+                return PQCIdentity(publicBundle: pubBundle, privateBundle: privBundle,
+                                   kemPublic: kemPub, kemPrivate: kemPriv,
+                                   dsaPublic: dsaPub, dsaPrivate: dsaPriv)
+            }
+
+            // Generate a fresh consistent 4-key set and persist all 4 together so an incomplete
+            // or corrupt leftover key can never be paired with a newly generated partner key.
             let (pubBundle, privBundle) = try PQCCrypto.generateIdentity()
             guard let (kemPriv, dsaPriv) = PQCBundle.splitPrivate(privBundle),
                   let (kemPub, dsaPub) = PQCBundle.splitPublic(pubBundle) else {
                 throw NSError(domain: "pqc_keymanager", code: -1, userInfo: [NSLocalizedDescriptionKey: "generated bundles invalid"])
             }
 
-            // Persist each DER separately (mirrors Android onlyIfAbsent race-safe, but iOS single process simpler).
-            // Use onlyIfAbsent semantics: only write if not already present (best-effort race guard if two
-            // processes — main app + background location — both start simultaneously on first launch).
-            // We implement by checking again before write.
-            if Keychain.getData(key: KC.kemPub) == nil { Keychain.setData(kemPub, key: KC.kemPub) }
-            if Keychain.getData(key: KC.kemPriv) == nil { Keychain.setData(kemPriv, key: KC.kemPriv) }
-            if Keychain.getData(key: KC.dsaPub) == nil { Keychain.setData(dsaPub, key: KC.dsaPub) }
-            if Keychain.getData(key: KC.dsaPriv) == nil { Keychain.setData(dsaPriv, key: KC.dsaPriv) }
+            Keychain.setData(kemPub, key: KC.kemPub)
+            Keychain.setData(kemPriv, key: KC.kemPriv)
+            Keychain.setData(dsaPub, key: KC.dsaPub)
+            Keychain.setData(dsaPriv, key: KC.dsaPriv)
 
-            // Re-read final persisted (winner of race) to avoid returning ephemeral identity that can't decrypt.
-            let finalKemPub = Keychain.getData(key: KC.kemPub) ?? kemPub
-            let finalKemPriv = Keychain.getData(key: KC.kemPriv) ?? kemPriv
-            let finalDsaPub = Keychain.getData(key: KC.dsaPub) ?? dsaPub
-            let finalDsaPriv = Keychain.getData(key: KC.dsaPriv) ?? dsaPriv
-
-            let finalPubBundle = PQCBundle.buildPublic(kemPub: finalKemPub, dsaPub: finalDsaPub)
-            let finalPrivBundle = PQCBundle.buildPrivate(kemPriv: finalKemPriv, dsaPriv: finalDsaPriv)
-
-            _kemPub = finalKemPub
-            _kemPriv = finalKemPriv
-            _dsaPub = finalDsaPub
-            _dsaPriv = finalDsaPriv
-            _publicBundle = finalPubBundle
-            _privateBundle = finalPrivBundle
+            _kemPub = kemPub
+            _kemPriv = kemPriv
+            _dsaPub = dsaPub
+            _dsaPriv = dsaPriv
+            _publicBundle = pubBundle
+            _privateBundle = privBundle
             isLoaded = true
-            Keychain.setData(finalPubBundle, key: KC.publicBundle)
+            Keychain.setData(pubBundle, key: KC.publicBundle)
 
-            print("PQCKeyManager: generated fresh identity pubBundle=\(finalPubBundle.count) privBundle=\(finalPrivBundle.count) (final persisted)")
+            print("PQCKeyManager: generated fresh identity pubBundle=\(pubBundle.count) privBundle=\(privBundle.count)")
 
-            return PQCIdentity(publicBundle: finalPubBundle, privateBundle: finalPrivBundle,
-                               kemPublic: finalKemPub, kemPrivate: finalKemPriv,
-                               dsaPublic: finalDsaPub, dsaPrivate: finalDsaPriv)
+            return PQCIdentity(publicBundle: pubBundle, privateBundle: privBundle,
+                               kemPublic: kemPub, kemPrivate: kemPriv,
+                               dsaPublic: dsaPub, dsaPrivate: dsaPriv)
         }
     }
 

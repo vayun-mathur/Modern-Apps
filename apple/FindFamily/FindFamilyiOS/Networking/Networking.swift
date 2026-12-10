@@ -69,12 +69,17 @@ final class Networking: ObservableObject {
     private init() {}
 
     func start() async {
-        // Stable identity: only generate userid on first launch.
-        if let stored = Keychain.getInt64(key: "userid"), stored != 0 {
+        // Stable identity: only generate userid when Keychain explicitly reports notFound
+        // (never when Keychain is temporarily unavailable, e.g. iOS prewarm before first unlock).
+        switch Keychain.readInt64(key: "userid") {
+        case .found(let stored) where stored != 0:
             userid = stored
-        } else {
-            userid = Int64.random(in: Int64.min...Int64.max)
+        case .notFound, .found:
+            userid = Int64.random(in: 1...Int64.max)
             Keychain.setInt64(userid, key: "userid")
+        case .error(let status):
+            print("Networking: Keychain unavailable for userid (OSStatus \(status)); deferring identity init")
+            return
         }
 
         // PQC identity — post-quantum only. If the Rust XCFramework isn't linked this throws and
@@ -364,7 +369,8 @@ final class Networking: ObservableObject {
             let plain = try PQCKeyManager.shared.decrypt(sealed: sealed)
             let comp = try JSONDecoder().decode(LocationValueCompatible.self, from: plain)
             let loc = comp.toLocationValue()
-            if let platform = comp.senderPlatform,
+            if loc.userid != userid,
+               let platform = comp.senderPlatform,
                let u = Database.shared.user(id: loc.userid),
                u.platform != platform {
                 Database.shared.setPlatform(id: loc.userid, platform: platform)

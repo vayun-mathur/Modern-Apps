@@ -64,7 +64,8 @@ final class ContactSink {
         case 1: return CNLabelHome
         case 2: return CNLabelPhoneNumberMobile
         case 3: return CNLabelWork
-        case 4, 5: return CNLabelPhoneNumberMainFax
+        case 4: return CNLabelPhoneNumberHomeFax
+        case 5: return CNLabelPhoneNumberWorkFax
         default: return CNLabelOther
         }
     }
@@ -85,17 +86,25 @@ final class ContactSink {
         }
     }
 
-    /// ISO-8601 `yyyy-MM-dd` -> DateComponents. Nil on malformed input
-    /// (caller skips the field, never fails the contact).
+    /// ISO-8601 `yyyy-MM-dd` -> DateComponents. Nil on malformed or impossible
+    /// calendar dates (caller skips the field, never fails the contact).
     static func birthdayComponents(from iso: String?) -> DateComponents? {
         guard let iso, !iso.isEmpty else { return nil }
-        let parts = iso.split(separator: "-").compactMap { Int($0) }
-        guard parts.count == 3 else { return nil }
+        let rawParts = iso.split(separator: "-", omittingEmptySubsequences: false)
+        guard rawParts.count == 3,
+              let year = Int(rawParts[0]),
+              let month = Int(rawParts[1]),
+              let day = Int(rawParts[2]),
+              year > 0, (1...12).contains(month), (1...31).contains(day) else {
+            return nil
+        }
+        let gregorian = Calendar(identifier: .gregorian)
         var components = DateComponents()
-        components.calendar = Calendar(identifier: .gregorian)
-        components.year = parts[0]
-        components.month = parts[1]
-        components.day = parts[2]
+        components.calendar = gregorian
+        components.year = year
+        components.month = month
+        components.day = day
+        guard components.isValidDate(in: gregorian) else { return nil }
         return components
     }
 }

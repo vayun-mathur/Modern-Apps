@@ -71,16 +71,18 @@ final class TodoReminderSink {
     func dueDateComponents(fromDueAt dueAt: Int64?) -> DateComponents? {
         guard let dueAt else { return nil }
         var utc = calendar
-        utc.timeZone = TimeZone(identifier: "UTC") ?? .current
+        utc.timeZone = TimeZone(secondsFromGMT: 0)!
         return utc.dateComponents(
-            [.year, .month, .day, .hour, .minute, .second],
+            [.calendar, .timeZone, .year, .month, .day, .hour, .minute, .second],
             from: Date(timeIntervalSince1970: TimeInterval(dueAt) / 1000.0)
         )
     }
 
     func dueAt(from components: DateComponents?) -> Int64? {
-        guard let components,
-              let date = calendar.date(from: components) else { return nil }
+        guard let components else { return nil }
+        var cal = components.calendar ?? calendar
+        cal.timeZone = components.timeZone ?? TimeZone(secondsFromGMT: 0)!
+        guard let date = cal.date(from: components) else { return nil }
         return Int64((date.timeIntervalSince1970 * 1000.0).rounded())
     }
 }

@@ -20,7 +20,9 @@ final class Database {
     private init() {
         open()
         migrate()
-        reloadAll()
+        // Populate subjects synchronously before Database.shared returns so cold-start
+        // callers (like ensureMeUserExists) never see empty subjects and clobber saved rows.
+        loadAllLocked()
     }
 
     // MARK: - Open / migrate
@@ -39,6 +41,7 @@ final class Database {
         }
         exec("PRAGMA foreign_keys = ON;")
         exec("PRAGMA journal_mode = WAL;")
+        exec("PRAGMA busy_timeout = 5000;")
     }
 
     private func migrate() {
@@ -118,14 +121,17 @@ final class Database {
 
     func reloadAll() {
         queue.async { [weak self] in
-            guard let self = self else { return }
-            self.usersSubject.send(self.loadUsers())
-            self.waypointsSubject.send(self.loadWaypoints())
-            self.temporaryLinksSubject.send(self.loadTemporaryLinks())
-            let locs = self.loadLocationValues()
-            self.locationValuesSubject.send(locs)
-            self.latestLocationsSubject.send(Self.computeLatest(locs))
+            self?.loadAllLocked()
         }
+    }
+
+    private func loadAllLocked() {
+        usersSubject.send(loadUsers())
+        waypointsSubject.send(loadWaypoints())
+        temporaryLinksSubject.send(loadTemporaryLinks())
+        let locs = loadLocationValues()
+        locationValuesSubject.send(locs)
+        latestLocationsSubject.send(Self.computeLatest(locs))
     }
 
     private func reloadLocations() {
@@ -150,26 +156,45 @@ final class Database {
 
     func upsertUser(_ u: User) {
         queue.sync {
-            let sql = """
-            INSERT OR REPLACE INTO users (id, name, photo, locationName, sendingEnabled, requestStatus, lastLocationChangeTime, encryptionKey, platform, pqcEncryptionKey, lastWaypointId, sharingAutoToggleAt)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
-            """
+            upsertUserLocked(u)
+            usersSubject.send(loadUsers())
+        }
+    }
+
+    private func upsertUserLocked(_ u: User) {
+        let sql = """
+        INSERT OR REPLACE INTO users (id, name, photo, locationName, sendingEnabled, requestStatus, lastLocationChangeTime, encryptionKey, platform, pqcEncryptionKey, lastWaypointId, sharingAutoToggleAt)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+        """
+        var stmt: OpaquePointer?
+        guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else { return }
+        defer { sqlite3_finalize(stmt) }
+        sqlite3_bind_int64(stmt, 1, u.id)
+        bindText(stmt, 2, u.name)
+        bindOptionalText(stmt, 3, u.photo)
+        bindText(stmt, 4, u.locationName)
+        sqlite3_bind_int(stmt, 5, u.sendingEnabled ? 1 : 0)
+        bindText(stmt, 6, u.requestStatus.rawValue)
+        sqlite3_bind_int64(stmt, 7, Int64(u.lastLocationChangeTime.timeIntervalSince1970))
+        bindOptionalText(stmt, 8, u.encryptionKey)
+        bindOptionalText(stmt, 9, u.platform)
+        bindOptionalText(stmt, 10, u.pqcEncryptionKey)
+        bindOptionalInt64(stmt, 11, u.lastWaypointId)
+        bindOptionalInt64(stmt, 12, u.sharingAutoToggleAt.map { Int64($0.timeIntervalSince1970) })
+        sqlite3_step(stmt)
+    }
+
+    /// Atomically update a contact's label/photo without clobbering concurrent sharing or location columns.
+    func updateContact(id: Int64, name: String, photo: String?) {
+        queue.sync {
+            let sql = "UPDATE users SET name = ?, photo = ? WHERE id = ?;"
             var stmt: OpaquePointer?
-            sqlite3_prepare_v2(db, sql, -1, &stmt, nil)
-            sqlite3_bind_int64(stmt, 1, u.id)
-            bindText(stmt, 2, u.name)
-            bindOptionalText(stmt, 3, u.photo)
-            bindText(stmt, 4, u.locationName)
-            sqlite3_bind_int(stmt, 5, u.sendingEnabled ? 1 : 0)
-            bindText(stmt, 6, u.requestStatus.rawValue)
-            sqlite3_bind_int64(stmt, 7, Int64(u.lastLocationChangeTime.timeIntervalSince1970))
-            bindOptionalText(stmt, 8, u.encryptionKey)
-            bindOptionalText(stmt, 9, u.platform)
-            bindOptionalText(stmt, 10, u.pqcEncryptionKey)
-            bindOptionalInt64(stmt, 11, u.lastWaypointId)
-            bindOptionalInt64(stmt, 12, u.sharingAutoToggleAt.map { Int64($0.timeIntervalSince1970) })
+            guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else { return }
+            defer { sqlite3_finalize(stmt) }
+            bindText(stmt, 1, name)
+            bindOptionalText(stmt, 2, photo)
+            sqlite3_bind_int64(stmt, 3, id)
             sqlite3_step(stmt)
-            sqlite3_finalize(stmt)
             usersSubject.send(loadUsers())
         }
     }
@@ -185,13 +210,13 @@ final class Database {
         queue.sync {
             let sql = "UPDATE users SET locationName = ?, lastWaypointId = ?, lastLocationChangeTime = ? WHERE id = ?;"
             var stmt: OpaquePointer?
-            sqlite3_prepare_v2(db, sql, -1, &stmt, nil)
+            guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else { return }
+            defer { sqlite3_finalize(stmt) }
             bindText(stmt, 1, locationName)
             bindOptionalInt64(stmt, 2, lastWaypointId)
             sqlite3_bind_int64(stmt, 3, Int64(lastLocationChangeTime.timeIntervalSince1970))
             sqlite3_bind_int64(stmt, 4, id)
             sqlite3_step(stmt)
-            sqlite3_finalize(stmt)
             usersSubject.send(loadUsers())
         }
     }
@@ -201,11 +226,11 @@ final class Database {
         queue.sync {
             let sql = "UPDATE users SET platform = ? WHERE id = ?;"
             var stmt: OpaquePointer?
-            sqlite3_prepare_v2(db, sql, -1, &stmt, nil)
+            guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else { return }
+            defer { sqlite3_finalize(stmt) }
             bindText(stmt, 1, platform)
             sqlite3_bind_int64(stmt, 2, id)
             sqlite3_step(stmt)
-            sqlite3_finalize(stmt)
             usersSubject.send(loadUsers())
         }
     }
@@ -215,11 +240,11 @@ final class Database {
         queue.sync {
             let sql = "UPDATE users SET encryptionKey = ? WHERE id = ?;"
             var stmt: OpaquePointer?
-            sqlite3_prepare_v2(db, sql, -1, &stmt, nil)
+            guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else { return }
+            defer { sqlite3_finalize(stmt) }
             bindText(stmt, 1, encryptionKey)
             sqlite3_bind_int64(stmt, 2, id)
             sqlite3_step(stmt)
-            sqlite3_finalize(stmt)
             usersSubject.send(loadUsers())
         }
     }
@@ -229,11 +254,11 @@ final class Database {
         queue.sync {
             let sql = "UPDATE users SET pqcEncryptionKey = ? WHERE id = ?;"
             var stmt: OpaquePointer?
-            sqlite3_prepare_v2(db, sql, -1, &stmt, nil)
+            guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else { return }
+            defer { sqlite3_finalize(stmt) }
             bindText(stmt, 1, pqcEncryptionKey)
             sqlite3_bind_int64(stmt, 2, id)
             sqlite3_step(stmt)
-            sqlite3_finalize(stmt)
             usersSubject.send(loadUsers())
         }
     }
@@ -243,11 +268,11 @@ final class Database {
         queue.sync {
             let sql = "UPDATE users SET sharingAutoToggleAt = ? WHERE id = ?;"
             var stmt: OpaquePointer?
-            sqlite3_prepare_v2(db, sql, -1, &stmt, nil)
+            guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else { return }
+            defer { sqlite3_finalize(stmt) }
             bindOptionalInt64(stmt, 1, at.map { Int64($0.timeIntervalSince1970) })
             sqlite3_bind_int64(stmt, 2, id)
             sqlite3_step(stmt)
-            sqlite3_finalize(stmt)
             usersSubject.send(loadUsers())
         }
     }
@@ -257,11 +282,11 @@ final class Database {
         queue.sync {
             let sql = "UPDATE users SET sendingEnabled = ?, sharingAutoToggleAt = NULL WHERE id = ?;"
             var stmt: OpaquePointer?
-            sqlite3_prepare_v2(db, sql, -1, &stmt, nil)
+            guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else { return }
+            defer { sqlite3_finalize(stmt) }
             sqlite3_bind_int(stmt, 1, enabled ? 1 : 0)
             sqlite3_bind_int64(stmt, 2, id)
             sqlite3_step(stmt)
-            sqlite3_finalize(stmt)
             usersSubject.send(loadUsers())
         }
     }
@@ -275,10 +300,10 @@ final class Database {
             let nowEpoch = Int64(now.timeIntervalSince1970)
             let sql = "UPDATE users SET sendingEnabled = CASE WHEN sendingEnabled THEN 0 ELSE 1 END, sharingAutoToggleAt = NULL WHERE sharingAutoToggleAt IS NOT NULL AND sharingAutoToggleAt <= ?;"
             var stmt: OpaquePointer?
-            sqlite3_prepare_v2(db, sql, -1, &stmt, nil)
+            guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else { return 0 }
+            defer { sqlite3_finalize(stmt) }
             sqlite3_bind_int64(stmt, 1, nowEpoch)
             sqlite3_step(stmt)
-            sqlite3_finalize(stmt)
             let changed = Int(sqlite3_changes(db))
             if changed > 0 {
                 usersSubject.send(loadUsers())
@@ -356,30 +381,37 @@ final class Database {
     func upsertWaypoint(_ w: Waypoint) -> Waypoint {
         var result = w
         queue.sync {
-            if w.id == 0 {
-                let sql = "INSERT INTO waypoints (name, range, lat, lon) VALUES (?, ?, ?, ?);"
-                var stmt: OpaquePointer?
-                sqlite3_prepare_v2(db, sql, -1, &stmt, nil)
-                bindText(stmt, 1, w.name)
-                sqlite3_bind_double(stmt, 2, w.range)
-                sqlite3_bind_double(stmt, 3, w.coord.lat)
-                sqlite3_bind_double(stmt, 4, w.coord.lon)
-                sqlite3_step(stmt)
-                sqlite3_finalize(stmt)
-                result.id = sqlite3_last_insert_rowid(db)
-            } else {
-                let sql = "INSERT OR REPLACE INTO waypoints (id, name, range, lat, lon) VALUES (?, ?, ?, ?, ?);"
-                var stmt: OpaquePointer?
-                sqlite3_prepare_v2(db, sql, -1, &stmt, nil)
-                sqlite3_bind_int64(stmt, 1, w.id)
-                bindText(stmt, 2, w.name)
-                sqlite3_bind_double(stmt, 3, w.range)
-                sqlite3_bind_double(stmt, 4, w.coord.lat)
-                sqlite3_bind_double(stmt, 5, w.coord.lon)
-                sqlite3_step(stmt)
-                sqlite3_finalize(stmt)
-            }
+            result = upsertWaypointLocked(w)
             waypointsSubject.send(loadWaypoints())
+        }
+        return result
+    }
+
+    private func upsertWaypointLocked(_ w: Waypoint) -> Waypoint {
+        var result = w
+        if w.id == 0 {
+            let sql = "INSERT INTO waypoints (name, range, lat, lon) VALUES (?, ?, ?, ?);"
+            var stmt: OpaquePointer?
+            guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else { return result }
+            defer { sqlite3_finalize(stmt) }
+            bindText(stmt, 1, w.name)
+            sqlite3_bind_double(stmt, 2, w.range)
+            sqlite3_bind_double(stmt, 3, w.coord.lat)
+            sqlite3_bind_double(stmt, 4, w.coord.lon)
+            if sqlite3_step(stmt) == SQLITE_DONE {
+                result.id = sqlite3_last_insert_rowid(db)
+            }
+        } else {
+            let sql = "INSERT OR REPLACE INTO waypoints (id, name, range, lat, lon) VALUES (?, ?, ?, ?, ?);"
+            var stmt: OpaquePointer?
+            guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else { return result }
+            defer { sqlite3_finalize(stmt) }
+            sqlite3_bind_int64(stmt, 1, w.id)
+            bindText(stmt, 2, w.name)
+            sqlite3_bind_double(stmt, 3, w.range)
+            sqlite3_bind_double(stmt, 4, w.coord.lat)
+            sqlite3_bind_double(stmt, 5, w.coord.lon)
+            sqlite3_step(stmt)
         }
         return result
     }
@@ -412,20 +444,36 @@ final class Database {
 
     func insertLocationValue(_ l: LocationValue) {
         queue.sync {
-            let sql = "INSERT INTO locationValues (userid, lat, lon, speed, acc, timestamp, battery) VALUES (?, ?, ?, ?, ?, ?, ?);"
-            var stmt: OpaquePointer?
-            sqlite3_prepare_v2(db, sql, -1, &stmt, nil)
-            sqlite3_bind_int64(stmt, 1, l.userid)
-            sqlite3_bind_double(stmt, 2, l.coord.lat)
-            sqlite3_bind_double(stmt, 3, l.coord.lon)
-            sqlite3_bind_double(stmt, 4, Double(l.speed))
-            sqlite3_bind_double(stmt, 5, Double(l.acc))
-            sqlite3_bind_int64(stmt, 6, Int64(l.timestamp.timeIntervalSince1970))
-            sqlite3_bind_double(stmt, 7, Double(l.battery))
-            sqlite3_step(stmt)
-            sqlite3_finalize(stmt)
+            insertLocationValueLocked(l)
             reloadLocations()
         }
+    }
+
+    func insertLocationValues(_ list: [LocationValue]) {
+        guard !list.isEmpty else { return }
+        queue.sync {
+            exec("BEGIN IMMEDIATE;")
+            for l in list {
+                insertLocationValueLocked(l)
+            }
+            exec("COMMIT;")
+            reloadLocations()
+        }
+    }
+
+    private func insertLocationValueLocked(_ l: LocationValue) {
+        let sql = "INSERT INTO locationValues (userid, lat, lon, speed, acc, timestamp, battery) VALUES (?, ?, ?, ?, ?, ?, ?);"
+        var stmt: OpaquePointer?
+        guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else { return }
+        defer { sqlite3_finalize(stmt) }
+        sqlite3_bind_int64(stmt, 1, l.userid)
+        sqlite3_bind_double(stmt, 2, l.coord.lat)
+        sqlite3_bind_double(stmt, 3, l.coord.lon)
+        sqlite3_bind_double(stmt, 4, Double(l.speed))
+        sqlite3_bind_double(stmt, 5, Double(l.acc))
+        sqlite3_bind_int64(stmt, 6, Int64(l.timestamp.timeIntervalSince1970))
+        sqlite3_bind_double(stmt, 7, Double(l.battery))
+        sqlite3_step(stmt)
     }
 
     func deleteLocationValuesOlderThan(_ cutoff: Date) {
@@ -464,38 +512,65 @@ final class Database {
     func upsertTemporaryLink(_ link: TemporaryLink) -> TemporaryLink {
         var result = link
         queue.sync {
-            if link.id == 0 {
-                let sql = "INSERT INTO temporaryLinks (name, key, publicKey, deleteAt, pqcPublicKey, pqcKey, pqcSeed) VALUES (?, ?, ?, ?, ?, ?, ?);"
-                var stmt: OpaquePointer?
-                sqlite3_prepare_v2(db, sql, -1, &stmt, nil)
-                bindText(stmt, 1, link.name)
-                bindText(stmt, 2, link.key)
-                bindText(stmt, 3, link.publicKey)
-                sqlite3_bind_int64(stmt, 4, Int64(link.deleteAt.timeIntervalSince1970))
-                bindOptionalText(stmt, 5, link.pqcPublicKey)
-                bindOptionalText(stmt, 6, link.pqcKey)
-                bindOptionalText(stmt, 7, link.pqcSeed)
-                sqlite3_step(stmt)
-                sqlite3_finalize(stmt)
-                result.id = sqlite3_last_insert_rowid(db)
-            } else {
-                let sql = "INSERT OR REPLACE INTO temporaryLinks (id, name, key, publicKey, deleteAt, pqcPublicKey, pqcKey, pqcSeed) VALUES (?, ?, ?, ?, ?, ?, ?, ?);"
-                var stmt: OpaquePointer?
-                sqlite3_prepare_v2(db, sql, -1, &stmt, nil)
-                sqlite3_bind_int64(stmt, 1, link.id)
-                bindText(stmt, 2, link.name)
-                bindText(stmt, 3, link.key)
-                bindText(stmt, 4, link.publicKey)
-                sqlite3_bind_int64(stmt, 5, Int64(link.deleteAt.timeIntervalSince1970))
-                bindOptionalText(stmt, 6, link.pqcPublicKey)
-                bindOptionalText(stmt, 7, link.pqcKey)
-                bindOptionalText(stmt, 8, link.pqcSeed)
-                sqlite3_step(stmt)
-                sqlite3_finalize(stmt)
-            }
+            result = upsertTemporaryLinkLocked(link)
             temporaryLinksSubject.send(loadTemporaryLinks())
         }
         return result
+    }
+
+    private func upsertTemporaryLinkLocked(_ link: TemporaryLink) -> TemporaryLink {
+        var result = link
+        if link.id == 0 {
+            let sql = "INSERT INTO temporaryLinks (name, key, publicKey, deleteAt, pqcPublicKey, pqcKey, pqcSeed) VALUES (?, ?, ?, ?, ?, ?, ?);"
+            var stmt: OpaquePointer?
+            guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else { return result }
+            defer { sqlite3_finalize(stmt) }
+            bindText(stmt, 1, link.name)
+            bindText(stmt, 2, link.key)
+            bindText(stmt, 3, link.publicKey)
+            sqlite3_bind_int64(stmt, 4, Int64(link.deleteAt.timeIntervalSince1970))
+            bindOptionalText(stmt, 5, link.pqcPublicKey)
+            bindOptionalText(stmt, 6, link.pqcKey)
+            bindOptionalText(stmt, 7, link.pqcSeed)
+            if sqlite3_step(stmt) == SQLITE_DONE {
+                result.id = sqlite3_last_insert_rowid(db)
+            }
+        } else {
+            let sql = "INSERT OR REPLACE INTO temporaryLinks (id, name, key, publicKey, deleteAt, pqcPublicKey, pqcKey, pqcSeed) VALUES (?, ?, ?, ?, ?, ?, ?, ?);"
+            var stmt: OpaquePointer?
+            guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else { return result }
+            defer { sqlite3_finalize(stmt) }
+            sqlite3_bind_int64(stmt, 1, link.id)
+            bindText(stmt, 2, link.name)
+            bindText(stmt, 3, link.key)
+            bindText(stmt, 4, link.publicKey)
+            sqlite3_bind_int64(stmt, 5, Int64(link.deleteAt.timeIntervalSince1970))
+            bindOptionalText(stmt, 6, link.pqcPublicKey)
+            bindOptionalText(stmt, 7, link.pqcKey)
+            bindOptionalText(stmt, 8, link.pqcSeed)
+            sqlite3_step(stmt)
+        }
+        return result
+    }
+
+    /// Bulk-imports a backup snapshot in a single transaction with one reload at the end
+    /// (avoiding O(N^2) per-row table reloads on large location histories).
+    func importSnapshot(
+        users: [User],
+        waypoints: [Waypoint],
+        locationValues: [LocationValue],
+        temporaryLinks: [TemporaryLink]
+    ) {
+        queue.async { [weak self] in
+            guard let self else { return }
+            self.exec("BEGIN IMMEDIATE;")
+            for u in users { self.upsertUserLocked(u) }
+            for w in waypoints { _ = self.upsertWaypointLocked(w) }
+            for l in locationValues { self.insertLocationValueLocked(l) }
+            for t in temporaryLinks { _ = self.upsertTemporaryLinkLocked(t) }
+            self.exec("COMMIT;")
+            self.loadAllLocked()
+        }
     }
 
     func deleteTemporaryLink(_ link: TemporaryLink) {

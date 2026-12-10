@@ -90,15 +90,16 @@ struct MainView: View {
                             }
                         },
                         onCenterChanged: { coord in
+                            mapCenter.center = coord.clLocationCoordinate
                             if selectedWaypointId == 0 {
                                 waypointCoord = coord
                             }
                         },
                         animateToCoord: animateToCoord
                     )
-                    if selectedUserId != nil {
+                    if let uid = selectedUserId {
                         HistoryBar(
-                            userid: selectedUserId!,
+                            userid: uid,
                             isShowingPresent: $isShowingPresent,
                             historicalPosition: $historicalPosition
                         )
@@ -145,6 +146,7 @@ struct MainView: View {
             }
         }
         .onChange(of: selectedUserId) { _, new in
+            historicalPosition = nil
             if let id = new, let coord = vm.latestLocations[id]?.coord {
                 animateToCoord = coord
             }
@@ -231,11 +233,11 @@ struct MainView: View {
             )
         } else if let wid = selectedWaypointId {
             Button {
-                guard let rng = Double(waypointRange), !waypointName.isBlank else { return }
+                guard let rng = Double(waypointRange), rng.isFinite, rng > 0, !waypointName.isBlank else { return }
                 let existing = vm.waypoints.first(where: { $0.id == wid }) ?? Waypoint.newWaypoint
                 var w = existing
                 w.id = wid
-                w.name = waypointName
+                w.name = waypointName.trimmingCharacters(in: .whitespacesAndNewlines)
                 w.range = rng
                 w.coord = waypointCoord
                 _ = Database.shared.upsertWaypoint(w)
@@ -265,10 +267,7 @@ struct MainView: View {
                     user: user,
                     latest: vm.latestLocations[uid],
                     onChangeContact: { name, photo in
-                        var u = user
-                        u.name = name
-                        u.photo = photo
-                        Database.shared.upsertUser(u)
+                        Database.shared.updateContact(id: user.id, name: name, photo: photo)
                     },
                     onToggleSending: { send in
                         // Manual toggle clears any pending auto-toggle (atomic, no clobber).

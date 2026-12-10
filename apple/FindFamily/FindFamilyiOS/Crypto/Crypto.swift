@@ -19,7 +19,13 @@ enum Keychain {
         SecItemAdd(query as CFDictionary, nil)
     }
 
-    static func getData(key: String) -> Data? {
+    enum ReadResult {
+        case found(Data)
+        case notFound
+        case error(OSStatus)
+    }
+
+    static func readData(key: String) -> ReadResult {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
@@ -29,8 +35,18 @@ enum Keychain {
         ]
         var result: AnyObject?
         let status = SecItemCopyMatching(query as CFDictionary, &result)
-        guard status == errSecSuccess, let data = result as? Data else { return nil }
-        return data
+        if status == errSecSuccess, let data = result as? Data {
+            return .found(data)
+        }
+        if status == errSecItemNotFound {
+            return .notFound
+        }
+        return .error(status)
+    }
+
+    static func getData(key: String) -> Data? {
+        if case .found(let data) = readData(key: key) { return data }
+        return nil
     }
 
     static func delete(key: String) {
@@ -55,9 +71,27 @@ enum Keychain {
         setData(Data(bytes: &x, count: 8), key: key)
     }
 
+    enum Int64ReadResult {
+        case found(Int64)
+        case notFound
+        case error(OSStatus)
+    }
+
+    static func readInt64(key: String) -> Int64ReadResult {
+        switch readData(key: key) {
+        case .found(let data):
+            guard data.count == 8 else { return .notFound }
+            return .found(data.withUnsafeBytes { $0.loadUnaligned(as: Int64.self) })
+        case .notFound:
+            return .notFound
+        case .error(let status):
+            return .error(status)
+        }
+    }
+
     static func getInt64(key: String) -> Int64? {
-        guard let data = getData(key: key), data.count == 8 else { return nil }
-        return data.withUnsafeBytes { $0.load(as: Int64.self) }
+        if case .found(let value) = readInt64(key: key) { return value }
+        return nil
     }
 }
 
@@ -90,7 +124,7 @@ enum SecurityCodeFormat {
             var v: UInt64 = 0
             for j in 0..<5 { v = (v << 8) | UInt64(h[h.startIndex + idx + j]) }
             if group > 0 { sb.append(" ") }
-            sb.append(String(format: "%05d", v % 100000))
+            sb.append(String(format: "%05llu", v % 100000))
             idx += 5
         }
         return sb
@@ -116,6 +150,7 @@ enum Base26 {
     }
 
     static func decode(_ s: String) -> Int64? {
+        guard !s.isEmpty else { return nil }
         var v: UInt64 = 0
         for ch in s.uppercased() {
             guard let idx = digits.firstIndex(of: ch) else { return nil }

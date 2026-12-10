@@ -43,7 +43,7 @@ struct HistoryBar: View {
             if !isShowingPresent {
                 // Vertical slider (rotated horizontal slider).
                 GeometryReader { geo in
-                    Slider(value: $pickedSecondsOfDay, in: 0...86400)
+                    Slider(value: $pickedSecondsOfDay, in: 0...max(1, maxSeconds))
                         .rotationEffect(.degrees(-90))
                         .frame(width: geo.size.height, height: geo.size.width)
                         .position(x: geo.size.width / 2, y: geo.size.height / 2)
@@ -103,6 +103,7 @@ struct HistoryBar: View {
                 .datePickerStyle(.graphical)
                 Button(Strings.okButton) {
                     showDatePicker = false
+                    pickedSecondsOfDay = min(maxSeconds, max(0, pickedSecondsOfDay))
                     updateHistoricalPosition()
                 }
                 .buttonStyle(.borderedProminent)

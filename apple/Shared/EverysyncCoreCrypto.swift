@@ -35,11 +35,12 @@ public func everysyncAESGCMEncrypt(
     outPtr: UnsafeMutablePointer<UnsafeMutablePointer<UInt8>?>?,
     outLen: UnsafeMutablePointer<Int>?
 ) -> Int32 {
-    guard let keyPtr, let ptPtr, let outPtr, let outLen,
-          keyLen == 32, ptLen >= 0 else { return 0 }
+    guard let keyPtr, let outPtr, let outLen,
+          keyLen == 32, ptLen >= 0, (ptLen == 0 || ptPtr != nil) else { return 0 }
     do {
         let key = SymmetricKey(data: Data(bytes: keyPtr, count: keyLen))
-        let sealed = try AES.GCM.seal(Data(bytes: ptPtr, count: ptLen), using: key)
+        let plaintext = ptLen > 0 ? Data(bytes: ptPtr!, count: ptLen) : Data()
+        let sealed = try AES.GCM.seal(plaintext, using: key)
         guard let combined = sealed.combined else { return 0 }
         let bytes = [UInt8](combined)
         let out = UnsafeMutablePointer<UInt8>.allocate(capacity: bytes.count)
@@ -64,12 +65,17 @@ public func everysyncAESGCMDecrypt(
     outLen: UnsafeMutablePointer<Int>?
 ) -> Int32 {
     guard let keyPtr, let ctPtr, let outPtr, let outLen,
-          keyLen == 32, ctLen > 12 + 16 else { return 0 }
+          keyLen == 32, ctLen >= 12 + 16 else { return 0 }
     do {
         let key = SymmetricKey(data: Data(bytes: keyPtr, count: keyLen))
         let box = try AES.GCM.SealedBox(combined: Data(bytes: ctPtr, count: ctLen))
         let plain = try AES.GCM.open(box, using: key)
         let bytes = [UInt8](plain)
+        if bytes.isEmpty {
+            outPtr.pointee = nil
+            outLen.pointee = 0
+            return 1
+        }
         let out = UnsafeMutablePointer<UInt8>.allocate(capacity: bytes.count)
         out.initialize(from: bytes, count: bytes.count)
         outPtr.pointee = out
@@ -85,7 +91,7 @@ public func everysyncAESGCMDecrypt(
 /// Rust `pqc_free`: every `*mut u8 + len` out-param buffer is caller-freed).
 @_cdecl("everysync_crypto_free")
 public func everysyncCryptoFree(ptr: UnsafeMutablePointer<UInt8>?, len: Int) {
-    guard let ptr, len > 0 else { return }
-    ptr.deinitialize(count: len)
+    guard let ptr else { return }
+    if len > 0 { ptr.deinitialize(count: len) }
     ptr.deallocate()
 }

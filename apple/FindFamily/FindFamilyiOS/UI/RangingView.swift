@@ -39,6 +39,7 @@ struct RangingView: View {
         .padding(24)
         .navigationTitle(peer.name)
         .navigationBarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden(true)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 Button { dismiss() } label: { Image(systemName: "xmark") }

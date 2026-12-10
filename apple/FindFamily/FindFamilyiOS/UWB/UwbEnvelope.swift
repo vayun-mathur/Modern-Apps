@@ -18,6 +18,8 @@ struct UwbEnvelope: Codable {
     var kind: String
     /// Optional payload. Contents depend on the cross-platform pairing — see [UwbHandshake].
     var payload: UwbHandshake?
+    /// Optional reason for `cancel` envelopes (e.g. `"unsupported"` when the peer lacks UWB).
+    var reason: String? = nil
 }
 
 /// Cross-platform UWB handshake payload. Fields are populated based on the
@@ -71,4 +73,8 @@ enum UwbEnvelopeKind {
     static let ack = "ack"
     static let config = "config"
     static let cancel = "cancel"
+}
+
+enum UwbCancelReason {
+    static let unsupported = "unsupported"
 }

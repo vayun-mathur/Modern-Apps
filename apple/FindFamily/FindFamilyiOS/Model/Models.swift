@@ -28,8 +28,9 @@ func haversine(_ p1: Coord, _ p2: Coord) -> Double {
     let R = 6_371_000.0
     let dLat = (p2.lat - p1.lat) * .pi / 180
     let dLon = (p2.lon - p1.lon) * .pi / 180
-    let a = sin(dLat / 2) * sin(dLat / 2)
+    let rawA = sin(dLat / 2) * sin(dLat / 2)
         + cos(p1.lat * .pi / 180) * cos(p2.lat * .pi / 180) * sin(dLon / 2) * sin(dLon / 2)
+    let a = min(1.0, max(0.0, rawA))
     let c = 2 * atan2(sqrt(a), sqrt(1 - a))
     return R * c
 }
@@ -104,14 +105,19 @@ struct LocationValue: Identifiable, Codable, Hashable, Equatable {
 
     /// Convert to wire form. ULong on the wire, epoch-millis timestamp.
     func toCompatible(sleep: Bool? = nil, senderPlatform: String? = nil) -> LocationValueCompatible {
-        LocationValueCompatible(
+        let safeLat = coord.lat.isFinite ? coord.lat : 0
+        let safeLon = coord.lon.isFinite ? coord.lon : 0
+        let safeSpeed: Float = speed.isFinite ? max(0, speed) : 0
+        let safeAcc: Float = acc.isFinite ? max(0, acc) : 0
+        let safeBattery: Float = battery.isFinite ? min(100, max(0, battery)) : 0
+        return LocationValueCompatible(
             id: UInt64(bitPattern: id),
             userid: UInt64(bitPattern: userid),
-            coord: coord,
-            speed: speed,
-            acc: acc,
+            coord: Coord(lat: safeLat, lon: safeLon),
+            speed: safeSpeed,
+            acc: safeAcc,
             timestamp: Int64((timestamp.timeIntervalSince1970 * 1000).rounded()),
-            battery: battery,
+            battery: safeBattery,
             sleep: sleep,
             senderPlatform: senderPlatform
         )

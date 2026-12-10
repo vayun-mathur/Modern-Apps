@@ -61,6 +61,8 @@ struct AcceptPersonDialog: View {
 
     @State private var showNeedsUpdate = false
     @State private var showKeyMismatch = false
+    @State private var showVerifyUnavailable = false
+    @State private var working = false
 
     private var model: AcceptPersonDialogModel {
         let existing = Database.shared.user(id: presetID)
@@ -84,7 +86,7 @@ struct AcceptPersonDialog: View {
                 }
                 Section {
                     Button(Strings.addPersonSubmit) { submit() }
-                        .disabled(!model.requestEnabled)
+                        .disabled(!model.requestEnabled || working)
                         .frame(maxWidth: .infinity)
                 }
             }
@@ -104,12 +106,20 @@ struct AcceptPersonDialog: View {
             } message: {
                 Text(Strings.keyMismatchMessage)
             }
+            .alert(Strings.keyMismatchTitle, isPresented: $showVerifyUnavailable) {
+                Button(Strings.okButton, role: .cancel) {}
+            } message: {
+                Text("Could not reach the server to verify this invite link's encryption key. Check your connection and try again.")
+            }
         }
     }
 
     private func submit() {
+        guard !working else { return }
+        working = true
         let current = model
         Task { @MainActor in
+            defer { working = false }
             let check = await Networking.shared.peerCryptoStatus(
                 forUserid: current.contactID,
                 expectedFingerprint: fingerprint
@@ -122,7 +132,22 @@ struct AcceptPersonDialog: View {
                 showKeyMismatch = true
                 return
             }
-            Database.shared.upsertUser(current.makeUser(verifiedBundleB64: check.verifiedBundleB64, now: Date()))
+            // Fail closed when an invite link carried a fingerprint and verification could
+            // not complete (offline/timeout); adding unpinned would drop the fingerprint check.
+            if fingerprint != nil && check.verifiedBundleB64 == nil {
+                showVerifyUnavailable = true
+                return
+            }
+            var user = current.makeUser(verifiedBundleB64: check.verifiedBundleB64, now: Date())
+            if let existing = Database.shared.user(id: current.contactID) {
+                user.locationName = existing.locationName
+                user.platform = existing.platform
+                user.lastWaypointId = existing.lastWaypointId
+                if user.pqcEncryptionKey == nil {
+                    user.pqcEncryptionKey = existing.pqcEncryptionKey
+                }
+            }
+            Database.shared.upsertUser(user)
             isPresented = false
         }
     }
@@ -189,6 +214,7 @@ struct AddLinkDialog: View {
     @State private var name: String = ""
     @State private var expirySeconds: TimeInterval = 60 * 60   // 1h default
     @State private var working = false
+    @State private var errorMessage: String?
 
     private let expiryOptions: [(label: String, seconds: TimeInterval)] = [
         ("15 minutes", 15 * 60),
@@ -228,12 +254,22 @@ struct AddLinkDialog: View {
                     Button(Strings.cancelButton) { isPresented = false }
                 }
             }
+            .alert("Could Not Create Link", isPresented: Binding(
+                get: { errorMessage != nil },
+                set: { if !$0 { errorMessage = nil } }
+            )) {
+                Button(Strings.okButton, role: .cancel) { errorMessage = nil }
+            } message: {
+                Text(errorMessage ?? "")
+            }
         }
     }
 
     private func submit() {
+        guard !working else { return }
         working = true
-        Task {
+        Task { @MainActor in
+            defer { working = false }
             do {
                 // Links are post-quantum only: generate an ML-KEM link key. There is no RSA
                 // fallback, so this fails the creation rather than downgrading to classic crypto.
@@ -254,11 +290,11 @@ struct AddLinkDialog: View {
                     pqcSeed: linkKey.seedB64Url
                 )
                 _ = Database.shared.upsertTemporaryLink(link)
+                isPresented = false
             } catch {
-                print("AddLink: PQC link key unavailable (native not linked?): \(error.localizedDescription)")
+                print("AddLink: PQC link key error: \(error.localizedDescription)")
+                errorMessage = error.localizedDescription
             }
-            working = false
-            isPresented = false
         }
     }
 }

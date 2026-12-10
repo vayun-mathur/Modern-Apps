@@ -41,15 +41,22 @@ public final class SyncIdMap {
     public func setSystemId(vaultId: String, kind: String, syncId: String, systemId: String) throws {
         try queue.sync {
             try withDatabase { db in
-                try exec(db: db, sql: """
-                    INSERT INTO syncids(vault, kind, syncId, systemId)
-                    VALUES (?, ?, ?, ?)
-                    ON CONFLICT(vault, kind, syncId) DO UPDATE SET systemId = excluded.systemId;
-                    """, bind: [vaultId, kind, syncId, systemId])
-                try exec(db: db, sql: """
-                    INSERT INTO known(vault, kind, syncId) VALUES (?, ?, ?)
-                    ON CONFLICT(vault, kind, syncId) DO NOTHING;
-                    """, bind: [vaultId, kind, syncId])
+                try exec(db: db, sql: "BEGIN IMMEDIATE;", bind: [])
+                do {
+                    try exec(db: db, sql: """
+                        INSERT INTO syncids(vault, kind, syncId, systemId)
+                        VALUES (?, ?, ?, ?)
+                        ON CONFLICT(vault, kind, syncId) DO UPDATE SET systemId = excluded.systemId;
+                        """, bind: [vaultId, kind, syncId, systemId])
+                    try exec(db: db, sql: """
+                        INSERT INTO known(vault, kind, syncId) VALUES (?, ?, ?)
+                        ON CONFLICT(vault, kind, syncId) DO NOTHING;
+                        """, bind: [vaultId, kind, syncId])
+                    try exec(db: db, sql: "COMMIT;", bind: [])
+                } catch {
+                    _ = try? exec(db: db, sql: "ROLLBACK;", bind: [])
+                    throw error
+                }
             }
         }
     }
@@ -60,15 +67,21 @@ public final class SyncIdMap {
             try withDatabase { db in
                 var stmt: OpaquePointer?
                 guard sqlite3_prepare_v2(db, "SELECT systemId FROM syncids WHERE vault = ? AND kind = ? AND syncId = ?;", -1, &stmt, nil) == SQLITE_OK, let stmt else {
-                    throw SyncIdMapError.sqlite("prepare failed")
+                    throw SyncIdMapError.sqlite(String(cString: sqlite3_errmsg(db)))
                 }
                 defer { sqlite3_finalize(stmt) }
                 sqlite3_bind_text(stmt, 1, vaultId, -1, SQLITE_TRANSIENT_MAP)
                 sqlite3_bind_text(stmt, 2, kind, -1, SQLITE_TRANSIENT_MAP)
                 sqlite3_bind_text(stmt, 3, syncId, -1, SQLITE_TRANSIENT_MAP)
-                guard sqlite3_step(stmt) == SQLITE_ROW,
-                      let c = sqlite3_column_text(stmt, 0) else { return nil }
-                return String(cString: c)
+                let step = sqlite3_step(stmt)
+                if step == SQLITE_ROW {
+                    guard let c = sqlite3_column_text(stmt, 0) else { return nil }
+                    return String(cString: c)
+                } else if step == SQLITE_DONE {
+                    return nil
+                } else {
+                    throw SyncIdMapError.sqlite(String(cString: sqlite3_errmsg(db)))
+                }
             }
         }
     }
@@ -79,14 +92,21 @@ public final class SyncIdMap {
             try withDatabase { db in
                 var stmt: OpaquePointer?
                 guard sqlite3_prepare_v2(db, "SELECT syncId FROM known WHERE vault = ? AND kind = ?;", -1, &stmt, nil) == SQLITE_OK, let stmt else {
-                    throw SyncIdMapError.sqlite("prepare failed")
+                    throw SyncIdMapError.sqlite(String(cString: sqlite3_errmsg(db)))
                 }
                 defer { sqlite3_finalize(stmt) }
                 sqlite3_bind_text(stmt, 1, vaultId, -1, SQLITE_TRANSIENT_MAP)
                 sqlite3_bind_text(stmt, 2, kind, -1, SQLITE_TRANSIENT_MAP)
                 var out = Set<String>()
-                while sqlite3_step(stmt) == SQLITE_ROW {
-                    if let c = sqlite3_column_text(stmt, 0) { out.insert(String(cString: c)) }
+                while true {
+                    let step = sqlite3_step(stmt)
+                    if step == SQLITE_ROW {
+                        if let c = sqlite3_column_text(stmt, 0) { out.insert(String(cString: c)) }
+                    } else if step == SQLITE_DONE {
+                        break
+                    } else {
+                        throw SyncIdMapError.sqlite(String(cString: sqlite3_errmsg(db)))
+                    }
                 }
                 return out
             }
@@ -97,8 +117,15 @@ public final class SyncIdMap {
     public func forget(vaultId: String, kind: String, syncId: String) throws {
         try queue.sync {
             try withDatabase { db in
-                try exec(db: db, sql: "DELETE FROM syncids WHERE vault = ? AND kind = ? AND syncId = ?;", bind: [vaultId, kind, syncId])
-                try exec(db: db, sql: "DELETE FROM known WHERE vault = ? AND kind = ? AND syncId = ?;", bind: [vaultId, kind, syncId])
+                try exec(db: db, sql: "BEGIN IMMEDIATE;", bind: [])
+                do {
+                    try exec(db: db, sql: "DELETE FROM syncids WHERE vault = ? AND kind = ? AND syncId = ?;", bind: [vaultId, kind, syncId])
+                    try exec(db: db, sql: "DELETE FROM known WHERE vault = ? AND kind = ? AND syncId = ?;", bind: [vaultId, kind, syncId])
+                    try exec(db: db, sql: "COMMIT;", bind: [])
+                } catch {
+                    _ = try? exec(db: db, sql: "ROLLBACK;", bind: [])
+                    throw error
+                }
             }
         }
     }
@@ -116,6 +143,7 @@ public final class SyncIdMap {
     private func withDatabase<T>(_ body: (OpaquePointer) throws -> T) throws -> T {
         var db: OpaquePointer?
         guard sqlite3_open_v2(try databaseURL().path, &db, SQLITE_OPEN_CREATE | SQLITE_OPEN_READWRITE | SQLITE_OPEN_FULLMUTEX, nil) == SQLITE_OK, let db else {
+            if let db { sqlite3_close(db) }
             throw SyncIdMapError.sqlite("open failed")
         }
         defer { sqlite3_close(db) }
@@ -126,6 +154,7 @@ public final class SyncIdMap {
         }
         defer { sqlite3_finalize(pragma) }
         while sqlite3_step(pragma) == SQLITE_ROW {}
+        try exec(db: db, sql: "PRAGMA busy_timeout=5000;", bind: [])
         try exec(db: db, sql: """
             CREATE TABLE IF NOT EXISTS syncids(
               vault TEXT NOT NULL, kind TEXT NOT NULL, syncId TEXT NOT NULL,

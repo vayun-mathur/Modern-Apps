@@ -27,6 +27,8 @@ struct MapContainer: UIViewRepresentable {
     }
 
     func updateUIView(_ map: MKMapView, context: Context) {
+        context.coordinator.parent = self
+
         // Sync annotations
         let allUserAnnotations = users.compactMap { u -> UserAnnotation? in
             guard let loc = historicalPosition.flatMap({ selectedUserId == u.id ? $0 : latestLocations[u.id]?.coord }) ?? latestLocations[u.id]?.coord else { return nil }
@@ -41,18 +43,19 @@ struct MapContainer: UIViewRepresentable {
 
         // Circle overlays for waypoint ranges + selected waypoint preview.
         map.removeOverlays(map.overlays)
-        for wp in waypoints {
+        for wp in waypoints where wp.range.isFinite && wp.range > 0 {
             let circle = MKCircle(center: wp.coord.clLocationCoordinate, radius: wp.range)
             circle.title = "wp"
             map.addOverlay(circle)
         }
-        if let sw = selectedWaypoint, sw.range > 0 {
+        if let sw = selectedWaypoint, sw.range.isFinite && sw.range > 0 {
             let circle = MKCircle(center: sw.coord.clLocationCoordinate, radius: sw.range)
             circle.title = "selected"
             map.addOverlay(circle)
         }
 
-        if let target = animateToCoord {
+        if let target = animateToCoord, target != context.coordinator.lastAnimatedCoord {
+            context.coordinator.lastAnimatedCoord = target
             let region = MKCoordinateRegion(
                 center: target.clLocationCoordinate,
                 latitudinalMeters: 2000, longitudinalMeters: 2000
@@ -64,7 +67,8 @@ struct MapContainer: UIViewRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator(parent: self) }
 
     final class Coordinator: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegate {
-        let parent: MapContainer
+        var parent: MapContainer
+        var lastAnimatedCoord: Coord?
         init(parent: MapContainer) { self.parent = parent }
 
         func mapView(_ mapView: MKMapView, viewFor annotation: any MKAnnotation) -> MKAnnotationView? {
@@ -105,7 +109,11 @@ struct MapContainer: UIViewRepresentable {
 
         func mapView(_ mapView: MKMapView, regionDidChangeAnimated animated: Bool) {
             let c = mapView.centerCoordinate
-            parent.onCenterChanged(Coord(lat: c.latitude, lon: c.longitude))
+            let coord = Coord(lat: c.latitude, lon: c.longitude)
+            let callback = parent.onCenterChanged
+            DispatchQueue.main.async {
+                callback(coord)
+            }
         }
 
         @objc func handleTap(_ recognizer: UITapGestureRecognizer) {
