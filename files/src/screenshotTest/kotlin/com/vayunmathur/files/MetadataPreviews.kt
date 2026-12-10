@@ -11,6 +11,7 @@ import com.vayunmathur.files.platform.StorageInfo
 import com.vayunmathur.files.platform.TrashUiState
 import com.vayunmathur.files.ui.DirectoryScreen
 import com.vayunmathur.files.ui.FilesDrawer
+import com.vayunmathur.files.ui.FilesLoadingScreen
 import com.vayunmathur.files.ui.dialogs.ArchiveDialog
 import com.vayunmathur.files.ui.dialogs.EmptyTrashDialog
 import com.vayunmathur.files.ui.dialogs.EnableNotificationsDialog
@@ -46,8 +47,8 @@ private const val ROOT = "/storage/emulated/0"
  * handed — so these render without a filesystem, a device, or the all-files permission the
  * real app needs before it shows anything at all.
  *
- * Coverage: every `Route` destination — `Home`, `Directory`, `Category`, `Trash`,
- * `Zip` and every dialog destination on phone, plus `Home` (main) on large-tablet.
+ * Coverage: every `Route` destination — `Loading`, `Home`, `Directory`, `Category`,
+ * `Trash`, `Zip` and every dialog destination on phone, plus `Home` (main) on large-tablet.
  * The text editor is a separate activity (`TextEditorActivity`, ViewModel + SAF URI),
  * not a `Route` destination.
  */
@@ -379,6 +380,15 @@ class MetadataPreviews {
     fun Preview17EnableNotificationsDialog() {
         DynamicTheme(darkTheme = true) {
             EnableNotificationsDialog(onConfirm = {}, onDismiss = {})
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "18-loading", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview18Loading() {
+        DynamicTheme(darkTheme = true) {
+            FilesLoadingScreen()
         }
     }
 }

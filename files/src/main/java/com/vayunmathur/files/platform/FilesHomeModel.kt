@@ -29,11 +29,18 @@ abstract class FilesHomeModel(application: Application) :
     internal val bookmarksState = MutableStateFlow(loadBookmarks())
     val bookmarks: StateFlow<List<FileBrowserItem>> = bookmarksState.asStateFlow()
 
+    private val hasLoadedState = MutableStateFlow(false)
+    val hasLoaded: StateFlow<Boolean> = hasLoadedState.asStateFlow()
+
     override fun loadHome() {
         viewModelScope.launch(Dispatchers.IO) {
-            storageState.value = readStorage()
-            bookmarksState.value = loadBookmarks()
-            recentsState.value = queryRecentItems(getApplication())
+            try {
+                storageState.value = readStorage()
+                bookmarksState.value = loadBookmarks()
+                recentsState.value = queryRecentItems(getApplication())
+            } finally {
+                hasLoadedState.value = true
+            }
         }
     }
 

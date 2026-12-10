@@ -15,6 +15,10 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 sealed interface Route : NavKey {
+    /** Startup loading screen shown until initial storage, bookmarks, and recent-file data loads. */
+    @Serializable
+    data object Loading : Route
+
     /** The home screen: storage meter, shortcuts, recents, and bookmarks. */
     @Serializable
     data object Home : Route
@@ -86,6 +90,7 @@ sealed interface Route : NavKey {
     /** True for modal dialog destinations stacked over a content page. */
     val isDialog: Boolean
         get() = when (this) {
+            Loading,
             Home,
             is Directory,
             is Category,

@@ -161,6 +161,7 @@ class ActivitiesAndBindersTest {
 
         // Route.isDialog classifies content vs modal destinations so dialogs never flip isCurrent.
         val contentRoutes = listOf(
+            Route.Loading,
             Route.Home,
             Route.Directory("/tmp"),
             com.vayunmathur.files.Route.Category(com.vayunmathur.files.platform.FileCategory.IMAGES),
@@ -179,6 +180,13 @@ class ActivitiesAndBindersTest {
         )
         assertTrue(contentRoutes.none { it.isDialog })
         assertTrue(dialogRoutes.all { it.isDialog })
+
+        // Initial home load completes and flips hasLoaded true even when recents/bookmarks are empty.
+        val deadline = System.currentTimeMillis() + 5_000
+        while (!vm.hasLoaded.value && System.currentTimeMillis() < deadline) {
+            Thread.sleep(20)
+        }
+        assertTrue(vm.hasLoaded.value)
     }
 }
 

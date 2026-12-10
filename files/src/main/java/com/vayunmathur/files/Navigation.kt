@@ -11,13 +11,15 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import com.vayunmathur.files.platform.FilesViewModel
 import com.vayunmathur.files.ui.DirectoryPage
+import com.vayunmathur.files.ui.FilesLoadingScreen
 import com.vayunmathur.files.ui.FilesShell
 import com.vayunmathur.files.ui.HomeScreenBinder
 import com.vayunmathur.files.ui.TrashPage
 import com.vayunmathur.files.ui.filesDialogEntries
 import com.vayunmathur.files.ui.filesNavActions
+import com.vayunmathur.library.util.LoadingPage
 import com.vayunmathur.library.util.MainNavigation
-import com.vayunmathur.library.util.rememberNavBackStack
+import com.vayunmathur.library.util.rememberLoadingNavBackStack
 import java.io.File
 
 /**
@@ -28,7 +30,12 @@ import java.io.File
  */
 @Composable
 fun Navigation(viewModel: FilesViewModel) {
-    val backStack = rememberNavBackStack<Route>(Route.Home)
+    val hasLoaded by viewModel.hasLoaded.collectAsState()
+    val backStack = rememberLoadingNavBackStack<Route>(
+        loading = Route.Loading,
+        ready = hasLoaded,
+        target = { Route.Home },
+    )
     val actions = remember(viewModel, backStack) { filesNavActions(viewModel, backStack) }
     val context = LocalContext.current
 
@@ -72,6 +79,9 @@ fun Navigation(viewModel: FilesViewModel) {
         // that wipes the user's selection or resets folder sort defaults.
         val activeContent = backStack.backStack.lastOrNull { !it.isDialog }
         MainNavigation(backStack) {
+            entry<Route.Loading>(metadata = LoadingPage()) {
+                FilesLoadingScreen(onOpenDrawer = openDrawer)
+            }
             entry<Route.Home> {
                 val isCurrent = activeContent == Route.Home
                 LaunchedEffect(isCurrent) { if (isCurrent) viewModel.goHome() }

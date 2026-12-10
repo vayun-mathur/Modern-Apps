@@ -17,7 +17,7 @@ _Install: ./install files (dev by default)._
 - Built-in text editor (`TextEditorActivity` + `TextEditorViewModel`); zip/unzip via workers with progress notifications
 - SAF surfaces (`DocumentPickerActivity`, `StorageUris`) so other apps can pick files here
 - OpenAssistant name search (`files_search_files` via `intents/SearchFilesIntent`): filename text query over the MediaStore index, limit clamped to 10, returning name + folder label + size + modified only — no file contents and no full paths
-**Architecture / data-flow:** `ui/FilesShell` + directory pages → `platform/FilesViewModel` (+ `FilesUiContract`) → `platform/FilesListing` over SAF/MediaStore; long ops run in `ZipWorker`/`UnzipWorker` with `ProgressNotificationWorker` surfacing progress.
+**Architecture / data-flow:** `ui/FilesShell` + directory pages → `platform/FilesViewModel` (+ `FilesUiContract`) → `platform/FilesListing` over SAF/MediaStore; long ops run in `ZipWorker`/`UnzipWorker` with `ProgressNotificationWorker` surfacing progress. `Navigation.kt` starts on `Route.Loading` (`ui/FilesLoadingScreen`, `LoadingPage()` metadata) via `rememberLoadingNavBackStack` until `FilesViewModel.hasLoaded` flips true after the initial home load completes, then resolves in place to `Route.Home` while keeping the drawer and top app bar visible.
 **Dialogs / search:** every dialog is a `Route` destination with `DialogPage()` metadata (`ArchiveDialog`, `RenameDialog`, `NewFolderDialog`, `NewFileDialog`, `PropertiesDialog`, `EmptyTrashDialog`, `PermanentDeleteDialog`, `EnableNotificationsDialog` — entries in `ui/FilesDialogEntries.kt`, identity in route args, stateless content under `ui/dialogs/`, results through the shared `FilesViewModel` actions/flows). The navigation layer pushes `PermanentDeleteDialog`/`EnableNotificationsDialog` when the view model calls for them. Screen-level search goes through the scaffold's `search` slot (`ScaffoldSearch` in `DirectoryScreenCore`); `DirectoryTitle` renders only breadcrumbs/category title.
 **Entry points + reading order:** `Route` → `MainActivity.kt` → `Navigation.kt` → `ui/FilesShell.kt` → `platform/FilesViewModel.kt` → `platform/FilesListing.kt`.
 
@@ -50,6 +50,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/files/intents/FilesAssistantBackend.kt
 ### ui/ + ui/components/ + ui/dialogs/ — shell, listing, editor
 - com/vayunmathur/files/ui/FilesShell.kt
+- com/vayunmathur/files/ui/FilesLoadingScreen.kt — stateless startup loading screen for `Route.Loading`
 - com/vayunmathur/files/ui/FilesNavActions.kt
 - com/vayunmathur/files/ui/DirectoryScreen.kt
 - com/vayunmathur/files/ui/DirectoryPage.kt
