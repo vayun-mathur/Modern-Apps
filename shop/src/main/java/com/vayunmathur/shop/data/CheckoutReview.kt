@@ -21,8 +21,8 @@ data class CheckoutInputs(
     fun validationError(): String? = when {
         email.isNotBlank() && !EMAIL_REGEX.matches(email) -> "Enter a valid email address."
         phone.isNotBlank() && !PHONE_REGEX.matches(phone) ->
-            "Use an international phone number, such as +14155550123."
-        shippingRequested && !hasAddress -> "Provide an address for merchant shipping."
+            "Use international format, e.g. +14155550123."
+        shippingRequested && !hasAddress -> "Enter a shipping address."
         hasAddress && addressError() != null -> addressError()
         else -> null
     }
@@ -30,9 +30,9 @@ data class CheckoutInputs(
     /** The address-specific validation error, or null when the address is usable. */
     private fun addressError(): String? = when {
         street.isBlank() || city.isBlank() || !COUNTRY_REGEX.matches(country) ->
-            "Provide a street, city and two-letter uppercase country code."
+            "Enter street, city, and two-letter country code."
         country in setOf("US", "CA") && (region.isBlank() || postalCode.isBlank()) ->
-            "Provide a state or province and postal code."
+            "Enter state or province and postal code."
         else -> null
     }
 

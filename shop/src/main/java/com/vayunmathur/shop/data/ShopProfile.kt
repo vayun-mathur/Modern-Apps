@@ -29,7 +29,7 @@ data class ShopProfile(
 
     fun validationError(): String? =
         if (listOf(firstName, lastName, email, phone).any { it.isBlank() }) {
-            "Enter your first name, last name, email and phone number."
+            "Enter name, email, and phone."
         } else {
             checkoutInputs().validationError()
         }

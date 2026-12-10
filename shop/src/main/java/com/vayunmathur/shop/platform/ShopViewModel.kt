@@ -135,10 +135,7 @@ class ShopViewModel(
                 if (inFlight != null) {
                     nativeCheckout.restore(inFlight)
                     if (inFlight.checkoutId.isNullOrBlank()) {
-                        onError(
-                            "A checkout may have been started for this store. " +
-                                "Check your orders or the merchant website before trying again.",
-                        )
+                        onError("Checkout may have started. Check Orders or the store.")
                         return@launch
                     }
                     nativeCheckout.reconcile(platformId, shop)
@@ -146,10 +143,7 @@ class ShopViewModel(
                         .firstOrNull { it.platformId == platformId && it.shopDomain == shop }
                     if (sessionCartChanged(restored, platformId, shop)) {
                         discardStaleSession(context, platformId, shop)
-                        onError(
-                            "The cart changed while this checkout was being prepared. " +
-                                "Review your cart and try again.",
-                        )
+                        onError("Cart changed during checkout. Try again.")
                         orders = OrderStore.getAll(context)
                         return@launch
                     }
@@ -158,7 +152,7 @@ class ShopViewModel(
                     if (restoredUrl != null && openEmbeddedCheckout(platformId, shop, restoredUrl, dark)) {
                         onReady()
                     } else {
-                        onError(restored?.message ?: "This store didn't return a checkout. Please try again.")
+                        onError(restored?.message ?: "Store didn't return a checkout. Try again.")
                     }
                     orders = OrderStore.getAll(context)
                     return@launch
@@ -169,10 +163,7 @@ class ShopViewModel(
                 val state = nativeCheckout.snapshot.firstOrNull { it.platformId == platformId && it.shopDomain == shop }
                 if (sessionCartChanged(state, platformId, shop)) {
                     discardStaleSession(context, platformId, shop)
-                    onError(
-                        "The cart changed while this checkout was being prepared. " +
-                            "Review your cart and try again.",
-                    )
+                    onError("Cart changed during checkout. Try again.")
                     orders = OrderStore.getAll(context)
                     return@launch
                 }
@@ -180,7 +171,7 @@ class ShopViewModel(
                 if (url != null && openEmbeddedCheckout(platformId, shop, url, dark)) {
                     onReady()
                 } else {
-                    onError(state?.message ?: "This store didn't return a checkout. Please try again.")
+                    onError(state?.message ?: "Store didn't return a checkout. Try again.")
                 }
                 orders = OrderStore.getAll(context)
             } finally {
@@ -480,7 +471,7 @@ class ShopViewModel(
 
     private fun Throwable.toBackendMessage(): String =
         (this as? ShopBackendException)?.error?.message()
-            ?: "Couldn't reach the store. Check your connection and try again."
+            ?: "Couldn't reach the store. Try again."
 
     private companion object {
         const val SEARCH_LIMIT = 40

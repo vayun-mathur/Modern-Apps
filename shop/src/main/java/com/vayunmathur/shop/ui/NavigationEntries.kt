@@ -1,14 +1,11 @@
 package com.vayunmathur.shop.ui
 
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.res.stringResource
 import com.vayunmathur.library.util.EntryProviderScope
 import com.vayunmathur.library.util.ListDetailPage
 import com.vayunmathur.library.util.ListPage
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.SiblingPage
-import com.vayunmathur.shop.R
 import com.vayunmathur.shop.Route
 import com.vayunmathur.shop.platform.ShopViewModel
 

@@ -189,10 +189,10 @@ sealed interface UcpError {
 }
 
 fun UcpError.message(): String = when (this) {
-    is UcpError.Transport -> "Couldn't reach the store. Check your connection and try again."
-    is UcpError.RateLimited -> "The store is busy. Please wait a moment and try again."
-    is UcpError.Http -> "The store returned an error ($status). Please try again."
-    is UcpError.Malformed -> "The store sent an unexpected response. Please try again."
+    is UcpError.Transport -> "Couldn't reach the store. Try again."
+    is UcpError.RateLimited -> "Store is busy. Try again shortly."
+    is UcpError.Http -> "Store error ($status). Try again."
+    is UcpError.Malformed -> "Unexpected store response. Try again."
     is UcpError.Unsupported -> reason
-    is UcpError.Rpc -> "The merchant couldn't process the request."
+    is UcpError.Rpc -> "Store couldn't process request."
 }

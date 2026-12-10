@@ -6,14 +6,12 @@ import androidx.browser.customtabs.CustomTabColorSchemeParams
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -24,14 +22,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.image.compose.AsyncImage
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Card
+import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.IconShoppingCart
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.ui.rememberMessenger
 import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.util.AppMessages
@@ -53,7 +54,11 @@ fun CartScreen(
     // Persistence context hoisted once: rows stay stateless and context-free.
     val context = androidx.compose.ui.platform.LocalContext.current
     val dark = isSystemInDarkTheme()
-    AppScaffold(topBar = {}) { padding ->
+    AppScaffold(
+        title = stringResource(R.string.cart),
+        isRefreshing = viewModel.startingCheckout != null,
+        refreshEnabled = false,
+    ) { padding ->
         CartContent(
             cart = viewModel.cart,
             startingStore = viewModel.startingCheckout,
@@ -83,19 +88,11 @@ internal fun CartContent(
     onCheckoutStore: (platformId: String, shopDomain: String) -> Unit = { _, _ -> },
 ) {
     if (cart.isEmpty()) {
-        Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                IconShoppingCart(
-                    modifier = Modifier.size(48.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(Modifier.height(12.dp))
-                Text(
-                    stringResource(R.string.cart_empty),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-            }
-        }
+        EmptyState(
+            title = stringResource(R.string.cart_empty),
+            modifier = modifier,
+            icon = { IconShoppingCart(modifier = Modifier.size(48.dp)) },
+        )
         return
     }
     Column(modifier.fillMaxSize()) {
@@ -113,6 +110,8 @@ internal fun CartContent(
                         lines.first().displayName.ifBlank { stringResource(R.string.unknown_store) },
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
                 items(lines, key = { "${it.platformId}|${it.shopDomain}|${it.variantId}" }) { line ->
@@ -130,6 +129,8 @@ internal fun CartContent(
                             } else {
                                 stringResource(R.string.checkout)
                             },
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -156,21 +157,31 @@ private fun CartRow(line: CartLine, onRemove: () -> Unit) {
                 Spacer(Modifier.width(12.dp))
             }
             Column(Modifier.weight(1f)) {
-                Text(line.productTitle, style = MaterialTheme.typography.titleSmall, maxLines = 2)
+                Text(
+                    line.productTitle,
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 if (line.variantTitle.isNotBlank()) {
                     Text(
                         line.variantTitle,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
                 Text(
                     stringResource(R.string.price_times_quantity, MoneyFormat.format(line.unitPrice), line.quantity),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
-            Button(onClick = onRemove) { Text(stringResource(UiR.string.remove)) }
+            Spacer(Modifier.width(8.dp))
+            TextButton(onClick = onRemove) { Text(stringResource(UiR.string.remove)) }
         }
     }
 }

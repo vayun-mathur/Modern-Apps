@@ -36,18 +36,18 @@ class ShopQuantityProfileTest {
     @Test
     fun profileValidationRequiresNameEmailPhone() {
         assertEquals(
-            "Enter your first name, last name, email and phone number.",
+            "Enter name, email, and phone.",
             ShopProfile().validationError(),
         )
         assertEquals(
-            "Enter your first name, last name, email and phone number.",
+            "Enter name, email, and phone.",
             ShopProfile(firstName = "Ada", lastName = "L", email = "a@b.c").validationError(),
         )
         val ok = ShopProfile(firstName = "Ada", lastName = "Lovelace", email = "ada@example.com", phone = "555-1")
         // Without an address, checkout inputs may still validate (address optional per AGENTS.md);
         // required-field error must be gone.
         val err = ok.validationError()
-        assertTrue(err == null || !err.contains("first name"))
+        assertTrue(err == null || !err.contains("name, email"))
         assertEquals("ShopProfile(redacted)", ok.toString())
     }
 

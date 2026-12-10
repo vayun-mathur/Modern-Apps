@@ -176,7 +176,7 @@ class ShopScreensCoverage2Test {
         setVmField(vm, "results", listOf(snapshot))
         composeRule.setContent { ProductScreen(vm, "v1", "shopify", "cool.example", onBack={}, onPayInApp={ _, _ -> }) }
         composeRule.waitUntil(10_000) {
-            composeRule.onAllNodesWithText("The store no longer lists this exact variant. Cart actions are disabled.").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithText(str(R.string.product_variant_missing)).fetchSemanticsNodes().isNotEmpty()
         }
         assertTrue(vm.cart.isEmpty())
     }

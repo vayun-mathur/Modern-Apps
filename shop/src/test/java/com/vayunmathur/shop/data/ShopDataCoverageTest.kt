@@ -16,7 +16,7 @@ class ShopDataCoverageTest {
         assertNull(CheckoutInputs().validationError()) // blank email/phone, no shipping
         assertEquals("Enter a valid email address.", CheckoutInputs(email="nope").validationError())
         assertTrue(CheckoutInputs(phone="123").validationError()!!.contains("international"))
-        assertEquals("Provide an address for merchant shipping.",
+        assertEquals("Enter a shipping address.",
             CheckoutInputs(shippingRequested=true).validationError())
         // Partial address triggers addressError
         assertTrue(CheckoutInputs(street="1 Main").validationError()!!.contains("street, city"))
@@ -47,7 +47,7 @@ class ShopDataCoverageTest {
         assertTrue(UcpError.Transport("x").message().contains("reach the store"))
         assertTrue(UcpError.RateLimited(null).message().contains("busy"))
         assertTrue(UcpError.Http(503,"").message().contains("503"))
-        assertTrue(UcpError.Malformed("x").message().contains("unexpected"))
+        assertTrue(UcpError.Malformed("x").message().contains("unexpected", ignoreCase = true))
         assertEquals("custom reason", UcpError.Unsupported("custom reason").message())
         assertTrue(UcpError.Rpc("x").message().contains("couldn't process"))
         assertNotEquals(UcpError.Transport("a"), UcpError.Transport("b"))

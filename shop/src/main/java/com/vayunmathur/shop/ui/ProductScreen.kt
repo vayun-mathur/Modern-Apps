@@ -6,13 +6,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -32,18 +28,18 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.LinkInteractionListener
 import androidx.compose.ui.text.fromHtml
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.image.compose.AsyncImage
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.DetailSection
+import com.vayunmathur.library.ui.ErrorState
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.rememberMessenger
 import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.shop.R
-import com.vayunmathur.shop.data.CatalogOptionSelection
-import com.vayunmathur.shop.data.ProductVariant
 import com.vayunmathur.shop.data.UcpProduct
 import com.vayunmathur.shop.data.message
 import com.vayunmathur.shop.domain.MerchantUrls
@@ -165,18 +161,21 @@ fun ProductScreen(
         title = product?.title ?: stringResource(R.string.app_name),
         onNavigateBack = onBack,
         isRefreshing = loading,
+        refreshEnabled = false,
     ) { padding ->
         val current = product
         if (current == null) {
-            Box(Modifier.fillMaxSize().padding(padding).padding(16.dp), contentAlignment = Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (loading) {
-                        Text(stringResource(R.string.product_checking))
-                    } else {
-                        Text(failure ?: stringResource(R.string.product_unavailable))
-                        Button(onClick = { retry += 1 }) { Text(stringResource(UiR.string.retry)) }
-                    }
+            if (loading) {
+                Box(Modifier.fillMaxSize().padding(padding).padding(16.dp), contentAlignment = Alignment.Center) {
+                    Text(stringResource(R.string.product_checking))
                 }
+            } else {
+                ErrorState(
+                    title = failure ?: stringResource(R.string.product_unavailable),
+                    modifier = Modifier.fillMaxSize().padding(padding),
+                    retryLabel = stringResource(UiR.string.retry),
+                    onRetry = { retry += 1 },
+                )
             }
         } else {
             ProductDetailContent(
@@ -266,6 +265,8 @@ internal fun ProductDetailContent(
                 Text(
                     storeName.ifBlank { storeDomain.ifBlank { stringResource(R.string.store_label) } },
                     style = MaterialTheme.typography.titleMedium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -298,19 +299,16 @@ internal fun ProductDetailContent(
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = onAddToCart, enabled = canAdd, modifier = Modifier.weight(1f)) {
-                        Text(stringResource(R.string.add_to_cart))
+                        Text(stringResource(R.string.add_to_cart), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Button(onClick = onBuyNow, enabled = canAdd && !startingCheckout, modifier = Modifier.weight(1f)) {
-                        Text(stringResource(R.string.buy_now))
+                        Text(stringResource(R.string.buy_now), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
                 if ((!product.checkoutEligible || !verified && !loading) && MerchantUrls.httpsUrl(product.url) != null) {
-                    Button(onClick = { onOpenUrl(product.url) }) { Text(stringResource(R.string.view_on_merchant_site)) }
-                    Text(
-                        stringResource(R.string.completes_on_merchant_site),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    Button(onClick = { onOpenUrl(product.url) }) {
+                        Text(stringResource(R.string.view_on_merchant_site), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                 }
             }
         }

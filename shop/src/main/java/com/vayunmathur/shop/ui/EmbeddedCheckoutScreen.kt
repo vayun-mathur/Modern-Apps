@@ -11,9 +11,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.webkit.RenderProcessGoneDetail
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -23,18 +21,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import com.vayunmathur.library.ui.AppScaffold
-import com.vayunmathur.library.ui.Button
-import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.ErrorState
 import com.vayunmathur.library.ui.rememberMessenger
 import com.vayunmathur.shop.R
 import com.vayunmathur.shop.Route
@@ -105,19 +100,16 @@ fun EmbeddedCheckoutScreen(
     AppScaffold(
         title = request.storeName,
         onClose = close,
+        isRefreshing = loading && !failed,
+        refreshEnabled = false,
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             if (failed) {
-                Column(
-                    Modifier.align(Alignment.Center).padding(24.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(stringResource(R.string.checkout_load_failed))
-                    Button(onClick = { openContinueUrl(context, request.browserUrl) }) {
-                        Text(stringResource(R.string.open_in_browser))
-                    }
-                }
+                ErrorState(
+                    title = stringResource(R.string.checkout_load_failed),
+                    retryLabel = stringResource(R.string.open_in_browser),
+                    onRetry = { openContinueUrl(context, request.browserUrl) },
+                )
             } else {
                 CheckoutWebView(
                     request = request,
@@ -141,7 +133,6 @@ fun EmbeddedCheckoutScreen(
                         }
                     },
                 )
-                if (loading) Text("Loading\u2026", modifier = Modifier.align(Alignment.Center))
             }
         }
     }

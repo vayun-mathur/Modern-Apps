@@ -73,7 +73,7 @@ fun Navigation(
         RouteTab(Route.Search, stringResource(R.string.search)) { IconSearch() },
         RouteTab(Route.Cart, stringResource(R.string.cart)) { IconShoppingCart() },
         RouteTab(Route.Orders, stringResource(R.string.orders)) { IconReceipt() },
-        RouteTab(Route.Profile, "Profile") { IconPerson() },
+        RouteTab(Route.Profile, stringResource(R.string.profile_title)) { IconPerson() },
     )
     // Route-backed tabs: selecting a tab resets the stack to that sibling route.
     // MainNavigation is hosted in the content slot, so detail/checkout destinations

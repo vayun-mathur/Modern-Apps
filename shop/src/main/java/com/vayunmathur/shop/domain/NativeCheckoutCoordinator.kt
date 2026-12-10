@@ -100,8 +100,7 @@ internal class NativeCheckoutCoordinator(
                         } else {
                             CheckoutPhase.BrowserRequired
                         },
-                        message = "The cart changed. This session no longer represents your cart; " +
-                            "review it on the merchant website.",
+                        message = "Cart changed. Continue on the store's website.",
                     ),
                 )
             }
@@ -123,7 +122,7 @@ internal class NativeCheckoutCoordinator(
                     key,
                     state.copy(
                         phase = CheckoutPhase.Expired,
-                        message = "This checkout session expired. Continue on the merchant website.",
+                        message = "Session expired. Continue on the store's website.",
                     ),
                 )
             }
@@ -184,7 +183,7 @@ internal class NativeCheckoutCoordinator(
                 key,
                 state.copy(
                     phase = CheckoutPhase.Expired,
-                    message = "This session expired. Continue on the merchant website.",
+                    message = "Session expired. Continue on the store's website.",
                 ),
             )
             return true
@@ -194,7 +193,7 @@ internal class NativeCheckoutCoordinator(
                 key,
                 state.copy(
                     phase = CheckoutPhase.BrowserRequired,
-                    message = "The session's cart changed. Continue on the merchant website.",
+                    message = "Cart changed. Continue on the store's website.",
                 ),
             )
             return true
@@ -205,7 +204,7 @@ internal class NativeCheckoutCoordinator(
                 key,
                 state.copy(
                     phase = CheckoutPhase.BrowserRequired,
-                    message = "Removing a submitted shipping address requires the merchant website.",
+                    message = "Continue on the store's website to remove address.",
                 ),
             )
             return true
@@ -272,8 +271,7 @@ internal class NativeCheckoutCoordinator(
                     phase = if (unsupported != null) CheckoutPhase.BrowserRequired else CheckoutPhase.Uncertain,
                     handoffUrl = unsupported?.continueUrl?.let(MerchantUrls::httpsUrl),
                     message = unsupported?.reason
-                        ?: ("The request may have reached the merchant. " +
-                            "Do not retry; check the session or use its website."),
+                        ?: "Checkout status unknown. Check Orders or the store.",
                 ),
             )
             return null
@@ -283,7 +281,7 @@ internal class NativeCheckoutCoordinator(
                 key,
                 state.copy(
                     phase = CheckoutPhase.Uncertain,
-                    message = "The merchant returned a different session. Do not retry.",
+                    message = "Store returned a different session. Don't retry.",
                 ),
             )
             return null
@@ -305,7 +303,7 @@ internal class NativeCheckoutCoordinator(
         val sentInputs = if (previous == null) state.inputs.copy(options = emptyMap()) else state.inputs
         val responseMatchesCart = cartMatches(checkout.submittedLines, lines)
         val reason = checkout.review.browserOnlyReason ?: if (!responseMatchesCart) {
-            "The merchant returned changed or unsupported line items. Review them on its website."
+            "Items changed by store. Review on its website."
         } else {
             null
         }
@@ -387,7 +385,7 @@ internal class NativeCheckoutCoordinator(
                         key,
                         it.copy(
                             phase = CheckoutPhase.Uncertain,
-                            message = "Request interrupted. Do not retry; use the merchant website.",
+                            message = "Request interrupted. Check the store's website.",
                         ),
                     )
                 }
@@ -400,7 +398,7 @@ internal class NativeCheckoutCoordinator(
                     it.copy(
                         phase = if (mutationStarted) CheckoutPhase.Uncertain else CheckoutPhase.Error,
                         message = if (mutationStarted) {
-                            "The session may have changed. Do not retry; use the merchant website."
+                            "Session status unknown. Check the store's website."
                         } else {
                             "Checkout is unavailable."
                         },
@@ -437,8 +435,7 @@ internal class NativeCheckoutCoordinator(
                 },
                 checkout = checkout,
                 message = if (checkout == null) {
-                    "A checkout may have been started for this store. " +
-                        "Do not retry; check your orders or the merchant website."
+                    "Checkout may have started. Check Orders or the store."
                 } else {
                     null
                 },
@@ -460,7 +457,7 @@ internal class NativeCheckoutCoordinator(
             val responseMatchesCart = refreshed.submittedLines.isEmpty() ||
                 cartMatches(refreshed.submittedLines, state.submittedLines)
             val browserReason = refreshed.review.browserOnlyReason ?: if (!responseMatchesCart) {
-                "The merchant session's line items changed. Continue on its website."
+                "Items changed by store. Continue on its website."
             } else {
                 null
             }
@@ -476,8 +473,7 @@ internal class NativeCheckoutCoordinator(
                         state.phase
                     },
                     message = if (state.phase == CheckoutPhase.Uncertain) {
-                        "Session refreshed. The uncertain write will not be replayed; " +
-                            "continue on the merchant website."
+                        "Session refreshed. Continue on the store's website."
                     } else {
                         browserReason ?: state.message
                     },

@@ -1,19 +1,15 @@
 package com.vayunmathur.shop.ui
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -24,7 +20,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -40,9 +35,7 @@ import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.ExpandVisibility
 import com.vayunmathur.library.ui.ErrorState
-import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconClose
-import com.vayunmathur.library.ui.IconSearch
 import com.vayunmathur.library.ui.InputChip
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.ScaffoldSearch
@@ -116,6 +109,8 @@ internal fun SearchContent(
     AppScaffold(
         modifier = modifier,
         title = "",
+        isRefreshing = searching,
+        refreshEnabled = false,
         search = ScaffoldSearch(
             query = query,
             onQueryChange = onQueryChange,
@@ -136,11 +131,17 @@ internal fun SearchContent(
             ExpandVisibility(visible = scopeName != null) {
                 scopeName?.let { name ->
                     InputChip(
-                    selected = true,
-                    onClick = onClearScope,
-                    label = { Text(stringResource(R.string.results_from_store, name)) },
-                    trailingIcon = { IconClose() },
-                    modifier = Modifier.padding(horizontal = 16.dp),
+                        selected = true,
+                        onClick = onClearScope,
+                        label = {
+                            Text(
+                                stringResource(R.string.results_from_store, name),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
+                        trailingIcon = { IconClose() },
+                        modifier = Modifier.padding(horizontal = 16.dp),
                     )
                 }
             }
@@ -160,7 +161,7 @@ internal fun SearchContent(
 @Composable
 private fun LinkPromptCard(prompt: LinkPrompt) {
     Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-        Column(Modifier.padding(16.dp)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(stringResource(R.string.open_store_links_title), style = MaterialTheme.typography.titleSmall)
             Text(
                 stringResource(R.string.open_store_links_body),
@@ -184,13 +185,8 @@ private fun ProductResults(
     searchedQuery: String? = null,
     onRetry: () -> Unit = {},
 ) {
-    if (searching) {
-        // No scaffold in this sub-composable: progress text affordance.
-        Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text("Loading\u2026")
-        }
-        return
-    }
+    // Guard empty branch while searching: scaffold refresh indicator renders over the empty area.
+    if (searching) return
     // Stored error strings are already friendly (ShopViewModel.toBackendMessage):
     // render verbatim as the message, never re-mapped through friendlyError.
     if (searchError != null) {
@@ -255,12 +251,15 @@ private fun ProductCard(product: UcpProduct, onClick: () -> Unit) {
                     text = product.title,
                     style = MaterialTheme.typography.titleSmall,
                     maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = MoneyFormat.formatRange(product.priceRange, product.priceRangeMax),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 // The card opens the first variant, so it is labelled with that
                 // variant's seller (as on the product page), not the product-level

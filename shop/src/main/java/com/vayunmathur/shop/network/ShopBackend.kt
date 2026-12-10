@@ -248,7 +248,7 @@ internal object ShopHttpBackend : ShopBackend {
         return runCatching { json.decodeFromString<T>(body) }
             .getOrElse {
                 throw ShopBackendException(
-                    UcpError.Malformed("The server sent an unexpected response. Please try again."),
+                    UcpError.Malformed("Unexpected server response."),
                 )
             }
     }
@@ -258,7 +258,7 @@ internal object ShopHttpBackend : ShopBackend {
         val session = runCatching { json.decodeFromString<ShopCheckoutSession>(body) }
             .getOrElse {
                 throw ShopBackendException(
-                    UcpError.Malformed("The server sent an unexpected response. Please try again."),
+                    UcpError.Malformed("Unexpected server response."),
                 )
             }
         return session.toModel()
@@ -275,22 +275,21 @@ internal object ShopHttpBackend : ShopBackend {
             failStatus(
                 when (envelope.code) {
                     "transport" -> UcpError.Transport(
-                        envelope.message.ifBlank { "Couldn't reach the store. Check your connection and try again." },
+                        envelope.message.ifBlank { "Couldn't reach the store." },
                     )
                     "rate_limited" -> UcpError.RateLimited(
                         envelope.retryAfterMs ?: retryAfter?.toLongOrNull()?.times(MILLIS_PER_SECOND),
                     )
                     "http" -> UcpError.Http(status, "")
                     "malformed" -> UcpError.Malformed(
-                        envelope.message.ifBlank { "The store sent an unexpected response. Please try again." },
+                        envelope.message.ifBlank { "Unexpected store response." },
                     )
-                    "rpc" -> UcpError.Rpc(envelope.message.ifBlank { "The merchant couldn't process the request." })
+                    "rpc" -> UcpError.Rpc(envelope.message.ifBlank { "Store couldn't process request." })
                     "uncertain" -> UcpError.Transport(
-                        "The request may have reached the merchant. " +
-                            "Do not retry; check the session or use its website.",
+                        "Checkout status unknown. Check Orders or the store.",
                     )
                     "unsupported" -> UcpError.Unsupported(
-                        envelope.message.ifBlank { "These requirements need the merchant website." },
+                        envelope.message.ifBlank { "Continue on the store's website." },
                         envelope.continueUrl,
                     )
                     // Unknown or empty envelopes (e.g. a proxy error page) say nothing about the merchant.
@@ -318,7 +317,7 @@ internal object ShopHttpBackend : ShopBackend {
     } catch (_: Exception) {
         Result.failure(
             ShopBackendException(
-                UcpError.Transport("Couldn't reach the store. Check your connection and try again."),
+                UcpError.Transport("Couldn't reach the store."),
             ),
         )
     }

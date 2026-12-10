@@ -4,7 +4,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.shop.R
 import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
 import com.vayunmathur.library.ui.DynamicTheme
@@ -128,7 +130,7 @@ class MetadataPreviews {
     @Composable
     fun Preview2Cart() {
         DynamicTheme(darkTheme = false) {
-            AppScaffold(topBar = {}) { padding ->
+            AppScaffold(title = stringResource(R.string.cart)) { padding ->
                 CartContent(cart = cart, modifier = Modifier.fillMaxSize().padding(padding))
             }
         }

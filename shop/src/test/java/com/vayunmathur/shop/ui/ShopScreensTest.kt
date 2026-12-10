@@ -130,7 +130,7 @@ class ShopScreensTest {
             )
         }
         composeRule.onNodeWithText(str(R.string.no_products_found)).assertIsDisplayed()
-        composeRule.onNodeWithText("No products for \"zzz\". Try a different query.").assertIsDisplayed()
+        composeRule.onNodeWithText("No matches for \"zzz\"").assertIsDisplayed()
         composeRule.onNodeWithText(str(R.string.search_initial_title)).assertDoesNotExist()
     }
 
@@ -220,7 +220,7 @@ class ShopScreensTest {
             )
         }
         scrollListTo(5)
-        composeRule.onNodeWithText("Checking live price and availability...").assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.product_checking)).assertIsDisplayed()
     }
 
     @Test
@@ -322,9 +322,9 @@ class ShopScreensTest {
     fun profileScreen_editModeShowsSave() {
         val vm = ShopViewModel()
         composeRule.setContent { ProfileScreen(vm, required = false) }
-        scrollListTo(2)
+        scrollListTo(1)
         composeRule.onNodeWithText("Delivery address").assertIsDisplayed()
-        scrollListTo(3)
+        scrollListTo(2)
         composeRule.onNodeWithText("Save").assertIsDisplayed()
     }
 
@@ -356,7 +356,7 @@ class ShopScreensTest {
             ProductScreen(vm, variantId = "v1", platformId = "shopify", shopDomain = "", onBack = {}, onPayInApp = { _, _ -> })
         }
         composeRule.waitUntil(timeoutMillis = 10_000) {
-            composeRule.onAllNodesWithText("The publishing store domain is missing. Cart actions are disabled.").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithText(str(R.string.product_domain_missing)).fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithText("Retry").assertIsDisplayed()
     }

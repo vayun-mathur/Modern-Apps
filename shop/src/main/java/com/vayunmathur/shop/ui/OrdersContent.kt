@@ -1,7 +1,6 @@
 package com.vayunmathur.shop.ui
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -11,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
@@ -18,12 +18,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Card
+import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconDelete
+import com.vayunmathur.library.ui.IconReceipt
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.Text
@@ -58,12 +61,11 @@ fun OrdersContent(
         if (orders.isEmpty()) {
             // Guard empty branch on refresh: scaffold indicator shows over empty area.
             if (!refreshing) {
-                Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                    Text(
-                        stringResource(R.string.no_orders_yet),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                }
+                EmptyState(
+                    title = stringResource(R.string.no_orders_yet),
+                    modifier = Modifier.fillMaxSize().padding(padding),
+                    icon = { IconReceipt(modifier = Modifier.size(48.dp)) },
+                )
             }
         } else {
             LazyColumn(
@@ -85,13 +87,25 @@ private fun OrderRow(order: PlacedOrder, onOpen: (String) -> Unit, onDelete: () 
     val completed = order.status == "completed"
     Card {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 Text(
                     order.displayName.ifBlank { stringResource(R.string.orders) },
                     style = MaterialTheme.typography.titleSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
-                tracking?.label?.let { Text(it, style = MaterialTheme.typography.labelMedium) }
+                tracking?.label?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.labelMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
                 if (order.isInProgress) {
                     IconButton(onClick = onDelete) { IconDelete() }
                 }
@@ -152,7 +166,13 @@ private fun ShipmentRow(shipment: OrderShipment, onOpen: (String) -> Unit) {
         val trackingUrl = shipment.trackingUrl?.let(MerchantUrls::httpsUrl)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.Center) {
             shipment.trackingNumber?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.align(Alignment.CenterVertically))
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.align(Alignment.CenterVertically),
+                )
             }
             if (trackingUrl != null) {
                 OutlinedButton(onClick = { onOpen(trackingUrl) }) {
