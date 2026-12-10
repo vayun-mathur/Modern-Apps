@@ -84,6 +84,8 @@ fun PairingScreen(
                 style = MaterialTheme.typography.bodyLarge,
                 color = scheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
             Code(code, Modifier.weight(1f, fill = false))
             if (codeChanged) {
@@ -92,6 +94,8 @@ fun PairingScreen(
                     style = MaterialTheme.typography.titleMedium,
                     color = scheme.error,
                     textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
             } else {
                 Text(
@@ -99,6 +103,8 @@ fun PairingScreen(
                     style = MaterialTheme.typography.titleMedium,
                     color = scheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }

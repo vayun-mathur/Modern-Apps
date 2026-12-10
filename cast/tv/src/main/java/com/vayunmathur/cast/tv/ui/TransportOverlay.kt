@@ -67,6 +67,8 @@ fun TransportOverlay(
      * across the bottom of an otherwise continuous surface.
      */
     scrim: Boolean = true,
+    /** Set false when [NowPlayingScreen] above already displays title, artist, and album. */
+    showTitle: Boolean = true,
 ) {
     val state = snapshot.state
     val position = positionMs()
@@ -85,14 +87,21 @@ fun TransportOverlay(
                     Modifier
                 },
             )
-            .padding(horizontal = TvDimens.SafeHorizontal, vertical = 16.dp),
+            .padding(
+                start = TvDimens.SafeHorizontal,
+                end = TvDimens.SafeHorizontal,
+                top = 16.dp,
+                bottom = TvDimens.SafeVertical,
+            ),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        TitleBlock(
-            nowPlaying = nowPlaying,
-            sourceName = sourceName,
-            speed = state.speed,
-        )
+        if (showTitle) {
+            TitleBlock(
+                nowPlaying = nowPlaying,
+                sourceName = sourceName,
+                speed = state.speed,
+            )
+        }
 
         if (state.durationMs > 0) {
             TvSeekRow(
@@ -129,12 +138,23 @@ fun TransportOverlay(
                 icon = { IconSkipNext() },
                 enabled = state.hasNext,
             )
+            if (!showTitle && state.speed != 1f) {
+                Text(
+                    text = stringResource(R.string.tv_transport_speed, formatSpeed(state.speed)),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = Color.White.copy(alpha = 0.8f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
 
         Text(
             text = stringResource(R.string.tv_transport_hint),
             style = MaterialTheme.typography.bodySmall,
             color = Color.White.copy(alpha = 0.6f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -171,6 +191,8 @@ private fun TitleBlock(nowPlaying: NowPlaying?, sourceName: String, speed: Float
                 text = stringResource(R.string.tv_transport_speed, formatSpeed(speed)),
                 style = MaterialTheme.typography.titleMedium,
                 color = Color.White.copy(alpha = 0.8f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }

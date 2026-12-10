@@ -9,7 +9,7 @@ _Install: ./install cast/tv (dev by default)._
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt (receiver shell — NOT a phone app; one-deep Route host, TV panel modes instead)
 - Deps: :cast:protocol, :library:e2ee-p2p, :library:xr
 - Metadata: metadata_data/cast-tv.md (present)
-- Rust: no / screenshotTest: no
+- Rust: no / screenshotTest: yes
 
 ## Overview
 **Purpose:** Android-TV receiver for the `cast/` sender — advertises, pairs, decodes and plays mirrored screen + handed-off media. Runs on TV, never evaluated as a phone app.
@@ -53,7 +53,11 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/cast/tv/service/ReceiverService.kt
 ### ui/ — TV surfaces (D-pad, not touch)
 - com/vayunmathur/cast/tv/ui/ReceiverContent.kt
+- com/vayunmathur/cast/tv/ui/ReadyScreen.kt
+- com/vayunmathur/cast/tv/ui/PairingScreen.kt
 - com/vayunmathur/cast/tv/ui/NowPlaying.kt
+- com/vayunmathur/cast/tv/ui/Lyrics.kt
+- com/vayunmathur/cast/tv/ui/PlaybackClock.kt
 - com/vayunmathur/cast/tv/ui/TransportOverlay.kt
 - com/vayunmathur/cast/tv/ui/Theme.kt — TV receiver theme (not DynamicTheme)
 

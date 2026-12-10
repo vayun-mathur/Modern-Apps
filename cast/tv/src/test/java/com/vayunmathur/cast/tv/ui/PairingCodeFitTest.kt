@@ -139,7 +139,7 @@ class PairingCodeFitTest {
         for (screen in screens.filter { it.widthDp == 960 }) {
             case = Case(screen, 2f)
             assertCodeFits(minGlyphDp = 40f)
-            assertBelowCodeVisible("That code was wrong three times, so here is a new one.")
+            assertBelowCodeVisible("New code — try again")
         }
     }
 

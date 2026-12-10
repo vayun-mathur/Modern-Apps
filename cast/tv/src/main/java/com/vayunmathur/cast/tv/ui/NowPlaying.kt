@@ -10,13 +10,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -70,6 +69,8 @@ fun NowPlayingScreen(
     positionMs: () -> Long,
     artwork: ArtworkFetcher?,
     modifier: Modifier = Modifier,
+    /** Set false when a stacked [TransportOverlay] below already renders the seek row. */
+    showProgress: Boolean = true,
 ) {
     val cover = rememberArtwork(nowPlaying.artworkResourceId, artwork)
     val hasLyrics = nowPlaying.lyrics.isNotEmpty() || nowPlaying.plainLyrics.isNotEmpty()
@@ -84,32 +85,61 @@ fun NowPlayingScreen(
                 bottom = 16.dp,
             ),
         horizontalArrangement = Arrangement.spacedBy(48.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(
-            modifier = Modifier.weight(NOW_PLAYING_WEIGHT),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            // **Sized from the height it is given, never from a constant.** Squaring a filled
-            // height cannot overflow whatever the window turns out to be.
-            ArtworkCard(cover, Modifier.fillMaxWidth())
-            // **The title replaces the app's name rather than sitting beside it.** A user
-            // looking at a track already knows which app they started; the source survives
-            // as the eyebrow above it.
-            TitleBlock(
-                title = nowPlaying.title,
-                author = nowPlaying.author,
-                album = nowPlaying.album,
-                sourceName = sourceName,
-                snapshot = snapshot,
-            )
-            NowPlayingProgress(positionMs = positionMs, snapshot = snapshot)
-        }
         if (hasLyrics) {
+            Column(
+                modifier = Modifier
+                    .weight(NOW_PLAYING_WEIGHT)
+                    .fillMaxHeight(),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                // Sized from the height left after title and progress so a square cover never
+                // pushes metadata off the bottom of the TV viewport.
+                ArtworkCard(cover, Modifier.weight(1f, fill = false))
+                // **The title replaces the app's name rather than sitting beside it.** A user
+                // looking at a track already knows which app they started; the source survives
+                // as the eyebrow above it.
+                TitleBlock(
+                    title = nowPlaying.title,
+                    author = nowPlaying.author,
+                    album = nowPlaying.album,
+                    sourceName = sourceName,
+                    snapshot = snapshot,
+                )
+                if (showProgress) {
+                    NowPlayingProgress(positionMs = positionMs, snapshot = snapshot)
+                }
+            }
             Lyrics(
                 nowPlaying = nowPlaying,
                 positionMs = positionMs,
                 modifier = Modifier.weight(LYRICS_WEIGHT).fillMaxHeight(),
             )
+        } else {
+            Box(
+                modifier = Modifier
+                    .weight(NO_LYRICS_ARTWORK_WEIGHT)
+                    .fillMaxHeight(),
+                contentAlignment = Alignment.Center,
+            ) {
+                ArtworkCard(cover, Modifier.heightIn(max = NO_LYRICS_ARTWORK_MAX_DP.dp))
+            }
+            Column(
+                modifier = Modifier.weight(NO_LYRICS_INFO_WEIGHT),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                TitleBlock(
+                    title = nowPlaying.title,
+                    author = nowPlaying.author,
+                    album = nowPlaying.album,
+                    sourceName = sourceName,
+                    snapshot = snapshot,
+                )
+                if (showProgress) {
+                    NowPlayingProgress(positionMs = positionMs, snapshot = snapshot)
+                }
+            }
         }
     }
 }
@@ -127,7 +157,7 @@ private fun ArtworkCard(cover: ImageBitmap?, modifier: Modifier) {
     val shape = MaterialTheme.shapes.medium
     Box(
         modifier = modifier
-            .aspectRatio(1f)
+            .aspectRatio(1f, matchHeightConstraintsFirst = true)
             .clip(shape)
             .background(scheme.surfaceVariant),
         contentAlignment = Alignment.Center,
@@ -141,6 +171,7 @@ private fun ArtworkCard(cover: ImageBitmap?, modifier: Modifier) {
             )
         } else {
             Column(
+                modifier = Modifier.padding(horizontal = 12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -151,6 +182,8 @@ private fun ArtworkCard(cover: ImageBitmap?, modifier: Modifier) {
                     text = stringResource(R.string.tv_now_playing_no_artwork),
                     style = MaterialTheme.typography.titleMedium,
                     color = scheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -248,3 +281,12 @@ private const val NOW_PLAYING_WEIGHT = 1f
 
 /** Lyrics take more room than the cover column, so several lines stay on screen. */
 private const val LYRICS_WEIGHT = 1.2f
+
+/** Cover share of the row when there are no lyrics beside it. */
+private const val NO_LYRICS_ARTWORK_WEIGHT = 0.42f
+
+/** Track metadata share of the row when there are no lyrics beside it. */
+private const val NO_LYRICS_INFO_WEIGHT = 0.58f
+
+/** Maximum cover edge on a lyrics-free TV screen so metadata stays prominent. */
+private const val NO_LYRICS_ARTWORK_MAX_DP = 360

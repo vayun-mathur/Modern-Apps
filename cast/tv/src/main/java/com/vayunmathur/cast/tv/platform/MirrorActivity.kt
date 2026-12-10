@@ -236,78 +236,85 @@ class MirrorActivity : ComponentActivity(), SurfaceHolder.Callback {
     private fun overlayView(): ComposeView = ComposeView(this).apply {
         setContent {
             CastTvTheme {
-                val state by ReceiverController.state.collectAsState()
-                val playback = state.playback
-                // Released in an effect rather than inline: writing state during composition is how a
-                // recomposition loop starts.
-                LaunchedEffect(playback?.receivedAtMs) {
-                    val arrivedAt = playback?.receivedAtMs ?: return@LaunchedEffect
-                    // >= covers served sessions where ReceiverController.send updates playback
-                    // synchronously on the main thread within the same millisecond as commitScrub.
-                    if (scrubCommittedAtMs != 0L && arrivedAt >= scrubCommittedAtMs) {
-                        scrubCommittedAtMs = 0L
-                        scrubPreviewMs = NO_SCRUB
-                        if (overlayVisible && !overlayPinned && hideJob?.isActive != true) {
-                            revealOverlay()
-                        }
-                    }
+                OverlayContent()
+            }
+        }
+    }
+
+    @Composable
+    private fun OverlayContent() {
+        val state by ReceiverController.state.collectAsState()
+        val playback = state.playback
+        // Released in an effect rather than inline: writing state during composition is how a
+        // recomposition loop starts.
+        LaunchedEffect(playback?.receivedAtMs) {
+            val arrivedAt = playback?.receivedAtMs ?: return@LaunchedEffect
+            // >= covers served sessions where ReceiverController.send updates playback
+            // synchronously on the main thread within the same millisecond as commitScrub.
+            if (scrubCommittedAtMs != 0L && arrivedAt >= scrubCommittedAtMs) {
+                scrubCommittedAtMs = 0L
+                scrubPreviewMs = NO_SCRUB
+                if (overlayVisible && !overlayPinned && hideJob?.isActive != true) {
+                    revealOverlay()
                 }
-                if (playback == null) return@CastTvTheme
-                val mirroring = state.phase as? ReceiverPhase.Mirroring
-                val nowPlaying = state.nowPlayingForCurrentItem
-                // Read from the state rather than from `overlayPinned`, which is a plain field that
-                // composition does not observe: the same condition, but one that recomposes when the
-                // session's own answer to it changes.
-                val audioOnly = mirroring?.hasVideo == false
-                // One clock for both layers, passed down as a lambda so neither the artwork nor the
-                // lyrics column ends up in a scope that invalidates per frame. See `PlaybackClock`.
-                PlaybackClock(
+            }
+        }
+        if (playback == null) return
+        val mirroring = state.phase as? ReceiverPhase.Mirroring
+        val nowPlaying = state.nowPlayingForCurrentItem
+        // Read from the state rather than from `overlayPinned`, which is a plain field that
+        // composition does not observe: the same condition, but one that recomposes when the
+        // session's own answer to it changes.
+        val audioOnly = mirroring?.hasVideo == false
+        // One clock for both layers, passed down as a lambda so neither the artwork nor the
+        // lyrics column ends up in a scope that invalidates per frame. See `PlaybackClock`.
+        PlaybackClock(
+            snapshot = playback,
+            scrubPreviewMs = scrubPreviewMs.takeIf { it != NO_SCRUB },
+        ) { positionMs ->
+            val transport: @Composable (Modifier, Boolean, Boolean) -> Unit = { m, scrim, showTitle ->
+                TransportOverlay(
                     snapshot = playback,
-                    scrubPreviewMs = scrubPreviewMs.takeIf { it != NO_SCRUB },
-                ) { positionMs ->
-                    val transport: @Composable (Modifier, Boolean) -> Unit = { m, scrim ->
-                        TransportOverlay(
-                            snapshot = playback,
-                            sourceName = mirroring?.sourceName.orEmpty(),
-                            nowPlaying = nowPlaying,
-                            positionMs = positionMs,
-                            scrubbing = scrubPreviewMs != NO_SCRUB,
-                            scrim = scrim,
-                            modifier = m,
-                        )
-                    }
-                    if (nowPlaying != null && audioOnly) {
-                        // **Stacked, not overlaid.** There is no picture for the bar to get out of the
-                        // way of, so it takes the height it needs and the lyrics take the rest -
-                        // which is the only way they can fill the panel without a reserved constant
-                        // that is wrong on every screen size but the one it was measured on.
-                        //
-                        // **And the background is painted here, once, for the whole window** - so the
-                        // transport sits on the same sheet of colour as the cover and the lyrics rather
-                        // than on a black band under them. Which is also why the bar is asked for no
-                        // scrim: with nothing behind it to see through, a gradient would draw exactly
-                        // the seam this is avoiding.
-                        Column(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(MaterialTheme.colorScheme.surface),
-                        ) {
-                            NowPlayingScreen(
-                                nowPlaying = nowPlaying,
-                                snapshot = playback,
-                                sourceName = mirroring?.sourceName.orEmpty(),
-                                positionMs = positionMs,
-                                artwork = state.artwork,
-                                modifier = Modifier.weight(1f),
-                            )
-                            if (overlayVisible) transport(Modifier, false)
-                        }
-                    } else if (overlayVisible) {
-                        // Over the picture, where a scrim is the whole point.
-                        Box(modifier = Modifier.fillMaxSize()) {
-                            transport(Modifier.align(Alignment.BottomCenter), true)
-                        }
-                    }
+                    sourceName = mirroring?.sourceName.orEmpty(),
+                    nowPlaying = nowPlaying,
+                    positionMs = positionMs,
+                    scrubbing = scrubPreviewMs != NO_SCRUB,
+                    scrim = scrim,
+                    showTitle = showTitle,
+                    modifier = m,
+                )
+            }
+            if (nowPlaying != null && audioOnly) {
+                // **Stacked, not overlaid.** There is no picture for the bar to get out of the
+                // way of, so it takes the height it needs and the lyrics take the rest -
+                // which is the only way they can fill the panel without a reserved constant
+                // that is wrong on every screen size but the one it was measured on.
+                //
+                // **And the background is painted here, once, for the whole window** - so the
+                // transport sits on the same sheet of colour as the cover and the lyrics rather
+                // than on a black band under them. Which is also why the bar is asked for no
+                // scrim: with nothing behind it to see through, a gradient would draw exactly
+                // the seam this is avoiding.
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.surface),
+                ) {
+                    NowPlayingScreen(
+                        nowPlaying = nowPlaying,
+                        snapshot = playback,
+                        sourceName = mirroring.sourceName,
+                        positionMs = positionMs,
+                        artwork = state.artwork,
+                        showProgress = !overlayVisible,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (overlayVisible) transport(Modifier, false, false)
+                }
+            } else if (overlayVisible) {
+                // Over the picture, where a scrim is the whole point.
+                Box(modifier = Modifier.fillMaxSize()) {
+                    transport(Modifier.align(Alignment.BottomCenter), true, true)
                 }
             }
         }

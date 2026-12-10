@@ -76,6 +76,8 @@ fun ReadyScreen(deviceName: String, networkLabel: String, modifier: Modifier = M
                 text = stringResource(R.string.tv_privacy_facts),
                 style = MaterialTheme.typography.bodyMedium,
                 color = scheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
         }
         HowToCard(deviceName = deviceName, modifier = Modifier.weight(1f))
@@ -104,7 +106,10 @@ private fun DeviceCard(deviceName: String, networkLabel: String, modifier: Modif
                 TvIcon { IconTv() }
             }
         }
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
             Text(
                 text = deviceName,
                 style = MaterialTheme.typography.headlineSmall,
@@ -116,12 +121,16 @@ private fun DeviceCard(deviceName: String, networkLabel: String, modifier: Modif
                 text = stringResource(R.string.tv_ready_title),
                 style = MaterialTheme.typography.titleMedium,
                 color = scheme.primary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             if (networkLabel.isNotBlank()) {
                 Text(
                     text = stringResource(R.string.tv_network_line, networkLabel),
                     style = MaterialTheme.typography.bodyMedium,
                     color = scheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -142,28 +151,25 @@ private fun HowToCard(deviceName: String, modifier: Modifier = Modifier) {
         Step(
             number = "1",
             title = stringResource(R.string.tv_howto_step1_title),
-            body = stringResource(R.string.tv_howto_step1_body),
         )
         Step(
             number = "2",
             title = stringResource(R.string.tv_howto_step2_title, deviceName),
-            body = stringResource(R.string.tv_howto_step2_body),
         )
         Step(
             number = "3",
             title = stringResource(R.string.tv_howto_step3_title),
-            body = stringResource(R.string.tv_howto_step3_body),
         )
     }
 }
 
 @Composable
-private fun Step(number: String, title: String, body: String, modifier: Modifier = Modifier) {
+private fun Step(number: String, title: String, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalAlignment = Alignment.Top,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
             modifier = Modifier
@@ -177,21 +183,14 @@ private fun Step(number: String, title: String, body: String, modifier: Modifier
                 color = scheme.primary,
             )
         }
-        Column(
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            color = scheme.onSurface,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                color = scheme.onSurface,
-            )
-            Text(
-                text = body,
-                style = MaterialTheme.typography.bodyMedium,
-                color = scheme.onSurfaceVariant,
-            )
-        }
+        )
     }
 }
 
@@ -221,6 +220,7 @@ private fun AutoOpenHintCard() {
     val focusRequester = remember { FocusRequester() }
     Row(
         modifier = Modifier
+            .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.medium)
             .padding(horizontal = 20.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -233,7 +233,9 @@ private fun AutoOpenHintCard() {
             text = stringResource(R.string.tv_auto_open_hint),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f, fill = false),
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
         )
         TvButton(
             text = stringResource(R.string.tv_auto_open_grant),

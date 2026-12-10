@@ -116,6 +116,18 @@ class TvUiComposeTest {
         // icon buttons have no text; clicking via semantics on first clickable nodes is covered by rendering + controller no-session path in platform tests
         rule.waitForIdle()
     }
+    @Test fun nowPlayingWithoutLyricsShowsTitleAndArtist() {
+        val np = NowPlaying(resourceId = "r1", title = "Night Drive", author = "Synth Wave", album = "After Hours")
+        rule.setContent { CastTvTheme { NowPlayingScreen(np, snap(), "Music", { 30_000 }, null) } }
+        rule.onNodeWithText("Night Drive").assertIsDisplayed()
+        rule.onNodeWithText("Synth Wave").assertIsDisplayed()
+        rule.onNodeWithText("After Hours").assertIsDisplayed()
+    }
+    @Test fun transportOverlayWithoutTitleShowsSpeedWhenNotNormal() {
+        val np = NowPlaying(title = "Track", author = "Artist")
+        rule.setContent { CastTvTheme { TransportOverlay(snap(speed = 1.5f), "Music", np, { 30_000 }, scrubbing = false, scrim = false, showTitle = false) } }
+        rule.onNodeWithText("1.5×").assertIsDisplayed()
+    }
     @Test fun playbackClockPausedProvidesPosition() {
         var seen = -1L
         rule.setContent { CastTvTheme { PlaybackClock(snap(playing = false), null) { pos -> seen = pos() } } }

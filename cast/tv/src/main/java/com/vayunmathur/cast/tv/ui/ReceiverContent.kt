@@ -2,8 +2,8 @@ package com.vayunmathur.cast.tv.ui
 
 import android.content.Intent
 import android.provider.Settings
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -11,7 +11,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
+import androidx.tv.material3.MaterialTheme
 import com.vayunmathur.cast.tv.R
 import com.vayunmathur.cast.tv.Route
 import com.vayunmathur.cast.tv.platform.ReceiverFailure
@@ -21,7 +21,6 @@ import com.vayunmathur.library.tv.TvEmptyState
 import com.vayunmathur.library.tv.TvInitialFocus
 import com.vayunmathur.library.tv.TvLoading
 import com.vayunmathur.library.ui.IconCastConnected
-import com.vayunmathur.library.ui.IconScreenShare
 import com.vayunmathur.library.ui.IconWarning
 
 /**
@@ -70,22 +69,21 @@ fun ReceiverContent(route: Route, state: ReceiverUiState, modifier: Modifier = M
 @Composable
 private fun StartingScreen(modifier: Modifier = Modifier) {
     TvLoading(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
         label = stringResource(R.string.tv_starting),
     )
 }
 
 @Composable
-private fun ConnectedScreen(senderName: String, modifier: Modifier = Modifier, mirroring: Boolean = false) {
+private fun ConnectedScreen(senderName: String, modifier: Modifier = Modifier) {
     TvEmptyState(
-        title = stringResource(
-            if (mirroring) R.string.tv_mirroring else R.string.tv_paired,
-            senderName,
-        ),
-        icon = { if (mirroring) IconScreenShare() else IconCastConnected() },
+        title = stringResource(R.string.tv_paired, senderName),
+        icon = { IconCastConnected() },
         modifier = modifier
             .fillMaxSize()
-            .padding(horizontal = 48.dp),
+            .background(MaterialTheme.colorScheme.background),
     )
 }
 
@@ -107,11 +105,13 @@ private fun NetworkBlockedScreen(modifier: Modifier = Modifier) {
             TvButton(
                 text = stringResource(R.string.tv_local_network_open_settings),
                 onClick = {
-                    context.startActivity(
-                        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                            data = android.net.Uri.fromParts("package", context.packageName, null)
-                        },
-                    )
+                    runCatching {
+                        context.startActivity(
+                            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                                data = android.net.Uri.fromParts("package", context.packageName, null)
+                            },
+                        )
+                    }
                 },
                 primary = true,
                 modifier = Modifier.focusRequester(focusRequester),
@@ -120,7 +120,7 @@ private fun NetworkBlockedScreen(modifier: Modifier = Modifier) {
         },
         modifier = modifier
             .fillMaxSize()
-            .padding(horizontal = 48.dp),
+            .background(MaterialTheme.colorScheme.background),
     )
 }
 
@@ -149,6 +149,6 @@ private fun FailedScreen(reason: ReceiverFailure, modifier: Modifier = Modifier)
         isError = true,
         modifier = modifier
             .fillMaxSize()
-            .padding(horizontal = 48.dp),
+            .background(MaterialTheme.colorScheme.background),
     )
 }
