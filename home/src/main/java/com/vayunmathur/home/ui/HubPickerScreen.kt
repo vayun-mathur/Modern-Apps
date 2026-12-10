@@ -7,9 +7,12 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
@@ -22,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
@@ -104,7 +108,12 @@ fun HubPickerScreen(
         actions = {
             OutlinedButton(onClick = onSetupNewHub) {
                 IconBluetooth()
-                Text(stringResource(R.string.picker_setup_hub))
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    stringResource(R.string.picker_setup_hub),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         },
     ) { padding ->
@@ -116,13 +125,6 @@ fun HubPickerScreen(
             if (status.isNotBlank()) {
                 item(key = "status") { Text(status, color = MaterialTheme.colorScheme.error) }
             }
-            item(key = "hint") {
-                Text(
-                    stringResource(R.string.picker_hint),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
             if (blocked) {
                 item(key = "blocked") {
                     Card(modifier = Modifier.fillMaxWidth()) {
@@ -131,13 +133,21 @@ fun HubPickerScreen(
                                 stringResource(R.string.picker_blocked_title),
                                 style = MaterialTheme.typography.titleMedium,
                             )
-                            Text(stringResource(R.string.picker_blocked_body))
-                            if (LocalNetworkAccess.requiresRuntimeGrant(Build.VERSION.SDK_INT)) {
-                                Button(
-                                    onClick = { permissionLauncher.launch(LocalNetworkAccess.PERMISSION) },
-                                ) { Text(stringResource(R.string.picker_blocked_allow)) }
+                            Text(
+                                stringResource(R.string.picker_blocked_body),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                if (LocalNetworkAccess.requiresRuntimeGrant(Build.VERSION.SDK_INT)) {
+                                    Button(
+                                        onClick = { permissionLauncher.launch(LocalNetworkAccess.PERMISSION) },
+                                    ) { Text(stringResource(R.string.picker_blocked_allow)) }
+                                }
+                                OutlinedButton(onClick = retryWithPermissionCheck) {
+                                    Text(stringResource(R.string.picker_retry))
+                                }
                             }
-                            Button(onClick = retryWithPermissionCheck) { Text(stringResource(R.string.picker_retry)) }
                         }
                     }
                 }
@@ -149,10 +159,18 @@ fun HubPickerScreen(
                                 stringResource(R.string.picker_none_title),
                                 style = MaterialTheme.typography.titleMedium,
                             )
-                            Text(stringResource(R.string.picker_none_body))
-                            Button(onClick = retryWithPermissionCheck) { Text(stringResource(R.string.picker_retry)) }
-                            OutlinedButton(onClick = onSetupNewHub) {
-                                Text(stringResource(R.string.picker_setup_hub))
+                            Text(
+                                stringResource(R.string.picker_none_body),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(onClick = retryWithPermissionCheck) {
+                                    Text(stringResource(R.string.picker_retry))
+                                }
+                                OutlinedButton(onClick = onSetupNewHub) {
+                                    Text(stringResource(R.string.picker_setup_hub))
+                                }
                             }
                         }
                     }
@@ -160,20 +178,29 @@ fun HubPickerScreen(
             }
             items(hubs, key = { it.hubId }) { hub ->
                 val compatible = hub.protocolVersion == HomeContract.PROTOCOL_VERSION
-                Card(modifier = Modifier.fillMaxWidth()) {
+                Card(
+                    onClick = { onPick(hub) },
+                    enabled = compatible,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
                     ListItem(
-                        headlineContent = { Text(hub.name) },
+                        headlineContent = {
+                            Text(hub.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        },
                         supportingContent = {
                             Text(
-                                if (compatible) {
-                                    "${hub.host}:${hub.port}"
-                                } else {
-                                    stringResource(
-                                        R.string.picker_incompatible,
-                                        hub.protocolVersion,
-                                        HomeContract.PROTOCOL_VERSION,
-                                    )
-                                },
+                                text =
+                                    if (compatible) {
+                                        "${hub.host}:${hub.port}"
+                                    } else {
+                                        stringResource(
+                                            R.string.picker_incompatible,
+                                            hub.protocolVersion,
+                                            HomeContract.PROTOCOL_VERSION,
+                                        )
+                                    },
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         },
                         leadingContent = { IconHome() },
@@ -188,29 +215,38 @@ fun HubPickerScreen(
             }
             if (lastHub != null && hubs.none { it.hubId == lastHub.hubId }) {
                 item(key = "last-hub-${lastHub.hubId}") {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    val remembered =
+                        DiscoveredHub(
+                            hubId = lastHub.hubId,
+                            name = lastHub.name,
+                            host = lastHub.host,
+                            port = lastHub.port,
+                        )
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
-                            stringResource(R.string.picker_last_hub, lastHub.name),
+                            stringResource(R.string.picker_last_hub),
                             style = MaterialTheme.typography.titleSmall,
                         )
-                        Card(modifier = Modifier.fillMaxWidth()) {
+                        Card(
+                            onClick = { onPick(remembered) },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
                             ListItem(
-                                headlineContent = { Text(lastHub.name) },
-                                supportingContent = { Text("${lastHub.host}:${lastHub.port}") },
+                                headlineContent = {
+                                    Text(lastHub.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                },
+                                supportingContent = {
+                                    Text(
+                                        "${lastHub.host}:${lastHub.port}",
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                },
                                 leadingContent = { IconHome() },
                                 trailingContent = {
-                                    Button(
-                                        onClick = {
-                                            onPick(
-                                                DiscoveredHub(
-                                                    hubId = lastHub.hubId,
-                                                    name = lastHub.name,
-                                                    host = lastHub.host,
-                                                    port = lastHub.port,
-                                                ),
-                                            )
-                                        },
-                                    ) { Text(stringResource(R.string.picker_connect)) }
+                                    Button(onClick = { onPick(remembered) }) {
+                                        Text(stringResource(R.string.picker_connect))
+                                    }
                                 },
                             )
                         }

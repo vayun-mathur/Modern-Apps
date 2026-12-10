@@ -65,7 +65,11 @@ fun TvHubPickerScreen(
                         if (compatible) {
                             "${hub.host}:${hub.port}"
                         } else {
-                            "Protocol v${hub.protocolVersion} (requires v${HomeContract.PROTOCOL_VERSION})"
+                            stringResource(
+                                R.string.picker_incompatible,
+                                hub.protocolVersion,
+                                HomeContract.PROTOCOL_VERSION,
+                            )
                         },
                     onClick = { onPick(hub) },
                     leading = { IconHome() },

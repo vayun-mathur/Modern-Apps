@@ -143,8 +143,7 @@ class HomeViewModel internal constructor(
     fun connect(hub: DiscoveredHub): Boolean {
         if (hub.protocolVersion != HomeContract.PROTOCOL_VERSION) {
             failBeforeConnect(
-                "Hub uses protocol v${hub.protocolVersion}, " +
-                    "but this app requires v${HomeContract.PROTOCOL_VERSION}.",
+                "Incompatible protocol v${hub.protocolVersion} (needs v${HomeContract.PROTOCOL_VERSION}).",
             )
             return false
         }
@@ -237,7 +236,7 @@ class HomeViewModel internal constructor(
                             phase = ClientPhase.FAILED,
                             busy = false,
                             localNetworkBlocked = true,
-                            status = "Local network access is off for Home.",
+                            status = "Local network access is off.",
                         )
                     }
                 } catch (e: IOException) {
@@ -362,7 +361,7 @@ class HomeViewModel internal constructor(
         commandId: Int,
         args: Map<String, String> = emptyMap(),
     ) {
-        sendIfConnected("that change") {
+        sendIfConnected("change") {
             HomeMessage.InvokeCommand(nextRequestId++, nodeId, endpointId, clusterId, commandId, args)
         }
     }
@@ -372,7 +371,7 @@ class HomeViewModel internal constructor(
         nodeId: Long,
         setupCode: String,
     ) {
-        sendIfConnected("that commissioning request", markBusy = true) {
+        sendIfConnected("commissioning", markBusy = true) {
             HomeMessage.CommissionDevice(nextRequestId++, nodeId, setupCode)
         }
     }
@@ -385,7 +384,7 @@ class HomeViewModel internal constructor(
         name: String = "",
         roomId: String? = null,
     ) {
-        sendIfConnected("that commissioning request", markBusy = true) {
+        sendIfConnected("commissioning", markBusy = true) {
             HomeMessage.CommissionByPayload(
                 requestId = nextRequestId++,
                 payload = payload,
@@ -401,13 +400,13 @@ class HomeViewModel internal constructor(
         nodeId: Long,
         name: String,
     ) {
-        sendIfConnected("that rename") {
+        sendIfConnected("rename") {
             HomeMessage.RenameDevice(nextRequestId++, nodeId, name)
         }
     }
 
     fun removeDevice(nodeId: Long) {
-        sendIfConnected("that removal", markBusy = true) {
+        sendIfConnected("removal", markBusy = true) {
             HomeMessage.RemoveDevice(nextRequestId++, nodeId)
         }
     }
@@ -415,7 +414,7 @@ class HomeViewModel internal constructor(
     fun openCommissioningWindow(nodeId: Long) {
         var trackedRequestId: Long? = null
         sendIfConnected(
-            actionLabel = "that sharing request",
+            actionLabel = "sharing",
             markBusy = true,
             onSendFailed = { trackedRequestId?.let(pendingShareByRequestId::remove) },
         ) {
@@ -461,7 +460,7 @@ class HomeViewModel internal constructor(
                     it.copy(
                         status =
                             if (wantSession) {
-                                "Reconnecting… $actionLabel was not sent."
+                                "Reconnecting… $actionLabel not sent."
                             } else {
                                 "Not connected."
                             },
@@ -482,7 +481,7 @@ class HomeViewModel internal constructor(
                         busy = if (markBusy) false else current.busy,
                         status =
                             if (wantSession) {
-                                "Reconnecting… $actionLabel was not sent."
+                                "Reconnecting… $actionLabel not sent."
                             } else {
                                 "Could not send $actionLabel."
                             },
@@ -523,7 +522,7 @@ class HomeViewModel internal constructor(
                             if (message.success) {
                                 ""
                             } else {
-                                message.detail.ifBlank { "Commissioning did not complete." }
+                                message.detail.ifBlank { "Commissioning failed." }
                             },
                     )
                 }
@@ -562,8 +561,7 @@ class HomeViewModel internal constructor(
             onRefused(
                 source,
                 HomeMessage.Refused(
-                    "Hub uses protocol v${message.protocolVersion}, " +
-                        "but this app requires v${HomeContract.PROTOCOL_VERSION}.",
+                    "Incompatible protocol v${message.protocolVersion} (needs v${HomeContract.PROTOCOL_VERSION}).",
                 ),
             )
             return
@@ -610,7 +608,7 @@ class HomeViewModel internal constructor(
             } else {
                 current.copy(
                     busy = false,
-                    status = message.detail.ifBlank { "Could not open a sharing window." },
+                    status = message.detail.ifBlank { "Could not create sharing code." },
                 )
             }
         }

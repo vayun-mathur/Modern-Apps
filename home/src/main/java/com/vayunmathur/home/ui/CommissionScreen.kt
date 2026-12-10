@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -13,6 +14,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.home.R
 import com.vayunmathur.home.domain.CommissioningState
@@ -22,6 +28,9 @@ import com.vayunmathur.home.domain.isValidManualCode
 import com.vayunmathur.home.protocol.HubSnapshotDto
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
+import com.vayunmathur.library.ui.IconButton
+import com.vayunmathur.library.ui.IconVisibilityOff
+import com.vayunmathur.library.ui.IconVisible
 import com.vayunmathur.library.ui.LabeledTextField
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
@@ -42,18 +51,60 @@ fun CommissionScreen(
     onCommissionPayload: (payload: String, wifiSsid: String, wifiPsk: String, name: String) -> Unit,
 ) {
     val device = nodeId?.let { id -> snapshot?.devices?.firstOrNull { it.nodeId == id } }
-    var code by remember { mutableStateOf("") }
-    var deviceName by remember { mutableStateOf("") }
-    var wifiSsid by remember { mutableStateOf("") }
-    var wifiPsk by remember { mutableStateOf("") }
-    var showInvalid by remember { mutableStateOf(false) }
-    var wifiError by remember { mutableStateOf<WifiValidationError?>(null) }
+    var code by remember(nodeId) { mutableStateOf("") }
+    var deviceName by remember(nodeId) { mutableStateOf("") }
+    var wifiSsid by remember(nodeId) { mutableStateOf("") }
+    var wifiPsk by remember(nodeId) { mutableStateOf("") }
+    var showWifiPsk by remember(nodeId) { mutableStateOf(false) }
+    var showInvalid by remember(nodeId) { mutableStateOf(false) }
+    var wifiError by remember(nodeId) { mutableStateOf<WifiValidationError?>(null) }
 
     val matterState =
         device?.let {
             runCatching { CommissioningState.valueOf(it.commissioningState) }
                 .getOrDefault(CommissioningState.DISCOVERED)
         }
+    val canSubmit = !busy && matterState != CommissioningState.COMMISSIONING
+    val ssidError =
+        wifiError?.takeIf {
+            it == WifiValidationError.EMPTY_SSID || it == WifiValidationError.SSID_TOO_LONG
+        }
+    val pskError =
+        wifiError?.takeIf {
+            it == WifiValidationError.PSK_TOO_SHORT || it == WifiValidationError.PSK_TOO_LONG
+        }
+    val submitCommission = {
+        if (canSubmit) {
+            if (nodeId != null) {
+                if (isValidManualCode(code)) {
+                    onCommissionNode(nodeId, MatterCommissioning.normalizePayload(code))
+                } else {
+                    showInvalid = true
+                }
+            } else {
+                val trimmedSsid = wifiSsid.trim()
+                val hasWifiInput = trimmedSsid.isNotEmpty() || wifiPsk.isNotEmpty()
+                val credError =
+                    if (hasWifiInput) {
+                        MatterCommissioning.validateWifiCredentials(trimmedSsid, wifiPsk)
+                    } else {
+                        null
+                    }
+                if (!MatterCommissioning.isValidPayload(code)) {
+                    showInvalid = true
+                } else if (credError != null) {
+                    wifiError = credError
+                } else {
+                    onCommissionPayload(
+                        MatterCommissioning.normalizePayload(code),
+                        trimmedSsid,
+                        wifiPsk,
+                        deviceName.trim(),
+                    )
+                }
+            }
+        }
+    }
 
     AppScaffold(
         title = stringResource(R.string.matter_code_title),
@@ -72,13 +123,22 @@ fun CommissionScreen(
                 Text(stringResource(R.string.device_missing))
             } else {
                 if (device != null) {
-                    Text(device.name, style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        device.name,
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                     if (matterState != null) {
                         Text(matterStateText(matterState))
                     }
                 }
                 if (matterState != CommissioningState.OPERATIONAL) {
-                    Text(stringResource(R.string.matter_code_body))
+                    Text(
+                        stringResource(R.string.matter_code_body),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                     LabeledTextField(
                         value = code,
                         onValueChange = {
@@ -88,7 +148,14 @@ fun CommissionScreen(
                         label = stringResource(R.string.matter_code_label),
                         placeholder = stringResource(R.string.matter_code_hint),
                         singleLine = true,
-                        enabled = !busy && matterState != CommissioningState.COMMISSIONING,
+                        imeAction = if (nodeId == null) ImeAction.Next else ImeAction.Done,
+                        keyboardActions =
+                            if (nodeId == null) {
+                                KeyboardActions.Default
+                            } else {
+                                KeyboardActions(onDone = { submitCommission() })
+                            },
+                        enabled = canSubmit,
                         isError = showInvalid,
                         supportingText =
                             if (showInvalid) stringResource(R.string.matter_code_invalid) else null,
@@ -100,13 +167,13 @@ fun CommissionScreen(
                             onValueChange = { deviceName = it },
                             label = stringResource(R.string.matter_device_name_label),
                             singleLine = true,
+                            imeAction = ImeAction.Next,
                             enabled = !busy,
                             modifier = Modifier.fillMaxWidth(),
                         )
                         Text(
                             stringResource(R.string.matter_wifi_hint),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.titleSmall,
                         )
                         LabeledTextField(
                             value = wifiSsid,
@@ -116,7 +183,10 @@ fun CommissionScreen(
                             },
                             label = stringResource(R.string.setup_ssid_label),
                             singleLine = true,
+                            imeAction = ImeAction.Next,
                             enabled = !busy,
+                            isError = ssidError != null,
+                            supportingText = ssidError?.let { wifiValidationMessage(it) },
                             modifier = Modifier.fillMaxWidth(),
                         )
                         LabeledTextField(
@@ -127,48 +197,25 @@ fun CommissionScreen(
                             },
                             label = stringResource(R.string.setup_psk_label),
                             singleLine = true,
+                            keyboardType = KeyboardType.Password,
+                            imeAction = ImeAction.Done,
+                            keyboardActions = KeyboardActions(onDone = { submitCommission() }),
+                            visualTransformation =
+                                if (showWifiPsk) VisualTransformation.None else PasswordVisualTransformation(),
+                            trailingIcon = {
+                                IconButton(onClick = { showWifiPsk = !showWifiPsk }) {
+                                    if (showWifiPsk) IconVisibilityOff() else IconVisible()
+                                }
+                            },
                             enabled = !busy,
+                            isError = pskError != null,
+                            supportingText = pskError?.let { wifiValidationMessage(it) },
                             modifier = Modifier.fillMaxWidth(),
                         )
-                        wifiError?.let { err ->
-                            Text(
-                                wifiValidationMessage(err),
-                                color = MaterialTheme.colorScheme.error,
-                            )
-                        }
                     }
                     Button(
-                        onClick = {
-                            if (nodeId != null) {
-                                if (isValidManualCode(code)) {
-                                    onCommissionNode(nodeId, MatterCommissioning.normalizePayload(code))
-                                } else {
-                                    showInvalid = true
-                                }
-                            } else {
-                                val trimmedSsid = wifiSsid.trim()
-                                val hasWifiInput = trimmedSsid.isNotEmpty() || wifiPsk.isNotEmpty()
-                                val credError =
-                                    if (hasWifiInput) {
-                                        MatterCommissioning.validateWifiCredentials(trimmedSsid, wifiPsk)
-                                    } else {
-                                        null
-                                    }
-                                if (!MatterCommissioning.isValidPayload(code)) {
-                                    showInvalid = true
-                                } else if (credError != null) {
-                                    wifiError = credError
-                                } else {
-                                    onCommissionPayload(
-                                        MatterCommissioning.normalizePayload(code),
-                                        trimmedSsid,
-                                        wifiPsk,
-                                        deviceName.trim(),
-                                    )
-                                }
-                            }
-                        },
-                        enabled = !busy && matterState != CommissioningState.COMMISSIONING,
+                        onClick = submitCommission,
+                        enabled = canSubmit,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text(stringResource(R.string.matter_code_start))

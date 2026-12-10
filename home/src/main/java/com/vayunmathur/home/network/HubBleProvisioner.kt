@@ -118,7 +118,7 @@ internal class BleProvisionController(
             _provisionStatus.value =
                 HubProvisionStatus(
                     state = HubBleContract.STATE_CONNECTING,
-                    detail = "Connecting to hub over Bluetooth…",
+                    detail = "Connecting over Bluetooth…",
                 )
         }
         closeLinkQuietly(previous)
@@ -127,11 +127,11 @@ internal class BleProvisionController(
                 connect(generation)
             } catch (e: SecurityException) {
                 Log.status(TAG, "connectGatt refused", e)
-                failIfCurrent(generation, null, "Bluetooth permission is required to set up the hub.")
+                failIfCurrent(generation, null, "Bluetooth permission required.")
                 return
             }
         if (opened == null) {
-            failIfCurrent(generation, null, "Could not start Bluetooth connection to hub.")
+            failIfCurrent(generation, null, "Could not connect over Bluetooth.")
             return
         }
         val keep =
@@ -161,7 +161,7 @@ internal class BleProvisionController(
                         _provisionStatus.value =
                             HubProvisionStatus(
                                 state = HubBleContract.STATE_FAILED,
-                                detail = "Bluetooth link to hub closed (status $status).",
+                                detail = "Bluetooth disconnected ($status).",
                             )
                     }
                     step = GattStep.DONE
@@ -185,12 +185,12 @@ internal class BleProvisionController(
                 if (!link.requestMtu(PREFERRED_MTU)) {
                     if (!advanceStep(generation, GattStep.SERVICES_DISCOVERING)) return
                     if (!link.discoverServices()) {
-                        failIfCurrent(generation, link, "Could not discover hub services.")
+                        failIfCurrent(generation, link, "Could not read hub services.")
                     }
                 }
             } catch (e: SecurityException) {
                 Log.status(TAG, "Bluetooth permission lost during connect", e)
-                failIfCurrent(generation, link, "Bluetooth permission is required to set up the hub.")
+                failIfCurrent(generation, link, "Bluetooth permission required.")
             }
         }
     }
@@ -202,11 +202,11 @@ internal class BleProvisionController(
         if (!advanceStep(generation, GattStep.SERVICES_DISCOVERING)) return
         try {
             if (!link.discoverServices()) {
-                failIfCurrent(generation, link, "Could not discover hub services.")
+                failIfCurrent(generation, link, "Could not read hub services.")
             }
         } catch (e: SecurityException) {
             Log.status(TAG, "Bluetooth permission lost during service discovery", e)
-            failIfCurrent(generation, link, "Bluetooth permission is required to set up the hub.")
+            failIfCurrent(generation, link, "Bluetooth permission required.")
         }
     }
 
@@ -217,25 +217,25 @@ internal class BleProvisionController(
     ) {
         if (!advanceStep(generation, GattStep.NOTIFICATIONS_ENABLING)) return
         if (status != BluetoothGatt.GATT_SUCCESS) {
-            failIfCurrent(generation, link, "Service discovery failed (status $status).")
+            failIfCurrent(generation, link, "Service discovery failed ($status).")
             return
         }
         if (!link.hasProvisionCharacteristic(serviceUuid, provisionCharUuid)) {
-            failIfCurrent(generation, link, "Hub provisioning characteristic missing.")
+            failIfCurrent(generation, link, "Hub setup service missing.")
             return
         }
         try {
             when (link.enableStatusNotifications(serviceUuid, statusCharUuid, cccdUuid)) {
                 true -> return
                 false -> {
-                    failIfCurrent(generation, link, "Could not subscribe to hub status.")
+                    failIfCurrent(generation, link, "Could not read hub status.")
                     return
                 }
                 null -> sendCredentials(generation, link)
             }
         } catch (e: SecurityException) {
             Log.status(TAG, "Bluetooth permission lost enabling notifications", e)
-            failIfCurrent(generation, link, "Bluetooth permission is required to set up the hub.")
+            failIfCurrent(generation, link, "Bluetooth permission required.")
         }
     }
 
@@ -246,7 +246,7 @@ internal class BleProvisionController(
     ) {
         if (status != BluetoothGatt.GATT_SUCCESS) {
             if (isBeforeStep(generation, GattStep.CREDENTIALS_WRITING)) {
-                failIfCurrent(generation, link, "Could not subscribe to hub status (status $status).")
+                failIfCurrent(generation, link, "Could not read hub status ($status).")
             }
             return
         }
@@ -260,7 +260,7 @@ internal class BleProvisionController(
     ) {
         if (status != BluetoothGatt.GATT_SUCCESS) {
             if (isBeforeStep(generation, GattStep.DONE)) {
-                failIfCurrent(generation, link, "Hub rejected Wi-Fi credentials (status $status).")
+                failIfCurrent(generation, link, "Hub rejected Wi-Fi ($status).")
             }
             return
         }
@@ -271,7 +271,7 @@ internal class BleProvisionController(
                 _provisionStatus.value =
                     HubProvisionStatus(
                         state = HubBleContract.STATE_CONNECTING,
-                        detail = "Hub is joining Wi-Fi…",
+                        detail = "Joining Wi-Fi…",
                     )
             }
         }
@@ -343,7 +343,7 @@ internal class BleProvisionController(
                 _provisionStatus.value =
                     HubProvisionStatus(
                         state = HubBleContract.STATE_CONNECTING,
-                        detail = "Sending Wi-Fi credentials to hub…",
+                        detail = "Sending Wi-Fi details…",
                     )
                 pendingPayload
             }
@@ -352,11 +352,11 @@ internal class BleProvisionController(
                 link.writeProvisionPayload(serviceUuid, provisionCharUuid, payload)
             } catch (e: SecurityException) {
                 Log.status(TAG, "Bluetooth permission lost writing credentials", e)
-                failIfCurrent(generation, link, "Bluetooth permission is required to set up the hub.")
+                failIfCurrent(generation, link, "Bluetooth permission required.")
                 return
             }
         if (!started) {
-            failIfCurrent(generation, link, "Could not send Wi-Fi credentials to hub.")
+            failIfCurrent(generation, link, "Could not send Wi-Fi details.")
         }
     }
 
@@ -486,7 +486,7 @@ internal class HubBleProvisioner(
         stopScan()
         val activeAdapter =
             adapter?.takeIf { it.isEnabled } ?: run {
-                controller.reportFailure("Turn on Bluetooth to set up the hub.")
+                controller.reportFailure("Turn on Bluetooth.")
                 return
             }
         val device =
@@ -495,7 +495,7 @@ internal class HubBleProvisioner(
             } catch (_: IllegalArgumentException) {
                 null
             } ?: run {
-                controller.reportFailure("Hub Bluetooth device not found.")
+                controller.reportFailure("Hub not found over Bluetooth.")
                 return
             }
         val payload = HubBleCodec.encodeProvision(request)

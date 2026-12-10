@@ -59,7 +59,8 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/home/ui/HubPickerScreen.kt — phone hub list, remembered hub, BLE setup entry
 - com/vayunmathur/home/ui/HubSetupScreen.kt — phone BLE scan + Wi-Fi credential provisioning
 - com/vayunmathur/home/ui/HubScreen.kt — phone hub health, rooms, device list, add-device action
-- com/vayunmathur/home/ui/DeviceScreen.kt — phone controls (OnOff/Level/Color/Lock/Sensors) and rename/share/remove
+- com/vayunmathur/home/ui/DeviceScreen.kt — phone controls (OnOff/Level/Color/Lock/Sensors) and management host
+- com/vayunmathur/home/ui/DeviceManagementSection.kt — device rename, multi-admin sharing code, and removal controls
 - com/vayunmathur/home/ui/CommissionScreen.kt — phone Matter QR/manual commissioning + optional Wi-Fi credentials
 - com/vayunmathur/home/ui/HomeDeviceIcon.kt — device-type icon mapping and state summary formatting
 - com/vayunmathur/home/ui/TvNavigation.kt — TV client navigation host

@@ -2,13 +2,17 @@ package com.vayunmathur.home.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
@@ -34,8 +38,9 @@ import com.vayunmathur.home.protocol.TemperatureAttribute
 import com.vayunmathur.library.tv.TvButton
 import com.vayunmathur.library.tv.TvInitialFocus
 import com.vayunmathur.library.tv.TvSwitchRow
+import com.vayunmathur.library.ui.IconAdd
 import com.vayunmathur.library.ui.IconLock
-import com.vayunmathur.library.ui.IconVolumeUp
+import com.vayunmathur.library.ui.IconRemove
 
 /** TV client D-pad controls for one Matter device on the connected hub. */
 @Composable
@@ -80,12 +85,18 @@ fun TvDeviceScreen(
             ?.let(::parseOccupancy)
 
     Column(
-        modifier = Modifier.padding(horizontal = 48.dp, vertical = 28.dp),
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 48.dp, vertical = 28.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text(
             text = device?.name ?: stringResource(R.string.device_title),
             style = MaterialTheme.typography.headlineMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
         if (status.isNotBlank()) {
             Text(text = status)
@@ -112,9 +123,13 @@ fun TvDeviceScreen(
             }
             if (hasLevel) {
                 val levelEndpoint = endpointForCluster(device.endpoints, ClusterId.LEVEL_CONTROL)
-                Text("Level: $level", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    stringResource(R.string.device_level_value, level),
+                    style = MaterialTheme.typography.titleMedium,
+                )
                 TvButton(
                     text = stringResource(R.string.tv_level_down),
+                    icon = { IconRemove() },
                     onClick = {
                         onCommand(
                             nodeId,
@@ -128,7 +143,7 @@ fun TvDeviceScreen(
                 )
                 TvButton(
                     text = stringResource(R.string.tv_level_up),
-                    icon = { IconVolumeUp() },
+                    icon = { IconAdd() },
                     onClick = {
                         onCommand(
                             nodeId,
@@ -168,6 +183,11 @@ fun TvDeviceScreen(
                     "${stringResource(R.string.device_occupancy)}: " +
                         stringResource(if (occupancy) R.string.device_occupied else R.string.device_clear),
                 )
+            }
+            val hasAnyDisplay =
+                hasOnOff || hasLevel || hasLock || tempDisplay != null || humidityDisplay != null || occupancy != null
+            if (!hasAnyDisplay) {
+                Text(stringResource(R.string.device_no_controls))
             }
         }
         val focusBack = device == null || (!hasOnOff && !hasLevel && !hasLock)

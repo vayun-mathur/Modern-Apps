@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -20,6 +21,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
@@ -36,6 +42,9 @@ import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.IconBluetooth
+import com.vayunmathur.library.ui.IconButton
+import com.vayunmathur.library.ui.IconVisibilityOff
+import com.vayunmathur.library.ui.IconVisible
 import com.vayunmathur.library.ui.LabeledTextField
 import com.vayunmathur.library.ui.ListItem
 import com.vayunmathur.library.ui.MaterialTheme
@@ -102,11 +111,32 @@ fun HubSetupScreen(
     var selectedAddress by remember { mutableStateOf<String?>(null) }
     var ssid by remember { mutableStateOf("") }
     var psk by remember { mutableStateOf("") }
+    var showPsk by remember { mutableStateOf(false) }
     var hubName by remember { mutableStateOf("") }
     var validationError by remember { mutableStateOf<WifiValidationError?>(null) }
 
     val selected = candidates.firstOrNull { it.address == selectedAddress } ?: candidates.firstOrNull()
     val inProgress = provisionStatus?.state == HubBleContract.STATE_CONNECTING
+    val ssidError =
+        validationError?.takeIf {
+            it == WifiValidationError.EMPTY_SSID || it == WifiValidationError.SSID_TOO_LONG
+        }
+    val pskError =
+        validationError?.takeIf {
+            it == WifiValidationError.PSK_TOO_SHORT || it == WifiValidationError.PSK_TOO_LONG
+        }
+    val submitProvision = {
+        val target = selected
+        if (target != null && !inProgress) {
+            val trimmedSsid = ssid.trim()
+            val err = MatterCommissioning.validateWifiCredentials(trimmedSsid, psk)
+            if (err != null) {
+                validationError = err
+            } else {
+                onProvision(target.address, trimmedSsid, psk, hubName.trim())
+            }
+        }
+    }
 
     AppScaffold(
         title = stringResource(R.string.setup_title),
@@ -164,21 +194,44 @@ fun HubSetupScreen(
                 ) { Text(stringResource(R.string.setup_scan)) }
 
                 if (candidates.isEmpty()) {
-                    Text(stringResource(R.string.setup_none))
+                    Text(
+                        stringResource(R.string.setup_none),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 } else {
                     candidates.forEach { hub ->
-                        Card(modifier = Modifier.fillMaxWidth()) {
+                        val isSelected = selected?.address == hub.address
+                        Card(
+                            onClick = { selectedAddress = hub.address },
+                            enabled = !inProgress && !isSelected,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
                             ListItem(
-                                headlineContent = { Text(hub.name) },
-                                supportingContent = { Text("${hub.address} · ${hub.rssi} dBm") },
+                                headlineContent = {
+                                    Text(hub.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                },
+                                supportingContent = {
+                                    Text(
+                                        "${hub.address} · ${hub.rssi} dBm",
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                },
                                 leadingContent = { IconBluetooth() },
                                 trailingContent = {
                                     OutlinedButton(
                                         onClick = { selectedAddress = hub.address },
-                                        enabled = !inProgress && selected?.address != hub.address,
+                                        enabled = !inProgress && !isSelected,
                                     ) {
                                         Text(
-                                            if (selected?.address == hub.address) "Selected" else "Select",
+                                            stringResource(
+                                                if (isSelected) {
+                                                    R.string.setup_selected_label
+                                                } else {
+                                                    R.string.setup_select
+                                                },
+                                            ),
                                         )
                                     }
                                 },
@@ -191,6 +244,8 @@ fun HubSetupScreen(
                     Text(
                         stringResource(R.string.setup_selected, selected.name),
                         style = MaterialTheme.typography.titleSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                     LabeledTextField(
                         value = ssid,
@@ -200,7 +255,10 @@ fun HubSetupScreen(
                         },
                         label = stringResource(R.string.setup_ssid_label),
                         singleLine = true,
+                        imeAction = ImeAction.Next,
                         enabled = !inProgress,
+                        isError = ssidError != null,
+                        supportingText = ssidError?.let { wifiValidationMessage(it) },
                         modifier = Modifier.fillMaxWidth(),
                     )
                     LabeledTextField(
@@ -211,7 +269,18 @@ fun HubSetupScreen(
                         },
                         label = stringResource(R.string.setup_psk_label),
                         singleLine = true,
+                        keyboardType = KeyboardType.Password,
+                        imeAction = ImeAction.Next,
+                        visualTransformation =
+                            if (showPsk) VisualTransformation.None else PasswordVisualTransformation(),
+                        trailingIcon = {
+                            IconButton(onClick = { showPsk = !showPsk }) {
+                                if (showPsk) IconVisibilityOff() else IconVisible()
+                            }
+                        },
                         enabled = !inProgress,
+                        isError = pskError != null,
+                        supportingText = pskError?.let { wifiValidationMessage(it) },
                         modifier = Modifier.fillMaxWidth(),
                     )
                     LabeledTextField(
@@ -220,25 +289,13 @@ fun HubSetupScreen(
                         label = stringResource(R.string.setup_hub_name_label),
                         placeholder = stringResource(R.string.setup_hub_name_hint),
                         singleLine = true,
+                        imeAction = ImeAction.Done,
+                        keyboardActions = KeyboardActions(onDone = { submitProvision() }),
                         enabled = !inProgress,
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    validationError?.let { err ->
-                        Text(
-                            wifiValidationMessage(err),
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                    }
                     Button(
-                        onClick = {
-                            val trimmedSsid = ssid.trim()
-                            val err = MatterCommissioning.validateWifiCredentials(trimmedSsid, psk)
-                            if (err != null) {
-                                validationError = err
-                            } else {
-                                onProvision(selected.address, trimmedSsid, psk, hubName.trim())
-                            }
-                        },
+                        onClick = submitProvision,
                         enabled = !inProgress,
                         modifier = Modifier.fillMaxWidth(),
                     ) { Text(stringResource(R.string.setup_send)) }

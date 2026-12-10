@@ -53,6 +53,7 @@ internal fun matterStateText(state: CommissioningState): String =
         },
     )
 
+@Composable
 internal fun deviceSummaryText(
     snapshot: HubSnapshotDto,
     device: DeviceDto,
@@ -69,12 +70,17 @@ internal fun deviceSummaryText(
             ?.let(::formatHumidityPercent)
     val occupancy = attributeForCluster(attrs, device, ClusterId.OCCUPANCY_SENSING, OccupancyAttribute.OCCUPANCY)
     return listOfNotNull(
-        onOff?.let(::parseOnOff)?.let { if (it) "On" else "Off" },
-        level?.let(::parseLevel)?.let { "Level $it" },
-        lock?.let { if (it == "1" || it.equals("locked", ignoreCase = true)) "Locked" else "Unlocked" },
+        onOff?.let(::parseOnOff)?.let { stringResource(if (it) R.string.device_on else R.string.device_off) },
+        level?.let(::parseLevel)?.let { stringResource(R.string.device_level_short, it) },
+        lock?.let {
+            val locked = it == "1" || it.equals("locked", ignoreCase = true)
+            stringResource(if (locked) R.string.device_locked else R.string.device_unlocked)
+        },
         temp,
         humidity,
-        occupancy?.let(::parseOccupancy)?.let { if (it) "Occupied" else "Clear" },
-        if (!device.reachable) "Unreachable" else null,
+        occupancy?.let(::parseOccupancy)?.let {
+            stringResource(if (it) R.string.device_occupied else R.string.device_clear)
+        },
+        if (!device.reachable) stringResource(R.string.device_unreachable) else null,
     ).joinToString(" · ")
 }

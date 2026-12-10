@@ -2,6 +2,7 @@ package com.vayunmathur.home.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -15,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.home.R
 import com.vayunmathur.home.domain.ColorTempScale
@@ -43,11 +45,8 @@ import com.vayunmathur.home.protocol.OnOffCommand
 import com.vayunmathur.home.protocol.TemperatureAttribute
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
-import com.vayunmathur.library.ui.Card
-import com.vayunmathur.library.ui.LabeledTextField
 import com.vayunmathur.library.ui.ListItem
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.Slider
 import com.vayunmathur.library.ui.Switch
 import com.vayunmathur.library.ui.Text
@@ -111,8 +110,6 @@ fun DeviceScreen(
         if (!colorDragging) colorMireds = colorMiredsValue.toFloat()
     }
 
-    var editName by remember(nodeId, device?.name) { mutableStateOf(device?.name.orEmpty()) }
-
     AppScaffold(
         title = device?.name ?: stringResource(R.string.device_title),
         onNavigateBack = onNavigateBack,
@@ -157,31 +154,36 @@ fun DeviceScreen(
                     )
                 }
 
+                val hasInteractiveControl =
+                    ClusterId.ON_OFF in clusters ||
+                        ClusterId.LEVEL_CONTROL in clusters ||
+                        ClusterId.COLOR_CONTROL in clusters ||
+                        ClusterId.DOOR_LOCK in clusters
+
                 if (ClusterId.ON_OFF in clusters) {
                     val isOn = onOffValue?.let(::parseOnOff) == true
                     val onOffEndpoint = endpointForCluster(device.endpoints, ClusterId.ON_OFF)
-                    ListItem(
-                        headlineContent = { Text(stringResource(R.string.device_power)) },
-                        supportingContent = { Text(if (isOn) "On" else "Off") },
-                        trailingContent = {
-                            Switch(
-                                checked = isOn,
-                                onCheckedChange = { on ->
-                                    onCommand(
-                                        nodeId,
-                                        onOffEndpoint,
-                                        ClusterId.ON_OFF,
-                                        if (on) OnOffCommand.ON else OnOffCommand.OFF,
-                                        emptyMap(),
-                                    )
-                                },
+                    ToggleControlRow(
+                        label = stringResource(R.string.device_power),
+                        stateLabel = stringResource(if (isOn) R.string.device_on else R.string.device_off),
+                        checked = isOn,
+                        onCheckedChange = { on ->
+                            onCommand(
+                                nodeId,
+                                onOffEndpoint,
+                                ClusterId.ON_OFF,
+                                if (on) OnOffCommand.ON else OnOffCommand.OFF,
+                                emptyMap(),
                             )
                         },
                     )
                 }
                 if (ClusterId.LEVEL_CONTROL in clusters) {
                     val levelEndpoint = endpointForCluster(device.endpoints, ClusterId.LEVEL_CONTROL)
-                    Text(stringResource(R.string.device_level), style = MaterialTheme.typography.titleSmall)
+                    SliderHeader(
+                        label = stringResource(R.string.device_level),
+                        valueText = stringResource(R.string.device_level_value, LevelScale.fromSlider(sliderLevel)),
+                    )
                     Slider(
                         value = sliderLevel,
                         onValueChange = {
@@ -201,11 +203,17 @@ fun DeviceScreen(
                         },
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    Text(stringResource(R.string.device_level_value, LevelScale.fromSlider(sliderLevel)))
                 }
                 if (ClusterId.COLOR_CONTROL in clusters) {
                     val colorEndpoint = endpointForCluster(device.endpoints, ClusterId.COLOR_CONTROL)
-                    Text(stringResource(R.string.device_color_temp), style = MaterialTheme.typography.titleSmall)
+                    SliderHeader(
+                        label = stringResource(R.string.device_color_temp),
+                        valueText =
+                            stringResource(
+                                R.string.device_color_temp_value,
+                                ColorTempScale.miredsToKelvin(ColorTempScale.clampMireds(colorMireds)),
+                            ),
+                    )
                     Slider(
                         value = colorMireds,
                         onValueChange = {
@@ -228,97 +236,105 @@ fun DeviceScreen(
                         },
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    Text(
-                        stringResource(
-                            R.string.device_color_temp_value,
-                            ColorTempScale.miredsToKelvin(ColorTempScale.clampMireds(colorMireds)),
-                        ),
-                    )
                 }
                 if (ClusterId.DOOR_LOCK in clusters) {
                     val locked = lockValue == "1" || lockValue.equals("locked", ignoreCase = true)
                     val lockEndpoint = endpointForCluster(device.endpoints, ClusterId.DOOR_LOCK)
-                    ListItem(
-                        headlineContent = { Text(stringResource(R.string.device_lock)) },
-                        supportingContent = {
-                            Text(
-                                stringResource(if (locked) R.string.device_locked else R.string.device_unlocked),
-                            )
-                        },
-                        trailingContent = {
-                            Switch(
-                                checked = locked,
-                                onCheckedChange = { shouldLock ->
-                                    onCommand(
-                                        nodeId,
-                                        lockEndpoint,
-                                        ClusterId.DOOR_LOCK,
-                                        if (shouldLock) DoorLockCommand.LOCK else DoorLockCommand.UNLOCK,
-                                        emptyMap(),
-                                    )
-                                },
+                    ToggleControlRow(
+                        label = stringResource(R.string.device_lock),
+                        stateLabel = stringResource(if (locked) R.string.device_locked else R.string.device_unlocked),
+                        checked = locked,
+                        onCheckedChange = { shouldLock ->
+                            onCommand(
+                                nodeId,
+                                lockEndpoint,
+                                ClusterId.DOOR_LOCK,
+                                if (shouldLock) DoorLockCommand.LOCK else DoorLockCommand.UNLOCK,
+                                emptyMap(),
                             )
                         },
                     )
                 }
                 if (tempDisplay != null) {
-                    ListItem(
-                        headlineContent = { Text(stringResource(R.string.device_temperature)) },
-                        trailingContent = { Text(tempDisplay) },
-                    )
+                    ReadoutRow(stringResource(R.string.device_temperature), tempDisplay)
                 }
                 if (humidityDisplay != null) {
-                    ListItem(
-                        headlineContent = { Text(stringResource(R.string.device_humidity)) },
-                        trailingContent = { Text(humidityDisplay) },
-                    )
+                    ReadoutRow(stringResource(R.string.device_humidity), humidityDisplay)
                 }
                 if (occupancy != null) {
-                    ListItem(
-                        headlineContent = { Text(stringResource(R.string.device_occupancy)) },
-                        trailingContent = {
-                            Text(stringResource(if (occupancy) R.string.device_occupied else R.string.device_clear))
-                        },
+                    ReadoutRow(
+                        stringResource(R.string.device_occupancy),
+                        stringResource(if (occupancy) R.string.device_occupied else R.string.device_clear),
                     )
                 }
-                if (clusters.isEmpty() && tempDisplay == null && humidityDisplay == null && occupancy == null) {
-                    Text(stringResource(R.string.device_no_controls))
+                if (!hasInteractiveControl && tempDisplay == null && humidityDisplay == null && occupancy == null) {
+                    Text(
+                        stringResource(R.string.device_no_controls),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
 
-                LabeledTextField(
-                    value = editName,
-                    onValueChange = { editName = it },
-                    label = stringResource(R.string.device_rename_label),
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
+                DeviceManagementSection(
+                    nodeId = nodeId,
+                    currentName = device.name,
+                    matterState = matterState,
+                    sharingCode = sharingCode,
+                    onRename = onRename,
+                    onOpenSharingWindow = onOpenSharingWindow,
+                    onRemove = onRemove,
                 )
-                OutlinedButton(
-                    onClick = { onRename(nodeId, editName.trim()) },
-                    enabled = editName.isNotBlank() && editName.trim() != device.name,
-                    modifier = Modifier.fillMaxWidth(),
-                ) { Text(stringResource(R.string.device_rename_save)) }
-
-                if (matterState == CommissioningState.OPERATIONAL) {
-                    OutlinedButton(
-                        onClick = { onOpenSharingWindow(nodeId) },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) { Text(stringResource(R.string.device_share)) }
-                }
-                if (sharingCode != null) {
-                    Card(modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(stringResource(R.string.device_share_manual, sharingCode.manualCode))
-                            if (sharingCode.qrCode.isNotBlank()) {
-                                Text(sharingCode.qrCode, style = MaterialTheme.typography.bodySmall)
-                            }
-                        }
-                    }
-                }
-                OutlinedButton(
-                    onClick = { onRemove(nodeId) },
-                    modifier = Modifier.fillMaxWidth(),
-                ) { Text(stringResource(R.string.device_remove)) }
             }
         }
     }
+}
+
+@Composable
+private fun ToggleControlRow(
+    label: String,
+    stateLabel: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    ListItem(
+        headlineContent = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        supportingContent = { Text(stateLabel, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        trailingContent = { Switch(checked = checked, onCheckedChange = onCheckedChange) },
+    )
+}
+
+@Composable
+private fun SliderHeader(
+    label: String,
+    valueText: String,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            label,
+            style = MaterialTheme.typography.titleSmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            valueText,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
+private fun ReadoutRow(
+    label: String,
+    value: String,
+) {
+    ListItem(
+        headlineContent = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        trailingContent = { Text(value, maxLines = 1) },
+    )
 }
