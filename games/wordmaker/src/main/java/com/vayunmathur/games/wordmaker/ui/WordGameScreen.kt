@@ -1,10 +1,6 @@
 package com.vayunmathur.games.wordmaker.ui
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.AnimationVector1D
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.rememberTransformableState
-import androidx.compose.foundation.gestures.transformable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -12,11 +8,8 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -25,35 +18,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.lerp
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.vayunmathur.games.wordmaker.R
-import com.vayunmathur.games.wordmaker.data.CrosswordData
 import com.vayunmathur.games.wordmaker.data.GameMode
 import com.vayunmathur.games.wordmaker.platform.WordGameActions
 import com.vayunmathur.games.wordmaker.platform.WordGameUiState
+import com.vayunmathur.games.wordmaker.ui.components.CrosswordBoard
+import com.vayunmathur.games.wordmaker.ui.components.WordMakerModeChooser
 import com.vayunmathur.library.ui.AppBarAlignment
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.DesktopMaxWidthContainer
-import com.vayunmathur.library.ui.ExperimentalMaterial3Api
-import com.vayunmathur.library.ui.IconSettings
-import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.game.GameTopBarActions
 import com.vayunmathur.library.ui.isCompactHeight
-import com.vayunmathur.library.util.AchievementsManager
-import com.vayunmathur.games.wordmaker.ui.components.CrosswordBoard
-import com.vayunmathur.games.wordmaker.ui.components.WordMakerModeChooser
 import kotlinx.coroutines.delay
 
 /** Room above the wheel for the formed-word box and its padding. */
@@ -96,7 +73,7 @@ fun WordGameScreen(
     var timedOut by remember(levelKey) { mutableStateOf(false) }
     val density = LocalDensity.current
     var rootOffset by remember { mutableStateOf(Offset.Zero) }
-    var wordWithDefinition by remember { mutableStateOf<Pair<String, List<String>>?>(null) }
+    var wordWithDefinition by remember(levelKey) { mutableStateOf<Pair<String, List<String>>?>(null) }
 
     // Animation state: solution and bonus word-place flights queue up (#807) so a fast
     // second word waits for the first flight to finish instead of cancelling it.

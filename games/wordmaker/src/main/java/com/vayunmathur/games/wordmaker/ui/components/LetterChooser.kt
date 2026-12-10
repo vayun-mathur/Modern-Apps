@@ -19,10 +19,6 @@ import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -35,7 +31,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -48,15 +43,19 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vayunmathur.games.wordmaker.R
 import com.vayunmathur.games.wordmaker.data.WheelSpacing
 import com.vayunmathur.games.wordmaker.ui.ChooserLetter
+import com.vayunmathur.library.ui.FilledIconButton
 import com.vayunmathur.library.ui.IconBackspace
 import com.vayunmathur.library.ui.IconReturn
 import com.vayunmathur.library.ui.IconShuffle
+import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.animatedDp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -133,7 +132,9 @@ fun LetterChooser(
                 .onGloballyPositioned { onWordBoxPositioned(it.localToRoot(Offset.Zero)) },
             FontWeight.Bold,
             32.sp,
-            null
+            null,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
 
         // The wheel takes the room left between two equal side columns, so the shuffle button

@@ -138,7 +138,7 @@ class WordMakerComposeTest {
         }
         rule.setContent { DynamicTheme { WordGameScreen(state = state(), actions = actions, onOpenGameCenter = {}, onOpenSettings = {}) } }
         rule.onNodeWithContentDescription("Hint").performClick()
-        rule.onNodeWithText("Are you sure you want to use a hint?").assertIsDisplayed()
+        rule.onNodeWithText("Use a hint?").assertIsDisplayed()
         rule.onNodeWithText("Yes").performClick()
         assertTrue(hinted)
     }
@@ -311,7 +311,7 @@ class WordMakerComposeTest {
     }
     @Test fun dialogNoDefinition() {
         rule.setContent { DynamicTheme { DefinitionDialog(word = "zqx", definition = emptyList(), onDismiss = {}) } }
-        rule.onNodeWithText("No definition available for this word.").assertIsDisplayed()
+        rule.onNodeWithText("No definition available.").assertIsDisplayed()
     }
     @Test fun bonusWordsDialogListsAndOpensDefinition() {
         rule.setContent {
@@ -343,7 +343,7 @@ class WordMakerComposeTest {
                 }
             }
         }
-        rule.onNodeWithText("Are you sure you want to use a hint?").assertIsDisplayed()
+        rule.onNodeWithText("Use a hint?").assertIsDisplayed()
         rule.onNodeWithText("Yes").performClick()
         assertTrue(hinted)
     }

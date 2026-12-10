@@ -139,11 +139,11 @@ class ScreenInteractionsDeepTest {
             }
         }
         rule.onNodeWithContentDescription("Hint").performClick()
-        rule.onNodeWithText("Are you sure you want to use a hint?").assertIsDisplayed()
+        rule.onNodeWithText("Use a hint?").assertIsDisplayed()
         rule.onNodeWithText("No").performClick()
         rule.waitForIdle()
         assertFalse(hinted)
-        assertTrue(rule.onAllNodesWithText("Are you sure you want to use a hint?").fetchSemanticsNodes().isEmpty())
+        assertTrue(rule.onAllNodesWithText("Use a hint?").fetchSemanticsNodes().isEmpty())
     }
 
     @Test fun bonusDialogListsWordsAndDefinitionCanBeDismissedBackToTheList() {

@@ -1,8 +1,8 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- Manifest / launcher: App name. Noun, proper, word puzzle game -->
     <string name="app_name" translatable="false">Word Maker</string>
-    <!-- WordMakerViewModel: Error when parsing level data fails (CrosswordData.fromAsset null). Sentence -->
-    <string name="error_parse_level">Failed to parse level data.</string>
+    <!-- WordMakerViewModel: Error when loading or generating a level fails. Sentence -->
+    <string name="error_parse_level">Couldn\'t load level.</string>
     <!-- WordMakerTopBar: Title in casual mode when level number present. %1$d = level number integer, e.g. 12. Noun phrase -->
     <string name="level_number">Level <xliff:g id="level" example="12">%1$d</xliff:g></string>
     <!-- WordGameScreen: Accessibility label of the bonus words button (book icon, with a count badge) that opens the list of extra words found that are not in the puzzle. Noun phrase -->
@@ -14,8 +14,8 @@
     </plurals>
     <!-- Settings: Toggle for tap-to-spell input mode. Label -->
     <string name="tap_to_spell">Tap to Spell</string>
-    <!-- SettingsPage: Subtitle explaining tap-to-spell behavior. Sentence -->
-    <string name="tap_to_spell_description">Tap letters to build words instead of dragging</string>
+    <!-- SettingsPage: Subtitle explaining tap-to-spell behavior. Phrase -->
+    <string name="tap_to_spell_description">Tap letters instead of dragging</string>
     <!-- SettingsPage: Label for the row choosing how far apart the letters sit on the wheel. Noun phrase -->
     <string name="wheel_spacing">Letter Wheel Spacing</string>
     <!-- SettingsPage: Letter wheel spacing option, the standard spacing. Adjective -->
@@ -26,8 +26,8 @@
     <string name="wheel_spacing_wider">Wider</string>
     <!-- SettingsPage: Letter wheel spacing option, the widest available. Superlative adjective -->
     <string name="wheel_spacing_widest">Widest</string>
-    <!-- Hint confirmation dialog: Title asking confirm before using hint (consumes cooldown). Question sentence -->
-    <string name="hint_confirmation">Are you sure you want to use a hint?</string>
+    <!-- Hint confirmation dialog: Title asking confirm before using hint (consumes cooldown). Question -->
+    <string name="hint_confirmation">Use a hint?</string>
     <!-- Hint confirmation dialog: Confirm button. Yes -->
     <string name="yes">Yes</string>
     <!-- Hint confirmation dialog: Dismiss button. No -->
@@ -78,5 +78,7 @@
     <string name="letter_selected">Selected</string>
 
     <!-- DefinitionDialog: Body shown when the bundled dictionary has no entry for the tapped word. Sentence -->
-    <string name="no_definition_available">No definition available for this word.</string>
+    <string name="no_definition_available">No definition available.</string>
+    <!-- WordMakerGameLoader: Shown while a level or game data is loading. Verb, progressive -->
+    <string name="loading">Loading…</string>
 </resources>

@@ -23,7 +23,7 @@ class WordMakerLoadErrorTest {
         rule.setContent {
             DynamicTheme {
                 WordMakerLoadError(
-                    message = "Failed to parse level data.",
+                    message = "Couldn't load level.",
                     gameMode = GameMode.CASUAL,
                     levelNumber = 7,
                     onSelectMode = {},
@@ -33,7 +33,7 @@ class WordMakerLoadErrorTest {
                 )
             }
         }
-        rule.onNodeWithText("Failed to parse level data.").assertIsDisplayed()
+        rule.onNodeWithText("Couldn't load level.").assertIsDisplayed()
         rule.onNodeWithText("Retry").assertIsDisplayed()
         rule.onNodeWithText("Retry").performClick()
         assertEquals(1, retries)

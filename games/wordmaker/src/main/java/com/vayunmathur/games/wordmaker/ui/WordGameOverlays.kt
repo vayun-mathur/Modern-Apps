@@ -21,13 +21,13 @@ import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.vayunmathur.games.wordmaker.R
 import com.vayunmathur.games.wordmaker.data.CrosswordData
 import com.vayunmathur.games.wordmaker.platform.WordGameActions
 import com.vayunmathur.games.wordmaker.ui.components.AnimatedLetter
@@ -35,8 +35,7 @@ import com.vayunmathur.games.wordmaker.ui.components.SurfaceText
 import com.vayunmathur.games.wordmaker.ui.components.TILE_GLYPH_LINE_HEIGHT
 import com.vayunmathur.games.wordmaker.ui.dialogs.BonusWordsDialog
 import com.vayunmathur.games.wordmaker.ui.dialogs.DefinitionDialog
-import com.vayunmathur.library.ui.AlertDialog
-import com.vayunmathur.library.ui.Button
+import com.vayunmathur.library.ui.ConfirmDialog
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
 
@@ -71,22 +70,12 @@ fun WordGameOverlays(
     scale: () -> Float,
 ) {
     if (showHintDialog) {
-        AlertDialog(
-            onDismissRequest = onDismissHint,
-            title = { Text(com.vayunmathur.games.wordmaker.R.string.hint_confirmation.let { androidx.compose.ui.res.stringResource(it) }) },
-            confirmButton = {
-                Button(onClick = {
-                    actions.revealHint(crosswordData, foundWords, revealedHints)
-                    onDismissHint()
-                }) {
-                    Text(androidx.compose.ui.res.stringResource(com.vayunmathur.games.wordmaker.R.string.yes))
-                }
-            },
-            dismissButton = {
-                Button(onClick = onDismissHint) {
-                    Text(androidx.compose.ui.res.stringResource(com.vayunmathur.games.wordmaker.R.string.no))
-                }
-            }
+        ConfirmDialog(
+            title = stringResource(R.string.hint_confirmation),
+            confirmLabel = stringResource(R.string.yes),
+            dismissLabel = stringResource(R.string.no),
+            onConfirm = { actions.revealHint(crosswordData, foundWords, revealedHints) },
+            onDismiss = onDismissHint,
         )
     }
 

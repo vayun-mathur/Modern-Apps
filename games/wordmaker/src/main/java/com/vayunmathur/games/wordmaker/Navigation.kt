@@ -95,7 +95,7 @@ internal fun syncWordMakerRoute(
 }
 
 @Composable
-fun rememberAchievementsManager(levelDataStore: LevelDataStore): AchievementsManager? {
+internal fun rememberAchievementsManager(levelDataStore: LevelDataStore): AchievementsManager? {
     val context = LocalContext.current
     val state = produceState<AchievementsManager?>(initialValue = null, context, levelDataStore) {
         value = withContext(Dispatchers.IO) {

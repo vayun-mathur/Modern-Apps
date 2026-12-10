@@ -37,16 +37,26 @@ _Install: ./install games/wordmaker (dev by default)._
 - com/vayunmathur/games/wordmaker/ui/WordGameScreen.kt
 - com/vayunmathur/games/wordmaker/ui/WordGamePage.kt
 - com/vayunmathur/games/wordmaker/ui/WordGameWheel.kt
+- com/vayunmathur/games/wordmaker/ui/WordGameCornerButtons.kt
 - com/vayunmathur/games/wordmaker/ui/WordGameSubmission.kt
 - com/vayunmathur/games/wordmaker/ui/WordGameOverlays.kt
 - com/vayunmathur/games/wordmaker/ui/WordMakerGameLoader.kt
+- com/vayunmathur/games/wordmaker/ui/WordMakerLoadError.kt
+- com/vayunmathur/games/wordmaker/ui/CompetitiveLobbyPage.kt
 - com/vayunmathur/games/wordmaker/ui/CompetitiveLobbyScreen.kt
 - com/vayunmathur/games/wordmaker/ui/ChooserLetter.kt
 - com/vayunmathur/games/wordmaker/ui/SettingsPage.kt
-- com/vayunmathur/games/wordmaker/ui/dialogs/WordDialogs.kt
+- com/vayunmathur/games/wordmaker/ui/SettingsScreen.kt
+- com/vayunmathur/games/wordmaker/ui/dialogs/BonusWordsDialog.kt
+- com/vayunmathur/games/wordmaker/ui/dialogs/DefinitionDialog.kt
 - com/vayunmathur/games/wordmaker/ui/components/CrosswordBoard.kt
 - com/vayunmathur/games/wordmaker/ui/components/LetterChooser.kt
+- com/vayunmathur/games/wordmaker/ui/components/SurfaceText.kt
 - com/vayunmathur/games/wordmaker/ui/components/WordComponents.kt
+- com/vayunmathur/games/wordmaker/ui/components/DailyStatusBar.kt
+- com/vayunmathur/games/wordmaker/ui/components/CompetitiveStatusBar.kt
+- com/vayunmathur/games/wordmaker/ui/components/DifficultyDropdown.kt
+- com/vayunmathur/games/wordmaker/ui/components/WordMakerModeChooser.kt
 - com/vayunmathur/games/wordmaker/ui/components/WordMakerTopBar.kt
 
 ## Verify (this module only)

@@ -2,19 +2,25 @@ package com.vayunmathur.games.wordmaker.ui
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import com.vayunmathur.library.ui.Text
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import com.vayunmathur.games.wordmaker.R
 import com.vayunmathur.games.wordmaker.Route
 import com.vayunmathur.games.wordmaker.data.GameMode
 import com.vayunmathur.games.wordmaker.platform.WordMakerViewModel
 import com.vayunmathur.games.wordmaker.rememberAchievementsManager
+import com.vayunmathur.games.wordmaker.ui.components.WordMakerModeChooser
 import com.vayunmathur.library.ui.AchievementNotification
+import com.vayunmathur.library.ui.AppBarAlignment
+import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.game.GameTopBarActions
 import com.vayunmathur.library.util.NavBackStack
 
 @Composable
@@ -25,16 +31,10 @@ fun WordMakerGameLoader(backStack: NavBackStack<Route>, viewModel: WordMakerView
     val gameMode by viewModel.gameMode.collectAsState()
 
     val achievementsManager = rememberAchievementsManager(viewModel.levelDataStore)
-    if (achievementsManager == null) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text("Loading\u2026")
-        }
-        return
-    }
-    val newAchievement by achievementsManager.newAchievement.collectAsState()
+    val newAchievementState = achievementsManager?.newAchievement?.collectAsState()
 
-    LaunchedEffect(Unit) {
-        achievementsManager.checkExistingAchievements()
+    LaunchedEffect(achievementsManager) {
+        achievementsManager?.checkExistingAchievements()
     }
 
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -56,26 +56,69 @@ fun WordMakerGameLoader(backStack: NavBackStack<Route>, viewModel: WordMakerView
                 )
             }
 
-            crosswordData != null -> {
+            achievementsManager != null && crosswordData != null -> {
                 WordGamePage(
                     crosswordData = crosswordData!!,
                     currentLevel = currentLevel,
                     viewModel = viewModel,
                     achievementsManager = achievementsManager,
                     onOpenGameCenter = { backStack.add(Route.GameCenter) },
-                    onOpenSettings = { backStack.add(Route.Settings) }
+                    onOpenSettings = { backStack.add(Route.Settings) },
                 )
             }
 
             else -> {
-                Text("Loading\u2026")
+                WordMakerLoadingScaffold(
+                    gameMode = gameMode,
+                    levelNumber = currentLevel,
+                    onSelectMode = viewModel::setGameMode,
+                    onOpenGameCenter = { backStack.add(Route.GameCenter) },
+                    onOpenSettings = { backStack.add(Route.Settings) },
+                )
             }
         }
 
-        newAchievement?.let {
-            AchievementNotification(it) {
+        val newAchievement = newAchievementState?.value
+        if (achievementsManager != null && newAchievement != null) {
+            AchievementNotification(newAchievement) {
                 achievementsManager.dismissNotification()
             }
+        }
+    }
+}
+
+@Composable
+private fun WordMakerLoadingScaffold(
+    gameMode: GameMode,
+    levelNumber: Int,
+    onSelectMode: (GameMode) -> Unit,
+    onOpenGameCenter: () -> Unit,
+    onOpenSettings: () -> Unit,
+) {
+    AppScaffold(
+        modifier = Modifier.fillMaxSize(),
+        title = {
+            WordMakerModeChooser(
+                selected = gameMode,
+                onSelected = onSelectMode,
+                levelNumber = levelNumber,
+            )
+        },
+        actions = {
+            GameTopBarActions(
+                onOpenGameCenter = onOpenGameCenter,
+                onOpenSettings = onOpenSettings,
+            )
+        },
+        alignment = AppBarAlignment.Center,
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(stringResource(R.string.loading))
         }
     }
 }
