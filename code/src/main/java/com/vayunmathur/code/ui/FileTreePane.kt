@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.code.platform.CodeActions
@@ -59,14 +60,15 @@ fun FileTreePane(
     onOpenNewFolder: (Int?) -> Unit = {},
     onOpenRename: (Int, String) -> Unit = { _, _ -> },
     onOpenDelete: (Int, String) -> Unit = { _, _ -> },
+    modifier: Modifier = Modifier,
 ) {
-    Column(Modifier.fillMaxSize()) {
+    Column(modifier.fillMaxSize()) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = state.rootName ?: "Explorer",
+                text = state.rootName ?: stringResource(R.string.explorer),
                 modifier = Modifier.weight(1f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -91,6 +93,7 @@ fun FileTreePane(
                 Text(
                     stringResource(R.string.no_folder_opened),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
                 )
                 Spacer(Modifier.size(12.dp))
                 Button(onClick = onOpenFolder) { Text(stringResource(R.string.open_folder)) }

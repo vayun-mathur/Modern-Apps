@@ -218,7 +218,7 @@ class MetadataPreviews {
         DynamicTheme(darkTheme = true) {
             AppScaffold(
                 title = "Search",
-                search = ScaffoldSearch(query = "resolver", onQueryChange = {}, placeholder = "Search in project"),
+                search = ScaffoldSearch(query = "resolver", onQueryChange = {}, placeholder = "Search"),
             ) { padding ->
                 SearchContent(
                     query = "resolver",
@@ -335,7 +335,7 @@ class MetadataPreviews {
         DynamicTheme(darkTheme = true) {
             FuzzyPickerDialog(
                 title = "Quick open",
-                placeholder = "Type a file name",
+                placeholder = "Search",
                 items = listOf(
                     PickerItem("DocumentStore.kt", "src/DocumentStore.kt") {},
                     PickerItem("EditorViewModel.kt", "src/EditorViewModel.kt") {},
@@ -352,7 +352,7 @@ class MetadataPreviews {
         DynamicTheme(darkTheme = true) {
             FuzzyPickerDialog(
                 title = "Command palette",
-                placeholder = "Type a command",
+                placeholder = "Search",
                 items = listOf(
                     PickerItem("Quick open") {},
                     PickerItem("Save") {},
@@ -379,7 +379,7 @@ class MetadataPreviews {
         DynamicTheme(darkTheme = true) {
             FuzzyPickerDialog(
                 title = "Go to symbol",
-                placeholder = "Type a symbol name",
+                placeholder = "Search",
                 items = listOf(
                     PickerItem("alpha", "function \u00B7 1") {},
                     PickerItem("beta", "function \u00B7 2") {},
@@ -409,7 +409,7 @@ class MetadataPreviews {
         DynamicTheme(darkTheme = true) {
             FuzzyPickerDialog(
                 title = "Problems",
-                placeholder = "Problems",
+                placeholder = "Search",
                 items = listOf(
                     PickerItem("Unresolved reference: resolver", "error \u00B7 41") {},
                 ),

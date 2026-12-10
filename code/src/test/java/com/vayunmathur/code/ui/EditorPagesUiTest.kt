@@ -52,7 +52,7 @@ class EditorPagesUiTest {
     fun snippetsPageEmptyStateAndAdd() {
         val v = vm()
         rule.setContent { SnippetsPage(v, backStack()) }
-        rule.onNodeWithText("No snippets yet. Add one to expand it while you type.").assertIsDisplayed()
+        rule.onNodeWithText("No snippets yet.").assertIsDisplayed()
         rule.onNodeWithText("Add snippet").assertIsDisplayed()
     }
 

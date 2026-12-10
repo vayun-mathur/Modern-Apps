@@ -2,12 +2,15 @@ package com.vayunmathur.code.ui
 
 import android.annotation.SuppressLint
 import android.webkit.WebView
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.webkit.WebSettingsCompat
@@ -31,21 +34,25 @@ fun PreviewPage(viewModel: EditorViewModel, backStack: NavBackStack<Route>) {
     AppScaffold(title = stringResource(R.string.preview), backStack = backStack) { padding ->
         val tab = viewModel.currentTab
         if (tab == null) {
-            Text(
-                stringResource(R.string.preview_no_file),
-                Modifier.padding(padding).padding(16.dp),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Box(Modifier.padding(padding).fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+                Text(
+                    stringResource(R.string.preview_no_file),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+            }
             return@AppScaffold
         }
         val text = tab.value.text
         val html = remember(text, tab.name) { buildPreviewHtml(text, tab.language, tab.name) }
         if (html == null) {
-            Text(
-                stringResource(R.string.preview_unsupported, tab.language.label),
-                Modifier.padding(padding).padding(16.dp),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Box(Modifier.padding(padding).fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+                Text(
+                    stringResource(R.string.preview_unsupported, tab.language.label),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+            }
         } else {
             PreviewWebView(html, Modifier.padding(padding).fillMaxSize())
         }

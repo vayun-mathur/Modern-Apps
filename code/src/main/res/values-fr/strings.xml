@@ -80,9 +80,7 @@
     <string name="preview_unsupported">Aucun aperçu disponible pour les fichiers %1$s.</string>
     <string name="format_document">Mettre en forme le document</string>
     <string name="quick_open">Ouverture rapide</string>
-    <string name="quick_open_hint">Saisissez un nom de fichier</string>
     <string name="command_palette">Palette de commandes</string>
-    <string name="command_palette_hint">Saisissez une commande</string>
     <string name="redo">Rétablir</string>
     <string name="save_all">Tout enregistrer</string>
     <string name="disk_changed">Ce fichier a été modifié sur le disque.</string>
@@ -101,7 +99,6 @@
     <string name="all_languages">Tous les langages</string>
     <string name="language">Langage</string>
     <string name="go_to_symbol">Aller au symbole</string>
-    <string name="go_to_symbol_hint">Saisissez le nom d’un symbole</string>
     <string name="side_by_side">Côte à côte</string>
     <string name="resolve_conflicts">Résoudre les conflits</string>
     <string name="no_conflicts">Aucun conflit de fusion dans ce fichier.</string>

@@ -32,7 +32,7 @@ class SearchPreviewUiTest {
     @Test
     fun searchPageShowsFieldAndToggles() {
         rule.setContent { SearchPage(vm(), backStack()) }
-        rule.onNodeWithText("Search in project").assertIsDisplayed()
+        rule.onNodeWithText("Search").assertIsDisplayed()
         rule.onNodeWithText("Match case").assertIsDisplayed()
         rule.onNodeWithText("Regex").assertIsDisplayed()
     }
@@ -43,7 +43,7 @@ class SearchPreviewUiTest {
         rule.onNodeWithText("Match case").performClick()
         rule.onNodeWithText("Regex").performClick()
         // Still on the page; chips toggled without crashing.
-        rule.onNodeWithText("Search in project").assertIsDisplayed()
+        rule.onNodeWithText("Search").assertIsDisplayed()
     }
 
     @Test
@@ -74,7 +74,7 @@ class SearchPreviewUiTest {
         v.isSearching = true
         rule.setContent { SearchPage(v, backStack()) }
         // Progress indicator renders (no text); page chrome still present.
-        rule.onNodeWithText("Search in project").assertIsDisplayed()
+        rule.onNodeWithText("Search").assertIsDisplayed()
     }
 
     @Test

@@ -53,13 +53,8 @@ fun SearchContent(
                 )
             }
 
-            when {
-                isSearching -> Row(
-                    Modifier.fillMaxWidth().padding(16.dp),
-                    horizontalArrangement = Arrangement.Center,
-                ) { Text("Loading\u2026") }
-
-                query.isNotBlank() && results.isEmpty() -> Text(
+            if (!isSearching && query.isNotBlank() && results.isEmpty()) {
+                Text(
                     stringResource(R.string.no_results),
                     modifier = Modifier.padding(16.dp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -90,6 +85,7 @@ fun SearchContent(
                                 .clickable { onOpenResult(result) }
                                 .padding(start = 24.dp, end = 16.dp, top = 6.dp, bottom = 6.dp),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
                                 text = result.line.toString(),
@@ -98,6 +94,7 @@ fun SearchContent(
                             )
                             Text(
                                 text = result.preview,
+                                modifier = Modifier.weight(1f),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 style = MaterialTheme.typography.bodyMedium,

@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -49,7 +50,7 @@ fun FolderBrowserContent(
                 onClick = onOpenCurrent,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
             ) { Text(stringResource(R.string.open_this_folder)) }
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.height(8.dp))
             HorizontalDivider()
 
             LazyColumn(Modifier.fillMaxSize()) {

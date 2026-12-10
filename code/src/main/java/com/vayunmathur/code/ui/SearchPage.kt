@@ -10,7 +10,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import com.vayunmathur.code.R
 import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.code.Route
 import com.vayunmathur.code.platform.EditorViewModel
@@ -40,10 +39,15 @@ fun SearchPage(viewModel: EditorViewModel, backStack: NavBackStack<Route>) {
     AppScaffold(
         title = stringResource(UiR.string.search),
         backStack = backStack,
+        isRefreshing = state.isSearching,
+        refreshEnabled = false,
         search = ScaffoldSearch(
             query = query,
-            onQueryChange = { query = it },
-            placeholder = stringResource(R.string.search_in_project),
+            onQueryChange = {
+                query = it
+                if (it.isBlank()) viewModel.actions.searchProject("", caseSensitive, useRegex)
+            },
+            placeholder = stringResource(UiR.string.search),
         ),
     ) { padding ->
         SearchContent(

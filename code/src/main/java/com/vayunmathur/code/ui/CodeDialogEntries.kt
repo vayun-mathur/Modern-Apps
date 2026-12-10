@@ -50,7 +50,7 @@ fun EntryProviderScope<Route>.codeDialogEntries(
         val state = viewModel.uiState
         FuzzyPickerDialog(
             title = stringResource(R.string.quick_open),
-            placeholder = stringResource(R.string.quick_open_hint),
+            placeholder = stringResource(UiR.string.search),
             items = quickOpenItems(state) { path ->
                 viewModel.actions.openPath(path)
                 backStack.pop()
@@ -96,7 +96,7 @@ fun EntryProviderScope<Route>.codeDialogEntries(
         )
         FuzzyPickerDialog(
             title = stringResource(R.string.command_palette),
-            placeholder = stringResource(R.string.command_palette_hint),
+            placeholder = stringResource(UiR.string.search),
             items = commands.map { item ->
                 PickerItem(item.primary, item.secondary, item.matchKey) {
                     replaced = false
@@ -121,7 +121,7 @@ fun EntryProviderScope<Route>.codeDialogEntries(
         }
         FuzzyPickerDialog(
             title = stringResource(R.string.go_to_symbol),
-            placeholder = stringResource(R.string.go_to_symbol_hint),
+            placeholder = stringResource(UiR.string.search),
             items = symbols.map { symbol ->
                 PickerItem(
                     primary = symbol.name,
@@ -147,7 +147,7 @@ fun EntryProviderScope<Route>.codeDialogEntries(
         val state = viewModel.uiState
         FuzzyPickerDialog(
             title = stringResource(R.string.problems),
-            placeholder = stringResource(R.string.problems),
+            placeholder = stringResource(UiR.string.search),
             items = state.diagnostics.map { d ->
                 PickerItem(
                     primary = d.message,

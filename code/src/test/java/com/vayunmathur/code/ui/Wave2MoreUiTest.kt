@@ -178,7 +178,7 @@ class Wave2MoreUiTest {
         rule.setContent {
             MergeResolverDialog(text = "clean file", onResolve = {}, onDismiss = {})
         }
-        rule.onNodeWithText("No merge conflicts in this file.").assertExists()
+        rule.onNodeWithText("No merge conflicts.").assertExists()
     }
 
     // ---- Git clone + diff menus ----

@@ -47,6 +47,8 @@ fun GitPage(viewModel: EditorViewModel, backStack: NavBackStack<Route>) {
     AppScaffold(
         title = stringResource(R.string.source_control),
         backStack = backStack,
+        isRefreshing = viewModel.gitBusy,
+        onRefresh = { viewModel.refreshGit() },
         actions = {
             IconButton(onClick = { viewModel.refreshGit() }) { IconRefresh() }
         },

@@ -12,6 +12,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import com.vayunmathur.code.R
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isCtrlPressed
@@ -179,7 +181,7 @@ fun EditorScreen(
         },
     ) {
         AppScaffold(
-            title = state.currentTab?.name ?: "Code",
+            title = state.currentTab?.name ?: stringResource(R.string.app_name),
             navigationIcon = {
                 IconButton(onClick = { scope.launch { drawerState.open() } }) { IconMenu() }
             },

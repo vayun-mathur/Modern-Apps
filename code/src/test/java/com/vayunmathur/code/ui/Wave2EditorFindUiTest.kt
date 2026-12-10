@@ -331,7 +331,7 @@ class Wave2EditorFindUiTest {
     fun searchTypingWithResultsShowsGroupsAndNoResultsState() {
         val v = vm()
         rule.setContent { SearchPage(v, NavBackStack(arrayOf<Route>(Route.Search))) }
-        rule.onNodeWithText("Search in project").performTextInput("zzz-no-match-w2")
+        rule.onNodeWithText("Search").performTextInput("zzz-no-match-w2")
         rule.waitForIdle()
         rule.onNodeWithText("No results").assertExists()
     }

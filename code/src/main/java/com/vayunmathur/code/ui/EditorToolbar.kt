@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
@@ -54,6 +55,7 @@ internal fun TabStrip(state: CodeUiState, actions: CodeActions, onOpenDiscardTab
             ) {
                 Text(
                     text = tab.name,
+                    modifier = Modifier.widthIn(max = 180.dp),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     color = if (selected) MaterialTheme.colorScheme.onSurface
@@ -174,6 +176,8 @@ internal fun DiskChangedBanner(onReload: () -> Unit, onKeep: () -> Unit) {
             text = stringResource(R.string.disk_changed),
             color = MaterialTheme.colorScheme.onSecondaryContainer,
             style = MaterialTheme.typography.labelMedium,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
         TextButton(onClick = onReload) { Text(stringResource(R.string.reload)) }

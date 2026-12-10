@@ -1,11 +1,15 @@
 package com.vayunmathur.code.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
@@ -18,6 +22,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vayunmathur.code.R
@@ -37,11 +43,13 @@ fun TerminalContent(
 ) {
         Column(modifier) {
             if (!hasFolder) {
-                Text(
-                    stringResource(R.string.terminal_needs_folder),
-                    Modifier.padding(16.dp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+                    Text(
+                        stringResource(R.string.terminal_needs_folder),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                }
                 return@Column
             }
 
@@ -71,6 +79,13 @@ fun TerminalContent(
 @Composable
 private fun TerminalInput(onRun: (String) -> Unit) {
     var command by remember { mutableStateOf("") }
+    val submit = {
+        val trimmed = command.trim()
+        if (trimmed.isNotEmpty()) {
+            onRun(trimmed)
+            command = ""
+        }
+    }
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -83,14 +98,12 @@ private fun TerminalInput(onRun: (String) -> Unit) {
             placeholder = { Text(stringResource(R.string.terminal_hint)) },
             singleLine = true,
             textStyle = TextStyle(fontFamily = FontFamily.Monospace),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+            keyboardActions = KeyboardActions(onSend = { submit() }),
         )
         IconButton(
-            onClick = {
-                if (command.isNotEmpty()) {
-                    onRun(command)
-                    command = ""
-                }
-            },
+            onClick = submit,
+            enabled = command.isNotBlank(),
         ) { IconSend() }
     }
 }

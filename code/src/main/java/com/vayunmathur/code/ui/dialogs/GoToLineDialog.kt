@@ -1,12 +1,16 @@
 package com.vayunmathur.code.ui.dialogs
 
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import com.vayunmathur.code.R
 import com.vayunmathur.library.ui.R as UiR
@@ -29,7 +33,19 @@ fun GoToLineDialog(onGo: (Int) -> Unit, onDismiss: () -> Unit) {
                 onValueChange = { new -> value = new.filter { it.isDigit() } },
                 singleLine = true,
                 label = { Text(stringResource(R.string.line)) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Number,
+                    imeAction = ImeAction.Go,
+                ),
+                keyboardActions = KeyboardActions(
+                    onGo = {
+                        if (line != null && line > 0) {
+                            onGo(line)
+                            onDismiss()
+                        }
+                    },
+                ),
+                modifier = Modifier.fillMaxWidth(),
             )
         },
         confirmButton = {

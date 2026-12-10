@@ -73,9 +73,7 @@
     <string name="clone_url_hint">https://github.com/user/repo.git</string>
     <string name="format_document">Vorminda dokument</string>
     <string name="quick_open">Kiiravamine</string>
-    <string name="quick_open_hint">Sisesta failinimi</string>
     <string name="command_palette">Käsupalett</string>
-    <string name="command_palette_hint">Sisesta käsk</string>
     <string name="delete_title">Kas kustutad „%1$s“?</string>
     <string name="terminal_needs_folder">Terminali kasutamiseks ava kaust.</string>
     <string name="exit_unsaved_message">Sul on salvestamata muudatusi. Kas salvestad nad enne lahkumist?</string>
@@ -88,7 +86,6 @@
     <string name="snippet_trigger">Päästik</string>
     <string name="snippet_caret_hint">Kasuta $0 märkimaks kohta, kuhu sisestusmärk peaks pudenema.</string>
     <string name="problems">Vead ja probleemid</string>
-    <string name="go_to_symbol_hint">Sisesta sümboli nimi</string>
     <string name="go_to_symbol">Mine sümboli juurde</string>
     <string name="resolve_conflicts">Konfliktide lahendamine</string>
     <string name="no_conflicts">Selles failis pole mestimiskonflikte.</string>

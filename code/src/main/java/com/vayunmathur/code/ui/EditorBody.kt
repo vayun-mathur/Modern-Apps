@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.code.R
@@ -169,7 +170,7 @@ internal fun ExpandedEditorScaffold(
     initialFind: String?,
 ) {
     AppScaffold(
-        title = state.currentTab?.name ?: "Code",
+        title = state.currentTab?.name ?: stringResource(R.string.app_name),
         actions = {
             IconButton(onClick = onOpenQuickOpen) { IconSearch() }
             IconButton(onClick = onOpenSettings) { IconSettings() }
@@ -187,6 +188,7 @@ internal fun ExpandedEditorScaffold(
                     onOpenNewFolder = onOpenNewFolder,
                     onOpenRename = onOpenRenameNode,
                     onOpenDelete = onOpenDeleteNode,
+                    modifier = treeModifier,
                 )
             },
             editor = { editorModifier ->
@@ -235,6 +237,7 @@ internal fun EmptyEditorState(onOpenFolder: () -> Unit, onOpenFile: () -> Unit) 
         Text(
             stringResource(R.string.open_a_folder_to_browse_your_project_or),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
         )
         Spacer(Modifier.size(16.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

@@ -82,9 +82,7 @@
     <string name="preview_unsupported">Ingen förhandsvisning för %1$s-filer.</string>
     <string name="format_document">Formatera dokument</string>
     <string name="quick_open">Snabböppna</string>
-    <string name="quick_open_hint">Skriv ett filnamn</string>
     <string name="command_palette">Kommandopalett</string>
-    <string name="command_palette_hint">Skriv ett kommando</string>
     <string name="redo">Gör om</string>
     <string name="save_all">Spara alla</string>
     <string name="disk_changed">Den här filen har ändrats på disken.</string>
@@ -101,7 +99,6 @@
     <string name="snippet_caret_hint">Använd $0 för att markera var insättningspunkten ska hamna.</string>
     <string name="language">Språk</string>
     <string name="go_to_symbol">Gå till symbol</string>
-    <string name="go_to_symbol_hint">Skriv ett symbolnamn</string>
     <string name="side_by_side">Sida vid sida</string>
     <string name="resolve_conflicts">Lös konflikter</string>
     <string name="no_conflicts">Inga sammanfogningskonflikter i den här filen.</string>

@@ -29,7 +29,7 @@ class GitPageUiTest {
         rule.setContent { GitPage(vm(), backStack()) }
         rule.onNodeWithText("Initialize repository").assertIsDisplayed()
         rule.onNodeWithText("Clone").assertIsDisplayed()
-        rule.onNodeWithText("This folder is not a git repository.").assertIsDisplayed()
+        rule.onNodeWithText("Not a git repository.").assertIsDisplayed()
     }
 
     @Test

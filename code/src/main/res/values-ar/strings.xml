@@ -44,8 +44,6 @@
     <string name="preview_no_file">افتح ملفًا للمعاينة.</string>
     <string name="preview_unsupported">لا معاينة لـ %1$s ملفات.</string>
     <string name="quick_open">فتح سريع</string>
-    <string name="quick_open_hint">اكتب اسم ملف</string>
-    <string name="command_palette_hint">اكتب أمرًا</string>
     <string name="redo">إعادة</string>
     <string name="save_all">حفظ الكل</string>
     <string name="disk_changed">تم تغيير هذا الملف على القرص.</string>

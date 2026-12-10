@@ -69,6 +69,8 @@ private fun SnippetRow(snippet: UserSnippet, onEdit: () -> Unit, onDelete: () ->
                 languageLabel(snippet.languageId),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
         IconButton(onClick = onEdit) { IconEdit() }
