@@ -732,6 +732,7 @@ class CameraViewModel(internal val app: Application) : AndroidViewModel(app) {
 
     override fun onCleared() {
         unregisterLevelSensor()
+        clearMotionFrames()
         try { bokehExecutor.shutdown() } catch (_: Exception) {}
         try { analysisExecutor.shutdown() } catch (_: Exception) {}
         try { stillBokeh.close() } catch (_: Exception) {}

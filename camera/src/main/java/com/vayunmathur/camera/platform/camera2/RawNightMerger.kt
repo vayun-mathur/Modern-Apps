@@ -91,7 +91,7 @@ object RawNightMerger {
     }
 
     /** Strips row-stride padding so Rust sees tight RAW rows. */
-    private fun tightRows(frame: RawHeldFrame): ByteArray? {
+    internal fun tightRows(frame: RawHeldFrame): ByteArray? {
         val bytes = frame.copyRawBytes() ?: return null
         val width = frame.meta.width
         val height = frame.meta.height
@@ -104,7 +104,8 @@ object RawNightMerger {
         if (stride <= tightRow || stride == 0) {
             return if (bytes.size >= tightRow * height) bytes.copyOf(tightRow * height) else null
         }
-        if (bytes.size < stride * height) return null
+        val minBytes = (height - 1).toLong() * stride + tightRow
+        if (bytes.size.toLong() < minBytes) return null
         val out = ByteArray(tightRow * height)
         for (row in 0 until height) {
             bytes.copyInto(out, row * tightRow, row * stride, row * stride + tightRow)

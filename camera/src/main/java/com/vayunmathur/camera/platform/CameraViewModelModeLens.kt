@@ -14,7 +14,7 @@ fun CameraViewModel.switchCameraMode(newMode: CameraMode) {
     // active recording. Unlike the persisted bind-time settings they cannot be
     // deferred (a mode jump on stop would surprise), so the switch is gated
     // while recording; the UI explains why. Same-mode taps stay harmless.
-    if (isRecordingMutable.value && newMode != cameraModeMutable.value) return
+    if ((isRecordingMutable.value || camera2RecordingMutable.value) && newMode != cameraModeMutable.value) return
     val previousMode = cameraModeMutable.value
     // A pending shutter timer belongs to the old mode: firing capturePhoto() into the
     // new session would capture unprompted (and with the wrong use cases bound).
@@ -69,7 +69,7 @@ fun CameraViewModel.flipCamera() {
     if (cameraModeMutable.value == CameraMode.SLOW_MO) return
     // A flip rebinds the session and teardown would stop an active recording
     // (the shutter row already hides flip while recording; this is the backstop).
-    if (isRecordingMutable.value) return
+    if (isRecordingMutable.value || camera2RecordingMutable.value) return
     lensFacingMutable.value = if (lensFacingMutable.value == android.hardware.camera2.CameraMetadata.LENS_FACING_BACK)
         android.hardware.camera2.CameraMetadata.LENS_FACING_FRONT else android.hardware.camera2.CameraMetadata.LENS_FACING_BACK
     // Preserve the lens family across the flip: e.g. UW back -> front lens,
@@ -120,7 +120,7 @@ private const val LENS_STOP_MATCH_TOLERANCE = 0.01f
  */
 internal fun CameraViewModel.syncSelectedLensToZoomStop(ratio: Float) {
     if (cameraModeMutable.value.isZoomLockedTo1x()) return
-    if (isRecordingMutable.value) return
+    if (isRecordingMutable.value || camera2RecordingMutable.value) return
     val facing = if (lensFacingMutable.value == android.hardware.camera2.CameraMetadata.LENS_FACING_BACK)
         com.vayunmathur.camera.domain.LensFacing.BACK
     else com.vayunmathur.camera.domain.LensFacing.FRONT
@@ -143,7 +143,7 @@ internal fun CameraViewModel.syncSelectedLensToZoomStop(ratio: Float) {
 fun CameraViewModel.selectLens(lens: com.vayunmathur.camera.domain.PhysicalLens) {
     // A lens switch rebinds the session and teardown would stop an active
     // recording; gated while recording.
-    if (isRecordingMutable.value) return
+    if (isRecordingMutable.value || camera2RecordingMutable.value) return
     if (lens.facing != (
         if (lensFacingMutable.value == android.hardware.camera2.CameraMetadata.LENS_FACING_BACK)
             com.vayunmathur.camera.domain.LensFacing.BACK

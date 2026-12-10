@@ -43,6 +43,7 @@ internal fun CameraViewModel.saveStillBytes(displayName: String, bytes: ByteArra
                 Log.debug("StillSave", "route=$routeName format=$formatName mime=$mimeType")
                 return it
             }
+            runCatching { android.provider.DocumentsContract.deleteDocument(app.contentResolver, doc) }
             Log.status("CameraViewModel", "SAF bytes save failed for $displayName; using MediaStore")
         }
     }
@@ -145,6 +146,7 @@ internal fun CameraViewModel.saveStillBitmap(displayName: String, bitmap: Bitmap
                 scanSafDoc(doc)
                 return it
             }
+            runCatching { android.provider.DocumentsContract.deleteDocument(app.contentResolver, doc) }
             Log.status("CameraViewModel", "SAF bitmap save failed for $displayName; using MediaStore")
         }
     }
@@ -163,6 +165,7 @@ internal fun CameraViewModel.saveVideoStaged(displayName: String, file: java.io.
                 scanSafDoc(doc)
                 return it
             }
+            runCatching { android.provider.DocumentsContract.deleteDocument(app.contentResolver, doc) }
             Log.status("CameraViewModel", "SAF video save failed for $displayName; using MediaStore")
         }
     }

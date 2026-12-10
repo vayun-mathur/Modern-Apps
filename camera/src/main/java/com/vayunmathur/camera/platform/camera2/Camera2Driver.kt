@@ -196,8 +196,15 @@ interface Camera2Driver {
     /** Creates the YUV ring output for [size]; null when unavailable. */
     fun createRingOutput(size: FrameSize): RingOutput? = null
 
+    /** Creates the YUV ring output sized for [maxImages] acquired images. */
+    fun createRingOutput(size: FrameSize, maxImages: Int): RingOutput? = createRingOutput(size)
+
     /** Creates the RAW ring output for [size]/[format]; null when unavailable. */
     fun createRawRingOutput(size: FrameSize, format: RingFormat): RawRingOutput? = null
+
+    /** Creates the RAW ring output sized for [maxImages] acquired images. */
+    fun createRawRingOutput(size: FrameSize, format: RingFormat, maxImages: Int): RawRingOutput? =
+        createRawRingOutput(size, format)
 
     /**
      * Creates the YUV analysis output for [size] feeding [consumer]; null
@@ -221,6 +228,7 @@ internal fun MeteringRegion.toMeteringRectangle(): MeteringRectangle =
 internal fun CaptureRequest.Builder.applyPreviewParams(
     params: ResolvedRequestParams,
     target: Surface,
+    includeTriggers: Boolean = false,
 ) {
     addTarget(target)
     set(CaptureRequest.CONTROL_MODE, CaptureRequest.CONTROL_MODE_AUTO)
@@ -249,20 +257,16 @@ internal fun CaptureRequest.Builder.applyPreviewParams(
     set(CaptureRequest.NOISE_REDUCTION_MODE, params.noiseReductionMode)
     set(CaptureRequest.EDGE_MODE, params.edgeMode)
     params.tonemapMode?.let { set(CaptureRequest.TONEMAP_MODE, it) }
-    if (params.afRegions.isNotEmpty()) {
-        set(
-            CaptureRequest.CONTROL_AF_REGIONS,
-            params.afRegions.map { it.toMeteringRectangle() }.toTypedArray(),
-        )
-        set(CaptureRequest.CONTROL_AF_TRIGGER, CaptureRequest.CONTROL_AF_TRIGGER_START)
-    }
-    if (params.aeRegions.isNotEmpty()) {
-        set(
-            CaptureRequest.CONTROL_AE_REGIONS,
-            params.aeRegions.map { it.toMeteringRectangle() }.toTypedArray(),
-        )
-        set(CaptureRequest.CONTROL_AE_PRECAPTURE_TRIGGER, CaptureRequest.CONTROL_AE_PRECAPTURE_TRIGGER_START)
-    }
+        if (params.afRegions.isNotEmpty()) {
+            set(CaptureRequest.CONTROL_AF_REGIONS, params.afRegions.map { it.toMeteringRectangle() }.toTypedArray())
+            if (includeTriggers) set(CaptureRequest.CONTROL_AF_TRIGGER, CaptureRequest.CONTROL_AF_TRIGGER_START)
+        }
+        if (params.aeRegions.isNotEmpty()) {
+            set(CaptureRequest.CONTROL_AE_REGIONS, params.aeRegions.map { it.toMeteringRectangle() }.toTypedArray())
+            if (includeTriggers) {
+                set(CaptureRequest.CONTROL_AE_PRECAPTURE_TRIGGER, CaptureRequest.CONTROL_AE_PRECAPTURE_TRIGGER_START)
+            }
+        }
 }
 
 /** Applies resolved still controls onto a TEMPLATE_STILL_CAPTURE builder. */
@@ -368,27 +372,28 @@ class AndroidCamera2Driver(
     }
 
     override fun createRingOutput(size: FrameSize): RingOutput? =
-        runCatching { YuvRingOutput(size.width, size.height, handler = handler) }.getOrNull()
+        createRingOutput(size, ReprocessRingConfig.DEFAULT_CAPACITY + YuvRingOutput.ACQUIRE_HEADROOM)
+
+    override fun createRingOutput(size: FrameSize, maxImages: Int): RingOutput? =
+        runCatching { YuvRingOutput(size.width, size.height, maxImages = maxImages, handler = handler) }.getOrNull()
 
     override fun createRawRingOutput(size: FrameSize, format: RingFormat): RawRingOutput? =
+        createRawRingOutput(size, format, RawRingConfig.DEFAULT_CAPACITY + YuvRingOutput.ACQUIRE_HEADROOM)
+
+    override fun createRawRingOutput(size: FrameSize, format: RingFormat, maxImages: Int): RawRingOutput? =
         runCatching {
-            RawImageReaderOutput(size.width, size.height, format, handler = handler)
+            RawImageReaderOutput(size.width, size.height, format, maxImages = maxImages, handler = handler)
         }.getOrNull()
 
     override fun createAnalysisOutput(
         size: FrameSize,
         consumer: AnalysisConsumer,
         metadata: AnalysisFrameMetadata,
-    ): AnalysisOutput? =
-        runCatching {
-            // Analysis runs OFF the session/capture thread: the consumer
-            // (plane stats / Rust) must never stall preview or capture
-            // callbacks. A dedicated single thread + FrameDropGate gives
-            // latest-only semantics: a slow consumer drops frames instead
-            // of queueing them. The source owns and shuts down this executor.
-            val analysisExecutor = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
-                Thread(r, "Camera2Analysis").apply { isDaemon = true }
-            }
+    ): AnalysisOutput? {
+        val analysisExecutor = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
+            Thread(r, "Camera2Analysis").apply { isDaemon = true }
+        }
+        return runCatching {
             AnalysisImageSource(
                 size.width, size.height, handler = handler,
                 executor = analysisExecutor,
@@ -396,7 +401,8 @@ class AndroidCamera2Driver(
                 metadata = metadata,
                 ownedExecutor = analysisExecutor,
             )
-        }.getOrNull()
+        }.onFailure { analysisExecutor.shutdown() }.getOrNull()
+    }
 
     @SuppressLint("MissingPermission")
     override fun openCamera(cameraId: String, callback: DeviceCallback) {
@@ -586,6 +592,7 @@ private class AndroidExtensionSessionHandle(
     ) {
         val builder = device.createCaptureRequest(CameraDevice.TEMPLATE_STILL_CAPTURE)
         builder.applyStillParams(params, stillTarget)
+        val completed = java.util.concurrent.atomic.AtomicBoolean(false)
         session.capture(
             builder.build(),
             executor,
@@ -595,14 +602,20 @@ private class AndroidExtensionSessionHandle(
                     request: CaptureRequest,
                     result: TotalCaptureResult,
                 ) {
-                    callback.onCompleted(result.toRawStillMetadata())
+                    if (completed.compareAndSet(false, true)) callback.onCompleted(result.toRawStillMetadata())
                 }
 
-                override fun onCaptureFailed(
-                    session: CameraExtensionSession,
-                    request: CaptureRequest,
-                ) {
-                    callback.onFailed("extension capture failed")
+                override fun onCaptureSequenceCompleted(session: CameraExtensionSession, sequenceId: Int) {
+                    // API 31/32 and OEMs without extension results never call onCaptureResultAvailable.
+                    if (completed.compareAndSet(false, true)) callback.onCompleted(RawStillMetadata())
+                }
+
+                override fun onCaptureSequenceAborted(session: CameraExtensionSession, sequenceId: Int) {
+                    if (completed.compareAndSet(false, true)) callback.onFailed("extension capture aborted")
+                }
+
+                override fun onCaptureFailed(session: CameraExtensionSession, request: CaptureRequest) {
+                    if (completed.compareAndSet(false, true)) callback.onFailed("extension capture failed")
                 }
             },
         )
@@ -635,13 +648,16 @@ private class AndroidCaptureSessionHandle(
         setRepeatingStreaming(params, listOf(target), null)
     }
 
+    private var lastAfRegions: List<MeteringRegion> = emptyList()
+    private var lastAeRegions: List<MeteringRegion> = emptyList()
+
     override fun setRepeatingStreaming(
         params: ResolvedRequestParams,
         targets: List<Surface>,
         callback: PreviewResultCallback?,
     ) {
         val builder = device.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW)
-        builder.applyPreviewParams(params, targets.first())
+        builder.applyPreviewParams(params, targets.first(), includeTriggers = false)
         targets.drop(1).forEach { builder.addTarget(it) }
         val captureCallback = if (callback == null) {
             null
@@ -663,6 +679,20 @@ private class AndroidCaptureSessionHandle(
             }
         }
         session.setRepeatingRequest(builder.build(), captureCallback, handler)
+        // Fire AF/AE triggers as a one-shot capture only when metering regions are newly set/changed
+        // (putting START triggers in a repeating request restarts AF/AE on every frame).
+        val triggerNeeded =
+            (params.afRegions.isNotEmpty() && params.afRegions != lastAfRegions) ||
+                (params.aeRegions.isNotEmpty() && params.aeRegions != lastAeRegions)
+        lastAfRegions = params.afRegions
+        lastAeRegions = params.aeRegions
+        if (triggerNeeded) {
+            runCatching {
+                val triggerBuilder = device.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW)
+                triggerBuilder.applyPreviewParams(params, targets.first(), includeTriggers = true)
+                session.capture(triggerBuilder.build(), null, handler)
+            }
+        }
     }
 
     override fun captureReprocess(
@@ -673,20 +703,17 @@ private class AndroidCaptureSessionHandle(
     ): Boolean {
         val input = inputSurface ?: return false
         val image = frame.nativeImageForReprocess as? android.media.Image ?: return false
-        // queueInputImage transfers ownership of the ring image to the
-        // writer; the session must not close it afterwards.
-        val writer = imageWriter ?: android.media.ImageWriter.newInstance(input, 2).also {
-            imageWriter = it
-        }
-        // No retained result for this frame (evicted before use): the
-        // caller falls back to direct encode of the same image.
         val inputResult = previewResults.remove(frame.meta.sensorTimestampNs) ?: return false
         return runCatching {
+            val writer = imageWriter ?: android.media.ImageWriter.newInstance(input, 2).also {
+                imageWriter = it
+            }
             val builder = device.createReprocessCaptureRequest(inputResult)
             builder.applyStillParams(params, stillTarget)
+            val request = builder.build()
             writer.queueInputImage(image)
             session.capture(
-                builder.build(),
+                request,
                 object : CameraCaptureSession.CaptureCallback() {
                     override fun onCaptureCompleted(
                         session: CameraCaptureSession,

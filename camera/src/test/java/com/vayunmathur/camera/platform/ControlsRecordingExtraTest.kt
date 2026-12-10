@@ -96,4 +96,45 @@ class ControlsRecordingExtraTest {
     }
     @Test fun tapFocusWithoutSessionDropped() { val v = vm(); assertFalse(v.tapToFocusAt(0.5f, 0.5f, locked = false)) }
 
+    @Test fun teardownClearsBurstActiveAndSingleCaptureClearsFlagWithoutSession() {
+        val v = vm()
+        v.burstActiveMutable.value = true
+        v.teardownSession()
+        assertFalse(v.burstActive.value)
+
+        v.isCapturingMutable.value = true
+        v.activeCamera2Session = null
+        v.captureSinglePhoto()
+        assertFalse(v.isCapturing.value)
+    }
+
+    @Test fun modeAndLensSwitchesBlockedWhileCamera2RecordingPending() {
+        val v = vm()
+        v.cameraModeMutable.value = CameraMode.VIDEO
+        v.camera2RecordingMutable.value = true
+        v.switchCameraMode(CameraMode.PHOTO)
+        assertEquals(CameraMode.VIDEO, v.cameraMode.value)
+        val facingBefore = v.lensFacing.value
+        v.flipCamera()
+        assertEquals(facingBefore, v.lensFacing.value)
+    }
+
+    @Test fun startRecordingDoesNotSelfCancelViaTeardown() {
+        val v = vm()
+        val cm = ApplicationProvider.getApplicationContext<android.content.Context>()
+            .getSystemService(android.hardware.camera2.CameraManager::class.java)
+        val chars = org.robolectric.shadows.ShadowCameraCharacteristics.newCameraCharacteristics()
+        org.robolectric.Shadows.shadowOf(chars).set(
+            android.hardware.camera2.CameraCharacteristics.LENS_FACING,
+            android.hardware.camera2.CameraMetadata.LENS_FACING_BACK,
+        )
+        org.robolectric.Shadows.shadowOf(cm).addCamera("0", chars)
+        v.cameraModeMutable.value = CameraMode.VIDEO
+        v.startRecording()
+        assertTrue(v.camera2Recording.value, "startRecording must keep camera2Recording active instead of self-cancelling")
+        assertNotNull(v.camera2RecordingState.engine)
+        assertTrue(v.camera2RecordingState.startPending)
+        v.stopCamera2Recording()
+        assertFalse(v.camera2Recording.value)
+    }
 }

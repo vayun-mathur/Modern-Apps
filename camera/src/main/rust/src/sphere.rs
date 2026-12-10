@@ -281,30 +281,27 @@ pub struct WarpedTile {
 /// Bilinear sample with BORDER_REFLECT_101 like OpenCV (instead of clamp)
 /// for better edge quality in spheres.
 fn sample_reflect_101(frame: &Rgba, fx: f32, fy: f32) -> Option<[f32; 4]> {
+    if !fx.is_finite() || !fy.is_finite() || frame.w == 0 || frame.h == 0 {
+        return None;
+    }
     // Mirror index reflect without repeating border
     let x0_f = fx.floor();
     let y0_f = fy.floor();
-    let x0 = x0_f as isize;
-    let y0 = y0_f as isize;
-    let x1 = x0 + 1;
-    let y1 = y0 + 1;
+    let x0 = x0_f as i64;
+    let y0 = y0_f as i64;
+    let x1 = x0.saturating_add(1);
+    let y1 = y0.saturating_add(1);
     let ax = fx - x0_f;
     let ay = fy - y0_f;
 
-    fn refl(i: isize, n: usize) -> usize {
-        let m = n as isize;
+    fn refl(i: i64, n: usize) -> usize {
+        let m = n as i64;
         if m <= 1 {
             return 0;
         }
-        let mut v = i;
-        while v < 0 || v >= m {
-            if v < 0 {
-                v = -v;
-            } else {
-                v = 2 * m - v - 2;
-            }
-        }
-        v as usize
+        let period = 2 * (m - 1);
+        let r = i.rem_euclid(period);
+        (if r < m { r } else { period - r }) as usize
     }
 
     let x0r = refl(x0, frame.w);
@@ -422,6 +419,16 @@ mod sphere_host_tests {
         let (x, y) = proj.backward(u, v).expect("backward");
         assert!((x - 320.0).abs() < 1e-6, "x {x}");
         assert!((y - 240.0).abs() < 1e-6, "y {y}");
+    }
+
+    #[test]
+    fn sample_reflect_101_handles_huge_and_nonfinite_coords() {
+        let mut img = Rgba::new(4, 4);
+        img.set(0, 0, [10, 20, 30, 255]);
+        img.set(3, 3, [40, 50, 60, 255]);
+        assert!(sample_reflect_101(&img, f32::NAN, 0.0).is_none());
+        assert!(sample_reflect_101(&img, f32::INFINITY, 0.0).is_none());
+        assert!(sample_reflect_101(&img, 1e12, -1e12).is_some());
     }
 }
 

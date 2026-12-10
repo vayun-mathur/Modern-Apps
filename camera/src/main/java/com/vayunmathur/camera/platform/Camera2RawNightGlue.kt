@@ -78,7 +78,11 @@ internal fun CameraViewModel.tryCaptureCamera2RawNight(): Boolean {
                                 val upright = uprightCopy(merged, rotation, 0, mirrorCaptures)
                                 try {
                                     withContext(Dispatchers.IO) {
-                                        saveProcessedStill(upright, 0)?.uri
+                                        val saved = saveProcessedStill(upright, 0) ?: return@withContext null
+                                        if (saved.format == com.vayunmathur.camera.domain.StillFormat.JPEG) {
+                                            writeCaptureExif(saved.uri, null, 0)
+                                        }
+                                        saved.uri
                                     }
                                 } finally {
                                     if (upright !== merged) upright.recycle()

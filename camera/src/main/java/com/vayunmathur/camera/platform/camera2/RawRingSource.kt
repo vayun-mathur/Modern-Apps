@@ -113,7 +113,7 @@ class RawImageReaderOutput(
     width: Int,
     height: Int,
     private val format: RingFormat,
-    maxImages: Int = RawRingConfig.DEFAULT_CAPACITY,
+    maxImages: Int = RawRingConfig.DEFAULT_CAPACITY + YuvRingOutput.ACQUIRE_HEADROOM,
     private val handler: Handler,
 ) : RawRingOutput {
 

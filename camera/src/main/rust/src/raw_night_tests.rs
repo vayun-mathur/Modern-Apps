@@ -163,3 +163,31 @@ fn cfa_codes_match_android_constants() {
     assert_eq!(Cfa::from_code(3), Some(Cfa::Bggr));
     assert_eq!(Cfa::from_code(99), None);
 }
+
+#[test]
+fn demosaic_border_pixels_recover_all_three_channels() {
+    // Flat gray scene (all photosites at 50% above black): border pixels
+    // at x=0 and y=0 must recover R, G, and B ≈ 0.5 instead of zeroing B/R.
+    let black = 64u16;
+    let white = 1064u16;
+    let mid = black + 500;
+    let frame = RawFrame {
+        w: 4,
+        h: 4,
+        samples: vec![mid; 16],
+        meta: RawMeta::scalar(black as f32, white as f32, Cfa::Rggb),
+    };
+    let lin = demosaic(&frame);
+    for y in 0..4 {
+        for x in 0..4 {
+            let p = lin.px[y * 4 + x];
+            for ch in 0..3 {
+                assert!(
+                    (p[ch] - 0.5).abs() < 1e-3,
+                    "pixel ({x},{y}) ch {ch} expected 0.5, got {:?}",
+                    p
+                );
+            }
+        }
+    }
+}

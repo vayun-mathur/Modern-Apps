@@ -95,7 +95,10 @@ internal class Camera2SloMoPreviewSession(
                     liveSession.open(liveCameraId, encoderSurface, event.surface)
                 }
             }
-            is PreviewSurfaceEvent.Destroyed -> liveSession.close()
+            is PreviewSurfaceEvent.Destroyed -> {
+                lastPreviewSurface = null
+                liveSession.close()
+            }
         }
     }
 
@@ -213,7 +216,19 @@ internal class Camera2SloMoPreviewSession(
         Thread({
             var ok = false
             try {
-                liveSession.stopRecording { liveCore.signalVideoEos() }
+                // Wait for the camera executor to stop repeating and signal EOS
+                // before joining drain threads; fall back if the session already closed.
+                val eosLatch = java.util.concurrent.CountDownLatch(1)
+                val posted = runCatching {
+                    liveSession.stopRecording {
+                        liveCore.signalVideoEos()
+                        eosLatch.countDown()
+                    }
+                    true
+                }.getOrDefault(false)
+                if (!posted || !eosLatch.await(EOS_STOP_WAIT_MS, java.util.concurrent.TimeUnit.MILLISECONDS)) {
+                    liveCore.signalVideoEos()
+                }
                 liveCore.joinDrainAndAudio()
                 liveCore.finishMuxer()
                 val validation =
@@ -233,9 +248,8 @@ internal class Camera2SloMoPreviewSession(
     }
 
     /**
-     * Piece-6 read-back: walk the muxed video samples and prove the
-     * output is slow (playback-rate spacing over a stretched span),
-     * not realtime — see [com.vayunmathur.camera.platform.camera2.SloMoStretchMath].
+     * Piece-6 read-back: walk the muxed video samples and prove slow playback
+     * via [com.vayunmathur.camera.platform.camera2.SloMoStretchMath].
      */
     private fun sloMoOutputStretched(file: java.io.File, wallMs: Long): Boolean {
         val sel = selection ?: return false
@@ -244,12 +258,8 @@ internal class Camera2SloMoPreviewSession(
             extractor.setDataSource(file.absolutePath)
             var videoTrack = -1
             for (i in 0 until extractor.trackCount) {
-                val mime = extractor.getTrackFormat(i)
-                    .getString(android.media.MediaFormat.KEY_MIME) ?: continue
-                if (mime.startsWith("video/")) {
-                    videoTrack = i
-                    break
-                }
+                val mime = extractor.getTrackFormat(i).getString(android.media.MediaFormat.KEY_MIME) ?: continue
+                if (mime.startsWith("video/")) { videoTrack = i; break }
             }
             if (videoTrack < 0) return false
             extractor.selectTrack(videoTrack)
@@ -264,7 +274,7 @@ internal class Camera2SloMoPreviewSession(
                 frames++
                 if (!extractor.advance()) break
             }
-            val stretched = com.vayunmathur.camera.platform.camera2.SloMoStretchMath.isStretched(
+            com.vayunmathur.camera.platform.camera2.SloMoStretchMath.isStretched(
                 frameCount = frames,
                 firstPtsUs = firstPtsUs,
                 lastPtsUs = lastPtsUs,
@@ -272,15 +282,6 @@ internal class Camera2SloMoPreviewSession(
                 captureFps = sel.captureFps,
                 wallDurationMs = wallMs,
             )
-            Log.debug(
-                "Camera2SloMoPreview",
-                "read-back frames=$frames firstPtsUs=$firstPtsUs lastPtsUs=$lastPtsUs " +
-                    "spanUs=${lastPtsUs - firstPtsUs} effectiveFps=" +
-                    com.vayunmathur.camera.platform.camera2.SloMoStretchMath
-                        .effectiveFps(frames, firstPtsUs, lastPtsUs) +
-                    " capture=${sel.captureFps} playback=${sel.playbackFps} wallMs=$wallMs -> $stretched",
-            )
-            stretched
         } catch (e: Exception) {
             Log.error("Camera2SloMoPreview", "slo-mo read-back failed", e)
             false
@@ -297,21 +298,29 @@ internal class Camera2SloMoPreviewSession(
      */
     private fun rebuildCoreForNextRecording() {
         val sel = selection ?: return
+        val liveSession = session
+        // Close the high-speed session BEFORE releasing the old encoder surface
+        // so the HAL is no longer targeting a freed surface.
+        if (liveSession != null) {
+            runCatching { liveSession.close() }
+        }
         try { core?.release() } catch (_: Exception) {}
+        if (closed) {
+            core = null
+            return
+        }
         val fresh = Camera2RecordingCore(
             config = sel.toCustomRecordingConfig().copy(audioEnabled = false),
             initialBitrateBps = { SLOMO_PREVIEW_BITRATE_BPS },
             ownership = RecordingSessionOwnership.EXTERNALLY_OWNED,
         )
         core = fresh
-        val liveSession = session
         val cameraId = resolvedCameraId
         val previewSurface = lastPreviewSurface
-        if (liveSession != null && cameraId != null && previewSurface != null && !closed) {
-            liveSession.close()
+        if (liveSession != null && cameraId != null && previewSurface != null && previewSurface.isValid && !closed) {
             val encoderSurface = fresh.prepareEncoderSurface()
             if (encoderSurface != null) {
-                liveSession.open(cameraId, encoderSurface, previewSurface)
+                runCatching { liveSession.open(cameraId, encoderSurface, previewSurface) }
             }
         }
     }
@@ -334,5 +343,6 @@ internal class Camera2SloMoPreviewSession(
 
     private companion object {
         const val SLOMO_PREVIEW_BITRATE_BPS = 20_000_000
+        const val EOS_STOP_WAIT_MS = 500L
     }
 }

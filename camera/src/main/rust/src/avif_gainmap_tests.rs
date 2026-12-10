@@ -72,8 +72,9 @@ fn gain_map_infe_headers_are_version2_with_hidden_flag_on_gain_only() {
     use crate::avif_mux::parse_boxes;
     let rgba = gradient(64, 48);
     let base = encode_avif(&rgba, 64, 48, 80.0, 10).expect("base encode");
-    let muxed = mux_avif_gain_map(&base, &gain_map(64, 48), 64, 48, &GainMapParams::default(), 80.0, 10)
-        .expect("gain-map mux must succeed");
+    let muxed =
+        mux_avif_gain_map(&base, &gain_map(64, 48), 64, 48, &GainMapParams::default(), 80.0, 10)
+            .expect("gain-map mux must succeed");
     let top = parse_boxes(&muxed, 0..muxed.len());
     let meta = top.iter().find(|b| &b.typ == b"meta").expect("meta");
     let children = parse_boxes(&muxed, (meta.payload.start + 4)..meta.payload.end);
@@ -234,4 +235,26 @@ fn ultra_hdr_then_motion_mux_keeps_both() {
         "clip is the trailing bytes, counted back from EOF"
     );
     assert!(combined.ends_with(&mp4));
+}
+
+#[test]
+fn gain_map_ipma_writes_iso_u32_entry_count() {
+    // ISO/IEC 23008-12 §9.3.2: ipma entry_count is always u32 (4 bytes),
+    // regardless of flags. A strict parser must read the exact item count
+    // from bytes 4..8 of the ipma payload.
+    use crate::avif_mux::parse_boxes;
+    let rgba = gradient(48, 32);
+    let base = encode_avif(&rgba, 48, 32, 80.0, 10).expect("base encode");
+    let muxed =
+        mux_avif_gain_map(&base, &gain_map(48, 32), 48, 32, &GainMapParams::default(), 80.0, 10)
+            .expect("gain-map mux must succeed");
+    let top = parse_boxes(&muxed, 0..muxed.len());
+    let meta = top.iter().find(|b| &b.typ == b"meta").expect("meta");
+    let children = parse_boxes(&muxed, (meta.payload.start + 4)..meta.payload.end);
+    let iprp = children.iter().find(|b| &b.typ == b"iprp").expect("iprp");
+    let iprp_children = parse_boxes(&muxed, iprp.payload.clone());
+    let ipma = iprp_children.iter().find(|b| &b.typ == b"ipma").expect("ipma");
+    let p = ipma.payload.start;
+    let entry_count = u32::from_be_bytes(muxed[p + 4..p + 8].try_into().unwrap());
+    assert_eq!(entry_count, 3, "ipma must have u32 entry_count == 3 (base + gain + tmap)");
 }

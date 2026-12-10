@@ -181,14 +181,15 @@ object StillDimensionParser {
                 readUint(bytes, pos, 2)?.also { pos += 2 } ?: return null
             }
             val count = readUint(bytes, pos, 1)?.also { pos += 1 } ?: return null
+            val largeIndex = (flags and 1L) != 0L
             var primaryDims: StillDimensions? = null
             repeat(count) {
-                val raw = if (version >= 1) {
+                val raw = if (largeIndex) {
                     readUint(bytes, pos, 2)?.also { pos += 2 } ?: return null
                 } else {
                     readUint(bytes, pos, 1)?.also { pos += 1 } ?: return null
                 }
-                val index = raw and if (version >= 1) 0x7FFF else 0x7F
+                val index = raw and if (largeIndex) 0x7FFF else 0x7F
                 val named = allProps.getOrNull(index - 1)
                 if (itemId == primaryId && named?.type == "ispe") {
                     primaryDims = ispeDimensions(bytes, named)

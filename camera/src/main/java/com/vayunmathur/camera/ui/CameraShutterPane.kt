@@ -24,6 +24,7 @@ internal fun CameraShutterPane(
     onGallery: () -> Unit,
     iconRotation: Float,
     flipEnabled: Boolean = true,
+    pauseSupported: Boolean = true,
 ) {
     ShutterRow(
         cameraMode = cameraMode,
@@ -41,6 +42,7 @@ internal fun CameraShutterPane(
         onFlipCamera = onFlipCamera,
         onGallery = onGallery,
         iconRotation = iconRotation,
-        flipEnabled = flipEnabled
+        flipEnabled = flipEnabled,
+        pauseSupported = pauseSupported,
     )
 }

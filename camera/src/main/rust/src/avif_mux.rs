@@ -308,9 +308,8 @@ fn mux_avif_item(avif: &[u8], payload: &[u8], kind: ItemKind) -> Option<Vec<u8>>
     // two extents (ravif splits some items that way) must be counted in
     // full, or the rebuilt meta size, and with it every shifted extent
     // offset, lands short and the file's items point into wrong bytes.
-    let iloc_payload_len = 8usize
-        + iloc_items.iter().map(|item| 8 + item.extents.len() * 8).sum::<usize>()
-        + (8 + 8); // the new item, one extent
+    let iloc_payload_len =
+        8usize + iloc_items.iter().map(|item| 8 + item.extents.len() * 8).sum::<usize>() + (8 + 8); // the new item, one extent
     let iloc_box_len = iloc_payload_len + 8;
 
     let mut meta_len = 4usize; // version/flags
@@ -426,7 +425,8 @@ fn parse_iloc(bytes: &[u8], iloc: &BoxSpan) -> Option<Vec<IlocItem>> {
     };
     let mut items = Vec::with_capacity(item_count);
     for _ in 0..item_count {
-        let item_id = read_uint(bytes, &mut pos, 2)? as u32;
+        let id_bytes = if version == 2 { 4 } else { 2 };
+        let item_id = read_uint(bytes, &mut pos, id_bytes)? as u32;
         let construction =
             if version == 1 || version == 2 { read_uint(bytes, &mut pos, 2)? as u16 } else { 0 };
         read_uint(bytes, &mut pos, 2)?; // data_reference_index

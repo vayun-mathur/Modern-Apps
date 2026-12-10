@@ -146,6 +146,7 @@ class Camera2VideoRecordingEngine(
     )
 
     @Volatile private var running = false
+    @Volatile private var stopped = false
     private var adaptationThread: Thread? = null
     private var outputFile: File? = null
 
@@ -164,14 +165,17 @@ class Camera2VideoRecordingEngine(
     fun start(outputFile: File, cameraId: String, previewSurface: Surface?) {
         check(!running) { "Camera2VideoRecordingEngine already running" }
         this.outputFile = outputFile
+        stopped = false
         try {
             core.setupMuxerAndAudio(outputFile)
-            openCamera(cameraId, previewSurface)
             running = true
+            openCamera(cameraId, previewSurface)
             core.startDrain()
             core.startAudio()
             startAdaptationThread()
         } catch (e: Exception) {
+            running = false
+            stopped = true
             releaseAll()
             throw e
         }
@@ -181,6 +185,7 @@ class Camera2VideoRecordingEngine(
     override fun stop() {
         if (!running) return
         running = false
+        stopped = true
         try {
             captureSession?.stopRepeating()
             captureSession?.close()
@@ -306,6 +311,10 @@ class Camera2VideoRecordingEngine(
         }, cameraHandler)
         manager.openCamera(cameraId, object : CameraDevice.StateCallback() {
             override fun onOpened(device: CameraDevice) {
+                if (stopped) {
+                    runCatching { device.close() }
+                    return
+                }
                 cameraDevice = device
                 try {
                     // Configure-time and repeating targets come from the
@@ -342,6 +351,10 @@ class Camera2VideoRecordingEngine(
                         .tryFromCameraManager(manager, cameraId)?.snapshot
                     device.createCaptureSession(configureSurfaces, object : CameraCaptureSession.StateCallback() {
                         override fun onConfigured(session: CameraCaptureSession) {
+                            if (stopped) {
+                                runCatching { session.close() }
+                                return
+                            }
                             captureSession = session
                             recordingDevice = device
                             repeatingSurfaces =
@@ -469,6 +482,13 @@ class Camera2VideoRecordingEngine(
     }
 
     private fun releaseAll() {
+        stopped = true
+        running = false
+        adaptationThread?.interrupt()
+        if (adaptationThread != null && adaptationThread !== Thread.currentThread()) {
+            try { adaptationThread?.join(Camera2RecordingCore.DRAIN_JOIN_TIMEOUT_MS) } catch (_: InterruptedException) {}
+        }
+        adaptationThread = null
         // Close the session/device here too, not only in stop(): the
         // start-failure and engine-error paths reach releaseAll without
         // a clean stop, and a leaked device is the classic cause of

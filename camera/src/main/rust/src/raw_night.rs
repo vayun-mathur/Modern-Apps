@@ -169,32 +169,58 @@ fn sample_linear(frame: &RawFrame, x: usize, y: usize) -> f32 {
 pub fn demosaic(frame: &RawFrame) -> LinearRgb {
     let (w, h) = (frame.w, frame.h);
     let mut px = vec![[0f32; 3]; w * h];
-    let at = |x: i32, y: i32| -> (f32, usize) {
-        let cx = x.clamp(0, w as i32 - 1) as usize;
-        let cy = y.clamp(0, h as i32 - 1) as usize;
-        (sample_linear(frame, cx, cy), frame.meta.cfa.channel_at(cx, cy))
+    let in_bounds = |x: i32, y: i32| -> Option<(f32, usize)> {
+        if x < 0 || y < 0 || x >= w as i32 || y >= h as i32 {
+            None
+        } else {
+            let (ux, uy) = (x as usize, y as usize);
+            Some((sample_linear(frame, ux, uy), frame.meta.cfa.channel_at(ux, uy)))
+        }
+    };
+    let avg_of = |coords: &[(i32, i32)]| -> Option<(f32, usize)> {
+        let mut sum = 0.0f32;
+        let mut cnt = 0u32;
+        let mut ch = 0usize;
+        for &(nx, ny) in coords {
+            if let Some((v, c)) = in_bounds(nx, ny) {
+                sum += v;
+                cnt += 1;
+                ch = c;
+            }
+        }
+        if cnt > 0 {
+            Some((sum / cnt as f32, ch))
+        } else {
+            None
+        }
     };
     for y in 0..h as i32 {
         for x in 0..w as i32 {
-            let (v, ch) = at(x, y);
+            let (v, ch) = (
+                sample_linear(frame, x as usize, y as usize),
+                frame.meta.cfa.channel_at(x as usize, y as usize),
+            );
             let mut rgb = [0f32; 3];
             rgb[ch] = v;
             if frame.meta.cfa == Cfa::Mono {
                 rgb = [v, v, v];
             } else if ch == 1 {
-                let horiz = [at(x - 1, y).0, at(x + 1, y).0];
-                let vert = [at(x, y - 1).0, at(x, y + 1).0];
-                let (hc, vc) = (at(x - 1, y).1, at(x, y - 1).1);
-                rgb[hc] = (horiz[0] + horiz[1]) * 0.5;
-                rgb[vc] = (vert[0] + vert[1]) * 0.5;
+                if let Some((hv, hc)) = avg_of(&[(x - 1, y), (x + 1, y)]) {
+                    rgb[hc] = hv;
+                }
+                if let Some((vv, vc)) = avg_of(&[(x, y - 1), (x, y + 1)]) {
+                    rgb[vc] = vv;
+                }
             } else {
-                rgb[1] = (at(x - 1, y).0 + at(x + 1, y).0 + at(x, y - 1).0 + at(x, y + 1).0) * 0.25;
+                if let Some((gv, _)) = avg_of(&[(x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)]) {
+                    rgb[1] = gv;
+                }
                 let other = 2 - ch;
-                rgb[other] = (at(x - 1, y - 1).0
-                    + at(x + 1, y - 1).0
-                    + at(x - 1, y + 1).0
-                    + at(x + 1, y + 1).0)
-                    * 0.25;
+                if let Some((ov, _)) =
+                    avg_of(&[(x - 1, y - 1), (x + 1, y - 1), (x - 1, y + 1), (x + 1, y + 1)])
+                {
+                    rgb[other] = ov;
+                }
             }
             for (v, g) in rgb.iter_mut().zip(&frame.meta.gains) {
                 *v *= g;

@@ -40,7 +40,10 @@ private data class SingleCapturePlan(
 )
 
 internal fun CameraViewModel.captureSinglePhoto() {
-    val session = activeCamera2Session ?: return
+    val session = activeCamera2Session ?: run {
+        isCapturingMutable.value = false
+        return
+    }
     isCapturingMutable.value = true
     val plan = buildSingleCapturePlan()
     // Transient still exposure: lock it on the session (stills resolve
@@ -189,7 +192,15 @@ private fun CameraViewModel.processSingleFrame(
         ?: applyColorAdjustments(decoded, plan.warmth, plan.shadows, plan.mirror)
     // Aspect crop in sensor space, matching the preview box framing.
     val cropped = cropBitmapToSelectedAspect(adjusted, degrees)
-    val saved = saveProcessedStill(cropped, degrees, sourceJpeg)
+    // adjusted/cropped was already horizontally mirrored in sensor space when
+    // plan.mirror is true; flip and rotate do not commute (ROT(-θ)∘FLIP = FLIP∘ROT(θ)),
+    // so baking rotation on the AVIF path must rotate by -degrees.
+    val bakeDegrees = if (plan.mirror) {
+        com.vayunmathur.camera.domain.CaptureRotation.normalize(-degrees)
+    } else {
+        degrees
+    }
+    val saved = saveProcessedStill(cropped, bakeDegrees, sourceJpeg)
     if (cropped !== adjusted) cropped.recycle()
     adjusted.recycle()
     if (saved == null) return null
@@ -248,24 +259,21 @@ internal fun CameraViewModel.capturePhotoForResultInternal(onSaved: (Bitmap?) ->
             override fun onStillCaptured(still: CapturedStill) {
                 isCapturingMutable.value = false
                 if (outputUri != null) {
-                    viewModelScope.launch(Dispatchers.IO) {
-                        val wrote = try {
-                            val stamped = stampStillBytes(
-                                still.jpegBytes, still.metadata.rotationDegrees, still.metadata.mirrored,
-                            )
-                            app.contentResolver.openOutputStream(outputUri)?.use { out ->
-                                out.write(stamped)
-                            } != null
-                        } catch (e: Exception) {
-                            Log.error("CameraViewModel", "IMAGE_CAPTURE to EXTRA_OUTPUT failed", e)
-                            false
+                    viewModelScope.launch {
+                        val wrote = withContext(Dispatchers.IO) {
+                            try {
+                                val stamped = stampStillBytes(
+                                    still.jpegBytes, still.metadata.rotationDegrees, still.metadata.mirrored,
+                                )
+                                app.contentResolver.openOutputStream(outputUri)?.use { out ->
+                                    out.write(stamped)
+                                } != null
+                            } catch (e: Exception) {
+                                Log.error("CameraViewModel", "IMAGE_CAPTURE to EXTRA_OUTPUT failed", e)
+                                false
+                            }
                         }
-                        if (wrote) {
-                            writeCaptureExif(outputUri, still.jpegBytes, still.metadata.rotationDegrees, still.metadata.mirrored)
-                            onSaved(null)
-                        } else {
-                            onError()
-                        }
+                        if (wrote) onSaved(null) else onError()
                     }
                 } else {
                     val mirror = mirrorCaptures
@@ -326,8 +334,14 @@ internal fun CameraViewModel.capturePhotoForResultProcessed(
                                 ?: applyColorAdjustments(decoded, warmth, shadows, mirror)
                             // The gallery path leaves rotation to the EXIF tag, but a caller's
                             // Uri may not open "rw" for writeCaptureExif, so bake it into the
-                            // pixels here and tag the result upright.
-                            val upright = uprightCopy(adjusted, degrees, if (outputUri == null) 512 else 0)
+                            // pixels here and tag the result upright. adjusted was already
+                            // flipped in sensor space when mirror is true, so rotate by -degrees.
+                            val uprightDegrees = if (mirror) {
+                                com.vayunmathur.camera.domain.CaptureRotation.normalize(-degrees)
+                            } else {
+                                degrees
+                            }
+                            val upright = uprightCopy(adjusted, uprightDegrees, if (outputUri == null) 512 else 0)
                             adjusted.recycle()
                             if (outputUri == null) {
                                 upright

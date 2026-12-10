@@ -142,12 +142,13 @@ internal object StillEncoder {
                 rgba[i * 4 + 2] = (px and 0xFF).toByte()
                 rgba[i * 4 + 3] = (px ushr 24 and 0xFF).toByte()
             }
+            val orientedGain = transformGainMap(gainMap, rotationDegrees, mirrored)
             val params = com.vayunmathur.camera.domain.GainMapParams.DEFAULT
             val encoded = try {
                 StitchNative.encodeAvifUltraHdr(
                     rgba, width, height,
                     StillFormatRouting.AVIF_QUALITY, StillFormatRouting.AVIF_SPEED,
-                    exifTiff, gainMap.gray, gainMap.width, gainMap.height,
+                    exifTiff, orientedGain.gray, orientedGain.width, orientedGain.height,
                     params.min, params.max, params.gamma,
                     params.offsetSdr, params.offsetHdr,
                     params.hdrCapacityMin, params.hdrCapacityMax,
@@ -198,6 +199,39 @@ internal object StillEncoder {
                 "bytes=${encoded?.size ?: -1} source=ravif",
         )
         return encoded
+    }
+
+    /**
+     * Applies the same clockwise rotation-then-horizontal-flip transform as
+     * [uprightCopy] to a grayscale [GainMapFrame] so the AVIF `tmap` gain map
+     * aligns pixel-for-pixel with the upright base image.
+     */
+    internal fun transformGainMap(
+        gainMap: GainMapFrame,
+        rotationDegrees: Int,
+        mirrored: Boolean,
+    ): GainMapFrame {
+        val rot = com.vayunmathur.camera.domain.CaptureRotation.normalize(rotationDegrees)
+        if (rot == 0 && !mirrored) return gainMap
+        val sw = gainMap.width
+        val sh = gainMap.height
+        if (sw <= 0 || sh <= 0 || gainMap.gray.size < sw * sh) return gainMap
+        val dw = if (rot == 90 || rot == 270) sh else sw
+        val dh = if (rot == 90 || rot == 270) sw else sh
+        val out = ByteArray(dw * dh)
+        for (sy in 0 until sh) {
+            for (sx in 0 until sw) {
+                val (rx, ry) = when (rot) {
+                    90 -> (sh - 1 - sy) to sx
+                    180 -> (sw - 1 - sx) to (sh - 1 - sy)
+                    270 -> sy to (sw - 1 - sx)
+                    else -> sx to sy
+                }
+                val dx = if (mirrored) dw - 1 - rx else rx
+                out[ry * dw + dx] = gainMap.gray[sy * sw + sx]
+            }
+        }
+        return GainMapFrame(out, dw, dh)
     }
 
     private fun encodeJpeg(bitmap: Bitmap): ByteArray =

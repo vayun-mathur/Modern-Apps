@@ -217,19 +217,21 @@ internal fun CameraViewModel.startRecording() {
         displayRotationDegrees = { captureDisplayRotationDegrees },
         wearPreviewTapProvider = { wearPreviewTap },
     )
+    // Tear down any prior preview/capture state BEFORE populating
+    // camera2RecordingState: teardownSession() stops an existing engine
+    // if one is present, so running it afterwards immediately cancelled
+    // the pending recording before it could even start.
+    teardownSession()
     camera2RecordingState.engine = engine
     camera2RecordingState.outputFile = cacheFile
     camera2RecordingState.displayName = displayName
     camera2RecordingState.mode = recordingMode
     camera2RecordingState.timestamp = timestamp
 
-    // The engine owns the camera device: the preview session (Camera2 or
-    // any transitional binding) must release it first. Flipping the
-    // recording flag switches the viewfinder to the recording preview;
-    // that preview's TextureView publishes its own surface, and only
-    // then does the engine open the camera against it (see
-    // registerRecordingPreviewSurface) — the session's preview target
-    // and the on-screen view are the same surface by construction.
+    // The engine owns the camera device: flipping the recording flag
+    // switches the viewfinder to the recording preview, whose TextureView
+    // publishes its own surface, and only then does the engine open the
+    // camera against it (see registerRecordingPreviewSurface).
     camera2RecordingState.pendingCameraId = cameraId
     camera2RecordingState.pendingAudioEnabled = audioEnabled
     camera2RecordingState.previewStreamSize =
@@ -240,7 +242,6 @@ internal fun CameraViewModel.startRecording() {
     camera2RecordingState.startPending = true
     camera2RecordingState.startLaunched = false
     camera2RecordingMutable.value = true
-    teardownSession()
 }
 
 /** Recording preview buffer cap (the encoder, not the viewfinder, owns full tier resolution). */
@@ -274,7 +275,12 @@ internal fun CameraViewModel.registerRecordingPreviewSurface(surface: android.vi
     // before the engine opens the camera device itself.
     viewModelScope.launch {
         delay(RECORDING_SETTLE_MS)
-        if (!camera2RecordingMutable.value) { // stopped during settle
+        if (!camera2RecordingMutable.value || state.engine !== engine) { // stopped during settle
+            state.startLaunched = false
+            return@launch
+        }
+        val liveSurface = state.previewSurface
+        if (liveSurface == null || !liveSurface.isValid) {
             state.startLaunched = false
             return@launch
         }
@@ -283,7 +289,7 @@ internal fun CameraViewModel.registerRecordingPreviewSurface(surface: android.vi
                 VideoRecordingRequest(
                     cacheFile,
                     cameraId = cameraId,
-                    previewSurface = surface,
+                    previewSurface = liveSurface,
                     audioEnabled = state.pendingAudioEnabled,
                 )
             ) { outcome ->
@@ -472,16 +478,19 @@ fun CameraViewModel.toggleMicMuted() {
 fun CameraViewModel.captureVideoSnapshot() {
     if (isCapturingMutable.value || camera2RecordingState.engine != null) return
     val session = activeCamera2Session ?: return
+    isCapturingMutable.value = true
     session.capture(
         mirrored = mirrorCaptures,
         callback = object : com.vayunmathur.camera.platform.camera2.Camera2Session.StillCallback {
             override fun onStillCaptured(still: com.vayunmathur.camera.platform.camera2.CapturedStill) {
                 onCamera2StillCaptured(still) { uri ->
+                    isCapturingMutable.value = false
                     if (uri != null) setLastCaptureUri(uri)
                 }
             }
 
             override fun onStillFailed(message: String) {
+                isCapturingMutable.value = false
                 Log.error("CameraViewModel", "Video snapshot failed: $message")
             }
         },
@@ -533,33 +542,36 @@ internal fun CameraViewModel.finishPanoramaSweep() {
     isFinishingPano = true
     panoramaEngine.stopSweep()
     viewModelScope.launch {
-        val result = panoramaEngine.stitch()
-        if (result == null) {
-            Log.error("CameraViewModel", "Panorama stitch failed – no output (check registration)")
-        } else {
-            val (jpeg, info) = result
-            Log.status("CameraViewModel", "Panorama stitched ${jpeg.size} bytes, saving")
-            // Refresh the fix at save time and geotag like every other
-            // still; null when the setting is off (bytes stay untouched).
-            updateLocation()
-            val gpsLocation = if (locationEnabledMutable.value) lastLocation else null
-            val uri = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                panoramaEngine.saveToMediaStore(
-                    jpeg,
-                    info,
-                    saveTargetMutable.value,
-                    gpsLocation,
-                )
-            }
-            if (uri != null) {
-                Log.status("CameraViewModel", "Panorama saved uri=$uri")
-                scanSafDoc(uri)
-                setLastCaptureUri(uri)
+        try {
+            val result = panoramaEngine.stitch()
+            if (result == null) {
+                Log.error("CameraViewModel", "Panorama stitch failed – no output (check registration)")
             } else {
-                Log.error("CameraViewModel", "Panorama MediaStore save returned null")
+                val (jpeg, info) = result
+                Log.status("CameraViewModel", "Panorama stitched ${jpeg.size} bytes, saving")
+                // Refresh the fix at save time and geotag like every other
+                // still; null when the setting is off (bytes stay untouched).
+                updateLocation()
+                val gpsLocation = if (locationEnabledMutable.value) lastLocation else null
+                val uri = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    panoramaEngine.saveToMediaStore(
+                        jpeg,
+                        info,
+                        saveTargetMutable.value,
+                        gpsLocation,
+                    )
+                }
+                if (uri != null) {
+                    Log.status("CameraViewModel", "Panorama saved uri=$uri")
+                    scanSafDoc(uri)
+                    setLastCaptureUri(uri)
+                } else {
+                    Log.error("CameraViewModel", "Panorama MediaStore save returned null")
+                }
             }
+        } finally {
+            panoramaEngine.reset()
+            isFinishingPano = false
         }
-        panoramaEngine.reset()
-        isFinishingPano = false
     }
 }

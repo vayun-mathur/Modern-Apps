@@ -52,6 +52,9 @@ class PreviewSurfaceBridge(
 
     /** View this bridge is attached to; the transform target. */
     private var view: TextureView? = null
+    private val layoutChangeListener = android.view.View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+        applyPreviewTransform()
+    }
 
     /** Stream size pinned as the texture buffer size, or null before selection. */
     private var streamSize: FrameSize? = null
@@ -198,13 +201,13 @@ class PreviewSurfaceBridge(
 
     /** Installs this bridge on [view] (or detaches when [view] is re-used elsewhere). */
     fun attachTo(view: TextureView) {
+        this.view?.removeOnLayoutChangeListener(layoutChangeListener)
         this.view = view
         view.surfaceTextureListener = this
         // Layout (window resize / rotation) can change the view size
         // without a surface-size callback reaching us first.
-        view.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-            applyPreviewTransform()
-        }
+        view.removeOnLayoutChangeListener(layoutChangeListener)
+        view.addOnLayoutChangeListener(layoutChangeListener)
         applyPreviewTransform()
         // A view that already has a texture (re-attach after a config change)
         // never re-fires the available callback; synthesise it.
@@ -215,6 +218,7 @@ class PreviewSurfaceBridge(
     }
 
     fun detachFrom(view: TextureView) {
+        view.removeOnLayoutChangeListener(layoutChangeListener)
         if (this.view === view) this.view = null
         if (view.surfaceTextureListener === this) {
             view.surfaceTextureListener = null

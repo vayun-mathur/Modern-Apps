@@ -238,6 +238,7 @@ class AnalysisImageSource(
     private val reader: ImageReader =
         ImageReader.newInstance(width, height, ImageFormat.YUV_420_888, maxImages)
     private val dispatcher = AnalysisFrameDispatcher(consumer, executor)
+    private val closed = AtomicBoolean(false)
 
     override val surface: Surface get() = reader.surface
 
@@ -250,23 +251,47 @@ class AnalysisImageSource(
     }
 
     private fun onImageAvailable(reader: ImageReader) {
+        if (closed.get()) return
         val image = try {
             reader.acquireLatestImage()
         } catch (e: IllegalStateException) {
             Log.error("AnalysisImageSource", "acquireLatestImage threw", e)
             null
         } ?: return
+        if (closed.get()) {
+            try { image.close() } catch (_: IllegalStateException) {}
+            return
+        }
         dispatcher.dispatch(ImageAnalysisFrame(image, metadata))
     }
 
     override fun close() {
+        if (!closed.compareAndSet(false, true)) return
         try {
             reader.setOnImageAvailableListener(null, null)
         } catch (e: IllegalStateException) {
             Log.error("AnalysisImageSource", "clearing listener threw", e)
         }
-        reader.close()
-        ownedExecutor?.shutdown()
+        val exec = ownedExecutor
+        if (exec != null) {
+            // Defer reader.close() onto the single-threaded owned executor so any
+            // in-flight consumer finishes reading borrowed plane buffers first.
+            try {
+                exec.execute {
+                    try {
+                        reader.close()
+                    } catch (e: IllegalStateException) {
+                        Log.error("AnalysisImageSource", "deferred reader close threw", e)
+                    }
+                }
+            } catch (_: RejectedExecutionException) {
+                try { reader.close() } catch (_: IllegalStateException) {}
+            } finally {
+                exec.shutdown()
+            }
+        } else {
+            reader.close()
+        }
     }
 
     companion object {

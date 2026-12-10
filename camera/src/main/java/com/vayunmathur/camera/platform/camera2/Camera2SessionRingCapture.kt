@@ -55,11 +55,11 @@ fun Camera2Session.captureFromRing(
                     mirrored = mirrored,
                 )
                 val output = stillOutput
-                val reprocessed = output != null && snapshot.supportsYuvRingReprocess &&
-                    runCatching {
-                        val pending = Camera2Session.PendingStill(params, callback)
-                        pendingStill = pending
-                        val started = session.captureReprocess(
+                val reprocessed = output != null && snapshot.supportsYuvRingReprocess && run {
+                    val pending = Camera2Session.PendingStill(params, callback)
+                    pendingStill = pending
+                    val started = runCatching {
+                        session.captureReprocess(
                             params, output.surface, held,
                             object : StillResultCallback {
                                 override fun onCompleted(metadata: RawStillMetadata) =
@@ -69,19 +69,23 @@ fun Camera2Session.captureFromRing(
                                     failPending(pending, message)
                             },
                         )
-                        if (!started && pendingStill === pending) pendingStill = null
-                        started
                     }.getOrDefault(false)
+                    if (!started && pendingStill === pending) pendingStill = null
+                    started
+                }
                 if (reprocessed) {
                     // ImageWriter owns the held image from here.
                     return@execute
                 }
                 // Direct fallback: encode the already-exposed frame.
-                val jpeg = held.encodeJpeg()
+                val jpeg = try {
+                    held.encodeJpeg()
+                } finally {
+                    held.close()
+                }
                 // The ring's copy carries preview-result patches;
                 // the held frame's own meta may predate them.
                 val meta = selection.meta
-                held.close()
                 if (jpeg == null) {
                     startStillCapture(callback, displayRotationDegrees, mirrored)
                     return@execute

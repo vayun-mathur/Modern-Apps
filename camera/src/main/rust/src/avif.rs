@@ -206,7 +206,8 @@ pub fn avif_exif_item(bytes: &[u8]) -> Option<Vec<u8>> {
         read_uint(bytes, &mut pos, 2)? as usize
     };
     for _ in 0..item_count {
-        let item_id = read_uint(bytes, &mut pos, 2)? as u16;
+        let id_bytes = if iloc_version == 2 { 4 } else { 2 };
+        let item_id = read_uint(bytes, &mut pos, id_bytes)? as u16;
         if iloc_version == 1 || iloc_version == 2 {
             read_uint(bytes, &mut pos, 2)?; // construction_method
         }

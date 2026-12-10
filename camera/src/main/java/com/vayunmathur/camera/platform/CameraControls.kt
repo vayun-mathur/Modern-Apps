@@ -154,7 +154,11 @@ fun CameraViewModel.tapToFocusAt(xFraction: Float, yFraction: Float, locked: Boo
         Log.status("TapToFocus", "focus requested with no live Camera2 session (locked=$locked); tap dropped")
         return false
     }
-    session.tapToFocus(xFraction, yFraction)
+    session.tapToFocus(
+        xFraction,
+        yFraction,
+        mirrored = currentLensFacing() == com.vayunmathur.camera.domain.LensFacing.FRONT,
+    )
     focusLockedMutable.value = locked
     return true
 }
@@ -224,6 +228,7 @@ internal fun CameraViewModel.onSessionBound() {
 }
 
 internal fun CameraViewModel.startRecordingTimer() {
+    recordingTimerJob?.cancel()
     isRecordingMutable.value = true
     recordingPausedMutable.value = false
     recordingDurationSecMutable.value = 0

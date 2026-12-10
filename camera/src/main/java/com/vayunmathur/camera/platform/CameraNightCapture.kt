@@ -252,7 +252,7 @@ private const val NANOS_PER_MILLI = 1_000_000L
 private const val LONG_EXPOSURE_TICK_MS = 50L
 
 internal fun CameraViewModel.startLongExposureCountdown(nanos: Long) {
-    val durationMs = nanos / NANOS_PER_MILLI
+    val durationMs = (nanos / NANOS_PER_MILLI).coerceAtLeast(1L)
     longExposureProgressMutable.value = 1f
     longExposureRemainingMutable.value = formatExposureRemaining(durationMs)
     longExposureTimerJob?.cancel()

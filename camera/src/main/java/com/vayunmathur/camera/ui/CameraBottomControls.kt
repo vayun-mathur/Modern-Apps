@@ -83,7 +83,7 @@ internal fun CameraBottomControls(
     val messenger = rememberMessenger()
     val switchBlockedNote = stringResource(R.string.switch_blocked_while_recording)
     val onModeSelected: (CameraMode) -> Unit = { mode ->
-        if (state.isRecording && mode != cameraMode) messenger.show(switchBlockedNote)
+        if ((state.isRecording || state.camera2Recording) && mode != cameraMode) messenger.show(switchBlockedNote)
         else viewModel.switchCameraMode(mode)
     }
     val onPickerChanged: (Boolean) -> Unit = { photo ->
@@ -115,6 +115,7 @@ internal fun CameraBottomControls(
                 onGallery = onGallery,
                 iconRotation = animatedRotation,
                 flipEnabled = !state.isSloMo,
+                pauseSupported = !state.camera2Recording && !state.isSloMo,
             )
         },
         modes = {

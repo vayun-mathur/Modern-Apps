@@ -114,9 +114,7 @@ object NightCaptureEngine {
                 val bb = brightenChannel(b.toFloat())
                 px[i] = (a shl ALPHA_SHIFT) or (rr shl RED_SHIFT) or (gg shl GREEN_SHIFT) or bb
             }
-            if (merged != null && merged !== source) {
-                merged.recycle()
-            }
+            merged?.recycle()
             createBitmap(w, h).apply {
                 setPixels(px, 0, w, 0, 0, w, h)
             }

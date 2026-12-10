@@ -51,16 +51,21 @@ internal suspend fun CameraViewModel.loadThumbnail(uri: Uri?): Bitmap? = uri?.le
         try {
             app.contentResolver.loadThumbnail(it, Size(THUMBNAIL_SIDE_PX, THUMBNAIL_SIDE_PX), null)
         } catch (e: java.io.IOException) {
-            // SAF document URIs may not support loadThumbnail — decode directly.
+            // SAF document URIs may not support loadThumbnail — decode directly
+            // without buffering whole files (videos can be gigabytes -> OOM).
             Log.status("CameraViewModel", "loadThumbnail failed; trying stream decode", e)
+            val mime = runCatching { app.contentResolver.getType(it) }.getOrNull()
+            if (mime != null && !mime.startsWith("image/")) return@withContext null
             try {
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                 app.contentResolver.openInputStream(it)?.use { stream ->
-                    val bytes = stream.readBytes()
-                    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-                    val sample = sampleSizeFor(bounds.outWidth, bounds.outHeight, THUMBNAIL_SIDE_PX)
-                    val opts = BitmapFactory.Options().apply { inSampleSize = sample }
-                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
+                    BitmapFactory.decodeStream(stream, null, bounds)
+                }
+                if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@withContext null
+                val sample = sampleSizeFor(bounds.outWidth, bounds.outHeight, THUMBNAIL_SIDE_PX)
+                val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+                app.contentResolver.openInputStream(it)?.use { stream ->
+                    BitmapFactory.decodeStream(stream, null, opts)
                 }
             } catch (e2: java.io.IOException) {
                 Log.status("CameraViewModel", "Failed to load gallery thumbnail", e2)

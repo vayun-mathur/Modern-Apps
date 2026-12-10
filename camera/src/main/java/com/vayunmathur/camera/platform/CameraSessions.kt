@@ -72,6 +72,7 @@ fun CameraViewModel.teardownSession() {
     recordingDurationSecMutable.value = 0
     timerCountdownMutable.value = 0
     isCapturingMutable.value = false
+    burstActiveMutable.value = false
     stopLongExposureCountdown()
     photoSessionActiveMutable.value = false
     analysisStreamActiveMutable.value = false

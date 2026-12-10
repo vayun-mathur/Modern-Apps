@@ -277,26 +277,27 @@ class PanoramaEngine(private val context: Context) : SensorEventListener {
         sensorManager.unregisterListener(this)
     }
 
-    private fun captureFrame() {
+    private fun captureFrame(): Boolean {
         // Takes ownership of the pending analyzer frame (clearing the slot); the source bitmap
         // is always consumed here — either compressed to JPEG bytes or recycled on failure.
         val (frame, rotation) = takeFrame()
-        if (frame == null) return
+        if (frame == null) return false
         try {
-            if (frame.isRecycled || frame.width <= 0 || frame.height <= 0) return
+            if (frame.isRecycled || frame.width <= 0 || frame.height <= 0) return false
             val handle = nativeHandle
-            if (handle == 0L) return
+            if (handle == 0L) return false
             // Upright the sensor-oriented frame with the rotation the analyzer reported for it
             // (instead of the old hardcoded 90° that sideways-stitched landscape sensors), then
             // JPEG-compress for storage: frames are decoded on demand by the native stitcher,
             // one at a time, so a long high-resolution sweep stays memory-bounded.
-            val rotated = uprightFrame(frame, rotation) ?: return
-            val jpeg = compressFrame(frame, rotated) ?: return
+            val rotated = uprightFrame(frame, rotation) ?: return false
+            val jpeg = compressFrame(frame, rotated) ?: return false
             // Keep the same JPEG bytes the native registrar receives, so the GPU
             // compositor can decode kept frames into textures by capture index.
             capturedFrames.add(jpeg)
             StitchNative.addFrame(handle, jpeg, accumulatedAngle, accumulatedPitch, accumulatedRoll)
             _frameCount.value = _frameCount.value + 1
+            return true
         } finally {
             // The analyzer hands off ownership; either the rotated copy above survives as JPEG
             // bytes or nothing does — the source bitmap is always consumed here.
@@ -459,9 +460,12 @@ class PanoramaEngine(private val context: Context) : SensorEventListener {
 
             when {
                 withinCapture && steadyEnough && !captured -> {
-                    captureFrame()
-                    captured = true
-                    dot.copy(state = GuideDotState.CAPTURED)
+                    if (captureFrame()) {
+                        captured = true
+                        dot.copy(state = GuideDotState.CAPTURED)
+                    } else {
+                        dot.copy(state = GuideDotState.CAPTURING)
+                    }
                 }
                 withinCapture -> dot.copy(state = GuideDotState.CAPTURING)
                 withinAligning -> dot.copy(state = GuideDotState.ALIGNING)
@@ -633,6 +637,7 @@ class PanoramaEngine(private val context: Context) : SensorEventListener {
                     Log.status("PanoramaEngine", "Saved $prefix to $uri ${stamped.size} bytes")
                     return uri
                 }
+                runCatching { android.provider.DocumentsContract.deleteDocument(context.contentResolver, doc) }
                 Log.status("PanoramaEngine", "SAF save failed for $prefix; using MediaStore")
             }
         }

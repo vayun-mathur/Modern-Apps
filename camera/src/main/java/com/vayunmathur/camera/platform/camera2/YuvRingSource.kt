@@ -147,7 +147,7 @@ class ImageRingHeldFrame(private val image: Image) : RingHeldFrame {
 class YuvRingOutput(
     width: Int,
     height: Int,
-    maxImages: Int = ReprocessRingConfig.DEFAULT_CAPACITY,
+    maxImages: Int = ReprocessRingConfig.DEFAULT_CAPACITY + ACQUIRE_HEADROOM,
     private val handler: Handler,
 ) : RingOutput {
 
@@ -190,5 +190,10 @@ class YuvRingOutput(
             Log.error("YuvRingSource", "clearing listener threw", e)
         }
         reader.close()
+    }
+
+    companion object {
+        /** Extra ImageReader slots so acquireLatestImage() never deadlocks when the ring is full. */
+        const val ACQUIRE_HEADROOM: Int = 2
     }
 }

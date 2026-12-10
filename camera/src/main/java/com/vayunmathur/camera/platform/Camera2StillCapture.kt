@@ -318,7 +318,7 @@ private fun CameraViewModel.saveCamera2EncodedStill(still: CapturedStill): Uri? 
             if (saved.orientationBaked) {
                 writeCaptureExif(saved.uri, still.jpegBytes, 0)
             } else {
-                writeCaptureExif(
+                writeRawCaptureExif(
                     saved.uri, still.jpegBytes, rotation, mirrored = still.metadata.mirrored,
                 )
             }

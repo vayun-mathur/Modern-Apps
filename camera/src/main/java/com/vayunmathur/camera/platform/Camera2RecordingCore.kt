@@ -62,10 +62,10 @@ class Camera2RecordingCore(
      * not requested, or no Opus encoder exists / the muxer rejected the
      * Opus track. Never true for AAC: there is no AAC path.
      */
-    private var audioTrackExpected = false
+    @Volatile private var audioTrackExpected = false
 
-    /** True once MediaMuxer has rejected the Opus track (dropped to video-only). */
-    private var audioMuxerRejected = false
+    /** True once MediaMuxer has rejected or AudioRecord failed the Opus track (dropped to video-only). */
+    @Volatile private var audioMuxerRejected = false
 
     /** True when the finished file will carry an Opus audio track. */
     val hasAudioTrack: Boolean get() = audioTrackExpected && !audioMuxerRejected
@@ -81,6 +81,8 @@ class Camera2RecordingCore(
     private var videoFrameIndex = 0L
 
     @Volatile private var draining = false
+    @Volatile private var videoEosReceived = false
+    @Volatile private var audioEosReceived = false
     private var drainThread: Thread? = null
     private var audioThread: Thread? = null
 
@@ -202,14 +204,27 @@ class Camera2RecordingCore(
 
     fun startDrain() {
         draining = true
+        videoEosReceived = false
+        audioEosReceived = false
         lifecycle.markDraining()
         drainThread = Thread({
             val bufferInfo = MediaCodec.BufferInfo()
-            while (draining || muxerStarted) {
-                drainCodec(videoCodec, isVideo = true, bufferInfo)
-                drainCodec(audioCodec, isVideo = false, bufferInfo)
-                if (!draining) break
-                Thread.sleep(DRAIN_POLL_MS)
+            var flushDeadlineMs = -1L
+            while (true) {
+                if (!videoEosReceived) drainCodec(videoCodec, isVideo = true, bufferInfo)
+                if (!audioEosReceived) drainCodec(audioCodec, isVideo = false, bufferInfo)
+                if (!draining) {
+                    val audioDone = audioEosReceived || audioCodec == null || !hasAudioTrack
+                    if (videoEosReceived && audioDone) break
+                    val now = android.os.SystemClock.elapsedRealtime()
+                    if (flushDeadlineMs < 0L) flushDeadlineMs = now + DRAIN_FLUSH_DEADLINE_MS
+                    if (now >= flushDeadlineMs) break
+                }
+                try {
+                    Thread.sleep(DRAIN_POLL_MS)
+                } catch (_: InterruptedException) {
+                    break
+                }
             }
         }, "Camera2RecorderDrain").apply { start() }
     }
@@ -220,6 +235,7 @@ class Camera2RecordingCore(
             val index = try {
                 codec.dequeueOutputBuffer(info, 0)
             } catch (_: IllegalStateException) {
+                if (isVideo) videoEosReceived = true else audioEosReceived = true
                 return
             }
             when {
@@ -227,8 +243,10 @@ class Camera2RecordingCore(
                     val format = codec.outputFormat
                     val m = muxer ?: return
                     if (isVideo) {
-                        videoTrackIndex = m.addTrack(format)
-                    } else if (!audioMuxerRejected) {
+                        if (videoTrackIndex < 0 && !muxerStarted) {
+                            videoTrackIndex = m.addTrack(format)
+                        }
+                    } else if (!audioMuxerRejected && audioTrackIndex < 0 && !muxerStarted) {
                         try {
                             audioTrackIndex = m.addTrack(format)
                         } catch (e: RuntimeException) {
@@ -244,60 +262,74 @@ class Camera2RecordingCore(
                             audioTrackExpected = false
                         }
                     }
-                    if (
-                        !muxerStarted && MuxerStartPolicy.shouldStart(
-                            hasVideoTrack = videoTrackIndex >= 0,
-                            hasAudioTrack = audioTrackIndex >= 0,
-                            audioEnabled = audioTrackExpected,
-                        )
-                    ) {
-                        m.start()
-                        muxerStarted = true
-                    }
+                    tryStartMuxer(m)
                 }
-                index == MediaCodec.INFO_TRY_AGAIN_LATER -> return
+                index == MediaCodec.INFO_TRY_AGAIN_LATER -> {
+                    muxer?.let { tryStartMuxer(it) }
+                    return
+                }
                 index >= 0 -> {
+                    val isCodecConfig = (info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG) != 0
                     val trackIndex = if (isVideo) videoTrackIndex else audioTrackIndex
-                    if (muxerStarted && info.size > 0 && trackIndex >= 0) {
-                        val buffer: ByteBuffer = codec.getOutputBuffer(index) ?: continue
-                        buffer.position(info.offset)
-                        buffer.limit(info.offset + info.size)
-                        // Rebase PTS to the track's first sample (see
-                        // videoBasePtsUs): write with an adjusted copy,
-                        // never the codec's raw monotonic timestamp.
-                        val base = if (isVideo) {
-                            if (videoBasePtsUs < 0) videoBasePtsUs = info.presentationTimeUs
-                            videoBasePtsUs
-                        } else {
-                            if (audioBasePtsUs < 0) audioBasePtsUs = info.presentationTimeUs
-                            audioBasePtsUs
+                    if (muxerStarted && !isCodecConfig && info.size > 0 && trackIndex >= 0) {
+                        val buffer: ByteBuffer? = codec.getOutputBuffer(index)
+                        if (buffer != null) {
+                            buffer.position(info.offset)
+                            buffer.limit(info.offset + info.size)
+                            val base = if (isVideo) {
+                                if (videoBasePtsUs < 0) videoBasePtsUs = info.presentationTimeUs
+                                videoBasePtsUs
+                            } else {
+                                if (audioBasePtsUs < 0) audioBasePtsUs = info.presentationTimeUs
+                                audioBasePtsUs
+                            }
+                            val adjusted = MediaCodec.BufferInfo().apply {
+                                set(
+                                    info.offset, info.size,
+                                    when {
+                                        isVideo && config.captureFps > config.fps ->
+                                            com.vayunmathur.camera.platform.camera2.SloMoTimestampStretch
+                                                .playbackPtsUs(videoFrameIndex++, config.fps)
+                                        else -> maxOf(0L, info.presentationTimeUs - base)
+                                    },
+                                    info.flags,
+                                )
+                            }
+                            muxer?.writeSampleData(trackIndex, buffer, adjusted)
                         }
-                        val adjusted = MediaCodec.BufferInfo().apply {
-                            set(
-                                info.offset, info.size,
-                                when {
-                                    // Slo-mo: encoder PTS are unusable
-                                    // (stale surface backlog, sensor
-                                    // clock); synthesize playback timing
-                                    // — each captured frame plays for
-                                    // 1/playbackFps (see SloMoTimestampStretch).
-                                    isVideo && config.captureFps > config.fps ->
-                                        com.vayunmathur.camera.platform.camera2.SloMoTimestampStretch
-                                            .playbackPtsUs(videoFrameIndex++, config.fps)
-                                    isVideo -> maxOf(0L, info.presentationTimeUs - base)
-                                    else -> maxOf(0L, info.presentationTimeUs - base)
-                                },
-                                info.flags,
-                            )
-                        }
-                        muxer?.writeSampleData(trackIndex, buffer, adjusted)
                     }
                     codec.releaseOutputBuffer(index, false)
-                    if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) return
+                    if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) {
+                        if (isVideo) videoEosReceived = true else audioEosReceived = true
+                        return
+                    }
                 }
                 else -> return
             }
         }
+    }
+
+    private fun tryStartMuxer(m: MediaMuxer) {
+        if (
+            !muxerStarted && MuxerStartPolicy.shouldStart(
+                hasVideoTrack = videoTrackIndex >= 0,
+                hasAudioTrack = audioTrackIndex >= 0,
+                audioEnabled = audioTrackExpected,
+            )
+        ) {
+            m.start()
+            muxerStarted = true
+        }
+    }
+
+    private fun dropAudioTrack(reason: String, cause: Throwable? = null) {
+        if (cause != null) Log.error("Camera2Recorder", reason, cause)
+        else Log.error("Camera2Recorder", reason)
+        audioMuxerRejected = true
+        audioTrackExpected = false
+        audioEosReceived = true
+        try { audioRecord?.release() } catch (_: Exception) {}
+        audioRecord = null
     }
 
     /** AudioRecord (mono) -> Opus encoder input buffers, with codec timestamps. No-op without audio. */
@@ -310,19 +342,27 @@ class Camera2RecordingCore(
             AudioFormat.ENCODING_PCM_16BIT,
         )
         if (minBuffer <= 0) {
-            Log.error("Camera2Recorder", "AudioRecord min buffer unavailable: $minBuffer")
+            dropAudioTrack("AudioRecord min buffer unavailable: $minBuffer; recording video-only")
             return
         }
         @SuppressLint("MissingPermission")
-        val record = AudioRecord(
-            // Internal source is always CAMCORDER for video; the user's
-            // choice is the physical device below, never this source type.
-            MediaRecorder.AudioSource.CAMCORDER,
-            config.audioSampleRate,
-            AudioFormat.CHANNEL_IN_MONO,
-            AudioFormat.ENCODING_PCM_16BIT,
-            maxOf(minBuffer, AUDIO_MAX_INPUT_BYTES),
-        )
+        val record = try {
+            AudioRecord(
+                MediaRecorder.AudioSource.CAMCORDER,
+                config.audioSampleRate,
+                AudioFormat.CHANNEL_IN_MONO,
+                AudioFormat.ENCODING_PCM_16BIT,
+                maxOf(minBuffer, AUDIO_MAX_INPUT_BYTES),
+            )
+        } catch (e: RuntimeException) {
+            dropAudioTrack("AudioRecord init failed; recording video-only", e)
+            return
+        }
+        if (record.state != AudioRecord.STATE_INITIALIZED) {
+            try { record.release() } catch (_: Exception) {}
+            dropAudioTrack("AudioRecord uninitialized; recording video-only")
+            return
+        }
         audioRecord = record
         // Prefer the chosen physical mic (no explicit choice clears any
         // preference so the system routes). A disconnected/rejected device never fails the
@@ -345,7 +385,15 @@ class Camera2RecordingCore(
                 "Preferred audio input unavailable; recording on the system-routed input",
             )
         }
-        record.startRecording()
+        try {
+            record.startRecording()
+        } catch (e: IllegalStateException) {
+            dropAudioTrack("AudioRecord.startRecording failed; recording video-only", e)
+            return
+        } catch (e: SecurityException) {
+            dropAudioTrack("AudioRecord.startRecording denied; recording video-only", e)
+            return
+        }
         // Honest readback: the setter accepting a device does not prove the
         // route followed it, so compare the now-routed input against the
         // physical device that was picked (dev breadcrumb + a status line
@@ -383,12 +431,28 @@ class Camera2RecordingCore(
                     break
                 }
                 if (inputIndex < 0) continue
-                val input = codec.getInputBuffer(inputIndex) ?: continue
+                val input = codec.getInputBuffer(inputIndex)
+                if (input == null) {
+                    try { codec.queueInputBuffer(inputIndex, 0, 0, presentationUs, 0) } catch (_: IllegalStateException) { break }
+                    continue
+                }
                 input.clear()
-                input.put(chunk, 0, minOf(read, input.remaining()))
-                val flags = if (!draining) MediaCodec.BUFFER_FLAG_END_OF_STREAM else 0
-                codec.queueInputBuffer(inputIndex, 0, minOf(read, AUDIO_CHUNK_BYTES), presentationUs, flags)
-                presentationUs += read.toLong() * 1_000_000L / (config.audioSampleRate * AUDIO_BYTES_PER_SAMPLE)
+                val toCopy = minOf(read, input.remaining())
+                input.put(chunk, 0, toCopy)
+                try {
+                    codec.queueInputBuffer(inputIndex, 0, toCopy, presentationUs, 0)
+                } catch (_: IllegalStateException) {
+                    break
+                }
+                presentationUs += toCopy.toLong() * 1_000_000L / (config.audioSampleRate * AUDIO_BYTES_PER_SAMPLE)
+            }
+            // Queue explicit EOS so drainCodec finishes flushing Opus packets cleanly.
+            try {
+                val eosIndex = codec.dequeueInputBuffer(AUDIO_DEQUEUE_TIMEOUT_US)
+                if (eosIndex >= 0) {
+                    codec.queueInputBuffer(eosIndex, 0, 0, presentationUs, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+                }
+            } catch (_: IllegalStateException) {
             }
         }, "Camera2RecorderAudio").apply { start() }
     }
@@ -433,6 +497,14 @@ class Camera2RecordingCore(
 
     fun release() {
         draining = false
+        try { audioRecord?.stop() } catch (_: Exception) {}
+        val current = Thread.currentThread()
+        if (drainThread != null && drainThread !== current) {
+            try { drainThread?.join(DRAIN_JOIN_TIMEOUT_MS) } catch (_: InterruptedException) {}
+        }
+        if (audioThread != null && audioThread !== current) {
+            try { audioThread?.join(DRAIN_JOIN_TIMEOUT_MS) } catch (_: InterruptedException) {}
+        }
         try { audioRecord?.release() } catch (_: Exception) {}
         try { audioCodec?.stop() } catch (_: Exception) {}
         try { audioCodec?.release() } catch (_: Exception) {}
@@ -452,6 +524,8 @@ class Camera2RecordingCore(
         audioTrackIndex = -1
         audioTrackExpected = false
         audioMuxerRejected = false
+        videoEosReceived = false
+        audioEosReceived = false
         videoBasePtsUs = -1L
         audioBasePtsUs = -1L
         videoFrameIndex = 0L
@@ -465,6 +539,7 @@ class Camera2RecordingCore(
         private const val AUDIO_BYTES_PER_SAMPLE = 2
         private const val AUDIO_DEQUEUE_TIMEOUT_US = 10_000L
         private const val DRAIN_POLL_MS = 5L
+        private const val DRAIN_FLUSH_DEADLINE_MS = 1_500L
         const val DRAIN_JOIN_TIMEOUT_MS = 2_000L
     }
 }

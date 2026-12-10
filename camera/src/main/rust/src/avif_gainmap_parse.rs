@@ -130,9 +130,10 @@ pub(crate) fn parse_iprp(
             read_uint(bytes, &mut pos, 2)? as u32
         };
         let count = read_uint(bytes, &mut pos, 1)? as usize;
+        let large_index = (flags & 1) != 0;
         let mut properties = Vec::with_capacity(count);
         for _ in 0..count {
-            let raw = if version >= 1 {
+            let raw = if large_index {
                 read_uint(bytes, &mut pos, 2)? as u16
             } else {
                 read_uint(bytes, &mut pos, 1)? as u16
@@ -144,15 +145,13 @@ pub(crate) fn parse_iprp(
     Some((ipco_boxes, entries, version, flags))
 }
 
-pub(crate) fn build_ipma(entries: &[IpmaEntry], version: u8, large_count: bool) -> Option<Vec<u8>> {
+pub(crate) fn build_ipma(entries: &[IpmaEntry], version: u8, large_index: bool) -> Option<Vec<u8>> {
     let mut payload = Vec::new();
     payload.push(version);
-    payload.extend_from_slice(&[0, 0, if large_count { 1 } else { 0 }]);
-    if large_count {
-        payload.extend_from_slice(&(entries.len() as u32).to_be_bytes());
-    } else {
-        payload.extend_from_slice(&(entries.len() as u16).to_be_bytes());
-    }
+    payload.extend_from_slice(&[0, 0, if large_index { 1 } else { 0 }]);
+    // ISO/IEC 23008-12 §9.3.2: entry_count is always u32; flags & 1 controls
+    // property_index width (15-bit vs 7-bit), while version controls item_ID width.
+    payload.extend_from_slice(&(entries.len() as u32).to_be_bytes());
     for entry in entries {
         if version >= 1 {
             payload.extend_from_slice(&entry.item_id.to_be_bytes());
@@ -161,7 +160,7 @@ pub(crate) fn build_ipma(entries: &[IpmaEntry], version: u8, large_count: bool) 
         }
         payload.push(entry.properties.len() as u8);
         for index in &entry.properties {
-            if version >= 1 {
+            if large_index {
                 payload.extend_from_slice(&index.to_be_bytes());
             } else {
                 payload.push(*index as u8);
@@ -189,7 +188,8 @@ pub(crate) fn item_extents(bytes: &[u8], iloc: &BoxSpan, want_id: u32) -> Option
         read_uint(bytes, &mut pos, 2)? as usize
     };
     for _ in 0..item_count {
-        let item_id = read_uint(bytes, &mut pos, 2)? as u32;
+        let id_bytes = if version == 2 { 4 } else { 2 };
+        let item_id = read_uint(bytes, &mut pos, id_bytes)? as u32;
         if version == 1 || version == 2 {
             read_uint(bytes, &mut pos, 2)?;
         }
@@ -304,12 +304,13 @@ pub fn avif_gain_map(bytes: &[u8]) -> Option<GainMapInfo> {
     let gain_data = item_extents(bytes, iloc, gain_item_id)?;
     // Gain dimensions from its ispe property via iprp.
     let iprp = children.iter().find(|b| &b.typ == b"iprp")?;
-    let (ipco_boxes, ipma_entries, _, _) = parse_iprp(bytes, iprp)?;
+    let (ipco_boxes, ipma_entries, _, ipma_flags) = parse_iprp(bytes, iprp)?;
     let gain_entry = ipma_entries.iter().find(|e| e.item_id == gain_item_id)?;
+    let index_mask: u16 = if (ipma_flags & 1) != 0 { 0x7FFF } else { 0x7F };
     let mut gain_width = 0u32;
     let mut gain_height = 0u32;
     for raw_assoc in &gain_entry.properties {
-        let index = raw_assoc & 0x7F;
+        let index = raw_assoc & index_mask;
         let raw = ipco_boxes.get((index as usize).checked_sub(1)?)?;
         if raw.len() >= 8 && &raw[4..8] == b"ispe" {
             gain_width = u32::from_be_bytes(raw.get(12..16)?.try_into().ok()?);

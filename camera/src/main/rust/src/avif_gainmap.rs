@@ -137,19 +137,33 @@ pub fn mux_avif_gain_map(
     let iprp = children.iter().find(|b| &b.typ == b"iprp")?;
     let (mut ipco_boxes, mut ipma_entries, ipma_version, ipma_flags) = parse_iprp(base_avif, iprp)?;
     let base_ipco_count = ipco_boxes.len() as u16;
-    let essential_mask: u16 = if ipma_version >= 1 { 0x8000 } else { 0x80 };
-    let index_mask: u16 = if ipma_version >= 1 { 0x7FFF } else { 0x7F };
-    let mut gain_indices = Vec::new();
-    for (i, pair) in gain_props.iter().enumerate() {
-        ipco_boxes.push(pair.1.clone());
-        gain_indices.push((pair.0 & essential_mask) | (base_ipco_count + 1 + i as u16));
+    let large_index = (ipma_flags & 1) != 0 || (base_ipco_count as usize + gain_props.len()) > 0x7F;
+    let src_large_index = (ipma_flags & 1) != 0;
+    let src_index_mask: u16 = if src_large_index { 0x7FFF } else { 0x7F };
+    let src_essential_mask: u16 = if src_large_index { 0x8000 } else { 0x80 };
+    let dst_essential_mask: u16 = if large_index { 0x8000 } else { 0x80 };
+    if large_index && !src_large_index {
+        for entry in &mut ipma_entries {
+            for prop in &mut entry.properties {
+                let ess = (*prop & 0x80) != 0;
+                let idx = *prop & 0x7F;
+                *prop = if ess { 0x8000 | idx } else { idx };
+            }
+        }
     }
-    let _ = index_mask;
+    let mut gain_indices = Vec::new();
+    for (i, (essential, box_data)) in gain_props.iter().enumerate() {
+        ipco_boxes.push(box_data.clone());
+        let idx = base_ipco_count + 1 + i as u16;
+        gain_indices.push(if *essential { dst_essential_mask | idx } else { idx });
+    }
+    let _ = src_essential_mask;
     // tmap shares the base item's ispe (same dimensions).
     let base_entry = ipma_entries.iter().find(|e| e.item_id == primary_id)?;
+    let dst_index_mask: u16 = if large_index { 0x7FFF } else { 0x7F };
     let mut tmap_indices = Vec::new();
     for raw_assoc in &base_entry.properties {
-        let index = raw_assoc & 0x7F;
+        let index = raw_assoc & dst_index_mask;
         let raw = ipco_boxes.get((index as usize).checked_sub(1)?)?;
         if raw.len() >= 8 && &raw[4..8] == b"ispe" {
             tmap_indices.push(*raw_assoc);
@@ -167,9 +181,10 @@ pub fn mux_avif_gain_map(
     let iprp_box = {
         let mut payload = Vec::new();
         payload.extend_from_slice(&box_bytes(b"ipco", &ipco_payload)?);
-        payload.extend_from_slice(&build_ipma(&ipma_entries, ipma_version, ipma_flags & 1 != 0)?);
+        payload.extend_from_slice(&build_ipma(&ipma_entries, ipma_version, large_index)?);
         box_bytes(b"iprp", &payload)?
     };
+    let _ = src_index_mask;
 
     // --- iref: dimg tmap -> [gain, base]
     let make_dimg = |id_bytes: usize| -> Option<Vec<u8>> {
@@ -303,9 +318,9 @@ pub fn mux_avif_gain_map(
     Some(out)
 }
 
-/// Extracts (bitstream, property boxes) of the primary item of a
+/// Extracts (bitstream, (essential, property box)) of the primary item of a
 /// standalone ravif-encoded gain-map AVIF.
-fn harvest_gain_item(gain_avif: &[u8]) -> Option<(Vec<u8>, Vec<(u16, Vec<u8>)>)> {
+fn harvest_gain_item(gain_avif: &[u8]) -> Option<(Vec<u8>, Vec<(bool, Vec<u8>)>)> {
     let top = parse_boxes(gain_avif, 0..gain_avif.len());
     let meta = top.iter().find(|b| &b.typ == b"meta")?;
     let children = parse_boxes(gain_avif, (meta.payload.start + 4)..meta.payload.end);
@@ -313,17 +328,16 @@ fn harvest_gain_item(gain_avif: &[u8]) -> Option<(Vec<u8>, Vec<(u16, Vec<u8>)>)>
     let iloc = children.iter().find(|b| &b.typ == b"iloc")?;
     let bitstream = item_extents(gain_avif, iloc, primary_id)?;
     let iprp = children.iter().find(|b| &b.typ == b"iprp")?;
-    let (ipco_boxes, ipma_entries, _, _) = parse_iprp(gain_avif, iprp)?;
+    let (ipco_boxes, ipma_entries, _, ipma_flags) = parse_iprp(gain_avif, iprp)?;
     let entry = ipma_entries.iter().find(|e| e.item_id == primary_id)?;
-    let index_mask: u16 = 0x7FFF;
+    let large_index = (ipma_flags & 1) != 0;
+    let index_mask: u16 = if large_index { 0x7FFF } else { 0x7F };
+    let essential_mask: u16 = if large_index { 0x8000 } else { 0x80 };
     let mut props = Vec::new();
     for raw in &entry.properties {
         let index = raw & index_mask;
-        // version-0 files use a 7-bit index; masking with 0x7FFF still
-        // yields the right slot because essential is the top bit and
-        // indices here are < 128 in both encodings we produce/consume.
-        let index = if index > 0x7F && ipco_boxes.len() <= 0x7F { raw & 0x7F } else { index };
-        props.push((*raw, ipco_boxes.get((index as usize).checked_sub(1)?)?.clone()));
+        let essential = (raw & essential_mask) != 0;
+        props.push((essential, ipco_boxes.get((index as usize).checked_sub(1)?)?.clone()));
     }
     Some((bitstream, props))
 }
@@ -352,7 +366,8 @@ fn parse_iloc_items(bytes: &[u8], iloc: &BoxSpan) -> Option<Vec<SimpleIlocItem>>
     };
     let mut items = Vec::with_capacity(item_count);
     for _ in 0..item_count {
-        let item_id = read_uint(bytes, &mut pos, 2)? as u32;
+        let id_bytes = if version == 2 { 4 } else { 2 };
+        let item_id = read_uint(bytes, &mut pos, id_bytes)? as u32;
         let construction =
             if version == 1 || version == 2 { read_uint(bytes, &mut pos, 2)? as u16 } else { 0 };
         read_uint(bytes, &mut pos, 2)?;

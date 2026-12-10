@@ -67,7 +67,9 @@ internal fun Camera2Session.configureSession(opened: DeviceHandle, gen: Long, re
     // policy then excludes the ring path, capture stays Phase 4a).
     val selectedRingSize = plan.ring
     val createdRing = selectedRingSize?.let { size ->
-        runCatching { driver.createRingOutput(size) }.getOrNull()?.also { created ->
+        runCatching {
+            driver.createRingOutput(size, ringConfig.capacity + YuvRingOutput.ACQUIRE_HEADROOM)
+        }.getOrNull()?.also { created ->
             created.setListener(RingFrameListener { frame -> onRingFrame(frame) })
         }
     }
@@ -80,7 +82,11 @@ internal fun Camera2Session.configureSession(opened: DeviceHandle, gen: Long, re
     val selectedRawFormat = if (selectedRawSize != null) snapshot.rawRingFormat else null
     val createdRawRing = if (selectedRawSize != null && selectedRawFormat != null) {
         runCatching {
-            driver.createRawRingOutput(selectedRawSize, selectedRawFormat)
+            driver.createRawRingOutput(
+                selectedRawSize,
+                selectedRawFormat,
+                rawRingConfig.capacity + YuvRingOutput.ACQUIRE_HEADROOM,
+            )
         }.getOrNull()?.also { created ->
             created.setListener(RawRingFrameListener { frame -> onRawRingFrame(frame) })
         }

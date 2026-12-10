@@ -60,6 +60,23 @@ internal fun CameraScreenEffects(
     val useCamera2NightPreview = state.useCamera2NightPreview
     val useCamera2SloMoPreview = state.useCamera2SloMoPreview
 
+    // Publish the foreground route so MainActivity's hardware shutter and
+    // WearCameraSync's remote ops work immediately on launch (SettingsPage
+    // overrides to "settings" while open and restores "camera" on dispose).
+    DisposableEffect(viewModel) {
+        viewModel.foregroundRoute = "camera"
+        onDispose {
+            if (viewModel.foregroundRoute == "camera") viewModel.foregroundRoute = null
+        }
+    }
+
+    // Collect hardware-shutter events (volume keys, Space, Esc) emitted by
+    // MainActivity.onKeyDown and route them through the current mode's capture.
+    val latestOnCapture by rememberUpdatedState(onCapture)
+    LaunchedEffect(viewModel) {
+        viewModel.shutterEvents.collect { latestOnCapture() }
+    }
+
     // Tracks physical orientation to rotate the on-screen control icons, and
     // feeds the same quadrant to capture orientation: the activity is
     // portrait-locked, so this listener is the only live source of how the
@@ -99,48 +116,24 @@ internal fun CameraScreenEffects(
         viewModel.applyExposureCompensation(state.exposureComp)
     }
 
-    // Re-render (not close) the settings pane on a mode switch: a pane the
-    // new mode also offers (BRIGHTNESS in VIDEO) stays open with its
-    // correct control; a photo-only pane (SHADOWS/WARMTH/EXPOSURE_TIME/
-    // ISO/PORTRAIT_BLUR) is cleared so the column falls back to the new
-    // mode's zoom bar instead of showing the stale photo slider, and
-    // does not resurrect when switching back. CameraSettingsColumn applies
-    // the same effectiveSettingForMode check at render time.
+    // Re-render (not close) the settings pane on mode switch: keep compatible panes, clear photo-only ones.
     LaunchedEffect(cameraMode) {
         if (effectiveSettingForMode(state.activeSetting, cameraMode) != state.activeSetting) {
             state.activeSetting = null
         }
     }
 
-    // Whether to offer the NIGHT extension. Reactive: the ViewModel recomputes it on lens/mode
-    // change (off-main; support probe + weekly failure cache) AND flips it false immediately if a
-    // night bind fails, so a broken extender (GrapheneOS/Pixel) stops engaging night after one try.
+    // Recompute NIGHT extension usability off-main on lens/mode change.
     LaunchedEffect(lensFacing, selectedLens, cameraMode) {
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
             viewModel.refreshNightExtensionUsable(cameraMode)
         }
     }
-    LaunchedEffect(useNightPreview) {
-        Log.dev("NightPreview", "CameraScreen useNightPreview recomputed=$useNightPreview sessionKind=$sessionKind cameraMode=$cameraMode nightModeActive=${state.nightModeActive} nightExtAvailable=${state.nightExtAvailable} lensFacing=$lensFacing")
-    }
-    // A new lens/mode is a fresh bind: clear the Camera2 extension-preview
-    // failure latch so the next night engagement gets one honest attempt.
     LaunchedEffect(selectedLens, cameraMode) {
         viewModel.clearCamera2NightFallback()
     }
-    LaunchedEffect(state.availableZoomLevels) {
-        Log.dev("NightPreview", "CameraScreen availableZoomLevels changed=${state.availableZoomLevels} currentZoom=${state.zoomRatio} useNightPreview=$useNightPreview – vendor NIGHT often reports only [1x], making zoom bar appear to 'disappear' except 1x")
-    }
 
-    // Analyzer selection for the photo modes. Keyed on photoSessionActive so the analyzer is
-    // re-applied to the freshly-bound ImageAnalysis after every (re)bind (mode switch / flip), and
-    // on lensFacing + selectedLens to match the DisposableEffect below, which detaches on a
-    // flip or lens switch.
-    // photoSessionActive joins the keys so the sink (and the
-    // analysisStreamActive flag behind it) is re-applied after the bind
-    // effect's teardown, which otherwise leaves the flag cleared — and
-    // the "QR scanning paused" banner up — on every mode switch, even
-    // though the Camera2 session (and its analysis stream) never died.
+    // Analyzer selection for photo/pano/video modes (re-applied after session binds).
     LaunchedEffect(cameraMode, lensFacing, selectedLens, state.photoSessionActive) {
         when {
             cameraMode == CameraMode.SLOW_MO -> {

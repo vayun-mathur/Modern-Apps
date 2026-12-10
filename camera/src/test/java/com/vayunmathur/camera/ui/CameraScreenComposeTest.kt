@@ -7,6 +7,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.vayunmathur.camera.Route
 import com.vayunmathur.camera.platform.CameraMode
 import com.vayunmathur.camera.platform.CameraViewModel
+import com.vayunmathur.camera.platform.triggerShutter
 import com.vayunmathur.library.util.NavBackStack
 import org.junit.Rule
 import org.junit.Test
@@ -33,5 +34,19 @@ class CameraScreenComposeTest {
         val backStack = NavBackStack<Route>(arrayOf(Route.Camera))
         rule.setContent { CameraScreen(backStack, viewModel) }
         assertTrue(rule.onRoot().fetchSemanticsNode() != null)
+    }
+
+    @Test fun cameraScreenSetsForegroundRouteAndCollectsHardwareShutter() {
+        val viewModel = vm()
+        var captureCount = 0
+        rule.setContent {
+            val state = rememberCameraScreenState(viewModel)
+            CameraScreenEffects(state = state, viewModel = viewModel, onCapture = { captureCount++ })
+        }
+        rule.waitForIdle()
+        kotlin.test.assertEquals("camera", viewModel.foregroundRoute)
+        viewModel.triggerShutter()
+        rule.waitForIdle()
+        kotlin.test.assertEquals(1, captureCount)
     }
 }

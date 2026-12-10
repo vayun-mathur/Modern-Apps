@@ -54,7 +54,8 @@ internal fun ShutterRow(
     onFlipCamera: () -> Unit,
     onGallery: () -> Unit,
     iconRotation: Float,
-    flipEnabled: Boolean = true
+    flipEnabled: Boolean = true,
+    pauseSupported: Boolean = true,
 ) {
     val shutterScale = animatedFloat(
         target = if (isCapturing) 0.8f else 1f,
@@ -72,17 +73,22 @@ internal fun ShutterRow(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Left slot: pause/resume while recording, otherwise the gallery thumbnail.
+        // Left slot: pause/resume while recording (only when the active engine supports it),
+        // otherwise the gallery thumbnail.
         if (isRecording) {
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .background(Color(0xFF3C3C3C), CircleShape)
-                    .clickable(onClick = onPauseResume),
-                contentAlignment = Alignment.Center
-            ) {
-                if (recordingPaused) IconPlay(Modifier.size(24.dp).rotate(iconRotation), Color.White)
-                else IconPause(Modifier.size(24.dp).rotate(iconRotation), Color.White)
+            if (pauseSupported) {
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .background(Color(0xFF3C3C3C), CircleShape)
+                        .clickable(onClick = onPauseResume),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (recordingPaused) IconPlay(Modifier.size(24.dp).rotate(iconRotation), Color.White)
+                    else IconPause(Modifier.size(24.dp).rotate(iconRotation), Color.White)
+                }
+            } else {
+                Spacer(Modifier.size(48.dp))
             }
         } else {
             Box(
