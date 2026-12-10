@@ -9,10 +9,9 @@ import androidx.lifecycle.viewModelScope
 import com.vayunmathur.emergency.data.EmergencyRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -23,71 +22,100 @@ class EmergencyViewModel(app: Application) : AndroidViewModel(app), EmergencyAct
     private val repository = EmergencyRepository.get(app)
     private val healthConnect = HealthConnectMedical(app)
     private val loaded = MutableStateFlow(false)
+    private val healthLoaded = MutableStateFlow(false)
     private val hasContactsAccess = MutableStateFlow(false)
     private val addFailed = MutableStateFlow(false)
     private val health = MutableStateFlow(HealthConnectMedicalState())
     private val ownerCandidates = MutableStateFlow<OwnerPickCandidates?>(null)
     private val ownerPickFailed = MutableStateFlow(false)
+    private val _state = MutableStateFlow(EmergencyUiState())
+    private val _hasLoaded = MutableStateFlow(false)
 
     // Contact add/remove run as separate IO launches; without serialization
     // a slow add can publish its outcome after a later one, leaving
     // addFailed (and the stored list) describing the wrong action.
     private val contactMutex = Mutex()
 
-    val state: StateFlow<EmergencyUiState> = combine(
-        repository.info,
-        loaded,
-        hasContactsAccess,
-        addFailed,
-        health,
-        ownerCandidates,
-        ownerPickFailed,
-    ) { flows ->
-        @Suppress("UNCHECKED_CAST")
-        val info = flows[0] as com.vayunmathur.emergency.data.EmergencyInfo
-        EmergencyUiState(
-            info = info,
-            loading = !(flows[1] as Boolean),
-            hasContactsAccess = flows[2] as Boolean,
-            addFailed = flows[3] as Boolean,
-            health = flows[4] as HealthConnectMedicalState,
-            ownerCandidates = flows[5] as OwnerPickCandidates?,
-            ownerPickFailed = flows[6] as Boolean,
-        )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), EmergencyUiState())
+    val state: StateFlow<EmergencyUiState> = _state.asStateFlow()
+
+    /**
+     * Flips true once initial persisted emergency info and Health Connect medical
+     * records have both finished loading, even when both are empty.
+     */
+    val hasLoaded: StateFlow<Boolean> = _hasLoaded.asStateFlow()
 
     init {
+        viewModelScope.launch {
+            combine(
+                repository.info,
+                loaded,
+                healthLoaded,
+                hasContactsAccess,
+                addFailed,
+                health,
+                ownerCandidates,
+                ownerPickFailed,
+            ) { flows ->
+                val info = flows[0] as com.vayunmathur.emergency.data.EmergencyInfo
+                val ready = (flows[1] as Boolean) && (flows[2] as Boolean)
+                EmergencyUiState(
+                    info = info,
+                    loading = !ready,
+                    hasContactsAccess = flows[3] as Boolean,
+                    addFailed = flows[4] as Boolean,
+                    health = flows[5] as HealthConnectMedicalState,
+                    ownerCandidates = flows[6] as OwnerPickCandidates?,
+                    ownerPickFailed = flows[7] as Boolean,
+                )
+            }.collect { next ->
+                _state.value = next
+                if (!next.loading && !_hasLoaded.value) {
+                    _hasLoaded.value = true
+                }
+            }
+        }
         refresh()
+    }
+
+    internal fun setHasLoadedForTest(ready: Boolean) {
+        _hasLoaded.value = ready
     }
 
     override fun refresh() {
         viewModelScope.launch(Dispatchers.IO) {
-            hasContactsAccess.value = checkContactsGrant()
-            repository.load()
-            loaded.value = true
+            try {
+                hasContactsAccess.value = checkContactsGrant()
+                repository.load()
+            } finally {
+                loaded.value = true
+            }
         }
         refreshHealthConnect()
     }
 
     override fun refreshHealthConnect() {
         viewModelScope.launch(Dispatchers.IO) {
-            val available = healthConnect.isAvailable()
-            if (!available) {
-                health.value = HealthConnectMedicalState(available = false)
-                return@launch
+            try {
+                val available = healthConnect.isAvailable()
+                if (!available) {
+                    health.value = HealthConnectMedicalState(available = false)
+                    return@launch
+                }
+                val granted = healthConnect.hasPermissions()
+                if (!granted) {
+                    health.value = HealthConnectMedicalState(available = true, granted = false)
+                    return@launch
+                }
+                health.value = HealthConnectMedicalState(
+                    available = true,
+                    granted = true,
+                    allergies = healthConnect.readAllergies(),
+                    medications = healthConnect.readCurrentMedications(),
+                    conditions = healthConnect.readConditions(),
+                )
+            } finally {
+                healthLoaded.value = true
             }
-            val granted = healthConnect.hasPermissions()
-            if (!granted) {
-                health.value = HealthConnectMedicalState(available = true, granted = false)
-                return@launch
-            }
-            health.value = HealthConnectMedicalState(
-                available = true,
-                granted = true,
-                allergies = healthConnect.readAllergies(),
-                medications = healthConnect.readCurrentMedications(),
-                conditions = healthConnect.readConditions(),
-            )
         }
     }
 
@@ -155,8 +183,4 @@ class EmergencyViewModel(app: Application) : AndroidViewModel(app), EmergencyAct
     private fun checkContactsGrant(): Boolean =
         getApplication<Application>().checkSelfPermission(Manifest.permission.READ_CONTACTS) ==
             PackageManager.PERMISSION_GRANTED
-
-    private companion object {
-        const val STOP_TIMEOUT_MS = 5_000L
-    }
 }

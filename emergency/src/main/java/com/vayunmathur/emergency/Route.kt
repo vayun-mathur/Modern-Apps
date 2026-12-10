@@ -7,6 +7,10 @@ import kotlinx.serialization.Serializable
 /** Navigation destinations for the emergency surfaces. */
 sealed interface Route : NavKey {
     @Serializable
+    /** Startup loading destination shown until initial emergency info and Health Connect records load. */
+    data object Loading : Route
+
+    @Serializable
     /** The SOS countdown. Hosted by SosActivity, not the main host (see its manifest entry). */
     data object Sos : Route
 

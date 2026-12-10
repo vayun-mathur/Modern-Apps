@@ -13,7 +13,7 @@ _Install: ./install emergency (dev by default)._
 ## Overview
 **Purpose:** OS emergency surfaces — lockscreen medical info (Health Connect allergies/meds), emergency contacts, SOS countdown with slide-cancel + warning sound. 100% offline.
 **Key features:** `data/EmergencyRepository` (info, imported FHIR medical, contacts) → `platform/SosCoordinator` → `service/SosCountdownService` + `notifications/SosActionReceiver` → `notifications/SosNotifications`; gesture trigger provider + number lookup with override.
-**Entry points:** `MainActivity.kt` (ViewInfo/EditInfo host) + `ui/SosScreen.kt` SosActivity (Route.Sos host) → `platform/SosCoordinator.kt` → `service/SosCountdownService.kt` → `data/EmergencyRepository.kt`.
+**Entry points:** `MainActivity.kt` → `Navigation.kt` (`rememberLoadingNavBackStack` with `LoadingPage()` rendering `ui/EmergencyLoadingScreen.kt` until `EmergencyViewModel.hasLoaded` emits, then `Route.ViewInfo` with `Route.EditInfo` deep-link extra) + `ui/SosScreen.kt` SosActivity (`Route.Sos` host) → `platform/SosCoordinator.kt` → `service/SosCountdownService.kt` → `data/EmergencyRepository.kt`.
 
 ## Android XR (same APK on headsets)
 The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps `Navigation` in `:library:xr`'s `SpatialAppHost`: on headsets with spatial UI the emergency UI renders in a spatial panel; everywhere else it renders directly, unchanged. SosActivity and the other secondary activities are untouched.
@@ -27,6 +27,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/emergency/MainActivity.kt
 - com/vayunmathur/emergency/Route.kt
 - com/vayunmathur/emergency/Navigation.kt
+- com/vayunmathur/emergency/ui/EmergencyLoadingScreen.kt — stateless startup loading screen for `Route.Loading` (bar-less scaffold with refresh indicator and clean empty body)
 - com/vayunmathur/emergency/ui/SosScreen.kt
 - com/vayunmathur/emergency/ui/SosNavigation.kt
 - com/vayunmathur/emergency/ui/ViewInfoScreen.kt

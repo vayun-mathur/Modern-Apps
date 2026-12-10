@@ -353,4 +353,58 @@ class EmergencyScreensTest {
         assertEquals("Alex Rivera", sampleContact().displayName)
         assertEquals(3, sampleHealthConnect().allergies.size)
     }
+
+    @Test
+    fun `routes round-trip through their generated serializer`() {
+        val json = kotlinx.serialization.json.Json
+        val routes: List<com.vayunmathur.emergency.Route> = listOf(
+            com.vayunmathur.emergency.Route.Loading,
+            com.vayunmathur.emergency.Route.Sos,
+            com.vayunmathur.emergency.Route.ViewInfo,
+            com.vayunmathur.emergency.Route.EditInfo,
+        )
+        for (route in routes) {
+            val encoded = json.encodeToString(com.vayunmathur.emergency.Route.serializer(), route)
+            assertEquals(
+                route,
+                json.decodeFromString(com.vayunmathur.emergency.Route.serializer(), encoded),
+                encoded,
+            )
+        }
+    }
+
+    @Test
+    fun `navigation holds on loading screen until emergency info finishes loading`() {
+        val app = androidx.test.core.app.ApplicationProvider
+            .getApplicationContext<android.app.Application>()
+        val instanceField = com.vayunmathur.emergency.data.EmergencyRepository::class.java
+            .getDeclaredField("instance").apply { isAccessible = true }
+        val previous = instanceField.get(null)
+        instanceField.set(null, null)
+        try {
+            val vm = com.vayunmathur.emergency.platform.EmergencyViewModel(app)
+            val deadline = System.currentTimeMillis() + 8_000
+            while (!vm.hasLoaded.value && System.currentTimeMillis() < deadline) {
+                org.robolectric.shadows.ShadowLooper.idleMainLooper()
+                Thread.sleep(20)
+            }
+            assertTrue(vm.hasLoaded.value)
+            vm.setHasLoadedForTest(false)
+            rule.setContent {
+                com.vayunmathur.emergency.Navigation(
+                    viewModel = vm,
+                    initialRoute = com.vayunmathur.emergency.Route.ViewInfo,
+                )
+            }
+            rule.waitForIdle()
+            rule.onNodeWithText("No emergency info").assertDoesNotExist()
+            vm.setHasLoadedForTest(true)
+            rule.waitUntil(timeoutMillis = 8000) {
+                runCatching { rule.onNodeWithText("No emergency info").assertIsDisplayed(); true }
+                    .getOrDefault(false)
+            }
+        } finally {
+            instanceField.set(null, previous)
+        }
+    }
 }
