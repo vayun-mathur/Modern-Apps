@@ -1,6 +1,5 @@
 package com.vayunmathur.games.pipes.ui
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.games.pipes.R
 import com.vayunmathur.games.pipes.platform.DailyProgress
@@ -38,7 +38,7 @@ fun PackListScreen(
         GameTopBarActions(onOpenGameCenter = onOpenGameCenter, onOpenSettings = onOpenSettings)
     }) {
         daily?.let {
-            item {
+            item(key = "daily_challenge") {
                 DailyChallengeCard(
                     day = it.day,
                     completed = it.completed,
@@ -48,32 +48,43 @@ fun PackListScreen(
                 )
             }
         }
-        itemsIndexed(packs) { index, pack ->
+        itemsIndexed(packs, key = { index, pack -> "${pack.name}_$index" }) { index, pack ->
+            val shapeLabel = pack.shape.replaceFirstChar { it.uppercase() }
+            val showShapeSubtitle =
+                shapeLabel.isNotBlank() && !shapeLabel.equals(pack.name, ignoreCase = true)
             Card(
-                Modifier.clickable {
-                    onOpenPack(index)
-                },
+                onClick = { onOpenPack(index) },
+                modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surface),
             ) {
                 Row(
                     Modifier.fillMaxWidth().padding(16.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Column {
-                        Text(pack.name, style = MaterialTheme.typography.headlineMedium)
+                    Column(Modifier.weight(1f)) {
                         Text(
-                            pack.shape.replaceFirstChar {
-                                it.uppercase()
-                            },
-                            style = MaterialTheme.typography.bodyMedium,
-                            color =
-                                MaterialTheme.colorScheme.onSurface.copy(
-                                    alpha = 0.6f,
-                                ),
+                            text = pack.name,
+                            style = MaterialTheme.typography.headlineMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
+                        if (showShapeSubtitle) {
+                            Text(
+                                text = shapeLabel,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
-                    Text("${pack.completed}/${pack.total}", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        text = "${pack.completed}/${pack.total}",
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
                 }
             }
         }

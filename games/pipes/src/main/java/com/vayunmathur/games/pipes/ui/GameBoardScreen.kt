@@ -9,6 +9,9 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -23,6 +26,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.games.pipes.R
 import com.vayunmathur.games.pipes.platform.GameBoardUiState
@@ -51,12 +55,12 @@ fun GameBoardScreen(
     onLevelChange: (Int) -> Unit,
     onBackToPacks: () -> Unit = onBack,
 ) {
-    var showRestartConfirm by remember { mutableStateOf(false) }
-    if (showRestartConfirm) {
-        RestartConfirmDialog(onConfirm = { actions.onRestart() }, onDismiss = {
-            showRestartConfirm =
-                false
-        })
+    var showRestartConfirm by remember(state.levelData.id) { mutableStateOf(false) }
+    if (showRestartConfirm && state.canUndo && !state.isLevelWon) {
+        RestartConfirmDialog(
+            onConfirm = { actions.onRestart() },
+            onDismiss = { showRestartConfirm = false },
+        )
     }
     AppScaffold(title = "", onNavigateBack = onBack) { innerPadding ->
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -67,25 +71,53 @@ fun GameBoardScreen(
                     isCompleted = state.isCompleted,
                     maxLevelIndex = state.maxLevelIndex,
                 )
-                MovesBox(moves = state.moves, bestScore = state.bestScore, optimalMoves = state.levelData.optimalMoves)
+                MovesBox(
+                    moves = state.moves,
+                    bestScore = state.bestScore,
+                    optimalMoves = state.levelData.optimalMoves,
+                )
             }
             val actionButtons = @Composable {
                 if (!state.isLevelWon) {
                     Button(
                         onClick = { actions.onUndo() },
                         enabled = state.canUndo,
-                    ) { Text(stringResource(UiR.string.undo)) }
+                    ) {
+                        Text(
+                            text = stringResource(UiR.string.undo),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                     Button(
                         onClick = { showRestartConfirm = true },
                         enabled = state.canUndo,
-                    ) { Text(stringResource(UiR.string.restart)) }
+                    ) {
+                        Text(
+                            text = stringResource(UiR.string.restart),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 } else if (state.levelIndex < state.maxLevelIndex) {
                     Button(
                         onClick = { onLevelChange(state.levelIndex + 1) },
-                    ) { Text(stringResource(UiR.string.next_level)) }
+                    ) {
+                        Text(
+                            text = stringResource(UiR.string.next_level),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 } else {
                     // Last level of the pack: Undo/Restart are gone, so never leave this row empty.
-                    Button(onClick = onBackToPacks) { Text(stringResource(R.string.back_to_packs)) }
+                    Button(onClick = onBackToPacks) {
+                        Text(
+                            text = stringResource(R.string.back_to_packs),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
             val status = @Composable { StatusLine(state) }
@@ -114,6 +146,10 @@ fun GameBoardScreen(
                             board(Modifier.fillMaxSize())
                         }
                         Column(
+                            modifier =
+                                Modifier
+                                    .widthIn(max = LANDSCAPE_PANEL_MAX_WIDTH_DP.dp)
+                                    .verticalScroll(rememberScrollState()),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(16.dp),
                         ) {
@@ -166,6 +202,8 @@ private fun StatusLine(state: GameBoardUiState) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
@@ -175,8 +213,10 @@ private fun StatusLine(state: GameBoardUiState) {
         text = pluralStringResource(R.plurals.level_solved_moves, state.moves, state.moves),
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.primary,
+        color = MaterialTheme.colorScheme.onBackground,
         textAlign = TextAlign.Center,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
     )
 }
@@ -196,3 +236,5 @@ private fun RestartConfirmDialog(
         onDismiss = onDismiss,
     )
 }
+
+private const val LANDSCAPE_PANEL_MAX_WIDTH_DP = 260

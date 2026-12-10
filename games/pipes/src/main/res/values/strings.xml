@@ -12,7 +12,7 @@
     <!-- GameBoardScreen: Restart confirmation dialog title. Sentence, question -->
     <string name="restart_confirm_title">Restart level?</string>
     <!-- GameBoardScreen: Restart confirmation dialog message. Sentence -->
-    <string name="restart_confirm_message">This will clear your current progress on this level.</string>
+    <string name="restart_confirm_message">Clear your progress on this level.</string>
     <!-- GameBoardScreen: Message shown when the level is solved, with the number of moves used. Sentence, exclamation -->
     <plurals name="level_solved_moves">
         <item quantity="one">Solved in <xliff:g id="moves" example="1">%d</xliff:g> move!</item>
@@ -21,7 +21,7 @@
     <!-- GameBoardScreen: Button shown after solving the last level of a pack; returns to the pack list. Verb phrase -->
     <string name="back_to_packs">Back to packs</string>
     <!-- GameBoardScreen: Hint shown when every pair of dots is connected but some cells are still empty, so the level is not solved yet. Sentence -->
-    <string name="fill_every_cell_hint">Every pair is connected. Fill every cell to finish.</string>
+    <string name="fill_every_cell_hint">Fill every cell to finish.</string>
     <!-- GameBoard: TalkBack summary of the whole board. %1$d rows by %2$d columns; %3$d of %4$d colour pairs joined; %5$d of %6$d cells covered by pipes. Sentences -->
     <string name="board_summary">Board, <xliff:g id="rows" example="5">%1$d</xliff:g> by <xliff:g id="cols" example="5">%2$d</xliff:g>. Pairs connected: <xliff:g id="connected" example="2">%3$d</xliff:g> of <xliff:g id="pairs" example="4">%4$d</xliff:g>. Cells filled: <xliff:g id="filled" example="12">%5$d</xliff:g> of <xliff:g id="cells" example="25">%6$d</xliff:g>.</string>
     <!-- GameBoard: TalkBack label of a board cell holding a dot. %3$s is the colour's letter (A, B, C...), as drawn in colorblind mode -->

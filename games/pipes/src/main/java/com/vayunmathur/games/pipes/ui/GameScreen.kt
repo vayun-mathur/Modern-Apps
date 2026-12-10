@@ -1,22 +1,20 @@
 package com.vayunmathur.games.pipes.ui
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import com.vayunmathur.games.pipes.Route
 import com.vayunmathur.games.pipes.data.LevelPack
 import com.vayunmathur.games.pipes.domain.BoardStatus
 import com.vayunmathur.games.pipes.platform.GameBoardUiState
 import com.vayunmathur.games.pipes.platform.PipesGameState
 import com.vayunmathur.games.pipes.platform.PipesViewModel
-import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.util.NavBackStack
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GameScreen(
     backStack: NavBackStack<Route>,
@@ -37,10 +35,12 @@ fun GameScreen(
     LaunchedEffect(isDaily) { if (isDaily) viewModel.refreshDaily() }
     LaunchedEffect(packIndex, levelIndex, levels) { viewModel.loadLevel(packIndex, levelIndex) }
     val levelData = levels?.getOrNull(levelIndex)
-    if (levels == null ||
-        levelData == null
-    ) {
-        Box(Modifier.fillMaxSize(), Alignment.Center) { Text("Loading\u2026") }
+    if (levels == null || levelData == null) {
+        AppScaffold(
+            title = "",
+            onNavigateBack = { backStack.pop() },
+            isRefreshing = isDaily && dailyPack == null,
+        ) {}
         return
     }
     val isReady = uiState.packIndex == packIndex && uiState.levelIndex == levelIndex && uiState.levelData != null
@@ -61,14 +61,12 @@ fun GameScreen(
                         null
                     },
                 activePath = if (isReady) uiState.activePath else emptyList(),
-                isLevelWon =
-                    isReady && uiState.isLevelWon,
+                isLevelWon = isReady && uiState.isLevelWon,
                 isCompleted = currentLevelStats != null,
                 colorblind = colorblind,
                 moves = if (isReady) viewModel.getCurrentMoves() else 0,
                 bestScore = currentLevelStats?.bestScore,
-                canUndo =
-                    isReady && uiState.history.isNotEmpty(),
+                canUndo = isReady && uiState.history.isNotEmpty(),
                 showFillHint =
                     isReady &&
                         !uiState.isLevelWon &&
@@ -78,10 +76,7 @@ fun GameScreen(
         actions = viewModel,
         onBack = { backStack.pop() },
         onBackToPacks = {
-            while (backStack.backStack.size >
-                1 &&
-                backStack.last() !is Route.PackSelector
-            ) {
+            while (backStack.backStack.size > 1 && backStack.last() !is Route.PackSelector) {
                 backStack.pop()
             }
         },

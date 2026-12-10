@@ -41,6 +41,7 @@ _Install: ./install games/pipes (dev by default)._
 - com/vayunmathur/games/pipes/ui/PackScreen.kt
 - com/vayunmathur/games/pipes/ui/PackListScreen.kt
 - com/vayunmathur/games/pipes/ui/DailyLevelScreen.kt
+- com/vayunmathur/games/pipes/ui/SettingsPage.kt
 - com/vayunmathur/games/pipes/ui/SettingsScreen.kt
 - com/vayunmathur/games/pipes/ui/PipeRenderer.kt
 - com/vayunmathur/games/pipes/ui/PipeColors.kt
