@@ -45,6 +45,8 @@ fun ExternalNoteScreen(
     val saveFailedMsg = stringResource(R.string.external_save_failed)
 
     var loaded by remember(uri) { mutableStateOf(false) }
+    var isSaving by remember(uri) { mutableStateOf(false) }
+    var isAdding by remember(uri) { mutableStateOf(false) }
     var title by remember(uri) { mutableStateOf("") }
     var content by remember(uri) { mutableStateOf("") }
 
@@ -52,7 +54,9 @@ fun ExternalNoteScreen(
         val result = notesViewModel.readExternal(uri)
         if (result == null) {
             AppMessages.show(readFailedMsg)
-            backStack.pop()
+            if (backStack.backStack.lastOrNull() == Route.ExternalNote(uri)) {
+                backStack.pop()
+            }
             return@LaunchedEffect
         }
         title = result.title
@@ -65,17 +69,31 @@ fun ExternalNoteScreen(
         title = title.ifBlank { stringResource(R.string.title) },
         onNavigateBack = { backStack.pop() },
         actions = {
-            IconButton(onClick = {
-                notesViewModel.saveExternal(uri, content) { ok ->
-                    AppMessages.show(if (ok) savedMsg else saveFailedMsg)
-                }
-            }) { IconSave() }
-            IconButton(onClick = {
-                notesViewModel.addExternalToApp(title, content) { id ->
-                    backStack.pop()
-                    backStack.add(Route.Note(id))
-                }
-            }) { IconAdd() }
+            // Disabled until loaded so tapping Save mid-load never truncates
+            // the external file to an empty string.
+            IconButton(
+                onClick = {
+                    isSaving = true
+                    notesViewModel.saveExternal(uri, content) { ok ->
+                        isSaving = false
+                        AppMessages.show(if (ok) savedMsg else saveFailedMsg)
+                    }
+                },
+                enabled = loaded && !isSaving,
+            ) { IconSave() }
+            IconButton(
+                onClick = {
+                    isAdding = true
+                    notesViewModel.addExternalToApp(title, content) { id ->
+                        isAdding = false
+                        if (backStack.backStack.lastOrNull() == Route.ExternalNote(uri)) {
+                            backStack.pop()
+                            backStack.pushOrReplace(Route.Note(id))
+                        }
+                    }
+                },
+                enabled = loaded && !isAdding,
+            ) { IconAdd() }
         },
     ) { paddingValues ->
         if (loaded) {

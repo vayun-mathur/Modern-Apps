@@ -20,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,15 +49,16 @@ import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TopAppBar
 import com.vayunmathur.library.ui.ReorderableItem
+import com.vayunmathur.library.ui.ReorderableLazyListState
 import com.vayunmathur.library.ui.rememberReorderableLazyListState
 import com.vayunmathur.library.ui.reorderDragHandle
 import com.vayunmathur.library.ui.animatedDp
 import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.notes.R
 import com.vayunmathur.notes.data.Note
+import com.vayunmathur.notes.domain.reorderNotes
 import com.vayunmathur.notes.domain.tagCounts
 import com.vayunmathur.notes.domain.tagKey
-import com.vayunmathur.notes.domain.withStrictOrderPositions
 import com.vayunmathur.notes.ui.components.NoteTagsLine
 import com.vayunmathur.notes.ui.components.TagFilterRow
 import com.vayunmathur.notes.platform.NotesListActions
@@ -84,19 +86,29 @@ fun NotesListScreen(
     val activeTag = state.selectedTag?.let { sel -> tags.firstOrNull { tagKey(it.name) == tagKey(sel) }?.name }
     val filtered = state.filteredNotes
 
-    BackHandler(enabled = searchQuery.isNotEmpty()) {
-        actions.setSearchQuery("")
-    }
-    BackHandler(enabled = searchQuery.isEmpty() && activeTag != null) {
-        actions.setSelectedTag(null)
-    }
-
     val hapticFeedback = LocalHapticFeedback.current
     val selectedIds = remember { mutableStateListOf<Long>() }
     val isSelectionMode by remember { derivedStateOf { selectedIds.isNotEmpty() } }
 
+    BackHandler(enabled = isSelectionMode) {
+        selectedIds.clear()
+    }
+    BackHandler(enabled = !isSelectionMode && searchQuery.isNotEmpty()) {
+        actions.setSearchQuery("")
+    }
+    BackHandler(enabled = !isSelectionMode && searchQuery.isEmpty() && activeTag != null) {
+        actions.setSelectedTag(null)
+    }
+
+    LaunchedEffect(state.notes) {
+        if (selectedIds.isNotEmpty()) {
+            val liveIds = state.notes.mapTo(HashSet()) { it.id }
+            selectedIds.retainAll { it in liveIds }
+        }
+    }
+
     val listState = rememberLazyListState()
-    var localData by remember { mutableStateOf(filtered) }
+    var localData by remember { mutableStateOf(filtered.sortedBy { it.position }) }
 
     val selectedIndices by remember {
         derivedStateOf {
@@ -113,63 +125,43 @@ fun NotesListScreen(
     }
 
     var hasDragged by remember { mutableStateOf(false) }
+    // TagFilterRow occupies LazyColumn index 0 whenever any tag exists; hold
+    // the count in a State because rememberReorderableLazyListState remembers
+    // onMove keyed only on listState.
+    val headerCount by rememberUpdatedState(if (tags.isNotEmpty()) 1 else 0)
+    val reorderStateRef = remember { mutableStateOf<ReorderableLazyListState?>(null) }
 
     val reorderState = rememberReorderableLazyListState(listState, onMove = { from, to ->
-        val fromIdx = from.index
-        val toIdx = to.index
-        if (fromIdx in localData.indices && toIdx in localData.indices) {
-            val mutableList = localData.toMutableList()
-            val draggedItem = localData[fromIdx]
-            if (isSelectionMode && isContiguous && draggedItem.id in selectedIds) {
-                val selectedInOrder = selectedIndices.map { localData[it] }
-                mutableList.removeAll { it.id in selectedIds }
-                val targetItem = localData[toIdx]
-                var insertIdx = mutableList.indexOfFirst { it.id == targetItem.id }
-                if (insertIdx == -1) insertIdx = 0
-                if (toIdx > fromIdx) insertIdx++
-                val prevPos = mutableList.getOrNull(insertIdx - 1)?.position
-                val nextPos = mutableList.getOrNull(insertIdx)?.position
-                val startPos = prevPos ?: ((nextPos ?: 0.0) - 100.0)
-                val endPos = nextPos ?: (startPos + 100.0)
-                val step = (endPos - startPos) / (selectedInOrder.size + 1)
-                val movedItems = selectedInOrder.mapIndexed { index, item ->
-                    item.withPosition(startPos + step * (index + 1))
-                }
-                mutableList.addAll(insertIdx, movedItems)
-                // Equal neighbour positions (every never-reordered note sits
-                // at 0.0) make the step above 0, so the moved rows would tie
-                // and the persisted order would not encode the drag at all.
-                localData = mutableList.withStrictOrderPositions()
-            } else if (!isSelectionMode) {
-                val prevIdx = if (toIdx > fromIdx) toIdx else toIdx - 1
-                val nextIdx = if (toIdx > fromIdx) toIdx + 1 else toIdx
-                val prevPos = localData.getOrNull(prevIdx)?.position
-                val nextPos = localData.getOrNull(nextIdx)?.position
-                val resultItemPosition = when {
-                    prevPos == null -> (nextPos ?: 0.0) - 50.0
-                    nextPos == null -> prevPos + 50.0
-                    else -> (prevPos + nextPos) / 2.0
-                }
-                val movedItem = mutableList.removeAt(fromIdx).withPosition(resultItemPosition)
-                mutableList.add(toIdx, movedItem)
-                // A midpoint between equal (or precision-exhausted) neighbour
-                // positions lands on a neighbour instead of between them;
-                // respace then, or the drag is lost on the next emission.
-                localData = mutableList.withStrictOrderPositions()
-            }
+        val draggedId = reorderStateRef.value?.draggingKey as? Long
+        val fromIdx = draggedId?.let { id -> localData.indexOfFirst { it.id == id } }
+            ?.takeIf { it >= 0 }
+            ?: (from.index - headerCount)
+        val toIdx = to.index - headerCount
+        val moved = localData.reorderNotes(
+            fromIdx = fromIdx,
+            toIdx = toIdx,
+            selectedIds = selectedIds.toSet(),
+            isSelectionMode = isSelectionMode,
+            isContiguous = isContiguous,
+        )
+        if (moved != null) {
+            localData = moved
             hasDragged = true
             hapticFeedback.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
         }
-    })
+    }).also { reorderStateRef.value = it }
 
-    LaunchedEffect(filtered) {
-        if (!reorderState.isAnyItemDragging) {
+    val isDragging = reorderState.isAnyItemDragging
+    LaunchedEffect(filtered, isDragging) {
+        if (!isDragging && !hasDragged) {
             localData = filtered.sortedBy { it.position }
         }
     }
 
-    val isDragging = reorderState.isAnyItemDragging
-    LaunchedEffect(isDragging) {
+    // Key on both isDragging and hasDragged so a fast drag whose start and stop
+    // settle within one frame (before composition observes isDragging == true)
+    // still persists the reordered list instead of leaving hasDragged stuck.
+    LaunchedEffect(isDragging, hasDragged) {
         if (!isDragging && hasDragged) {
             actions.upsertAll(localData)
             hasDragged = false

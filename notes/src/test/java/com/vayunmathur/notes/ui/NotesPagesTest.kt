@@ -311,4 +311,46 @@ class NotesPagesTest {
         // note still exists in repo (delete-block must not delete the note itself unless top bar was hit)
         assertTrue(runBlocking { repo.getBySyncId("imgpage") } != null || stack.last() == Route.NotesList)
     }
+
+    @Test fun notePageOpeningDrawingOnSavedNewNoteCanonicalizesBackStack() {
+        // Regression: tapping Add drawing on a note that started at Route.Note(0)
+        // after its first debounced save already assigned note.id used to push
+        // Route.InkEditor(id, blockId) on top of Route.Note(0), so returning
+        // from InkEditor landed on a blank Note(0) instead of the saved note.
+        val stack = NavBackStack<Route>(arrayOf(Route.NotesList, Route.Note(0)))
+        val vm = vm()
+        rule.setContent { NotePage(stack, vm, 0) }
+        idle()
+        rule.onNodeWithText("Title").performTextReplacement("Sketched Note")
+        rule.waitUntil(timeoutMillis = 8000) {
+            Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+            runBlocking { repo.getAll() }.any { it.title == "Sketched Note" }
+        }
+        val persistedId = runBlocking { repo.getAll() }.single().id
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("Add drawing").performClick()
+        rule.waitUntil(timeoutMillis = 8000) { stack.last() is Route.InkEditor }
+        assertEquals(
+            listOf(Route.NotesList, Route.Note(persistedId)),
+            stack.backStack.dropLast(1),
+        )
+        assertEquals(persistedId, (stack.last() as Route.InkEditor).noteId)
+    }
+
+    @Test fun listPageOpenNoteReplacesExistingDetailRouteOnTwoPane() {
+        runBlocking {
+            repo.upsert(Note(title = "Pane One", content = "one", syncId = "p1"))
+            repo.upsert(Note(title = "Pane Two", content = "two", syncId = "p2"))
+        }
+        val id1 = runBlocking { repo.getBySyncId("p1")!!.id }
+        val id2 = runBlocking { repo.getBySyncId("p2")!!.id }
+        val stack = NavBackStack<Route>(arrayOf(Route.NotesList, Route.Note(id1)))
+        val vm = vm()
+        rule.setContent { NotesListPage(stack, vm) }
+        rule.waitUntil(timeoutMillis = 8000) {
+            runCatching { rule.onNodeWithText("Pane Two").assertIsDisplayed(); true }.getOrDefault(false)
+        }
+        rule.onNodeWithText("Pane Two").performClick()
+        assertEquals(listOf(Route.NotesList, Route.Note(id2)), stack.backStack)
+    }
 }

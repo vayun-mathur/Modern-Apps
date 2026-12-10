@@ -88,4 +88,38 @@ class InkEditorAndEditableNoteTest {
         assertEquals(listOf("Brand New"), saved.map { it.title })
         assertEquals(state.value.id, saved.single().id)
     }
+
+    @Test fun deletingUnsavedDraftDoesNotDropSubsequentNewNotes() {
+        // Regression: deleting a brand-new unsaved note (id == 0L) used to
+        // record 0L in deletedNoteIds, causing onDispose to silently discard
+        // every subsequent new note created in the same ViewModel session.
+        val vm = NotesViewModel(app, repo)
+        lateinit var state: MutableState<Note>
+        var session by androidx.compose.runtime.mutableIntStateOf(1)
+        var include by androidx.compose.runtime.mutableStateOf(true)
+        rule.setContent {
+            if (include) {
+                androidx.compose.runtime.key(session) {
+                    state = vm.editableNote(0L) { Note(0, "", "", syncId = "draft-$session") }
+                }
+            }
+        }
+        rule.runOnIdle {
+            state.value = state.value.copy(title = "Discarded Draft")
+            vm.delete(state.value)
+            include = false
+        }
+        rule.waitForIdle()
+        // Re-open a brand-new note, type, and leave inside the debounce window.
+        rule.runOnIdle {
+            session = 2
+            include = true
+        }
+        rule.runOnIdle {
+            state.value = state.value.copy(title = "Kept Second Note")
+            include = false
+        }
+        await { runBlocking { repo.getAll() }.map { it.title } == listOf("Kept Second Note") }
+        assertEquals(listOf("draft-2"), runBlocking { repo.getAllIncludingDeleted() }.map { it.syncId })
+    }
 }

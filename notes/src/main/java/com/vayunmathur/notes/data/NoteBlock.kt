@@ -7,7 +7,6 @@ import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ink.SerializedStroke
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
@@ -73,7 +72,7 @@ fun Note.body(): NoteBody {
     if (json.isNullOrBlank()) return NoteBody(blocks = listOf(NoteBlock.Text(content)))
     return try {
         blockJson.decodeFromString<NoteBody>(json)
-    } catch (e: SerializationException) {
+    } catch (e: IllegalArgumentException) {
         Log.status(TAG, "unparseable blocks JSON, falling back to plain text", e)
         NoteBody(blocks = listOf(NoteBlock.Text(content)))
     }

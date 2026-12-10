@@ -33,7 +33,7 @@ fun Navigation(notesViewModel: NotesViewModel) {
         }
         noteOpens.firstOrNull()?.let { noteId ->
             notesViewModel.consumeNoteOpen(noteId)
-            backStack.add(Route.Note(noteId))
+            backStack.pushOrReplace(Route.Note(noteId))
         }
     }
     MainNavigation(backStack) {

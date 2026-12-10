@@ -36,12 +36,20 @@ fun InkBlock(
     onMoveDown: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    val strokes = remember(block) { block.strokes.map { it.deserialize() } }
+    val strokes = remember(block) {
+        block.strokes.mapNotNull { stroke ->
+            try {
+                stroke.deserialize()
+            } catch (_: IllegalArgumentException) {
+                null
+            }
+        }
+    }
     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(block.heightDp.dp)
+                .height(block.heightDp.coerceIn(60, 2000).dp)
                 .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(8.dp))
                 .clip(RoundedCornerShape(8.dp))
                 .clickable { onEdit() },

@@ -20,11 +20,35 @@ import java.security.MessageDigest
  */
 object NoteImageStore {
     private const val TAG = "NoteImageStore"
+    private const val INVALID_FILE_SENTINEL = ".invalid"
 
     private fun dir(context: Context): File =
         File(context.filesDir, "note_images").apply { mkdirs() }
 
-    fun fileFor(context: Context, fileName: String): File = File(dir(context), fileName)
+    /**
+     * True when [fileName] is a single plain file name with no path separators,
+     * traversal segments, or NUL bytes. Guards [fileFor] and [delete] against
+     * crafted or corrupted image block references escaping `filesDir/note_images`.
+     */
+    internal fun isSafeFileName(fileName: String): Boolean {
+        if (fileName.isBlank() || fileName == "." || fileName == "..") return false
+        return '/' !in fileName && '\\' !in fileName && '\u0000' !in fileName
+    }
+
+    fun fileFor(context: Context, fileName: String): File {
+        val base = dir(context)
+        if (!isSafeFileName(fileName)) return File(base, INVALID_FILE_SENTINEL)
+        val candidate = File(base, fileName)
+        return try {
+            if (candidate.canonicalFile.parentFile == base.canonicalFile) {
+                candidate
+            } else {
+                File(base, INVALID_FILE_SENTINEL)
+            }
+        } catch (_: IOException) {
+            File(base, INVALID_FILE_SENTINEL)
+        }
+    }
 
     /**
      * Files that must travel with the notes database in a backup: the whole
@@ -39,7 +63,9 @@ object NoteImageStore {
     // per this function's contract, and the failure is logged below.
     @Suppress("TooGenericExceptionCaught")
     fun import(context: Context, uri: Uri): String? {
-        val tmp = File(dir(context), "img_${Uuid.random()}.tmp")
+        // Use a `tmp_` prefix (never `img_`) so concurrent startup migration
+        // cannot treat an in-flight import temp file as a legacy `img_*` image.
+        val tmp = File(dir(context), "tmp_${Uuid.random()}.tmp")
         return try {
             context.contentResolver.openInputStream(uri)?.use { input ->
                 tmp.outputStream().use { output -> input.copyTo(output) }
@@ -65,8 +91,10 @@ object NoteImageStore {
     }
 
     fun delete(context: Context, fileName: String) {
+        if (!isSafeFileName(fileName)) return
         try {
-            fileFor(context, fileName).delete()
+            val target = fileFor(context, fileName)
+            if (target.name != INVALID_FILE_SENTINEL) target.delete()
         } catch (_: Exception) {
         }
     }
@@ -99,7 +127,7 @@ object NoteImageStore {
      * any step failed (failure already logged).
      */
     private fun hashedNameForMigration(directory: File, file: File): String? {
-        if (!file.isFile || !file.name.startsWith("img_")) return null
+        if (!file.isFile || !file.name.startsWith("img_") || file.name.endsWith(".tmp")) return null
         // IOException only: readBytes/copyTo throw IOException subtypes, and SHA-256
         // is guaranteed on Android so NoSuchAlgorithmException cannot fire here.
         val hashed = try {

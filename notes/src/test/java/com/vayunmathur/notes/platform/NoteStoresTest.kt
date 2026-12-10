@@ -215,4 +215,45 @@ class NoteStoresTest {
         NoteImageStore.pruneMigratedSources(context, mapOf("keepme.jpg" to "hashed.jpg"))
         assertTrue(File(imagesDir, "keepme.jpg").exists())
     }
+
+    @Test fun fileForAndDeleteRejectPathTraversal() {
+        val canary = File(context.filesDir, "canary-outside.txt").apply { writeText("keep") }
+        try {
+            for (bad in listOf("../canary-outside.txt", "sub/a.jpg", "a\\b.jpg", "..", ".", "", "a\u0000.jpg")) {
+                val resolved = NoteImageStore.fileFor(context, bad)
+                assertEquals(imagesDir.canonicalPath, resolved.parentFile!!.canonicalPath, "escaped for $bad")
+                NoteImageStore.delete(context, bad)
+            }
+            assertTrue(canary.exists(), "traversal delete must never remove files outside note_images")
+        } finally {
+            canary.delete()
+        }
+    }
+
+    @Test fun migrateSkipsInFlightTmpFiles() {
+        imagesDir.mkdirs()
+        val legacyTmp = File(imagesDir, "img_inflight.tmp").apply { writeBytes(byteArrayOf(1, 2, 3)) }
+        val newTmp = File(imagesDir, "tmp_inflight.tmp").apply { writeBytes(byteArrayOf(4, 5, 6)) }
+        val renames = NoteImageStore.migrateToContentAddressed(context)
+        assertFalse(renames.containsKey("img_inflight.tmp"))
+        assertFalse(renames.containsKey("tmp_inflight.tmp"))
+        assertTrue(legacyTmp.exists())
+        assertTrue(newTmp.exists())
+    }
+
+    @Test fun exportToleratesLargeFloatOverflowAndNegativeInkHeight() {
+        writeImageFile("overflow-width.jpg", 40, 20)
+        // 1e37 is a valid finite Float in JSON, but multiplying by 100 in Float
+        // overflows to Infinity; negative heightDp would also produce invalid SVG.
+        val rawBlocks = """{"blocks":[""" +
+            """{"type":"image","fileName":"overflow-width.jpg","widthFraction":1e37,"id":"img-big"},""" +
+            """{"type":"ink","heightDp":-50,"id":"ink-neg","strokes":[""" +
+            """{"brushFamily":"pen","brushSize":1e37,"brushColor":-15654349,"brushEpsilon":0.1,""" +
+            """"points":[{"x":1e37,"y":1.0,"timeMillis":0},{"x":10.0,"y":12.0,"timeMillis":2}]}]}]}"""
+        val note = Note(title = "Overflow", content = "", blocks = rawBlocks)
+        val md = exportNoteMarkdown(context, note)
+        assertTrue(md.contains("width:100%"), md)
+        assertTrue(md.contains("L 10 12"), md)
+        assertTrue(md.contains("height=\"12\""), md)
+    }
 }

@@ -150,7 +150,11 @@ fun NoteScreen(state: NoteUiState, actions: NoteActions, sharedTextKey: Any? = n
                             }
                             DisposableEffect(controller) {
                                 textControllers[block.id] = controller
-                                onDispose { textControllers.remove(block.id) }
+                                onDispose {
+                                    textControllers.remove(block.id)
+                                    if (activeController === controller) activeController = null
+                                    if (focusedBlockId == block.id) focusedBlockId = null
+                                }
                             }
                             OdfMarkdownEditorField(controller = controller, modifier = Modifier.fillMaxWidth())
                         }

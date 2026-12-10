@@ -311,4 +311,39 @@ class NotesComposeTest {
         rule.onNodeWithText("Alpha Title").assertIsDisplayed()
         rule.onNodeWithText("Beta Title").assertIsDisplayed()
     }
+
+    @Test fun listDragWithTagsMovesLastNoteWithoutOffByOne() {
+        // Regression: TagFilterRow occupies LazyColumn index 0 whenever any note
+        // has a tag, so raw LazyListItemInfo indices were shifted by +1 and the
+        // last note's drag handle was out of bounds and could not be dragged.
+        val taggedNotes = listOf(
+            Note(id = 1, title = "Alpha Tagged", content = "a", position = 1.0, syncId = "t1", tags = listOf("work")),
+            Note(id = 2, title = "Beta Tagged", content = "b", position = 2.0, syncId = "t2"),
+            Note(id = 3, title = "Gamma Tagged", content = "c", position = 3.0, syncId = "t3"),
+        )
+        val actions = RecordingListActions()
+        rule.setContent { NotesListScreen(NotesListUiState(taggedNotes), actions) }
+        rule.onNodeWithText("Gamma Tagged").assertIsDisplayed()
+        val handles = rule.onAllNodesWithContentDescription("Reorder", useUnmergedTree = true)
+        val gammaBounds = rule.onNodeWithText("Gamma Tagged").fetchSemanticsNode().boundsInRoot
+        val alphaBounds = rule.onNodeWithText("Alpha Tagged").fetchSemanticsNode().boundsInRoot
+        val handleBounds = handles[2].fetchSemanticsNode().boundsInRoot
+        // Drag the LAST note's handle up onto Alpha's vertical center.
+        val dy = alphaBounds.center.y - handleBounds.center.y
+        handles[2].performTouchInput {
+            down(center)
+            val steps = 20
+            repeat(steps) {
+                moveBy(androidx.compose.ui.geometry.Offset(0f, dy / steps), delayMillis = 20L)
+            }
+            up()
+        }
+        rule.waitForIdle()
+        val persisted = actions.upserted
+        assertTrue(
+            persisted != null,
+            "dragging last note with tags must persist reorder (gamma=$gammaBounds alpha=$alphaBounds handle=$handleBounds dy=$dy)",
+        )
+        assertTrue(persisted.indexOfFirst { it.id == 3L } < 2, "Gamma must move up from index 2: $persisted")
+    }
 }

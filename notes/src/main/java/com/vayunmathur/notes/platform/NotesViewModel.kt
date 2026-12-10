@@ -14,7 +14,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.AnnotatedString
-import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
@@ -28,6 +27,7 @@ import com.vayunmathur.notes.domain.TagCount
 import com.vayunmathur.notes.domain.filterIndexedNotes
 import com.vayunmathur.notes.domain.noteSearchHaystack
 import com.vayunmathur.notes.domain.tagCounts as countTags
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -37,7 +37,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.filterNotNull
@@ -49,7 +48,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
-import java.io.File
 
 /** ViewModel owning notes list, editor, import, and share state. */
 class NotesViewModel(
@@ -114,12 +112,23 @@ class NotesViewModel(
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    // Ids deleted from the editor, so a dispose-time flush of a pending edit
-    // cannot resurrect a note the user just deleted.
+    // Ids and syncIds deleted from the UI, so a debounced save or dispose-time
+    // flush cannot resurrect a note the user just deleted. Never records id 0:
+    // unsaved drafts are matched by their unique syncId so deleting one draft
+    // never drops future new notes.
     private val deletedNoteIds = mutableSetOf<Long>()
+    private val deletedSyncIds = mutableSetOf<String>()
+
+    private fun isNoteDeleted(note: Note): Boolean = synchronized(deletedNoteIds) {
+        (note.id != 0L && note.id in deletedNoteIds) ||
+            (note.syncId.isNotBlank() && note.syncId in deletedSyncIds)
+    }
 
     fun delete(note: Note) {
-        synchronized(deletedNoteIds) { deletedNoteIds.add(note.id) }
+        synchronized(deletedNoteIds) {
+            if (note.id != 0L) deletedNoteIds.add(note.id)
+            if (note.syncId.isNotBlank()) deletedSyncIds.add(note.syncId)
+        }
         viewModelScope.launch(Dispatchers.IO) { repository.delete(note) }
     }
 
@@ -154,16 +163,33 @@ class NotesViewModel(
         viewModelScope.launch(Dispatchers.IO) { repository.deleteTag(tag) }
     }
 
+    private fun resolveNoteId(note: Note, currentId: Long): Note =
+        if (note.id == 0L && currentId != 0L) note.copy(id = currentId) else note
+
+    private suspend fun persistPendingNote(newValue: Note, currentId: Long): Long? {
+        val toSave = resolveNoteId(newValue, currentId)
+        if (isNoteDeleted(toSave)) return null
+        return withContext(Dispatchers.IO) { repository.upsert(toSave) }
+    }
+
+    private fun flushPendingOnDispose(pending: Note?, currentId: Long) {
+        val toSave = pending?.let { resolveNoteId(it, currentId) } ?: return
+        if (isNoteDeleted(toSave)) return
+        viewModelScope.launch(Dispatchers.IO) {
+            if (!isNoteDeleted(toSave)) repository.upsert(toSave)
+        }
+    }
+
     @OptIn(FlowPreview::class)
     @Composable
     fun editableNote(initialId: Long, default: () -> Note): MutableState<Note> {
-        var currentId by remember { mutableLongStateOf(initialId) }
+        var currentId by remember(initialId) { mutableLongStateOf(initialId) }
 
         val noteFlow = remember(currentId) { repository.noteByIdFlow(currentId) }
         val dbNote by noteFlow.collectAsStateWithLifecycle(initialValue = null)
 
-        val localState = remember { mutableStateOf<Note?>(null) }
-        val pendingWrites = remember { MutableStateFlow<Note?>(null) }
+        val localState = remember(initialId) { mutableStateOf<Note?>(null) }
+        val pendingWrites = remember(initialId) { MutableStateFlow<Note?>(null) }
 
         // Only adopt the database copy when there is no unsaved local edit.
         // Unconditionally copying dbNote here reverted the title field to the
@@ -176,18 +202,10 @@ class NotesViewModel(
             }
         }
 
-        LaunchedEffect(Unit) {
-            pendingWrites.filterNotNull().debounce(SAVE_DEBOUNCE_MS).collectLatest { newValue ->
-                // A brand-new note keeps id 0 in local state until the flow
-                // round-trips; save under the already-assigned id instead of
-                // inserting a duplicate row per debounce window.
-                val toSave = if (newValue.id == 0L && currentId != 0L) {
-                    newValue.copy(id = currentId)
-                } else {
-                    newValue
-                }
-                val newId = withContext(Dispatchers.IO) { repository.upsert(toSave) }
-                if (currentId == 0L) {
+        LaunchedEffect(initialId) {
+            pendingWrites.filterNotNull().debounce(SAVE_DEBOUNCE_MS).collect { newValue ->
+                val newId = persistPendingNote(newValue, currentId)
+                if (newId != null && currentId == 0L && newId > 0L) {
                     currentId = newId
                     if (localState.value?.id == 0L) {
                         localState.value = localState.value?.copy(id = newId)
@@ -200,22 +218,11 @@ class NotesViewModel(
         // Leaving the editor inside the debounce window must not lose the
         // last edit: flush any pending write from the ViewModel scope (which
         // outlives the composition), unless the note was just deleted.
-        DisposableEffect(Unit) {
-            onDispose {
-                val pending = pendingWrites.value ?: return@onDispose
-                val wasDeleted = synchronized(deletedNoteIds) { pending.id in deletedNoteIds }
-                if (!wasDeleted) {
-                    val toSave = if (pending.id == 0L && currentId != 0L) {
-                        pending.copy(id = currentId)
-                    } else {
-                        pending
-                    }
-                    viewModelScope.launch(Dispatchers.IO) { repository.upsert(toSave) }
-                }
-            }
+        DisposableEffect(initialId) {
+            onDispose { flushPendingOnDispose(pendingWrites.value, currentId) }
         }
 
-        return remember {
+        return remember(initialId) {
             object : MutableState<Note> {
                 override var value: Note
                     get() = localState.value ?: default()
@@ -309,6 +316,8 @@ class NotesViewModel(
                     } else {
                         Log.status(TAG, "skipping oversized import (> $MAX_IMPORT_BYTES bytes): $uri")
                     }
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     Log.error(TAG, "Error importing file: $uri", e)
                 }
@@ -316,23 +325,25 @@ class NotesViewModel(
         }
     }
 
+    // Best-effort share export: disk/provider errors log and skip emitting
+    // rather than crashing viewModelScope.
+    @Suppress("TooGenericExceptionCaught")
     fun requestShare(note: Note) {
         val ctx = getApplication<Application>()
         viewModelScope.launch {
             val share = withContext(Dispatchers.IO) {
-                val markdown = exportNoteMarkdown(ctx, note)
-                val cachePath = File(ctx.cacheDir, "shared_notes")
-                cachePath.mkdirs()
-                val file = File(cachePath, shareMarkdownFileName(note.title))
-                file.writeText(markdown)
-                val uri = FileProvider.getUriForFile(
-                    ctx,
-                    "${ctx.packageName}.fileprovider",
-                    file,
-                )
-                NoteShare(uri, markdown)
+                try {
+                    val markdown = exportNoteMarkdown(ctx, note)
+                    val uri = markdownCacheUri(ctx, note, markdown)
+                    NoteShare(uri, markdown)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.error(TAG, "Error preparing note share", e)
+                    null
+                }
             }
-            _shareRequests.emit(share)
+            if (share != null) _shareRequests.emit(share)
         }
     }
 
@@ -358,11 +369,12 @@ class NotesViewModel(
 
     fun openExternal(uris: List<Uri>) {
         if (uris.isEmpty()) return
-        _externalOpens.value = _externalOpens.value + uris.map { it.toString() }
+        val strings = uris.map { it.toString() }
+        _externalOpens.update { it + strings }
     }
 
     fun consumeExternal(uri: String) {
-        _externalOpens.value = _externalOpens.value.filterNot { it == uri }
+        _externalOpens.update { it.filterNot { existing -> existing == uri } }
     }
 
     /** Title and text read from an externally shared note file. */
@@ -382,6 +394,8 @@ class NotesViewModel(
                 ?: return@withContext null
             val name = IntentHelper.getFileName(ctx, uri) ?: "Untitled"
             ExternalNoteContent(name.removeSuffix(".markdown").removeSuffix(".md"), content)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.error(TAG, "Error reading external note: $uriString", e)
             null
@@ -400,6 +414,8 @@ class NotesViewModel(
                         it.write(content.toByteArray())
                     } ?: return@withContext false
                     true
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     Log.error(TAG, "Error saving external note: $uriString", e)
                     false

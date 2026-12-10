@@ -144,5 +144,7 @@ class RelayNoteProviderTest {
         val defaulted = RelayNoteJson()
         assertEquals("", defaulted.uid)
         assertEquals(Note(id = 3, title = "", content = "", syncId = "", updatedAt = 0).copy(position = 0.0, blocks = null, deleted = false), defaulted.toNote(3))
+        assertEquals(0.0, RelayNoteJson(uid = "nan", position = Double.NaN).toNote(0).position)
+        assertEquals(0.0, RelayNoteJson(uid = "inf", position = Double.POSITIVE_INFINITY).toNote(0).position)
     }
 }

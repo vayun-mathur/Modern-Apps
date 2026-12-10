@@ -66,8 +66,12 @@ fun NotePage(
 
     // Local, editable copy of the note body: an ordered list of inline blocks
     // (text / image / ink). Every change is written back to [note], which persists
-    // via the ViewModel's debounced upsert.
-    val blocks = remember(noteID) { mutableStateListOf<NoteBlock>().apply { addAll(note.body().blocks) } }
+    // via the ViewModel's debounced upsert. Always ensure at least one text block
+    // so a note synced with an empty blocks array stays editable.
+    val blocks = remember(noteID) {
+        val initial = note.body().blocks.ifEmpty { listOf(NoteBlock.Text("", randomBlockId())) }
+        mutableStateListOf<NoteBlock>().apply { addAll(initial) }
+    }
     fun commit() { note = note.withBody(NoteBody(blocks.toList())) }
 
     // The ink editor is a separate route (Route.InkEditor) and saves through its
@@ -76,7 +80,7 @@ fun NotePage(
     // on the next local edit. Local commits encode exactly [blocks], so this is
     // a no-op for this page's own edits.
     LaunchedEffect(note.blocks) {
-        val parsed = note.body().blocks
+        val parsed = note.body().blocks.ifEmpty { listOf(NoteBlock.Text("", randomBlockId())) }
         if (parsed != blocks.toList()) {
             blocks.clear()
             blocks.addAll(parsed)
@@ -111,6 +115,12 @@ fun NotePage(
         // id only exists on the editable note once its first save lands.
         val effectiveId = note.id.takeIf { it != 0L } ?: noteID.takeIf { it != 0L }
         if (effectiveId != null) {
+            // Canonicalise a new-note route (Route.Note(0)) to its persisted id
+            // before pushing FullscreenPage InkEditor; otherwise returning pops
+            // back to Route.Note(0) and opens a blank note instead of this one.
+            if (noteID == 0L && backStack.last() is Route.Note) {
+                backStack.setLast(Route.Note(effectiveId))
+            }
             backStack.add(Route.InkEditor(effectiveId, blockId))
         } else {
             commit()

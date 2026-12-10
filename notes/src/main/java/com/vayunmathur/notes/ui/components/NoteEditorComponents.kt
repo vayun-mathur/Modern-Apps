@@ -38,20 +38,21 @@ fun ImageBlock(
     onMoveDown: () -> Unit,
     onDelete: () -> Unit,
 ) {
+    val safeFraction = (if (block.widthFraction.isFinite()) block.widthFraction else 1f).coerceIn(0.1f, 1f)
     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
         AsyncImage(
             model = file,
             contentDescription = null,
             modifier = Modifier
-                .fillMaxWidth(block.widthFraction)
+                .fillMaxWidth(safeFraction)
                 .clip(RoundedCornerShape(8.dp)),
         )
         BlockControls(onMoveUp = onMoveUp, onMoveDown = onMoveDown, onDelete = onDelete) {
             // Step image width between quarter and full width.
-            IconButton(onClick = { onResize((block.widthFraction - 0.25f).coerceAtLeast(0.25f)) }) {
+            IconButton(onClick = { onResize((safeFraction - 0.25f).coerceAtLeast(0.25f)) }) {
                 IconKeyboardArrowDown()
             }
-            IconButton(onClick = { onResize((block.widthFraction + 0.25f).coerceAtMost(1f)) }) {
+            IconButton(onClick = { onResize((safeFraction + 0.25f).coerceAtMost(1f)) }) {
                 IconKeyboardArrowUp()
             }
         }

@@ -70,7 +70,19 @@ fun InkEditor(
     onDone: (List<SerializedStroke>) -> Unit,
     onCancel: () -> Unit,
 ) {
-    val strokes = remember { mutableStateListOf<Stroke>().apply { addAll(initialStrokes.map { it.deserialize() }) } }
+    val strokes = remember {
+        mutableStateListOf<Stroke>().apply {
+            addAll(
+                initialStrokes.mapNotNull { stroke ->
+                    try {
+                        stroke.deserialize()
+                    } catch (_: IllegalArgumentException) {
+                        null
+                    }
+                },
+            )
+        }
+    }
     val redoStack = remember { mutableStateListOf<Stroke>() }
 
     var tool by remember { mutableStateOf(InkTool.Pen) }

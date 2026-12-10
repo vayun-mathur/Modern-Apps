@@ -114,7 +114,8 @@ private fun imageMarkdown(context: Context, block: NoteBlock.Image): String {
         return ""
     } ?: return ""
     val base64 = Base64.encodeToString(bytes, Base64.NO_WRAP)
-    val widthPercent = (block.widthFraction * 100).roundToInt().coerceIn(1, 100)
+    val safeFraction = if (block.widthFraction.isFinite()) block.widthFraction else 1f
+    val widthPercent = (safeFraction * 100).roundToInt().coerceIn(1, 100)
     return "<img src=\"data:image/jpeg;base64,$base64\" style=\"width:$widthPercent%\" />"
 }
 
@@ -140,12 +141,17 @@ private fun downscaledJpegBytes(file: File): ByteArray? {
     val decoded = BitmapFactory.decodeFile(path, options) ?: return null
 
     // Scale exactly to the cap if the sampled bitmap is still too large.
-    val scaled = scaleToMax(decoded, MAX_IMAGE_DIMENSION)
-    return ByteArrayOutputStream().use { out ->
-        scaled.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out)
-        if (scaled != decoded) scaled.recycle()
+    var scaled: Bitmap? = null
+    return try {
+        val target = scaleToMax(decoded, MAX_IMAGE_DIMENSION)
+        scaled = target
+        ByteArrayOutputStream().use { out ->
+            target.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out)
+            out.toByteArray()
+        }
+    } finally {
+        if (scaled != null && scaled !== decoded) scaled.recycle()
         decoded.recycle()
-        out.toByteArray()
     }
 }
 
@@ -175,12 +181,12 @@ private fun inkSvg(block: NoteBlock.Ink): String {
     var height = 0f
     block.strokes.forEach { stroke ->
         stroke.points.forEach { p ->
-            if (p.x > width) width = p.x
-            if (p.y > height) height = p.y
+            if (p.x.isFinite() && p.x > width) width = p.x
+            if (p.y.isFinite() && p.y > height) height = p.y
         }
     }
     width = width.coerceAtLeast(1f)
-    height = height.coerceAtLeast(block.heightDp.toFloat())
+    height = height.coerceAtLeast(block.heightDp.coerceAtLeast(1).toFloat())
 
     val paths = block.strokes.mapNotNull { strokePath(it) }.joinToString("\n")
     return "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"${num(width)}\" height=\"${num(height)}\" " +
@@ -189,12 +195,14 @@ private fun inkSvg(block: NoteBlock.Ink): String {
 
 /** Builds an SVG `<path>` ("M x y L x y ...") for one stroke, or null if it has no points. */
 private fun strokePath(stroke: SerializedStroke): String? {
-    if (stroke.points.isEmpty()) return null
-    val d = stroke.points.mapIndexed { i, p ->
+    val validPoints = stroke.points.filter { it.x.isFinite() && it.y.isFinite() }
+    if (validPoints.isEmpty()) return null
+    val d = validPoints.mapIndexed { i, p ->
         "${if (i == 0) "M" else "L"} ${num(p.x)} ${num(p.y)}"
     }.joinToString(" ")
+    val strokeWidth = if (stroke.brushSize.isFinite() && stroke.brushSize > 0f) stroke.brushSize else 1f
     return "<path d=\"$d\" fill=\"none\" stroke=\"${cssColor(stroke.brushColor)}\" " +
-        "stroke-width=\"${num(stroke.brushSize)}\" stroke-linecap=\"round\" stroke-linejoin=\"round\" />"
+        "stroke-width=\"${num(strokeWidth)}\" stroke-linecap=\"round\" stroke-linejoin=\"round\" />"
 }
 
 /** An ARGB color int as a CSS `rgba(...)`, preserving alpha (e.g. highlighter transparency). */
@@ -208,6 +216,11 @@ private fun cssColor(argb: Int): String {
 
 /** Formats a float compactly (drops the ".0" for whole numbers) to keep the output small. */
 private fun num(value: Float): String {
-    val rounded = (value * 100).roundToInt() / 100f
+    if (!value.isFinite()) return "0"
+    val scaled = value * 100.0
+    if (!scaled.isFinite() || scaled > Int.MAX_VALUE || scaled < Int.MIN_VALUE) {
+        return value.toString()
+    }
+    val rounded = scaled.roundToInt() / 100f
     return if (rounded % 1f == 0f) rounded.toInt().toString() else rounded.toString()
 }

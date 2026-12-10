@@ -4,6 +4,9 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.notes.notesDb
 import com.vayunmathur.notes.seedNotesDb
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
@@ -176,6 +179,25 @@ class NotesRepositoryTest {
 
     @Test fun readAndClearLegacyWithoutLegacyDbIsEmpty() = runTest {
         assertTrue(repo.readAndClearLegacyNotes().isEmpty())
+        assertEquals(0, repo.migrateLegacyNotes())
+    }
+
+    @Test fun concurrentUpsertsForSameSyncIdNeverDuplicateRow() = runTest {
+        val jobs = (1..8).map { i ->
+            async(Dispatchers.Default) {
+                repo.upsert(Note(id = 0, title = "Rev $i", content = "body $i", syncId = "same-new-sync"))
+            }
+        }
+        val ids = jobs.awaitAll()
+        val rows = repo.getAllIncludingDeleted().filter { it.syncId == "same-new-sync" }
+        assertEquals(1, rows.size, "concurrent new-note upserts must collapse to one row: $rows")
+        assertTrue(ids.all { it == rows.single().id })
+    }
+
+    @Test fun deleteUnsavedDraftDoesNotInsertTombstone() = runTest {
+        val unsaved = Note(id = 0, title = "Unsaved", content = "draft", syncId = "never-saved")
+        assertEquals(0, repo.delete(unsaved))
+        assertTrue(repo.getAllIncludingDeleted().isEmpty())
     }
 
     @Test fun corruptBodyFallsBackToContent() {

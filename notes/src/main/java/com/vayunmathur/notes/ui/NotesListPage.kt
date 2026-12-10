@@ -72,8 +72,8 @@ fun NotesListPage(backStack: NavBackStack<Route>, viewModel: NotesViewModel) {
 
     val actions = remember(backStack, viewModel) {
         object : NotesListActions {
-            override fun openNote(id: Long) { backStack.add(Route.Note(id)) }
-            override fun createNote() { backStack.add(Route.Note(0)) }
+            override fun openNote(id: Long) { backStack.pushOrReplace(Route.Note(id)) }
+            override fun createNote() { backStack.pushOrReplace(Route.Note(0)) }
             override fun delete(note: Note) { viewModel.delete(note) }
             override fun upsertAll(notes: List<Note>) { viewModel.upsertAll(notes) }
             override fun renameTag(from: String, to: String) { viewModel.renameTag(from, to) }

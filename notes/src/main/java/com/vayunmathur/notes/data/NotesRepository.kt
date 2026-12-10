@@ -5,6 +5,8 @@ import com.vayunmathur.library.room.RoomRepository
 import com.vayunmathur.notes.domain.withTagRenamed
 import com.vayunmathur.notes.domain.withoutTag
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /** Repository over NoteDatabase for notes and sync snapshots. */
 class NotesRepository private constructor(context: Context) :
@@ -12,6 +14,7 @@ class NotesRepository private constructor(context: Context) :
 
     private val dao get() = db.noteDao()
     private val snapshotDao get() = db.syncSnapshotDao()
+    private val writeMutex = Mutex()
 
     val notes: Flow<List<Note>> get() = dao.getAllFlow()
     fun noteByIdFlow(id: Long): Flow<Note?> = dao.getByIdFlow(id)
@@ -21,25 +24,60 @@ class NotesRepository private constructor(context: Context) :
     suspend fun getBySyncId(syncId: String): Note? = dao.getBySyncId(syncId)
     suspend fun getUpdatedSince(since: Long): List<Note> = dao.getUpdatedSince(since)
 
-    /** Local write: bumps updatedAt so the change is picked up by sync. */
-    suspend fun upsert(value: Note): Long = dao.upsert(value)
+    /**
+     * Local write: bumps updatedAt so the change is picked up by sync.
+     * Serialized via [writeMutex] and rebound onto any existing row carrying
+     * the same [Note.syncId] when [Note.id] is 0, so concurrent saves of a new
+     * note (e.g. debounce racing with dispose flush) never insert duplicates.
+     */
+    suspend fun upsert(value: Note): Long = writeMutex.withLock {
+        val bound = if (value.id == 0L && value.syncId.isNotBlank()) {
+            val existing = dao.getBySyncId(value.syncId)
+            if (existing != null) value.copy(id = existing.id) else value
+        } else {
+            value
+        }
+        val insertedId = dao.upsert(bound)
+        if (insertedId > 0L) insertedId else bound.id
+    }
 
-    /** Writes [value] verbatim. Only the relay sync uses this, to preserve a pulled timestamp. */
-    suspend fun upsertRaw(value: Note): Long = dao.upsertRaw(value)
-    suspend fun upsertAllRaw(values: List<Note>) = dao.upsertAllRaw(values)
+    /**
+     * Writes [value] verbatim (preserving its timestamp). Only relay/wear sync
+     * uses this; serialized via [writeMutex] and rebound onto any existing row
+     * carrying the same [Note.syncId] when [Note.id] is 0 so concurrent pulls
+     * never insert duplicate rows.
+     */
+    suspend fun upsertRaw(value: Note): Long = writeMutex.withLock {
+        val bound = if (value.id == 0L && value.syncId.isNotBlank()) {
+            dao.getBySyncId(value.syncId)?.let { value.copy(id = it.id) } ?: value
+        } else {
+            value
+        }
+        val insertedId = dao.upsertRaw(bound)
+        if (insertedId > 0L) insertedId else bound.id
+    }
+
+    suspend fun upsertAllRaw(values: List<Note>) = writeMutex.withLock { dao.upsertAllRaw(values) }
 
     /** Local delete: tombstones instead of hard-deleting so the relay sync can propagate it. */
-    suspend fun delete(value: Note): Int {
-        dao.upsert(value.copy(deleted = true))
-        return 1
+    suspend fun delete(value: Note): Int = writeMutex.withLock {
+        val bound = if (value.id == 0L && value.syncId.isNotBlank()) {
+            dao.getBySyncId(value.syncId)?.let { value.copy(id = it.id) } ?: return@withLock 0
+        } else {
+            value
+        }
+        dao.upsert(bound.copy(deleted = true))
+        1
     }
-    suspend fun tombstoneBySyncId(syncId: String): Int {
-        val existing = dao.getBySyncId(syncId) ?: return 0
+
+    suspend fun tombstoneBySyncId(syncId: String): Int = writeMutex.withLock {
+        val existing = dao.getBySyncId(syncId) ?: return@withLock 0
         if (!existing.deleted) dao.upsert(existing.copy(deleted = true))
-        return 1
+        1
     }
-    suspend fun deleteBySyncId(syncId: String): Int = dao.deleteBySyncId(syncId)
-    suspend fun upsertAll(values: List<Note>) = dao.upsertAll(values)
+
+    suspend fun deleteBySyncId(syncId: String): Int = writeMutex.withLock { dao.deleteBySyncId(syncId) }
+    suspend fun upsertAll(values: List<Note>) = writeMutex.withLock { dao.upsertAll(values) }
 
     /**
      * Renames tag [from] to [to] on every live note (case-insensitive match). A
@@ -51,14 +89,14 @@ class NotesRepository private constructor(context: Context) :
     /** Removes [tag] from every live note. Notes themselves are never deleted. */
     suspend fun deleteTag(tag: String): Int = rewriteTags { withoutTag(it, tag) }
 
-    private suspend fun rewriteTags(transform: (List<String>) -> List<String>): Int {
+    private suspend fun rewriteTags(transform: (List<String>) -> List<String>): Int = writeMutex.withLock {
         val changed = dao.getAll().mapNotNull { note ->
             val tags = transform(note.tags)
             if (tags != note.tags) note.copy(tags = tags) else null
         }
         // One batch upsert (a single Room transaction) for every changed note.
         if (changed.isNotEmpty()) dao.upsertAll(changed)
-        return changed.size
+        changed.size
     }
 
     /** Removes every note (including tombstones). Used when a relay vault is purged. */
@@ -119,8 +157,8 @@ class NotesRepository private constructor(context: Context) :
      * Rewrites image block references after [com.vayunmathur.notes.platform.NoteImageStore.migrateToContentAddressed].
      * Uses raw writes so the renames don't bump updatedAt (a file rename is not a content edit).
      */
-    suspend fun migrateImageReferences(renames: Map<String, String>) {
-        if (renames.isEmpty()) return
+    suspend fun migrateImageReferences(renames: Map<String, String>) = writeMutex.withLock {
+        if (renames.isEmpty()) return@withLock
         val updated = dao.getAllIncludingDeleted().mapNotNull { note ->
             val body = note.body()
             var changed = false
@@ -136,6 +174,27 @@ class NotesRepository private constructor(context: Context) :
             if (changed) note.withBody(NoteBody(blocks)) else null
         }
         if (updated.isNotEmpty()) dao.upsertAllRaw(updated)
+    }
+
+    /**
+     * One-time migration: reads notes from the legacy "passwords-db" file,
+     * persists them into the primary database (remapping primary keys to 0 so
+     * migration only appends), and deletes the legacy database file only after
+     * the primary upsert succeeds — never before.
+     */
+    suspend fun migrateLegacyNotes(): Int {
+        if (!appContext.getDatabasePath(LEGACY_DB_NAME).exists()) return 0
+        val legacy = openAuxiliary(LEGACY_DB_NAME)
+        val notes = try {
+            legacy.noteDao().getAll()
+        } finally {
+            legacy.close()
+        }
+        if (notes.isNotEmpty()) {
+            upsertAll(notes.map { it.copy(id = 0) })
+        }
+        appContext.deleteDatabase(LEGACY_DB_NAME)
+        return notes.size
     }
 
     /**

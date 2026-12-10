@@ -258,8 +258,7 @@ class RelayNoteProvider : ContentProvider() {
             runCatching { json.decodeFromString(RelayNoteJson.serializer(), payload) }.getOrNull()
                 ?: return null
         if (remote.uid.isBlank()) return null
-        val existing = repo.getBySyncId(remote.uid)
-        repo.upsertRaw(remote.toNote(existing?.id ?: 0L))
+        repo.upsertRaw(remote.toNote(0L))
         return remote.uid
     }
 
@@ -358,7 +357,7 @@ internal fun RelayNoteJson.toNote(id: Long): Note = Note(
     id = id,
     title = title,
     content = content,
-    position = position,
+    position = if (position.isFinite()) position else 0.0,
     blocks = blocksJson,
     syncId = uid,
     updatedAt = updatedAt,

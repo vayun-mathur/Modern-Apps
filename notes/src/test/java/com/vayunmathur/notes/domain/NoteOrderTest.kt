@@ -90,4 +90,67 @@ class NoteOrderTest {
         val single = listOf(note(1, 0.0))
         assertSame(single, single.withStrictOrderPositions())
     }
+
+    @Test
+    fun `non-finite positions are sanitized instead of poisoning the whole list`() {
+        val poisoned = listOf(note(1, Double.NaN), note(2, Double.POSITIVE_INFINITY), note(3, 5.0))
+        val fixed = poisoned.withStrictOrderPositions()
+        assertEquals(listOf(0.0, 100.0, 200.0), fixed.map { it.position })
+        assertTrue(fixed.all { it.position.isFinite() })
+
+        val singleNaN = listOf(note(1, Double.NaN))
+        assertEquals(listOf(0.0), singleNaN.withStrictOrderPositions().map { it.position })
+    }
+
+    @Test
+    fun `reorderNotes ignores dragging a contiguous selection onto one of its own items`() {
+        // Regression: dragging a selected item over another selected item used
+        // to look up targetItem in the list with selected items removed (-1),
+        // fall back to index 0, and teleport the whole block to the top.
+        val list = listOf(
+            note(1, 100.0),
+            note(2, 200.0),
+            note(3, 300.0),
+            note(4, 400.0),
+        )
+        val result = list.reorderNotes(
+            fromIdx = 2,
+            toIdx = 3,
+            selectedIds = setOf(3L, 4L),
+            isSelectionMode = true,
+            isContiguous = true,
+        )
+        assertEquals(null, result)
+    }
+
+    @Test
+    fun `reorderNotes moves contiguous selection and single items with strict positions`() {
+        val list = listOf(
+            note(1, 0.0),
+            note(2, 0.0),
+            note(3, 0.0),
+            note(4, 0.0),
+        )
+        val blockMovedUp = list.reorderNotes(
+            fromIdx = 2,
+            toIdx = 0,
+            selectedIds = setOf(3L, 4L),
+            isSelectionMode = true,
+            isContiguous = true,
+        )!!
+        assertEquals(listOf(3L, 4L, 1L, 2L), blockMovedUp.map { it.id })
+        assertTrue(blockMovedUp.zipWithNext().all { (a, b) -> a.position < b.position })
+
+        val singleMoved = list.reorderNotes(fromIdx = 3, toIdx = 1)!!
+        assertEquals(listOf(1L, 4L, 2L, 3L), singleMoved.map { it.id })
+        assertTrue(singleMoved.zipWithNext().all { (a, b) -> a.position < b.position })
+
+        // Out-of-bounds (e.g. header index mapped to -1) and same-slot moves are no-ops.
+        assertEquals(null, list.reorderNotes(fromIdx = 0, toIdx = -1))
+        assertEquals(null, list.reorderNotes(fromIdx = 2, toIdx = 2))
+        assertEquals(
+            null,
+            list.reorderNotes(fromIdx = 0, toIdx = 1, selectedIds = setOf(3L), isSelectionMode = true, isContiguous = true),
+        )
+    }
 }
