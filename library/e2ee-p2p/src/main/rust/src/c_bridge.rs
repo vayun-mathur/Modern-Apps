@@ -41,7 +41,10 @@ pub unsafe extern "C" fn pqc_secure_zero(ptr: *mut u8, len: usize) {
     if ptr.is_null() || len == 0 {
         return;
     }
-    ptr::write_bytes(ptr, 0, len);
+    for i in 0..len {
+        ptr::write_volatile(ptr.add(i), 0u8);
+    }
+    std::sync::atomic::compiler_fence(std::sync::atomic::Ordering::SeqCst);
 }
 
 // ---------------------------------------------------------------------------
@@ -61,10 +64,11 @@ fn un_len_prefix(x: &[u8]) -> Option<(&[u8], &[u8])> {
         return None;
     }
     let len = u32::from_be_bytes([x[0], x[1], x[2], x[3]]) as usize;
-    if 4 + len > x.len() {
+    let end = 4usize.checked_add(len)?;
+    if end > x.len() {
         return None;
     }
-    Some((&x[4..4 + len], &x[4 + len..]))
+    Some((&x[4..end], &x[end..]))
 }
 
 // ---------------------------------------------------------------------------

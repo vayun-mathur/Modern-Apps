@@ -54,6 +54,28 @@ class E2eeHkdfIdentityTest {
         assertFailsWith<IllegalArgumentException> {
             Hkdf.derive(ikm, "x".encodeToByteArray(), 255 * 32 + 1)
         }
+        // RFC 5869 §2.2: empty salt equals HashLen zero bytes; zero length returns empty.
+        assertContentEquals(
+            Hkdf.derive(ikm, "x".encodeToByteArray(), 32),
+            Hkdf.derive(ikm, "x".encodeToByteArray(), 32, ByteArray(0)),
+        )
+        assertEquals(0, Hkdf.derive(ikm, "x".encodeToByteArray(), 0).size)
+        assertFailsWith<IllegalArgumentException> {
+            Hkdf.derive(ikm, "x".encodeToByteArray(), -1)
+        }
+        assertFailsWith<IllegalArgumentException> {
+            Hkdf.derive(ikm, "x".encodeToByteArray(), Int.MAX_VALUE)
+        }
+    }
+
+    @Test
+    fun pqcUnLenPrefixRejectsSignedIntOverflow() {
+        // Length prefix 0x7FFFFFFF (Int.MAX_VALUE) used to overflow 4 + len to negative.
+        val crafted = byteArrayOf(0x7F, 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 1, 2, 3, 4)
+        assertFailsWith<IllegalArgumentException> {
+            Pqc.decrypt(ByteArray(32), crafted)
+        }
+        assertFalse(Pqc.verify(crafted, byteArrayOf(1), byteArrayOf(2)))
     }
 
     @Test

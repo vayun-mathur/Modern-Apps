@@ -20,10 +20,17 @@ object Hkdf {
     private const val HASH_LEN = 32
     private const val MAX_BLOCKS = 255
 
+    private const val MAX_OUTPUT_LEN = MAX_BLOCKS * HASH_LEN
+
     fun derive(ikm: ByteArray, info: ByteArray, length: Int, salt: ByteArray = ByteArray(HASH_LEN)): ByteArray {
-        val prk = hmac(salt, ikm)
+        require(length in 0..MAX_OUTPUT_LEN) {
+            "HKDF length must be in 0..$MAX_OUTPUT_LEN (got $length)"
+        }
+        if (length == 0) return ByteArray(0)
+        // RFC 5869 §2.2: if salt is not provided or empty, it is set to HashLen zeros.
+        val effectiveSalt = if (salt.isEmpty()) ByteArray(HASH_LEN) else salt
+        val prk = hmac(effectiveSalt, ikm)
         val blocks = (length + HASH_LEN - 1) / HASH_LEN
-        require(blocks <= MAX_BLOCKS) { "HKDF cannot derive more than 255 blocks" }
         val output = ByteArray(blocks * HASH_LEN)
         var previous = ByteArray(0)
         for (i in 1..blocks) {

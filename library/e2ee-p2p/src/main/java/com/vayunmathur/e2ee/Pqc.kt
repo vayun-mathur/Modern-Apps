@@ -116,7 +116,9 @@ object Pqc {
             ((x[1].toInt() and BYTE_MASK) shl BYTE_SECOND_SHIFT) or
             ((x[BYTE_SECOND_INDEX].toInt() and BYTE_MASK) shl BYTE_BITS) or
             (x[BYTE_THIRD_INDEX].toInt() and BYTE_MASK)
-        require(len >= 0 && LEN_PREFIX_BYTES + len <= x.size) { "length prefix $len exceeds size ${x.size}" }
+        require(len >= 0 && len <= x.size - LEN_PREFIX_BYTES) {
+            "length prefix $len exceeds size ${x.size}"
+        }
         return x.copyOfRange(LEN_PREFIX_BYTES, LEN_PREFIX_BYTES + len) to
             x.copyOfRange(LEN_PREFIX_BYTES + len, x.size)
     }

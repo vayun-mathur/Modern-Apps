@@ -18,12 +18,14 @@ object E2ee {
     private const val IV_LEN = 12
     private const val AES_KEY_BYTES = 32
 
+    private val random = SecureRandom()
+
     /** A fresh random 256-bit content key. */
-    fun newContentKey(): ByteArray = ByteArray(AES_KEY_BYTES).also { SecureRandom().nextBytes(it) }
+    fun newContentKey(): ByteArray = ByteArray(AES_KEY_BYTES).also { random.nextBytes(it) }
 
     /** Encrypts [plaintext] with [key]; the random 12-byte IV is prepended to the ciphertext. */
     fun aesEncrypt(key: ByteArray, plaintext: ByteArray): ByteArray {
-        val iv = ByteArray(IV_LEN).also { SecureRandom().nextBytes(it) }
+        val iv = ByteArray(IV_LEN).also { random.nextBytes(it) }
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(GCM_TAG_BITS, iv))
         return iv + cipher.doFinal(plaintext)
