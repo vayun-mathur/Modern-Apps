@@ -1,21 +1,51 @@
 package com.vayunmathur.recorder
 
+import android.Manifest
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vayunmathur.library.ui.rememberMessenger
+import com.vayunmathur.library.ui.rememberPermissionRequest
 import com.vayunmathur.library.util.DialogPage
 import com.vayunmathur.library.util.ListDetailPage
+import com.vayunmathur.library.util.LoadingPage
 import com.vayunmathur.library.util.MainNavigation
-import com.vayunmathur.library.util.rememberNavBackStack
+import com.vayunmathur.library.util.rememberLoadingNavBackStack
 import com.vayunmathur.recorder.platform.RecorderViewModel
+import com.vayunmathur.recorder.ui.RecorderLoadingScreen
 import com.vayunmathur.recorder.ui.RecordingDetailPage
 import com.vayunmathur.recorder.ui.RecordingsListPage
 import com.vayunmathur.recorder.ui.dialogs.DeleteRecordingDialog
 import com.vayunmathur.recorder.ui.dialogs.RenameRecordingDialog
 
-/** Root navigation: recordings list, playback detail, and the rename/delete dialog routes. */
+/** Root navigation: startup loading, recordings list, playback detail, and rename/delete dialogs. */
 @Composable
 fun Navigation(viewModel: RecorderViewModel) {
-    val backStack = rememberNavBackStack<Route>(Route.RecordingsList)
+    val hasLoaded by viewModel.hasLoaded.collectAsStateWithLifecycle()
+    val backStack =
+        rememberLoadingNavBackStack<Route>(
+            loading = Route.Loading,
+            ready = hasLoaded,
+            target = { Route.RecordingsList },
+        )
     MainNavigation(backStack) {
+        entry<Route.Loading>(metadata = LoadingPage()) {
+            val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
+            val isRecording by viewModel.isRecording.collectAsStateWithLifecycle()
+            val messenger = rememberMessenger()
+            val permissionMessage = stringResource(R.string.microphone_permission_needed)
+            val requestMic =
+                rememberPermissionRequest(Manifest.permission.RECORD_AUDIO) { granted ->
+                    if (granted) viewModel.startRecording() else messenger.show(permissionMessage)
+                }
+            RecorderLoadingScreen(
+                onToggleRecording = { if (isRecording) viewModel.stopRecording() else requestMic() },
+                searchQuery = searchQuery,
+                onSearchQueryChange = viewModel::setSearchQuery,
+                isRecording = isRecording,
+            )
+        }
         entry<Route.RecordingsList> {
             RecordingsListPage(backStack, viewModel)
         }

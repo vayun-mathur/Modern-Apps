@@ -6,6 +6,10 @@ import kotlinx.serialization.Serializable
 /** Navigation destinations for the recorder app. */
 @Serializable
 sealed interface Route : NavKey {
+    /** Startup loading route shown until the initial Room recordings emission arrives. */
+    @Serializable
+    data object Loading : Route
+
     /** The recordings list; also hosts the record controls. */
     @Serializable
     data object RecordingsList : Route

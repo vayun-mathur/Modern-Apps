@@ -125,4 +125,13 @@ class MetadataPreviews {
             )
         }
     }
+
+    @PreviewTest
+    @Preview(name = "5-loading", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview5Loading() {
+        DynamicTheme(darkTheme = true) {
+            RecorderLoadingScreen(onToggleRecording = {})
+        }
+    }
 }

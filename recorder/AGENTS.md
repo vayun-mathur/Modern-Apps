@@ -17,7 +17,7 @@ _Install: ./install recorder (dev by default)._
 - Recordings list newest first (title, date, duration, size) with in-app search over title and transcript; detail player with play/pause/seek; rename and delete (delete removes the audio file); share via FileProvider `ACTION_SEND` (audio only)
 - On-device transcription in the detail screen (Transcribe / Re-transcribe), with an editable, persisted transcript
 **Architecture / data-flow:** `ui/` list/detail screens (stateless `*Screen` + binding `*Page`) → `platform/RecorderViewModel` → `data/RecorderRepository` over Room (`Recording` / `RecorderDatabase`); capture in `platform/AudioRecorder` (the one `MediaRecorder` owner), playback in `platform/AudioPlayer` (the one `MediaPlayer` owner, owned by the detail page so leaving stops playback). Pure title/duration/size rules live in `domain/RecordingFormat`.
-**Entry points + reading order:** `Route` (`RecordingsList` / `RecordingDetail(id)` / rename + delete dialog routes) → `MainActivity.kt` → `Navigation.kt` → `platform/RecorderViewModel.kt` → `data/RecorderRepository.kt`.
+**Entry points + reading order:** `Route` (`Loading` / `RecordingsList` / `RecordingDetail(id)` / rename + delete dialog routes) → `MainActivity.kt` → `Navigation.kt` → `platform/RecorderViewModel.kt` → `data/RecorderRepository.kt`.
 
 ## Android XR (same APK on headsets)
 The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps `Navigation` in `:library:xr`'s `SpatialAppHost`: on headsets with spatial UI the recorder UI renders in a spatial panel; everywhere else it renders directly, unchanged.
@@ -55,6 +55,7 @@ Phone/tablet only in this module. A watch experience is a follow-up: it needs th
 - com/vayunmathur/recorder/platform/RecordingShare.kt
 - com/vayunmathur/recorder/platform/RecordingTranscriber.kt
 ### ui/ — list, player, dialogs
+- com/vayunmathur/recorder/ui/RecorderLoadingScreen.kt
 - com/vayunmathur/recorder/ui/RecordingsListScreen.kt
 - com/vayunmathur/recorder/ui/RecordingsListPage.kt
 - com/vayunmathur/recorder/ui/RecordingDetailScreen.kt

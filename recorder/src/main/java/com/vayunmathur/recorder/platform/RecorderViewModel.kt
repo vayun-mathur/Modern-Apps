@@ -56,7 +56,14 @@ class RecorderViewModel(
     val recordings: StateFlow<List<Recording>> =
         repository.recordings
             .onEach { _hasLoaded.value = true }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    private val _searchQuery = MutableStateFlow("")
+    val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
+
+    fun setSearchQuery(query: String) {
+        _searchQuery.value = query
+    }
 
     private val _messages = MutableSharedFlow<RecorderMessage>(extraBufferCapacity = 4)
     val messages: SharedFlow<RecorderMessage> = _messages.asSharedFlow()
