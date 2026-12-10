@@ -143,9 +143,9 @@ internal fun AppInstallActions(
 }
 
 /**
- * The watch half of this listing: whether a watch is there, whether this app
- * can be sent, and where the last send got to. Installs are never silent —
- * every state here says the confirmation happens on the watch.
+ * The watch half of this listing: shown only when a watch is connected,
+ * exposing whether this app can be sent and where the last send got to.
+ * Installs are never silent — confirmation always happens on the watch.
  */
 @Composable
 internal fun AppWearSection(
@@ -153,6 +153,7 @@ internal fun AppWearSection(
     actions: AppDetailActions,
 ) {
     val app = state.app ?: return
+    if (!state.watchConnected) return
     Card(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
     ) {
@@ -163,10 +164,6 @@ internal fun AppWearSection(
                 fontWeight = FontWeight.SemiBold,
             )
             when {
-                !state.watchConnected -> Text(
-                    stringResource(R.string.wear_no_watch),
-                    style = MaterialTheme.typography.bodySmall,
-                )
                 state.wearIneligibleReason != null -> Text(
                     state.wearIneligibleReason,
                     style = MaterialTheme.typography.bodySmall,

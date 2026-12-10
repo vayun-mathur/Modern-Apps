@@ -133,10 +133,9 @@
     <string name="action_restore">Restore</string>
     <string name="archived_data_kept">Archived — the app is removed but its data is kept on this device</string>
     <string name="action_dismiss">Dismiss</string>
-    <!-- Wear OS sync (detail screen). Installs are never silent: the watch
-         always asks its wearer to confirm. -->
+    <!-- Wear OS sync (detail screen, shown only when a watch is connected).
+         Installs are never silent: the watch always asks its wearer to confirm. -->
     <string name="wear_title">On your watch</string>
-    <string name="wear_no_watch">No watch with the Wear OS App Store is connected. Install it on a watch once, then apps can be sent from here.</string>
     <string name="wear_send">Send to watch</string>
     <string name="wear_sending">Sending to watch…</string>
     <string name="wear_on_watch">On the watch — open the App Store there to install it.</string>
