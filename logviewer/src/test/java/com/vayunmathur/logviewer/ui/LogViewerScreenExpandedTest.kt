@@ -47,7 +47,8 @@ class LogViewerScreenExpandedTest {
         composeRule.onNodeWithText("Unable to save file").assertIsDisplayed()
         composeRule.onNodeWithText("java.lang.Exception: side panel trace").assertIsDisplayed()
 
-        // The panel's Copy button copies then dismisses; Cancel only dismisses.
+        // The panel's Copy button copies then dismisses; Close only dismisses.
+        composeRule.onNodeWithText("Close").assertIsDisplayed()
         composeRule.onNodeWithText("Copy").performClick()
         assertEquals(1, actions.stackTraceCopies)
         assertEquals(1, actions.stackTraceDismissals)

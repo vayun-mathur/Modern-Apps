@@ -2,12 +2,9 @@ package com.vayunmathur.logviewer.intents
 
 import android.content.Context
 import android.content.Intent
-import android.os.Bundle
-import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import com.vayunmathur.library.ui.DynamicTheme
+import androidx.compose.runtime.Composable
+import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.logviewer.R
 import com.vayunmathur.logviewer.domain.LogDocument
@@ -30,7 +27,7 @@ import com.vayunmathur.logviewer.ui.LogViewerPage
  * Changing a filter re-reads the log in this same window; the active filters live in the
  * ViewModel, so they survive rotation.
  */
-class LogcatActivity : ComponentActivity() {
+class LogcatActivity : MaActivity() {
 
     private val viewModel: LogViewerViewModel by viewModels()
 
@@ -39,25 +36,21 @@ class LogcatActivity : ComponentActivity() {
 
     private var targetPackage: String? = null
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-
+    override fun onCreateBeforeContent() {
         // Set by the framework for ACTION_PKG_LOGCAT, and by the error report's "Show log" button.
         targetPackage = intent.getStringExtra(Intent.EXTRA_PACKAGE_NAME)
 
         val initial = LogcatFilters(LogcatReader.DEFAULT_BUFFERS, LogLevel.Verbose, filterRegex = "")
         viewModel.start(loader = loader(initial), chrome = chrome(initial))
+    }
 
-        enableEdgeToEdge()
-        setContent {
-            DynamicTheme {
-                LogViewerPage(
-                    viewModel = viewModel,
-                    actions = actions,
-                    onFinish = { finishAndRemoveTask() },
-                )
-            }
-        }
+    @Composable
+    override fun Content() {
+        LogViewerPage(
+            viewModel = viewModel,
+            actions = actions,
+            onFinish = { finishAndRemoveTask() },
+        )
     }
 
     private fun loader(filters: LogcatFilters): suspend () -> LogLoadResult {

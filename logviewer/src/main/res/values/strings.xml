@@ -14,7 +14,7 @@
     <!-- Message after the Copy button succeeds. -->
     <string name="copied_to_clipboard">Copied to clipboard</string>
     <!-- Message after Copy when the log was too large and only the tail was copied. -->
-    <string name="copied_to_clipboard_truncated">Copied truncated text to clipboard</string>
+    <string name="copied_to_clipboard_truncated">Copied truncated text</string>
 
     <!-- Message after the log has been written. %1$s is the file name that was created. -->
     <string name="toast_saved">Saved “<xliff:g id="file_name" example="System log a1b2c3d4e5f6.txt">%1$s</xliff:g>”</string>
@@ -34,7 +34,9 @@
     <string name="toast_unable_to_show_more_info">Unable to show more info</string>
     <!-- Message when Report cannot open the issue tracker because nothing on the device
          handles web links; the report has still been copied. -->
-    <string name="error_no_app_opens_issue_tracker">No app found to open the issue tracker — the log was copied instead</string>
+    <string name="error_no_app_opens_issue_tracker">No app to open issue tracker; log copied</string>
+    <!-- Shown when a loaded log or report has no lines to display. -->
+    <string name="empty_log">No log entries</string>
     <!-- Bottom button on the error report screen: opens the crashed app's log. -->
     <string name="action_show_log">Show log</string>
 

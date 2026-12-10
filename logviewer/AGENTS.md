@@ -45,6 +45,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/logviewer/ui/LogViewerScreen.kt
 - com/vayunmathur/logviewer/ui/LogViewerPage.kt — MainNavigation host; Viewer entry renders the screen, SetFilterDialog entry renders TextInputDialog
 - com/vayunmathur/logviewer/ui/components/LogLineList.kt
+- com/vayunmathur/logviewer/ui/components/StackTraceSidePanel.kt
 - com/vayunmathur/logviewer/ui/dialogs/StackTraceDialog.kt
 - com/vayunmathur/logviewer/ui/dialogs/TextInputDialog.kt
 

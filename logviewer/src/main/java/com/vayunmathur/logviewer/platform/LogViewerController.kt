@@ -86,6 +86,7 @@ internal open class LogViewerController(
     override fun copyStackTrace() {
         val stackTrace = viewModel.state.value.stackTrace ?: return
         copyToClipboard(null, stackTrace)
+        AppMessages.show(activity.getString(R.string.copied_to_clipboard))
     }
 
     protected fun start(intent: Intent) {

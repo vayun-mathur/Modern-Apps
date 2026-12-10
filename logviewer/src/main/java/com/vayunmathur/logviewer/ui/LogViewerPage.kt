@@ -16,6 +16,7 @@ import com.vayunmathur.logviewer.R
 import com.vayunmathur.logviewer.Route
 import com.vayunmathur.logviewer.platform.LogViewerActions
 import com.vayunmathur.logviewer.platform.LogViewerViewModel
+import com.vayunmathur.logviewer.platform.LogcatReader
 import com.vayunmathur.logviewer.ui.dialogs.TextInputDialog
 import kotlinx.coroutines.launch
 
@@ -65,6 +66,7 @@ internal fun LogViewerPage(
             entry<Route.SetFilterDialog>(metadata = DialogPage()) { route ->
                 val scope = rememberCoroutineScope()
                 val registry = LocalNavResultRegistry.current
+                val invalidRegexMessage = stringResource(R.string.error_invalid_filter_regex)
                 TextInputDialog(
                     title = stringResource(R.string.set_filter),
                     initialText = route.initialFilter,
@@ -77,6 +79,9 @@ internal fun LogViewerPage(
                     onDismiss = { backStack.pop() },
                     singleLine = true,
                     hint = stringResource(R.string.set_filter_editor_hint),
+                    validator = { input ->
+                        if (LogcatReader.isValidFilterRegex(input)) null else invalidRegexMessage
+                    },
                 )
             }
         }

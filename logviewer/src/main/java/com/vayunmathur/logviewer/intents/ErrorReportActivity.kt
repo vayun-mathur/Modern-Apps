@@ -2,12 +2,9 @@ package com.vayunmathur.logviewer.intents
 
 import android.content.Context
 import android.content.Intent
-import android.os.Bundle
-import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import com.vayunmathur.library.ui.DynamicTheme
+import androidx.compose.runtime.Composable
+import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.logviewer.platform.ErrorReportReader
 import com.vayunmathur.logviewer.platform.ExtraAction
 import com.vayunmathur.logviewer.platform.LogViewerController
@@ -25,16 +22,14 @@ import com.vayunmathur.logviewer.ui.LogViewerPage
  * Guarded by `com.vayunmathur.logviewer.SHOW_ERROR_REPORT`, which is signature|preinstalled rather
  * than privileged: an ordinary preinstalled app should be able to show the user its own crash.
  */
-class ErrorReportActivity : ComponentActivity() {
+class ErrorReportActivity : MaActivity() {
 
     private val viewModel: LogViewerViewModel by viewModels()
 
     // One instance, not one per recomposition of setContent's lambda.
     private val actions by lazy { Actions() }
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-
+    override fun onCreateBeforeContent() {
         val reportIntent = intent
         val context: Context = applicationContext
 
@@ -52,17 +47,15 @@ class ErrorReportActivity : ComponentActivity() {
                 )
             },
         )
+    }
 
-        enableEdgeToEdge()
-        setContent {
-            DynamicTheme {
-                LogViewerPage(
-                    viewModel = viewModel,
-                    actions = actions,
-                    onFinish = { finishAndRemoveTask() },
-                )
-            }
-        }
+    @Composable
+    override fun Content() {
+        LogViewerPage(
+            viewModel = viewModel,
+            actions = actions,
+            onFinish = { finishAndRemoveTask() },
+        )
     }
 
     private inner class Actions : LogViewerController(this@ErrorReportActivity, viewModel) {
@@ -72,14 +65,14 @@ class ErrorReportActivity : ComponentActivity() {
                 // activity rather than a reload, so Back returns to the shorter report.
                 ExtraAction.MoreInfo -> start(
                     Intent(this@ErrorReportActivity.intent)
-                        .putExtra(LogViewerIntents.EXTRA_PREFER_TEXT_TOMBSTONE, true)
+                        .putExtra(LogViewerIntents.EXTRA_PREFER_TEXT_TOMBSTONE, true),
                 )
 
                 ExtraAction.ShowAppLog -> {
                     val sourcePackage = viewModel.state.value.sourcePackage ?: return
                     start(
                         Intent(this@ErrorReportActivity, LogcatActivity::class.java)
-                            .putExtra(Intent.EXTRA_PACKAGE_NAME, sourcePackage)
+                            .putExtra(Intent.EXTRA_PACKAGE_NAME, sourcePackage),
                     )
                 }
             }

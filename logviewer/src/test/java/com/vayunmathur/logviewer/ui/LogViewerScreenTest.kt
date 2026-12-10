@@ -182,6 +182,12 @@ class LogViewerScreenTest {
     }
 
     @Test
+    fun `empty loaded log shows empty state`() {
+        setScreen(loadedState(lines = emptyList()))
+        composeRule.onNodeWithText("No log entries").assertIsDisplayed()
+    }
+
+    @Test
     fun `no bottom bar without report button or extra actions`() {
         setScreen(loadedState())
         composeRule.onNodeWithText("Report").assertDoesNotExist()

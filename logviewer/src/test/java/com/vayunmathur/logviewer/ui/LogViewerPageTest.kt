@@ -2,8 +2,12 @@ package com.vayunmathur.logviewer.ui
 
 import android.app.Application
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.vayunmathur.library.ui.DynamicTheme
@@ -13,8 +17,6 @@ import com.vayunmathur.logviewer.platform.LogLoadResult
 import com.vayunmathur.logviewer.platform.LogViewerViewModel
 import com.vayunmathur.logviewer.domain.LogLevel
 import com.vayunmathur.logviewer.platform.LogcatFilters
-import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.performClick
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -95,6 +97,37 @@ class LogViewerPageTest {
         composeRule.onNodeWithText("Apply").performClick()
         composeRule.waitUntil(timeoutMillis = 10_000) { actions.filtersSet == listOf("initial.*") }
         composeRule.onNodeWithText("Set filter").assertDoesNotExist()
+    }
+
+    @Test
+    fun `filter dialog rejects invalid regex inline without dismissing`() {
+        val finishes = AtomicInteger(0)
+        val vm = LogViewerViewModel(app)
+        vm.start(
+            loader = {
+                LogLoadResult.Loaded(
+                    LogDocument(
+                        kind = LogKind.Logcat,
+                        sourcePackage = null,
+                        title = "Logcat title",
+                        headerLines = emptyList(),
+                        bodyLines = listOf("the log body"),
+                    )
+                )
+            },
+            chrome = {
+                LogViewerViewModel.Chrome(
+                    logcat = LogcatFilters(listOf("main"), LogLevel.Info, "initial.*"),
+                )
+            },
+        )
+        page(vm, finishes)
+        composeRule.onNodeWithContentDescription("Search").performClick()
+        composeRule.onNodeWithText("initial.*").performTextReplacement("[unclosed")
+        composeRule.onNodeWithText("Invalid regular expression").assertIsDisplayed()
+        composeRule.onNodeWithText("Apply").assertIsNotEnabled()
+        composeRule.onNodeWithText("Set filter").assertIsDisplayed()
+        assertEquals(emptyList(), actions.filtersSet)
     }
 
     @Test

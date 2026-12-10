@@ -1,8 +1,11 @@
 package com.vayunmathur.logviewer.ui.dialogs
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -15,11 +18,13 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.library.ui.AlertDialog
+import com.vayunmathur.library.ui.IconButton
+import com.vayunmathur.library.ui.IconClose
 import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
-import com.vayunmathur.logviewer.R
 import com.vayunmathur.library.ui.R as UiR
 
 /**
@@ -30,7 +35,8 @@ import com.vayunmathur.library.ui.R as UiR
  * cap is kept: the field is a note on a log, and the log is already the large part.
  *
  * [singleLine] also turns the IME's action key into "done", so a short filter can be applied
- * without reaching for the button.
+ * without reaching for the button. When [validator] returns an error message, Apply is disabled
+ * and the error renders inline so typos can be fixed without dismissing the dialog.
  */
 @Composable
 internal fun TextInputDialog(
@@ -40,31 +46,56 @@ internal fun TextInputDialog(
     onDismiss: () -> Unit,
     singleLine: Boolean = false,
     hint: String? = null,
+    validator: ((String) -> String?)? = null,
 ) {
     var text by rememberSaveable(initialText) { mutableStateOf(initialText) }
     val focusRequester = remember { FocusRequester() }
+    val error = validator?.invoke(text)
+    val canConfirm = error == null
 
     // The keyboard is up as the dialog opens: it exists to be typed in.
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            OutlinedTextField(
-                value = text,
-                onValueChange = { if (it.length <= MAX_LENGTH) text = it },
-                placeholder = hint?.let { { Text(it) } },
-                singleLine = singleLine,
-                keyboardOptions = KeyboardOptions(
-                    imeAction = if (singleLine) ImeAction.Done else ImeAction.Default,
-                ),
-                keyboardActions = KeyboardActions(onDone = { onConfirm(text) }),
-                modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
+        title = {
+            Text(
+                title,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
         },
+        text = {
+            Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { if (it.length <= MAX_LENGTH) text = it },
+                    placeholder = hint?.let { { Text(it) } },
+                    trailingIcon = if (text.isNotEmpty()) {
+                        { IconButton(onClick = { text = "" }) { IconClose() } }
+                    } else {
+                        null
+                    },
+                    isError = error != null,
+                    supportingText = error?.let { { Text(it) } },
+                    singleLine = singleLine,
+                    keyboardOptions = KeyboardOptions(
+                        imeAction = if (singleLine) ImeAction.Done else ImeAction.Default,
+                    ),
+                    keyboardActions = KeyboardActions(
+                        onDone = { if (canConfirm) onConfirm(text) },
+                    ),
+                    modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
+                )
+            }
+        },
         confirmButton = {
-            TextButton(onClick = { onConfirm(text) }) { Text(stringResource(UiR.string.apply)) }
+            TextButton(
+                onClick = { onConfirm(text) },
+                enabled = canConfirm,
+            ) {
+                Text(stringResource(UiR.string.apply))
+            }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) }

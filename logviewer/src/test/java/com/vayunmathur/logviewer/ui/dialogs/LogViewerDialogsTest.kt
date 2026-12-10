@@ -1,7 +1,10 @@
 package com.vayunmathur.logviewer.ui.dialogs
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
@@ -122,6 +125,49 @@ class LogViewerDialogsTest {
         assertEquals(atCap, confirmed)
     }
 
+    @Test
+    fun `text input clear icon empties the field`() {
+        var confirmed: String? = null
+        composeRule.setContent {
+            DynamicTheme {
+                TextInputDialog(
+                    title = "Set filter",
+                    initialText = "old.*",
+                    onConfirm = { confirmed = it },
+                    onDismiss = {},
+                    singleLine = true,
+                )
+            }
+        }
+        composeRule.onNodeWithContentDescription("Close").performClick()
+        composeRule.onNodeWithText("Apply").performClick()
+        assertEquals("", confirmed)
+    }
+
+    @Test
+    fun `text input validator disables apply and shows error inline`() {
+        var confirmed: String? = null
+        composeRule.setContent {
+            DynamicTheme {
+                TextInputDialog(
+                    title = "Set filter",
+                    initialText = "",
+                    onConfirm = { confirmed = it },
+                    onDismiss = {},
+                    singleLine = true,
+                    validator = { if (it == "[") "Invalid regular expression" else null },
+                )
+            }
+        }
+        composeRule.onNode(androidx.compose.ui.test.hasSetTextAction()).performTextReplacement("[")
+        composeRule.onNodeWithText("Invalid regular expression").assertIsDisplayed()
+        composeRule.onNodeWithText("Apply").assertIsNotEnabled()
+        composeRule.onNode(androidx.compose.ui.test.hasSetTextAction()).performTextReplacement("ok.*")
+        composeRule.onNodeWithText("Invalid regular expression").assertDoesNotExist()
+        composeRule.onNodeWithText("Apply").assertIsEnabled().performClick()
+        assertEquals("ok.*", confirmed)
+    }
+
     // ------------------------------------------------------------ StackTraceDialog
 
     @Test
@@ -145,7 +191,7 @@ class LogViewerDialogsTest {
     }
 
     @Test
-    fun `stack trace dialog cancel only dismisses`() {
+    fun `stack trace dialog close only dismisses`() {
         var copies = 0
         var dismissals = 0
         composeRule.setContent {
@@ -157,7 +203,7 @@ class LogViewerDialogsTest {
                 )
             }
         }
-        composeRule.onNodeWithText("Cancel").performClick()
+        composeRule.onNodeWithText("Close").performClick()
         assertEquals(0, copies)
         assertEquals(1, dismissals)
     }

@@ -1,11 +1,13 @@
 package com.vayunmathur.logviewer.ui.dialogs
 
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
@@ -28,22 +30,44 @@ internal fun StackTraceDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.unable_to_save_file)) },
-        text = {
+        title = {
             Text(
-                text = stackTrace,
-                fontFamily = FontFamily.Monospace,
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.verticalScroll(rememberScrollState()),
+                stringResource(R.string.unable_to_save_file),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
         },
+        text = {
+            SelectionContainer(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                Text(
+                    text = stackTrace,
+                    fontFamily = FontFamily.Monospace,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+        },
         confirmButton = {
-            TextButton(onClick = { onCopy(); onDismiss() }) {
-                Text(stringResource(UiR.string.copy))
+            TextButton(
+                onClick = {
+                    onCopy()
+                    onDismiss()
+                },
+            ) {
+                Text(
+                    stringResource(UiR.string.copy),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) }
+            TextButton(onClick = onDismiss) {
+                Text(
+                    stringResource(UiR.string.close),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         },
     )
 }

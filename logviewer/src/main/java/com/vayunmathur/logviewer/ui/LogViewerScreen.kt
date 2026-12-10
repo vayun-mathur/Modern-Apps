@@ -1,20 +1,21 @@
 package com.vayunmathur.logviewer.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -23,12 +24,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
-import com.vayunmathur.library.ui.Card
+import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.ErrorState
 import com.vayunmathur.library.ui.FloatingActionButtonMenu
 import com.vayunmathur.library.ui.FloatingActionButtonMenuItem
@@ -38,20 +40,16 @@ import com.vayunmathur.library.ui.IconCopy
 import com.vayunmathur.library.ui.IconSave
 import com.vayunmathur.library.ui.IconSearch
 import com.vayunmathur.library.ui.IconShare
-import com.vayunmathur.library.ui.LinearProgressIndicator
+import com.vayunmathur.library.ui.LocalContentColor
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.MultiSelectDropdown
 import com.vayunmathur.library.ui.SelectDropdown
-import com.vayunmathur.library.ui.SnackbarHost
-import com.vayunmathur.library.ui.SnackbarHostState
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.ui.ToggleFloatingActionButton
 import com.vayunmathur.library.ui.appBarScrollBehavior
 import com.vayunmathur.library.ui.isExpandedWidth
-import com.vayunmathur.library.util.AppMessages
+import com.vayunmathur.library.ui.rememberMessenger
 import com.vayunmathur.logviewer.R
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.logviewer.domain.LogDocument
 import com.vayunmathur.logviewer.domain.LogLevel
 import com.vayunmathur.logviewer.platform.ExtraAction
@@ -59,7 +57,9 @@ import com.vayunmathur.logviewer.platform.LogViewerActions
 import com.vayunmathur.logviewer.platform.LogViewerUiState
 import com.vayunmathur.logviewer.platform.LogcatReader
 import com.vayunmathur.logviewer.ui.components.LogLineList
+import com.vayunmathur.logviewer.ui.components.StackTraceSidePanel
 import com.vayunmathur.logviewer.ui.dialogs.StackTraceDialog
+import com.vayunmathur.library.ui.R as UiR
 
 /**
  * The one screen: a log, the actions that operate on it, and the filters that produced it.
@@ -79,22 +79,15 @@ internal fun LogViewerScreen(
 ) {
     val scrollBehavior = appBarScrollBehavior()
     val listState = rememberLazyListState()
-    val snackbarHostState = remember { SnackbarHostState() }
+    val messenger = rememberMessenger()
+    val unableToOpenFile = stringResource(R.string.toast_unable_to_open_file)
     // True on large tablets, ChromeOS and desktop windows: the "unable to save"
     // stack trace renders as a side panel next to the log instead of a modal
     // dialog over it (see the scaffold content below).
     val expanded = isExpandedWidth()
 
-    // MainNavigation drains AppMessages too, but this screen is also rendered standalone
-    // (previews, screenshot captures and tests), so it keeps its own drain.
-    LaunchedEffect(snackbarHostState) {
-        AppMessages.messages.collect { message ->
-            snackbarHostState.showSnackbar(message.text)
-        }
-    }
-
     val save = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument(LogDocument.MIME_TYPE)
+        ActivityResultContracts.CreateDocument(LogDocument.MIME_TYPE),
     ) { uri -> if (uri != null) actions.save(uri) }
 
     // A log is read from the end, so that is where it opens, and where a filter change lands. Only
@@ -106,15 +99,23 @@ internal fun LogViewerScreen(
     }
 
     AppScaffold(
-        isRefreshing = state.loading,
+        isRefreshing = state.loading || state.refreshing,
+        refreshEnabled = false,
         title = state.title,
         scrollBehavior = scrollBehavior,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
         actions = {
             if (!state.loading && !state.unavailable) {
                 val logcat = state.logcat
                 if (logcat != null) {
-                    IconButton(onClick = onShowFilter) { IconSearch() }
+                    IconButton(onClick = onShowFilter) {
+                        IconSearch(
+                            tint = if (logcat.filterRegex.isNotEmpty()) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                LocalContentColor.current
+                            },
+                        )
+                    }
                     SelectDropdown(
                         label = logcat.level.letter.toString(),
                         options = LogLevel.entries,
@@ -137,44 +138,58 @@ internal fun LogViewerScreen(
                 ShareFab(
                     onCopy = actions::copy,
                     onShare = actions::share,
-                    onSave = { runCatching { save.launch(state.snapshotFileName) } },
+                    onSave = {
+                        runCatching { save.launch(state.snapshotFileName) }
+                            .onFailure { messenger.show(unableToOpenFile) }
+                    },
                 )
             }
         },
         bottomBar = {
-            if (!state.loading && !state.unavailable &&
+            if (!state.loading &&
+                !state.unavailable &&
                 (state.showReportButton || state.extraActions.isNotEmpty())
             ) {
                 BottomActions(state, actions)
             }
         },
     ) { scaffoldPadding ->
+        val layoutDirection = LocalLayoutDirection.current
         // Room under the last line for the FAB, so the newest log line is never hidden behind it.
         val padding = PaddingValues(
+            start = scaffoldPadding.calculateStartPadding(layoutDirection),
             top = scaffoldPadding.calculateTopPadding(),
+            end = scaffoldPadding.calculateEndPadding(layoutDirection),
             bottom = scaffoldPadding.calculateBottomPadding() + FAB_CLEARANCE,
         )
-        Box(Modifier.fillMaxSize()) {
-            when {
-                state.loading -> androidx.compose.foundation.layout.Box(Modifier.padding(padding))
+        when {
+            state.loading -> Unit
 
-                state.unavailable -> {
-                    val messageRes = state.unavailableMessageRes
-                    // A failure with no message is already closing the window (see LogViewerPage).
-                    // Rendering the fallback text here would flash the wrong reason on the way out.
-                    if (messageRes != null) {
-                        ErrorState(
-                            title = stringResource(messageRes),
-                            modifier = Modifier.padding(padding),
-                        )
-                    }
+            state.unavailable -> {
+                val messageRes = state.unavailableMessageRes
+                // A failure with no message is already closing the window (see LogViewerPage).
+                // Rendering the fallback text here would flash the wrong reason on the way out.
+                if (messageRes != null) {
+                    ErrorState(
+                        title = stringResource(messageRes),
+                        modifier = Modifier.padding(scaffoldPadding),
+                    )
                 }
+            }
 
-                // Expanded windows (large tablets, desktop) put the log lines and the
-                // "unable to save" stack trace side by side instead of stacking a
-                // modal dialog over the log — there is room for both, and the trace
-                // explains the log the user is already looking at.
-                expanded && state.stackTrace != null -> Row(modifier = Modifier.fillMaxSize().padding(padding)) {
+            // Expanded windows (large tablets, desktop) put the log lines and the
+            // "unable to save" stack trace side by side instead of stacking a
+            // modal dialog over the log — there is room for both, and the trace
+            // explains the log the user is already looking at.
+            expanded && state.stackTrace != null -> Row(
+                modifier = Modifier.fillMaxSize().padding(padding),
+            ) {
+                if (state.lines.isEmpty()) {
+                    EmptyState(
+                        title = stringResource(R.string.empty_log),
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                    )
+                } else {
                     LogLineList(
                         lines = state.lines,
                         kind = state.kind,
@@ -182,37 +197,37 @@ internal fun LogViewerScreen(
                         listState = listState,
                         contentPadding = PaddingValues(0.dp),
                         onZoom = actions::zoom,
-                        // The 16dp gutter the app being replaced put around its whole layout. It stays on
-                        // the list rather than the window so the top bar and the snackbar still go
-                        // edge to edge.
+                        // The 16dp gutter the app being replaced put around its whole layout. It
+                        // stays on the list rather than the window so the top bar and snackbar
+                        // still go edge to edge.
                         modifier = Modifier.weight(1f).fillMaxHeight().padding(horizontal = 16.dp),
                     )
-                    StackTraceSidePanel(
-                        stackTrace = state.stackTrace,
-                        onCopy = actions::copyStackTrace,
-                        onDismiss = actions::dismissStackTrace,
-                        modifier = Modifier.fillMaxWidth(0.4f).fillMaxHeight(),
-                    )
                 }
+                StackTraceSidePanel(
+                    stackTrace = state.stackTrace,
+                    onCopy = actions::copyStackTrace,
+                    onDismiss = actions::dismissStackTrace,
+                    modifier = Modifier.fillMaxWidth(0.4f).fillMaxHeight(),
+                )
+            }
 
-                else -> LogLineList(
-                    lines = state.lines,
-                    kind = state.kind,
-                    fontSizeSp = state.fontSizeSp,
-                    listState = listState,
-                    contentPadding = padding,
-                    onZoom = actions::zoom,
-                    // The 16dp gutter the app being replaced put around its whole layout. It stays on
-                    // the list rather than the window so the top bar and the snackbar still go
-                    // edge to edge.
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                )
-            }
-            if (state.refreshing) {
-                LinearProgressIndicator(
-                    Modifier.fillMaxWidth().padding(top = scaffoldPadding.calculateTopPadding())
-                )
-            }
+            state.lines.isEmpty() -> EmptyState(
+                title = stringResource(R.string.empty_log),
+                modifier = Modifier.padding(padding),
+            )
+
+            else -> LogLineList(
+                lines = state.lines,
+                kind = state.kind,
+                fontSizeSp = state.fontSizeSp,
+                listState = listState,
+                contentPadding = padding,
+                onZoom = actions::zoom,
+                // The 16dp gutter the app being replaced put around its whole layout. It stays on
+                // the list rather than the window so the top bar and the snackbar still go
+                // edge to edge.
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
         }
     }
 
@@ -228,53 +243,34 @@ internal fun LogViewerScreen(
     }
 }
 
-/**
- * The "unable to save" stack trace as a permanent side panel on expanded
- * windows, instead of the modal [StackTraceDialog] compact windows use. Same
- * content (monospaced trace, copy + dismiss), different chrome: a card pinned
- * next to the log so both stay visible together.
- */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun StackTraceSidePanel(
-    stackTrace: String,
-    onCopy: () -> Unit,
-    onDismiss: () -> Unit,
-    modifier: Modifier = Modifier,
+private fun BottomActions(
+    state: LogViewerUiState,
+    actions: LogViewerActions,
 ) {
-    Card(modifier = modifier.padding(12.dp)) {
-        Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
-            Text(
-                stringResource(R.string.unable_to_save_file),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            Text(
-                text = stackTrace,
-                fontFamily = FontFamily.Monospace,
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-            ) {
-                TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) }
-                Button(onClick = { onCopy(); onDismiss() }) { Text(stringResource(UiR.string.copy)) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun BottomActions(state: LogViewerUiState, actions: LogViewerActions) {
-    Row(
+    FlowRow(
         modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (state.showReportButton) {
-            Button(onClick = actions::report) { Text(stringResource(R.string.action_report)) }
+            Button(onClick = actions::report) {
+                Text(
+                    stringResource(R.string.action_report),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
         for (extra in state.extraActions) {
-            Button(onClick = { actions.perform(extra) }) { Text(stringResource(extra.labelRes)) }
+            Button(onClick = { actions.perform(extra) }) {
+                Text(
+                    stringResource(extra.labelRes),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }
@@ -283,8 +279,13 @@ private val FAB_CLEARANCE = 88.dp
 
 /** Copy, Share and Save, opening upward from one share FAB. */
 @Composable
-private fun ShareFab(onCopy: () -> Unit, onShare: () -> Unit, onSave: () -> Unit) {
+private fun ShareFab(
+    onCopy: () -> Unit,
+    onShare: () -> Unit,
+    onSave: () -> Unit,
+) {
     var open by remember { mutableStateOf(false) }
+    BackHandler(enabled = open) { open = false }
     FloatingActionButtonMenu(
         expanded = open,
         button = {
@@ -294,17 +295,26 @@ private fun ShareFab(onCopy: () -> Unit, onShare: () -> Unit, onSave: () -> Unit
         },
     ) {
         FloatingActionButtonMenuItem(
-            onClick = { open = false; onCopy() },
+            onClick = {
+                open = false
+                onCopy()
+            },
             text = { Text(stringResource(UiR.string.copy)) },
             icon = { IconCopy() },
         )
         FloatingActionButtonMenuItem(
-            onClick = { open = false; onShare() },
+            onClick = {
+                open = false
+                onShare()
+            },
             text = { Text(stringResource(UiR.string.share)) },
             icon = { IconShare() },
         )
         FloatingActionButtonMenuItem(
-            onClick = { open = false; onSave() },
+            onClick = {
+                open = false
+                onSave()
+            },
             text = { Text(stringResource(UiR.string.save)) },
             icon = { IconSave() },
         )
@@ -312,17 +322,19 @@ private fun ShareFab(onCopy: () -> Unit, onShare: () -> Unit, onSave: () -> Unit
 }
 
 private val LogLevel.labelRes: Int
-    get() = when (this) {
-        LogLevel.Verbose -> R.string.log_level_verbose
-        LogLevel.Debug -> R.string.log_level_debug
-        LogLevel.Info -> R.string.log_level_info
-        LogLevel.Warn -> R.string.log_level_warn
-        LogLevel.Error -> R.string.log_level_error
-        LogLevel.Assert -> R.string.log_level_assert
-    }
+    get() =
+        when (this) {
+            LogLevel.Verbose -> R.string.log_level_verbose
+            LogLevel.Debug -> R.string.log_level_debug
+            LogLevel.Info -> R.string.log_level_info
+            LogLevel.Warn -> R.string.log_level_warn
+            LogLevel.Error -> R.string.log_level_error
+            LogLevel.Assert -> R.string.log_level_assert
+        }
 
 private val ExtraAction.labelRes: Int
-    get() = when (this) {
-        ExtraAction.MoreInfo -> R.string.action_more_info
-        ExtraAction.ShowAppLog -> R.string.action_show_log
-    }
+    get() =
+        when (this) {
+            ExtraAction.MoreInfo -> R.string.action_more_info
+            ExtraAction.ShowAppLog -> R.string.action_show_log
+        }
