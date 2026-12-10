@@ -167,8 +167,7 @@ object OdfParser {
         // Encrypted ODF detection (J67): manifest declares per-file encryption-data.
         entries.textEntries["META-INF/manifest.xml"]?.let { manifest ->
             if (manifest.contains("manifest:encryption-data") || manifest.contains("encryption-data")) {
-                throw IllegalArgumentException("This document is password-protected" +
-                    "(encrypted ODF), which is not supported.")
+                throw IllegalArgumentException("Password-protected ODF files aren't supported.")
             }
         }
     }

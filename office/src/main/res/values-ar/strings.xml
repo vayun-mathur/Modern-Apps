@@ -52,7 +52,6 @@
     <string name="url">URL</string>
     <string name="special_character">حرف خاص</string>
     <string name="insert_table">إدراج جدول</string>
-    <string name="play">◀ تشغيل</string>
     <string name="columns">الأعمدة</string>
     <string name="default_font_size_pt">حجم الخط الافتراضي: <xliff:g id="size" example="12">%1$s</xliff:g>نقطة</string>
     <string name="text">+ نص</string>
@@ -196,7 +195,6 @@
     <string name="number_2_dp">أرقام (2 dp)</string>
     <string name="anonymous">مجهول</string>
     <string name="on">مفعّل</string>
-    <string name="off">متوقف</string>
     <string name="hide_notes">إخفاء الملاحظات</string>
     <string name="show_security_code">إظهار رمز الأمان</string>
     <string name="adding">جارٍ الإضافة…</string>

@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.odf.OdfContentBlock
 import com.vayunmathur.library.ui.odf.OdfDocument
@@ -45,12 +46,18 @@ AlertDialog(onDismissRequest = { state.showChanges = false }, title = { Text(str
             if (changes.isEmpty()) Text(stringResource(R.string.no_tracked_changes_in_this_document))
             changes.forEach { ch ->
                 Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                    Text(stringResource(
-                        R.string.tracked_change_author_date,
-                        ch.type.replaceFirstChar { it.uppercase() },
-                        ch.author ?: stringResource(UiR.string.unknown),
-                        ch.date?.let { " · ${it.take(SHARED_DATE_PREFIX_LENGTH)}" } ?: ""),
-                        style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                    Text(
+                        stringResource(
+                            R.string.tracked_change_author_date,
+                            ch.type.replaceFirstChar { it.uppercase() },
+                            ch.author ?: stringResource(UiR.string.unknown),
+                            ch.date?.let { " · ${it.take(SHARED_DATE_PREFIX_LENGTH)}" } ?: "",
+                        ),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                     Row {
                         TextButton(onClick = { viewModel.acceptChange(ch.id) }) {
                             Text(stringResource(R.string.accept))
@@ -65,8 +72,8 @@ AlertDialog(onDismissRequest = { state.showChanges = false }, title = { Text(str
         }
     },
     confirmButton = {
-        Row {
-            if (changes.isNotEmpty()) {
+        if (changes.isNotEmpty()) {
+            Row {
                 TextButton(onClick = { viewModel.acceptAllChanges() }) {
                     Text(stringResource(R.string.accept_all))
                 }
@@ -74,7 +81,11 @@ AlertDialog(onDismissRequest = { state.showChanges = false }, title = { Text(str
                     Text(stringResource(R.string.reject_all))
                 }
             }
+        } else {
             TextButton(onClick = { state.showChanges = false }) { Text(stringResource(R.string.close_search)) }
         }
-    })
+    },
+    dismissButton = if (changes.isNotEmpty()) {
+        { TextButton(onClick = { state.showChanges = false }) { Text(stringResource(R.string.close_search)) } }
+    } else null)
 }

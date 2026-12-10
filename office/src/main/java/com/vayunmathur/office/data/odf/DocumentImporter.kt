@@ -35,8 +35,7 @@ object DocumentImporter {
                 OoxmlImporter.import(readBytes(context, uri), fileName)
                     ?: throw IllegalArgumentException("Unsupported or corrupt Office file")
             "doc", "xls", "ppt" -> throw IllegalArgumentException(
-                "Legacy Microsoft Office 97-2003 files (.doc/.xls/.ppt) aren't supported. " +
-                    "Open the file in Office or LibreOffice and save it as .docx/.xlsx/.pptx (or ODF)."
+                "Legacy .doc/.xls/.ppt files aren't supported.",
             )
             "csv" -> OdfParser.parseCsv(readText(context, uri), fileName, ',')
             "tsv", "tab" -> OdfParser.parseCsv(readText(context, uri), fileName, '\t')
@@ -57,8 +56,7 @@ object DocumentImporter {
         val bytes = readBytes(context, uri)
         // OLE/CFB compound file (legacy binary Office, or an encrypted OOXML container).
         if (OoxmlImporter.isEncryptedOfficeFile(bytes)) throw IllegalArgumentException(
-            "This looks like a legacy or password-protected Office file. Save it as .docx/.xlsx/.pptx " +
-                "(or ODF) without a password and try again."
+            "Legacy or password-protected files aren't supported.",
         )
         val isZip = bytes.size >= 2 && bytes[0] == 'P'.code.toByte() && bytes[1] == 'K'.code.toByte()
         return when {

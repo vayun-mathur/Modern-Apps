@@ -72,7 +72,6 @@
     <string name="special_character">Specialtecken</string>
     <string name="insert_table">Infoga tabell</string>
     <string name="rename_sheet">Byt namn på blad</string>
-    <string name="play">▶ Spela</string>
     <string name="columns">Kolumner</string>
     <string name="default_font_size_pt">Standardteckenstorlek: <xliff:g id="size" example="12">%1$s</xliff:g> pt</string>
     <string name="text">+ Text</string>
@@ -243,7 +242,6 @@
     <string name="annotation_author_date"><xliff:g id="author" example="Anonymous">%1$s</xliff:g><xliff:g id="date_suffix" example=" · 2024-01-01">%2$s</xliff:g></string>
     <string name="tracked_change_author_date"><xliff:g id="change_type" example="Insertion">%1$s</xliff:g> · <xliff:g id="author" example="Unknown">%2$s</xliff:g><xliff:g id="date_suffix" example=" · 2024-01-01">%3$s</xliff:g></string>
     <string name="on">PÅ</string>
-    <string name="off">AV</string>
     <string name="insert_chart">Infoga diagram</string>
     <string name="edit_chart">Redigera diagram</string>
     <string name="hide_notes">Dölj anteckningar</string>

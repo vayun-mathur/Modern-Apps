@@ -91,7 +91,6 @@
     <string name="delete_column">Supprimer la colonne</string>
     <string name="ellipse">Ellipse</string>
     <string name="number_2_dp">Nombre (2 décimales)</string>
-    <string name="off">DÉSACTIVÉ</string>
     <string name="word_count_bar">✓ Barre de comptage des mots</string>
     <string name="share_online">Partager en ligne</string>
     <string name="header">En-tête</string>
@@ -214,7 +213,6 @@
     <string name="pdf_pdf">PDF (.pdf)…</string>
     <string name="text">+ Texte</string>
     <string name="add_someone_by_device_id_copies_this_doc">Ajouter une personne à l’aide de son identifiant d’appareil (copie ce document dans votre dossier en ligne avec un chiffrement de bout en bout) :</string>
-    <string name="play">▶ Lire</string>
     <string name="edit_image">Modifier l’image</string>
     <string name="dup">Dupliquer</string>
     <string name="series_name_v1_v2">Série (nom : v1, v2, …)</string>

@@ -211,6 +211,8 @@ internal fun SlideCard(
         Text(
             slide.name,
             style = MaterialTheme.typography.titleMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
         val (refW, refH) = slideBounds(slide)
         val ratio = (refW / refH).coerceIn(0.5f, 3f)

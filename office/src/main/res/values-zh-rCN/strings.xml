@@ -60,7 +60,6 @@
     <string name="special_character">特殊字符</string>
     <string name="insert_table">插入表格</string>
     <string name="rename_sheet">重命名工作表</string>
-    <string name="play">▶ 播放</string>
     <string name="columns">列</string>
     <string name="default_font_size_pt">默认字体大小：<xliff:g id="size" example="12">%1$s</xliff:g>pt</string>
     <string name="text">+ 文本</string>
@@ -182,7 +181,6 @@
     <string name="delete_column">删除列</string>
     <string name="ellipse">椭圆</string>
     <string name="number_2_dp">数字（2 位小数）</string>
-    <string name="off">已关闭</string>
     <string name="word_count_bar">✓ 单词计数栏</string>
     <string name="adding">正在添加…</string>
     <string name="row_column_size">行/列大小…</string>

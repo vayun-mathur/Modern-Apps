@@ -23,6 +23,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
@@ -52,6 +53,8 @@ internal fun OdfChartView(chart: OdfChart, onClick: () -> Unit, modifier: Modifi
             it,
             style = MaterialTheme.typography.titleSmall,
             color = onSurface,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(bottom = 4.dp)) }
         // Legend
         Row(
@@ -61,7 +64,13 @@ internal fun OdfChartView(chart: OdfChart, onClick: () -> Unit, modifier: Modifi
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(12.dp).background(chartPalette[i % chartPalette.size]))
                     Spacer(Modifier.width(4.dp))
-                    Text(s.name, style = MaterialTheme.typography.labelMedium, color = onSurface)
+                    Text(
+                        s.name,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }

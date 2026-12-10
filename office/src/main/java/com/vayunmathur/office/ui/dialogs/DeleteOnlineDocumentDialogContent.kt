@@ -18,7 +18,7 @@ fun DeleteOnlineDocumentDialogContent(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.delete_document)) },
+        title = { Text(stringResource(if (owner) R.string.delete_document else UiR.string.remove)) },
         text = {
             Text(
                 stringResource(
@@ -29,7 +29,9 @@ fun DeleteOnlineDocumentDialogContent(
             )
         },
         confirmButton = {
-            TextButton(onClick = onConfirm) { Text(stringResource(R.string.delete_document)) }
+            TextButton(onClick = onConfirm) {
+                Text(stringResource(if (owner) R.string.delete_document else UiR.string.remove))
+            }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {

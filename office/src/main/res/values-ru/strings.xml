@@ -46,7 +46,6 @@
     <string name="special_character">Особый Символ</string>
     <string name="insert_table">Вставить Таблицу</string>
     <string name="rename_sheet">Переименовать Лист</string>
-    <string name="play">▶ Показ</string>
     <string name="columns">Столбцы</string>
     <string name="default_font_size_pt">Размер шрифта по умлчанию: <xliff:g id="size" example="12">%1$s</xliff:g>pt</string>
     <string name="text">+ Текст</string>

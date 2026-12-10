@@ -1,10 +1,11 @@
 package com.vayunmathur.office.ui
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
@@ -97,7 +98,7 @@ internal fun SpreadsheetEditToolbar(
     onDeleteSheetClick: () -> Unit,
 ) {
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         TextButton(onClick = { val ri = editingCell?.second ?: (doc.sheets[selectedSheet].rows.size - 1); onAddRow(selectedSheet, ri) }) { Text(stringResource(R.string.row_1)) }
         TextButton(onClick = { onAddColumn(selectedSheet) }) { Text(stringResource(R.string.col_1)) }
@@ -127,7 +128,6 @@ internal fun SpreadsheetEditToolbar(
                 }) { Text(stringResource(R.string.freeze)) }
             }
         }
-        Spacer(Modifier.weight(1f))
         if (doc.sheets.size > 1) TextButton(onClick = onDeleteSheetClick) { Text(stringResource(R.string.sheet_1), color = MaterialTheme.colorScheme.error) }
     }
 }
@@ -147,11 +147,31 @@ internal fun SpreadsheetDialogs(
     onSortDismiss: () -> Unit,
 ) {
     if (showRenameSheet) {
-        AlertDialog(onDismissRequest = onRenameDismiss, title = { Text(stringResource(R.string.rename_sheet)) },
-            text = { TextField(value = renameText, onValueChange = onRenameTextChange, singleLine = true) },
-            confirmButton = { TextButton(onClick = { onRenameConfirm(renameText) }) { Text(stringResource(UiR.string.ok)) } },
-            dismissButton =
-                { TextButton(onClick = onRenameDismiss) { Text(stringResource(UiR.string.cancel)) } })
+        fun submitRename() {
+            val trimmed = renameText.trim()
+            if (trimmed.isNotEmpty()) onRenameConfirm(trimmed)
+        }
+        AlertDialog(
+            onDismissRequest = onRenameDismiss,
+            title = { Text(stringResource(R.string.rename_sheet)) },
+            text = {
+                TextField(
+                    value = renameText,
+                    onValueChange = onRenameTextChange,
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { submitRename() }),
+                )
+            },
+            confirmButton = {
+                TextButton(enabled = renameText.isNotBlank(), onClick = ::submitRename) {
+                    Text(stringResource(UiR.string.ok))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onRenameDismiss) { Text(stringResource(UiR.string.cancel)) }
+            },
+        )
     }
     if (showSortDialog) {
         val maxC = doc.sheets[selectedSheet].rows.maxOfOrNull { it.cells.size } ?: 1

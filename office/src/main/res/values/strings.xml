@@ -3,7 +3,6 @@
     <string name="app_name">Office</string>
     <!-- MainActivity: Button to open document via system picker. Verb phrase. -->
     <string name="open_document">Open Document</string>
-    <!-- MainActivity: Error shown when document fails to load -->
     <!-- Section header: Document info/properties panel. Noun. -->
     <string name="document_info">Info</string>
     <!-- Metadata field: Title. Noun. -->
@@ -27,13 +26,13 @@
     <!-- Button: Close search UI. Verb. -->
     <string name="close_search">Close</string>
     <!-- Hint: Search within document. Verb phrase. -->
-    <string name="search_hint">Search in document…</string>
+    <string name="search_hint">Search</string>
     <!-- Tab title: Document outline/bookmarks. Noun. -->
     <string name="outline">Outline</string>
     <!-- Dialog title: Unsaved changes warning -->
     <string name="unsaved_changes">Unsaved Changes</string>
     <!-- Dialog message: Ask to save before leaving -->
-    <string name="unsaved_changes_message">You have unsaved changes. Do you want to save before leaving?</string>
+    <string name="unsaved_changes_message">Save changes before leaving?</string>
     <!-- Button: Discard changes. Verb. -->
     <string name="discard">Discard</string>
     <!-- Hint: Replace field in find/replace bar -->
@@ -103,8 +102,6 @@
     <string name="insert_table">Insert Table</string>
     <!-- DocumentViews: Menu rename sheet. Verb phrase. -->
     <string name="rename_sheet">Rename Sheet</string>
-    <!-- DocumentViews: Button play presentation with triangle symbol. Verb. -->
-    <string name="play">▶ Play</string>
     <!-- DocumentViews: Label columns. Noun. -->
     <string name="columns">Columns</string>
     <!-- DocumentViews: Default font size setting. %1$s=size in pt e.g. 12 -->
@@ -142,9 +139,9 @@
     <!-- DocumentViews: Field label interval seconds for slide transition -->
     <string name="interval_seconds">Interval (seconds)</string>
     <!-- MainActivity: Label for your device ID. Noun phrase with colon. -->
-    <string name="your_device_id">Your device id:</string>
-    <!-- MainActivity: Long explanation of online sharing generating encryption keys and device id -->
-    <string name="sharing_online_generates_your_encryption">Sharing online generates your encryption keys and a device id and registers your device so others can collaborate with you. You only need to do this once.</string>
+    <string name="your_device_id">Your device ID:</string>
+    <!-- MainActivity: Explanation of enabling online sharing. -->
+    <string name="sharing_online_generates_your_encryption">Generates encryption keys and registers this device.</string>
     <!-- MainActivity: Field label file name. Noun. -->
     <string name="file_name">File name</string>
     <!-- MainActivity: Label comment. Noun. -->
@@ -188,7 +185,7 @@
     <!-- MainActivity: Menu header & footer with ellipsis -->
     <string name="header_footer">Header &amp; footer…</string>
     <!-- MainActivity: Field label recipient device ID -->
-    <string name="recipient_device_id">Recipient device id</string>
+    <string name="recipient_device_id">Recipient device ID</string>
     <!-- MainActivity: Status bar full stats. %1$s=words count e.g. 120, %2$s=chars count e.g. 650, %3$s=reading time min e.g. 1 -->
     <string name="words_characters_min_read"><xliff:g id="words" example="120">%1$s</xliff:g> words · <xliff:g id="characters" example="650">%2$s</xliff:g> characters · ~<xliff:g id="minutes" example="1">%3$s</xliff:g> min read</string>
     <!-- MainActivity: Section header speaker notes. Noun. -->
@@ -220,27 +217,27 @@
     <!-- MainActivity: Toast while a join request is being sent. Sentence -->
     <string name="join_request_sending">Requesting access…</string>
     <!-- MainActivity: Toast when a join request was delivered. Sentence -->
-    <string name="join_request_sent">Request sent — you\'ll get access once the owner approves.</string>
+    <string name="join_request_sent">Request sent. Waiting for owner approval.</string>
     <!-- MainActivity: Toast when a join request could not be delivered. Sentence -->
-    <string name="join_request_failed">Couldn\'t send request — check your connection and try again.</string>
+    <string name="join_request_failed">Couldn\'t send request. Check connection.</string>
     <!-- Sync: Message when pushing local edits failed; they are kept and retried. Sentence -->
-    <string name="sync_push_failed_retrying">Couldn\'t send your changes — they\'re saved on this device and will be retried.</string>
+    <string name="sync_push_failed_retrying">Couldn\'t sync changes. Will retry.</string>
     <!-- Sync: Message when pulling collaborators' edits failed; will retry. Sentence -->
-    <string name="sync_pull_failed_retrying">Couldn\'t check for collaborators\' changes — will retry.</string>
+    <string name="sync_pull_failed_retrying">Couldn\'t fetch changes. Will retry.</string>
     <!-- MainActivity: Menu image with ellipsis -->
     <string name="image_1">Image…</string>
     <!-- MainActivity: Menu insert time field -->
     <string name="time_field">Time (field)</string>
-    <!-- MainActivity: Empty state for online docs explaining share via device id -->
-    <string name="no_online_documents_yet_open_a_document">No online documents yet. Open a document and use \u201CShare\u201D to copy it here and send it to someone, or ask them to share to your device id, then tap refresh.</string>
+    <!-- MainActivity: Empty state for online docs -->
+    <string name="no_online_documents_yet_open_a_document">No online documents yet.</string>
     <!-- MainActivity: Export format Word docx with ellipsis -->
     <string name="word_docx">Word (.docx)…</string>
     <!-- MainActivity: Menu View. Noun. -->
     <string name="view">View</string>
     <!-- MainActivity: Export format PDF with ellipsis -->
     <string name="pdf_pdf">PDF (.pdf)…</string>
-    <!-- MainActivity: Label explaining your device id sharing -->
-    <string name="your_device_id_share_this_so_others_can">Your device id (share this so others can send you documents):</string>
+    <!-- MainActivity: Label for your device ID on the Online tab -->
+    <string name="your_device_id_share_this_so_others_can">Your device ID</string>
     <!-- MainActivity: Menu insert title field -->
     <string name="title_field">Title (field)</string>
     <!-- MainActivity: Button resolve comment. Verb. -->
@@ -250,7 +247,7 @@
     <!-- MainActivity: Menu insert date field -->
     <string name="date_field">Date (field)</string>
     <!-- MainActivity: Warning dialog when exporting outside ODF loses formatting -->
-    <string name="some_formatting_and_features_may_be_lost">Some formatting and features may be lost when exporting outside the Open Document Format. Continue?</string>
+    <string name="some_formatting_and_features_may_be_lost">Some formatting may be lost outside ODF.</string>
     <!-- MainActivity: Button Next with arrow -->
     <string name="next">Next ▶</string>
     <!-- MainActivity: Menu Save As with ellipsis -->
@@ -324,11 +321,11 @@
     <!-- MainActivity: Label people with access list header -->
     <string name="people_with_access">People with access:</string>
     <!-- MainActivity: Empty state no tracked changes -->
-    <string name="no_tracked_changes_in_this_document">No tracked changes in this document.</string>
+    <string name="no_tracked_changes_in_this_document">No tracked changes.</string>
     <!-- MainActivity: Field label orientation. Noun. -->
     <string name="orientation">Orientation</string>
     <!-- MainActivity: Security instruction to compare code out-of-band -->
-    <string name="compare_with_the_recipient_out_of_band_i">Compare with the recipient out-of-band — it must match on both devices:</string>
+    <string name="compare_with_the_recipient_out_of_band_i">Verify this code with the recipient:</string>
     <!-- MainActivity: Menu footnote with ellipsis -->
     <string name="footnote">Footnote…</string>
     <!-- MainActivity: Button new sheet. Verb phrase. -->
@@ -338,23 +335,23 @@
     <!-- MainActivity: Field label document name. Noun. -->
     <string name="document_name">Document name</string>
     <!-- MainActivity: Empty state no comments yet -->
-    <string name="no_comments_yet_use_insert_comment_to_ad">No comments yet. Use Insert ▸ Comment to add one.</string>
+    <string name="no_comments_yet_use_insert_comment_to_ad">No comments yet.</string>
     <!-- MainActivity: Menu File. Noun. -->
     <string name="file">File</string>
     <!-- MainActivity: App description lists supported formats -->
-    <string name="opens_odf_word_excel_powerpoint_csv_tsv">Opens ODF, Word/Excel/PowerPoint, CSV, TSV, Markdown &amp; text files</string>
+    <string name="opens_odf_word_excel_powerpoint_csv_tsv">ODF, DOCX/XLSX/PPTX, CSV, Markdown &amp; text</string>
     <!-- MainActivity: Label slide transition (without ellipsis) field -->
     <string name="slide_transition_1">Slide transition</string>
     <!-- MainActivity: Label row/column size field -->
     <string name="row_column_size_1">Row / column size</string>
-    <!-- MainActivity: Explanation for adding collaborator by device id, encrypted copy -->
-    <string name="add_someone_by_device_id_copies_this_doc">Add someone by device id (copies this document into your online folder, end-to-end encrypted):</string>
+    <!-- MainActivity: Prompt to add collaborator by device ID -->
+    <string name="add_someone_by_device_id_copies_this_doc">Add by device ID:</string>
     <!-- MainActivity: Button enable online sharing without question mark -->
     <string name="enable_online_sharing_1">Enable online sharing</string>
     <!-- MainActivity: Export format LaTeX tex with ellipsis -->
     <string name="latex_tex">LaTeX (.tex)…</string>
     <!-- MainActivity: Status for non-owner role. %1$s=role e.g. editor/viewer -->
-    <string name="you_have_access_only_the_owner_can_chang">You have <xliff:g id="role" example="editor">%1$s</xliff:g> access. Only the owner can change sharing.</string>
+    <string name="you_have_access_only_the_owner_can_chang"><xliff:g id="role" example="editor">%1$s</xliff:g> access — only the owner can share.</string>
     <!-- MainActivity: Button accept all tracked changes. Verb phrase. -->
     <string name="accept_all">Accept all</string>
     <!-- MainActivity: Menu bookmark. Noun/Verb. -->
@@ -388,9 +385,9 @@
     <!-- OnlineTab: Action delete online document. Verb phrase. -->
     <string name="delete_document">Delete document</string>
     <!-- OnlineTab: Delete confirmation body. %1$s=document title. -->
-    <string name="delete_document_message">Delete “%1$s” for everyone it is shared with? This cannot be undone.</string>
+    <string name="delete_document_message">Delete “%1$s” for everyone?</string>
     <!-- OnlineTab: Delete confirmation body for a document shared with you. %1$s=document title. -->
-    <string name="remove_document_message">Remove “%1$s” from your documents? It will stay available to everyone else.</string>
+    <string name="remove_document_message">Remove “%1$s” from your list?</string>
     <!-- OfficeBottomBar: Number format General -->
     <string name="general">General</string>
     <!-- OfficeBottomBar: Number format Integer -->
@@ -467,7 +464,6 @@
     <string name="slide_background">Slide background…</string>
     <!-- OfficeBottomBar: Action duplicate paragraph. Verb phrase. -->
     <string name="duplicate_paragraph">Duplicate paragraph</string>
-    <!-- OfficeBottomBar: Menu insert table without ellipsis alternative -->
     <!-- OfficeBottomBar: Arrange bring to front. Verb phrase. -->
     <string name="bring_to_front">Bring to front</string>
     <!-- OfficeBottomBar: Action promote list item (decrease indent). Verb phrase. -->
@@ -484,7 +480,6 @@
     <string name="center">Center</string>
     <!-- OfficeViewModel: Toast error when save fails. %1$s=error reason/message -->
     <string name="save_failed">Save failed: <xliff:g id="error" example="Permission denied">%1$s</xliff:g></string>
-    <!-- MainActivity: Explanation prompting user to enable online sharing for real-time collaboration. Full sentence. -->
 
     <!-- MainActivity: Fallback author name Anonymous. Noun. -->
     <string name="anonymous">Anonymous</string>
@@ -495,15 +490,12 @@
 
     <!-- DocumentViews: Toggle ON state. Adjective, uppercase. -->
     <string name="on">ON</string>
-    <!-- DocumentViews: Toggle OFF state. Adjective, uppercase. -->
-    <string name="off">OFF</string>
     <!-- DocumentViews: Button insert chart. Verb phrase. -->
     <string name="insert_chart">Insert Chart</string>
     <!-- DocumentViews: Button edit chart. Verb phrase. -->
     <string name="edit_chart">Edit Chart</string>
     <!-- DocumentViews: Button hide speaker notes. Verb phrase. -->
     <string name="hide_notes">Hide Notes</string>
-    <!-- DocumentViews: Section header speaker notes without ellipsis -->
     <!-- MainActivity: Status computing, ellipsis -->
     <string name="computing">Computing…</string>
     <!-- MainActivity: Button show security code for verification. Verb phrase. -->
@@ -563,7 +555,7 @@
     <!-- Settings: Document theme section -->
     <string name="document_theme">Document theme</string>
     <!-- Settings: Document theme summary -->
-    <string name="document_theme_summary">Controls how documents appear. Does not change the file.</string>
+    <string name="document_theme_summary">Display only; does not change files.</string>
     <!-- Settings: Document theme option - keep authored colors -->
     <string name="document_theme_unchanged">Unchanged</string>
     <!-- Settings: Document theme option - follow system dark theme (Google Docs-like dark inversion) -->

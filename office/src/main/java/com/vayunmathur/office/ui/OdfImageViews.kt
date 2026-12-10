@@ -1,20 +1,15 @@
 package com.vayunmathur.office.ui
 
-import android.graphics.BitmapFactory
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -22,15 +17,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.MaterialTheme
@@ -48,10 +36,10 @@ fun ImageCropDialog(
     onRotate: () -> Unit = {},
     onReplace: () -> Unit = {}
 ) {
-    var left by remember { mutableFloatStateOf(image.cropLeftPct) }
-    var top by remember { mutableFloatStateOf(image.cropTopPct) }
-    var right by remember { mutableFloatStateOf(image.cropRightPct) }
-    var bottom by remember { mutableFloatStateOf(image.cropBottomPct) }
+    var left by remember(image) { mutableFloatStateOf(image.cropLeftPct) }
+    var top by remember(image) { mutableFloatStateOf(image.cropTopPct) }
+    var right by remember(image) { mutableFloatStateOf(image.cropRightPct) }
+    var bottom by remember(image) { mutableFloatStateOf(image.cropBottomPct) }
     val preview = image.copy(
         cropLeftPct = left,
         cropTopPct = top,
@@ -63,7 +51,7 @@ fun ImageCropDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.edit_image)) },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 Box(
                     Modifier.fillMaxWidth().height(180.dp),
                     contentAlignment = Alignment.Center) { OdfImageView(preview) }
@@ -95,7 +83,13 @@ fun ImageCropDialog(
 @Composable
 private fun CropSlider(label: String, value: Float, onChange: (Float) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.width(64.dp), style = MaterialTheme.typography.labelMedium)
+        Text(
+            label,
+            Modifier.width(64.dp),
+            style = MaterialTheme.typography.labelMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
         com.vayunmathur.library.ui.Slider(
             value = value,
             onValueChange = onChange,

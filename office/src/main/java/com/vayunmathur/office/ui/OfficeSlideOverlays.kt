@@ -1,5 +1,6 @@
 package com.vayunmathur.office.ui
 
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
@@ -70,7 +71,7 @@ private fun SlideNotesOverlay(
     activeSlide: MutableState<Int>,
 ) {
     if (!state.showSlideNotes || !isPresentation) return
-    var text by remember(state.showSlideNotes) { mutableStateOf(viewModel.slideNotesText(activeSlide.value)) }
+    var text by remember(state.showSlideNotes, activeSlide.value) { mutableStateOf(viewModel.slideNotesText(activeSlide.value)) }
     AlertDialog(
         onDismissRequest = { state.showSlideNotes = false },
         title = { Text(stringResource(R.string.speaker_notes)) },
@@ -78,7 +79,7 @@ private fun SlideNotesOverlay(
             value = text,
             onValueChange = { text = it },
             placeholder = { Text(stringResource(R.string.notes_for_this_slide)) },
-            modifier = Modifier.height(NotesFieldHeight)) },
+            modifier = Modifier.fillMaxWidth().height(NotesFieldHeight)) },
         confirmButton = { TextButton(onClick = {
             viewModel.setSlideNotes(activeSlide.value, text)
             state.showSlideNotes = false
@@ -115,7 +116,7 @@ private fun SlideTransitionOverlay(
     if (!state.showSlideTransition || !isPresentation) return
     val slides = (document as? OdfDocument.Presentation)?.slides
     val initialType = slides?.getOrNull(activeSlide.value)?.transitionType ?: "none"
-    var type by remember(state.showSlideTransition) { mutableStateOf(initialType) }
+    var type by remember(state.showSlideTransition, activeSlide.value) { mutableStateOf(initialType) }
     var expanded by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = { state.showSlideTransition = false },

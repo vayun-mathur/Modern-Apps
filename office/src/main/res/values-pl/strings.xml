@@ -105,7 +105,6 @@
     <!-- DocumentViews: Menu rename sheet. Verb phrase. -->
     <string name="rename_sheet">Zmień nazwę arkusza</string>
     <!-- DocumentViews: Button play presentation with triangle symbol. Verb. -->
-    <string name="play">▶ Odtwórz</string>
     <!-- DocumentViews: Label columns. Noun. -->
     <string name="columns">Kolumny</string>
     <!-- DocumentViews: Default font size setting. %1$s=size in pt e.g. 12 -->
@@ -493,7 +492,6 @@
     <!-- DocumentViews: Toggle ON state. Adjective, uppercase. -->
     <string name="on">WŁ.</string>
     <!-- DocumentViews: Toggle OFF state. Adjective, uppercase. -->
-    <string name="off">WYŁ.</string>
     <!-- DocumentViews: Button insert chart. Verb phrase. -->
     <string name="insert_chart">Wstaw wykres</string>
     <!-- DocumentViews: Button edit chart. Verb phrase. -->

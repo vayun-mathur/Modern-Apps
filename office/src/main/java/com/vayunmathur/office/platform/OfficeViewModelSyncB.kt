@@ -358,8 +358,7 @@ fun OfficeViewModel.shareCurrentDocument(
                 if (firstShare) initShareOwnership(title, key, doc != null)
                 when {
                     currentRole != OfficeRoles.OWNER -> "Only the owner can share this document."
-                    OfficeSync.getKey(recipientId) == null ->
-                        "That device id isn't registered yet. Ask them to open Office once (Online tab), then try again."
+                    OfficeSync.getKey(recipientId) == null -> "Device ID not registered yet."
                     else -> {
                         val ownerKeyB64 = prepareShareTarget(ds, docId, key, title)
                         pushShareInvite(docId, key, title, recipientId, role, ownerKeyB64)
@@ -379,8 +378,7 @@ fun OfficeViewModel.shareCurrentDocument(
 internal suspend fun OfficeViewModel.ensureShareRegistration(): String? {
     // Registration (key upload) must complete before we share, so peers can find us and
     // decrypt what we send. If it fails, bail out before mutating ownership or sending.
-    if (!OfficeSync.init(getApplication())) return "Couldn't register your device —" +
-        "check your connection and try again."
+    if (!OfficeSync.init(getApplication())) return "Couldn't register device. Check connection."
     return null
 }
 
@@ -460,7 +458,7 @@ internal suspend fun OfficeViewModel.pushShareInvite(
         role,
         ownerKeyB64,
         "")) return null
-    return "Couldn't deliver the invite — check your connection."
+    return "Couldn't deliver invite. Check connection."
 }
 
 /** Pushes local edits and merges remote ones for the open online document (no-op if offline). */
@@ -501,8 +499,7 @@ fun OfficeViewModel.openOnlineDocument(meta: OfficeDocMeta) {
             if (remoteTombstone != null) applyDocTombstone(ds, remoteTombstone)
             if (remoteTombstone != null || isDocTombstoned(ds, meta.docId)) {
                 withContext(Dispatchers.Main) {
-                    stateMutable.value =
-                        ViewState.Error("This document was deleted, so it can no longer be opened.")
+                    stateMutable.value = ViewState.Error("This document was deleted.")
                 }
                 return@runCatching
             }
@@ -537,9 +534,7 @@ fun OfficeViewModel.openOnlineDocument(meta: OfficeDocMeta) {
                 // No accepted content — usually ops from an older version that no longer verify.
                 crdt.close() // never adopted as currentTree; free its native handle
                 withContext(Dispatchers.Main) {
-                    stateMutable.value =
-                        ViewState.Error("This shared document has no readable content. It was likely created " +
-                            "with an older version — ask the owner to re-share a new copy.")
+                    stateMutable.value = ViewState.Error("Shared document has no readable content.")
                 }
                 return@runCatching
             }

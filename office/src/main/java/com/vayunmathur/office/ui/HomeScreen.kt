@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -17,23 +19,10 @@ import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
-import com.vayunmathur.library.ui.IconDownload
-import com.vayunmathur.library.ui.IconHome
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedButton
-import com.vayunmathur.library.ui.RouteTab
-import com.vayunmathur.library.ui.TabbedPagerScaffold
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.util.MainNavigation
-import com.vayunmathur.library.util.NavBackStack
-import com.vayunmathur.library.util.SiblingPage
 import com.vayunmathur.office.R
-import com.vayunmathur.office.Route
-import com.vayunmathur.office.platform.OfficeDocMeta
-import com.vayunmathur.office.platform.OfficeViewModel
-import com.vayunmathur.office.platform.createNewPresentation
-import com.vayunmathur.office.platform.createNewSpreadsheet
-import com.vayunmathur.office.platform.createNewTextDocument
 
 /**
  * The home screen, with no dependency on the ViewModel so it can be rendered from a
@@ -56,6 +45,7 @@ fun HomeScreen(
     AppScaffold(title = stringResource(R.string.app_name)) { pad ->
         Column(
             Modifier.fillMaxSize().padding(pad).background(MaterialTheme.colorScheme.background)
+                .verticalScroll(rememberScrollState())
                 .padding(homeScreenPadding),
             horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.height(homeScreenPadding))

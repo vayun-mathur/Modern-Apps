@@ -44,11 +44,11 @@ import com.vayunmathur.office.platform.save
 import com.vayunmathur.office.R
 @Composable
 internal fun MetadataDialog(metadata: OdfMetadata, onSave: (OdfMetadata) -> Unit, onDismiss: () -> Unit) {
-    var title by remember { mutableStateOf(metadata.title ?: "") }
-    var author by remember { mutableStateOf(metadata.author ?: "") }
-    var subject by remember { mutableStateOf(metadata.subject ?: "") }
-    var description by remember { mutableStateOf(metadata.description ?: "") }
-    var keywords by remember { mutableStateOf(metadata.keywords.joinToString(", ")) }
+    var title by remember(metadata) { mutableStateOf(metadata.title ?: "") }
+    var author by remember(metadata) { mutableStateOf(metadata.author ?: "") }
+    var subject by remember(metadata) { mutableStateOf(metadata.subject ?: "") }
+    var description by remember(metadata) { mutableStateOf(metadata.description ?: "") }
+    var keywords by remember(metadata) { mutableStateOf(metadata.keywords.joinToString(", ")) }
     AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.document_info)) },
         text = {
             androidx.compose.foundation.layout.Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -81,10 +81,10 @@ private fun buildEditedMetadata(
     keywords: String,
 ): OdfMetadata {
     return metadata.copy(
-        title = title.ifBlank { null },
-        author = author.ifBlank { null },
-        subject = subject.ifBlank { null },
-        description = description.ifBlank { null },
+        title = title.trim().ifBlank { null },
+        author = author.trim().ifBlank { null },
+        subject = subject.trim().ifBlank { null },
+        description = description.trim().ifBlank { null },
         keywords = keywords.split(",").map { it.trim() }.filter { it.isNotEmpty() }
     )
 }
@@ -144,10 +144,10 @@ private fun MetaStatRows(metadata: OdfMetadata) {
 }
 
 @Composable private fun MetadataRow(label: String, value: String) {
-    Row(Modifier.padding(vertical = 2.dp)) { Text(
-        "$label: ",
-        fontWeight = FontWeight.Bold,
-        style = MaterialTheme.typography.bodyMedium); Text(value, style = MaterialTheme.typography.bodyMedium) }
+    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+        Text("$label: ", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
+        Text(value, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+    }
 }
 
 private val MetaFieldSpacing = 6.dp

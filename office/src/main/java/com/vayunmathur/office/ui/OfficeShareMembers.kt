@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.office.platform.OfficeMember
 import com.vayunmathur.office.platform.OfficeRoles
@@ -40,6 +41,8 @@ if (members.isNotEmpty()) {
             Text(
                 "• $label — ${m.role}",
                 style = MaterialTheme.typography.bodySmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f))
             if (isOwner && m.id != deviceId) {
                 Box {

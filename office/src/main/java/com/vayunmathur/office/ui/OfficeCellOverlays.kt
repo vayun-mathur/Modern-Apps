@@ -2,7 +2,11 @@ package com.vayunmathur.office.ui
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
@@ -11,6 +15,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.R as UiR
@@ -84,21 +90,27 @@ private fun CellCommentOverlay(
     activeCell: MutableState<Triple<Int, Int, Int>?>,
 ) {
     val (s, r, c) = activeCell.value?.takeIf { state.showCellComment && it.second >= 0 } ?: return
-    var text by remember(state.showCellComment) { mutableStateOf(viewModel.cellCommentText(s, r, c)) }
+    var text by remember(state.showCellComment, s, r, c) { mutableStateOf(viewModel.cellCommentText(s, r, c)) }
     AlertDialog(
         onDismissRequest = { state.showCellComment = false },
         title = { Text(stringResource(R.string.cell_comment)) },
-        text = { TextField(
-            value = text,
-            onValueChange = { text = it },
-            placeholder = { Text(stringResource(R.string.comment)) },
-            modifier = Modifier.height(CommentFieldHeight)) },
-        confirmButton = { TextButton(onClick = {
-            viewModel.setCellComment(s, r, c, "", text)
-            state.showCellComment = false
-        }) { Text(stringResource(UiR.string.save)) } },
-        dismissButton =
-            { TextButton(onClick = { state.showCellComment = false }) { Text(stringResource(UiR.string.cancel)) } }
+        text = {
+            TextField(
+                value = text,
+                onValueChange = { text = it },
+                placeholder = { Text(stringResource(R.string.comment)) },
+                modifier = Modifier.fillMaxWidth().height(CommentFieldHeight),
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                viewModel.setCellComment(s, r, c, "", text)
+                state.showCellComment = false
+            }) { Text(stringResource(UiR.string.save)) }
+        },
+        dismissButton = {
+            TextButton(onClick = { state.showCellComment = false }) { Text(stringResource(UiR.string.cancel)) }
+        },
     )
 }
 
@@ -110,30 +122,41 @@ private fun CellResizeOverlay(
     activeCell: MutableState<Triple<Int, Int, Int>?>,
 ) {
     val (s, r, c) = activeCell.value?.takeIf { state.showCellResize && it.second >= 0 } ?: return
-    var w by remember(state.showCellResize) { mutableStateOf("") }
-    var h by remember(state.showCellResize) { mutableStateOf("") }
+    var w by remember(state.showCellResize, s, r, c) { mutableStateOf("") }
+    var h by remember(state.showCellResize, s, r, c) { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = { state.showCellResize = false },
         title = { Text(stringResource(R.string.row_column_size_1)) },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 TextField(
                     value = w,
                     onValueChange = { w = it },
-                    label = { Text(stringResource(R.string.column_width_px)) })
+                    label = { Text(stringResource(R.string.column_width_px)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
+                    modifier = Modifier.fillMaxWidth(),
+                )
                 Spacer(Modifier.height(DialogSpacing))
                 TextField(
                     value = h,
                     onValueChange = { h = it },
-                    label = { Text(stringResource(R.string.row_height_px)) })
+                    label = { Text(stringResource(R.string.row_height_px)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         },
-        confirmButton = { TextButton(onClick = {
-            w.toFloatOrNull()?.let { viewModel.setColumnWidth(s, c, it) }
-            h.toFloatOrNull()?.let { viewModel.setRowHeight(s, r, it) }
-            state.showCellResize = false
-        }) { Text(stringResource(UiR.string.apply)) } },
-        dismissButton =
-            { TextButton(onClick = { state.showCellResize = false }) { Text(stringResource(UiR.string.cancel)) } }
+        confirmButton = {
+            TextButton(onClick = {
+                w.trim().toFloatOrNull()?.let { viewModel.setColumnWidth(s, c, it) }
+                h.trim().toFloatOrNull()?.let { viewModel.setRowHeight(s, r, it) }
+                state.showCellResize = false
+            }) { Text(stringResource(UiR.string.apply)) }
+        },
+        dismissButton = {
+            TextButton(onClick = { state.showCellResize = false }) { Text(stringResource(UiR.string.cancel)) }
+        },
     )
 }

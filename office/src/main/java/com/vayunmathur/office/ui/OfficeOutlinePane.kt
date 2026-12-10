@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.DrawerState
 import com.vayunmathur.library.ui.HorizontalDivider
@@ -58,6 +59,8 @@ fun OfficeOutlinePane(
                 items(bookmarks) { bk ->
                     Text(
                         "🔖 ${bk.name}",
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.fillMaxWidth()
                             .clickable {
                                 scope.launch {
@@ -71,7 +74,7 @@ fun OfficeOutlinePane(
             }
             HorizontalDivider()
         }
-        LazyColumn {
+        LazyColumn(Modifier.weight(1f)) {
             items(headings) { heading ->
                 Text(
                     heading.text,
@@ -93,7 +96,8 @@ fun OfficeOutlinePane(
                             top = paneHalfPadding,
                             bottom = paneHalfPadding,
                             end = panePadding),
-                    maxLines = 2)
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis)
             }
         }
     }

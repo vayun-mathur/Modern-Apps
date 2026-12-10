@@ -35,6 +35,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.DropdownMenu
@@ -99,8 +100,14 @@ fun SpreadsheetView(
                         Tab(selected = selectedSheet == index, onClick = { selectedSheet = index; editingCell = null; selectedFloating = -1; onCellSelected(index, -1, -1) },
                             text = { if (isEditMode) Text(
                                 sheet.name,
-                                Modifier.clickable { renameText = sheet.name; showRenameSheet = true })
-                            else Text(sheet.name) })
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.clickable {
+                                    selectedSheet = index
+                                    renameText = sheet.name
+                                    showRenameSheet = true
+                                })
+                            else Text(sheet.name, maxLines = 1, overflow = TextOverflow.Ellipsis) })
                     }
                 }
                 if (isEditMode) TextButton(onClick = { onAddSheet() }) { Text("+") }
@@ -109,6 +116,8 @@ fun SpreadsheetView(
             Text(
                 doc.sheets[0].name,
                 style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(16.dp, 8.dp))
         }
 
