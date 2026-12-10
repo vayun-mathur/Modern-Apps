@@ -87,4 +87,17 @@ class ContactSectionScrollerTest {
         assertEquals(topInset, scrollerThumbOffsetPx(1f, topInset, 0))
         assertEquals(0, scrollerTravelPx(0, 0, 0))
     }
+
+    @Test
+    fun progressForYMapsTrackEndpointsCleanly() {
+        val topCenter = topInset + thumbHeight / 2f
+        val bottomCenter = bottomLimit - thumbHeight / 2f
+        assertEquals(0f, scrollerProgressForY(topCenter, topInset, thumbHeight, travel), 0.001f)
+        assertEquals(1f, scrollerProgressForY(bottomCenter, topInset, thumbHeight, travel), 0.001f)
+        assertEquals(0.5f, scrollerProgressForY((topCenter + bottomCenter) / 2f, topInset, thumbHeight, travel), 0.001f)
+        // Above top and into/below the FAB zone clamp to [0, 1].
+        assertEquals(0f, scrollerProgressForY(0f, topInset, thumbHeight, travel), 0.001f)
+        assertEquals(1f, scrollerProgressForY(trackHeight.toFloat(), topInset, thumbHeight, travel), 0.001f)
+        assertEquals(0f, scrollerProgressForY(500f, topInset, thumbHeight, 0), 0.001f)
+    }
 }

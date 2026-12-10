@@ -42,11 +42,11 @@ import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.isCompactHeight
+import com.vayunmathur.library.util.LocalHostOwnsBottomInsets
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
 
 /**
  * Draggable section scrubber for the contact list: a slim fixed-size badge on the right edge
@@ -79,6 +79,7 @@ internal fun ContactSectionScroller(
     sectionIndex: Map<String, Int>,
     itemCount: Int,
     modifier: Modifier = Modifier,
+    hasFab: Boolean = true,
 ) {
     if (sectionIndex.size < 2) return
     val scope = rememberCoroutineScope()
@@ -87,7 +88,7 @@ internal fun ContactSectionScroller(
     var thumbHeightPx by remember(density) {
         mutableIntStateOf(with(density) { SCROLLER_THUMB_HEIGHT.roundToPx() })
     }
-    // While dragging, the badge follows the finger exactly (absolute progress along the track)
+    // While dragging, the badge follows the finger directly (absolute position along the track)
     // and the list is driven to match - instead of trailing the list state, which lagged behind
     // the finger and let the gesture feel like it kept getting lost.
     var dragging by remember { mutableStateOf(false) }
@@ -115,24 +116,36 @@ internal fun ContactSectionScroller(
     // Short (landscape) tracks clear less space above the FAB so travel stays usable
     // when the viewport is only ~300dp tall.
     val shortTrack = isCompactHeight()
-    // The FAB floats above the navigation-bar/IME inset (the same insets the scaffold
-    // unions for its slots), so the FAB zone is measured from that inset, not from the
-    // raw track bottom: FAB height + its bottom margin + a gap above the inset.
-    val bottomWindowInsetPx = WindowInsets.navigationBars.union(WindowInsets.ime).getBottom(density)
-    val fabClearancePx = with(density) { (if (shortTrack) 72.dp else 88.dp).roundToPx() }
+    // When a host bottom bar (TabbedPagerScaffold / MainNavigation) already owns the
+    // navigation-bar/IME inset below this scaffold, the FAB floats directly above the
+    // scaffold's own bottom edge - do not double-count the window inset on top of it.
+    val bottomWindowInsetPx =
+        if (LocalHostOwnsBottomInsets.current) {
+            0
+        } else {
+            WindowInsets.navigationBars.union(WindowInsets.ime).getBottom(density)
+        }
+    val fabClearancePx =
+        if (hasFab) {
+            with(density) { (if (shortTrack) 72.dp else 88.dp).roundToPx() }
+        } else {
+            0
+        }
     val fabZoneHeightPx = fabZoneHeightPx(bottomWindowInsetPx, fabClearancePx)
     // The overlay box is the full scaffold content size, including the area behind the app bar and
-    // the navigation bar (the list draws under both and insets its *content* instead). Bound the
-    // badge's travel to the list's actual viewport - between the top/bottom content padding - and
-    // to the FAB zone, whichever ends higher, so it runs only along the visible list and never
-    // behind the FAB.
+    // the bottom padding/FAB clearance. Bound the badge's travel to the list's visible content
+    // viewport - between the top content padding and the higher of the bottom content padding and
+    // the FAB zone - so progress 0..1 maps cleanly onto the unobstructed list height.
     val topInsetPx by remember { derivedStateOf { state.layoutInfo.beforeContentPadding } }
     val bottomInsetPx by remember { derivedStateOf { state.layoutInfo.afterContentPadding } }
+    val bottomExclusionPx = maxOf(bottomInsetPx, fabZoneHeightPx)
     val bottomLimitPx = scrollerBottomLimitPx(trackHeightPx, bottomInsetPx, fabZoneHeightPx)
-    val travelPx = scrollerTravelPx(bottomLimitPx, topInsetPx, thumbHeightPx).toFloat()
-    val latestTravelPx = rememberUpdatedState(travelPx.coerceAtLeast(1f))
+    val travelPx = scrollerTravelPx(bottomLimitPx, topInsetPx, thumbHeightPx)
+    val latestTopInsetPx = rememberUpdatedState(topInsetPx)
+    val latestThumbHeightPx = rememberUpdatedState(thumbHeightPx)
+    val latestTravelPx = rememberUpdatedState(travelPx)
     val progress = if (dragging) dragProgress else progressOf(state, itemCount)
-    val thumbOffsetPx = scrollerThumbOffsetPx(progress, topInsetPx, travelPx.roundToInt())
+    val thumbOffsetPx = scrollerThumbOffsetPx(progress, topInsetPx, travelPx)
     val currentKey = keys.lastOrNull { sectionIndex[it]!! <= state.firstVisibleItemIndex } ?: keys.first()
 
     Box(
@@ -145,8 +158,8 @@ internal fun ContactSectionScroller(
         // badge mid-drag stays locked on the scrub. When hidden, touches pass straight through
         // to the list. Horizontal gestures always pass through untouched.
         //
-        // The strip ends at the same FAB-zone limit the thumb scale uses (its bottom padding
-        // is the FAB-zone height), so the grabbable area and the badge's travel always agree.
+        // The strip ends at the exact same bottom exclusion the thumb scale uses, so the
+        // grabbable area and the badge's travel always agree and never overlap the FAB.
         val exclusionPadPx = with(density) { SCROLLER_GESTURE_EXCLUSION_PADDING.toPx() }
         val endPadPx = with(density) { SCROLLER_END_PADDING.toPx() }
         Box(
@@ -154,30 +167,39 @@ internal fun ContactSectionScroller(
                 .align(Alignment.TopEnd)
                 .fillMaxHeight()
                 .width(if (shortTrack) 48.dp else 56.dp)
-                .padding(bottom = with(density) { fabZoneHeightPx.toDp() })
+                .padding(bottom = with(density) { bottomExclusionPx.toDp() })
                 .then(
                     if (visible || dragging) {
-                        // Stable keys: the travel distance is read through updated state, so a
+                        // Stable keys: geometry is read through updated state, so a
                         // recomposition mid-drag never restarts the detector and drops the gesture.
                         Modifier.pointerInput(itemCount) {
+                            fun scrubToY(yPx: Float) {
+                                val p =
+                                    scrollerProgressForY(
+                                        yPx = yPx,
+                                        topInsetPx = latestTopInsetPx.value,
+                                        thumbHeightPx = latestThumbHeightPx.value,
+                                        travelPx = latestTravelPx.value,
+                                    )
+                                dragProgress = p
+                                val (target, targetOffset) = scrollTargetFor(p, state, itemCount)
+                                scrollJob?.cancel()
+                                scrollJob =
+                                    scope.launch {
+                                        runCatching { state.scrollToItem(target, targetOffset) }
+                                    }
+                            }
                             try {
                                 detectVerticalDragGestures(
-                                    onDragStart = {
+                                    onDragStart = { startOffset ->
                                         dragging = true
-                                        dragProgress = progressOf(state, itemCount)
+                                        scrubToY(startOffset.y)
                                     },
                                     onDragEnd = { dragging = false },
                                     onDragCancel = { dragging = false },
-                                    onVerticalDrag = { change, dragAmount ->
+                                    onVerticalDrag = { change, _ ->
                                         change.consume()
-                                        val p = (dragProgress + dragAmount / latestTravelPx.value).coerceIn(0f, 1f)
-                                        dragProgress = p
-                                        val (target, targetOffset) = scrollTargetFor(p, state, itemCount)
-                                        scrollJob?.cancel()
-                                        scrollJob =
-                                            scope.launch {
-                                                runCatching { state.scrollToItem(target, targetOffset) }
-                                            }
+                                        scrubToY(change.position.y)
                                     },
                                 )
                             } finally {
@@ -255,79 +277,3 @@ internal const val SCROLLER_THUMB_TAG = "contact-section-scroller-thumb"
 
 /** Favorites section key for the [ContactSectionScroller]. */
 internal const val FAVORITES_KEY = "favorites"
-
-/**
- * Height of the FAB zone at the bottom of the track: the bottom window inset the FAB
- * floats above ([bottomWindowInsetPx], navigation bars union IME) plus the clearance
- * above that inset ([clearanceAboveInsetPx]: FAB height + bottom margin + gap). The
- * pill and any drag starting on it must stay above this zone.
- */
-internal fun fabZoneHeightPx(
-    bottomWindowInsetPx: Int,
-    clearanceAboveInsetPx: Int,
-): Int = (bottomWindowInsetPx + clearanceAboveInsetPx).coerceAtLeast(0)
-
-/**
- * Lowest y (in track coordinates) the pill's bottom edge may reach: the higher of the
- * list's bottom content inset and the FAB zone, measured up from the track bottom.
- */
-internal fun scrollerBottomLimitPx(
-    trackHeightPx: Int,
-    afterContentPaddingPx: Int,
-    fabZoneHeightPx: Int,
-): Int = (trackHeightPx - maxOf(afterContentPaddingPx, fabZoneHeightPx)).coerceAtLeast(0)
-
-/**
- * Distance the pill's top edge travels between scroll progress 0 and 1: from the top
- * content inset to [scrollerBottomLimitPx] minus the pill's own height, so at progress
- * 1 the pill's bottom sits exactly on the FAB-excluded limit and the list is at its
- * true end.
- */
-internal fun scrollerTravelPx(
-    bottomLimitPx: Int,
-    topInsetPx: Int,
-    thumbHeightPx: Int,
-): Int = (bottomLimitPx - topInsetPx - thumbHeightPx).coerceAtLeast(0)
-
-/** Pill top-edge offset for a scroll [progress] within its FAB-excluded travel. */
-internal fun scrollerThumbOffsetPx(
-    progress: Float,
-    topInsetPx: Int,
-    travelPx: Int,
-): Int = topInsetPx + (progress.coerceIn(0f, 1f) * travelPx).roundToInt()
-
-/**
- * Scroll fraction 0 (top) to 1 (last item bottom at the viewport bottom):
- * scrolled pixels over the true scrollable distance, so the pill hits the
- * bottom exactly at the list end instead of running ahead of it.
- */
-internal fun progressOf(state: LazyListState, itemCount: Int): Float {
-    val info = state.layoutInfo
-    if (itemCount <= 0) return 0f
-    val viewportH = (info.viewportEndOffset - info.viewportStartOffset).coerceAtLeast(1)
-    val avgH = info.visibleItemsInfo.map { it.size }.average().takeIf { !it.isNaN() }?.toFloat() ?: 0f
-    if (avgH <= 0f) return 0f
-    val total = (avgH * itemCount - viewportH).coerceAtLeast(0f)
-    if (total <= 0f) return 0f
-    val scrolled = state.firstVisibleItemIndex * avgH + state.firstVisibleItemScrollOffset
-    return (scrolled / total).coerceIn(0f, 1f)
-}
-
-/**
- * Inverse of [progressOf]: the `(index, scrollOffset)` whose scroll fraction equals [progress,
- * so driving the list from a finger position lands where the pill is instead of snapping on
- * release.
- */
-internal fun scrollTargetFor(progress: Float, state: LazyListState, itemCount: Int): Pair<Int, Int> {
-    val info = state.layoutInfo
-    if (itemCount <= 0) return 0 to 0
-    val viewportH = (info.viewportEndOffset - info.viewportStartOffset).coerceAtLeast(1)
-    val avgH = info.visibleItemsInfo.map { it.size }.average().takeIf { !it.isNaN() }?.toFloat() ?: 0f
-    if (avgH <= 0f) return 0 to 0
-    val total = (avgH * itemCount - viewportH).coerceAtLeast(0f)
-    if (total <= 0f) return 0 to 0
-    val scrolled = progress.coerceIn(0f, 1f) * total
-    val index = (scrolled / avgH).toInt().coerceIn(0, itemCount - 1)
-    val offset = (scrolled - index * avgH).toInt().coerceAtLeast(0)
-    return index to offset
-}

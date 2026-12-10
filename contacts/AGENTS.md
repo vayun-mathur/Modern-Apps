@@ -85,7 +85,8 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/contacts/ui/ContactsLoadingScreen.kt — startup `Route.Loading` screen keeping home search bar, toolbar actions, and FAB visible while `hasLoadedContacts` is false
 - com/vayunmathur/contacts/ui/ContactListScreen.kt
 - com/vayunmathur/contacts/ui/ContactList.kt
-- com/vayunmathur/contacts/ui/ContactSectionScroller.kt — slim fixed-size (`30×38dp`, `inverseSurface`, `titleLarge`) list fast-scroll badge; auto-hides after 1.5s of scroll inactivity, excludes system edge back gestures around the badge while visible, and reappears on scroll/drag; its travel and drag scale exclude the FAB zone (bottom window inset + FAB clearance), so the scale's end is the true list end and stays grabbable
+- com/vayunmathur/contacts/ui/ContactSectionScroller.kt — slim fixed-size (`30×38dp`, `inverseSurface`, `titleLarge`) list fast-scroll badge; auto-hides after 1.5s of scroll inactivity, excludes system edge back gestures around the badge while visible, and reappears on scroll/drag; its travel and drag scale exclude the FAB zone (respecting `LocalHostOwnsBottomInsets` and `hasFab`) and map 0..1 across the padded/spaced list height via `ContactSectionScrollerMath.kt` so dragging reaches the true list end above the FAB
+- com/vayunmathur/contacts/ui/ContactSectionScrollerMath.kt — pure FAB-zone travel, pointer-y mapping, and content-viewport/spacing-aware scroll progress/target helpers for `ContactSectionScroller`
 - com/vayunmathur/contacts/ui/ContactItem.kt
 - com/vayunmathur/contacts/ui/ContactListPick.kt
 - com/vayunmathur/contacts/ui/ContactItemPick.kt

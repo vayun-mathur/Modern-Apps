@@ -191,6 +191,7 @@ fun ContactListScreen(
                 state = listState,
                 sectionIndex = sectionIndex,
                 itemCount = itemCount,
+                hasFab = state.showAddButton && !isSelectionMode,
                 modifier = Modifier.align(Alignment.CenterEnd),
             )
         },

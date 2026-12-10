@@ -1,11 +1,14 @@
 package com.vayunmathur.contacts.ui
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -17,12 +20,14 @@ import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import com.vayunmathur.library.ui.DynamicTheme
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.util.LocalHostOwnsBottomInsets
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
@@ -103,5 +108,63 @@ class ContactSectionScrollerUiTest {
         rule.mainClock.advanceTimeBy(SCROLLER_HIDE_DELAY_MS + 1000L)
         rule.waitForIdle()
         rule.onNodeWithTag(SCROLLER_THUMB_TAG).assertDoesNotExist()
+    }
+
+    @Test
+    fun paddedSpacedHeterogeneousListReachesTrueBottom() {
+        val state = LazyListState()
+        val totalItems = 120
+        val sections =
+            linkedMapOf(
+                "A" to 0,
+                "M" to 60,
+                "Z" to 118,
+            )
+        rule.setContent {
+            DynamicTheme {
+                CompositionLocalProvider(LocalHostOwnsBottomInsets provides true) {
+                    Box(Modifier.fillMaxSize()) {
+                        LazyColumn(
+                            state = state,
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(top = 96.dp, bottom = 88.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            items(totalItems) { i ->
+                                val h = if (i % 6 == 0) 40.dp else 76.dp
+                                Text("Row $i", Modifier.fillMaxWidth().height(h))
+                            }
+                        }
+                        ContactSectionScroller(state = state, sectionIndex = sections, itemCount = totalItems)
+                    }
+                }
+            }
+        }
+        rule.waitForIdle()
+
+        // Progress 1f reaches the true bottom: last item is visible and list cannot scroll further.
+        val end = scrollTargetFor(1f, state, totalItems)
+        runBlocking { state.scrollToItem(end.first, end.second) }
+        rule.waitForIdle()
+        assertFalse(state.canScrollForward, "list should be at true bottom after scrolling to progress 1f")
+        assertTrue(
+            state.layoutInfo.visibleItemsInfo.any { it.index == totalItems - 1 },
+            "last contact row should be visible at progress 1f",
+        )
+        assertEquals(1f, progressOf(state, totalItems), 0.001f)
+
+        // Progress 0.5f lands near the middle of the padded/spaced list.
+        val mid = scrollTargetFor(0.5f, state, totalItems)
+        runBlocking { state.scrollToItem(mid.first, mid.second) }
+        rule.waitForIdle()
+        val midProgress = progressOf(state, totalItems)
+        assertTrue(midProgress in 0.35f..0.65f, "mid progress was $midProgress")
+
+        // Progress 0f returns cleanly to the top.
+        val top = scrollTargetFor(0f, state, totalItems)
+        runBlocking { state.scrollToItem(top.first, top.second) }
+        rule.waitForIdle()
+        assertFalse(state.canScrollBackward, "list should be at true top")
+        assertEquals(0f, progressOf(state, totalItems), 0.001f)
     }
 }
