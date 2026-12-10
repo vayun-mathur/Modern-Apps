@@ -290,6 +290,7 @@ fn parse_date_time(code: &str) -> NumberFormat {
                         && chars[i] != '"'
                         && chars[i] != '\\'
                         && !starts_with_ignore_case(&chars, i, "AM/PM")
+                        && !starts_with_ignore_case(&chars, i, "A/P")
                     {
                         i += 1;
                     }

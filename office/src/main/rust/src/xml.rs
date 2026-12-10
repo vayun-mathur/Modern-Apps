@@ -283,7 +283,7 @@ pub fn col_index(cell_ref: &str) -> i32 {
     let mut n = 0i32;
     for c in cell_ref.chars() {
         if c.is_ascii_alphabetic() {
-            n = n * 26 + (c.to_ascii_uppercase() as i32 - 'A' as i32 + 1);
+            n = n.saturating_mul(26).saturating_add(c.to_ascii_uppercase() as i32 - 'A' as i32 + 1);
         } else {
             break;
         }

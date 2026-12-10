@@ -107,25 +107,69 @@ internal class OoxmlPackage(
             "ico",
             "webp")
 
+        private const val MAX_ZIP_ENTRIES = 10_000
+        private const val MAX_ENTRY_BYTES = 50 * 1024 * 1024
+        private const val MAX_TOTAL_BYTES = 128 * 1024 * 1024
+        private const val READ_BUF_SIZE = 8192
+
+        internal fun isSafeZipEntryName(name: String): Boolean {
+            if (name.isEmpty() || name.startsWith("/") || name.startsWith("\\")) return false
+            return name.split('/', '\\').none { it == ".." }
+        }
+
+        internal fun readZipEntryBounded(
+            zip: ZipInputStream,
+            maxEntryBytes: Int,
+            remainingTotal: Int,
+        ): ByteArray? {
+            val limit = minOf(maxEntryBytes, remainingTotal)
+            if (limit <= 0) return null
+            val baos = java.io.ByteArrayOutputStream()
+            val buf = ByteArray(READ_BUF_SIZE)
+            var total = 0
+            while (true) {
+                val n = zip.read(buf)
+                if (n < 0) break
+                total += n
+                if (total > limit) return null
+                baos.write(buf, 0, n)
+            }
+            return baos.toByteArray()
+        }
+
         /** Reads an OOXML zip into text entries + binary media. Never throws on malformed input. */
         fun read(bytes: ByteArray): OoxmlPackage {
             val entries = LinkedHashMap<String, String>()
             val media = LinkedHashMap<String, ByteArray>()
+            var entryCount = 0
+            var totalBytes = 0
             try {
                 ZipInputStream(bytes.inputStream()).use { zip ->
                     var e = zip.nextEntry
-                    while (e != null) {
+                    while (e != null && entryCount < MAX_ZIP_ENTRIES && totalBytes < MAX_TOTAL_BYTES) {
+                        entryCount++
                         val n = e.name
-                        if (!e.isDirectory) {
+                        if (!e.isDirectory && isSafeZipEntryName(n)) {
                             val ext = n.substringAfterLast('.', "").lowercase()
                             when {
-                                n.endsWith(".xml") || n.endsWith(".rels") || n == "EncryptionInfo" ->
+                                n.endsWith(".xml") || n.endsWith(".rels") || n == "EncryptionInfo" -> {
                                     // Strip a leading UTF-8 BOM (Word writes one on several parts);
                                     // a retained U+FEFF makes the pull parser reject the XML prolog.
                                     // "EncryptionInfo" (no extension) is retained so OoxmlImporter
                                     // can report password-protected files instead of "unrecognized".
-                                    entries[n] = zip.readBytes().toString(Charsets.UTF_8).removePrefix("\uFEFF")
-                                ext in MEDIA_EXTS -> media[n] = zip.readBytes()
+                                    val data = readZipEntryBounded(zip, MAX_ENTRY_BYTES, MAX_TOTAL_BYTES - totalBytes)
+                                    if (data != null) {
+                                        totalBytes += data.size
+                                        entries[n] = data.toString(Charsets.UTF_8).removePrefix("\uFEFF")
+                                    }
+                                }
+                                ext in MEDIA_EXTS -> {
+                                    val data = readZipEntryBounded(zip, MAX_ENTRY_BYTES, MAX_TOTAL_BYTES - totalBytes)
+                                    if (data != null) {
+                                        totalBytes += data.size
+                                        media[n] = data
+                                    }
+                                }
                             }
                         }
                         e = zip.nextEntry

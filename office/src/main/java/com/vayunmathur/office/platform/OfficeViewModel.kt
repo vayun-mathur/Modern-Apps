@@ -412,6 +412,8 @@ class OfficeViewModel(application: Application) : AndroidViewModel(application) 
     internal val syncJson = Json { ignoreUnknownKeys = true }
     internal val indexMutex = Mutex()
     internal val syncMutex = Mutex()
+    internal val saveMutex = Mutex()
+    internal var loadJob: Job? = null
 
     internal val remotePresenceMutable = MutableStateFlow<List<OfficePresence>>(emptyList())
     /** Other people currently in the open document (name + typing), for the presence indicator. */
@@ -445,6 +447,22 @@ class OfficeViewModel(application: Application) : AndroidViewModel(application) 
     internal var localCaret = 0
     internal var localLoc: String? = null
     internal var caretPresenceJob: Job? = null
+
+    internal fun stopLiveSession() {
+        OfficeSync.stopLive()
+        livePushJob?.cancel(); livePushJob = null
+        livePollJob?.cancel(); livePollJob = null
+        presenceTickJob?.cancel(); presenceTickJob = null
+        caretPresenceJob?.cancel(); caretPresenceJob = null
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        loadJob?.cancel(); loadJob = null
+        autoSaveJob?.cancel(); autoSaveJob = null
+        stopLiveSession()
+        currentTree?.close(); currentTree = null
+    }
 
     // Presence + live-channel helpers live in OfficeViewModelSyncA.kt;
     // index/invite/share/CRDT sync lives in OfficeViewModelSyncB.kt + OfficeViewModelSyncC.kt;

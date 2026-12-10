@@ -328,16 +328,20 @@ fn format_fixed(value: f64, decimals: usize, grouping: bool) -> String {
     if value.is_infinite() {
         return if value < 0.0 { "-Infinity" } else { "Infinity" }.to_string();
     }
+    let dec = decimals.min(20);
     let neg = value.is_sign_negative() && value != 0.0;
     let av = value.abs();
-    let scale = 10f64.powi(decimals as i32);
-    // HALF_UP: round half away from zero.
+    let scale = 10f64.powi(dec as i32);
     let scaled = (av * scale + 0.5).floor();
+    if !scaled.is_finite() || scaled >= 1e35 {
+        return format!("{value:.dec$}");
+    }
     let int_part0 = (scaled / scale).floor() as i128;
     let frac_units0 = (scaled - (int_part0 as f64) * scale) as i128;
-    // Guard against fp drift pushing frac to full unit.
     let (int_part, frac_units) = if frac_units0 >= scale as i128 {
         (int_part0 + 1, frac_units0 - scale as i128)
+    } else if frac_units0 < 0 {
+        (int_part0, 0)
     } else {
         (int_part0, frac_units0)
     };
@@ -346,14 +350,14 @@ fn format_fixed(value: f64, decimals: usize, grouping: bool) -> String {
         int_str = group_thousands(&int_str);
     }
     let mut out = String::new();
-    if neg {
+    if neg && (int_part != 0 || frac_units != 0) {
         out.push('-');
     }
     out.push_str(&int_str);
-    if decimals > 0 {
+    if dec > 0 {
         out.push('.');
         let fs = frac_units.to_string();
-        for _ in 0..(decimals.saturating_sub(fs.len())) {
+        for _ in 0..(dec.saturating_sub(fs.len())) {
             out.push('0');
         }
         out.push_str(&fs);
@@ -376,6 +380,9 @@ fn group_thousands(digits: &str) -> String {
 
 /// Java String.format("%.NE") scientific formatting: e.g. 12345 -> "1.23E+04".
 fn format_scientific(value: f64, decimals: usize) -> String {
+    if !value.is_finite() {
+        return format_fixed(value, decimals, false);
+    }
     if value == 0.0 {
         let mant = format_fixed(0.0, decimals, false);
         return format!("{}E+00", mant);

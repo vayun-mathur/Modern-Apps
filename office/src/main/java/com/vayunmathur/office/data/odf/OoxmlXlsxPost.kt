@@ -28,12 +28,19 @@ internal object OoxmlXlsxPost {
         while (grid[r].size <= c) grid[r].add(OdfCell(text = ""))
     }
 
-    /** Apply one merge range. */
+    private const val MAX_MERGE_ROW = 100_000
+    private const val MAX_MERGE_COL = 1024
+    private const val MAX_MERGE_CELLS = 50_000
+
+    /** Apply one merge range (bounded so malformed whole-sheet merges cannot OOM). */
     private fun applyMerge(grid: MutableList<MutableList<OdfCell>>, m: String) {
         val (a, b) = m.split(":").let { if (it.size == 2) it[0] to it[1] else it[0] to it[0] }
         val r1 = OoxmlXml.rowIndex(a); val c1 = OoxmlXml.colIndex(a)
-        val r2 = OoxmlXml.rowIndex(b); val c2 = OoxmlXml.colIndex(b)
-        if (r1 < 0 || c1 < 0) return
+        val rawR2 = OoxmlXml.rowIndex(b); val rawC2 = OoxmlXml.colIndex(b)
+        if (r1 < 0 || c1 < 0 || r1 > MAX_MERGE_ROW || c1 > MAX_MERGE_COL) return
+        val r2 = rawR2.coerceIn(r1, MAX_MERGE_ROW)
+        val c2 = rawC2.coerceIn(c1, MAX_MERGE_COL)
+        if ((r2 - r1 + 1L) * (c2 - c1 + 1L) > MAX_MERGE_CELLS) return
         ensureMergeCell(grid, r1, c1)
         grid[r1][c1] = grid[r1][c1].copy(
             spannedColumns = (c2 - c1 + 1).coerceAtLeast(1),
@@ -147,11 +154,15 @@ internal object OoxmlXlsxPost {
             }
             for (range in sqref.split(" ")) {
                 val (a, b) = range.split(":").let { if (it.size == 2) it[0] to it[1] else it[0] to it[0] }
-                val r1 = OoxmlXml.rowIndex(a); val c1 = OoxmlXml.colIndex(a)
-                val r2 = OoxmlXml.rowIndex(b); val c2 = OoxmlXml.colIndex(b)
-                for (r in r1..r2) for (c in c1..c2) {
-                    if (r in grid.indices && c in grid[r].indices) grid[r][c] =
-                        grid[r][c].copy(condFormats = grid[r][c].condFormats + odfRules)
+                val r1 = OoxmlXml.rowIndex(a).coerceAtLeast(0)
+                val c1 = OoxmlXml.colIndex(a).coerceAtLeast(0)
+                val r2 = OoxmlXml.rowIndex(b).coerceAtMost(grid.size - 1)
+                val c2 = OoxmlXml.colIndex(b)
+                for (r in r1..r2) {
+                    val rowMaxC = c2.coerceAtMost(grid[r].size - 1)
+                    for (c in c1..rowMaxC) {
+                        grid[r][c] = grid[r][c].copy(condFormats = grid[r][c].condFormats + odfRules)
+                    }
                 }
             }
         }
@@ -197,10 +208,14 @@ internal object OoxmlXlsxPost {
         val grid = sheet.rows.map { it.cells.toMutableList() }.toMutableList()
         for ((name, refs) in list) for (range in refs) {
             val (a, b) = range.split(":").let { if (it.size == 2) it[0] to it[1] else it[0] to it[0] }
-            val r1 = OoxmlXml.rowIndex(a); val c1 = OoxmlXml.colIndex(a)
-            val r2 = OoxmlXml.rowIndex(b); val c2 = OoxmlXml.colIndex(b)
-            for (r in r1..r2) for (c in c1..c2) if (r in grid.indices && c in grid[r].indices) grid[r][c] =
-                grid[r][c].copy(validationName = name)
+            val r1 = OoxmlXml.rowIndex(a).coerceAtLeast(0)
+            val c1 = OoxmlXml.colIndex(a).coerceAtLeast(0)
+            val r2 = OoxmlXml.rowIndex(b).coerceAtMost(grid.size - 1)
+            val c2 = OoxmlXml.colIndex(b)
+            for (r in r1..r2) {
+                val rowMaxC = c2.coerceAtMost(grid[r].size - 1)
+                for (c in c1..rowMaxC) grid[r][c] = grid[r][c].copy(validationName = name)
+            }
         }
         return sheet.copy(rows = grid.map { OdfRow(it) })
     }

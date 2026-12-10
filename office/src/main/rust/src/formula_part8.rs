@@ -83,9 +83,10 @@ impl<'a> Evaluator<'a> {
             }
             "PERCENTRANK" => {
                 let mut list = self.t_nums(&a[0])?;
+                list.retain(|v| v.is_finite());
                 list.sort_by(|p, q| p.total_cmp(q));
                 let x = self.t_num(&a[1])?;
-                if list.is_empty() {
+                if list.is_empty() || !x.is_finite() {
                     return Err(ferr("#NUM!"));
                 }
                 let res = if x <= *list.first().unwrap() {
@@ -96,6 +97,9 @@ impl<'a> Evaluator<'a> {
                     let mut i = 0;
                     while i < list.len() && list[i] <= x {
                         i += 1;
+                    }
+                    if i == 0 || i >= list.len() {
+                        return Err(ferr("#NUM!"));
                     }
                     let lo = i - 1;
                     let frac = if list[i] == list[lo] {
@@ -120,12 +124,12 @@ impl<'a> Evaluator<'a> {
 
             // ---- text (phase 1) ----
             "FIXED" => {
-                let dec = if a.len() > 1 { self.t_num(&a[1])? as i32 } else { 2 }.max(0) as usize;
+                let dec = if a.len() > 1 { self.t_num(&a[1])? as i32 } else { 2 }.clamp(0, 20) as usize;
                 let no_comma = a.len() > 2 && self.t_truthy(&a[2])?;
                 Ok(Value::Str(format_fixed(self.t_num(&a[0])?, dec, !no_comma)))
             }
             "DOLLAR" => {
-                let dec = if a.len() > 1 { self.t_num(&a[1])? as i32 } else { 2 }.max(0) as usize;
+                let dec = if a.len() > 1 { self.t_num(&a[1])? as i32 } else { 2 }.clamp(0, 20) as usize;
                 Ok(Value::Str(format!("${}", format_fixed(self.t_num(&a[0])?, dec, true))))
             }
             "UNICHAR" => {
@@ -265,6 +269,9 @@ impl<'a> Evaluator<'a> {
                 let s = self.t_num(&a[3])? as i32;
                 let e = self.t_num(&a[4])? as i32;
                 let ty = self.t_num(&a[5])? as i32;
+                if r <= 0.0 || nper <= 0.0 || pv <= 0.0 || s < 1 || e < s || (e as f64) > nper || (e - s) > 100_000 {
+                    return Err(ferr("#NUM!"));
+                }
                 let mut t = 0.0;
                 for p in s..=e {
                     t += ipmt_calc(r, p, nper, pv, 0.0, ty);
@@ -278,6 +285,9 @@ impl<'a> Evaluator<'a> {
                 let s = self.t_num(&a[3])? as i32;
                 let e = self.t_num(&a[4])? as i32;
                 let ty = self.t_num(&a[5])? as i32;
+                if r <= 0.0 || nper <= 0.0 || pv <= 0.0 || s < 1 || e < s || (e as f64) > nper || (e - s) > 100_000 {
+                    return Err(ferr("#NUM!"));
+                }
                 let pmt = pmt_calc(r, nper, pv, 0.0, ty);
                 let mut t = 0.0;
                 for p in s..=e {
@@ -331,8 +341,8 @@ impl<'a> Evaluator<'a> {
                 let r = self.t_ref(&a[0]).ok_or_else(|| ferr("#REF!"))?;
                 let dr = self.t_num(&a[1])? as i32;
                 let dc = self.t_num(&a[2])? as i32;
-                let base_r = r.r1.min(r.r2) + dr;
-                let base_c = r.c1.min(r.c2) + dc;
+                let base_r = r.r1.min(r.r2).saturating_add(dr);
+                let base_c = r.c1.min(r.c2).saturating_add(dc);
                 if base_r < 0 || base_c < 0 {
                     return Err(ferr("#REF!"));
                 }
@@ -341,13 +351,18 @@ impl<'a> Evaluator<'a> {
                 if h <= 0 || w <= 0 {
                     return Err(ferr("#REF!"));
                 }
+                if (h as i64).saturating_mul(w as i64) > 1_000_000 {
+                    return Err(ferr("#CALC!"));
+                }
+                let end_r = base_r.checked_add(h).ok_or_else(|| ferr("#REF!"))?;
+                let end_c = base_c.checked_add(w).ok_or_else(|| ferr("#REF!"))?;
                 if h == 1 && w == 1 {
                     self.eval_on(&r.sheet, base_r, base_c)
                 } else {
                     // A multi-cell result spills as an array (composes with SUM etc.).
-                    let mut out = Vec::new();
-                    for rr in base_r..base_r + h {
-                        for cc in base_c..base_c + w {
+                    let mut out = Vec::with_capacity((h * w) as usize);
+                    for rr in base_r..end_r {
+                        for cc in base_c..end_c {
                             out.push(self.eval_on(&r.sheet, rr, cc)?);
                         }
                     }
@@ -375,8 +390,8 @@ impl<'a> Evaluator<'a> {
             }
             "INDIRECT" => {
                 let s = self.t_str(&a[0])?;
-                let (rr, cc) = a1_to_coords(&s).ok_or_else(|| ferr("#REF!"))?;
-                self.evaluate_cell_v(rr, cc)
+                let (sheet, rr, cc) = parse_indirect_ref(&s).ok_or_else(|| ferr("#REF!"))?;
+                self.eval_on(&sheet, rr, cc)
             }
             "HYPERLINK" => Ok(Value::Str(if a.len() > 1 {
                 self.t_str(&a[1])?

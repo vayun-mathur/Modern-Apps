@@ -86,11 +86,14 @@ internal object OoxmlXml {
 
     /** Column index (0-based) from an A1-style cell reference (e.g. "AB12" -> 27). */
     fun colIndex(cellRef: String): Int {
-        var n = 0
+        var n = 0L
         for (c in cellRef) {
-            if (c.isLetter()) n = n * ALPHA_BASE + (c.uppercaseChar() - 'A' + 1) else break
+            if (c.isLetter()) {
+                n = n * ALPHA_BASE + (c.uppercaseChar() - 'A' + 1)
+                if (n > Int.MAX_VALUE) return Int.MAX_VALUE
+            } else break
         }
-        return (n - 1).coerceAtLeast(0)
+        return (n - 1).coerceAtLeast(0).toInt()
     }
 
     /** Row index (0-based) from an A1-style cell reference (e.g. "AB12" -> 11), or -1. */

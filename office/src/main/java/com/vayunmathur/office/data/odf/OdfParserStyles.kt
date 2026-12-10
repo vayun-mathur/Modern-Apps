@@ -100,7 +100,7 @@ internal fun OdfParser.parseStyleProperties(parser: XmlPullParser, parentStyle: 
     val acc = StyleAcc()
     val depth = parser.depth
     var eventType = parser.next()
-    while (!(eventType == XmlPullParser.END_TAG && parser.depth == depth)) {
+    while (eventType != XmlPullParser.END_DOCUMENT && !(eventType == XmlPullParser.END_TAG && parser.depth == depth)) {
         if (eventType == XmlPullParser.START_TAG) {
             applyStyleTag(parser, acc)
         }
@@ -466,11 +466,15 @@ private fun OdfParser.buildBorders(
     return OdfBorders(top ?: all, right ?: all, bottom ?: all, left ?: all)
 }
 
-internal fun OdfParser.resolveStyle(name: String?, styles: Map<String, StyleInfo>): StyleInfo {
-    if (name == null) return StyleInfo()
+internal fun OdfParser.resolveStyle(
+    name: String?,
+    styles: Map<String, StyleInfo>,
+    visited: MutableSet<String> = mutableSetOf(),
+): StyleInfo {
+    if (name == null || !visited.add(name)) return StyleInfo()
     val info = styles[name] ?: return StyleInfo()
     if (info.parentStyle != null) {
-        val parent = resolveStyle(info.parentStyle, styles)
+        val parent = resolveStyle(info.parentStyle, styles, visited)
         return mergeTextStyle(info, parent).mergeParaStyle(info, parent).mergeDecorStyle(info, parent)
     }
     return info

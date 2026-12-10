@@ -147,6 +147,8 @@ internal object OoxmlXlsxHelper {
         } else if (acc.embed != null) {
             flushAnchorImage(acc, pkg, drawingRels, b, out)
         }
+        acc.fromCol = 0; acc.fromRow = 0; acc.fromColOff = 0L; acc.fromRowOff = 0L
+        acc.toCol = 0; acc.toRow = 0; acc.inFrom = false; acc.inTo = false
         acc.embed = null; acc.chartRid = null; acc.extCx = 0; acc.extCy = 0
     }
 
@@ -182,14 +184,19 @@ internal object OoxmlXlsxHelper {
     }
 
     private fun colX(col: Int, widths: Map<Int, Float>): Float {
-        var x = 0f
-        for (c in 0 until col) x += widths[c] ?: DEFAULT_COL_WIDTH_PX
+        if (col <= 0) return 0f
+        var x = col.toFloat() * DEFAULT_COL_WIDTH_PX
+        for ((c, w) in widths) {
+            if (c in 0 until col) x += w - DEFAULT_COL_WIDTH_PX
+        }
         return x
     }
 
     private fun rowY(row: Int, heights: List<Float?>): Float {
-        var y = 0f
-        for (r in 0 until row) y += heights.getOrNull(r) ?: DEFAULT_ROW_HEIGHT_PX
+        if (row <= 0) return 0f
+        val limit = minOf(row, heights.size)
+        var y = (row - limit).toFloat() * DEFAULT_ROW_HEIGHT_PX
+        for (r in 0 until limit) y += heights[r] ?: DEFAULT_ROW_HEIGHT_PX
         return y
     }
 }

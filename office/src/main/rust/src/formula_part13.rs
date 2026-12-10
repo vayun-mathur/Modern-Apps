@@ -169,6 +169,18 @@ fn format_scalar(v: &Value) -> String {
     }
 }
 
+/// Canonical key for O(1) value deduplication in `UNIQUE`.
+fn value_dedup_key(v: &Value) -> String {
+    match v {
+        Value::Num(x) => format!("n:{}", if *x == 0.0 { 0u64 } else { x.to_bits() }),
+        Value::Str(s) => format!("s:{s}"),
+        Value::Bool(b) => format!("b:{b}"),
+        Value::Err(e) => format!("e:{e}"),
+        Value::Blank => "k:".to_string(),
+        Value::Arr(vs) => format!("a:{}", vs.iter().map(value_dedup_key).collect::<Vec<_>>().join("\x1f")),
+    }
+}
+
 /// True for a valid LET binding name: starts with a letter/underscore, continues
 /// with letters/digits/underscore/dot, and is not itself a cell reference.
 fn is_let_name(name: &str) -> bool {
@@ -262,8 +274,13 @@ fn substitute_let_names(calc: &str, bindings: &[(String, String)]) -> String {
                 i += 1;
             }
             let tok: String = chars[start..i].iter().collect();
+            let mut next_non_ws = i;
+            while next_non_ws < chars.len() && chars[next_non_ws].is_whitespace() {
+                next_non_ws += 1;
+            }
+            let is_call = next_non_ws < chars.len() && chars[next_non_ws] == '(';
             let upper = tok.to_uppercase();
-            match bindings.iter().find(|(n, _)| *n == upper) {
+            match if is_call { None } else { bindings.iter().find(|(n, _)| *n == upper) } {
                 Some((_, lit)) => {
                     out.push('(');
                     out.push_str(lit);

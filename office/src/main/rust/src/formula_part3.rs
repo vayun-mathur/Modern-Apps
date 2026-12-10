@@ -1,9 +1,6 @@
 impl Parser {
     fn new(text: &str) -> Parser {
-        Parser {
-            s: text.chars().collect(),
-            pos: 0,
-        }
+        Parser { s: text.chars().collect(), pos: 0, depth: 0 }
     }
 
     fn peek(&self) -> char {
@@ -224,29 +221,37 @@ impl Parser {
     }
 
     fn parse_unary(&mut self, ev: &mut Evaluator) -> R<Value> {
+        if self.depth >= 128 { return Err(ferr("#VALUE!")); }
         self.skip_ws();
         if self.peek() == '-' {
             self.pos += 1;
-            let v = self.parse_unary(ev)?;
-            return Ok(Value::Num(-ev.num(v)?));
+            self.depth += 1;
+            let v = self.parse_unary(ev);
+            self.depth -= 1;
+            return Ok(Value::Num(-ev.num(v?)?));
         }
         if self.peek() == '+' {
             self.pos += 1;
-            return self.parse_unary(ev);
+            self.depth += 1;
+            let v = self.parse_unary(ev);
+            self.depth -= 1;
+            return v;
         }
         self.parse_primary(ev)
     }
 
     fn parse_primary(&mut self, ev: &mut Evaluator) -> R<Value> {
+        if self.depth >= 128 { return Err(ferr("#VALUE!")); }
         self.skip_ws();
         let c = self.peek();
         if c == '(' {
             self.pos += 1;
-            let v = self.parse_expression(ev)?;
+            self.depth += 1;
+            let v = self.parse_expression(ev);
+            self.depth -= 1;
+            let v = v?;
             self.skip_ws();
-            if self.peek() == ')' {
-                self.pos += 1;
-            }
+            if self.peek() == ')' { self.pos += 1; }
             Ok(v)
         } else if c == '[' {
             let r = self.parse_ref_raw();
@@ -481,20 +486,4 @@ fn parse_cell_coords(token: &str) -> (i32, i32) {
     let col = col_to_index(&letters);
     let row = digits.parse::<i32>().unwrap_or(1) - 1;
     (row, col)
-}
-
-// ---- Kotlin-style substring helpers ----------------------------------------
-
-fn substring_before(s: &str, delim: &str) -> String {
-    match s.find(delim) {
-        Some(i) => s[..i].to_string(),
-        None => s.to_string(),
-    }
-}
-
-fn substring_before_last(s: &str, delim: char, missing: &str) -> String {
-    match s.rfind(delim) {
-        Some(i) => s[..i].to_string(),
-        None => missing.to_string(),
-    }
 }

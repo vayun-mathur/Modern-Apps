@@ -35,8 +35,11 @@ impl<'a> Evaluator<'a> {
 
     fn evaluate_cell_v(&mut self, row: i32, col: i32) -> R<Value> {
         let key = format!("{}!{},{}", self.sheet_name, row, col);
-        if self.visiting.borrow().contains(&key) {
-            return Err(ferr("#REF!"));
+        {
+            let v = self.visiting.borrow();
+            if v.contains(&key) || v.len() >= 256 {
+                return Err(ferr("#REF!"));
+            }
         }
         let cell = match cell_at(self.sheet(), row, col) {
             Some(c) => c.clone(),
@@ -414,10 +417,10 @@ fn col_to_index(col: &str) -> i32 {
     let mut n = 0i32;
     for c in col.chars() {
         if c.is_ascii_alphabetic() {
-            n = n * 26 + (c.to_ascii_uppercase() as i32 - 'A' as i32 + 1);
+            n = n.saturating_mul(26).saturating_add(c.to_ascii_uppercase() as i32 - 'A' as i32 + 1);
         }
     }
-    n - 1
+    n.saturating_sub(1)
 }
 
 fn index_to_col(index: i32) -> String {
@@ -439,4 +442,5 @@ fn index_to_col(index: i32) -> String {
 struct Parser {
     s: Vec<char>,
     pos: usize,
+    depth: usize,
 }

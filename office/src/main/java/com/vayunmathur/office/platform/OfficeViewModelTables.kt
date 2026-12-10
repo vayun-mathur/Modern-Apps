@@ -230,14 +230,14 @@ fun OfficeViewModel.insertTable(blockIndex: Int, rows: Int, cols: Int) {
         val cells = (0 until cols).map { OdfTableCell(listOf(OdfParagraph(listOf(OdfSpan(text = ""))))) }
         OdfTableRow(cells)
     }
-    content.add(blockIndex + 1, OdfContentBlock.Table(OdfTable("Table", emptyList(), tableRows)))
+    content.add((blockIndex + 1).coerceIn(0, content.size), OdfContentBlock.Table(OdfTable("Table", emptyList(), tableRows)))
     updateDocument(doc.copy(content = content))
 }
 
 fun OfficeViewModel.insertPageBreak(blockIndex: Int) {
     val doc = (state.value as? OfficeViewModel.ViewState.Loaded)?.document as? OdfDocument.TextDocument ?: return
     val content = doc.content.toMutableList()
-    content.add(blockIndex + 1, OdfContentBlock.PageBreak)
+    content.add((blockIndex + 1).coerceIn(0, content.size), OdfContentBlock.PageBreak)
     updateDocument(doc.copy(content = content))
 }
 
@@ -245,7 +245,7 @@ fun OfficeViewModel.insertHyperlink(blockIndex: Int, text: String, url: String) 
     val doc = (state.value as? OfficeViewModel.ViewState.Loaded)?.document as? OdfDocument.TextDocument ?: return
     val content = doc.content.toMutableList()
     val linkSpan = OdfSpan(text = text, href = url, underline = true, color = 0xFF0066CCL)
-    content.add(blockIndex + 1, OdfContentBlock.Paragraph(OdfParagraph(listOf(linkSpan))))
+    content.add((blockIndex + 1).coerceIn(0, content.size), OdfContentBlock.Paragraph(OdfParagraph(listOf(linkSpan))))
     updateDocument(doc.copy(content = content))
 }
 

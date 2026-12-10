@@ -318,5 +318,56 @@ mod tests {
         assert_eq!(eval("of:=VLOOKUP(2;[.A1:.B1048576];2;0)"), "20");
         assert_eq!(eval("of:=2^3^2"), "64");
         assert_eq!(eval("of:=LET(x;1/3;y;x*3;y)"), "1");
+        assert_eq!(eval("of:=LET(abs;5;ABS(-abs))"), "5");
+        assert_eq!(eval("of:=SUMIFS([.B1:.B1048576];[.A1:.A1048576];\">1\")"), "50");
+        assert_eq!(eval("of:=COUNTIFS([.A1:.A1048576];\">1\")"), "2");
+        assert_eq!(eval("of:=AVERAGEIFS([.B1:.B1048576];[.A1:.A1048576];\">1\")"), "25");
+        assert_eq!(eval("of:=SUMPRODUCT([.A1:.A1048576];[.B1:.B1048576])"), "140");
+        assert_eq!(eval("of:=XLOOKUP(2;[.A1:.A1048576];[.B1:.B1048576])"), "20");
+        assert_eq!(eval("of:=SUM(UNIQUE([.A1:.A1048576]))"), "6");
+    }
+
+    #[test]
+    fn guards_against_overflows_hangs_nan_panics_and_deep_nesting() {
+        // format_fixed & format_scientific on huge / non-finite numbers and huge decimal counts.
+        assert!(!format_fixed(1e40, 2, false).contains("170141183460469231"));
+        assert_eq!(format_scientific(f64::NAN, 2), "NaN");
+        assert_eq!(format_scientific(f64::INFINITY, 2), "Infinity");
+        assert_eq!(eval("of:=FIXED(1.5;1000000000)"), "1.50000000000000000000");
+        assert_eq!(eval("of:=DOLLAR(1.5;1000000000)"), "$1.50000000000000000000");
+        // format_fraction rolls 1/1 into whole part instead of printing "2 1/1".
+        assert_eq!(format_fraction(2.99, 1), "3");
+        assert_eq!(format_fraction(-0.99, 1), "-1");
+        // PERCENTRANK with NaN must return #NUM!, not panic on usize underflow.
+        assert_eq!(eval("of:=PERCENTRANK([.A1:.A3];SQRT(-1))"), "#NUM!");
+        // Huge FACT / COMBIN / MULTINOMIAL / BASE / CUMIPMT / OFFSET must error cleanly, not hang/OOM.
+        assert_eq!(eval("of:=FACT(1000000000)"), "#NUM!");
+        assert_eq!(eval("of:=COMBIN(1000000000;500000000)"), "#NUM!");
+        assert_eq!(eval("of:=MULTINOMIAL(1000000000)"), "#NUM!");
+        assert_eq!(eval("of:=MULTINOMIAL(-1;2)"), "#NUM!");
+        assert_eq!(eval("of:=BASE(5;2;1000000000)"), "#NUM!");
+        assert_eq!(eval("of:=RANDBETWEEN(10;1)"), "#NUM!");
+        assert_eq!(eval("of:=CUMIPMT(0.1;12;100;1;1000000000;0)"), "#NUM!");
+        assert_eq!(eval("of:=CUMPRINC(0.1;12;100;1;1000000000;0)"), "#NUM!");
+        assert_eq!(eval("of:=OFFSET([.A1];0;0;100000;100000)"), "#CALC!");
+        assert_eq!(eval("of:=INDEX([.A1:.A3];2147483647;1)"), "#REF!");
+        // Deeply nested parens / unary ops must return #VALUE! instead of stack-overflowing.
+        let deep = format!("of:={}1{}", "(".repeat(300), ")".repeat(300));
+        assert_eq!(eval(&deep), "#VALUE!");
+        // TEXTBEFORE / TEXTAFTER instance=0 and negative instance from right.
+        assert_eq!(eval("of:=TEXTBEFORE(\"a-b-c\";\"-\";0)"), "#VALUE!");
+        assert_eq!(eval("of:=TEXTBEFORE(\"a-b-c\";\"-\";-1)"), "a-b");
+        assert_eq!(eval("of:=TEXTAFTER(\"a-b-c\";\"-\";-1)"), "c");
+        // ROUND on huge numbers > i64::MAX must not saturate to i64::MAX.
+        assert_eq!(eval("of:=ROUND(1E20;0)/1E20"), "1");
+        // Cross-sheet INDIRECT with ! and . separators.
+        let wjson = "{\"sheets\":[\
+            {\"name\":\"Sheet1\",\"rows\":[{\"cells\":[{\"text\":\"\",\"formula\":\"of:=INDIRECT(\\\"Sheet2!B2\\\")\"},{\"text\":\"\",\"formula\":\"of:=INDIRECT(\\\"Sheet2.B2\\\")\"},{\"text\":\"\",\"formula\":\"of:=INDIRECT(\\\"A0\\\")\"}]}]},\
+            {\"name\":\"Sheet2\",\"rows\":[{\"cells\":[{\"text\":\"1\",\"numberValue\":1},{\"text\":\"10\",\"numberValue\":10}]},{\"cells\":[{\"text\":\"2\",\"numberValue\":2},{\"text\":\"20\",\"numberValue\":20}]}]}\
+            ]}";
+        let wb = Workbook::from_json(wjson, 1_700_000_000_000).unwrap();
+        assert_eq!(wb.display_value(0, 0, 0), "20");
+        assert_eq!(wb.display_value(0, 0, 1), "20");
+        assert_eq!(wb.display_value(0, 0, 2), "#REF!");
     }
 }

@@ -57,7 +57,9 @@ private fun OdfParser.readInlineImageData(
     // Look for inline base64 binary-data. (A2/E37)
     val imgDepth = parser.depth
     var imgEvent = parser.next()
-    while (!(imgEvent == XmlPullParser.END_TAG && parser.depth == imgDepth)) {
+    while (imgEvent != XmlPullParser.END_DOCUMENT &&
+        !(imgEvent == XmlPullParser.END_TAG && parser.depth == imgDepth)
+    ) {
         if (imgEvent == XmlPullParser.START_TAG && parser.name == "binary-data") {
             imgEvent = parser.next()
             if (imgEvent == XmlPullParser.TEXT) {

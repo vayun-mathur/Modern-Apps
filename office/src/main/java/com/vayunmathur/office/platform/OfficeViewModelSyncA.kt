@@ -110,6 +110,7 @@ internal fun OfficeViewModel.onLocalEdit() {
     livePushJob?.cancel()
     livePushJob = viewModelScope.launch(Dispatchers.IO) {
         delay(LIVE_PUSH_DEBOUNCE_MS)
+        if (currentDocId != docId) return@launch
         runCatching { OfficeSync.init(getApplication()); syncDoc(docId, key) }
     }
 }
@@ -119,8 +120,8 @@ internal fun OfficeViewModel.startLive(docId: String, key: ByteArray) {
     OfficeSync.startLive(
         viewModelScope,
         docId,
-        onConnected = { runCatching { syncDoc(docId, key) } }, // catch up on (re)connect
-        onMessage = { raw -> handleLive(raw, docId, key) },
+        onConnected = { if (currentDocId == docId) runCatching { syncDoc(docId, key) } }, // catch up on (re)connect
+        onMessage = { raw -> if (currentDocId == docId) handleLive(raw, docId, key) },
     )
     // Fallback poll: guarantees remote edits arrive even if the server doesn't push them over
     // the WebSocket. syncDoc is a no-op push when there are no local changes, then pulls+merges.
@@ -128,6 +129,7 @@ internal fun OfficeViewModel.startLive(docId: String, key: ByteArray) {
     livePollJob = viewModelScope.launch(Dispatchers.IO) {
         while (isActive) {
             kotlinx.coroutines.delay(LIVE_POLL_MS)
+            if (currentDocId != docId) break
             runCatching { syncDoc(docId, key) }
             runCatching { pollTitle(docId, key) } // pick up an owner rename ~live
             runCatching { pollDocDelete(docId, key) } // pick up an owner delete ~live
@@ -178,6 +180,7 @@ internal suspend fun OfficeViewModel.applyLiveActions(msg: OfficeSync.LiveMsg, d
     // A tombstoned doc ignores live ops: a peer that has not seen the
     // delete yet must not resurrect it through the live channel either.
     if (isDocTombstoned(DataStoreUtils.getInstance(getApplication()), docId)) return
+    if (currentDocId != null && currentDocId != docId) return
     if (state.value !is OfficeViewModel.ViewState.Loaded) return
     val tree = currentTree ?: return
     val startVersion = editVersion
@@ -227,8 +230,8 @@ internal suspend fun OfficeViewModel.mergeLiveTree(
     if (merged == localXml) return
     val doc = parseFlat(merged) ?: return
     withContext(Dispatchers.Main) {
-        // Don't clobber a keystroke the user made while we were merging.
-        if (editVersion == startVersion) {
+        // Don't clobber a keystroke the user made while we were merging, or a switched document.
+        if (editVersion == startVersion && (currentDocId == null || currentDocId == docId)) {
             applyingRemote = true
             try {
                 updateDocument(doc)

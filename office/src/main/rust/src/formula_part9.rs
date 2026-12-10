@@ -43,7 +43,7 @@ impl<'a> Evaluator<'a> {
             if found_line < 0 {
                 return Err(ferr("#N/A"));
             }
-            let target_row = r0 + index - 1;
+            let target_row = r0.checked_add(index - 1).ok_or_else(|| ferr("#REF!"))?;
             if target_row > r1e {
                 return Err(ferr("#REF!"));
             }
@@ -75,7 +75,7 @@ impl<'a> Evaluator<'a> {
             if found_line < 0 {
                 return Err(ferr("#N/A"));
             }
-            let target_col = c0 + index - 1;
+            let target_col = c0.checked_add(index - 1).ok_or_else(|| ferr("#REF!"))?;
             if target_col > c1e {
                 return Err(ferr("#REF!"));
             }
@@ -160,8 +160,11 @@ impl<'a> Evaluator<'a> {
         let c0 = c1.min(c2);
         let rn = if a.len() > 1 { self.t_num(&a[1])? as i32 } else { 1 };
         let cn = if a.len() > 2 { self.t_num(&a[2])? as i32 } else { 1 };
-        let target_row = if rn <= 0 { r0 } else { r0 + rn - 1 };
-        let target_col = if cn <= 0 { c0 } else { c0 + cn - 1 };
+        if rn < 0 || cn < 0 {
+            return Err(ferr("#VALUE!"));
+        }
+        let target_row = if rn == 0 { r0 } else { r0.checked_add(rn - 1).ok_or_else(|| ferr("#REF!"))? };
+        let target_col = if cn == 0 { c0 } else { c0.checked_add(cn - 1).ok_or_else(|| ferr("#REF!"))? };
         if target_row > r1.max(r2) || target_col > c1.max(c2) {
             return Err(ferr("#REF!"));
         }
@@ -223,36 +226,27 @@ fn percentile_of(sorted: &[f64], p: f64) -> f64 {
 }
 
 fn text_before_after(text: &str, delim: &str, instance: i32, before: bool) -> R<Value> {
+    if instance == 0 {
+        return Err(ferr("#VALUE!"));
+    }
     if delim.is_empty() {
-        return Ok(Value::Str(if before {
-            String::new()
-        } else {
-            text.to_string()
-        }));
+        return Ok(Value::Str(if before { String::new() } else { text.to_string() }));
     }
     let tc: Vec<char> = text.chars().collect();
     let dc: Vec<char> = delim.chars().collect();
-    let mut idx: i32 = -1;
-    let mut count = 0;
+    let mut positions: Vec<usize> = Vec::new();
     let mut from = 0usize;
-    loop {
-        let f = find_chars(&tc, &dc, from);
-        match f {
-            Some(pos) => {
-                count += 1;
-                if count == instance {
-                    idx = pos as i32;
-                    break;
-                }
-                from = pos + dc.len();
-            }
-            None => break,
-        }
+    while let Some(pos) = find_chars(&tc, &dc, from) {
+        positions.push(pos);
+        from = pos + dc.len();
     }
-    if idx < 0 {
-        return Err(ferr("#N/A"));
-    }
-    let idx = idx as usize;
+    let picked = if instance > 0 {
+        positions.get((instance - 1) as usize).copied()
+    } else {
+        let rev_idx = instance.unsigned_abs() as usize;
+        if rev_idx <= positions.len() { Some(positions[positions.len() - rev_idx]) } else { None }
+    };
+    let idx = picked.ok_or_else(|| ferr("#N/A"))?;
     if before {
         Ok(Value::Str(tc[..idx].iter().collect()))
     } else {
@@ -359,6 +353,24 @@ fn ipmt_calc(r: f64, per: i32, nper: f64, pv: f64, fv: f64, ty: i32) -> f64 {
         ip /= 1.0 + r;
     }
     ip
+}
+
+fn parse_indirect_ref(t: &str) -> Option<(Option<String>, i32, i32)> {
+    let trimmed = t.trim();
+    let (sheet, cell_part) = if let Some(idx) = trimmed.rfind('!') {
+        let s = trimmed[..idx].trim().trim_start_matches('$').trim_matches('\'');
+        (if s.is_empty() { None } else { Some(s.to_string()) }, &trimmed[idx + 1..])
+    } else if let Some(idx) = trimmed.rfind('.') {
+        let s = trimmed[..idx].trim().trim_start_matches('$').trim_matches('\'');
+        (if s.is_empty() { None } else { Some(s.to_string()) }, &trimmed[idx + 1..])
+    } else {
+        (None, trimmed)
+    };
+    let (r, c) = a1_to_coords(cell_part)?;
+    if r < 0 || c < 0 {
+        return None;
+    }
+    Some((sheet, r, c))
 }
 
 fn a1_to_coords(t: &str) -> Option<(i32, i32)> {

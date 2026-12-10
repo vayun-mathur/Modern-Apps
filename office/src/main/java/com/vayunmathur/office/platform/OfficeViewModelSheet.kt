@@ -85,8 +85,8 @@ fun OfficeViewModel.addRow(sheetIndex: Int, afterRowIndex: Int) {
     val sheets = doc.sheets.toMutableList()
     val sheet = sheets.getOrNull(sheetIndex) ?: return
     val rows = sheet.rows.toMutableList()
-    val colCount = rows.getOrNull(afterRowIndex)?.cells?.size ?: 1
-    rows.add(afterRowIndex + 1, OdfRow(List(colCount) { OdfCell(text = "") }))
+    val colCount = rows.getOrNull(afterRowIndex)?.cells?.size ?: rows.firstOrNull()?.cells?.size ?: 1
+    rows.add((afterRowIndex + 1).coerceIn(0, rows.size), OdfRow(List(colCount) { OdfCell(text = "") }))
     sheets[sheetIndex] = sheet.copy(rows = rows)
     updateDocument(doc.copy(sheets = sheets))
 }
@@ -117,7 +117,7 @@ fun OfficeViewModel.deleteColumn(sheetIndex: Int, colIndex: Int) {
     val sheet = sheets.getOrNull(sheetIndex) ?: return
     val rows = sheet.rows.map { row ->
         val cells = row.cells.toMutableList()
-        if (colIndex < cells.size && cells.size > 1) cells.removeAt(colIndex)
+        if (colIndex in cells.indices && cells.size > 1) cells.removeAt(colIndex)
         OdfRow(cells)
     }
     sheets[sheetIndex] = sheet.copy(rows = rows)
@@ -259,14 +259,19 @@ fun OfficeViewModel.mergeCells(sheetIndex: Int, startRow: Int, startCol: Int, en
     val sheets = doc.sheets.toMutableList()
     val sheet = sheets.getOrNull(sheetIndex) ?: return
     val rows = sheet.rows.toMutableList()
-    val colSpan = endCol - startCol + 1
-    val rowSpan = endRow - startRow + 1
-    for (r in startRow..endRow) {
+    val r0 = minOf(startRow, endRow).coerceAtLeast(0)
+    val r1 = maxOf(startRow, endRow)
+    val c0 = minOf(startCol, endCol).coerceAtLeast(0)
+    val c1 = maxOf(startCol, endCol)
+    if (r0 >= rows.size) return
+    val colSpan = (c1 - c0 + 1).coerceAtLeast(1)
+    val rowSpan = (r1 - r0 + 1).coerceAtLeast(1)
+    for (r in r0..r1) {
         if (r >= rows.size) break
         val cells = rows[r].cells.toMutableList()
-        for (c in startCol..endCol) {
+        for (c in c0..c1) {
             if (c >= cells.size) break
-            cells[c] = if (r == startRow && c == startCol) {
+            cells[c] = if (r == r0 && c == c0) {
                 cells[c].copy(spannedColumns = colSpan, rowSpan = rowSpan)
             } else {
                 cells[c].copy(isCovered = true)
@@ -281,7 +286,7 @@ fun OfficeViewModel.mergeCells(sheetIndex: Int, startRow: Int, startCol: Int, en
 fun OfficeViewModel.unmergeCells(sheetIndex: Int, rowIndex: Int, cellIndex: Int) {
     val doc = (state.value as? OfficeViewModel.ViewState.Loaded)?.document as? OdfDocument.Spreadsheet ?: return
     val sheets = doc.sheets.toMutableList()
-    val sheet = sheets[sheetIndex]
+    val sheet = sheets.getOrNull(sheetIndex) ?: return
     val rows = sheet.rows.toMutableList()
     val cell = rows.getOrNull(rowIndex)?.cells?.getOrNull(cellIndex) ?: return
     if (cell.spannedColumns <= 1 && cell.rowSpan <= 1) return

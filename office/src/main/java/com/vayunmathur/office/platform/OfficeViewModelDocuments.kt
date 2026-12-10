@@ -26,8 +26,10 @@ import com.vayunmathur.office.data.odf.OdfWriter
 import com.vayunmathur.office.data.odf.writeDocumentBytesAtomically
 import com.vayunmathur.office.platform.MAX_RECENT
 import com.vayunmathur.office.platform.OfficeViewModel.ViewState
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 
 import com.vayunmathur.office.sync.OfficeSync
 fun OfficeViewModel.addToRecent(context: Context, uri: Uri, name: String) {
@@ -64,6 +66,7 @@ fun OfficeViewModel.loadDocument(
     fileName: String,
     onlineDocId: String? = null,
     onlineDocKey: ByteArray? = null) {
+    loadJob?.cancel()
     stateMutable.value = ViewState.Loading
     isEditModeMutable.value = true
     hasUnsavedChangesMutable.value = false
@@ -72,6 +75,7 @@ fun OfficeViewModel.loadDocument(
     documentUri = uri
     originalUri = uri
     // Track (or clear) the online identity of the document now open.
+    if (onlineDocId == null || onlineDocId != currentDocId) stopLiveSession()
     currentDocId = onlineDocId
     currentDocKey = onlineDocKey
     currentTree?.close(); currentTree = null
@@ -83,8 +87,9 @@ fun OfficeViewModel.loadDocument(
         currentOwnerKey = null
         currentMembers.clear()
         memberKeyCache.clear()
+        remotePresenceMutable.value = emptyList()
     }
-    viewModelScope.launch(Dispatchers.IO) {
+    loadJob = viewModelScope.launch(Dispatchers.IO) {
         try {
             // Copy the source into app-owned storage so a revoked SAF grant can't leave us
             // unable to re-read the untouched package parts at save time. This is only a read
@@ -94,6 +99,8 @@ fun OfficeViewModel.loadDocument(
             val doc = DocumentImporter.open(getApplication(), localUri, fileName)
             stateMutable.value = ViewState.Loaded(doc)
             addToRecent(getApplication(), uri, fileName)
+        } catch (e: CancellationException) {
+            throw e
         } catch (expected: Exception) {
             stateMutable.value = ViewState.Error(expected.message ?: "Unknown error")
         }
@@ -113,6 +120,7 @@ internal fun OfficeViewModel.persistToAppStorage(uri: Uri, fileName: String): Ur
 }
 
 fun OfficeViewModel.clearDocument() {
+    loadJob?.cancel(); loadJob = null
     stateMutable.value = ViewState.Empty
     isEditModeMutable.value = false
     hasUnsavedChangesMutable.value = false
@@ -124,9 +132,7 @@ fun OfficeViewModel.clearDocument() {
     currentDocKey = null
     currentTree?.close(); currentTree = null
     currentCharKind = ""
-    OfficeSync.stopLive()
-    livePollJob?.cancel()
-    presenceTickJob?.cancel()
+    stopLiveSession()
     remotePresenceMutable.value = emptyList()
     isOnlineMutable.value = false
     // Do NOT cancel autoSaveJob here: the auto-save loop is owned by the
@@ -138,6 +144,7 @@ fun OfficeViewModel.clearDocument() {
 }
 
 fun OfficeViewModel.createNewTextDocument() {
+    loadJob?.cancel(); loadJob = null; stopLiveSession(); remotePresenceMutable.value = emptyList()
     currentDocId = null; currentDocKey = null; currentTree?.close(); currentTree = null; currentCharKind = ""
     currentRole = OfficeRoles.OWNER; currentOwnerKey = null; currentMembers.clear(); isOnlineMutable.value = false
     undoStack.clear(); redoStack.clear()
@@ -154,6 +161,7 @@ fun OfficeViewModel.createNewTextDocument() {
 }
 
 fun OfficeViewModel.createNewSpreadsheet() {
+    loadJob?.cancel(); loadJob = null; stopLiveSession(); remotePresenceMutable.value = emptyList()
     currentDocId = null; currentDocKey = null; currentTree?.close(); currentTree = null; currentCharKind = ""
     currentRole = OfficeRoles.OWNER; currentOwnerKey = null; currentMembers.clear(); isOnlineMutable.value = false
     undoStack.clear(); redoStack.clear()
@@ -171,6 +179,7 @@ fun OfficeViewModel.createNewSpreadsheet() {
 }
 
 fun OfficeViewModel.createNewPresentation() {
+    loadJob?.cancel(); loadJob = null; stopLiveSession(); remotePresenceMutable.value = emptyList()
     currentDocId = null; currentDocKey = null; currentTree?.close(); currentTree = null; currentCharKind = ""
     currentRole = OfficeRoles.OWNER; currentOwnerKey = null; currentMembers.clear(); isOnlineMutable.value = false
     undoStack.clear(); redoStack.clear()
@@ -248,32 +257,39 @@ fun OfficeViewModel.save(targetUri: Uri? = null) {
     // Source may be null for a brand-new document; the writer then builds the package from scratch.
     // Never copy an OOXML source package's parts into an ODF package.
     val source = documentUri?.takeUnless { uriExtension(it) in OOXML_EXTENSIONS }
+    val saveVersion = editVersion
     isSavingMutable.value = true
     viewModelScope.launch(Dispatchers.IO) {
-        try {
-            if (targetIsOoxml) {
-                val bytes = com.vayunmathur.library.ui.odf.OoxmlExporter.export(doc)
-                writeDocumentBytesAtomically(getApplication(), target, bytes)
-            } else {
-                OdfWriter.save(getApplication(), source, doc, target)
-            }
-            hasUnsavedChangesMutable.value = false
-            originalUri = target
-            if (documentUri == null) documentUri = target
-            // If this document lives online, push local edits + merge remote ones.
-            if (currentDocId != null && currentDocKey != null) {
-                runCatching {
-                    OfficeSync.init(getApplication())
-                    syncDoc(currentDocId!!, currentDocKey!!)
+        saveMutex.withLock {
+            try {
+                if (targetIsOoxml) {
+                    val bytes = com.vayunmathur.library.ui.odf.OoxmlExporter.export(doc)
+                    writeDocumentBytesAtomically(getApplication(), target, bytes)
+                } else {
+                    OdfWriter.save(getApplication(), source, doc, target)
                 }
+                if (editVersion == saveVersion) hasUnsavedChangesMutable.value = false
+                originalUri = target
+                if (documentUri == null) documentUri = target
+                // If this document lives online, push local edits + merge remote ones.
+                val onlineId = currentDocId
+                val onlineKey = currentDocKey
+                if (onlineId != null && onlineKey != null) {
+                    runCatching {
+                        OfficeSync.init(getApplication())
+                        syncDoc(onlineId, onlineKey)
+                    }
+                }
+                launch(Dispatchers.Main) { AppMessages.show(getApplication<Application>().getString(UiR.string.saved)) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (expected: Exception) {
+                launch(Dispatchers.Main) { AppMessages.show(getApplication<Application>().getString(
+                    R.string.save_failed,
+                    expected.message)) }
+            } finally {
+                isSavingMutable.value = false
             }
-            launch(Dispatchers.Main) { AppMessages.show(getApplication<Application>().getString(UiR.string.saved)) }
-        } catch (expected: Exception) {
-            launch(Dispatchers.Main) { AppMessages.show(getApplication<Application>().getString(
-                R.string.save_failed,
-                expected.message)) }
-        } finally {
-            isSavingMutable.value = false
         }
     }
 }

@@ -113,6 +113,10 @@ fn format_fraction(value: f64, denom_digits: i32) -> String {
     if best_n == 0 {
         return whole.to_string();
     }
+    if best_n == best_d {
+        let bumped = if value < 0.0 { whole - 1 } else { whole + 1 };
+        return bumped.to_string();
+    }
     if whole != 0 {
         format!("{} {}/{}", whole, best_n, best_d)
     } else {
@@ -201,6 +205,9 @@ fn serial_to_datetime(serial: f64) -> DateTime {
 
 /// DATE(y,m,d) serial — lenient like GregorianCalendar(y, m-1, d).
 fn date_serial(y: i64, m: i64, d: i64) -> f64 {
+    let y = y.clamp(-100_000, 100_000);
+    let m = m.clamp(-1_200_000, 1_200_000);
+    let d = d.clamp(-36_500_000, 36_500_000);
     let mm = m - 1;
     let year2 = y + mm.div_euclid(12);
     let month0 = mm.rem_euclid(12); // 0..11
@@ -210,8 +217,8 @@ fn date_serial(y: i64, m: i64, d: i64) -> f64 {
 
 /// GregorianCalendar.add(MONTH, k) semantics: shift month, clamp day to month length.
 fn add_months(y: i64, m: i64, d: i64, k: i64) -> (i64, i64, i64) {
-    let total = (m - 1) + k;
-    let y2 = y + total.div_euclid(12);
+    let total = (m - 1).saturating_add(k.clamp(-1_200_000, 1_200_000));
+    let y2 = y.saturating_add(total.div_euclid(12)).clamp(-100_000, 100_000);
     let m2 = total.rem_euclid(12) + 1;
     let d2 = d.min(days_in_month(y2, m2));
     (y2, m2, d2)

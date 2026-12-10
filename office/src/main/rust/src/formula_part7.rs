@@ -255,7 +255,14 @@ impl<'a> Evaluator<'a> {
             "ATANH" => Ok(Value::Num(self.t_num(&a[0])?.atanh())),
             "MULTINOMIAL" => {
                 let ns: Vec<i64> = self.all_nums(a)?.iter().map(|x| *x as i64).collect();
-                let mut r = fact_d(ns.iter().sum());
+                if ns.iter().any(|&x| x < 0) {
+                    return Err(ferr("#NUM!"));
+                }
+                let total: i64 = ns.iter().try_fold(0i64, |acc, &x| acc.checked_add(x)).ok_or_else(|| ferr("#NUM!"))?;
+                if total > 170 {
+                    return Err(ferr("#NUM!"));
+                }
+                let mut r = fact_d(total);
                 for x in ns {
                     r /= fact_d(x);
                 }
@@ -286,14 +293,14 @@ impl<'a> Evaluator<'a> {
                 Ok(Value::Num(t))
             }
             "BASE" => {
-                let num = self.t_num(&a[0])? as i64;
-                let radix = self.t_num(&a[1])? as u32;
-                let min_len = if a.len() > 2 { self.t_num(&a[2])? as usize } else { 0 };
-                if !(2..=36).contains(&radix) {
+                let raw_num = self.t_num(&a[0])?;
+                let radix = self.t_num(&a[1])? as i64;
+                let raw_min = if a.len() > 2 { self.t_num(&a[2])? } else { 0.0 };
+                if raw_num < 0.0 || !raw_num.is_finite() || !(2..=36).contains(&radix) || !(0.0..=255.0).contains(&raw_min) {
                     Err(ferr("#NUM!"))
                 } else {
-                    let s = to_radix(num, radix).to_uppercase();
-                    Ok(Value::Str(pad_start(&s, min_len, '0')))
+                    let s = to_radix(raw_num as i64, radix as u32).to_uppercase();
+                    Ok(Value::Str(pad_start(&s, raw_min as usize, '0')))
                 }
             }
             "DECIMAL" => {

@@ -86,10 +86,7 @@ mod jni_bindings {
             lock_or_recover(crdt_registry()).get(&handle).map(|c| c.serialize())
         }))
         .unwrap_or(None);
-        match out {
-            Some(s) => Ok(out_string(env, s)),
-            None => Ok(std::ptr::null_mut()),
-        }
+        Ok(out_string(env, out.unwrap_or_default()))
     } }
 
     jni_fn! { Java_com_vayunmathur_office_util_OfficeNative_crdtApply; (_class: JClass<'l>, handle: jlong, ops_json: JString<'l>) |env| {
@@ -112,7 +109,7 @@ mod jni_bindings {
     jni_fn! { Java_com_vayunmathur_office_util_OfficeNative_crdtUpdate -> jstring; (_class: JClass<'l>, handle: jlong, xml: JString<'l>) |env| {
         let xml = match read_string(env, &xml) {
             Some(v) => v,
-            None => return Ok(std::ptr::null_mut()),
+            None => return Ok(out_string(env, "[]".to_string())),
         };
         let out = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             lock_or_recover(crdt_registry()).get_mut(&handle).map(|c| {
@@ -121,10 +118,7 @@ mod jni_bindings {
             })
         }))
         .unwrap_or(None);
-        match out {
-            Some(s) => Ok(out_string(env, s)),
-            None => Ok(std::ptr::null_mut()),
-        }
+        Ok(out_string(env, out.unwrap_or_else(|| "[]".to_string())))
     } }
 
     jni_fn! { Java_com_vayunmathur_office_util_OfficeNative_crdtRender -> jstring; (_class: JClass<'l>, handle: jlong) |env| {
@@ -132,10 +126,7 @@ mod jni_bindings {
             lock_or_recover(crdt_registry()).get(&handle).map(|c| c.render())
         }))
         .unwrap_or(None);
-        match out {
-            Some(s) => Ok(out_string(env, s)),
-            None => Ok(std::ptr::null_mut()),
-        }
+        Ok(out_string(env, out.unwrap_or_default()))
     } }
 
     jni_fn! { Java_com_vayunmathur_office_util_OfficeNative_crdtToStateNodesJson -> jstring; (_class: JClass<'l>, handle: jlong) |env| {
@@ -143,10 +134,7 @@ mod jni_bindings {
             lock_or_recover(crdt_registry()).get(&handle).map(|c| c.to_state_nodes_json())
         }))
         .unwrap_or(None);
-        match out {
-            Some(s) => Ok(out_string(env, s)),
-            None => Ok(std::ptr::null_mut()),
-        }
+        Ok(out_string(env, out.unwrap_or_else(|| "[]".to_string())))
     } }
 
     jni_fn! { Java_com_vayunmathur_office_util_OfficeNative_crdtFree; (_class: JClass<'l>, handle: jlong) |env| {
@@ -177,10 +165,13 @@ mod jni_bindings {
     } }
 
     jni_fn! { Java_com_vayunmathur_office_util_OfficeNative_nativeDisplayValue -> jstring; (_class: JClass<'l>, handle: jlong, sheet_idx: jint, row: jint, col: jint) |env| {
+        let Ok(s_idx) = usize::try_from(sheet_idx) else {
+            return Ok(std::ptr::null_mut());
+        };
         let out = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             lock_or_recover(wb_registry())
                 .get(&handle)
-                .map(|w| w.display_value(sheet_idx as usize, row, col))
+                .map(|w| w.display_value(s_idx, row, col))
         }))
         .unwrap_or(None);
         match out {
@@ -191,10 +182,13 @@ mod jni_bindings {
 
     jni_fn! { Java_com_vayunmathur_office_util_OfficeNative_nativeIsNumeric -> jboolean; (_class: JClass<'l>, handle: jlong, sheet_idx: jint, row: jint, col: jint) |env| {
         let _ = env;
+        let Ok(s_idx) = usize::try_from(sheet_idx) else {
+            return Ok(false);
+        };
         let out = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             lock_or_recover(wb_registry())
                 .get(&handle)
-                .map(|w| w.is_numeric(sheet_idx as usize, row, col))
+                .map(|w| w.is_numeric(s_idx, row, col))
         }))
         .unwrap_or(None);
         match out {
@@ -224,17 +218,23 @@ mod jni_bindings {
         let Some(code) = read_string(env, &code) else {
             return Ok(out_string(env, "null".to_string()));
         };
-        let json = crate::numfmt::parse(&code)
-            .map(|f| serde_json::to_string(&f).unwrap_or_else(|_| "null".into()))
-            .unwrap_or_else(|| "null".into());
+        let json = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            crate::numfmt::parse(&code)
+                .map(|f| serde_json::to_string(&f).unwrap_or_else(|_| "null".into()))
+                .unwrap_or_else(|| "null".into())
+        }))
+        .unwrap_or_else(|_| "null".into());
         Ok(out_string(env, json))
     } }
 
     // Builtin `numFmtId` → the ODF number-style model, as JSON, or `null`.
     jni_fn! { Java_com_vayunmathur_office_util_OfficeNative_numFmtForBuiltin -> jstring; (_class: JClass<'l>, id: jint) |env| {
-        let json = crate::numfmt::for_builtin(id)
-            .map(|f| serde_json::to_string(&f).unwrap_or_else(|_| "null".into()))
-            .unwrap_or_else(|| "null".into());
+        let json = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            crate::numfmt::for_builtin(id)
+                .map(|f| serde_json::to_string(&f).unwrap_or_else(|_| "null".into()))
+                .unwrap_or_else(|| "null".into())
+        }))
+        .unwrap_or_else(|_| "null".into());
         Ok(out_string(env, json))
     } }
 

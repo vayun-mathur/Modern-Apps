@@ -28,6 +28,7 @@ internal object OoxmlXlsx {
     private const val MAX_EXCEL_SERIAL = 2958465.0 // 9999-12-31
     private const val DEFAULT_SCIENTIFIC_DECIMALS = 2
     private const val MAX_COL_STYLE_INDEX = 1024
+    private const val MAX_COL_INDEX = 16_383
     private const val MAX_ROW_INDEX = 100_000
 
     fun import(pkg: OoxmlPackage, fileName: String): OdfDocument.Spreadsheet {
@@ -383,7 +384,8 @@ internal object OoxmlXlsx {
         val curCells = acc.curCells ?: return
         val ref = OoxmlXml.attr(parser, "r") ?: ""
         val ci = if (ref.isNotEmpty()) OoxmlXml.colIndex(ref) else curCells.size
-        curCells.add(ci to parseCell(parser, shared, styles, sharedFormulas, acc.rowIndex, ci))
+        val cell = parseCell(parser, shared, styles, sharedFormulas, acc.rowIndex, ci)
+        if (ci in 0..MAX_COL_INDEX) curCells.add(ci to cell)
     }
 
     /** Hyperlink attributes. */
@@ -418,7 +420,8 @@ internal object OoxmlXlsx {
             if (e == XmlPullParser.START_TAG && parser.name == "table") {
                 val name = OoxmlXml.attr(parser, "displayName") ?: OoxmlXml.attr(parser, "name") ?: return null
                 val ref = OoxmlXml.attr(parser, "ref") ?: return null
-                val addr = ref.split(":").joinToString(":") { "$sheetName.$it" }
+                val qSheet = quoteOdfSheet(sheetName)
+                val addr = ref.split(":").joinToString(":") { "$qSheet.$it" }
                 return OdfNamedRange(name, addr)
             }
             e = parser.next()
@@ -487,21 +490,26 @@ internal object OoxmlXlsx {
      * (JVM unit tests, or a device-side load failure) a pure-Kotlin best-effort applies.
      */
     private fun formatDisplayValue(value: Double, fmt: OdfNumberFormat, raw: String): String {
-        runCatching { return OfficeNative.formatValue(value, fmt) }
+        if (OfficeNative.isAvailable) {
+            runCatching { return OfficeNative.formatValue(value, fmt) }
+        }
         return kotlinFormat(value, fmt, raw)
     }
 
     /** Best-effort number/date rendering without the native engine. */
     private fun kotlinFormat(value: Double, fmt: OdfNumberFormat, raw: String): String {
+        if (!value.isFinite()) return raw
         if (fmt.isDate || fmt.isTime) return excelSerialToIso(value) ?: raw
         if (fmt.isScientific) {
-            return "%.${fmt.decimals ?: DEFAULT_SCIENTIFIC_DECIMALS}E".format(java.util.Locale.ROOT, value)
+            val dec = (fmt.decimals ?: DEFAULT_SCIENTIFIC_DECIMALS).coerceIn(0, 15)
+            return "%.${dec}E".format(java.util.Locale.ROOT, value)
         }
         if (fmt.isFraction) return raw
         val scaled = if (fmt.percent) value * 100 else value
-        val decimals = fmt.decimals ?: 0
+        if (!scaled.isFinite()) return raw
+        val decimals = (fmt.decimals ?: 0).coerceIn(0, 15)
         var s = if (decimals > 0) "%.${decimals}f".format(java.util.Locale.ROOT, scaled)
-        else kotlin.math.round(scaled).toLong().toString()
+        else "%.0f".format(java.util.Locale.ROOT, kotlin.math.round(scaled))
         if (fmt.grouping) s = groupThousands(s)
         if (fmt.percent) s += "%"
         fmt.currencySymbol?.let { s = "$it$s" }
@@ -676,6 +684,9 @@ internal object OoxmlXlsx {
 
     // ---- Helpers ----
 
+    private fun quoteOdfSheet(sheet: String): String =
+        if (sheet.all { it.isLetterOrDigit() || it == '_' }) sheet else "'$sheet'"
+
     /** Converts an Excel A1 range like "Sheet1!$A$1:$D$20" to an ODF address "Sheet1.A1:Sheet1.D20". */
     private fun a1RefToOdf(ref: String): String {
         return ref.split(",").joinToString(" ") { part ->
@@ -683,10 +694,11 @@ internal object OoxmlXlsx {
             val sheet = if (p.contains("!")) p.substringBefore("!").trim('\'', '$') else null
             val range = p.substringAfter("!").replace("$", "")
             if (sheet != null) {
+                val qSheet = quoteOdfSheet(sheet)
                 if (range.contains(":")) {
                     val (a, b) = range.split(":", limit = 2)
-                    "$sheet.$a:$sheet.$b"
-                } else "$sheet.$range"
+                    "$qSheet.$a:$qSheet.$b"
+                } else "$qSheet.$range"
             } else range
         }
     }

@@ -22,12 +22,21 @@ impl<'a> Evaluator<'a> {
 
             // ---- multi-criteria aggregation ----
             "SUMIFS" => {
-                let sum_vals = self.t_values(&a[0])?;
-                let mut pairs = Vec::new();
+                let sum_arg = self.t_arg(&a[0])?;
+                let mut crit_args = Vec::new();
+                let mut all_args = vec![sum_arg.clone()];
                 let mut i = 1;
                 while i + 1 < a.len() {
-                    pairs.push((self.t_values(&a[i])?, self.t_value(&a[i + 1])?));
+                    let rng = self.t_arg(&a[i])?;
+                    all_args.push(rng.clone());
+                    crit_args.push((rng, self.t_value(&a[i + 1])?));
                     i += 2;
+                }
+                let (mr, mc) = self.populated_extent(&all_args)?;
+                let sum_vals = self.range_values_clamped(&sum_arg, mr, mc)?;
+                let mut pairs = Vec::with_capacity(crit_args.len());
+                for (rng, crit) in crit_args {
+                    pairs.push((self.range_values_clamped(&rng, mr, mc)?, crit));
                 }
                 let mut total = 0.0;
                 for k in 0..sum_vals.len() {
@@ -47,14 +56,26 @@ impl<'a> Evaluator<'a> {
                 Ok(Value::Num(total))
             }
             "COUNTIFS" => {
-                let mut pairs = Vec::new();
+                let mut crit_args = Vec::new();
+                let mut all_args = Vec::new();
                 let mut i = 0;
                 while i + 1 < a.len() {
-                    pairs.push((self.t_values(&a[i])?, self.t_value(&a[i + 1])?));
+                    let rng = self.t_arg(&a[i])?;
+                    all_args.push(rng.clone());
+                    crit_args.push((rng, self.t_value(&a[i + 1])?));
                     i += 2;
                 }
+                let (mr, mc) = self.populated_extent(&all_args)?;
+                let mut pairs = Vec::with_capacity(crit_args.len());
+                let mut all_match_blank = !crit_args.is_empty();
+                for (rng, crit) in &crit_args {
+                    if !self.matches_criteria(&Value::Blank, crit)? {
+                        all_match_blank = false;
+                    }
+                    pairs.push((self.range_values_clamped(rng, mr, mc)?, crit.clone()));
+                }
                 let len = pairs.first().map(|p| p.0.len()).unwrap_or(0);
-                let mut c = 0;
+                let mut c = 0i64;
                 for k in 0..len {
                     let mut ok = true;
                     for (rng, crit) in &pairs {
@@ -67,15 +88,30 @@ impl<'a> Evaluator<'a> {
                         c += 1;
                     }
                 }
+                if all_match_blank {
+                    if let Some(Arg::RangeRef { r1, c1, r2, c2, .. }) = all_args.first() {
+                        let total = (((*r2 - *r1).abs() + 1) as i64) * (((*c2 - *c1).abs() + 1) as i64);
+                        c += (total - len as i64).max(0);
+                    }
+                }
                 Ok(Value::Num(c as f64))
             }
             "AVERAGEIFS" => {
-                let sum_vals = self.t_values(&a[0])?;
-                let mut pairs = Vec::new();
+                let sum_arg = self.t_arg(&a[0])?;
+                let mut crit_args = Vec::new();
+                let mut all_args = vec![sum_arg.clone()];
                 let mut i = 1;
                 while i + 1 < a.len() {
-                    pairs.push((self.t_values(&a[i])?, self.t_value(&a[i + 1])?));
+                    let rng = self.t_arg(&a[i])?;
+                    all_args.push(rng.clone());
+                    crit_args.push((rng, self.t_value(&a[i + 1])?));
                     i += 2;
+                }
+                let (mr, mc) = self.populated_extent(&all_args)?;
+                let sum_vals = self.range_values_clamped(&sum_arg, mr, mc)?;
+                let mut pairs = Vec::with_capacity(crit_args.len());
+                for (rng, crit) in crit_args {
+                    pairs.push((self.range_values_clamped(&rng, mr, mc)?, crit));
                 }
                 let mut total = 0.0;
                 let mut cnt = 0;
@@ -101,9 +137,14 @@ impl<'a> Evaluator<'a> {
                 }
             }
             "SUMPRODUCT" => {
-                let mut arrays = Vec::new();
+                let mut raw_args = Vec::with_capacity(a.len());
                 for t in a {
-                    let vs = self.t_values(t)?;
+                    raw_args.push(self.t_arg(t)?);
+                }
+                let (mr, mc) = self.populated_extent(&raw_args)?;
+                let mut arrays = Vec::new();
+                for arg in &raw_args {
+                    let vs = self.range_values_clamped(arg, mr, mc)?;
                     arrays.push(
                         vs.iter()
                             .map(|v| self.num_or_null(v).unwrap_or(0.0))
@@ -155,36 +196,56 @@ impl<'a> Evaluator<'a> {
             }
             "LCM" => {
                 let ints: Vec<i64> = self.all_nums(a)?.iter().map(|x| x.abs() as i64).collect();
-                let r = ints
-                    .into_iter()
-                    .reduce(|x, y| if x == 0 || y == 0 { 0 } else { x / gcd_l(x, y) * y })
-                    .unwrap_or(0);
-                Ok(Value::Num(r as f64))
+                let mut acc = match ints.first() {
+                    Some(&v) => v as i128,
+                    None => 0i128,
+                };
+                for &y in ints.iter().skip(1) {
+                    let yi = y as i128;
+                    if acc == 0 || yi == 0 {
+                        acc = 0;
+                    } else {
+                        let g = gcd_l(acc.min(i64::MAX as i128) as i64, y) as i128;
+                        acc = (acc / g).checked_mul(yi).ok_or_else(|| ferr("#NUM!"))?;
+                        if acc > i64::MAX as i128 {
+                            return Err(ferr("#NUM!"));
+                        }
+                    }
+                }
+                Ok(Value::Num(acc as f64))
             }
             "FACT" => {
                 let k = self.t_num(&a[0])? as i64;
-                if k < 0 {
+                if !(0..=170).contains(&k) {
                     return Err(ferr("#NUM!"));
                 }
                 Ok(Value::Num(fact_d(k)))
             }
             "COMBIN" => {
                 let nn = self.t_num(&a[0])? as i64;
-                let k = self.t_num(&a[1])? as i64;
-                if k < 0 || k > nn {
+                let k_raw = self.t_num(&a[1])? as i64;
+                if k_raw < 0 || k_raw > nn {
                     return Err(ferr("#NUM!"));
                 }
+                let k = k_raw.min(nn - k_raw);
                 let mut r = 1.0;
                 for i in 0..k {
                     r = r * (nn - i) as f64 / (i + 1) as f64;
+                    if !r.is_finite() {
+                        return Err(ferr("#NUM!"));
+                    }
                 }
-                Ok(Value::Num(math_round(r) as f64))
+                Ok(Value::Num(r.round()))
             }
             "RAND" => Ok(Value::Num(self.next_rand())),
             "RANDBETWEEN" => {
                 let lo = self.t_num(&a[0])? as i64;
                 let hi = self.t_num(&a[1])? as i64;
-                Ok(Value::Num((lo + (self.next_rand() * (hi - lo + 1) as f64) as i64) as f64))
+                if lo > hi {
+                    return Err(ferr("#NUM!"));
+                }
+                let span = (hi as i128 - lo as i128 + 1) as f64;
+                Ok(Value::Num((lo as f64 + (self.next_rand() * span).floor()).min(hi as f64)))
             }
             "SIN" => Ok(Value::Num(self.t_num(&a[0])?.sin())),
             "COS" => Ok(Value::Num(self.t_num(&a[0])?.cos())),

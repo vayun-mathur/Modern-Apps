@@ -91,7 +91,7 @@ internal fun OdfParser.parseSlideContent(
     var eventType = parser.next()
     val ctx = SlideCtx(styles, images, objectContents)
 
-    while (!(eventType == XmlPullParser.END_TAG && parser.depth == depth)) {
+    while (eventType != XmlPullParser.END_DOCUMENT && !(eventType == XmlPullParser.END_TAG && parser.depth == depth)) {
         if (eventType == XmlPullParser.START_TAG) {
             applySlideContentTag(parser, elements, notes, ctx)
         }
@@ -144,7 +144,9 @@ private fun OdfParser.readSlideNotes(
 ) {
     val noteDepth = parser.depth
     var noteEvent = parser.next()
-    while (!(noteEvent == XmlPullParser.END_TAG && parser.depth == noteDepth)) {
+    while (noteEvent != XmlPullParser.END_DOCUMENT &&
+        !(noteEvent == XmlPullParser.END_TAG && parser.depth == noteDepth)
+    ) {
         if (noteEvent == XmlPullParser.START_TAG && parser.name == "frame") {
             val frame = parseSingleFrame(parser, ctx.styles, ctx.images, ctx.objectContents)
             for (para in frame.paragraphs) {
@@ -177,7 +179,7 @@ internal fun OdfParser.parseSingleFrame(
     val depth = parser.depth
     var eventType = parser.next()
 
-    while (!(eventType == XmlPullParser.END_TAG && parser.depth == depth)) {
+    while (eventType != XmlPullParser.END_DOCUMENT && !(eventType == XmlPullParser.END_TAG && parser.depth == depth)) {
         if (eventType == XmlPullParser.START_TAG) {
             applyFrameTag(parser, styles, images, objectContents, frame)
         }
@@ -270,7 +272,9 @@ private fun OdfParser.readFrameTextBox(
 ) {
     val boxDepth = parser.depth
     var boxEvent = parser.next()
-    while (!(boxEvent == XmlPullParser.END_TAG && parser.depth == boxDepth)) {
+    while (boxEvent != XmlPullParser.END_DOCUMENT &&
+        !(boxEvent == XmlPullParser.END_TAG && parser.depth == boxDepth)
+    ) {
         if (isTag(boxEvent, parser, "p", "text")) {
             val spans = parseInlineContent(parser, "p", styles, images)
             if (spans.isNotEmpty()) frame.paragraphs.add(OdfParagraph(spans))
@@ -316,7 +320,9 @@ private fun OdfParser.readInlineImageData(
 ) {
     val imgDepth = parser.depth
     var imgEvent = parser.next()
-    while (!(imgEvent == XmlPullParser.END_TAG && parser.depth == imgDepth)) {
+    while (imgEvent != XmlPullParser.END_DOCUMENT &&
+        !(imgEvent == XmlPullParser.END_TAG && parser.depth == imgDepth)
+    ) {
         if (imgEvent == XmlPullParser.START_TAG && parser.name == "binary-data") {
             imgEvent = parser.next()
             if (imgEvent == XmlPullParser.TEXT) {
@@ -350,7 +356,7 @@ internal fun OdfParser.parseListInFrame(
     paragraphs: MutableList<OdfParagraph>) {
     val depth = parser.depth
     var eventType = parser.next()
-    while (!(eventType == XmlPullParser.END_TAG && parser.depth == depth)) {
+    while (eventType != XmlPullParser.END_DOCUMENT && !(eventType == XmlPullParser.END_TAG && parser.depth == depth)) {
         if (isTag(eventType, parser, "p", "text")) {
             val spans = parseInlineContent(parser, "p", styles, images)
             if (spans.isNotEmpty()) paragraphs.add(OdfParagraph(spans, ParagraphStyle.LIST_ITEM, listLevel = 1))
@@ -413,7 +419,7 @@ private fun OdfParser.readShapeText(
     val text = mutableListOf<OdfParagraph>()
     val depth = parser.depth
     var eventType = parser.next()
-    while (!(eventType == XmlPullParser.END_TAG && parser.depth == depth)) {
+    while (eventType != XmlPullParser.END_DOCUMENT && !(eventType == XmlPullParser.END_TAG && parser.depth == depth)) {
         if (isTag(eventType, parser, "p", "text")) {
             val spans = parseInlineContent(parser, "p", styles)
             if (spans.isNotEmpty()) text.add(OdfParagraph(spans))
@@ -565,7 +571,7 @@ internal fun OdfParser.parsePathShape(parser: XmlPullParser, styles: Map<String,
     val text = mutableListOf<OdfParagraph>()
     val depth = parser.depth
     var eventType = parser.next()
-    while (!(eventType == XmlPullParser.END_TAG && parser.depth == depth)) {
+    while (eventType != XmlPullParser.END_DOCUMENT && !(eventType == XmlPullParser.END_TAG && parser.depth == depth)) {
         if (isTag(eventType, parser, "p", "text")) {
             val spans = parseInlineContent(parser, "p", styles)
             if (spans.isNotEmpty()) text.add(OdfParagraph(spans))
@@ -766,6 +772,8 @@ private fun applySvgArc(path: SvgPathAcc, rel: Boolean) {
 private fun applySvgClose(path: SvgPathAcc) {
     path.closed = true
     path.raw.add(path.startX to path.startY)
+    // Clear command so stray numbers after Z don't spin infinitely without advancing path.i.
+    path.cmd = ' '
 }
 
 /** Maps a draw:points string (viewBox space) into absolute px@96 vertices. (Priority 8) */

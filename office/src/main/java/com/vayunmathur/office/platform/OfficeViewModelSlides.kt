@@ -45,7 +45,7 @@ import kotlinx.serialization.json.Json
 fun OfficeViewModel.addSlide(afterIndex: Int) {
     val doc = (state.value as? OfficeViewModel.ViewState.Loaded)?.document as? OdfDocument.Presentation ?: return
     val slides = doc.slides.toMutableList()
-    slides.add(afterIndex + 1, OdfSlide(
+    slides.add((afterIndex + 1).coerceIn(0, slides.size), OdfSlide(
         name = "Slide ${slides.size + 1}",
         elements = listOf(OdfSlideElement.Frame(OdfFrame(
             x = 50f, y = 50f, width = 600f, height = 100f,
@@ -57,7 +57,7 @@ fun OfficeViewModel.addSlide(afterIndex: Int) {
 
 fun OfficeViewModel.deleteSlide(index: Int) {
     val doc = (state.value as? OfficeViewModel.ViewState.Loaded)?.document as? OdfDocument.Presentation ?: return
-    if (doc.slides.size <= 1) return
+    if (doc.slides.size <= 1 || index !in doc.slides.indices) return
     val slides = doc.slides.toMutableList()
     slides.removeAt(index)
     updateDocument(doc.copy(slides = slides))
@@ -65,14 +65,15 @@ fun OfficeViewModel.deleteSlide(index: Int) {
 
 fun OfficeViewModel.duplicateSlide(index: Int) {
     val doc = (state.value as? OfficeViewModel.ViewState.Loaded)?.document as? OdfDocument.Presentation ?: return
+    if (index !in doc.slides.indices) return
     val slides = doc.slides.toMutableList()
     slides.add(index + 1, slides[index].copy(name = "${slides[index].name} (copy)"))
     updateDocument(doc.copy(slides = slides))
 }
 
 fun OfficeViewModel.moveSlideUp(index: Int) {
-    if (index <= 0) return
     val doc = (state.value as? OfficeViewModel.ViewState.Loaded)?.document as? OdfDocument.Presentation ?: return
+    if (index !in 1 until doc.slides.size) return
     val slides = doc.slides.toMutableList()
     val item = slides.removeAt(index)
     slides.add(index - 1, item)
@@ -81,7 +82,7 @@ fun OfficeViewModel.moveSlideUp(index: Int) {
 
 fun OfficeViewModel.moveSlideDown(index: Int) {
     val doc = (state.value as? OfficeViewModel.ViewState.Loaded)?.document as? OdfDocument.Presentation ?: return
-    if (index >= doc.slides.size - 1) return
+    if (index !in 0 until doc.slides.size - 1) return
     val slides = doc.slides.toMutableList()
     val item = slides.removeAt(index)
     slides.add(index + 1, item)

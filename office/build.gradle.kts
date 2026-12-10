@@ -38,6 +38,8 @@ rustNativeLib("office_engine", "office")
 rustNativeTests {
     nativeClasses.addAll(
         listOf(
+            "com.vayunmathur.office.data.odf.OfficeAuditRegressionTest",
+            "com.vayunmathur.office.data.odf.OfficeBugHuntRegressionTest",
             "com.vayunmathur.office.data.odf.OoxmlDirectSliceTest",
             "com.vayunmathur.office.data.odf.OoxmlImporterTest",
             "com.vayunmathur.office.data.odf.OoxmlRoundTripTest",
@@ -47,6 +49,8 @@ rustNativeTests {
             "com.vayunmathur.office.data.odf.W5XlsxKotlinFormatTest",
             "com.vayunmathur.office.platform.OfficeDocTombstoneTest",
             "com.vayunmathur.office.platform.OfficeSharingE2ETest",
+            "com.vayunmathur.office.platform.OfficeSyncBugHuntRegressionTest",
+            "com.vayunmathur.office.platform.OfficeViewModelAuditRegressionTest",
             "com.vayunmathur.office.platform.OfficeViewModelLiveSlice3Test",
             "com.vayunmathur.office.platform.OfficeViewModelSyncSlice3Test",
             "com.vayunmathur.office.platform.Slice4SyncLogicTest",

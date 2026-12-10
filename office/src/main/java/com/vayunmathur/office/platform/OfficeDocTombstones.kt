@@ -145,11 +145,13 @@ internal suspend fun OfficeViewModel.applyDocTombstone(
         ),
     )
     if (currentDocId == tombstone.docId) {
-        OfficeSync.stopLive()
+        stopLiveSession()
         currentTree?.close()
         currentTree = null
         currentDocId = null
         currentDocKey = null
+        remotePresenceMutable.value = emptyList()
+        isOnlineMutable.value = false
     }
 }
 

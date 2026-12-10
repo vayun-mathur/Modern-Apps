@@ -260,6 +260,7 @@ internal suspend fun OfficeViewModel.syncDoc(docId: String, key: ByteArray) = sy
     // Deleted docs stay deleted: never pull (or push) for a tombstoned doc,
     // so ops from a peer that has not seen the delete cannot resurrect it.
     if (isDocTombstoned(ds, docId)) return@withLock
+    if (currentDocId != null && currentDocId != docId) return@withLock
     // Never diff against an unloaded/empty editor state (e.g. while openOnlineDocument is still
     // loading asynchronously): diffing "" into the CRDT would tombstone every node and wipe the doc.
     if (state.value !is ViewState.Loaded) return@withLock
@@ -323,7 +324,7 @@ internal suspend fun OfficeViewModel.syncDoc(docId: String, key: ByteArray) = sy
         // Don't overwrite the editor if the user typed while this sync was running; the next
         // sync (triggered by that edit) will fold it in and re-merge. Prevents "deletes coming back".
         if (doc != null) withContext(Dispatchers.Main) {
-            if (editVersion == startVersion) {
+            if (editVersion == startVersion && (currentDocId == null || currentDocId == docId)) {
                 applyingRemote = true
                 try {
                     updateDocument(doc)
@@ -365,6 +366,8 @@ fun OfficeViewModel.shareCurrentDocument(
                     }
                 }
             }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (expected: Exception) {
             "Error: ${expected.message ?: expected.javaClass.simpleName}"
         }
@@ -506,6 +509,9 @@ fun OfficeViewModel.openOnlineDocument(meta: OfficeDocMeta) {
             val crdt = loadTree(ds, meta.docId) ?: DocumentTreeCrdt(OfficeSync.deviceId)
             // Refresh the (owner-signed) roster so op role-checks are correct before applying.
             runCatching { fetchMembers(meta.docId, key, currentOwnerKey) }
+            if (currentRole != OfficeRoles.OWNER) {
+                currentMembers[OfficeSync.deviceId]?.let { currentRole = it }
+            }
             // Pick up any owner rename since we last saw this doc.
             val title = runCatching { fetchTitle(meta.docId, key, currentOwnerKey) }.getOrNull() ?: meta.title
             if (title != meta.title) indexMutex.withLock {
@@ -541,9 +547,10 @@ fun OfficeViewModel.openOnlineDocument(meta: OfficeDocMeta) {
             val safeTitle = title.replace(Regex("[^A-Za-z0-9._-]"), "_").ifBlank { "document" }
             val file = java.io.File(ctx.cacheDir, "online_${meta.docId}.fodt")
             file.writeText(mergedXml)
+            val effectiveRole = currentRole
             withContext(Dispatchers.Main) {
                 loadDocument(Uri.fromFile(file), "$safeTitle.fodt", meta.docId, key)
-                isEditModeMutable.value = OfficeRoles.canEdit(meta.role) // viewers are read-only
+                isEditModeMutable.value = OfficeRoles.canEdit(effectiveRole) // viewers are read-only
             }
             // loadDocument() above already closed+nulled any prior tree; guard defensively.
             if (currentTree !== crdt) currentTree?.close()

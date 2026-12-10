@@ -139,14 +139,15 @@ fun OfficeViewModel.setMemberRole(memberId: String, role: String, onResult: (Boo
     val docId = currentDocId; val key = currentDocKey
     if (docId == null || key == null || currentRole != OfficeRoles.OWNER) { onResult(false); return }
     viewModelScope.launch(Dispatchers.IO) {
-        runCatching {
+        val ok = runCatching {
             OfficeSync.init(getApplication())
             recordMembers(docId, key, listOf(OfficeMember(memberId, "", role)))
             // Revoking read access requires rotating the content key so the removed member can no
             // longer decrypt new content.
             if (role == OfficeRoles.REVOKED) rotateKey(docId)
-        }
-        onResult(true)
+            true
+        }.getOrDefault(false)
+        withContext(Dispatchers.Main) { onResult(ok) }
     }
 }
 
@@ -214,7 +215,9 @@ internal suspend fun OfficeViewModel.rotateKey(docId: String) {
             newKey,
             listOf(syncJson.encodeToString(SignedOp(OfficeSync.deviceId, opSig, opsJson))))
     }
-    // Restart the live loop on the new key.
+    // Force-restart the live WebSocket + poll loops so callbacks bind to the new key (startLive
+    // otherwise early-returns when the channel name is unchanged).
+    stopLiveSession()
     startLive(docId, newKey)
 }
 

@@ -115,7 +115,7 @@ object OfficeNative {
                     CellDto(
                         text = c.text,
                         formula = c.formula,
-                        numberValue = c.numberValue,
+                        numberValue = c.numberValue?.takeIf { it.isFinite() },
                         valueType = c.valueType,
                         isCovered = c.isCovered,
                         numberFormat = c.numberFormat?.let { nfDtoOf(it) }

@@ -9,7 +9,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -28,15 +30,29 @@ import com.vayunmathur.office.ui.OfficeTabs
 
 /** Root navigation graph: home tabs plus the document editor routes. */
 @Composable
-fun Navigation(viewModel: OfficeViewModel, activity: MainActivity, intentUri: Uri?) {
-    val startedWithIntent = intentUri != null
+fun Navigation(viewModel: OfficeViewModel, activity: MainActivity, intentUri: Uri?, intentSeq: Int = 0) {
+    val startedWithIntent = remember { intentUri != null }
     var documentUri by rememberSaveable { mutableStateOf(intentUri) }
+    var handledIntentSeq by rememberSaveable { mutableIntStateOf(intentSeq) }
     val state by viewModel.state.collectAsState()
     val backStack = rememberNavBackStack<Route>(
         if (intentUri != null) Route.OfflineEditor(intentUri.toString()) else Route.OfflineHome
     )
 
     LaunchedEffect(Unit) { viewModel.initSync() }
+
+    LaunchedEffect(intentSeq, intentUri) {
+        if (intentSeq != handledIntentSeq && intentUri != null) {
+            handledIntentSeq = intentSeq
+            documentUri = intentUri
+            viewModel.loadDocument(intentUri, activity.resolveDisplayName(activity, intentUri))
+            if (backStack.backStack.lastOrNull() is Route.OfflineEditor) {
+                backStack.setLast(Route.OfflineEditor(intentUri.toString()))
+            } else {
+                backStack.add(Route.OfflineEditor(intentUri.toString()))
+            }
+        }
+    }
 
     if (documentUri != null && state is OfficeViewModel.ViewState.Empty) {
         viewModel.loadDocument(documentUri!!, activity.resolveDisplayName(activity, documentUri!!))

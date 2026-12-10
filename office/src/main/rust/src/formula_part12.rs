@@ -66,19 +66,24 @@ impl<'a> Evaluator<'a> {
     }
 
     fn unique_fn(&mut self, a: &[ArgThunk]) -> R<Value> {
-        let vals = self.t_values(&a[0])?;
+        let arg = self.t_arg(&a[0])?;
+        let (mr, mc) = self.populated_extent(std::slice::from_ref(&arg))?;
+        let vals = self.range_values_clamped(&arg, mr, mc)?;
         let by_col = a.len() > 1 && self.t_truthy(&a[1])?;
         if by_col {
             return Err(ferr("#VALUE!"));
         }
         let exactly_once = a.len() > 2 && self.t_truthy(&a[2])?;
+        let mut counts: HashMap<String, usize> = HashMap::with_capacity(vals.len());
+        let keys: Vec<String> = vals.iter().map(value_dedup_key).collect();
+        for k in &keys {
+            *counts.entry(k.clone()).or_insert(0) += 1;
+        }
+        let mut seen: HashSet<String> = HashSet::with_capacity(counts.len());
         let mut out = Vec::new();
-        for v in &vals {
-            if !out.contains(v) {
-                let count = vals.iter().filter(|x| *x == v).count();
-                if !exactly_once || count == 1 {
-                    out.push(v.clone());
-                }
+        for (v, k) in vals.into_iter().zip(keys) {
+            if seen.insert(k.clone()) && (!exactly_once || counts[&k] == 1) {
+                out.push(v);
             }
         }
         if out.is_empty() {
@@ -117,8 +122,11 @@ impl<'a> Evaluator<'a> {
         return Err(ferr("#VALUE!"));
         }
         let key = self.t_value(&a[0])?;
-        let lv = self.t_values(&a[1])?;
-        let rv = self.t_values(&a[2])?;
+        let l_arg = self.t_arg(&a[1])?;
+        let r_arg = self.t_arg(&a[2])?;
+        let (mr, mc) = self.populated_extent(&[l_arg.clone(), r_arg.clone()])?;
+        let lv = self.range_values_clamped(&l_arg, mr, mc)?;
+        let rv = self.range_values_clamped(&r_arg, mr, mc)?;
         if lv.is_empty() || rv.is_empty() {
         return Err(ferr("#N/A"));
         }

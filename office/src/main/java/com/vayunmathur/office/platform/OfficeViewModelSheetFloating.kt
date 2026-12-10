@@ -38,6 +38,7 @@ fun OfficeViewModel.cellCommentText(sheetIndex: Int, rowIndex: Int, cellIndex: I
 
 /** Sets a column width in px@96 (null resets to default). */
 fun OfficeViewModel.setColumnWidth(sheetIndex: Int, col: Int, widthPx: Float?) {
+    if (col < 0) return
     val doc = (state.value as? OfficeViewModel.ViewState.Loaded)?.document as? OdfDocument.Spreadsheet ?: return
     val sheets = doc.sheets.toMutableList()
     val sheet = sheets.getOrNull(sheetIndex) ?: return
@@ -50,6 +51,7 @@ fun OfficeViewModel.setColumnWidth(sheetIndex: Int, col: Int, widthPx: Float?) {
 
 /** Sets a row height in px@96 (null resets to default). */
 fun OfficeViewModel.setRowHeight(sheetIndex: Int, row: Int, heightPx: Float?) {
+    if (row < 0) return
     val doc = (state.value as? OfficeViewModel.ViewState.Loaded)?.document as? OdfDocument.Spreadsheet ?: return
     val sheets = doc.sheets.toMutableList()
     val sheet = sheets.getOrNull(sheetIndex) ?: return

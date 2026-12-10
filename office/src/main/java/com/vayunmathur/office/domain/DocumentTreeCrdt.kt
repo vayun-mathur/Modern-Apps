@@ -12,22 +12,30 @@ import com.vayunmathur.office.util.OfficeNative
  * Call [close] to release the native handle when the CRDT is no longer needed.
  */
 class DocumentTreeCrdt(device: String) {
-    private val handle: Long = OfficeNative.crdtNew(device)
+    private var handle: Long = if (OfficeNative.isAvailable) OfficeNative.crdtNew(device) else 0L
 
-    fun loadState(json: String) = OfficeNative.crdtLoadState(handle, json)
+    fun loadState(json: String) {
+        if (handle != 0L) OfficeNative.crdtLoadState(handle, json)
+    }
 
-    fun serialize(): String = OfficeNative.crdtSerialize(handle)
+    fun serialize(): String = if (handle != 0L) OfficeNative.crdtSerialize(handle) else ""
 
     /** Merge a batch of remote ops (a JSON array of Node). */
-    fun applyJson(opsJson: String) = OfficeNative.crdtApply(handle, opsJson)
+    fun applyJson(opsJson: String) {
+        if (handle != 0L) OfficeNative.crdtApply(handle, opsJson)
+    }
 
     /** Reconcile toward [xml]; returns produced ops as a JSON array (or "[]"). */
-    fun updateJson(xml: String): String = OfficeNative.crdtUpdate(handle, xml)
+    fun updateJson(xml: String): String = if (handle != 0L) OfficeNative.crdtUpdate(handle, xml) else "[]"
 
-    fun render(): String = OfficeNative.crdtRender(handle)
+    fun render(): String = if (handle != 0L) OfficeNative.crdtRender(handle) else ""
 
     /** JSON array of the current state's nodes (for re-baseline snapshots). */
-    fun toStateNodesJson(): String = OfficeNative.crdtToStateNodesJson(handle)
+    fun toStateNodesJson(): String = if (handle != 0L) OfficeNative.crdtToStateNodesJson(handle) else "[]"
 
-    fun close() = OfficeNative.crdtFree(handle)
+    fun close() {
+        val h = handle
+        handle = 0L
+        if (h != 0L) OfficeNative.crdtFree(h)
+    }
 }

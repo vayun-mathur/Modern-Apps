@@ -1,3 +1,19 @@
+// ---- Kotlin-style substring helpers ----------------------------------------
+
+fn substring_before(s: &str, delim: &str) -> String {
+    match s.find(delim) {
+        Some(i) => s[..i].to_string(),
+        None => s.to_string(),
+    }
+}
+
+fn substring_before_last(s: &str, delim: char, missing: &str) -> String {
+    match s.rfind(delim) {
+        Some(i) => s[..i].to_string(),
+        None => missing.to_string(),
+    }
+}
+
 fn substring_after_last(s: &str, delim: char) -> String {
     match s.rfind(delim) {
         Some(i) => s[i + delim.len_utf8()..].to_string(),
@@ -28,6 +44,9 @@ fn avg_of(list: &[f64]) -> f64 {
 }
 
 fn fact_d(k: i64) -> f64 {
+    if k > 170 {
+        return f64::INFINITY;
+    }
     let mut r = 1.0;
     let mut i = 2;
     while i <= k {
@@ -158,6 +177,47 @@ impl<'a> Evaluator<'a> {
             }
         }
         Ok(total)
+    }
+
+    /// Evaluates a range clipped to the target sheet's populated row/column extent when a
+    /// whole-column/row span exceeds the sheet, avoiding 1M-cell allocations in multi-criteria /
+    /// array functions. Preserves positional alignment across paired ranges up to `max_rows` / `max_cols`.
+    fn range_values_clamped(&mut self, arg: &Arg, max_r: i32, max_c: i32) -> R<Vec<Value>> {
+        match arg {
+            Arg::Scalar(v) => Ok(expand_value(v.clone())),
+            Arg::RangeRef { r1, c1, r2, c2, sheet } => {
+                let (r_lo, r_hi) = ((*r1).min(*r2), (*r1).max(*r2));
+                let (c_lo, c_hi) = ((*c1).min(*c2), (*c1).max(*c2));
+                let eff_r_hi = r_hi.min(r_lo + max_r - 1);
+                let eff_c_hi = c_hi.min(c_lo + max_c - 1);
+                if eff_r_hi < r_lo || eff_c_hi < c_lo {
+                    return Ok(Vec::new());
+                }
+                self.range_values(r_lo, c_lo, eff_r_hi, eff_c_hi, sheet)
+            }
+        }
+    }
+
+    /// Populated extent (rows, cols) needed to cover all populated cells referenced by `args`.
+    fn populated_extent(&self, args: &[Arg]) -> R<(i32, i32)> {
+        let mut max_r = 0i32;
+        let mut max_c = 0i32;
+        for arg in args {
+            if let Arg::RangeRef { r1, c1, r2, c2, sheet } = arg {
+                let idx = self.resolve_sheet_idx(sheet)?;
+                let sh = &self.wb.sheets[idx];
+                let (r_lo, r_hi) = ((*r1).min(*r2), (*r1).max(*r2));
+                let (c_lo, c_hi) = ((*c1).min(*c2), (*c1).max(*c2));
+                let pop_r = (sh.rows.len() as i32 - r_lo).clamp(0, r_hi - r_lo + 1);
+                max_r = max_r.max(pop_r);
+                let r_end = r_hi.min(sh.rows.len() as i32 - 1);
+                for r in r_lo.max(0)..=r_end {
+                    let pop_c = (sh.rows[r as usize].len() as i32 - c_lo).clamp(0, c_hi - c_lo + 1);
+                    max_c = max_c.max(pop_c);
+                }
+            }
+        }
+        Ok((max_r, max_c))
     }
 
     fn count_if_range(&mut self, arg: &Arg, crit: &Value) -> R<i64> {

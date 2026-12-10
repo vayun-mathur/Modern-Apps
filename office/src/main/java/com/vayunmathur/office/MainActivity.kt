@@ -4,6 +4,10 @@ import android.content.Intent
 import android.net.Uri
 import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.core.content.IntentCompat
 import com.vayunmathur.library.network.NetworkClient
 import com.vayunmathur.library.network.TrustBundle
@@ -19,7 +23,8 @@ import com.vayunmathur.office.data.odf.DocumentImporter
 /** Entry activity hosting Office home, join-link handling and document editing. */
 class MainActivity : MaActivity() {
     private val viewModel: OfficeViewModel by viewModels()
-    private var intentDocumentUri: Uri? = null
+    private var intentDocumentUri by mutableStateOf<Uri?>(null)
+    private var intentDocumentSeq by mutableIntStateOf(0)
 
     override fun onCreateBeforeContent() {
         // FIRST_PARTY: api.maproj.org + data.maproj.org -> ISRG+GTS
@@ -42,7 +47,7 @@ class MainActivity : MaActivity() {
     override fun Content() {
         // XR: spatial panel on headsets, direct render everywhere else.
         SpatialAppHost {
-            Navigation(viewModel, this, intentDocumentUri)
+            Navigation(viewModel, this, intentDocumentUri, intentDocumentSeq)
         }
     }
 
@@ -100,9 +105,18 @@ class MainActivity : MaActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        // singleTop: warm-start join links arrive here rather than through a fresh onCreate.
+        // singleTop: warm-start join links and viewed/shared document intents arrive here.
         setIntent(intent)
-        parseJoinLink(intent)?.let { handleJoinLink(it) }
+        val joinLink = parseJoinLink(intent)
+        if (joinLink != null) {
+            handleJoinLink(joinLink)
+        } else {
+            val docUri = extractDocumentUri(intent)
+            if (docUri != null && (docUri.scheme == "content" || docUri.scheme == "file")) {
+                intentDocumentUri = docUri
+                intentDocumentSeq++
+            }
+        }
     }
 
     /** Fires a sealed join request to the owner and confirms with a toast. */

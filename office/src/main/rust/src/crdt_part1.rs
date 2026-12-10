@@ -325,4 +325,23 @@ mod tests {
         c.load_state(dup_json);
         assert_eq!(c.render(), "a");
     }
+
+    #[test]
+    fn load_state_advances_clock_and_large_diff_does_not_oom() {
+        // Stale clock=0 behind existing node lamport=50 must not cause new_id collisions.
+        let mut c = DocumentTreeCrdt::new("A".into());
+        let stale_clock_json = r#"{"device":"A","clock":0,"nodes":[{"id":"50:A","parent":"","left":"","kind":"c","payload":"x","lamport":50,"dev":"A"}]}"#;
+        c.load_state(stale_clock_json);
+        let ops = c.update("xy");
+        assert!(ops.iter().all(|o| o.id != "50:A"), "new node id collided with existing node");
+        assert_eq!(c.render(), "xy");
+
+        // Large paragraph replacement exceeding LCS DP budget must still diff cleanly without OOM.
+        let mut big = DocumentTreeCrdt::new("A".into());
+        let a = format!("<p>{}</p>", "a".repeat(2000));
+        let b = format!("<p>{}</p>", "b".repeat(2000));
+        big.update(&a);
+        big.update(&b);
+        assert_eq!(big.render(), b);
+    }
 }

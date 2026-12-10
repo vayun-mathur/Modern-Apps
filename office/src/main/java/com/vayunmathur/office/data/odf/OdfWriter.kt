@@ -142,7 +142,9 @@ object OdfWriter {
         save: SaveAcc,
     ) {
         val name = entry.name
-        if (name in save.written || name == "META-INF/manifest.xml" || name in save.regenerated) return
+        if (name in save.written || name == "META-INF/manifest.xml" || name in save.regenerated ||
+            !OoxmlPackage.isSafeZipEntryName(name)
+        ) return
         when {
             name == "content.xml" -> {
                 writeEntry(

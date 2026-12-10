@@ -324,7 +324,7 @@ object OdfParser {
         val raw = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: ByteArray(0)
         // Flat ODF (.fodt/.fods/.fodp) is a single XML file, not a zip. (J70)
         if (!isZip(raw)) {
-            val xml = String(raw, Charsets.UTF_8)
+            val xml = String(raw, Charsets.UTF_8).removePrefix("\uFEFF")
             if (xml.contains("office:document")) {
                 textEntries["content.xml"] = xml
                 textEntries["styles.xml"] = xml
@@ -333,37 +333,58 @@ object OdfParser {
             return ZipEntries(textEntries, binaryEntries)
         }
 
+        var entryCount = 0
+        val totalRead = intArrayOf(0)
         ZipInputStream(raw.inputStream()).use { zip ->
             var entry = zip.nextEntry
-            while (entry != null) {
-                extractZipEntry(zip, entry, textEntries, binaryEntries, textFiles)
+            while (entry != null && entryCount < MAX_ZIP_ENTRIES && totalRead[0] < MAX_ZIP_TOTAL_BYTES) {
+                entryCount++
+                extractZipEntry(zip, entry, textEntries, binaryEntries, textFiles, totalRead)
                 entry = zip.nextEntry
             }
         }
         return ZipEntries(textEntries, binaryEntries)
     }
 
+    private const val MAX_ZIP_ENTRIES = 10_000
+    private const val MAX_ZIP_ENTRY_BYTES = 50 * 1024 * 1024
+    private const val MAX_ZIP_TOTAL_BYTES = 128 * 1024 * 1024
+
     /** True when the bytes start with the ZIP signature. */
     private fun isZip(raw: ByteArray): Boolean =
         raw.size >= 2 && raw[0] == 'P'.code.toByte() && raw[1] == 'K'.code.toByte()
 
-    /** Route one ZIP entry to the text or binary map. */
+    /** Route one ZIP entry to the text or binary map (bounded against zip bombs and traversal). */
     private fun extractZipEntry(
         zip: ZipInputStream,
         entry: java.util.zip.ZipEntry,
         textEntries: MutableMap<String, String>,
         binaryEntries: MutableMap<String, ByteArray>,
         textFiles: Set<String>,
+        totalRead: IntArray,
     ) {
         val name = entry.name
+        if (!OoxmlPackage.isSafeZipEntryName(name)) return
+        val remaining = MAX_ZIP_TOTAL_BYTES - totalRead[0]
         when {
-            name in textFiles -> textEntries[name] = zip.bufferedReader().readText()
-            name.startsWith("Object") && name.endsWith("content.xml") -> textEntries[name] =
-                zip.bufferedReader().readText()
+            name in textFiles -> {
+                val data = OoxmlPackage.readZipEntryBounded(zip, MAX_ZIP_ENTRY_BYTES, remaining) ?: return
+                totalRead[0] += data.size
+                textEntries[name] = data.toString(Charsets.UTF_8).removePrefix("\uFEFF")
+            }
+            name.startsWith("Object") && name.endsWith("content.xml") -> {
+                val data = OoxmlPackage.readZipEntryBounded(zip, MAX_ZIP_ENTRY_BYTES, remaining) ?: return
+                totalRead[0] += data.size
+                textEntries[name] = data.toString(Charsets.UTF_8).removePrefix("\uFEFF")
+            }
             !entry.isDirectory && (
                 name.startsWith("Pictures/") || name.startsWith("media/") ||
                 name.startsWith("ObjectReplacements") || name.startsWith("Thumbnails/")
-                ) -> binaryEntries[name] = zip.readBytes()
+                ) -> {
+                val data = OoxmlPackage.readZipEntryBounded(zip, MAX_ZIP_ENTRY_BYTES, remaining) ?: return
+                totalRead[0] += data.size
+                binaryEntries[name] = data
+            }
         }
     }
 

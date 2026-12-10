@@ -100,16 +100,18 @@ impl DocumentTreeCrdt {
         self.order.clear();
         self.nodes.clear();
         self.children_by_parent.clear();
+        let mut max_clock = s.clock;
         for n in s.nodes {
             if self.nodes.contains_key(&n.id) {
                 continue;
             }
+            max_clock = max_clock.max(n.lamport.max(n.attr_lamport));
             let c = n.clone();
             self.order.push(c.id.clone());
             self.children_by_parent.entry(c.parent.clone()).or_default().push(c.id.clone());
             self.nodes.insert(c.id.clone(), c);
         }
-        self.clock = s.clock;
+        self.clock = max_clock;
     }
 
     pub fn serialize(&self) -> String {
@@ -127,8 +129,8 @@ impl DocumentTreeCrdt {
         let parent = node.parent.clone();
         if !self.nodes.contains_key(&id) {
             self.order.push(id.clone());
+            self.children_by_parent.entry(parent).or_default().push(id.clone());
         }
-        self.children_by_parent.entry(parent).or_default().push(id.clone());
         self.nodes.insert(id, node);
     }
 
@@ -379,7 +381,8 @@ impl DocumentTreeCrdt {
 fn lcs(a: &[String], b: &[String]) -> Vec<(usize, usize)> {
     let n = a.len();
     let m = b.len();
-    if n == 0 || m == 0 {
+    // Cap DP table at ~8 MiB (2M i32 cells) so large paragraph pastes/replacements cannot OOM.
+    if n == 0 || m == 0 || n.saturating_mul(m) > 2_000_000 {
         return Vec::new();
     }
     let mut dp = vec![vec![0i32; m + 1]; n + 1];

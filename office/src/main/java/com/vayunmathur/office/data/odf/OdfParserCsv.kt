@@ -12,12 +12,13 @@ private const val ODF_ANGLE_DIVISOR = 10f
 // --- CSV parsing ---
 
 fun OdfParser.parseCsv(text: String, fileName: String, delimiter: Char = ','): OdfDocument.Spreadsheet {
+    val clean = text.removePrefix("\uFEFF")
     val acc = CsvAcc(delimiter = delimiter)
     // Single pass over the whole text so a quoted field can span commas AND newlines.
     // RFC-4180 style: "" inside a quoted field is a literal quote; \r\n / \r / \n end a record.
     var i = 0
-    while (i < text.length) {
-        i = stepCsvChar(text, i, acc)
+    while (i < clean.length) {
+        i = stepCsvChar(clean, i, acc)
     }
     // Flush the final record when the file doesn't end with a newline.
     if (acc.sb.isNotEmpty() || acc.fields.isNotEmpty()) acc.endRecord()

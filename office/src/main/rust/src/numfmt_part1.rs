@@ -100,8 +100,13 @@ mod tests {
 
     #[test]
     fn am_pm_is_recognised_in_both_spellings() {
-        assert!(kinds(&parse("h:mm AM/PM").unwrap()).contains(&"am-pm"));
-        assert!(kinds(&parse("h:mm A/P").unwrap()).contains(&"am-pm"));
+        let ampm = parse("h:mm AM/PM").unwrap();
+        assert_eq!(kinds(&ampm), vec!["hours", "text", "minutes", "text", "am-pm"]);
+        assert_eq!(ampm.date_time_tokens[3].text.as_deref(), Some(" "));
+
+        let ap = parse("h:mm A/P").unwrap();
+        assert_eq!(kinds(&ap), vec!["hours", "text", "minutes", "text", "am-pm"]);
+        assert_eq!(ap.date_time_tokens[3].text.as_deref(), Some(" "));
     }
 
     #[test]

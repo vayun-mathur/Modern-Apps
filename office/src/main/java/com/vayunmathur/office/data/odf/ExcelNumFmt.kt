@@ -287,7 +287,8 @@ internal object ExcelNumFmt {
         code[i].lowercaseChar() !in "ymdhs" &&
             code[i] != '"' &&
             code[i] != '\\' &&
-            !code.startsWith("AM/PM", i, true)
+            !code.startsWith("AM/PM", i, true) &&
+            !code.startsWith("A/P", i, true)
 
     private fun extractCurrency(code: String): String? {
         Regex("\\[\\$([^\\]-]*)").find(code)?.groupValues?.get(1)?.takeIf { it.isNotBlank() }?.let { return it }

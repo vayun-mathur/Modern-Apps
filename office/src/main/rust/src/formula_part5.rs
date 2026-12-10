@@ -118,21 +118,40 @@ impl<'a> Evaluator<'a> {
             }
             "ROUND" => {
                 let d = if a.len() > 1 { self.t_num(&a[1])? as i32 } else { 0 };
-                let f = 10f64.powi(d);
                 let x = self.t_num(&a[0])?;
-                Ok(Value::Num(math_round(x * f) as f64 / f))
+                let f = 10f64.powi(d.clamp(-308, 308));
+                if !f.is_finite() {
+                    Ok(Value::Num(x))
+                } else if f == 0.0 {
+                    Ok(Value::Num(0.0))
+                } else {
+                    let s = x * f;
+                    Ok(Value::Num(if s.is_finite() { (s + 0.5).floor() / f } else { x }))
+                }
             }
             "ROUNDUP" => {
                 let d = if a.len() > 1 { self.t_num(&a[1])? as i32 } else { 0 };
-                let f = 10f64.powi(d);
                 let x = self.t_num(&a[0])?;
-                Ok(Value::Num((x.abs() * f).ceil() / f * (if x < 0.0 { -1.0 } else { 1.0 })))
+                let f = 10f64.powi(d.clamp(-308, 308));
+                if !f.is_finite() || !(x * f).is_finite() {
+                    Ok(Value::Num(x))
+                } else if f == 0.0 {
+                    Ok(Value::Num(0.0))
+                } else {
+                    Ok(Value::Num((x.abs() * f).ceil() / f * (if x < 0.0 { -1.0 } else { 1.0 })))
+                }
             }
             "ROUNDDOWN" => {
                 let d = if a.len() > 1 { self.t_num(&a[1])? as i32 } else { 0 };
-                let f = 10f64.powi(d);
                 let x = self.t_num(&a[0])?;
-                Ok(Value::Num((x.abs() * f).floor() / f * (if x < 0.0 { -1.0 } else { 1.0 })))
+                let f = 10f64.powi(d.clamp(-308, 308));
+                if !f.is_finite() || !(x * f).is_finite() {
+                    Ok(Value::Num(x))
+                } else if f == 0.0 {
+                    Ok(Value::Num(0.0))
+                } else {
+                    Ok(Value::Num((x.abs() * f).floor() / f * (if x < 0.0 { -1.0 } else { 1.0 })))
+                }
             }
             "CEILING" => {
                 let step = if a.len() > 1 { self.t_num(&a[1])? } else { 1.0 };
