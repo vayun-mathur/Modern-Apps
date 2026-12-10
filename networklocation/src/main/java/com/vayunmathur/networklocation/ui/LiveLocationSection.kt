@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -18,10 +19,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.networklocation.R
 import com.vayunmathur.networklocation.platform.hasFineLocation
 import com.vayunmathur.networklocation.platform.locationUpdates
 import com.vayunmathur.networklocation.platform.reverseGeocode
@@ -31,6 +39,8 @@ import java.util.Locale
 /** Re-geocode only after the GPS fix has moved this far, not on every one-second fix. */
 private const val REGEOCODE_DISTANCE_M = 25f
 private const val NANOS_PER_SECOND = 1_000_000_000L
+private const val SECONDS_PER_MINUTE = 60L
+private const val SECONDS_PER_HOUR = 3_600L
 private const val TICK_MS = 1_000L
 
 private sealed interface GeocodeState {
@@ -55,17 +65,35 @@ fun LiveLocationSection(
         { context, lat, lon -> reverseGeocode(context, lat, lon) },
 ) {
     val context = LocalContext.current
-    if (!hasFineLocation(context)) {
-        Text(
-            "Location permission is not granted, so live positions cannot be shown.",
-            modifier = modifier,
-            style = MaterialTheme.typography.bodyMedium,
-        )
+    var hasPermission by remember(context) { mutableStateOf(hasFineLocation(context)) }
+    if (!LocalInspectionMode.current) {
+        val lifecycleOwner = LocalLifecycleOwner.current
+        DisposableEffect(lifecycleOwner, context) {
+            val observer = LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_RESUME) {
+                    hasPermission = hasFineLocation(context)
+                }
+            }
+            lifecycleOwner.lifecycle.addObserver(observer)
+            onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+        }
+    }
+
+    if (!hasPermission) {
+        Column(modifier) {
+            LiveCheckHeading()
+            Text(
+                stringResource(R.string.location_permission_needed),
+                modifier = Modifier.padding(top = Spacing.xs),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         return
     }
 
-    val gpsFlow = remember { locationUpdates(context, LocationManager.GPS_PROVIDER) }
-    val networkFlow = remember { locationUpdates(context, LocationManager.NETWORK_PROVIDER) }
+    val gpsFlow = remember(context) { locationUpdates(context, LocationManager.GPS_PROVIDER) }
+    val networkFlow = remember(context) { locationUpdates(context, LocationManager.NETWORK_PROVIDER) }
     val gps by gpsFlow.collectAsState(initial = null)
     val network by networkFlow.collectAsState(initial = null)
 
@@ -89,22 +117,40 @@ fun LiveLocationSection(
         geocode = GeocodeState.Looking
         geocode = geocodeLookup(context, fix.latitude, fix.longitude).fold(
             onSuccess = { a -> a?.let { GeocodeState.Found(it, fix) } ?: GeocodeState.NoMatch },
-            onFailure = { GeocodeState.Failed(it.message ?: it.javaClass.simpleName) },
+            onFailure = { error ->
+                val reason = error.message?.takeIf { it.isNotBlank() } ?: error.javaClass.simpleName
+                GeocodeState.Failed(reason)
+            },
         )
     }
 
     Column(modifier) {
-        Text("Live check", style = MaterialTheme.typography.titleMedium)
-        FixCard("GPS", gps, now, emptyText = "Waiting for a GPS fix… (go outside or near a window)")
+        LiveCheckHeading()
         FixCard(
-            "Network location (this app)",
-            network,
-            now,
-            emptyText = "No network fix yet. Cell and Wi-Fi scans resolve against the offline stores.",
+            title = stringResource(R.string.provider_gps),
+            fix = gps,
+            now = now,
+            emptyText = stringResource(R.string.waiting_for_gps),
+        )
+        FixCard(
+            title = stringResource(R.string.provider_network),
+            fix = network,
+            now = now,
+            emptyText = stringResource(R.string.waiting_for_network),
             comparedTo = gps,
         )
         GeocodeCard(geocode)
     }
+}
+
+@Composable
+private fun LiveCheckHeading() {
+    Text(
+        stringResource(R.string.live_check_title),
+        style = MaterialTheme.typography.titleMedium,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
 }
 
 @Composable
@@ -115,47 +161,100 @@ private fun FixCard(
     emptyText: String,
     comparedTo: Location? = null,
 ) {
-    Card(Modifier.fillMaxWidth().padding(top = 12.dp)) {
-        Column(Modifier.padding(16.dp)) {
-            Text(title, style = MaterialTheme.typography.titleSmall)
+    Card(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = Spacing.md),
+    ) {
+        Column(Modifier.padding(Spacing.lg)) {
+            Text(
+                title,
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             if (fix == null) {
-                Text(emptyText, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    emptyText,
+                    Modifier.padding(top = Spacing.xs),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 return@Column
             }
             Text(
                 coords(fix.latitude, fix.longitude),
-                Modifier.padding(top = 4.dp),
+                Modifier.padding(top = Spacing.xs),
                 style = MaterialTheme.typography.bodyLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
+            val ageSeconds = (now - fix.elapsedRealtimeNanos).coerceAtLeast(0) / NANOS_PER_SECOND
             val details = buildList {
-                if (fix.hasAccuracy()) add("±%.0f m".format(Locale.US, fix.accuracy))
-                add("${(now - fix.elapsedRealtimeNanos).coerceAtLeast(0) / NANOS_PER_SECOND} s ago")
-                comparedTo?.let { add("%.0f m from GPS".format(Locale.US, it.distanceTo(fix))) }
+                if (fix.hasAccuracy()) add(stringResource(R.string.fix_accuracy, fix.accuracy))
+                add(formatAge(ageSeconds))
+                comparedTo?.let { add(stringResource(R.string.distance_from_gps, it.distanceTo(fix))) }
             }
-            Text(details.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
+            Text(
+                details.joinToString(" · "),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
 
 @Composable
+private fun formatAge(seconds: Long): String = when {
+    seconds < SECONDS_PER_MINUTE -> stringResource(R.string.fix_age_seconds, seconds)
+    seconds < SECONDS_PER_HOUR -> stringResource(R.string.fix_age_minutes, seconds / SECONDS_PER_MINUTE)
+    else -> stringResource(R.string.fix_age_hours, seconds / SECONDS_PER_HOUR)
+}
+
+@Composable
 private fun GeocodeCard(state: GeocodeState) {
-    Card(Modifier.fillMaxWidth().padding(top = 12.dp)) {
-        Column(Modifier.padding(16.dp)) {
-            Text("Offline geocoder (GPS position)", style = MaterialTheme.typography.titleSmall)
-            val body = Modifier.padding(top = 4.dp)
+    Card(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = Spacing.md),
+    ) {
+        Column(Modifier.padding(Spacing.lg)) {
+            Text(
+                stringResource(R.string.provider_geocoder),
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            val body = Modifier.padding(top = Spacing.xs)
             when (state) {
-                GeocodeState.WaitingForGps ->
-                    Text("Waiting for a GPS fix to look up.", body, style = MaterialTheme.typography.bodyMedium)
-                GeocodeState.Looking -> Text(
-                    "Looking up… the first lookup after the service starts can take a while " +
-                        "while the database opens.",
+                GeocodeState.WaitingForGps -> Text(
+                    stringResource(R.string.geocoder_waiting),
                     body,
                     style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                GeocodeState.NoMatch ->
-                    Text("No nearby record in the database.", body, style = MaterialTheme.typography.bodyMedium)
-                is GeocodeState.Failed ->
-                    Text("Lookup failed: ${state.message}", body, style = MaterialTheme.typography.bodyMedium)
+                GeocodeState.Looking -> Text(
+                    stringResource(R.string.geocoder_looking),
+                    body,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                GeocodeState.NoMatch -> Text(
+                    stringResource(R.string.geocoder_no_match),
+                    body,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                is GeocodeState.Failed -> Text(
+                    stringResource(R.string.geocoder_failed, state.message),
+                    body,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 is GeocodeState.Found -> FoundAddress(state.address, state.from)
             }
         }
@@ -165,18 +264,33 @@ private fun GeocodeCard(state: GeocodeState) {
 @Composable
 private fun FoundAddress(a: Address, from: Location) {
     Text(
-        a.getAddressLine(0) ?: a.featureName ?: "(unnamed)",
-        Modifier.padding(top = 4.dp),
+        a.getAddressLine(0) ?: a.featureName ?: stringResource(R.string.unnamed_place),
+        Modifier.padding(top = Spacing.xs),
         style = MaterialTheme.typography.bodyLarge,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
     )
     val parts = listOfNotNull(a.thoroughfare, a.locality, a.adminArea, a.postalCode, a.countryCode)
-    if (parts.isNotEmpty()) Text(parts.joinToString(", "), style = MaterialTheme.typography.bodyMedium)
-    val match = FloatArray(1)
-    Location.distanceBetween(from.latitude, from.longitude, a.latitude, a.longitude, match)
-    Text(
-        "Record at ${coords(a.latitude, a.longitude)} · %.0f m from the GPS fix".format(Locale.US, match[0]),
-        style = MaterialTheme.typography.bodySmall,
-    )
+    if (parts.isNotEmpty()) {
+        Text(
+            parts.joinToString(", "),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+    if (a.hasLatitude() && a.hasLongitude()) {
+        val match = FloatArray(1)
+        Location.distanceBetween(from.latitude, from.longitude, a.latitude, a.longitude, match)
+        Text(
+            stringResource(R.string.geocoder_record_detail, coords(a.latitude, a.longitude), match[0]),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
 }
 
 private fun coords(lat: Double, lon: Double) = "%.6f, %.6f".format(Locale.US, lat, lon)

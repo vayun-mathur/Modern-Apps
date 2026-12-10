@@ -54,10 +54,7 @@ class ServicesAndNavigationTest {
         installAllDbs()
         rule.setContent { Navigation() }
         rule.onNodeWithText("Offline databases").assertIsDisplayed()
-        rule.onNodeWithText(
-            "All offline databases are installed. Positioning and geocoding work without " +
-                "a network connection.",
-        ).assertIsDisplayed()
+        rule.onNodeWithText("All databases installed.").assertIsDisplayed()
     }
 
     @Test

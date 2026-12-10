@@ -42,21 +42,15 @@ class ScreensComposeTest {
     }
 
     @Test
-    fun `setup screen explains the provider and offers the download`() {
+    fun `setup screen lists databases and offers the download`() {
         clearDbs()
         shadowOf(context as Application)
             .denyPermissions(Manifest.permission.ACCESS_FINE_LOCATION)
         var ready = false
         rule.setContent { SetupScreen(onReady = { ready = true }) }
         rule.onNodeWithText("Network Location").assertIsDisplayed()
-        rule.onNodeWithText(
-            "Provides the system network-location provider and an on-device, offline " +
-                "geocoder. Both resolve entirely on device from the downloaded databases " +
-                "below — nothing is sent to a positioning service. Always on — there is no " +
-                "disable switch.",
-        ).assertIsDisplayed()
         rule.onNodeWithText("Offline databases").assertIsDisplayed()
-        // The button sits below the fold of the scrolling column.
+        rule.onNodeWithText("Downloads over Wi-Fi for offline location and geocoding.").assertIsDisplayed()
         rule.onNodeWithText("Download offline databases").assertExists()
         assertTrue(!ready, "onReady must not fire before the databases exist")
     }
@@ -66,12 +60,17 @@ class ScreensComposeTest {
         installAllDbs()
         var ready = false
         rule.setContent { SetupScreen(onReady = { ready = true }) }
-        rule.onNodeWithText(
-            "All offline databases are installed. Positioning and geocoding work without " +
-                "a network connection.",
-        ).assertIsDisplayed()
+        rule.onNodeWithText("All databases installed.").assertIsDisplayed()
         rule.waitUntil(5_000) { ready }
         assertTrue(ready)
+    }
+
+    @Test
+    fun `partial database install displays 100 percent for completed file`() {
+        clearDbs()
+        OfflineDatabases.file(context, OfflineDatabases.CELL).writeBytes(byteArrayOf(1))
+        rule.setContent { SetupScreen(onReady = {}) }
+        rule.onNodeWithText("100.0%").assertExists()
     }
 
     @Test
@@ -81,13 +80,9 @@ class ScreensComposeTest {
             .denyPermissions(Manifest.permission.ACCESS_FINE_LOCATION)
         rule.setContent { StatusScreen() }
         rule.onNodeWithText("Network Location").assertIsDisplayed()
-        rule.onNodeWithText(
-            "Location permission is not granted, so live positions cannot be shown.",
-        ).assertIsDisplayed()
-        rule.onNodeWithText(
-            "All offline databases are installed. Positioning and geocoding work without " +
-                "a network connection.",
-        ).assertIsDisplayed()
+        rule.onNodeWithText("Live check").assertIsDisplayed()
+        rule.onNodeWithText("Location permission needed for live status.").assertIsDisplayed()
+        rule.onNodeWithText("All databases installed.").assertIsDisplayed()
     }
 
     @Test
@@ -101,13 +96,11 @@ class ScreensComposeTest {
         rule.setContent { LiveLocationSection() }
         rule.onNodeWithText("Live check").assertIsDisplayed()
         rule.onNodeWithText("GPS").assertIsDisplayed()
-        rule.onNodeWithText("Waiting for a GPS fix… (go outside or near a window)").assertIsDisplayed()
-        rule.onNodeWithText("Network location (this app)").assertIsDisplayed()
-        rule.onNodeWithText(
-            "No network fix yet. Cell and Wi-Fi scans resolve against the offline stores.",
-        ).assertIsDisplayed()
-        rule.onNodeWithText("Offline geocoder (GPS position)").assertIsDisplayed()
-        rule.onNodeWithText("Waiting for a GPS fix to look up.").assertIsDisplayed()
+        rule.onNodeWithText("Waiting for GPS fix…").assertIsDisplayed()
+        rule.onNodeWithText("Network location").assertIsDisplayed()
+        rule.onNodeWithText("Waiting for network fix…").assertIsDisplayed()
+        rule.onNodeWithText("Offline geocoder").assertIsDisplayed()
+        rule.onNodeWithText("Waiting for GPS.").assertIsDisplayed()
     }
 
     @Test
@@ -129,10 +122,10 @@ class ScreensComposeTest {
         rule.onNodeWithText("37.421500, -122.084000").assertIsDisplayed()
         // The shadow geocoder has no canned address, so the lookup settles on no-match.
         rule.waitUntil(5_000) {
-            rule.onAllNodesWithText("No nearby record in the database.")
+            rule.onAllNodesWithText("No nearby address.")
                 .fetchSemanticsNodes().isNotEmpty()
         }
-        rule.onNodeWithText("No nearby record in the database.").assertIsDisplayed()
+        rule.onNodeWithText("No nearby address.").assertIsDisplayed()
     }
 
     @Test
@@ -207,7 +200,24 @@ class ScreensComposeTest {
         }
         rule.onNodeWithText("123 Main St").assertIsDisplayed()
         rule.onNodeWithText("Main St, Springfield, CA, 12345, US").assertExists()
-        rule.onNodeWithText("m from the GPS fix", substring = true).assertExists()
+        rule.onNodeWithText("m from GPS", substring = true).assertExists()
+    }
+
+    @Test
+    fun `live section handles a found address without coordinates`() {
+        setGpsFix()
+        val address = android.location.Address(java.util.Locale.US).apply {
+            setAddressLine(0, "456 Oak Ave")
+            locality = "Springfield"
+        }
+        rule.setContent {
+            LiveLocationSection(geocodeLookup = { _, _, _ -> Result.success(address) })
+        }
+        rule.waitUntil(5_000) {
+            rule.onAllNodesWithText("456 Oak Ave").fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onNodeWithText("456 Oak Ave").assertIsDisplayed()
+        rule.onNodeWithText("Springfield").assertExists()
     }
 
     @Test
@@ -232,7 +242,7 @@ class ScreensComposeTest {
             LiveLocationSection(geocodeLookup = { _, _, _ -> gate.await() })
         }
         rule.waitUntil(5_000) {
-            rule.onAllNodesWithText("Looking up…", substring = true)
+            rule.onAllNodesWithText("Looking up…")
                 .fetchSemanticsNodes().isNotEmpty()
         }
         gate.complete(Result.success(null))

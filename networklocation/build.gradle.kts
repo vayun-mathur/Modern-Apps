@@ -68,6 +68,8 @@ dependencies {
     // Resumable, checksummed, unmetered-only fetch of the offline databases, which are no
     // longer bundled (see OfflineDatabases). Also supplies the progress UI on the status screen.
     implementation(project(":library:downloadservice"))
+    // Observe ModelDownloadWorker state across screen reopens and surface failures for retry.
+    implementation(libs.androidx.work.runtime.ktx)
     // Android XR: same APK runs flat on phone and as a spatial panel
     // on headsets; SpatialAppHost decides at runtime.
     implementation(project(":library:xr"))
@@ -75,8 +77,6 @@ dependencies {
     // at runtime), but unit tests exercise GeocodeService's provider callbacks on the
     // JVM, so the stub signatures must be on the test runtime classpath too.
     testImplementation(project(":library:locationprovider"))
-    // For initializing WorkManager when a test taps the offline-database download button.
-    testImplementation(libs.androidx.work.runtime.ktx)
     // The offline geocoder search runs natively (Rust/ruzstd) over geocoder.db; there is no
     // Kotlin-side DB code, so no zstd-jni / serialization deps are needed here.
 }

@@ -7,33 +7,25 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.DesktopMaxWidthContainer
-import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.Text
-import com.vayunmathur.networklocation.ui.OfflineDatabaseSection
+import com.vayunmathur.library.ui.Spacing
+import com.vayunmathur.networklocation.R
 
-/** First-run screen: what the app does, and the offline-database download it cannot work without. */
+/** First-run screen: offline-database download required before the provider can serve fixes. */
 @Composable
 fun SetupScreen(onReady: () -> Unit) {
-    AppScaffold(title = "Network Location") { padding ->
-        // Letterboxed on expanded windows so the status text keeps a readable measure.
+    AppScaffold(title = stringResource(R.string.app_name)) { padding ->
+        // Letterboxed on expanded windows so the content keeps a readable measure.
         DesktopMaxWidthContainer(Modifier.padding(padding)) {
             Column(
                 Modifier
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
-                    .padding(24.dp)
+                    .padding(Spacing.lg),
             ) {
-                Text(
-                    "Provides the system network-location provider and an on-device, offline " +
-                        "geocoder. Both resolve entirely on device from the downloaded databases " +
-                        "below — nothing is sent to a positioning service. Always on — there is no " +
-                        "disable switch.",
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                OfflineDatabaseSection(Modifier.padding(top = 24.dp), onReady = onReady)
+                OfflineDatabaseSection(onReady = onReady)
             }
         }
     }

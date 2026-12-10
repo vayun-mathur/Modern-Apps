@@ -1,4 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Network Location</string>
+
+    <!-- Offline database download section -->
+    <string name="offline_databases_title">Offline databases</string>
+    <string name="offline_databases_summary">Downloads over Wi-Fi for offline location and geocoding.</string>
+    <string name="offline_databases_installed">All databases installed.</string>
+    <string name="db_geocoder_label">Offline geocoder</string>
+    <string name="db_wifi_label">Wi-Fi beacon store</string>
+    <string name="db_cell_label">Cell beacon store</string>
+    <string name="download_databases">Download offline databases</string>
+    <string name="downloading_over_wifi">Downloading over Wi-Fi…</string>
+    <string name="download_failed">Download failed.</string>
+    <string name="retry_download">Retry download</string>
+
+    <!-- Live location check -->
+    <string name="live_check_title">Live check</string>
+    <string name="location_permission_needed">Location permission needed for live status.</string>
+    <string name="provider_gps">GPS</string>
+    <string name="provider_network">Network location</string>
+    <string name="provider_geocoder">Offline geocoder</string>
+    <string name="waiting_for_gps">Waiting for GPS fix…</string>
+    <string name="waiting_for_network">Waiting for network fix…</string>
+    <string name="fix_accuracy">±%1$.0f m</string>
+    <string name="fix_age_seconds">%1$d s ago</string>
+    <string name="fix_age_minutes">%1$d m ago</string>
+    <string name="fix_age_hours">%1$d h ago</string>
+    <string name="distance_from_gps">%1$.0f m from GPS</string>
+    <string name="geocoder_waiting">Waiting for GPS.</string>
+    <string name="geocoder_looking">Looking up…</string>
+    <string name="geocoder_no_match">No nearby address.</string>
+    <string name="geocoder_failed">Lookup failed: %1$s</string>
+    <string name="geocoder_record_detail">%1$s · %2$.0f m from GPS</string>
+    <string name="unnamed_place">Unnamed</string>
 </resources>

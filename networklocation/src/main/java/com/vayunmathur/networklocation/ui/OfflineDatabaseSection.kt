@@ -1,6 +1,8 @@
 package com.vayunmathur.networklocation.ui
 
 import android.content.Context
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -10,29 +12,44 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
 import com.vayunmathur.library.downloadservice.FileProgressItem
 import com.vayunmathur.library.downloadservice.ModelDownloadItem
 import com.vayunmathur.library.downloadservice.ModelDownloadWorker
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.util.DataStoreUtils
+import com.vayunmathur.networklocation.R
 import com.vayunmathur.networklocation.platform.OfflineDatabases
+import kotlinx.coroutines.flow.flowOf
+
+private data class DatabaseEntry(
+    val fileName: String,
+    @param:StringRes val labelRes: Int,
+)
+
+private val DATABASE_ENTRIES = listOf(
+    DatabaseEntry(OfflineDatabases.GEOCODER, R.string.db_geocoder_label),
+    DatabaseEntry(OfflineDatabases.WIFI, R.string.db_wifi_label),
+    DatabaseEntry(OfflineDatabases.CELL, R.string.db_cell_label),
+)
 
 /**
  * Offline-database section of the provider's status screen: what is on disk, and a control to
  * fetch what is not.
  *
  * The download is user-initiated rather than automatic because it is many gigabytes, and
- * unmetered-only so it never lands on a cellular bill. Nothing here gates the provider - the two
- * framework services keep running throughout, but with no store present every beacon lookup
- * misses, so no position is reported until the beacon stores arrive. Geocoding is likewise
- * unavailable until the geocoder database arrives.
+ * unmetered-only so it never lands on a cellular bill.
  */
 @Composable
 fun OfflineDatabaseSection(modifier: Modifier = Modifier, onReady: () -> Unit = {}) {
@@ -40,75 +57,125 @@ fun OfflineDatabaseSection(modifier: Modifier = Modifier, onReady: () -> Unit = 
     // no device-protected storage or DataStore to read that state from (both fail there
     // rather than reporting "absent"), so previews short-circuit to that fixed state.
     if (LocalInspectionMode.current) {
-        Column(modifier) {
-            Text("Offline databases", style = MaterialTheme.typography.titleMedium)
-            OfflineDatabaseBlurb()
-            for ((_, label, _) in offlineDatabaseEntries()) {
-                FileProgressItem(label = label, progress = 0.0, speedMbps = 0.0, isDone = false)
-            }
-            Button(
-                onClick = {},
-                enabled = false,
-                modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
-            ) {
-                Text("Download offline databases")
-            }
-        }
+        OfflineDatabasePreview(modifier)
         return
     }
 
     val context = LocalContext.current
-    val ds = remember { DataStoreUtils.getInstance(context) }
+    val ds = remember(context) { DataStoreUtils.getInstance(context) }
 
-    val databases = remember { offlineDatabaseEntries() }
-    var requested by remember { mutableStateOf(false) }
+    var requested by rememberSaveable { mutableStateOf(false) }
+    val workInfos by remember(context) {
+        try {
+            WorkManager.getInstance(context)
+                .getWorkInfosByTagFlow(ModelDownloadWorker::class.java.name)
+        } catch (_: IllegalStateException) {
+            flowOf(emptyList())
+        }
+    }.collectAsState(initial = emptyList())
+    val isWorkActive = workInfos.any {
+        it.state == WorkInfo.State.ENQUEUED ||
+            it.state == WorkInfo.State.RUNNING ||
+            it.state == WorkInfo.State.BLOCKED
+    }
+    val isWorkFailed = !isWorkActive && workInfos.any { it.state == WorkInfo.State.FAILED }
+    LaunchedEffect(isWorkFailed) {
+        if (isWorkFailed) requested = false
+    }
+
     // Presence is re-read whenever a download's progress moves: the worker publishes 1.0 only
     // after the finished file has been renamed into place, so the last tick sees it on disk.
-    val progress = databases.map { (name, _, _) -> ds.doubleFlow("progress_$name").collectAsState(0.0).value }
-    val allPresent = remember(requested, progress) { OfflineDatabases.allPresent(context) }
+    val progressValues = DATABASE_ENTRIES.map { entry ->
+        ds.doubleFlow("progress_${entry.fileName}").collectAsState(0.0).value
+    }
+    val allPresent = remember(requested, progressValues) { OfflineDatabases.allPresent(context) }
     LaunchedEffect(allPresent) {
         if (allPresent) onReady()
     }
 
     Column(modifier) {
-        Text("Offline databases", style = MaterialTheme.typography.titleMedium)
+        OfflineDatabaseHeading()
 
         if (allPresent) {
             Text(
-                "All offline databases are installed. Positioning and geocoding work without " +
-                    "a network connection.",
-                modifier = Modifier.padding(top = 8.dp),
+                stringResource(R.string.offline_databases_installed),
+                modifier = Modifier.padding(top = Spacing.xs),
                 style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             return@Column
         }
 
-        OfflineDatabaseBlurb()
-        DatabaseProgressRows(context, ds, databases)
+        OfflineDatabaseSummary()
+        DatabaseProgressRows(context, ds, progressValues)
+        if (isWorkFailed) {
+            Text(
+                stringResource(R.string.download_failed),
+                modifier = Modifier.padding(top = Spacing.md),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
         DownloadDatabasesButton(
             context = context,
-            databases = databases,
-            requested = requested,
+            isDownloading = isWorkActive || (requested && !isWorkFailed),
+            isRetry = isWorkFailed,
             onRequested = { requested = true },
         )
     }
 }
 
-private fun offlineDatabaseEntries() = listOf(
-    Triple(OfflineDatabases.GEOCODER, "Offline geocoder", "addresses and place lookup"),
-    Triple(OfflineDatabases.WIFI, "Wi-Fi beacon store", "offline Wi-Fi positioning"),
-    Triple(OfflineDatabases.CELL, "Cell beacon store", "offline cell positioning"),
-)
+@Composable
+private fun OfflineDatabasePreview(modifier: Modifier) {
+    Column(modifier) {
+        OfflineDatabaseHeading()
+        OfflineDatabaseSummary()
+        Column(
+            modifier = Modifier.padding(top = Spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+        ) {
+            for (entry in DATABASE_ENTRIES) {
+                FileProgressItem(
+                    label = stringResource(entry.labelRes),
+                    progress = 0.0,
+                    speedMbps = 0.0,
+                    isDone = false,
+                )
+            }
+        }
+        Button(
+            onClick = {},
+            enabled = false,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = Spacing.lg),
+        ) {
+            Text(
+                stringResource(R.string.download_databases),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
 
 @Composable
-private fun OfflineDatabaseBlurb() {
+private fun OfflineDatabaseHeading() {
     Text(
-        "The offline databases are large and are downloaded separately to keep the system " +
-            "image small. Until they are installed, positioning and geocoding are " +
-            "unavailable - nothing is looked up over the network. Downloads only run on " +
-            "Wi-Fi and resume if interrupted.",
-        modifier = Modifier.padding(top = 8.dp),
+        stringResource(R.string.offline_databases_title),
+        style = MaterialTheme.typography.titleMedium,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
+}
+
+@Composable
+private fun OfflineDatabaseSummary() {
+    Text(
+        stringResource(R.string.offline_databases_summary),
+        modifier = Modifier.padding(top = Spacing.xs),
         style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }
 
@@ -116,27 +183,37 @@ private fun OfflineDatabaseBlurb() {
 private fun DatabaseProgressRows(
     context: Context,
     ds: DataStoreUtils,
-    databases: List<Triple<String, String, String>>,
+    progressValues: List<Double>,
 ) {
-    for ((name, label, _) in databases) {
-        val progress by ds.doubleFlow("progress_$name").collectAsState(0.0)
-        val speedMbps by ds.doubleFlow("speed_$name").collectAsState(0.0)
-        FileProgressItem(
-            label = label,
-            progress = progress,
-            speedMbps = speedMbps,
-            isDone = OfflineDatabases.isPresent(context, name),
-        )
+    Column(
+        modifier = Modifier.padding(top = Spacing.lg),
+        verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+    ) {
+        DATABASE_ENTRIES.forEachIndexed { index, entry ->
+            val speedMbps by ds.doubleFlow("speed_${entry.fileName}").collectAsState(0.0)
+            val isDone = OfflineDatabases.isPresent(context, entry.fileName)
+            FileProgressItem(
+                label = stringResource(entry.labelRes),
+                progress = if (isDone) 1.0 else progressValues[index],
+                speedMbps = speedMbps,
+                isDone = isDone,
+            )
+        }
     }
 }
 
 @Composable
 private fun DownloadDatabasesButton(
     context: Context,
-    databases: List<Triple<String, String, String>>,
-    requested: Boolean,
+    isDownloading: Boolean,
+    isRetry: Boolean,
     onRequested: () -> Unit,
 ) {
+    val labelRes = when {
+        isDownloading -> R.string.downloading_over_wifi
+        isRetry -> R.string.retry_download
+        else -> R.string.download_databases
+    }
     Button(
         onClick = {
             // Databases in a superseded format are dead weight - several gigabytes no reader
@@ -144,25 +221,29 @@ private fun DownloadDatabasesButton(
             OfflineDatabases.pruneStale(context)
             ModelDownloadWorker.enqueueTo(
                 context = context,
-                models = databases.map { (name, label, purpose) ->
+                models = DATABASE_ENTRIES.map { entry ->
                     ModelDownloadItem(
-                        url = OfflineDatabases.urlFor(name),
-                        fileName = name,
-                        description = "$label — $purpose",
-                        sha256 = OfflineDatabases.sha256For(name),
+                        url = OfflineDatabases.urlFor(entry.fileName),
+                        fileName = entry.fileName,
+                        description = context.getString(entry.labelRes),
+                        sha256 = OfflineDatabases.sha256For(entry.fileName),
                     )
                 },
                 targetDir = OfflineDatabases.dir(context),
                 requireUnmetered = true,
+                replaceExisting = isRetry,
             )
             onRequested()
         },
-        enabled = !requested,
+        enabled = !isDownloading,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 16.dp),
+            .padding(top = Spacing.lg),
     ) {
-        Text(if (requested) "Downloading over Wi-Fi…" else "Download offline databases")
+        Text(
+            stringResource(labelRes),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
-
