@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -16,13 +18,14 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import com.vayunmathur.library.util.SharedEditableText
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.EditorBottomBar
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
@@ -41,10 +44,8 @@ import com.vayunmathur.library.ui.OdfMarkdownEditorField
 import com.vayunmathur.library.ui.OdfMarkdownEditorToolbar
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.rememberOdfMarkdownEditorController
-import com.vayunmathur.library.ink.deserialize
 import com.vayunmathur.notes.R
 import com.vayunmathur.notes.data.NoteBlock
-import com.vayunmathur.notes.data.randomBlockId
 import com.vayunmathur.notes.platform.NoteActions
 import com.vayunmathur.notes.platform.NoteImageStore
 import com.vayunmathur.notes.platform.NoteUiState
@@ -54,7 +55,7 @@ import com.vayunmathur.notes.ui.components.NoteTagEditor
 
 /**
  * The note editor, with no dependency on the ViewModel or the back stack so it can be
- * rendered from a `@Preview` â€” see `src/screenshotTest`, which is where the store listing
+ * rendered from a `@Preview` — see `src/screenshotTest`, which is where the store listing
  * images come from.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -70,6 +71,10 @@ fun NoteScreen(state: NoteUiState, actions: NoteActions, sharedTextKey: Any? = n
     // The controller for each text block, so tapping the empty space below the note
     // can focus the last one and drop the caret at its end.
     val textControllers = remember { mutableStateMapOf<String, OdfMarkdownEditorController>() }
+    fun focusNoteStart() {
+        val firstTextId = state.blocks.firstOrNull { it is NoteBlock.Text }?.id ?: return
+        textControllers[firstTextId]?.requestFocusAtEnd()
+    }
     fun focusNoteEnd() {
         val lastTextId = state.blocks.lastOrNull { it is NoteBlock.Text }?.id ?: return
         textControllers[lastTextId]?.requestFocusAtEnd()
@@ -110,13 +115,22 @@ fun NoteScreen(state: NoteUiState, actions: NoteActions, sharedTextKey: Any? = n
                 { actions.setTitle(it) },
                 Modifier.fillMaxWidth().padding(top = 8.dp),
                 singleLine = true,
+                keyboardOptions = KeyboardOptions(
+                    capitalization = KeyboardCapitalization.Sentences,
+                    imeAction = ImeAction.Next,
+                ),
+                keyboardActions = KeyboardActions(onNext = { focusNoteStart() }),
                 textStyle = MaterialTheme.typography.headlineMedium.copy(color = LocalContentColor.current),
                 cursorBrush = SolidColor(LocalContentColor.current),
                 decorationBox = { innerTextField ->
                     Box {
                         if (state.title.isEmpty()) Text(
                             text = stringResource(R.string.title),
-                            style = MaterialTheme.typography.headlineMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            style = MaterialTheme.typography.headlineMedium.copy(
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            ),
                         )
                         SharedEditableText(
                             key = sharedTextKey,

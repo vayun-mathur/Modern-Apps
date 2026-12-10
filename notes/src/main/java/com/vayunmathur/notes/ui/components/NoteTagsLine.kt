@@ -29,6 +29,7 @@ fun NoteTagsLine(tags: List<String>, modifier: Modifier = Modifier) {
         IconTag(Modifier.size(14.dp), tint = MaterialTheme.colorScheme.primary, contentDescription = null)
         Text(
             tags.joinToString(" · "),
+            modifier = Modifier.weight(1f, fill = false),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.primary,
             maxLines = 1,

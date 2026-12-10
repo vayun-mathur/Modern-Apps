@@ -86,4 +86,29 @@ class WearNotesUiTest {
         assertEquals("Second Note", savedTitle)
         assertEquals("Second Body", savedBody)
     }
+
+    @Test
+    fun wearEditorDisablesSaveWhenBlank() {
+        var saved = 0
+        var done = 0
+        rule.setContent {
+            WearNoteEditorContent(
+                initialTitle = "   ",
+                initialBody = "",
+                onSave = { _, _ -> saved++ },
+                onDone = { done++ },
+            )
+        }
+        rule.onNodeWithText("Save").performClick()
+        assertEquals(0, saved)
+        assertEquals(0, done)
+    }
+
+    @Test
+    fun wearNoteMissingShowsNotFound() {
+        rule.setContent {
+            WearNoteContent(note = null, onEdit = {}, onDelete = {})
+        }
+        rule.onAllNodesWithText("Note not found").assertCountEquals(1)
+    }
 }

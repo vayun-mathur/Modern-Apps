@@ -1,18 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="wear_empty">No notes synced yet. Open Notes on your phone to sync this watch.</string>
+    <string name="wear_empty">No notes yet</string>
+    <string name="wear_note_not_found">Note not found</string>
     <string name="wear_new_note">New note</string>
-    <string name="wear_truncated">Showing your most recent notes; the rest stays on your phone</string>
-    <string name="wear_body_truncated">… (full text on your phone)</string>
-    <string name="wear_read_only_rich">Contains drawings or images from your phone — view only here. You can still delete it.</string>
+    <string name="wear_body_truncated">Full text on phone</string>
+    <string name="wear_read_only_rich">View only — edit on phone</string>
     <string name="wear_edit">Edit</string>
     <string name="wear_delete">Delete</string>
     <string name="wear_save">Save</string>
-    <string name="wear_back">Back</string>
-    <string name="wear_title_hint">Title (tap the mic to dictate)</string>
-    <string name="wear_body_hint">Note text (tap the mic to dictate)</string>
-    <string name="wear_title_placeholder">Enter title</string>
-    <string name="wear_body_placeholder">Enter note</string>
-    <string name="wear_pending">Waiting for your phone to confirm %1$d change(s)</string>
-    <string name="wear_deleted_note">Deleted on this watch — waiting for your phone</string>
+    <plurals name="wear_pending">
+        <item quantity="one">%1$d pending change</item>
+        <item quantity="other">%1$d pending changes</item>
+    </plurals>
 </resources>

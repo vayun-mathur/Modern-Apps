@@ -8,47 +8,30 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import com.vayunmathur.library.ui.AppScaffold
-import com.vayunmathur.library.ui.ExperimentalMaterial3Api
-import com.vayunmathur.library.ui.Icon
-import com.vayunmathur.library.ui.IconButton
-import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.Slider
-import com.vayunmathur.library.ui.Surface
-import com.vayunmathur.library.ui.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.ink.brush.Brush
-import androidx.ink.brush.StockBrushes
-import androidx.ink.strokes.Stroke
 import com.vayunmathur.library.ui.IconBrush
-import com.vayunmathur.library.ui.IconCheck
+import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconDraw
 import com.vayunmathur.library.ui.IconEraser
 import com.vayunmathur.library.ui.IconForward
 import com.vayunmathur.library.ui.IconUndo
-import com.vayunmathur.library.ink.InkCanvasView
-import com.vayunmathur.library.ink.SerializedStroke
-import com.vayunmathur.library.ink.deserialize
-import com.vayunmathur.library.ink.serialize
+import com.vayunmathur.library.ui.LocalContentColor
+import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.Slider
+import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.util.NavBackStack
-import com.vayunmathur.notes.R
 import com.vayunmathur.notes.Route
 import com.vayunmathur.notes.data.Note
 import com.vayunmathur.notes.data.NoteBlock
@@ -142,7 +125,14 @@ internal fun InkToolbar(
                 ToolButton(active = tool == InkTool.Pen, onClick = { onToolChange(InkTool.Pen) }) { IconDraw() }
                 ToolButton(active = tool == InkTool.Highlighter, onClick = { onToolChange(InkTool.Highlighter) }) { IconBrush() }
                 ToolButton(active = tool == InkTool.Eraser, onClick = { onToolChange(InkTool.Eraser) }) { IconEraser() }
-                Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(
+                    Modifier
+                        .weight(1f)
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
                     inkColors.forEach { swatch ->
                         Box(
                             Modifier
@@ -174,8 +164,8 @@ internal fun InkToolbar(
 internal fun ToolButton(active: Boolean, onClick: () -> Unit, content: @Composable () -> Unit) {
     val tint = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
     IconButton(onClick = onClick) {
-        androidx.compose.runtime.CompositionLocalProvider(
-            com.vayunmathur.library.ui.LocalContentColor provides tint,
+        CompositionLocalProvider(
+            LocalContentColor provides tint,
         ) { content() }
     }
 }

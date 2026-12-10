@@ -6,11 +6,8 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
@@ -28,6 +25,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.vayunmathur.library.ui.Button
@@ -179,7 +177,13 @@ fun NotesListScreen(
         topBar = if (!isSelectionMode) null else {
             {
                 TopAppBar(
-                    title = { Text(selectedIds.size.toString()) },
+                    title = {
+                        Text(
+                            selectedIds.size.toString(),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
                     navigationIcon = {
                         IconButton(onClick = { selectedIds.clear() }) {
                             IconClose()
@@ -222,13 +226,22 @@ fun NotesListScreen(
             }
             if (!state.hasLoaded && filtered.isEmpty()) {
                 item(key = "loading") {
-                    androidx.compose.foundation.layout.Box(Modifier.fillParentMaxSize())
+                    Box(Modifier.fillParentMaxSize())
+                }
+            }
+            if (state.notes.isEmpty() && searchQuery.isBlank() && state.hasLoaded) {
+                item(key = "empty") {
+                    EmptyState(
+                        title = stringResource(R.string.no_notes_yet),
+                        modifier = Modifier.fillParentMaxSize(),
+                    )
                 }
             }
             if (filtered.isEmpty() && searchQuery.isNotBlank() && state.hasLoaded) {
                 item(key = "no-results") {
                     EmptyState(
-                        title = stringResource(R.string.no_results_for, searchQuery),
+                        title = stringResource(R.string.no_results_for, searchQuery.trim()),
+                        modifier = Modifier.fillParentMaxSize(),
                         action = {
                             Button(onClick = { actions.setSearchQuery("") }) {
                                 Text(stringResource(R.string.clear_search))
@@ -247,6 +260,9 @@ fun NotesListScreen(
                 } else {
                     Modifier.animateItem()
                 }
+                val preview = remember(note.content) {
+                    note.content.lineSequence().firstOrNull { it.isNotBlank() }?.trim().orEmpty()
+                }
                 ReorderableItem(reorderState, key = note.id, modifier = itemMod) { isDragging ->
                     val elevation = animatedDp(if (isDragging) 8.dp else 0.dp)
                     val isSelected = note.id in selectedIds
@@ -254,7 +270,9 @@ fun NotesListScreen(
                         ListItem(
                             content = {
                                 Text(
-                                    note.title,
+                                    note.title.ifBlank { stringResource(R.string.untitled) },
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.sharedText("note-title-${note.id}"),
                                 )
                             },
@@ -273,11 +291,21 @@ fun NotesListScreen(
                                     }
                                 }
                             ),
-                            supportingContent = {
-                                Column {
-                                    Text(note.content.substringBefore('\n').take(40))
-                                    NoteTagsLine(note.tags)
+                            supportingContent = if (preview.isNotEmpty() || note.tags.isNotEmpty()) {
+                                {
+                                    Column {
+                                        if (preview.isNotEmpty()) {
+                                            Text(
+                                                preview,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
+                                        NoteTagsLine(note.tags)
+                                    }
                                 }
+                            } else {
+                                null
                             },
                             trailingContent = {
                                 Row(verticalAlignment = Alignment.CenterVertically) {

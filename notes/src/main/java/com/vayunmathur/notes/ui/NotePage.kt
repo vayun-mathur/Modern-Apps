@@ -9,7 +9,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -258,7 +257,7 @@ fun NotePage(
                             ClipData.newPlainText(noteClipLabel, markdown)
                         } else {
                             val uri = markdownCacheUri(context, note, markdown)
-                            ClipData.newUri(context.contentResolver, "note", uri)
+                            ClipData.newUri(context.contentResolver, noteClipLabel, uri)
                         }
                     }
                     clipboard.setClipEntry(ClipEntry(clip))

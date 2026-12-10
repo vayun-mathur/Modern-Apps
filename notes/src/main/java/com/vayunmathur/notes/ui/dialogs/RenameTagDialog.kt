@@ -3,8 +3,10 @@ package com.vayunmathur.notes.ui.dialogs
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,12 +45,20 @@ fun RenameTagDialog(
     }
     // A case-only change ("work" -> "Work") is a real rename; an identical name is not.
     val canRename = target != null && target != tag
-    val confirm = { if (canRename && target != null) { onDismiss(); onRename(target) } }
+    val confirm = {
+        if (target != null && target != tag) {
+            onDismiss()
+            onRename(target)
+        }
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.rename_tag_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 OutlinedTextField(
                     value = input,
                     onValueChange = { input = it },

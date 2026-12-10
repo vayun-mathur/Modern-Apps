@@ -40,9 +40,9 @@ fun TagFilterRow(
     totalCount: Int,
     selected: String?,
     onSelect: (String?) -> Unit,
+    modifier: Modifier = Modifier,
     onRenameClick: (String) -> Unit = {},
     onDeleteClick: (String) -> Unit = {},
-    modifier: Modifier = Modifier,
 ) {
     var menuFor by rememberSaveable { mutableStateOf<String?>(null) }
     val selectedKey = selected?.let(::tagKey)

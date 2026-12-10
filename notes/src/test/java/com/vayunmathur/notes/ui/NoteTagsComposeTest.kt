@@ -138,7 +138,7 @@ class NoteTagsComposeTest {
     @Test fun editorAtTheTagLimitReplacesTheFieldWithANote() {
         val full = (1..com.vayunmathur.notes.domain.MAX_TAGS_PER_NOTE).map { "t$it" }
         rule.setContent { NoteScreen(NoteUiState("T", listOf(NoteBlock.Text("b", "b1")), tags = full), object : NoteActions {}) }
-        rule.onNodeWithText("A note can have up to 20 tags").assertExists()
+        rule.onNodeWithText("Up to 20 tags").assertExists()
         assertTrue(rule.onAllNodes(hasSetTextAction() and hasText("Add tag")).fetchSemanticsNodes().isEmpty())
     }
 
@@ -218,7 +218,7 @@ class NoteTagsComposeTest {
             }
         }
         rule.onNodeWithText("Delete tag \"Ideas\"?").assertExists()
-        rule.onNodeWithText("Removes the tag from 1 note. The note itself is kept.").assertExists()
+        rule.onNodeWithText("Removes tag from 1 note; note is kept.").assertExists()
         rule.onNode(hasText("Delete") and androidx.compose.ui.test.hasClickAction()).performClick()
         assertEquals(1, confirmed)
     }
@@ -233,7 +233,7 @@ class NoteTagsComposeTest {
         rule.onNode(hasText("Rename") and androidx.compose.ui.test.hasClickAction()).performClick()
         assertEquals(null, renamed)
         rule.onNodeWithText("Tag name").performTextReplacement("  work ")
-        rule.onNodeWithText("Merges into the existing tag \"Work\"").assertExists()
+        rule.onNodeWithText("Merges into \"Work\"").assertExists()
         rule.onNode(hasText("Rename") and androidx.compose.ui.test.hasClickAction()).performClick()
         assertEquals("work", renamed)
         assertEquals(1, dismissed)

@@ -21,6 +21,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.vayunmathur.library.util.IntentHelper
 import com.vayunmathur.library.util.parseMarkdown
+import com.vayunmathur.notes.R
 import com.vayunmathur.notes.data.Note
 import com.vayunmathur.notes.data.NotesRepository
 import com.vayunmathur.notes.domain.TagCount
@@ -311,7 +312,7 @@ class NotesViewModel(
                 try {
                     val content = readBoundedText(ctx, uri, MAX_IMPORT_BYTES)
                     if (content != null) {
-                        val name = IntentHelper.getFileName(ctx, uri) ?: "Imported Note"
+                        val name = IntentHelper.getFileName(ctx, uri) ?: ctx.getString(R.string.untitled)
                         repository.upsert(Note(0, name, content))
                     } else {
                         Log.status(TAG, "skipping oversized import (> $MAX_IMPORT_BYTES bytes): $uri")
@@ -392,7 +393,7 @@ class NotesViewModel(
             // caller surfaces as the existing "couldn't open file" message.
             val content = readBoundedText(ctx, uri, MAX_IMPORT_BYTES)
                 ?: return@withContext null
-            val name = IntentHelper.getFileName(ctx, uri) ?: "Untitled"
+            val name = IntentHelper.getFileName(ctx, uri) ?: ctx.getString(R.string.untitled)
             ExternalNoteContent(name.removeSuffix(".markdown").removeSuffix(".md"), content)
         } catch (e: CancellationException) {
             throw e

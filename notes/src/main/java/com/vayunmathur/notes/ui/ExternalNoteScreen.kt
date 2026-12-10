@@ -3,23 +3,22 @@ package com.vayunmathur.notes.ui
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import com.vayunmathur.library.util.AppMessages
-import com.vayunmathur.library.ui.AppScaffold
-import com.vayunmathur.library.ui.ExperimentalMaterial3Api
-import com.vayunmathur.library.ui.IconAdd
-import com.vayunmathur.library.ui.IconButton
-import com.vayunmathur.library.ui.IconSave
-import com.vayunmathur.library.ui.OdfMarkdownEditor
-import com.vayunmathur.library.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.ExperimentalMaterial3Api
+import com.vayunmathur.library.ui.IconAdd
+import com.vayunmathur.library.ui.IconButton
+import com.vayunmathur.library.ui.IconSave
+import com.vayunmathur.library.ui.OdfMarkdownEditor
+import com.vayunmathur.library.ui.rememberMessenger
+import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.notes.R
 import com.vayunmathur.notes.Route
@@ -40,6 +39,7 @@ fun ExternalNoteScreen(
     notesViewModel: NotesViewModel,
     uri: String,
 ) {
+    val messenger = rememberMessenger()
     val readFailedMsg = stringResource(R.string.external_read_failed)
     val savedMsg = stringResource(R.string.external_saved)
     val saveFailedMsg = stringResource(R.string.external_save_failed)
@@ -53,6 +53,7 @@ fun ExternalNoteScreen(
     LaunchedEffect(uri) {
         val result = notesViewModel.readExternal(uri)
         if (result == null) {
+            // Post via AppMessages so the snackbar survives the immediate pop below.
             AppMessages.show(readFailedMsg)
             if (backStack.backStack.lastOrNull() == Route.ExternalNote(uri)) {
                 backStack.pop()
@@ -76,7 +77,7 @@ fun ExternalNoteScreen(
                     isSaving = true
                     notesViewModel.saveExternal(uri, content) { ok ->
                         isSaving = false
-                        AppMessages.show(if (ok) savedMsg else saveFailedMsg)
+                        messenger.show(if (ok) savedMsg else saveFailedMsg)
                     }
                 },
                 enabled = loaded && !isSaving,

@@ -1,5 +1,6 @@
 package com.vayunmathur.notes.ui
 
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -10,17 +11,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
-import androidx.wear.compose.material.Chip
-import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.LocalContentColor
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
 import com.vayunmathur.library.ui.IconDelete
 import com.vayunmathur.library.ui.IconEdit
 import com.vayunmathur.library.ui.IconMobileArrowRight
+import com.vayunmathur.library.wearlink.WearFilledButton
 import com.vayunmathur.library.wearlink.notes.WearNote
 import com.vayunmathur.library.wearlink.notes.isEditableOnWatch
 import com.vayunmathur.library.wearlink.wearDeleteItem
@@ -67,12 +68,14 @@ internal fun WearNoteContent(
     val listState = rememberScalingLazyListState()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val untitled = stringResource(R.string.untitled)
+    val deleteLabel = stringResource(R.string.wear_delete)
 
-    ScalingLazyColumn(state = listState) {
+    ScalingLazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
         if (note == null) {
             item {
                 Text(
-                    stringResource(R.string.wear_empty),
+                    stringResource(R.string.wear_note_not_found),
                     style = MaterialTheme.typography.body2,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
@@ -81,9 +84,11 @@ internal fun WearNoteContent(
         } else {
             item {
                 Text(
-                    note.title.ifBlank { "Untitled" },
+                    note.title.ifBlank { untitled },
                     style = MaterialTheme.typography.title3,
                     textAlign = TextAlign.Center,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
                 )
             }
@@ -117,12 +122,10 @@ internal fun WearNoteContent(
                 }
             } else if (note.isEditableOnWatch()) {
                 item {
-                    Chip(
+                    WearFilledButton(
+                        label = stringResource(R.string.wear_edit),
                         onClick = { onEdit(note.syncId) },
-                        label = { Text(stringResource(R.string.wear_edit), maxLines = 1) },
                         icon = { IconEdit(tint = LocalContentColor.current) },
-                        colors = ChipDefaults.secondaryChipColors(),
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
                     )
                 }
             }
@@ -138,7 +141,7 @@ internal fun WearNoteContent(
         )
         if (note != null) {
             wearDeleteItem(
-                label = "Delete note",
+                label = deleteLabel,
                 onClick = { onDelete(note.syncId) },
                 icon = { IconDelete(tint = LocalContentColor.current) },
             )

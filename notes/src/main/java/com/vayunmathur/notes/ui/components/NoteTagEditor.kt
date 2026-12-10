@@ -121,7 +121,14 @@ fun NoteTagEditor(
                             onAdd(s)
                             input = ""
                         },
-                        label = { Text(s, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        label = {
+                            Text(
+                                s,
+                                Modifier.widthIn(max = 200.dp),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
                     )
                 }
             }
@@ -167,6 +174,8 @@ private fun TagInputField(
                     if (value.isEmpty()) {
                         Text(
                             stringResource(R.string.add_tag),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                             style = style.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
                         )
                     }

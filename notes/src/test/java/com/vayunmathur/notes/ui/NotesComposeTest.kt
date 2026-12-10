@@ -82,6 +82,7 @@ class NotesComposeTest {
     @Test fun listEmptyAndFabCreates() {
         val actions = RecordingListActions()
         rule.setContent { NotesListScreen(NotesListUiState(emptyList()), actions) }
+        rule.onNodeWithText("No notes yet").assertIsDisplayed()
         assertEquals(0, rule.onAllNodesWithText("Alpha Title").fetchSemanticsNodes().size)
         rule.onNodeWithContentDescription("Add").performClick()
         assertEquals(1, actions.created)

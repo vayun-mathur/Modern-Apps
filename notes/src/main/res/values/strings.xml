@@ -3,6 +3,10 @@
     <string name="app_name">Notes</string>
     <!-- NotePage: Placeholder hint for note title field. Noun. -->
     <string name="title">Title</string>
+    <!-- Fallback title for a note with no title. Adjective. -->
+    <string name="untitled">Untitled</string>
+    <!-- NotesList: empty state when the user has no notes yet. -->
+    <string name="no_notes_yet">No notes yet</string>
     <!-- NotePage: Block type label for ink drawing. Noun. -->
     <string name="drawing">Drawing</string>
     <!-- NotePage: Button to add an image block. Verb phrase. -->
@@ -25,8 +29,8 @@
     <string name="remove_tag">Remove tag %1$s</string>
     <!-- NotePage tag row: shown instead of the add field once a note has the maximum number of tags. -->
     <plurals name="tag_limit_reached">
-        <item quantity="one">A note can have up to %1$d tag</item>
-        <item quantity="other">A note can have up to %1$d tags</item>
+        <item quantity="one">Up to %1$d tag</item>
+        <item quantity="other">Up to %1$d tags</item>
     </plurals>
     <!-- NotesList filter row: accessibility action for long-pressing a tag chip (opens Rename / Delete). -->
     <string name="tag_options">Tag options</string>
@@ -39,12 +43,12 @@
     <!-- Rename tag dialog: text field label. Noun. -->
     <string name="tag_name">Tag name</string>
     <!-- Rename tag dialog: shown when the new name is an existing tag. %1$s is that tag. -->
-    <string name="rename_tag_merges">Merges into the existing tag \"%1$s\"</string>
+    <string name="rename_tag_merges">Merges into \"%1$s\"</string>
     <!-- Delete tag dialog: title. %1$s is the tag. -->
     <string name="delete_tag_title">Delete tag \"%1$s\"?</string>
     <!-- Delete tag dialog: body. %1$d is how many notes carry the tag. -->
     <plurals name="delete_tag_message">
-        <item quantity="one">Removes the tag from %1$d note. The note itself is kept.</item>
-        <item quantity="other">Removes the tag from %1$d notes. The notes themselves are kept.</item>
+        <item quantity="one">Removes tag from %1$d note; note is kept.</item>
+        <item quantity="other">Removes tag from %1$d notes; notes are kept.</item>
     </plurals>
 </resources>
