@@ -48,19 +48,19 @@
     <string name="inbox_delete_forever_title">Delete forever?</string>
     <!-- InboxScreen: confirm dialog body for permanent deletion. Singular has no count; plural %1$d is the message count. -->
     <plurals name="inbox_permanent_delete_message">
-        <item quantity="one">This message will be permanently deleted from this device.</item>
-        <item quantity="other">%1$d messages will be permanently deleted from this device.</item>
+        <item quantity="one">This message will be permanently deleted.</item>
+        <item quantity="other">%1$d messages will be permanently deleted.</item>
     </plurals>
     <!-- InboxScreen: selection bar title. %1$d is the selected count. -->
     <string name="inbox_selected_format">%1$d selected</string>
-    <!-- InboxScreen: empty Inbox state. Sentences. -->
-    <string name="inbox_empty_inbox">No mail yet. Share your address to receive encrypted mail.</string>
+    <!-- InboxScreen: empty Inbox state. Sentence. -->
+    <string name="inbox_empty_inbox">No mail yet.</string>
     <!-- Empty Sent state. Sentence. Used in InboxScreen and OutScreen. -->
     <string name="empty_nothing_sent">Nothing sent yet.</string>
     <!-- Empty Drafts state. Sentence. Used in InboxScreen and OutScreen. -->
     <string name="empty_no_drafts">No drafts.</string>
-    <!-- InboxScreen: empty Spam state. Sentences. -->
-    <string name="inbox_empty_spam">No spam. Verification failures land here.</string>
+    <!-- InboxScreen: empty Spam state. Sentence. -->
+    <string name="inbox_empty_spam">No spam.</string>
     <!-- InboxScreen: empty Trash state. Sentence. -->
     <string name="inbox_empty_trash_state">Trash is empty.</string>
 
@@ -68,8 +68,6 @@
     <string name="lock_title">SecureMail locked</string>
     <!-- LockScreen: card heading. Sentence fragment. -->
     <string name="lock_unlock_to_read">Unlock to read your mail</string>
-    <!-- LockScreen: explainer that the PGP private key is sealed until authentication. Sentence. -->
-    <string name="lock_pgp_explainer">Your PGP private key is sealed until you authenticate.</string>
     <!-- LockScreen: Unlock button. Verb. -->
     <string name="lock_unlock">Unlock</string>
 
@@ -123,7 +121,6 @@
 
     <!-- OnboardingScreen: app-bar title. Verb phrase. -->
     <string name="onboarding_title">Set up SecureMail</string>
-    <!-- OnboardingScreen: explainer for claiming an address and generating a PGP key. Sentences. -->
     <!-- OnboardingScreen: address section heading. Noun phrase. -->
     <string name="onboarding_your_address">Your address</string>
     <!-- OnboardingScreen: address field label showing the resulting address format. -->
@@ -165,7 +162,7 @@
     <!-- ReaderScreen: details signer heading. Noun phrase. -->
     <string name="reader_signer_fingerprint">Signer fingerprint</string>
     <!-- ReaderScreen: trust line for a sent unencrypted message. Sentence fragment. -->
-    <string name="reader_sent_unencrypted">Sent unencrypted · no key for a recipient</string>
+    <string name="reader_sent_unencrypted">Sent unencrypted · no recipient key</string>
     <!-- ReaderScreen: trust line for a sent encrypted message. Sentence fragment. -->
     <string name="reader_sent_encrypted">Sent encrypted</string>
     <!-- ReaderScreen: trust line for an unencrypted message. Sentence fragment. -->
@@ -182,9 +179,8 @@
 
     <!-- SettingsScreen: Addresses section heading. Noun, plural. -->
     <string name="settings_addresses">Addresses</string>
-    <!-- SettingsScreen: explainer under Addresses. Sentence. -->
     <!-- SettingsScreen: label for the optional new-alias label field. Noun phrase. -->
-    <string name="settings_alias_label">Label for new alias (optional)</string>
+    <string name="settings_alias_label">Alias label (optional)</string>
     <!-- SettingsScreen: new-alias button label while creating. Verb, progressive. -->
     <string name="settings_creating">Creating…</string>
     <!-- SettingsScreen: new-alias button label when the relay is offline. Noun phrase. -->

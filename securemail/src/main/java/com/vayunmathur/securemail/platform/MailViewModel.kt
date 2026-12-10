@@ -200,7 +200,7 @@ class MailViewModel(
 
     private fun requirePassphrase(): String =
         passphraseCache ?: passphraseLoader()?.also { passphraseCache = it }
-        ?: error("No key passphrase stored — restore from your recovery passphrase.")
+        ?: error("No key passphrase stored.")
 
     /**
      * Maps a failed operation to the text stored in [MailUiState.error].
@@ -265,9 +265,9 @@ class MailViewModel(
             val outcome = withContext(Dispatchers.IO) {
                 runCatching {
                     MailSocketService.start(getApplication())
-                    aliases.awaitRelay() ?: error("Relay offline — check your connection and try again.")
+                    aliases.awaitRelay() ?: error("Relay offline — check connection.")
                     val created = aliases.claim(address, passphrase, label = "", isPrimary = true)
-                        ?: error("That address is already taken.")
+                        ?: error("Address already taken.")
                     // Seal the S2K passphrase only after the claim succeeds: a
                     // Keystore key without an address is the broken state that
                     // must land on Onboarding.
@@ -285,7 +285,7 @@ class MailViewModel(
                     // user enrolls protection at setup, not next launch.
                     state.copy(
                         busy = false, locked = true, onboarded = true,
-                        message = "Address $it claimed. Unlock to protect your key.",
+                        message = "Address $it claimed.",
                     ).also { onClaimed() }
                 },
                 onFailure = {
@@ -562,7 +562,7 @@ class MailViewModel(
                     val trust = resolveTrust(allTo)
                     when (val decision = KeyLookupPolicy.decide(trust)) {
                         is KeyLookupPolicy.SendDecision.NeedsKeyChangeAck ->
-                            error("Key changed for ${decision.changed.first().address}. Review in Settings first.")
+                            error("Key changed for ${decision.changed.first().address}.")
                         is KeyLookupPolicy.SendDecision.UnencryptedFallback ->
                             Unit // no key: send unencrypted, badged plain on receipt
                         KeyLookupPolicy.SendDecision.Encrypted -> Unit
@@ -601,7 +601,11 @@ class MailViewModel(
                     // Sent-folder copy: plaintext (it is our own composition).
                     // Any keyless recipient got plaintext, so the copy is flagged unencrypted.
                     storeSent(sender.address, allTo, subject, body, unencrypted = plainTo.isNotEmpty())
-                    if (queued > 0) "Queued $queued message(s) — retry from Outbox when online." else "Sent."
+                    when {
+                        queued == 1 -> "Queued 1 message in Outbox."
+                        queued > 1 -> "Queued $queued messages in Outbox."
+                        else -> "Sent."
+                    }
                 }.onFailure { if (it is CancellationException) throw it }
             }
             state = outcome.fold(
@@ -622,7 +626,7 @@ class MailViewModel(
     private suspend fun senderIdentity(from: String?): MailIdentity {
         val identity = Identities.forDelivery(repo.identityDao(), from)
             ?: error("Set up your address first.")
-        if (identity.disabled) error("${identity.address} is disabled — enable it in Settings to send.")
+        if (identity.disabled) error("${identity.address} is disabled.")
         return identity
     }
 
@@ -697,8 +701,10 @@ class MailViewModel(
             state = outcome.fold(
                 onSuccess = { (sent, failed) ->
                     when {
-                        failed > 0 -> state.copy(error = "$failed message(s) still queued.")
-                        sent > 0 -> state.copy(message = "Sent $sent message(s).")
+                        failed == 1 -> state.copy(error = "1 message still queued.")
+                        failed > 1 -> state.copy(error = "$failed messages still queued.")
+                        sent == 1 -> state.copy(message = "Sent 1 message.")
+                        sent > 1 -> state.copy(message = "Sent $sent messages.")
                         else -> state.copy(message = "Outbox is empty.")
                     }
                 },

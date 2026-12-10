@@ -12,9 +12,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
@@ -60,6 +63,7 @@ fun OnboardingScreen(
 private fun ClaimCard(busy: Boolean, onClaim: (String, String) -> Unit) {
     var local by remember { mutableStateOf("") }
     var passphrase by remember { mutableStateOf("") }
+    val canClaim = !busy && local.isNotBlank() && passphrase.isNotBlank()
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(16.dp).fillMaxWidth(),
@@ -72,6 +76,11 @@ private fun ClaimCard(busy: Boolean, onClaim: (String, String) -> Unit) {
                 label = { Text(stringResource(R.string.onboarding_address_label)) },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Email,
+                    autoCorrectEnabled = false,
+                    imeAction = ImeAction.Next,
+                ),
             )
             OutlinedTextField(
                 value = passphrase,
@@ -80,13 +89,25 @@ private fun ClaimCard(busy: Boolean, onClaim: (String, String) -> Unit) {
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Password,
+                    imeAction = ImeAction.Done,
+                ),
+                keyboardActions = KeyboardActions(
+                    onDone = { if (canClaim) onClaim(local.trim(), passphrase) },
+                ),
             )
             Button(
                 onClick = { onClaim(local.trim(), passphrase) },
-                enabled = !busy && local.isNotBlank() && passphrase.isNotBlank(),
+                enabled = canClaim,
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text(if (busy) stringResource(R.string.onboarding_generating) else stringResource(R.string.onboarding_claim)) }
+            ) {
+                Text(
+                    if (busy) stringResource(R.string.onboarding_generating) else stringResource(R.string.onboarding_claim),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }

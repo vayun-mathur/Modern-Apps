@@ -163,7 +163,7 @@ private fun RowTrailing(msg: StoredMessagePreview) {
         verticalArrangement = Arrangement.SpaceBetween,
         horizontalAlignment = Alignment.End,
     ) {
-        Text(date, style = MaterialTheme.typography.labelSmall)
+        Text(date, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Box(Modifier.size(16.dp)) {
             when {
                 msg.unencrypted -> IconWarning(Modifier.size(16.dp), tint = MaterialTheme.colorScheme.error)

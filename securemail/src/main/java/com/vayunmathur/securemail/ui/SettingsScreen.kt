@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -16,6 +18,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
@@ -72,19 +76,24 @@ fun SettingsScreen(
                                 onSetDisabled = { onSetAliasDisabled(identity.address, it) },
                             )
                         }
+                        val canCreateAlias = !state.busy && state.socketConnected
+                        fun submitAlias() {
+                            if (!canCreateAlias) return
+                            onCreateAlias(newLabel.trim())
+                            newLabel = ""
+                        }
                         OutlinedTextField(
                             value = newLabel,
                             onValueChange = { newLabel = it },
                             label = { Text(stringResource(R.string.settings_alias_label)) },
                             singleLine = true,
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                            keyboardActions = KeyboardActions(onDone = { submitAlias() }),
                             modifier = Modifier.fillMaxWidth(),
                         )
                         Button(
-                            onClick = {
-                                onCreateAlias(newLabel)
-                                newLabel = ""
-                            },
-                            enabled = !state.busy && state.socketConnected,
+                            onClick = ::submitAlias,
+                            enabled = canCreateAlias,
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Text(
@@ -93,29 +102,49 @@ fun SettingsScreen(
                                     !state.socketConnected -> stringResource(R.string.settings_relay_offline)
                                     else -> stringResource(R.string.settings_new_random_alias)
                                 },
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                         Text(
                             stringResource(R.string.settings_relay_format, if (state.socketConnected) stringResource(R.string.settings_relay_connected) else stringResource(R.string.settings_relay_offline_word)),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.secondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
                 Button(onClick = onExportPublicKey, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.settings_show_public_key))
+                    Text(
+                        stringResource(R.string.settings_show_public_key),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
                 state.exportArmor?.let { armor ->
                     Card(modifier = Modifier.fillMaxWidth()) {
-                        Text(
-                            armor.take(600) + if (armor.length > 600) "…" else "",
-                            modifier = Modifier.padding(12.dp),
-                            style = MaterialTheme.typography.labelSmall,
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(start = 12.dp, top = 8.dp, end = 4.dp, bottom = 12.dp),
+                            verticalAlignment = Alignment.Top,
+                        ) {
+                            Text(
+                                armor.take(600) + if (armor.length > 600) "…" else "",
+                                modifier = Modifier.weight(1f).padding(top = 4.dp),
+                                style = MaterialTheme.typography.labelSmall,
+                            )
+                            IconButton(
+                                onClick = { ExternalIntents.copyToClipboard(context, armor, "public key") },
+                            ) { IconCopy() }
+                        }
                     }
                 }
                 Button(onClick = onForget, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.settings_forget_identity))
+                    Text(
+                        stringResource(R.string.settings_forget_identity),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }
@@ -139,13 +168,25 @@ private fun AddressRow(
                 identity.label.isNotBlank() -> identity.label
                 else -> stringResource(R.string.settings_alias)
             }
-            Text(title, style = MaterialTheme.typography.labelMedium)
-            Text(identity.address, style = MaterialTheme.typography.bodyMedium)
+            Text(
+                title,
+                style = MaterialTheme.typography.labelMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                identity.address,
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             Text(
                 stringResource(R.string.settings_key_format, identity.fingerprintHex.take(16)) +
                     if (identity.disabled) stringResource(R.string.settings_disabled_suffix) else "",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.secondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
         IconButton(onClick = onCopy) { IconCopy() }

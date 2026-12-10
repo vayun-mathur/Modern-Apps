@@ -115,8 +115,8 @@ class MailScreensExtraTest {
         }
         rule.onNodeWithText("-----BEGIN-----\narmor", substring = true).assertExists()
         rule.onNodeWithText("Relay: connected").assertExists()
-        rule.onNode(hasScrollAction()).performScrollToNode(hasText("Label for new alias (optional)"))
-        rule.onNodeWithText("Label for new alias (optional)").performTextInput("Shopping")
+        rule.onNode(hasScrollAction()).performScrollToNode(hasText("Alias label (optional)"))
+        rule.onNodeWithText("Alias label (optional)").performTextInput("Shopping")
         rule.onNodeWithText("New random alias").performClick()
         assertEquals(listOf("Shopping"), created)
         rule.onNode(hasScrollAction()).performScrollToNode(hasText("Show public key"))

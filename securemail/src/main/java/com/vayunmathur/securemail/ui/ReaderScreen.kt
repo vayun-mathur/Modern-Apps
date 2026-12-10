@@ -132,7 +132,7 @@ private fun MessageBody(
         OutlinedButton(onClick = onReply, modifier = Modifier.weight(1f)) {
             IconUndo(modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.reader_reply))
+            Text(stringResource(R.string.reader_reply), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
     HorizontalDivider()
@@ -159,15 +159,22 @@ private fun TrustLine(msg: StoredMessage) {
             else -> IconLock(modifier = iconModifier, tint = color)
         }
         Spacer(Modifier.width(4.dp))
-        Text(label, style = MaterialTheme.typography.labelSmall, color = color)
+        Text(
+            label,
+            style = MaterialTheme.typography.labelSmall,
+            color = color,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
 @Composable
 private fun Avatar(address: String, color: Color, contentColor: Color, sizeDp: Int) {
+    val initial = address.firstOrNull { it.isLetterOrDigit() }?.uppercaseChar()?.toString() ?: "?"
     Surface(shape = CircleShape, color = color, modifier = Modifier.size(sizeDp.dp)) {
         Box(contentAlignment = Alignment.Center) {
-            Text(address.take(1).uppercase(), color = contentColor, style = MaterialTheme.typography.titleMedium)
+            Text(initial, color = contentColor, style = MaterialTheme.typography.titleMedium)
         }
     }
 }

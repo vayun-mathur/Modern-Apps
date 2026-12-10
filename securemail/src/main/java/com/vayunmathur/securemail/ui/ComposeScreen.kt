@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -37,6 +36,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.DesktopMaxWidthContainer
@@ -198,21 +198,28 @@ fun ComposeScreen(
                 minLines = 8,
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Text,
-                    imeAction = ImeAction.Done,
+                    imeAction = ImeAction.Default,
                 ),
-                keyboardActions = KeyboardActions(onDone = { /* keep focus; Send submits */ }),
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
                     onClick = {
                         scope.launch {
-                            onSend(draftTo, draftCc, draftBcc, subject, body, null)
+                            onSend(draftTo, draftCc, draftBcc, subject.trim(), body, null)
                         }
                     },
                     enabled = !state.busy && allRecipients.isNotEmpty() && body.isNotBlank(),
                     modifier = Modifier.weight(1f),
-                ) { Text(if (state.busy) stringResource(R.string.compose_sending) else stringResource(R.string.compose_send)) }
-                Button(onClick = onDiscard, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.compose_discard)) }
+                ) {
+                    Text(
+                        if (state.busy) stringResource(R.string.compose_sending) else stringResource(R.string.compose_send),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Button(onClick = onDiscard, modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.compose_discard), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
         }
     }
@@ -225,20 +232,27 @@ private fun FromPicker(identities: List<MailIdentity>, selected: String?, onSele
     val current = identities.firstOrNull { it.address == selected } ?: identities.first()
     Box {
         TextButton(onClick = { open = true }) {
-            Text(stringResource(R.string.compose_from_format, current.address), style = MaterialTheme.typography.bodyMedium)
+            Text(
+                stringResource(R.string.compose_from_format, current.address),
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             identities.forEach { identity ->
                 DropdownMenuItem(
                     text = {
                         Column {
-                            Text(identity.address)
+                            Text(identity.address, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             val label = if (identity.isPrimary) stringResource(R.string.identity_primary) else identity.label
                             if (label.isNotBlank()) {
                                 Text(
                                     label,
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.secondary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
                         }

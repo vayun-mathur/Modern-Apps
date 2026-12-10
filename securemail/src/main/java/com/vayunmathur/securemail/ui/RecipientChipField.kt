@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.IconAdd
 import com.vayunmathur.library.ui.IconButton
@@ -59,7 +60,7 @@ fun RecipientChipField(
                 InputChip(
                     selected = false,
                     onClick = { onRemove(address) },
-                    label = { Text(address) },
+                    label = { Text(address, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     trailingIcon = { IconRemoveCircle() },
                 )
             }
@@ -69,7 +70,9 @@ fun RecipientChipField(
         value = text,
         onValueChange = { text = it },
         label = { Text(label) },
-        placeholder = { Text(stringResource(R.string.recipient_type_address)) },
+        placeholder = {
+            Text(stringResource(R.string.recipient_type_address), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        },
         modifier = Modifier.fillMaxWidth(),
         singleLine = true,
         keyboardOptions = KeyboardOptions(

@@ -3,6 +3,7 @@ package com.vayunmathur.securemail.ui
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -81,7 +82,10 @@ fun OutScreen(
         topBar = {},
         floatingActionButton = { FloatingActionButton(onClick = actions.onCompose) { IconAdd() } },
     ) { padding ->
-        LazyColumn(Modifier.padding(padding).fillMaxSize()) {
+        LazyColumn(
+            modifier = Modifier.padding(padding).fillMaxSize(),
+            contentPadding = PaddingValues(bottom = 88.dp),
+        ) {
             error?.let { err ->
                 item(key = "out-error") {
                     Text(
@@ -194,13 +198,16 @@ private fun DraftRow(draft: Draft, onOpen: () -> Unit, onDelete: () -> Unit) {
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Text(
-                        draft.body.lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() }.orEmpty(),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    val preview = draft.body.lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() }.orEmpty()
+                    if (preview.isNotEmpty()) {
+                        Text(
+                            preview,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             },
         ) {
@@ -221,7 +228,10 @@ private fun OutboxRow(entry: OutboxMessage) {
         supportingContent = {
             Column {
                 Text(
-                    stringResource(R.string.message_to_format, entry.toJson),
+                    stringResource(
+                        R.string.message_to_format,
+                        entry.toJson.ifBlank { stringResource(R.string.unknown_parenthesized) },
+                    ),
                     style = MaterialTheme.typography.titleSmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -241,6 +251,8 @@ private fun OutboxRow(entry: OutboxMessage) {
             Text(
                 pluralStringResource(R.plurals.outbox_tries, entry.attemptCount, entry.attemptCount),
                 style = MaterialTheme.typography.labelSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         },
     ) {

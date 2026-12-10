@@ -1,9 +1,13 @@
 package com.vayunmathur.securemail.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -22,6 +26,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
@@ -135,35 +141,57 @@ fun InboxScreen(
         },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
-            state.error?.let {
-                // state.error is already user-facing: MailViewModel stores
-                // authored domain messages verbatim and maps genuine
-                // exceptions through friendlyError before storing. Render it
-                // as-is — re-mapping here would replace authored text (e.g.
-                // "Relay offline — kept in outbox.") with generic wording.
-                ErrorState(
-                    title = stringResource(R.string.inbox_something_went_wrong),
-                    message = it,
-                    retryLabel = stringResource(UiR.string.retry),
-                    onRetry = actions.onRetry,
-                )
-            }
-            if (inTrash && messages.isNotEmpty() && selected.isEmpty()) {
-                TextButton(
-                    onClick = { actions.onRequestDeleteForever(messages.map { it.id }, true) },
-                    modifier = Modifier.padding(horizontal = 8.dp),
-                ) { Text(stringResource(R.string.inbox_empty_trash)) }
-            }
             if (messages.isEmpty()) {
-                Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
-                    Text(
-                        emptyText(folder),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                val err = state.error
+                if (err != null) {
+                    // state.error is already user-facing: MailViewModel stores
+                    // authored domain messages verbatim and maps genuine
+                    // exceptions through friendlyError before storing.
+                    ErrorState(
+                        title = stringResource(R.string.inbox_something_went_wrong),
+                        message = err,
+                        retryLabel = stringResource(UiR.string.retry),
+                        onRetry = actions.onRetry,
                     )
+                } else {
+                    Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
+                        Text(
+                            emptyText(folder),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
                 }
             } else {
-                LazyColumn(Modifier.fillMaxSize()) {
+                state.error?.let { err ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            err,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        TextButton(onClick = actions.onRetry) { Text(stringResource(UiR.string.retry)) }
+                    }
+                    HorizontalDivider()
+                }
+                if (inTrash && selected.isEmpty()) {
+                    TextButton(
+                        onClick = { actions.onRequestDeleteForever(messages.map { it.id }, true) },
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                    ) { Text(stringResource(R.string.inbox_empty_trash)) }
+                }
+                LazyColumn(
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    contentPadding = PaddingValues(bottom = 88.dp),
+                ) {
                     items(messages, key = { it.id }) { msg ->
                         key(swipeGeneration) {
                             MessageRow(
@@ -199,7 +227,13 @@ private fun SelectionBar(
     onDelete: () -> Unit,
 ) {
     TopAppBar(
-        title = { Text(stringResource(R.string.inbox_selected_format, count)) },
+        title = {
+            Text(
+                stringResource(R.string.inbox_selected_format, count),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
         navigationIcon = { IconButton(onClick = onClose) { IconClose() } },
         actions = {
             IconButton(onClick = { onSetRead(true) }) { IconMarkRead() }

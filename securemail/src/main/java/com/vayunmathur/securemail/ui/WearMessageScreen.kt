@@ -85,8 +85,9 @@ internal fun WearMessageContent(
                 )
             }
             item {
+                val folderLabel = wearFolderLabel(message.folder)
                 Text(
-                    listOf(wearTime(message.dateMillis), message.folder).filter { it.isNotBlank() }.joinToString(" · "),
+                    listOf(wearTime(message.dateMillis), folderLabel).filter { it.isNotBlank() }.joinToString(" · "),
                     style = MaterialTheme.typography.body2,
                     textAlign = TextAlign.Center,
                     maxLines = 2,
@@ -101,6 +102,8 @@ internal fun WearMessageContent(
                     ),
                     style = MaterialTheme.typography.body2,
                     textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
                 )
             }
@@ -130,6 +133,16 @@ internal fun WearMessageContent(
             icon = { IconMobileArrowRight(tint = LocalContentColor.current) },
         )
     }
+}
+
+@Composable
+private fun wearFolderLabel(folder: String): String = when (folder.uppercase()) {
+    "INBOX" -> stringResource(R.string.tab_inbox)
+    "SPAM" -> stringResource(R.string.tab_spam)
+    "TRASH" -> stringResource(R.string.tab_trash)
+    "SENT" -> stringResource(R.string.out_sent)
+    "DRAFTS" -> stringResource(R.string.out_drafts)
+    else -> folder
 }
 
 private fun wearTime(millis: Long): String =

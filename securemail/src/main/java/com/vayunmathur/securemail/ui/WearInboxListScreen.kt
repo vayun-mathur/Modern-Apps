@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -61,9 +62,11 @@ internal fun WearInboxListContent(
         if (pendingCount > 0) {
             item {
                 Text(
-                    stringResource(R.string.wear_pending, pendingCount),
+                    pluralStringResource(R.plurals.wear_pending, pendingCount, pendingCount),
                     style = MaterialTheme.typography.body2,
                     textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
                 )
             }
@@ -74,6 +77,8 @@ internal fun WearInboxListContent(
                     stringResource(R.string.wear_empty),
                     style = MaterialTheme.typography.body2,
                     textAlign = TextAlign.Center,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
                 )
             }

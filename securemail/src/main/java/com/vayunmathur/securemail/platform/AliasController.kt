@@ -32,7 +32,7 @@ class AliasController(private val repo: MailStore) {
         when (status) {
             MailSocket.SUB_OK -> Unit
             MailSocket.SUB_TAKEN -> return null
-            MailSocket.SUB_RATE_LIMITED -> error("Too many new addresses from this network. Try again later.")
+            MailSocket.SUB_RATE_LIMITED -> error("Too many addresses created — try again later.")
             null -> error("Relay did not respond — try again.")
             else -> error("Relay rejected the address (code $status).")
         }
