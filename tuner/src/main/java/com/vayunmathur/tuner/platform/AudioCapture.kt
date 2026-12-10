@@ -8,6 +8,7 @@ import android.media.AudioManager
 import android.media.AudioRecord
 import android.media.MediaRecorder
 import android.media.audiofx.AcousticEchoCanceler
+import android.media.audiofx.AudioEffect
 import android.media.audiofx.AutomaticGainControl
 import android.media.audiofx.NoiseSuppressor
 import com.vayunmathur.library.log.Log
@@ -15,6 +16,7 @@ import androidx.annotation.RequiresPermission
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.thread
 
 /** Why capture stopped, so the screen can say something specific. */
@@ -80,9 +82,9 @@ class AudioCapture(private val context: Context) {
             total = 0L
             ring.fill(0.0)
         }
-        disableVoiceProcessing(record.audioSessionId)
+        val effects = disableVoiceProcessing(record.audioSessionId)
 
-        var running = true
+        val running = AtomicBoolean(true)
         val reader = thread(name = "tuner-capture") {
             val chunk = FloatArray(hopSamples)
             val shorts = ShortArray(if (record.audioFormat == AudioFormat.ENCODING_PCM_FLOAT) 0 else hopSamples)
@@ -93,8 +95,13 @@ class AudioCapture(private val context: Context) {
                 trySend(Result.failure(CaptureException(CaptureFailure.UNAVAILABLE)))
                 close()
                 return@thread
+            } catch (t: SecurityException) {
+                Log.error(TAG, "startRecording failed", t)
+                trySend(Result.failure(CaptureException(CaptureFailure.NO_PERMISSION)))
+                close()
+                return@thread
             }
-            while (running) {
+            while (running.get()) {
                 val read = if (shorts.isEmpty()) {
                     record.read(chunk, 0, chunk.size, AudioRecord.READ_BLOCKING)
                 } else {
@@ -109,10 +116,13 @@ class AudioCapture(private val context: Context) {
         }
 
         awaitClose {
-            running = false
-            reader.join(JOIN_TIMEOUT_MS)
+            running.set(false)
+            // Stop before join so a blocking read() wakes up immediately instead of
+            // risking a concurrent release() after JOIN_TIMEOUT_MS.
             runCatching { record.stop() }
-            record.release()
+            reader.join(JOIN_TIMEOUT_MS)
+            runCatching { record.release() }
+            effects.forEach { effect -> runCatching { effect.release() } }
         }
     }
 
@@ -165,18 +175,20 @@ class AudioCapture(private val context: Context) {
     }
 
     /** Some platforms attach these to the session regardless of the source; turn them off. */
-    private fun disableVoiceProcessing(sessionId: Int) {
+    private fun disableVoiceProcessing(sessionId: Int): List<AudioEffect> {
+        val effects = mutableListOf<AudioEffect>()
         runCatching {
             if (AcousticEchoCanceler.isAvailable()) {
-                AcousticEchoCanceler.create(sessionId)?.apply { enabled = false }
+                AcousticEchoCanceler.create(sessionId)?.apply { enabled = false }?.also(effects::add)
             }
             if (NoiseSuppressor.isAvailable()) {
-                NoiseSuppressor.create(sessionId)?.apply { enabled = false }
+                NoiseSuppressor.create(sessionId)?.apply { enabled = false }?.also(effects::add)
             }
             if (AutomaticGainControl.isAvailable()) {
-                AutomaticGainControl.create(sessionId)?.apply { enabled = false }
+                AutomaticGainControl.create(sessionId)?.apply { enabled = false }?.also(effects::add)
             }
         }.onFailure { Log.status(TAG, "could not detach voice processing", it) }
+        return effects
     }
 
     /** Shared constants and helpers for AudioCapture. */

@@ -113,9 +113,11 @@ class YinPhaseSlopeAnalyzer(val sampleRate: Double) : PitchAnalyzer {
         val fine = estimator.refine(samples, refineOffset, coarse.frequencyHz)
             ?: return reject(PitchRejection.NO_HARMONICS, coarse.rms)
 
-        // If the refined answer has moved more than a quarter-tone, the harmonic set was
-        // misassigned: throw the frame away rather than report a confident wrong octave.
-        if (abs(1200.0 * log2(fine.frequencyHz / coarse.frequencyHz)) > CROSS_CHECK_CENTS) {
+        // If the refined answer is invalid or has moved more than a quarter-tone, the harmonic set
+        // was misassigned: throw the frame away rather than report a confident wrong octave.
+        if (!fine.frequencyHz.isFinite() || fine.frequencyHz <= 0.0 ||
+            abs(1200.0 * log2(fine.frequencyHz / coarse.frequencyHz)) > CROSS_CHECK_CENTS
+        ) {
             return reject(PitchRejection.INCONSISTENT, coarse.rms)
         }
 

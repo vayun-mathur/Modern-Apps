@@ -180,12 +180,24 @@ class PhaseSlope(
             swxy += w * xv * yv
         }
         val denominator = sw * swxx - swx * swx
+        if (sw <= 0.0) {
+            return PhaseSlopeResult(
+                partials[0].frequencyHz / partials[0].index,
+                0.0,
+                partials.size,
+                stiffnessFitted = false,
+            )
+        }
+        val weightedMean = swy / sw
         if (denominator == 0.0) {
-            return PhaseSlopeResult(swy / sw, 0.0, partials.size, stiffnessFitted = false)
+            return PhaseSlopeResult(weightedMean, 0.0, partials.size, stiffnessFitted = false)
         }
         val intercept = (swy * swxx - swx * swxy) / denominator
+        if (!intercept.isFinite() || intercept <= 0.0) {
+            return PhaseSlopeResult(weightedMean, 0.0, partials.size, stiffnessFitted = false)
+        }
         val slope = (sw * swxy - swx * swy) / denominator
-        val stiffness = if (intercept > 0.0) 2.0 * slope / intercept else 0.0
+        val stiffness = 2.0 * slope / intercept
         return PhaseSlopeResult(intercept, stiffness, partials.size, stiffnessFitted = true)
     }
 

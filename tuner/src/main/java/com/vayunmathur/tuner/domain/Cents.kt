@@ -70,13 +70,22 @@ class PitchReference(
 
     /** The MIDI number whose reference frequency is closest to [hz], in cents. */
     fun nearestMidi(hz: Double): Int {
+        require(hz.isFinite() && hz > 0.0) { "frequency must be finite and positive: $hz" }
         var midi = (69.0 + 12.0 * log2(hz / a4Hz)).roundToInt()
         // The equal-tempered grid is only the starting point: a temperament offset moves a
         // note's reference off that grid, so the closest reference can be the neighbouring
         // note. Walk to the midi [centsFrom] actually minimises - with an all-zero
         // temperament the walk never moves and this is the plain grid rounding above.
-        while (abs(centsFrom(hz, midi + 1)) < abs(centsFrom(hz, midi))) midi++
-        while (abs(centsFrom(hz, midi - 1)) < abs(centsFrom(hz, midi))) midi--
+        var steps = 0
+        while (steps < 24 && abs(centsFrom(hz, midi + 1)) < abs(centsFrom(hz, midi))) {
+            midi++
+            steps++
+        }
+        steps = 0
+        while (steps < 24 && abs(centsFrom(hz, midi - 1)) < abs(centsFrom(hz, midi))) {
+            midi--
+            steps++
+        }
         return midi
     }
 

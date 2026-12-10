@@ -78,6 +78,8 @@ class TunerViewModel(application: Application) : AndroidViewModel(application) {
     private var hopsSinceChord = 0
     private var chordFrames = 0
 
+    private val dspLock = Any()
+
     /** Owns the display hysteresis and the hold-and-decay. See [ChordPresenter]. */
     private val presenter = ChordPresenter()
 
@@ -143,10 +145,12 @@ class TunerViewModel(application: Application) : AndroidViewModel(application) {
     /** Idempotent, so a tab switch or a spurious resume does not reopen the microphone. */
     private fun openCapture() {
         if (captureJob?.isActive == true) return
-        pitch.reset()
-        smoother.reset()
-        noteHold.reset()
-        resetChord()
+        synchronized(dspLock) {
+            pitch.reset()
+            smoother.reset()
+            noteHold.reset()
+            resetChord()
+        }
         // Flipped before the first frame arrives so a capture that never produces audio still
         // looks different from one that was never asked for. The failure branch below puts it
         // back.
@@ -161,12 +165,24 @@ class TunerViewModel(application: Application) : AndroidViewModel(application) {
                     state = state.copy(listening = false, failure = failure.failure)
                     return@collect
                 }
-                withContext(Dispatchers.Default) {
-                    analyseNote()
-                    if (++hopsSinceChord >= CHORD_EVERY) {
-                        hopsSinceChord = 0
-                        analyseChord()
+                val instrumentSnapshot = state.instrument
+                val (noteUpdate, chordUpdate) = withContext(Dispatchers.Default) {
+                    synchronized(dspLock) {
+                        val n = analyseNoteLocked()
+                        val c = if (++hopsSinceChord >= CHORD_EVERY) {
+                            hopsSinceChord = 0
+                            analyseChordLocked(instrumentSnapshot)
+                        } else {
+                            null
+                        }
+                        n to c
                     }
+                }
+                if (state.instrument == instrumentSnapshot) {
+                    var next = state
+                    if (noteUpdate != null) next = next.copy(note = next.note.copy(readout = noteUpdate.readout))
+                    if (chordUpdate != null) next = next.copy(chord = chordUpdate)
+                    if (next !== state) state = next
                 }
             }
         }
@@ -175,8 +191,10 @@ class TunerViewModel(application: Application) : AndroidViewModel(application) {
     private fun closeCapture() {
         captureJob?.cancel()
         captureJob = null
-        noteHold.reset()
-        resetChord()
+        synchronized(dspLock) {
+            noteHold.reset()
+            resetChord()
+        }
         state = state.copy(
             listening = false,
             note = state.note.copy(readout = null),
@@ -187,10 +205,12 @@ class TunerViewModel(application: Application) : AndroidViewModel(application) {
     /** Selects an instrument, which changes the analysis range and the diagram that is drawn. */
     fun selectInstrument(id: String) {
         val instrument = state.instruments.firstOrNull { it.id == id } ?: return
-        smoother.reset()
-        noteHold.reset()
-        chord.setInstrument(instrument)
-        resetChord()
+        synchronized(dspLock) {
+            smoother.reset()
+            noteHold.reset()
+            chord.setInstrument(instrument)
+            resetChord()
+        }
         state = state.copy(
             instrument = instrument,
             note = state.note.copy(readout = null),
@@ -199,12 +219,13 @@ class TunerViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { store.setString(KEY_INSTRUMENT, id) }
     }
 
-    private fun analyseNote() {
-        if (!capture.copyLatest(noteBuffer)) return
+    private data class NoteUpdate(val readout: NoteReadout?)
+
+    private fun analyseNoteLocked(): NoteUpdate? {
+        if (!capture.copyLatest(noteBuffer)) return null
         val frame = pitch.analyse(noteBuffer, NOTE_MIN_HZ, NOTE_MAX_HZ)
         if (frame !is PitchFrame.Detected) {
-            holdOrClearNote()
-            return
+            return holdOrClearNoteLocked()
         }
         val estimate = frame.estimate
         val midi = reference.nearestMidi(estimate.frequencyHz)
@@ -222,7 +243,7 @@ class TunerViewModel(application: Application) : AndroidViewModel(application) {
         // Straight through, with no hysteresis: a genuine new note must never wait behind the
         // hold, or the player would be tuning against a note they have stopped playing.
         noteHold.present(readout)
-        state = state.copy(note = state.note.copy(readout = readout))
+        return NoteUpdate(readout)
     }
 
     /**
@@ -234,16 +255,13 @@ class TunerViewModel(application: Application) : AndroidViewModel(application) {
      * precisely when blanking the readout is least helpful. The smoother is deliberately left
      * alone while holding, so a re-pluck of the same string continues rather than restarts.
      */
-    private fun holdOrClearNote() {
+    private fun holdOrClearNoteLocked(): NoteUpdate? {
         if (noteHold.idle()) {
             smoother.reset()
-            state = state.copy(note = state.note.copy(readout = null))
-            return
+            return NoteUpdate(null)
         }
-        val held = noteHold.current ?: return
-        if (!held.stale) {
-            state = state.copy(note = state.note.copy(readout = held.copy(stale = true)))
-        }
+        val held = noteHold.current ?: return null
+        return if (!held.stale) NoteUpdate(held.copy(stale = true)) else null
     }
 
     /**
@@ -259,39 +277,36 @@ class TunerViewModel(application: Application) : AndroidViewModel(application) {
      * measured at 3 frames in 966 on a real ukulele, which is why no bass note was ever
      * computed.
      */
-    private fun analyseChord() {
-        if (!capture.copyLatest(chordBuffer)) return
+    private fun analyseChordLocked(instrument: Instrument): ChordUiState? {
+        if (!capture.copyLatest(chordBuffer)) return null
         val tier = if (chordFrames < CONFIRM_FRAMES) ChordTier.PROVISIONAL else ChordTier.CONFIRMED
         chordFrames++
-        val fresh = chord.analyse(chordBuffer, tier, !state.instrument.reentrant)
+        val fresh = chord.analyse(chordBuffer, tier, !instrument.reentrant)
 
         when (presenter.update(fresh)) {
-            ChordDisplay.UNCHANGED -> return
+            ChordDisplay.UNCHANGED -> return null
             ChordDisplay.CLEARED -> {
                 resetChord()
-                state = state.copy(chord = ChordUiState())
-                return
+                return ChordUiState()
             }
             ChordDisplay.UPDATED -> Unit
         }
 
-        val fretted = state.instrument.kind == InstrumentKind.FRETTED
+        val fretted = instrument.kind == InstrumentKind.FRETTED
         val (primary, secondary) = when (val label = fresh.label) {
             is ChordLabel.Chord -> label.name to null
             is ChordLabel.Ambiguous -> label.primary to label.secondary
             else -> null to null
         }
-        state = state.copy(
-            chord = ChordUiState(
-                reading = fresh,
-                voicings = shapesFor(fretted, primary),
-                alternateVoicings = shapesFor(fretted, secondary),
-            ),
+        return ChordUiState(
+            reading = fresh,
+            voicings = shapesFor(instrument, fretted, primary),
+            alternateVoicings = shapesFor(instrument, fretted, secondary),
         )
     }
 
-    private fun shapesFor(fretted: Boolean, name: ChordName?) =
-        if (fretted && name != null) VoicingGenerator.generate(state.instrument, name) else emptyList()
+    private fun shapesFor(instrument: Instrument, fretted: Boolean, name: ChordName?) =
+        if (fretted && name != null) VoicingGenerator.generate(instrument, name) else emptyList()
 
     private fun resetChord() {
         chord.reset()
