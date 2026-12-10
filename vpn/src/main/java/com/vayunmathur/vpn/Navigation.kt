@@ -3,7 +3,9 @@ package com.vayunmathur.vpn
 import android.content.Intent
 import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
-import com.vayunmathur.library.util.rememberNavBackStack
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vayunmathur.library.util.rememberLoadingNavBackStack
 import com.vayunmathur.vpn.platform.VpnViewModel
 import com.vayunmathur.vpn.ui.VpnTabs
 
@@ -17,6 +19,11 @@ fun Navigation(vm: VpnViewModel) {
     } else {
         Route.Tunnels
     }
-    val backStack = rememberNavBackStack<Route>(startRoute)
+    val hasLoaded by vm.hasLoaded.collectAsStateWithLifecycle()
+    val backStack = rememberLoadingNavBackStack<Route>(
+        loading = Route.Loading,
+        ready = hasLoaded || startRoute == Route.Settings,
+        target = { startRoute },
+    )
     VpnTabs(backStack, vm)
 }

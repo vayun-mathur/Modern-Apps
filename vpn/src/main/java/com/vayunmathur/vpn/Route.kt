@@ -6,6 +6,10 @@ import kotlinx.serialization.Serializable
 /** Contract for route. */
 @Serializable
 sealed interface Route : NavKey {
+    /** Startup loading destination shown until Room emits the initial tunnel-config snapshot. */
+    @Serializable
+    data object Loading : Route
+
     /** The Tunnels tab: a sibling destination switched with `backStack.reset`. */
     @Serializable
     data object Tunnels : Route

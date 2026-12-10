@@ -1,11 +1,14 @@
 package com.vayunmathur.vpn.ui
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconDashboard
 import com.vayunmathur.library.ui.IconDelete
@@ -18,6 +21,7 @@ import com.vayunmathur.library.ui.TopAppBar
 import com.vayunmathur.library.util.DialogPage
 import com.vayunmathur.library.util.ListDetailPage
 import com.vayunmathur.library.util.ListPage
+import com.vayunmathur.library.util.LoadingPage
 import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.MorphPage
 import com.vayunmathur.library.util.NavBackStack
@@ -25,6 +29,12 @@ import com.vayunmathur.library.util.SiblingPage
 import com.vayunmathur.vpn.Route
 import com.vayunmathur.vpn.platform.VpnViewModel
 import com.vayunmathur.vpn.ui.dialogs.DeleteAllLogsDialog
+
+internal fun vpnTabs(loggingRoute: Route = Route.LoggingTopApps): List<RouteTab<Route>> = listOf(
+    RouteTab(Route.Tunnels, "Tunnels") { IconDashboard() },
+    RouteTab(loggingRoute, "Logging") { IconHistory() },
+    RouteTab(Route.Settings, "Settings") { IconSettings() },
+)
 
 /**
  * The three top-level tabs as sibling routes. The route-backed
@@ -45,6 +55,12 @@ import com.vayunmathur.vpn.ui.dialogs.DeleteAllLogsDialog
  */
 @Composable
 fun VpnTabs(backStack: NavBackStack<Route>, vm: VpnViewModel) {
+    val context = LocalContext.current
+    val loadingFilePicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) vm.importFromUri(context, uri)
+    }
     var loggingIndex by rememberSaveable {
         mutableIntStateOf(loggingIndexOf(backStack.last()).coerceAtLeast(0))
     }
@@ -56,15 +72,16 @@ fun VpnTabs(backStack: NavBackStack<Route>, vm: VpnViewModel) {
     LaunchedEffect(legacyTab) {
         if (legacyTab != null) loggingIndex = legacyTab.coerceIn(0, LOGGING_SIBLINGS.lastIndex)
     }
-    val tabs = listOf<RouteTab<Route>>(
-        RouteTab(Route.Tunnels, "Tunnels") { IconDashboard() },
-        RouteTab(LOGGING_SIBLINGS[loggingIndex], "Logging") { IconHistory() },
-        RouteTab(Route.Settings, "Settings") { IconSettings() },
-    )
-    TabbedPagerScaffold(backStack = backStack, tabs = tabs) {
+    val tabs = vpnTabs(LOGGING_SIBLINGS[loggingIndex])
+    TabbedPagerScaffold(
+        backStack = backStack,
+        tabs = tabs,
+        loadingRoute = Route.Loading,
+    ) {
         SwipeRouteHost(
             backStack = backStack,
             tabs = LOGGING_SIBLINGS.mapIndexed { index, route -> RouteTab(route, LOGGING_TABS[index]) },
+            loadingRoute = Route.Loading,
             showChrome = { it in LOGGING_SIBLINGS || it is Route.Logging },
             topBar = {
                 TopAppBar(
@@ -78,6 +95,9 @@ fun VpnTabs(backStack: NavBackStack<Route>, vm: VpnViewModel) {
             },
         ) {
             MainNavigation(backStack) {
+                entry<Route.Loading>(metadata = LoadingPage()) {
+                    VpnLoadingScreen(onImport = { loadingFilePicker.launch(arrayOf("*/*")) })
+                }
                 entry<Route.Tunnels>(metadata = SiblingPage() + ListPage()) {
                     ConfigListPage(backStack, vm)
                 }

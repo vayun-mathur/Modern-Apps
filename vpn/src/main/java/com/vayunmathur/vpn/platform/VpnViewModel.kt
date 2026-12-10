@@ -60,9 +60,16 @@ class VpnViewModel(
     private val logDao: ConnectionLogDao,
 ) : AndroidViewModel(application) {
 
-    val configs: StateFlow<List<VpnConfig>> =
-        dao.flowAll().map { list -> list.map { it.toModel() } }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyList())
+    private val _configs = MutableStateFlow<List<VpnConfig>>(emptyList())
+    val configs: StateFlow<List<VpnConfig>> = _configs.asStateFlow()
+
+    private val _hasLoaded = MutableStateFlow(false)
+
+    /**
+     * Flips true once Room emits its initial tunnel-config snapshot, even when
+     * no tunnels are saved yet (never inferred from `isNotEmpty()`).
+     */
+    val hasLoaded: StateFlow<Boolean> = _hasLoaded.asStateFlow()
 
     private val _connectingId = MutableStateFlow<Long?>(
         VpnTunnelService.tunnelState.value.takeIf { it.isConnecting }?.configId,
@@ -101,6 +108,12 @@ class VpnViewModel(
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyList())
 
     init {
+        viewModelScope.launch(Dispatchers.IO) {
+            dao.flowAll().collect { list ->
+                _configs.value = list.map { it.toModel() }
+                if (!_hasLoaded.value) _hasLoaded.value = true
+            }
+        }
         viewModelScope.launch {
             var sawServiceActive = VpnTunnelService.tunnelState.value.let { it.isRunning || it.isConnecting }
             VpnTunnelService.tunnelState.collect { state ->
@@ -121,6 +134,10 @@ class VpnViewModel(
             }
         }
         backfillAppNames()
+    }
+
+    internal fun setHasLoadedForTest(loaded: Boolean) {
+        _hasLoaded.value = loaded
     }
 
     /**

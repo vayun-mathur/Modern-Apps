@@ -121,4 +121,55 @@ class NavigationAndPagesTest {
         }
         assertTrue(true)
     }
+
+    @Test fun routeLoadingRoundTripsThroughSerializer() {
+        val json = kotlinx.serialization.json.Json
+        val routes: List<com.vayunmathur.vpn.Route> = listOf(
+            com.vayunmathur.vpn.Route.Loading,
+            com.vayunmathur.vpn.Route.Tunnels,
+            com.vayunmathur.vpn.Route.Logging(),
+            com.vayunmathur.vpn.Route.LoggingTopApps,
+            com.vayunmathur.vpn.Route.LoggingMostVisited,
+            com.vayunmathur.vpn.Route.LoggingTopDomains,
+            com.vayunmathur.vpn.Route.Settings,
+            com.vayunmathur.vpn.Route.Detail(1L),
+            com.vayunmathur.vpn.Route.BypassList,
+            com.vayunmathur.vpn.Route.GeoPicker,
+            com.vayunmathur.vpn.Route.GeoCountry("DE"),
+            com.vayunmathur.vpn.Route.GeoCity("DE", "Frankfurt"),
+            com.vayunmathur.vpn.Route.DeleteAllLogsDialog,
+        )
+        for (route in routes) {
+            val encoded = json.encodeToString(com.vayunmathur.vpn.Route.serializer(), route)
+            kotlin.test.assertEquals(
+                route,
+                json.decodeFromString(com.vayunmathur.vpn.Route.serializer(), encoded),
+                encoded,
+            )
+        }
+    }
+
+    @Test fun navigationHoldsOnLoadingUntilConfigsEmit() {
+        val dao = VpnViewModelTest.FakeConfigDao()
+        val vm = VpnViewModel(app, dao, VpnViewModelTest.FakeLogDao())
+        val deadline = System.currentTimeMillis() + 8_000
+        while (!vm.hasLoaded.value && System.currentTimeMillis() < deadline) {
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+            Thread.sleep(20)
+        }
+        assertTrue(vm.hasLoaded.value)
+        vm.setHasLoadedForTest(false)
+        rule.setContent { DynamicTheme { Navigation(vm) } }
+        rule.waitForIdle()
+        rule.onNodeWithText("VPN").assertIsDisplayed()
+        rule.onNodeWithText("Tunnels").assertIsDisplayed()
+        rule.onNodeWithText("Logging").assertIsDisplayed()
+        rule.onNodeWithText("Settings").assertIsDisplayed()
+        rule.onNodeWithText("No tunnels yet").assertDoesNotExist()
+        vm.setHasLoadedForTest(true)
+        rule.waitUntil(timeoutMillis = 8000) {
+            runCatching { rule.onNodeWithText("No tunnels yet").assertIsDisplayed(); true }
+                .getOrDefault(false)
+        }
+    }
 }

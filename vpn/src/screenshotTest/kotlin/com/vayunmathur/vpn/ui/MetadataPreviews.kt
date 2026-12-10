@@ -283,6 +283,27 @@ class MetadataPreviews {
         }
     }
 
+    @PreviewTest
+    @Preview(name = "14-loading", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview14Loading() {
+        DynamicTheme(darkTheme = true) {
+            val backStack = NavBackStack<Route>(arrayOf(Route.Loading))
+            val tabs = listOf<RouteTab<Route>>(
+                RouteTab(Route.Tunnels, "Tunnels") { IconDashboard() },
+                RouteTab(Route.LoggingTopApps, "Logging") { IconHistory() },
+                RouteTab(Route.Settings, "Settings") { IconSettings() },
+            )
+            TabbedPagerScaffold(
+                backStack = backStack,
+                tabs = tabs,
+                loadingRoute = Route.Loading,
+            ) {
+                VpnLoadingScreen(onImport = {})
+            }
+        }
+    }
+
     /**
      * The app's real tab chrome around preview screen content: the same
      * [TabbedPagerScaffold] with the same Tunnels/Logging/Settings tabs `VpnTabs`

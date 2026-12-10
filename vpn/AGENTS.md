@@ -17,7 +17,7 @@ _Install: ./install vpn (dev by default)._
 - Per-app bypass list (`platform/BypassList` + `BypassListPage`); SNI parsing + packet inspection + DNS cache in `service/`
 - Connection log persisted in Room; Material You UI
 **Architecture / data-flow:** `ui/` config list/detail + logging → `platform/VpnViewModel` → `data/VpnRepository` over Room (`VpnConfig`, connection-log entities); tunnel control goes ViewModel → `service/VpnTunnelService` → Rust core via `util/VpnNative` JNI bridge; `service/ConnectionTracker` feeds the log.
-**Entry points + reading order:** `Route` → `MainActivity.kt` → `Navigation.kt` → `ui/ConfigListPage.kt` → `platform/VpnViewModel.kt` → `service/VpnTunnelService.kt` → `util/VpnNative.kt`.
+**Entry points + reading order:** `Route` → `MainActivity.kt` → `Navigation.kt` (`rememberLoadingNavBackStack` with `LoadingPage()` rendering `ui/VpnLoadingScreen.kt` inside `TabbedPagerScaffold(..., loadingRoute = Route.Loading)` until `VpnViewModel.hasLoaded` emits, then `Route.Tunnels`; App Info `ACTION_APPLICATION_PREFERENCES` opens directly to `Route.Settings`) → `ui/ConfigListPage.kt` → `platform/VpnViewModel.kt` → `service/VpnTunnelService.kt` → `util/VpnNative.kt`.
 
 ## Android XR (same APK on headsets)
 The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps `Navigation` in `:library:xr`'s `SpatialAppHost` inside `OfflineAware`: on headsets with spatial UI the VPN UI renders in a spatial panel; everywhere else it renders directly, unchanged.
@@ -54,6 +54,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/vpn/util/VpnNative.kt — JNI bridge into the WireGuard core
 ### ui/ + ui/components/ — configs, bypass, logging
 - com/vayunmathur/vpn/ui/VpnTabs.kt
+- com/vayunmathur/vpn/ui/VpnLoadingScreen.kt — stateless startup loading screen for `Route.Loading` (Tunnels top app bar, wired import FAB, scaffold refresh indicator, clean empty body inside `TabbedPagerScaffold`)
 - com/vayunmathur/vpn/ui/ConfigListPage.kt
 - com/vayunmathur/vpn/ui/ConfigListContent.kt
 - com/vayunmathur/vpn/ui/ConfigDetailPage.kt
