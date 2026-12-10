@@ -65,6 +65,8 @@ object TileLayout {
         packageName: String,
         launchClassName: String,
     ): ModifiersBuilders.Modifiers {
+        val resolvedClassName =
+            if (launchClassName.startsWith(".")) "$packageName$launchClassName" else launchClassName
         val launch =
             ActionBuilders.LaunchAction
                 .Builder()
@@ -72,7 +74,7 @@ object TileLayout {
                     ActionBuilders.AndroidActivity
                         .Builder()
                         .setPackageName(packageName)
-                        .setClassName(launchClassName)
+                        .setClassName(resolvedClassName)
                         .build(),
                 ).build()
         val clickable =

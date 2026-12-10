@@ -126,7 +126,7 @@ abstract class MaTileService : TileService() {
             return TileBuilders.Tile
                 .Builder()
                 .setResourcesVersion(resourcesVersionFor(snapshot.iconResId))
-                .setFreshnessIntervalMillis(snapshot.freshnessMillis)
+                .setFreshnessIntervalMillis(snapshot.freshnessMillis.coerceAtLeast(0L))
                 .setTileTimeline(
                     TimelineBuilders.Timeline
                         .Builder()
@@ -161,7 +161,7 @@ abstract class MaTileService : TileService() {
             context: Context,
             serviceClass: Class<out TileService>,
         ) {
-            runCatching { getUpdater(context).requestUpdate(serviceClass) }
+            runCatching { getUpdater(context.applicationContext).requestUpdate(serviceClass) }
         }
     }
 }

@@ -112,4 +112,27 @@ class TileLayoutTest {
         assertEquals(MaTileService.RESOURCES_VERSION_NONE, resourcesNoIcon.version)
         assertTrue(resourcesNoIcon.idToImageMapping.isEmpty())
     }
+
+    @Test
+    fun buildTileClampsNegativeFreshnessIntervalToZero() {
+        val tile =
+            MaTileService.buildTile(
+                TileSnapshot(appName = "Clock", primary = "7:00 AM", freshnessMillis = -5_000L),
+                "com.vayunmathur.clock",
+                "com.vayunmathur.clock.MainActivity",
+            )
+        assertEquals(0L, tile.freshnessIntervalMillis)
+    }
+
+    @Test
+    fun layoutResolvesRelativeLaunchClassNameAgainstPackageName() {
+        val root =
+            TileLayout.build(
+                TileSnapshot(appName = "Weather", primary = "21°"),
+                "com.vayunmathur.weather",
+                ".MainActivity",
+            )
+        val proto = root.toString()
+        assertTrue(proto.contains("com.vayunmathur.weather.MainActivity"), proto)
+    }
 }
