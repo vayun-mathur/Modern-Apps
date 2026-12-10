@@ -56,7 +56,6 @@ fun ConfirmationPage(
     }
 
     val context = androidx.compose.ui.platform.LocalContext.current
-    val messenger = com.vayunmathur.library.ui.rememberMessenger()
     val walletOpened = androidx.compose.ui.res.stringResource(com.vayunmathur.travel.R.string.wallet_pass_opened)
     val walletShared = androidx.compose.ui.res.stringResource(com.vayunmathur.travel.R.string.wallet_pass_shared)
     val walletFailed = androidx.compose.ui.res.stringResource(com.vayunmathur.travel.R.string.wallet_pass_failed)
