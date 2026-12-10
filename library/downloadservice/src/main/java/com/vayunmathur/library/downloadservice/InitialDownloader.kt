@@ -114,8 +114,8 @@ private fun InitialDownloadCheckerSpecs(
     // DataStore flag: if they are all already downloaded, go straight to the app;
     // otherwise show the download screen. This self-heals if a file is deleted or
     // the flag drifts out of sync with disk.
-    var filesPresent by remember {
-        mutableStateOf(allFilesPresent(context, specs))
+    var filesPresent by remember(specs) {
+        mutableStateOf(allFilesPresent(context, ds, specs))
     }
     if (filesPresent) {
         mainPage()
@@ -126,11 +126,30 @@ private fun InitialDownloadCheckerSpecs(
 
 private fun allFilesPresent(
     context: Context,
+    ds: DataStoreUtils,
     specs: List<DownloadSpec>,
 ): Boolean {
     val dir = context.getExternalFilesDir(null)
-    val ds = DataStoreUtils.getInstance(context)
     return manifestSatisfied(dir, ds, specsToManifest(specs))
+}
+
+/**
+ * Resolves [relativeName] strictly inside [baseDir], rejecting absolute paths
+ * and `..` traversal segments that would escape [baseDir].
+ */
+internal fun safeChildFile(baseDir: File, relativeName: String): File? {
+    if (relativeName.isBlank()) return null
+    val raw = File(relativeName)
+    if (raw.isAbsolute) return null
+    return try {
+        val root = baseDir.canonicalFile
+        val resolved = File(root, relativeName).canonicalFile
+        val rootPath = root.path
+        val resolvedPath = resolved.path
+        if (resolvedPath.startsWith(rootPath + File.separator)) resolved else null
+    } catch (_: IOException) {
+        null
+    }
 }
 
 /**
@@ -173,7 +192,7 @@ internal fun manifestSatisfied(
 ): Boolean {
     if (dir == null) return false
     return manifest.entries.all { entry ->
-        val file = File(dir, entry.fileName)
+        val file = safeChildFile(dir, entry.fileName) ?: return@all false
         if (!file.isFile) return@all false
         if (entry.expectedBytes != null && file.length() != entry.expectedBytes) return@all false
         val want = entry.sha256 ?: return@all true
@@ -217,7 +236,7 @@ private fun InitialDownloadScreen(
         // SUCCEEDED means runDownloadsCore verified every file, so the gate below
         // passes; still re-check disk rather than trusting the worker result, so a
         // file deleted between the last byte and this frame re-shows the screen.
-        if (state == WorkInfo.State.SUCCEEDED && allFilesPresent(context, specs)) {
+        if (state == WorkInfo.State.SUCCEEDED && allFilesPresent(context, ds, specs)) {
             onAllDownloaded()
         }
     }
@@ -344,13 +363,22 @@ internal suspend fun runDownloadsCore(
     targetDir: File? = null,
 ): Boolean = withContext(Dispatchers.IO) {
     val dir = targetDir ?: context.getExternalFilesDir(null)
+    if (dir == null) {
+        Log.error(TAG, "external files directory unavailable; cannot download models")
+        return@withContext false
+    }
     var allDownloaded = true
     for (spec in specs) {
+        val file = safeChildFile(dir, spec.fileName)
+        if (file == null) {
+            Log.error(TAG, "refusing invalid download path: ${spec.fileName}")
+            allDownloaded = false
+            continue
+        }
         // Sever any legacy DownloadManager claim on an already-present file before
         // we treat it as a plain app file (one-time, guarded — see fn docs).
         migrateLegacyDownload(context, ds, dir, spec)
 
-        val file = File(dir, spec.fileName)
         // A file already on disk still has to prove itself: size first (cheap),
         // then the pinned SHA when the verified marker does not match. A stale
         // bundle from an older app version (different pinned hash) or a
@@ -397,11 +425,11 @@ internal fun sizeOk(file: File, expectedBytes: Long?): Boolean {
 
 private suspend fun downloadSpec(
     ds: DataStoreUtils,
-    dir: File?,
+    dir: File,
     spec: DownloadSpec,
 ): Boolean {
-    val finalFile = File(dir, spec.fileName)
-    val partFile = File(dir, "${spec.fileName}.part")
+    val finalFile = safeChildFile(dir, spec.fileName) ?: return false
+    val partFile = safeChildFile(dir, "${spec.fileName}.part") ?: return false
 
     repeat(MAX_ATTEMPTS) { attempt ->
         try {
@@ -413,6 +441,7 @@ private suspend fun downloadSpec(
             // Corrupt/tampered/short copy — drop the partial and re-fetch from scratch.
             Log.status(TAG, "checksum mismatch for ${spec.fileName}; refetching")
             partFile.delete()
+            ds.removeKeys(listOf(validatorKey(spec)))
         } catch (e: CancellationException) {
             // Cooperative cancellation (worker stopped): keep the `.part` so the
             // next run resumes via the Range header.
@@ -427,14 +456,34 @@ private suspend fun downloadSpec(
     return false
 }
 
+private fun validatorKey(spec: DownloadSpec): String = "validator_${spec.fileName}"
+
+/** Extracts a strong HTTP validator suitable for RFC 9110 `If-Range` (strong ETag or Last-Modified). */
+private fun responseValidator(conn: HttpURLConnection): String? {
+    val etag = conn.getHeaderField("ETag")?.trim()
+    if (!etag.isNullOrEmpty() && !etag.startsWith("W/", ignoreCase = true)) return etag
+    return conn.getHeaderField("Last-Modified")?.trim()?.takeIf { it.isNotEmpty() }
+}
+
+/** Parses the start byte offset from a `Content-Range: bytes <start>-<end>/<total>` header. */
+internal fun parseContentRangeStart(header: String?): Long? {
+    if (header == null) return null
+    val body = header.trim().removePrefix("bytes ").trim()
+    val dash = body.indexOf('-')
+    if (dash <= 0) return null
+    return body.substring(0, dash).trim().toLongOrNull()
+}
+
 /**
  * Streams [spec] from the network into [partFile]. Resumes an existing partial
- * with a `Range` request, appending on HTTP 206 and restarting (truncating) on
- * 200. A 416 means the offset is at or past the body's end: a partial that
- * already holds the whole body (a run stopped after the last byte but before
- * finalizing) is left for the caller's verify-and-finalize, while any other
- * partial is discarded so the retry restarts from scratch instead of asking
- * for the same unsatisfiable range forever. Publishes throttled
+ * with a `Range` request (guarded by `If-Range` when a validator was stored),
+ * appending on HTTP 206 after confirming `Content-Range` starts at `startOffset`
+ * and restarting (truncating) on 200. A 416 means the offset is at or past the
+ * body's end: a partial that already holds the whole body (a run stopped after
+ * the last byte but before finalizing) is left for the caller's verify-and-finalize,
+ * while any other partial is discarded so the retry restarts from scratch instead
+ * of asking for the same unsatisfiable range forever. Throws [IOException] on
+ * premature EOF when Content-Length was declared. Publishes throttled
  * `progress_*` / `speed_*` while streaming.
  */
 @Suppress("CyclomaticComplexMethod", "LongMethod", "NestedBlockDepth")
@@ -448,18 +497,34 @@ private suspend fun streamToPart(
     // was written — which is exactly how the SMaLL-100 download hung at 0% with no error.
     partFile.parentFile?.mkdirs()
     var startOffset = if (partFile.exists()) partFile.length() else 0L
+    val savedValidator = if (startOffset > 0) ds.getStringAwait(validatorKey(spec)) else null
     val conn = (URL(spec.url).openConnection() as HttpURLConnection).apply {
         connectTimeout = CONNECT_TIMEOUT_MS
         readTimeout = READ_TIMEOUT_MS
         requestMethod = "GET"
-        if (startOffset > 0) setRequestProperty("Range", "bytes=$startOffset-")
+        if (startOffset > 0) {
+            setRequestProperty("Range", "bytes=$startOffset-")
+            if (!savedValidator.isNullOrEmpty()) {
+                setRequestProperty("If-Range", savedValidator)
+            }
+        }
     }
     try {
         conn.connect()
         // Mirror MapTileCache.kt: treat 206 as a resume, 200 as a full restart
-        // (the server ignored our Range).
+        // (the server ignored our Range or If-Range failed because the asset changed).
         val append = when (val code = conn.responseCode) {
-            HttpURLConnection.HTTP_PARTIAL -> true
+            HttpURLConnection.HTTP_PARTIAL -> {
+                val rangeStart = parseContentRangeStart(conn.getHeaderField("Content-Range"))
+                if (rangeStart != null && rangeStart != startOffset) {
+                    partFile.delete()
+                    ds.removeKeys(listOf(validatorKey(spec)))
+                    throw IOException(
+                        "Content-Range start $rangeStart != requested offset $startOffset for ${spec.url}",
+                    )
+                }
+                true
+            }
             HttpURLConnection.HTTP_OK -> {
                 startOffset = 0L
                 false
@@ -472,21 +537,29 @@ private suspend fun streamToPart(
                 // drop it and fail this attempt; the retry restarts clean.
                 if (partAlreadyComplete(conn, spec, partFile)) return
                 partFile.delete()
+                ds.removeKeys(listOf(validatorKey(spec)))
                 throw IOException("Range not satisfiable for ${spec.url}; partial discarded")
             }
             else -> throw IOException("Unexpected HTTP $code for ${spec.url}")
         }
+        responseValidator(conn)?.let { ds.setString(validatorKey(spec), it) }
         // contentLengthLong is the *remaining* bytes; add the resume offset for the total.
         val remaining = conn.contentLengthLong
         val total = if (remaining >= 0) startOffset + remaining else -1L
 
         publishInitialProgress(ds, spec, total, startOffset)
 
-        FileOutputStream(partFile, append).use { output ->
-            conn.inputStream.use { input ->
+        val bytesWritten = FileOutputStream(partFile, append).use { output ->
+            val written = conn.inputStream.use { input ->
                 copyStreamed(input, output, ds, spec, total, startOffset)
             }
             output.fd.sync()
+            written
+        }
+        if (remaining >= 0 && bytesWritten != remaining) {
+            throw IOException(
+                "Truncated download for ${spec.url}: received $bytesWritten of $remaining bytes",
+            )
         }
     } finally {
         conn.disconnect()
@@ -528,7 +601,7 @@ private suspend fun publishInitialProgress(
     }
 }
 
-/** Copies [input] to [output], publishing throttled progress/speed to [ds]. */
+/** Copies [input] to [output], publishing throttled progress/speed to [ds]; returns bytes written. */
 private suspend fun copyStreamed(
     input: java.io.InputStream,
     output: FileOutputStream,
@@ -536,16 +609,19 @@ private suspend fun copyStreamed(
     spec: DownloadSpec,
     total: Long,
     startOffset: Long
-) {
+): Long {
     val tracker = ProgressTracker(ds, spec, total, startOffset)
     val buf = ByteArray(DOWNLOAD_BUFFER_SIZE)
+    var written = 0L
     while (true) {
         coroutineContext.ensureActive()
         val n = input.read(buf)
         if (n < 0) break
         output.write(buf, 0, n)
+        written += n
         tracker.advance(n)
     }
+    return written
 }
 
 /** Throttled progress/speed publisher for one streaming download. */
@@ -601,12 +677,13 @@ private suspend fun finalizeDownload(
     partFile: File,
     finalFile: File,
 ) {
-    if (finalFile.exists()) finalFile.delete()
+    // Prefer direct atomic rename over finalFile (POSIX replaces in place without a
+    // window where neither file exists); fall back to copy only across filesystems.
     if (!partFile.renameTo(finalFile)) {
-        // Rename can fail across some filesystems; fall back to a copy.
         partFile.copyTo(finalFile, overwrite = true)
         partFile.delete()
     }
+    ds.removeKeys(listOf(validatorKey(spec)))
     // The file was hash- (and size-) verified before this rename, so record it:
     // the launch gate trusts this marker instead of rehashing gigabytes.
     markVerified(ds, spec)
@@ -628,11 +705,11 @@ private suspend fun finalizeDownload(
 private suspend fun migrateLegacyDownload(
     context: Context,
     ds: DataStoreUtils,
-    dir: File?,
+    dir: File,
     spec: DownloadSpec,
 ) {
-    val finalFile = File(dir, spec.fileName)
-    val migrating = File(dir, "${spec.fileName}.migrating")
+    val finalFile = safeChildFile(dir, spec.fileName) ?: return
+    val migrating = safeChildFile(dir, "${spec.fileName}.migrating") ?: return
 
     // Crash recovery: a leftover `.migrating` (with no final file) means a prior
     // run renamed away but didn't finish — restore it before doing anything else.

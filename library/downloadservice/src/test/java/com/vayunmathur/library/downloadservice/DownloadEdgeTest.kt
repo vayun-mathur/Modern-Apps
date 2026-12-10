@@ -271,4 +271,88 @@ class DownloadEdgeTest {
             server.stop(0)
         }
     }
+
+    @Test
+    fun pathTraversalFileNameIsRejected() = runBlocking<Unit> {
+        val dir = kotlin.io.path.createTempDirectory("dl_traversal").toFile()
+        val spec = DownloadSpec(
+            fileName = "../escaped.bin",
+            description = "Traversal",
+            url = "http://127.0.0.1:1/escaped.bin",
+        )
+        kotlin.test.assertFalse(runDownloadsCore(context, ds, listOf(spec), dir))
+        kotlin.test.assertNull(safeChildFile(dir, "../escaped.bin"))
+        kotlin.test.assertNull(safeChildFile(dir, "/etc/passwd"))
+        kotlin.test.assertNotNull(safeChildFile(dir, "sub/model.bin"))
+    }
+
+    @Test
+    fun ifRangeValidatorMismatchRestartsFullDownload() = runBlocking<Unit> {
+        val oldBytes = "OLD-PREFIX".toByteArray()
+        val newBytes = "NEW-VERSION-BODY".toByteArray()
+        val seenIfRange = java.util.concurrent.atomic.AtomicReference<String?>(null)
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        server.createContext("/") { exchange ->
+            val ifRange = exchange.requestHeaders.getFirst("If-Range")
+            seenIfRange.set(ifRange)
+            exchange.responseHeaders.set("ETag", "\"v2\"")
+            if (ifRange == "\"v2\"") {
+                exchange.sendResponseHeaders(206, 0)
+                exchange.close()
+            } else {
+                // Validator mismatch: server answers 200 with full new file.
+                exchange.sendResponseHeaders(200, newBytes.size.toLong())
+                exchange.responseBody.use { it.write(newBytes) }
+            }
+        }
+        server.start()
+        try {
+            val dir = kotlin.io.path.createTempDirectory("dl_if_range").toFile()
+            File(dir, "asset.bin.part").writeBytes(oldBytes)
+            ds.setString("validator_asset.bin", "\"v1\"")
+            val spec = DownloadSpec(
+                fileName = "asset.bin",
+                description = "Asset",
+                url = "http://127.0.0.1:${server.address.port}/asset.bin",
+            )
+            assertTrue(runDownloadsCore(context, ds, listOf(spec), dir))
+            assertEquals("\"v1\"", seenIfRange.get())
+            assertTrue(File(dir, "asset.bin").readBytes().contentEquals(newBytes))
+        } finally {
+            server.stop(0)
+        }
+    }
+
+    @Test
+    fun contentRangeStartMismatchDiscardsStalePartAndRefetches() = runBlocking<Unit> {
+        val payload = "0123456789ABCDEF".toByteArray()
+        val hits = AtomicInteger(0)
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        server.createContext("/") { exchange ->
+            if (hits.incrementAndGet() == 1) {
+                // Wrong Content-Range start (0 instead of 4): must reject instead of appending.
+                exchange.responseHeaders.set("Content-Range", "bytes 0-15/16")
+                exchange.sendResponseHeaders(206, payload.size.toLong())
+                exchange.responseBody.use { it.write(payload) }
+            } else {
+                exchange.sendResponseHeaders(200, payload.size.toLong())
+                exchange.responseBody.use { it.write(payload) }
+            }
+        }
+        server.start()
+        try {
+            val dir = kotlin.io.path.createTempDirectory("dl_cr_mismatch").toFile()
+            File(dir, "cr.bin.part").writeBytes(payload.copyOf(4))
+            val spec = DownloadSpec(
+                fileName = "cr.bin",
+                description = "CR",
+                url = "http://127.0.0.1:${server.address.port}/cr.bin",
+            )
+            assertTrue(runDownloadsCore(context, ds, listOf(spec), dir))
+            assertEquals(2, hits.get())
+            assertTrue(File(dir, "cr.bin").readBytes().contentEquals(payload))
+        } finally {
+            server.stop(0)
+        }
+    }
 }
