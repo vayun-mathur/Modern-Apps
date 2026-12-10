@@ -17,6 +17,12 @@ import com.vayunmathur.things.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Process-scoped owner of the BLE managers, device state, and all the bottle/scale logic that
@@ -55,6 +61,16 @@ object DeviceController {
     private val prefs: SharedPreferences get() = devicePrefs
 
     internal var initialized = false
+    private val initLock = Any()
+    private var asyncInitStarted = false
+
+    private val _hasLoaded = MutableStateFlow(false)
+
+    /**
+     * Flips true once persisted device pairings, telemetry, and scale profile
+     * have been loaded from SharedPreferences — even when no device is paired.
+     */
+    val hasLoaded: StateFlow<Boolean> = _hasLoaded.asStateFlow()
 
     // Bottle state.
     val connectionState = mutableStateOf("Disconnected")
@@ -91,15 +107,67 @@ object DeviceController {
 
     /** Idempotent. Safe to call from both the service and the Activity. */
     fun init(context: Context) {
-        if (initialized) return
-        appContextRef = context.applicationContext
-        bleManager = BleManager()
-        scaleBleManager = ScaleBleManager()
-        loadScaleProfile()
-        loadBottleTelemetry()
-        scaleUserSlot.value = scaleUserIndex()
-        refreshPaired()
-        initialized = true
+        synchronized(initLock) {
+            if (initialized) {
+                _hasLoaded.value = true
+                return
+            }
+            appContextRef = context.applicationContext
+            bleManager = BleManager()
+            scaleBleManager = ScaleBleManager()
+            loadScaleProfile()
+            loadBottleTelemetry()
+            scaleUserSlot.value = scaleUserIndex()
+            refreshPaired()
+            initialized = true
+            _hasLoaded.value = true
+        }
+    }
+
+    /**
+     * Loads persisted device preferences off the main thread before flipping [hasLoaded]
+     * and invoking [onReady] on the main thread. Safe to call repeatedly; if already
+     * initialized, invokes [onReady] immediately.
+     */
+    fun initAsync(
+        context: Context,
+        onReady: () -> Unit = {},
+    ) {
+        val appContext = context.applicationContext
+        val startLoad: Boolean
+        synchronized(initLock) {
+            if (initialized) {
+                _hasLoaded.value = true
+                startLoad = false
+            } else if (asyncInitStarted) {
+                startLoad = false
+            } else {
+                asyncInitStarted = true
+                startLoad = true
+            }
+        }
+        if (initialized) {
+            onReady()
+            return
+        }
+        deviceScope.launch {
+            if (startLoad) {
+                try {
+                    withContext(Dispatchers.IO) {
+                        appContext.getSharedPreferences("hydration", Context.MODE_PRIVATE).all
+                    }
+                } finally {
+                    init(appContext)
+                }
+            } else {
+                hasLoaded.first { it }
+            }
+            onReady()
+        }
+    }
+
+    internal fun setHasLoadedForTest(loaded: Boolean) {
+        _hasLoaded.value = loaded
     }
 
     /**

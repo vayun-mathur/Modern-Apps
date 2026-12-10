@@ -1,20 +1,24 @@
 package com.vayunmathur.things
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import com.vayunmathur.library.util.DialogPage
+import com.vayunmathur.library.util.LoadingPage
 import com.vayunmathur.library.util.MainNavigation
-import com.vayunmathur.things.platform.requestScaleReset
-import com.vayunmathur.things.platform.stopBottleScan
-import com.vayunmathur.things.platform.stopScaleScan
-import com.vayunmathur.things.ui.dialogs.DevicePickerDialog
-import com.vayunmathur.things.ui.dialogs.ResetScaleConfirmDialog
 import com.vayunmathur.library.util.SiblingPage
-import com.vayunmathur.library.util.rememberNavBackStack
+import com.vayunmathur.library.util.rememberLoadingNavBackStack
 import com.vayunmathur.things.platform.BleManager
 import com.vayunmathur.things.platform.DeviceController
 import com.vayunmathur.things.platform.ScaleBleManager
+import com.vayunmathur.things.platform.requestScaleReset
+import com.vayunmathur.things.platform.stopBottleScan
+import com.vayunmathur.things.platform.stopScaleScan
 import com.vayunmathur.things.ui.DevicesEntry
 import com.vayunmathur.things.ui.HomeEntry
+import com.vayunmathur.things.ui.ThingsLoadingScreen
+import com.vayunmathur.things.ui.dialogs.DevicePickerDialog
+import com.vayunmathur.things.ui.dialogs.ResetScaleConfirmDialog
 
 /**
  * Device state is read inside each `entry` block rather than passed in from the Activity.
@@ -33,11 +37,19 @@ fun Navigation(
     onScaleDeviceClick: (ScaleBleManager.ScaleBleDevice) -> Unit,
     onForgetScale: () -> Unit,
 ) {
-    // Home is always the root. Devices are powered off most of the time, so gating the landing
-    // screen on a live connection would strand the user on a device-picker almost every launch.
-    val backStack = rememberNavBackStack<Route>(Route.Home)
+    val hasLoaded by DeviceController.hasLoaded.collectAsState()
+    // Start on Route.Loading until persisted device pairings load, then resolve in place to Home.
+    // Devices are powered off most of the time, so Home is always the target root.
+    val backStack = rememberLoadingNavBackStack<Route>(
+        loading = Route.Loading,
+        ready = hasLoaded,
+        target = { Route.Home },
+    )
 
     MainNavigation(backStack) {
+        entry<Route.Loading>(metadata = LoadingPage()) {
+            ThingsLoadingScreen()
+        }
         entry<Route.Home>(SiblingPage()) {
             HomeEntry(
                 onForgetBottle = onForgetBottle,

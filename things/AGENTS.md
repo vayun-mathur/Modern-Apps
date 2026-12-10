@@ -13,7 +13,7 @@ _Install: ./install things (dev by default)._
 ## Overview
 **Purpose:** Offline BLE companion for smart water bottles (open-hardware MA-Bottle and WaterH) and BIA body-composition scales (open-hardware MA-Scale and Qingniu/Renpho). Totals sips, calculates body composition on-device, and syncs readings to Health Connect with no account or cloud.
 **Key features:** Scan/pair/disconnect for bottles (`MA-Bottle-*`, WaterH) and scales (`MA-Scale-*`, Renpho/Qingniu), live telemetry + offline ring-buffer drain, on-device BIA body composition (`BodyComposition.kt`), Health Connect bridge, permissions-gated onboarding.
-**Entry points:** `Route` → `MainActivity.kt` → `Navigation.kt` → `ui/HomePage.kt` → `platform/DeviceController.kt` → `platform/BleManager.kt` & `platform/ScaleBleManager.kt`.
+**Entry points:** `Route` (`Loading` resolves in place to `Home` once `DeviceController.hasLoaded` emits) → `MainActivity.kt` (`DeviceController.initAsync`) → `Navigation.kt` (`rememberLoadingNavBackStack` with `LoadingPage()` rendering `ui/ThingsLoadingScreen.kt`) → `ui/HomePage.kt` → `platform/DeviceController.kt` → `platform/BleManager.kt` & `platform/ScaleBleManager.kt`.
 **Gotchas:** BLE behavior is device- and radio-state-dependent — test scan/pair/drop/reconnect on hardware, not the emulator. Open-hardware GATT protocols mirror `firmware/ma-scale/src/scale_protocol.h` and `firmware/ma-bottle/src/bottle_protocol.h`.
 
 ## Android XR (same APK on headsets)
@@ -38,6 +38,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/things/platform/BodyComposition.kt
 - com/vayunmathur/things/platform/HealthConnectHelper.kt
 ### ui/ — home, devices, permissions
+- com/vayunmathur/things/ui/ThingsLoadingScreen.kt — stateless startup loading screen for `Route.Loading` (home app bar, disabled devices action, scaffold refresh indicator, clean empty body)
 - com/vayunmathur/things/ui/HomePage.kt + BottleStatusCard.kt + ScaleCard.kt
 - com/vayunmathur/things/ui/DevicesPage.kt
 - com/vayunmathur/things/ui/dialogs/DevicePickerDialog.kt + ResetScaleConfirmDialog.kt (stateless content for the `Route.BottlePickerDialog`/`ScalePickerDialog`/`ResetScaleConfirmDialog` routes)

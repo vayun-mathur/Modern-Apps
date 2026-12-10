@@ -18,10 +18,13 @@ import com.vayunmathur.things.platform.HealthConnectHelper
 class MainActivity : MaActivity() {
 
     override fun onCreateBeforeContent() {
-        DeviceController.init(applicationContext)
-        // The service keeps the link alive in the background and drives auto-connect; in the
-        // foreground reconnect still works because init() already built the managers.
-        if (DeviceController.hasRememberedDevice()) DeviceService.start(this)
+        val appContext = applicationContext
+        // Load persisted pairings off the main thread so Route.Loading resolves straight to the
+        // real home state without blocking cold start; the service keeps the link alive in the
+        // background and drives auto-connect once remembered devices are known.
+        DeviceController.initAsync(appContext) {
+            if (DeviceController.hasRememberedDevice()) DeviceService.start(appContext)
+        }
     }
 
     @Composable

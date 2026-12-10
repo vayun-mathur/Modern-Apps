@@ -141,11 +141,40 @@ class ThingsAppTest {
     }
 
     @Test
+    fun navigationShowsLoadingUntilDeviceControllerLoads() {
+        DeviceController.init(context)
+        DeviceController.bottlePaired.value = false
+        DeviceController.scalePaired.value = false
+        DeviceController.setHasLoadedForTest(false)
+        try {
+            composeRule.setContent {
+                Navigation(
+                    onScanClick = {},
+                    onDeviceClick = {},
+                    onForgetBottle = {},
+                    onScaleScanClick = {},
+                    onScaleDeviceClick = {},
+                    onForgetScale = {},
+                )
+            }
+            composeRule.onNodeWithText(str(R.string.app_name)).assertIsDisplayed()
+            composeRule.onNodeWithText(str(R.string.no_devices)).assertDoesNotExist()
+            DeviceController.setHasLoadedForTest(true)
+            composeRule.onNodeWithText(str(R.string.no_devices)).assertIsDisplayed()
+        } finally {
+            DeviceController.setHasLoadedForTest(true)
+        }
+    }
+
+    @Test
     fun routesSerializeThroughTheirGeneratedSerializer() {
         val json = kotlinx.serialization.json.Json
+        val loading = json.encodeToString(Route.serializer(), Route.Loading)
         val devices = json.encodeToString(Route.serializer(), Route.Devices)
         val homeRoute = json.encodeToString(Route.serializer(), Route.Home)
+        assertTrue(loading != homeRoute)
         assertTrue(devices != homeRoute)
+        assertEquals(Route.Loading, json.decodeFromString(Route.serializer(), loading))
         assertEquals(Route.Devices, json.decodeFromString(Route.serializer(), devices))
         assertEquals(Route.Home, json.decodeFromString(Route.serializer(), homeRoute))
         assertTrue(Route.Devices != Route.Home)

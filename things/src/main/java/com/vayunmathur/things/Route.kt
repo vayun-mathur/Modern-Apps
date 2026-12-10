@@ -6,6 +6,10 @@ import kotlinx.serialization.Serializable
 /** Navigation destinations for the Things app. */
 @Serializable
 sealed interface Route : NavKey {
+    /** Startup loading destination shown until persisted device pairings and state load. */
+    @Serializable
+    data object Loading : Route
+
     /** Device list and pairing destination. */
     @Serializable
     data object Devices : Route
