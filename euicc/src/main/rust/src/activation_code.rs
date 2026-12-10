@@ -56,23 +56,34 @@ pub fn parse_activation_code(code: &str) -> Result<ActivationCode, String> {
     })
 }
 
-/// Minimal FQDN sanity check for the SM-DP+ address (lpac leaves a bad address
-/// to fail at TLS; we fail fast with the offending value named).
+/// Minimal FQDN[:port] sanity check for the SM-DP+ address (lpac leaves a bad
+/// address to fail at TLS; we fail fast with the offending value named).
 fn is_plausible_smdp(smdp: &str) -> bool {
-    let host = smdp
+    let authority = smdp
         .trim()
         .trim_start_matches("https://")
         .trim_start_matches("http://")
-        .trim_end_matches('/')
-        .split(':')
-        .next()
-        .unwrap_or("");
+        .trim_end_matches('/');
+    let (host, port) = match authority.split_once(':') {
+        Some((h, p)) => (h, Some(p)),
+        None => (authority, None),
+    };
+    if let Some(p) = port {
+        if p.is_empty()
+            || !p.bytes().all(|b| b.is_ascii_digit())
+            || p.parse::<u16>().map_or(true, |n| n == 0)
+        {
+            return false;
+        }
+    }
     !host.is_empty()
         && host.contains('.')
+        && !host.contains("..")
         && host.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'.')
         && !host.starts_with('.')
         && !host.starts_with('-')
         && !host.ends_with('.')
+        && !host.ends_with('-')
 }
 
 /// `hashCc = SHA256(SHA256(code) || transactionIdBin)`, where `transactionIdBin`
@@ -177,6 +188,11 @@ mod tests {
         assert!(parse_activation_code("LPA:1$.bad.host$ABC").is_err());
         assert!(parse_activation_code("LPA:1$bad.host.$ABC").is_err());
         assert!(parse_activation_code("LPA:1$bad_host$ABC").is_err());
+        assert!(parse_activation_code("LPA:1$smdp.example.com:80@evil.com/path$ABC").is_err());
+        assert!(parse_activation_code("LPA:1$smdp.example.com:notaport$ABC").is_err());
+        assert!(parse_activation_code("LPA:1$smdp.example.com:0$ABC").is_err());
+        assert!(parse_activation_code("LPA:1$smdp..example.com$ABC").is_err());
+        assert!(parse_activation_code("LPA:1$smdp.example.com:8443$ABC").is_ok());
         let empty_hash = hash_confirmation_code("", &[]);
         let code_hash = hash_confirmation_code("", &[0x01]);
         assert_ne!(empty_hash, code_hash);

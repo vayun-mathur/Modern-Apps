@@ -84,7 +84,22 @@ mod tests {
         assert_eq!(segments[2], asn1::header(TAG_BPP_SEQ_88, seq88_inner.len()));
         assert_eq!(segments[3], vec![0x88, 0x01, 0x33]);
         assert_eq!(segments[4], vec![0x88, 0x01, 0x44]);
+        // A3 header, 86.
         assert_eq!(segments[7], vec![0x86, 0x01, 0x55]);
+
+        // Trailing bytes after BF36 and non-minimal BER length on BF23 must not panic or mis-slice.
+        let non_minimal_isc = vec![0xBF, 0x23, 0x82, 0x00, 0x01, 0x01];
+        let mut body2 = Vec::new();
+        body2.extend(&non_minimal_isc);
+        body2.extend(asn1::tlv(TAG_BPP_SEQ_87, &asn1::tlv(0x87, &[0x11])));
+        body2.extend(asn1::tlv(TAG_BPP_SEQ_88, &asn1::tlv(0x88, &[0x33])));
+        body2.extend(asn1::tlv(TAG_BPP_SEQ_86, &asn1::tlv(0x86, &[0x55])));
+        let mut bpp_with_trailing = asn1::tlv(TAG_BPP, &body2);
+        bpp_with_trailing.extend_from_slice(&[0x00, 0x00, 0x00, 0x00]);
+        let segs2 = segment_bpp(&bpp_with_trailing).unwrap();
+        let mut expected_seg0 = asn1::header(TAG_BPP, body2.len());
+        expected_seg0.extend(&non_minimal_isc);
+        assert_eq!(segs2[0], expected_seg0);
     }
 
     #[test]

@@ -222,7 +222,8 @@ pub fn build_prepare_download(
 /// length, without the value) then element by element, because the eUICC uses
 /// the header as a length prefix for the stream that follows.
 pub fn segment_bpp(bpp: &[u8]) -> Result<Vec<Vec<u8>>, String> {
-    let body = asn1::find(bpp, TAG_BPP).ok_or("BoundProfilePackage: missing BF36")?;
+    let (bpp_start, body_offset, body) =
+        find_tlv_span(bpp, TAG_BPP).ok_or("BoundProfilePackage: missing BF36")?;
     let mut segments = Vec::new();
 
     // First segment: the BPP bytes from the outer BF36 tag through the end of
@@ -231,13 +232,9 @@ pub fn segment_bpp(bpp: &[u8]) -> Result<Vec<Vec<u8>>, String> {
     // n_BoundProfilePackage.self.ptr + tmpnode.self.length`, i.e. the
     // original header untouched). The eUICC reads the total BPP length from
     // it; rewriting the length breaks the install with SW 6985.
-    let isc_value = asn1::find(body, TAG_INITIALISE_SECURE_CHANNEL)
+    let (_, _, isc_end) = find_child_bounds(body, TAG_INITIALISE_SECURE_CHANNEL)
         .ok_or("BoundProfilePackage: missing BF23")?;
-    let isc_start = find_child_offset(body, TAG_INITIALISE_SECURE_CHANNEL)
-        .ok_or("BoundProfilePackage: missing BF23")?;
-    let isc_tlv = asn1::tlv(TAG_INITIALISE_SECURE_CHANNEL, isc_value);
-    let prefix_len = bpp.len() - body.len();
-    segments.push(bpp[..prefix_len + isc_start + isc_tlv.len()].to_vec());
+    segments.push(bpp[bpp_start..body_offset + isc_end].to_vec());
 
     // firstSequenceOf87 (A0): sent whole.
     let seq87 = asn1::find(body, TAG_BPP_SEQ_87).ok_or("BoundProfilePackage: missing A0")?;
@@ -265,16 +262,40 @@ pub fn segment_bpp(bpp: &[u8]) -> Result<Vec<Vec<u8>>, String> {
     Ok(segments)
 }
 
+/// Finds the first top-level TLV with `tag`, returning `(tlv_start, value_start, value)`.
+fn find_tlv_span<'a>(data: &'a [u8], tag: u32) -> Option<(usize, usize, &'a [u8])> {
+    let mut offset = 0;
+    let mut rest = data;
+    while !rest.is_empty() {
+        let (tlv, next) = asn1::parse(rest)?;
+        let consumed = rest.len() - next.len();
+        if tlv.tag == tag {
+            let value_start = offset + consumed - tlv.value.len();
+            return Some((offset, value_start, tlv.value));
+        }
+        offset += consumed;
+        rest = next;
+    }
+    None
+}
+
 /// Byte offset of the first child with `tag` inside a constructed value body.
+#[cfg(test)]
 fn find_child_offset(body: &[u8], tag: u32) -> Option<usize> {
+    find_child_bounds(body, tag).map(|(start, _, _)| start)
+}
+
+/// Byte span `(tlv_start, value_start, tlv_end)` of the first child with `tag` inside `body`.
+fn find_child_bounds(body: &[u8], tag: u32) -> Option<(usize, usize, usize)> {
     let mut offset = 0;
     let mut rest = body;
     while !rest.is_empty() {
         let (tlv, next) = asn1::parse(rest)?;
-        if tlv.tag == tag {
-            return Some(offset);
-        }
         let consumed = rest.len() - next.len();
+        if tlv.tag == tag {
+            let value_start = offset + consumed - tlv.value.len();
+            return Some((offset, value_start, offset + consumed));
+        }
         offset += consumed;
         rest = next;
     }

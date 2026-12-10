@@ -156,17 +156,29 @@ class EuiccChannelManager(context: Context) {
 
         val out = StringBuilder()
         var response = transmitByPort(target, channel, cla, ins, p1, p2, p3, dataHex)
+        var chainSteps = 0
+        var wrongLeRetries = 0
         while (response.length >= MIN_RESPONSE_SIZE) {
             val body = response.substring(0, response.length - SW_SIZE)
-            val sw1 = response.substring(response.length - SW_SIZE, response.length - 2).toInt(HEX_RADIX)
-            val sw2 = response.substring(response.length - 2).toInt(HEX_RADIX)
+            val sw1 = response.substring(response.length - SW_SIZE, response.length - 2)
+                .toIntOrNull(HEX_RADIX)
+                ?: throw EuiccException("malformed APDU status word in response")
+            val sw2 = response.substring(response.length - 2)
+                .toIntOrNull(HEX_RADIX)
+                ?: throw EuiccException("malformed APDU status word in response")
             when (sw1) {
                 SW_MORE_DATA -> {
+                    if (++chainSteps > MAX_CHAIN_ITERATIONS) {
+                        throw EuiccException("APDU 61xx GET RESPONSE chain exceeded $MAX_CHAIN_ITERATIONS steps")
+                    }
                     // More data available: GET RESPONSE for sw2 bytes.
                     out.append(body)
                     response = transmitByPort(target, channel, 0x00, INS_GET_RESPONSE, 0x00, 0x00, sw2, "")
                 }
                 SW_WRONG_LE -> {
+                    if (++wrongLeRetries > MAX_WRONG_LE_RETRIES) {
+                        throw EuiccException("APDU 6Cxx Le retry limit exceeded")
+                    }
                     // Wrong Le: resend the original command with Le = sw2.
                     out.setLength(0)
                     response = transmitByPort(target, channel, cla, ins, p1, p2, sw2, dataHex)
@@ -248,6 +260,12 @@ class EuiccChannelManager(context: Context) {
         /** GET RESPONSE instruction. */
         private const val INS_GET_RESPONSE = 0xC0
 
+        /** Upper bound on 61xx GET RESPONSE chaining to avoid hanging the ISD-R lock. */
+        private const val MAX_CHAIN_ITERATIONS = 256
+
+        /** Upper bound on 6Cxx Le retries to avoid infinite resend loops. */
+        private const val MAX_WRONG_LE_RETRIES = 2
+
         private fun systemApi(name: String, vararg params: Class<*>): Method = try {
             TelephonyManager::class.java.getMethod(name, *params)
         } catch (e: NoSuchMethodException) {
@@ -292,8 +310,10 @@ private fun ByteArray.toHex(): String {
 private fun String.hexToBytes(): ByteArray {
     if (length % HEX_CHARS_PER_BYTE != 0) return ByteArray(0)
     return ByteArray(length / HEX_CHARS_PER_BYTE) { i ->
-        substring(i * HEX_CHARS_PER_BYTE, i * HEX_CHARS_PER_BYTE + HEX_CHARS_PER_BYTE)
-            .toInt(HEX_RADIX).toByte()
+        val byte = substring(i * HEX_CHARS_PER_BYTE, i * HEX_CHARS_PER_BYTE + HEX_CHARS_PER_BYTE)
+            .toIntOrNull(HEX_RADIX)
+            ?: throw EuiccException("malformed hex byte in APDU response")
+        byte.toByte()
     }
 }
 

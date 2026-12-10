@@ -35,8 +35,8 @@ fn read_tag(data: &[u8]) -> Option<(u32, usize)> {
         if b & 0x80 == 0 {
             break;
         }
-        // SGP.22 never exceeds two-byte tags; guard runaway input.
-        if i > 4 {
+        // Cap at 4 total bytes so the next `(tag << 8)` cannot overflow u32.
+        if i >= 4 {
             return None;
         }
     }
@@ -115,12 +115,16 @@ pub fn encode_len(len: usize) -> Vec<u8> {
     out
 }
 
-/// Encodes the big-endian bytes of `tag` (1 or 2 bytes) as a tag prefix.
+/// Encodes the big-endian bytes of `tag` (1 to 4 bytes) as a tag prefix.
 fn encode_tag(tag: u32) -> Vec<u8> {
     if tag <= 0xFF {
         vec![tag as u8]
-    } else {
+    } else if tag <= 0xFFFF {
         vec![(tag >> 8) as u8, (tag & 0xFF) as u8]
+    } else if tag <= 0xFF_FFFF {
+        vec![(tag >> 16) as u8, ((tag >> 8) & 0xFF) as u8, (tag & 0xFF) as u8]
+    } else {
+        tag.to_be_bytes().to_vec()
     }
 }
 
@@ -243,5 +247,13 @@ mod tests {
         assert!(children(&[0xFF]).is_none());
         assert!(find(&[], 0x5A).is_none());
         assert!(children(&[]).unwrap().is_empty());
+        // Five-byte tag would overflow u32 and must be refused.
+        assert!(parse(&[0x9F, 0x81, 0x81, 0x81, 0x70, 0x01, 0x00]).is_none());
+        // Three-byte tag round-trips through tlv/encode_tag without truncation.
+        let encoded3 = tlv(0x9F8170, &[0x42]);
+        assert_eq!(encoded3, vec![0x9F, 0x81, 0x70, 0x01, 0x42]);
+        let (parsed3, _) = parse(&encoded3).unwrap();
+        assert_eq!(parsed3.tag, 0x9F8170);
+        assert_eq!(parsed3.value, &[0x42]);
     }
 }

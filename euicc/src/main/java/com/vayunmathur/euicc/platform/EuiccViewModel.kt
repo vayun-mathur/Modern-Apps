@@ -108,6 +108,8 @@ class EuiccViewModel(app: Application) : AndroidViewModel(app) {
     private var pendingConfirmationCode: String? = null
     /** Carrier preview from AuthenticateClient, for Complete after install. */
     private var pendingCarrier: String? = null
+    /** Monotonic token so a cancelled/superseded authenticate cannot resurrect itself. */
+    private var downloadGeneration: Long = 0L
 
     init {
         // SM-DP+ servers authenticate TLS under the GSMA CI PKI as well as public
@@ -165,6 +167,7 @@ class EuiccViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Authenticates [activationCode] and lands on its preview/code state. */
     private fun beginDownload(activationCode: String, imei: String?, confirmationCode: String?) {
+        val gen = ++downloadGeneration
         activeActivationCode = activationCode.trim()
         // A fresh authenticate starts a new server session: inputs submitted
         // to a previous session — above all its confirmation code — must not
@@ -198,6 +201,18 @@ class EuiccViewModel(app: Application) : AndroidViewModel(app) {
                     null
                 },
             )
+            if (gen != downloadGeneration) {
+                auth?.transactionId?.let { staleTx ->
+                    viewModelScope.launch(Dispatchers.IO) {
+                        runCatching {
+                            channelManager.withIsdrChannel {
+                                EuiccNative.nativeCancelDownload(staleTx, 0)
+                            }
+                        }
+                    }
+                }
+                return@launch
+            }
             if (auth == null || auth.transactionId == null) {
                 val message = auth?.error
                 Log.error(TAG, "download failed: ${message.ifNullOrBlank()}")
@@ -233,7 +248,7 @@ class EuiccViewModel(app: Application) : AndroidViewModel(app) {
                 override fun onProgress(done: Int, total: Int): Boolean {
                     // Progress 0.5 → 0.95 across the segment stream; the
                     // authenticate half already accounts for the first 0.5.
-                    val fraction = if (total <= 0) 0f else done.toFloat() / total.toFloat()
+                    val fraction = if (total <= 0) 0f else (done.toFloat() / total.toFloat()).coerceIn(0f, 1f)
                     download = DownloadState.Installing(0.5f + 0.45f * fraction)
                     return true
                 }
@@ -303,6 +318,7 @@ class EuiccViewModel(app: Application) : AndroidViewModel(app) {
      * state; a no-op without a pending transaction.
      */
     fun cancelDownload(reason: Int = 0) {
+        downloadGeneration++
         val transactionId = pendingTransaction
         pendingTransaction = null
         activeActivationCode = null
@@ -321,6 +337,7 @@ class EuiccViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Clears the activation flow, so leaving and re-entering it starts clean. */
     fun clearDownload() {
+        downloadGeneration++
         // Leaving mid-authentication orphans the server session unless freed.
         if (pendingTransaction != null) cancelDownload()
         activeActivationCode = null
@@ -346,7 +363,7 @@ class EuiccViewModel(app: Application) : AndroidViewModel(app) {
                 channelManager.withIsdrChannel {
                     EuiccNative.nativeAuthenticate(
                         activation,
-                        pendingConfirmationCode.orEmpty(),
+                        confirmationCode = "",
                         tacHex = "",
                         imei = pendingImei.orEmpty(),
                     )
