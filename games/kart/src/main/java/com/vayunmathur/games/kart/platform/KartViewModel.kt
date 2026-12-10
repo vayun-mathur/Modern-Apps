@@ -3,6 +3,7 @@ package com.vayunmathur.games.kart.platform
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.vayunmathur.games.kart.R
 import com.vayunmathur.games.kart.data.KartDataStore
 import com.vayunmathur.games.kart.data.KartProgress
 import com.vayunmathur.games.kart.domain.GameInputLoop
@@ -77,6 +78,7 @@ class KartViewModel(application: Application) : AndroidViewModel(application),
     /** Lobby → countdown → race → results. The garage reads this alongside [uiState]. */
     val racePhase: StateFlow<RacePhase> = _racePhase.asStateFlow()
 
+    private var countdownJob: Job? = null
     private var tickJob: Job? = null
     private var race: PlaceholderRace? = null
 
@@ -153,11 +155,14 @@ class KartViewModel(application: Application) : AndroidViewModel(application),
         // The garage button starts the lobby countdown; the tick loop banks the cup clear when
         // the race finishes.
         if (_racePhase.value !is RacePhase.Lobby) return
+        // Flip synchronously so a fast double-tap cannot launch a second countdown.
+        _racePhase.value = RacePhase.Countdown(COUNTDOWN_SECONDS)
         // This device drives kart one; phones that joined the lobby take the rest.
         localPlayerId = localPlayerId ?: "local-${System.currentTimeMillis()}"
         val seat = requireNotNull(localPlayerId)
         ensureLocalSeat(seat)
-        viewModelScope.launch {
+        countdownJob?.cancel()
+        countdownJob = viewModelScope.launch {
             for (count in COUNTDOWN_SECONDS downTo 1) {
                 _racePhase.value = RacePhase.Countdown(count)
                 delay(COUNTDOWN_STEP_MS)
@@ -173,15 +178,16 @@ class KartViewModel(application: Application) : AndroidViewModel(application),
      * [feedLocalInput]), so registering late beats never.
      */
     private fun ensureLocalSeat(seat: String) {
+        val localName = getApplication<Application>().getString(R.string.driver_you)
         if (kartHost.host != null) {
-            kartHost.host?.addLocalPlayer(seat, "You")
+            kartHost.host?.addLocalPlayer(seat, localName)
             return
         }
         viewModelScope.launch {
             while (kartHost.host == null && _racePhase.value !is RacePhase.Results) {
                 delay(HOST_WAIT_MS)
             }
-            kartHost.host?.addLocalPlayer(seat, "You")
+            kartHost.host?.addLocalPlayer(seat, localName)
         }
     }
 
@@ -230,7 +236,8 @@ class KartViewModel(application: Application) : AndroidViewModel(application),
 
     /** A gamepad took or freed a seat. Hot-plug mid-race changes the next race, never this one. */
     fun onGamepadSeat(playerId: String, name: String, present: Boolean) {
-        if (present) kartHost.host?.addLocalPlayer(playerId, name.ifBlank { "Gamepad" })
+        val fallback = getApplication<Application>().getString(R.string.driver_gamepad)
+        if (present) kartHost.host?.addLocalPlayer(playerId, name.ifBlank { fallback })
         else kartHost.host?.removeLocalPlayer(playerId)
     }
 
@@ -502,12 +509,22 @@ class KartViewModel(application: Application) : AndroidViewModel(application),
         }
     }
 
-    /** Back to the lobby from results. Seats stay; the next Start Race counts down again. */
+    /** Back to the lobby from results or an aborted countdown/race. Seats stay. */
     override fun backToLobby() {
+        countdownJob?.cancel()
+        countdownJob = null
+        tickJob?.cancel()
+        tickJob = null
+        localInputs.value = emptyMap()
+        if (_racePhase.value is RacePhase.Racing) {
+            kartHost.host?.endRace()
+        }
+        race = null
         _racePhase.value = RacePhase.Lobby(kartHost.latestLobby())
     }
 
     override fun onCleared() {
+        countdownJob?.cancel()
         tickJob?.cancel()
         kartHost.stop()
     }

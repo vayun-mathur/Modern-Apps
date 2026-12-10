@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.games.kart.R
 import com.vayunmathur.games.kart.data.CUPS
@@ -63,7 +64,6 @@ class KartGameScreenTest {
         rule.onNodeWithText(plural(R.plurals.cup_tracks, 4)).assertIsDisplayed()
         rule.onNodeWithText(plural(R.plurals.races_won, 3)).assertIsDisplayed()
         rule.onNodeWithText(plural(R.plurals.lobby_seats, 2)).assertIsDisplayed()
-        rule.onNodeWithText(str(R.string.how_to_play)).assertIsDisplayed()
         rule.onNodeWithText(str(R.string.start_race)).performClick()
         assertEquals(1, actions.starts)
         assertEquals(0, actions.backs)
@@ -179,6 +179,39 @@ class KartGameScreenTest {
         rule.onNodeWithText(str(R.string.touch_brake)).assertIsDisplayed()
         rule.onNodeWithText(str(R.string.touch_drift)).assertIsDisplayed()
         rule.onNodeWithText(str(R.string.touch_item)).assertIsDisplayed()
+    }
+
+    @Test fun racingTouchControlsSupportSimultaneousHold() {
+        val actions = RecordingActions()
+        val phase = RacePhase.Racing(
+            order = listOf("p1"),
+            lapProgress = emptyMap(),
+            playerLap = 0,
+            totalLaps = 3,
+        )
+        rule.setContent { KartGameScreen(KartUiState(cup = CUPS[0]), phase, actions) }
+        rule.onNodeWithText(str(R.string.touch_gas)).performTouchInput { down(pointerId = 0, position = center) }
+        assertEquals(com.vayunmathur.games.kart.domain.TouchDriveState(gas = true), actions.touch)
+        rule.onNodeWithText(str(R.string.touch_left)).performTouchInput { down(pointerId = 1, position = center) }
+        assertEquals(
+            com.vayunmathur.games.kart.domain.TouchDriveState(steerLeft = true, gas = true),
+            actions.touch,
+        )
+        rule.onNodeWithText(str(R.string.touch_left)).performTouchInput { up(pointerId = 1) }
+        assertEquals(com.vayunmathur.games.kart.domain.TouchDriveState(gas = true), actions.touch)
+        rule.onNodeWithText(str(R.string.touch_gas)).performTouchInput { up(pointerId = 0) }
+        assertEquals(com.vayunmathur.games.kart.domain.TouchDriveState.RELEASED, actions.touch)
+    }
+
+    @Test fun racingClampsLapDisplayToTotalLaps() {
+        val phase = RacePhase.Racing(
+            order = listOf("p1"),
+            lapProgress = mapOf("p1" to 1f),
+            playerLap = 3,
+            totalLaps = 3,
+        )
+        rule.setContent { KartGameScreen(KartUiState(cup = CUPS[0]), phase, KartGameActions.Noop) }
+        rule.onNodeWithText(str(R.string.race_lap, 3, 3)).assertIsDisplayed()
     }
 
     @Test fun noopActionsAreHarmless() {

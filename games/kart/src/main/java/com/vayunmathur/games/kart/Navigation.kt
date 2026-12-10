@@ -4,6 +4,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import com.vayunmathur.games.kart.platform.KartViewModel
 import com.vayunmathur.games.kart.platform.RacePhase
 import com.vayunmathur.games.kart.ui.KartGamePage
@@ -38,8 +41,16 @@ fun Navigation(viewModel: KartViewModel) {
 private fun KartRouteEffect(backStack: NavBackStack<Route>, viewModel: KartViewModel) {
     val phase by viewModel.racePhase.collectAsState()
     val top = backStack.backStack.lastOrNull()
-    LaunchedEffect(phase, top) {
+    var prevTop by remember { mutableStateOf(top) }
+    LaunchedEffect(phase) {
         syncKartRoute(backStack, phase)
+    }
+    LaunchedEffect(top) {
+        val poppedToLobby = prevTop != null && prevTop != Route.Lobby && top == Route.Lobby
+        if (poppedToLobby && viewModel.racePhase.value !is RacePhase.Lobby) {
+            viewModel.backToLobby()
+        }
+        prevTop = top
     }
 }
 

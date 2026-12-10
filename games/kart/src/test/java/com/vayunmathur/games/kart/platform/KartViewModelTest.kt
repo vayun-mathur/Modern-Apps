@@ -167,6 +167,17 @@ class KartViewModelTest {
         assertTrue(vm.racePhase.value is RacePhase.Lobby)
     }
 
+    @Test fun backToLobbyCancelsCountdown() {
+        val vm = KartViewModel(app)
+        await("cup loads") { vm.uiState.value.cup != null }
+        vm.startRace()
+        assertTrue(vm.racePhase.value is RacePhase.Countdown)
+        vm.backToLobby()
+        assertTrue(vm.racePhase.value is RacePhase.Lobby)
+        pump(4_000)
+        assertTrue(vm.racePhase.value is RacePhase.Lobby)
+    }
+
     @Test fun secondViewModelSeesPersistedCupState() {
         val vm = KartViewModel(app)
         await("cup loads") { vm.uiState.value.cup != null }

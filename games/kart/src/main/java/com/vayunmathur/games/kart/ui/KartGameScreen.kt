@@ -4,19 +4,24 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,6 +29,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.vayunmathur.games.kart.R
 import com.vayunmathur.games.kart.domain.TouchDriveState
@@ -33,12 +40,17 @@ import com.vayunmathur.games.kart.platform.RacePhase
 import com.vayunmathur.library.ui.AppBarAlignment
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
+import com.vayunmathur.library.ui.DesktopContentMaxWidth
 import com.vayunmathur.library.ui.ExpandVisibility
 import com.vayunmathur.library.ui.LinearProgressIndicator
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.ui.Text
+
+private val ACTION_BUTTON_MAX_WIDTH = 400.dp
+private val COMPACT_CONTROLS_BREAKPOINT = 520.dp
+private val TOUCH_TARGET_MIN = 48.dp
 
 /**
  * The garage and the race, with no dependency on the ViewModel so it can be rendered from a
@@ -54,6 +66,8 @@ fun KartGameScreen(
         title = state.cup?.let { stringResource(R.string.cup_title, it.name) }
             ?: stringResource(R.string.app_name),
         alignment = AppBarAlignment.Center,
+        isRefreshing = phase is RacePhase.Lobby && state.cup == null,
+        refreshEnabled = false,
     ) { padding ->
         // Only the garage and the results scroll. Countdown and the race itself
         // are the live race surface: a scrollable column there is a hazard while
@@ -66,9 +80,12 @@ fun KartGameScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .then(if (scrollable) Modifier.verticalScroll(scrollState) else Modifier)
-                .padding(horizontal = Spacing.md),
+                .padding(
+                    horizontal = Spacing.md,
+                    vertical = if (scrollable) Spacing.md else Spacing.sm,
+                ),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(Spacing.md),
+            verticalArrangement = Arrangement.spacedBy(if (scrollable) Spacing.md else Spacing.sm),
         ) {
             when (val p = phase) {
                 is RacePhase.Lobby -> LobbyBody(state, p, actions)
@@ -99,72 +116,102 @@ private fun LobbyBody(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     } else {
-        Text(
-            pluralStringResource(R.plurals.cup_tracks, cup.trackCount, cup.trackCount),
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.primary,
-        )
-        if (state.progress.racesWon > 0) {
+        Column(
+            Modifier.widthIn(max = DesktopContentMaxWidth).fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Spacing.md),
+        ) {
             Text(
-                pluralStringResource(R.plurals.races_won, state.progress.racesWon, state.progress.racesWon),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                pluralStringResource(R.plurals.cup_tracks, cup.trackCount, cup.trackCount),
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
-        }
-        val seats = phase.lobby.slots.size
-        if (seats > 0) {
+            if (state.progress.racesWon > 0) {
+                Text(
+                    pluralStringResource(R.plurals.races_won, state.progress.racesWon, state.progress.racesWon),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            val seats = phase.lobby.slots.size
+            if (seats > 0) {
+                Text(
+                    pluralStringResource(R.plurals.lobby_seats, seats, seats),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    stringResource(
+                        R.string.lobby_drivers,
+                        phase.lobby.slots.joinToString(", ") { it.displayName },
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
             Text(
-                pluralStringResource(R.plurals.lobby_seats, seats, seats),
+                stringResource(R.string.lan_open_lobby),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                stringResource(
-                    R.string.lobby_drivers,
-                    phase.lobby.slots.joinToString(", ") { it.displayName },
-                ),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.primary,
                 textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
+            Button(
+                onClick = { actions.startRace() },
+                modifier = Modifier.widthIn(max = ACTION_BUTTON_MAX_WIDTH).fillMaxWidth(),
+            ) {
+                Text(
+                    stringResource(R.string.start_race),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
-        // This lobby is an open LAN broadcast: anyone nearby can join from
-        // Games Hub with no code and no approval on this phone.
-        Text(
-            stringResource(R.string.lan_open_lobby),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.primary,
-            textAlign = TextAlign.Center,
-        )
-        Button(
-            onClick = { actions.startRace() },
-            modifier = Modifier.fillMaxWidth(),
-        ) { Text(stringResource(R.string.start_race)) }
-        Text(
-            stringResource(R.string.how_to_play),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
     }
 }
 
 @Composable
-private fun CountdownBody(phase: RacePhase.Countdown) {
-    Text(
-        "${phase.secondsLeft}",
-        style = MaterialTheme.typography.displayLarge,
-        color = MaterialTheme.colorScheme.primary,
-    )
-    Text(
-        stringResource(R.string.countdown_hint),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center,
-    )
+private fun ColumnScope.CountdownBody(phase: RacePhase.Countdown) {
+    Box(
+        Modifier.fillMaxWidth().weight(1f),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+        ) {
+            Text(
+                "${phase.secondsLeft}",
+                style = MaterialTheme.typography.displayLarge,
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                stringResource(R.string.countdown_hint),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
 }
 
 @Composable
@@ -186,49 +233,70 @@ private fun ColumnScope.RacingBody(phase: RacePhase.Racing, actions: KartGameAct
             modifier = Modifier.fillMaxWidth().weight(1f),
         )
     }
+    val totalLaps = phase.totalLaps.coerceAtLeast(1)
+    val currentLap = (phase.playerLap + 1).coerceIn(1, totalLaps)
     Text(
-        stringResource(R.string.race_lap, phase.playerLap + 1, phase.totalLaps),
+        stringResource(R.string.race_lap, currentLap, totalLaps),
         style = MaterialTheme.typography.titleLarge,
         color = MaterialTheme.colorScheme.primary,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
     )
     val lastLap = phase.lastLapMs?.let(::formatLapTime)
-    ExpandVisibility(visible = lastLap != null) {
-        if (lastLap != null) {
-            Text(
-                stringResource(R.string.race_last_lap, lastLap),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
     val bestLap = phase.bestLapMs?.let(::formatLapTime)
-    ExpandVisibility(visible = bestLap != null) {
-        if (bestLap != null) {
-            Text(
-                stringResource(R.string.race_best_lap, bestLap),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+    ExpandVisibility(visible = lastLap != null || bestLap != null) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(Spacing.lg),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (lastLap != null) {
+                Text(
+                    stringResource(R.string.race_last_lap, lastLap),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+            }
+            if (bestLap != null) {
+                Text(
+                    stringResource(R.string.race_best_lap, bestLap),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+            }
         }
     }
     // One line per kart (name beside its progress bar, not above it): the race
     // layout never scrolls, so the whole HUD has to fit the window height —
     // on a ~360dp landscape phone the stacked two-line rows pushed the last
     // places off-screen.
-    phase.order.forEachIndexed { place, id ->
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.md),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                stringResource(R.string.race_place, place + 1, displayName(id, phase.names)),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            LinearProgressIndicator(
-                progress = { phase.lapProgress[id] ?: 0f },
-                modifier = Modifier.weight(1f),
-            )
+    Column(
+        Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+    ) {
+        phase.order.forEachIndexed { place, id ->
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    stringResource(R.string.race_place, place + 1, displayName(id, phase.names)),
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(0.35f),
+                )
+                LinearProgressIndicator(
+                    progress = { (phase.lapProgress[id] ?: 0f).coerceIn(0f, 1f) },
+                    modifier = Modifier.weight(0.65f),
+                )
+            }
         }
     }
     TouchControls(actions)
@@ -242,35 +310,72 @@ private fun ColumnScope.RacingBody(phase: RacePhase.Racing, actions: KartGameAct
 @Composable
 private fun TouchControls(actions: KartGameActions) {
     var held by remember { mutableStateOf(TouchDriveState.RELEASED) }
-    fun report(next: TouchDriveState) {
+    val currentActions by rememberUpdatedState(actions)
+    fun update(transform: (TouchDriveState) -> TouchDriveState) {
+        val next = transform(held)
         held = next
-        actions.onTouchDrive(next)
+        currentActions.onTouchDrive(next)
     }
-    Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-            TouchButton(stringResource(R.string.touch_left), held.steerLeft) {
-                report(held.copy(steerLeft = it))
-            }
-            TouchButton(stringResource(R.string.touch_right), held.steerRight) {
-                report(held.copy(steerRight = it))
+    DisposableEffect(Unit) {
+        onDispose {
+            if (held != TouchDriveState.RELEASED) {
+                held = TouchDriveState.RELEASED
+                currentActions.onTouchDrive(TouchDriveState.RELEASED)
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-            TouchButton(stringResource(R.string.touch_brake), held.brake) {
-                report(held.copy(brake = it))
+    }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val compact = maxWidth < COMPACT_CONTROLS_BREAKPOINT
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                TouchButton(stringResource(R.string.touch_left), held.steerLeft, compact) {
+                    update { state -> state.copy(steerLeft = it) }
+                }
+                TouchButton(stringResource(R.string.touch_right), held.steerRight, compact) {
+                    update { state -> state.copy(steerRight = it) }
+                }
             }
-            TouchButton(stringResource(R.string.touch_drift), held.drift) {
-                report(held.copy(drift = it))
-            }
-            TouchButton(stringResource(R.string.touch_item), held.item) {
-                report(held.copy(item = it))
-            }
-            TouchButton(stringResource(R.string.touch_gas), held.gas) {
-                report(held.copy(gas = it))
+            if (compact) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+                    horizontalAlignment = Alignment.End,
+                ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                        TouchButton(stringResource(R.string.touch_drift), held.drift, compact = true) {
+                            update { state -> state.copy(drift = it) }
+                        }
+                        TouchButton(stringResource(R.string.touch_item), held.item, compact = true) {
+                            update { state -> state.copy(item = it) }
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                        TouchButton(stringResource(R.string.touch_brake), held.brake, compact = true) {
+                            update { state -> state.copy(brake = it) }
+                        }
+                        TouchButton(stringResource(R.string.touch_gas), held.gas, compact = true) {
+                            update { state -> state.copy(gas = it) }
+                        }
+                    }
+                }
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                    TouchButton(stringResource(R.string.touch_brake), held.brake, compact = false) {
+                        update { state -> state.copy(brake = it) }
+                    }
+                    TouchButton(stringResource(R.string.touch_drift), held.drift, compact = false) {
+                        update { state -> state.copy(drift = it) }
+                    }
+                    TouchButton(stringResource(R.string.touch_item), held.item, compact = false) {
+                        update { state -> state.copy(item = it) }
+                    }
+                    TouchButton(stringResource(R.string.touch_gas), held.gas, compact = false) {
+                        update { state -> state.copy(gas = it) }
+                    }
+                }
             }
         }
     }
@@ -278,9 +383,17 @@ private fun TouchControls(actions: KartGameActions) {
 
 /** One hold-to-drive button: held from press until release, never a click. */
 @Composable
-private fun TouchButton(label: String, held: Boolean, onHold: (Boolean) -> Unit) {
+private fun TouchButton(
+    label: String,
+    held: Boolean,
+    compact: Boolean,
+    onHold: (Boolean) -> Unit,
+) {
+    val currentOnHold by rememberUpdatedState(onHold)
     Box(
         Modifier
+            .widthIn(min = TOUCH_TARGET_MIN)
+            .heightIn(min = TOUCH_TARGET_MIN)
             .background(
                 if (held) MaterialTheme.colorScheme.primary
                 else MaterialTheme.colorScheme.surfaceVariant,
@@ -288,12 +401,18 @@ private fun TouchButton(label: String, held: Boolean, onHold: (Boolean) -> Unit)
             )
             .pointerInput(label) {
                 detectTapGestures(onPress = {
-                    onHold(true)
-                    tryAwaitRelease()
-                    onHold(false)
+                    currentOnHold(true)
+                    try {
+                        tryAwaitRelease()
+                    } finally {
+                        currentOnHold(false)
+                    }
                 })
             }
-            .padding(horizontal = Spacing.md, vertical = Spacing.md),
+            .padding(
+                horizontal = if (compact) Spacing.sm else Spacing.md,
+                vertical = Spacing.sm,
+            ),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -301,6 +420,8 @@ private fun TouchButton(label: String, held: Boolean, onHold: (Boolean) -> Unit)
             style = MaterialTheme.typography.labelLarge,
             color = if (held) MaterialTheme.colorScheme.onPrimary
             else MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -315,26 +436,47 @@ private fun formatLapTime(ms: Long): String {
 }
 
 /** Short label for a seat: players keep their join name, AI karts show as rivals. */
+@Composable
 private fun displayName(id: String, names: Map<String, String> = emptyMap()): String =
-    if (id.startsWith("ai-")) "Rival ${id.removePrefix("ai-")}" else names[id] ?: "You"
+    if (id.startsWith("ai-")) {
+        stringResource(R.string.driver_rival, id.removePrefix("ai-"))
+    } else {
+        names[id] ?: stringResource(R.string.driver_you)
+    }
 
 @Composable
 private fun ResultsBody(phase: RacePhase.Results, actions: KartGameActions) {
-    Text(
-        stringResource(R.string.results_title),
-        style = MaterialTheme.typography.titleLarge,
-        color = MaterialTheme.colorScheme.primary,
-    )
-    phase.order.forEachIndexed { place, id ->
+    Column(
+        Modifier.widthIn(max = DesktopContentMaxWidth).fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Spacing.md),
+    ) {
         Text(
-            stringResource(R.string.race_place, place + 1, displayName(id, phase.names)),
-            style = MaterialTheme.typography.bodyMedium,
-            color = if (id == phase.winner) MaterialTheme.colorScheme.primary
-            else MaterialTheme.colorScheme.onSurface,
+            stringResource(R.string.results_title),
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.primary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
+        phase.order.forEachIndexed { place, id ->
+            Text(
+                stringResource(R.string.race_place, place + 1, displayName(id, phase.names)),
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (id == phase.winner) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        OutlinedButton(
+            onClick = { actions.backToLobby() },
+            modifier = Modifier.widthIn(max = ACTION_BUTTON_MAX_WIDTH).fillMaxWidth(),
+        ) {
+            Text(
+                stringResource(R.string.back_to_lobby),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
-    OutlinedButton(
-        onClick = { actions.backToLobby() },
-        modifier = Modifier.fillMaxWidth(),
-    ) { Text(stringResource(R.string.back_to_lobby)) }
 }

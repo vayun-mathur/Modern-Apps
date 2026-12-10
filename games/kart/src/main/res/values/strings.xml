@@ -17,21 +17,25 @@
     </plurals>
     <!-- KartGameScreen: Starts the race flow. Verb phrase -->
     <string name="start_race">Start Race</string>
-    <!-- KartGameScreen: Shown while the cup has not loaded yet. Sentence -->
-    <string name="garage_loading">Warming up the engines…</string>
-    <!-- KartGameScreen: Hint under the race button explaining what is coming. Sentence -->
-    <string name="how_to_play">Drive with the touch controls or a gamepad. Friends on the same Wi-Fi can join this lobby from the Games Hub app.</string>
+    <!-- KartGameScreen: Shown while the cup has not loaded yet. Label -->
+    <string name="garage_loading">Loading…</string>
     <!-- KartGameScreen: Drivers currently seated in the LAN lobby. %1$s = comma-joined names -->
-    <string name="lobby_drivers">In the lobby: <xliff:g id="names" example="You, Pixel 9">%1$s</xliff:g></string>
-    <!-- KartGameScreen: This lobby is broadcast openly on the LAN; anyone nearby can join, no code. Sentence -->
-    <string name="lan_open_lobby">Open LAN game — anyone on this Wi-Fi can join from Games Hub. No code needed.</string>
+    <string name="lobby_drivers">In lobby: <xliff:g id="names" example="You, Pixel 9">%1$s</xliff:g></string>
+    <!-- KartGameScreen: This lobby is broadcast openly on the LAN; anyone nearby can join, no code. Phrase -->
+    <string name="lan_open_lobby">Open on Wi-Fi — join from Games Hub</string>
     <!-- KartGameScreen: Seats taken in the lobby. %1$d = seat count, e.g. 2 -->
     <plurals name="lobby_seats">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> driver in the lobby</item>
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> drivers in the lobby</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> driver</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> drivers</item>
     </plurals>
-    <!-- KartGameScreen: Shown during the countdown. Sentence -->
-    <string name="countdown_hint">Get ready… controls go live at GO</string>
+    <!-- KartGameScreen: Shown during the countdown. Short phrase -->
+    <string name="countdown_hint">Get ready…</string>
+    <!-- KartGameScreen: Fallback display name for the local player. Noun -->
+    <string name="driver_you">You</string>
+    <!-- KartGameScreen: Display name for an AI rival kart. %1$s = rival id suffix, e.g. 0 -->
+    <string name="driver_rival">Rival <xliff:g id="number" example="0">%1$s</xliff:g></string>
+    <!-- KartViewModel: Fallback display name for an unnamed local gamepad. Noun -->
+    <string name="driver_gamepad">Gamepad</string>
     <!-- KartGameScreen: Current lap in the race. %1$d = current lap, e.g. 2. %2$d = total laps, e.g. 3 -->
     <string name="race_lap">Lap <xliff:g id="current" example="2">%1$d</xliff:g> of <xliff:g id="total" example="3">%2$d</xliff:g></string>
     <!-- KartGameScreen: One standings row. %1$d = place, e.g. 1. %2$s = driver name -->
