@@ -20,6 +20,7 @@ import com.vayunmathur.astronomy.platform.sensor.LocationProvider
 import com.vayunmathur.library.sensor.DeviceOrientation
 import com.vayunmathur.library.sensor.OrientationManager
 import com.vayunmathur.library.util.DataStoreUtils
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -245,6 +246,8 @@ class AstronomyViewModel(
 
     private var tickerJob: Job? = null
     private var locationJob: Job? = null
+    private var trajectoryJob: Job? = null
+    private var riseSetJob: Job? = null
 
     private fun computeVisibleSky(
         time: Instant,
@@ -578,6 +581,8 @@ class AstronomyViewModel(
                             kotlinx.coroutines.withTimeoutOrNull(LOCATION_TIMEOUT_MS) {
                                 LocationProvider.currentLocation(context)
                             }
+                        } catch (e: CancellationException) {
+                            throw e
                         } catch (_: Exception) {
                             null
                         }
@@ -608,6 +613,8 @@ class AstronomyViewModel(
     fun setLiveNow() {
         _simTime.value = Clock.System.now()
         _isLive.value = true
+        updateTrajectoryForSelected()
+        updateRiseSetForSelected()
     }
 
     // No still mode per request: the view tracks the phone until a pan
@@ -616,7 +623,8 @@ class AstronomyViewModel(
     private fun updateTrajectoryForSelected() {
         val id = _selectedObjectId.value ?: return
         val obs = _observer.value ?: return
-        viewModelScope.launch(Dispatchers.Default) {
+        trajectoryJob?.cancel()
+        trajectoryJob = viewModelScope.launch(Dispatchers.Default) {
             val jdNow = TimeEngine.instantToJulianDate(_simTime.value)
             val getRaDec = getRaDecProvider(id)
             val pts = mutableListOf<TrajectoryPoint>()
@@ -633,11 +641,13 @@ class AstronomyViewModel(
     private fun updateRiseSetForSelected() {
         val id = _selectedObjectId.value ?: return
         val obs = _observer.value ?: return
-        viewModelScope.launch(Dispatchers.Default) {
+        riseSetJob?.cancel()
+        riseSetJob = viewModelScope.launch(Dispatchers.Default) {
             val jd = TimeEngine.instantToJulianDate(_simTime.value)
             val jd0 = floor(jd - 0.5) + 0.5
             val getRaDec = getRaDecProvider(id)
-            _riseSet.value = RiseSetCalculator.calc(jd0, obs.latRad, obs.lonRad, getRaDec)
+            val h0 = if (id == "SUN") RiseSetCalculator.H0_SUN_DEG else RiseSetCalculator.H0_STAR_DEG
+            _riseSet.value = RiseSetCalculator.calc(jd0, obs.latRad, obs.lonRad, getRaDec, h0)
         }
     }
 
@@ -706,6 +716,8 @@ class AstronomyViewModel(
         orientationMgr.stop()
         tickerJob?.cancel()
         locationJob?.cancel()
+        trajectoryJob?.cancel()
+        riseSetJob?.cancel()
     }
 }
 

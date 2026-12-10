@@ -30,11 +30,18 @@ object RiseSetCalculator {
         val jdNoon = jd0 + 0.5
         val raDecNoon = getRaDec(jdNoon)
 
-        fun cosH0(decRad: Double): Double {
-            val sinH0 = sin(h0Rad)
-            return (sinH0 - sin(latRad) * sin(decRad)) / (cos(latRad) * cos(decRad))
+        val sinH0 = sin(h0Rad)
+        val denom = cos(latRad) * cos(raDecNoon.decRad)
+        if (abs(denom) < 1e-12) {
+            val sinAlt = sin(latRad) * sin(raDecNoon.decRad)
+            return if (sinAlt >= sinH0) {
+                val transit = findTransit(jd0, lonRad, getRaDec)
+                RiseTransitSet(null, transit, null, isCircumpolar = true, isNeverUp = false)
+            } else {
+                RiseTransitSet(null, null, null, isCircumpolar = false, isNeverUp = true)
+            }
         }
-        val cosH = cosH0(raDecNoon.decRad)
+        val cosH = (sinH0 - sin(latRad) * sin(raDecNoon.decRad)) / denom
         if (cosH > 1.0) return RiseTransitSet(null, null, null, false, true)
         if (cosH < -1.0) {
             val transit = findTransit(jd0, lonRad, getRaDec)

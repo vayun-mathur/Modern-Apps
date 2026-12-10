@@ -27,10 +27,9 @@ object PlanetaryCalculator {
     ): Double {
         var eccentricAnomaly = meanAnomalyRad
         repeat(20) {
-            val delta =
-                (
-                    eccentricAnomaly - e * sin(eccentricAnomaly) - meanAnomalyRad
-                ) / (1 - e * cos(eccentricAnomaly))
+            val denom = 1 - e * cos(eccentricAnomaly)
+            if (abs(denom) < 1e-12) return@repeat
+            val delta = (eccentricAnomaly - e * sin(eccentricAnomaly) - meanAnomalyRad) / denom
             eccentricAnomaly -= delta
             if (abs(delta) < 1e-12) return@repeat
         }
@@ -48,7 +47,7 @@ object PlanetaryCalculator {
         val meanAnomalyRad = meanAnomalyDeg.toRad()
         val eccentricAnomalyRad = solveKepler(meanAnomalyRad, elements.e)
         val xv = elements.a * (cos(eccentricAnomalyRad) - elements.e)
-        val yv = elements.a * sqrt(1 - elements.e * elements.e) * sin(eccentricAnomalyRad)
+        val yv = elements.a * sqrt((1 - elements.e * elements.e).coerceAtLeast(0.0)) * sin(eccentricAnomalyRad)
         val v = atan2(yv, xv)
         val r = sqrt(xv * xv + yv * yv)
         val wRad = elements.wDeg.toRad()

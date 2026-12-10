@@ -32,13 +32,13 @@ object LocationProvider {
             ?.let { return it }
         return suspendCancellableCoroutine { cont ->
             val listeners = mutableListOf<android.location.LocationListener>()
-            var resumed = false
+            val resumed = java.util.concurrent.atomic.AtomicBoolean(false)
+            var registered = 0
             providers.forEach { provider ->
                 val listener =
                     object : android.location.LocationListener {
                         override fun onLocationChanged(location: Location) {
-                            if (!resumed) {
-                                resumed = true
+                            if (resumed.compareAndSet(false, true)) {
                                 listeners.forEach { runCatching { lm.removeUpdates(it) } }
                                 cont.resume(location)
                             }
@@ -57,7 +57,15 @@ object LocationProvider {
                         }
                     }
                 listeners += listener
-                runCatching { lm.requestLocationUpdates(provider, 0L, 0f, listener, android.os.Looper.getMainLooper()) }
+                if (runCatching {
+                        lm.requestLocationUpdates(provider, 0L, 0f, listener, android.os.Looper.getMainLooper())
+                    }.isSuccess
+                ) {
+                    registered++
+                }
+            }
+            if (registered == 0 && resumed.compareAndSet(false, true)) {
+                cont.resume(null)
             }
             cont.invokeOnCancellation { listeners.forEach { runCatching { lm.removeUpdates(it) } } }
         }
