@@ -1,7 +1,10 @@
 package com.vayunmathur.flashcards.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.flashcards.R
 import com.vayunmathur.flashcards.Route
 import com.vayunmathur.flashcards.platform.FlashcardsViewModel
@@ -13,15 +16,28 @@ import com.vayunmathur.library.ui.TabbedPagerScaffold
 import com.vayunmathur.library.util.FullscreenPage
 import com.vayunmathur.library.util.ListDetailPage
 import com.vayunmathur.library.util.ListPage
+import com.vayunmathur.library.util.LoadingPage
 import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.MorphPage
 import com.vayunmathur.library.util.SiblingPage
-import com.vayunmathur.library.util.rememberNavBackStack
+import com.vayunmathur.library.util.rememberLoadingNavBackStack
+import kotlinx.coroutines.launch
 
-/** Root navigation: tabbed decks/stats/settings plus pushed note and review destinations. */
+/** Root navigation: startup loading route, tabbed decks/stats/settings, plus pushed note and review destinations. */
 @Composable
 fun Navigation(viewModel: FlashcardsViewModel) {
-    val backStack = rememberNavBackStack<Route>(Route.Decks)
+    val hasLoaded by viewModel.hasLoaded.collectAsStateWithLifecycle()
+    // Keep decks and cards flows subscribed while Route.Loading is showing so
+    // Room emits both tables and flips hasLoaded before DeckListPage mounts.
+    LaunchedEffect(viewModel) {
+        launch { viewModel.decks.collect {} }
+        launch { viewModel.cards.collect {} }
+    }
+    val backStack = rememberLoadingNavBackStack<Route>(
+        loading = Route.Loading,
+        ready = hasLoaded,
+        target = { Route.Decks },
+    )
     TabbedPagerScaffold(
         backStack = backStack,
         tabs = listOf<RouteTab<Route>>(
@@ -29,8 +45,14 @@ fun Navigation(viewModel: FlashcardsViewModel) {
             RouteTab(Route.Stats, stringResource(R.string.nav_stats)) { IconDashboard() },
             RouteTab(Route.Settings, stringResource(R.string.nav_settings)) { IconSettings() },
         ),
+        loadingRoute = Route.Loading,
     ) {
     MainNavigation(backStack) {
+        entry<Route.Loading>(metadata = LoadingPage()) {
+            FlashcardsLoadingScreen(
+                onAddDeck = { backStack.add(Route.AddDeckDialog) },
+            )
+        }
         entry<Route.Decks>(metadata = ListPage() + SiblingPage()) { DeckListPage(backStack, viewModel) }
         entry<Route.Settings>(metadata = SiblingPage()) { SettingsPage(backStack, viewModel) }
         entry<Route.Stats>(metadata = ListDetailPage() + SiblingPage()) { StatsPage(backStack, viewModel) }

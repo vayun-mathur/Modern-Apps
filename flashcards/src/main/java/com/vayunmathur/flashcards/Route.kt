@@ -6,6 +6,10 @@ import kotlinx.serialization.Serializable
 /** Navigation destinations for decks, notes, note types, review, and stats. */
 @Serializable
 sealed interface Route : NavKey {
+    /** Startup placeholder shown while initial decks and cards load from Room. */
+    @Serializable
+    data object Loading : Route
+
     /** The deck-list tab (sibling route, the start destination). */
     @Serializable
     data object Decks : Route

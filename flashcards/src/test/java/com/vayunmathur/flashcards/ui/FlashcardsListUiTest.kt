@@ -48,6 +48,16 @@ class FlashcardsListUiTest {
     }
 
     @Test
+    fun loadingScreenShowsHomeChromeWithoutEmptyState() {
+        var added = false
+        rule.setContent { DynamicTheme { FlashcardsLoadingScreen(onAddDeck = { added = true }) } }
+        rule.onNodeWithText("Flashcards").assertIsDisplayed()
+        rule.onNodeWithText("No decks yet").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Add").performClick()
+        assertTrue(added)
+    }
+
+    @Test
     fun deckListShowsDecksAndOpensAndReviews() {
         var opened = -1L; var reviewed = -1L
         val actions = object : DeckListActions {

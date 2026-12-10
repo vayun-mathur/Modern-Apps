@@ -25,7 +25,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 ## Key files
 ### Root — entry
 - com/vayunmathur/flashcards/MainActivity.kt
-- com/vayunmathur/flashcards/Route.kt — decks/notes/review/stats destinations plus the dialog destinations (add/delete deck, custom study, move/tag/reset notes, delete note type, preset name, reminder time)
+- com/vayunmathur/flashcards/Route.kt — `Loading` startup route plus decks/notes/review/stats destinations and dialog destinations (add/delete deck, custom study, move/tag/reset notes, delete note type, preset name, reminder time)
 ### data/ — notes, decks, review log (Room)
 - com/vayunmathur/flashcards/data/FlashcardsDatabase.kt
 - com/vayunmathur/flashcards/data/FlashcardsRepository.kt
@@ -62,7 +62,8 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/flashcards/ui/ReviewUiContract.kt
 - com/vayunmathur/flashcards/ui/DeckListPage.kt
 - com/vayunmathur/flashcards/ui/DeckListScreen.kt
-- com/vayunmathur/flashcards/ui/Navigation.kt — tab stack plus `DialogPage()` entries
+- com/vayunmathur/flashcards/ui/FlashcardsLoadingScreen.kt — stateless startup loading screen for `Route.Loading` (app bar, add-deck FAB, scaffold refresh indicator, empty content area)
+- com/vayunmathur/flashcards/ui/Navigation.kt — `rememberLoadingNavBackStack` startup `Route.Loading` (`LoadingPage()` + `TabbedPagerScaffold(loadingRoute = Route.Loading)` gated on `FlashcardsViewModel.hasLoaded`), tab stack, and `DialogPage()` entries
 - com/vayunmathur/flashcards/ui/FlashcardsDialogEntries.kt — dialog route entries (perform the action, pop)
 - com/vayunmathur/flashcards/ui/ReviewPage.kt
 - com/vayunmathur/flashcards/ui/ReviewScreen.kt

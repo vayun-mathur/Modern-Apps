@@ -56,17 +56,43 @@ class FlashcardsViewModel(
 
     internal val ds = DataStoreUtils.getInstance(application)
 
+    private val loadedLock = Any()
     private val _hasLoadedDecks = MutableStateFlow(false)
 
     /** Flips true once the decks DAO emits at least once; the deck list starts empty. */
     val hasLoadedDecks: StateFlow<Boolean> = _hasLoadedDecks.asStateFlow()
 
+    private var hasLoadedCards = false
+    private val _hasLoaded = MutableStateFlow(false)
+
+    /**
+     * Flips true once both the decks and cards DAOs have emitted at least once —
+     * even when empty — so [com.vayunmathur.flashcards.Route.Loading] never
+     * resolves to a false empty state or zeroed card counts.
+     */
+    val hasLoaded: StateFlow<Boolean> = _hasLoaded.asStateFlow()
+
+    private fun markDecksLoaded() {
+        synchronized(loadedLock) {
+            _hasLoadedDecks.value = true
+            if (hasLoadedCards) _hasLoaded.value = true
+        }
+    }
+
+    private fun markCardsLoaded() {
+        synchronized(loadedLock) {
+            hasLoadedCards = true
+            if (_hasLoadedDecks.value) _hasLoaded.value = true
+        }
+    }
+
     val decks: StateFlow<List<Deck>> = repository.decks
-        .onEach { _hasLoadedDecks.value = true }
+        .onEach { markDecksLoaded() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** All cards across every deck; the deck list derives per-deck counts from this. */
     val cards: StateFlow<List<Card>> = repository.cards
+        .onEach { markCardsLoaded() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private val _hasLoadedNotes = MutableStateFlow(false)

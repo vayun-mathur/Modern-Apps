@@ -390,4 +390,13 @@ class MetadataPreviews {
             ReminderTimeDialog(initialHour = 20, initialMinute = 30, onConfirm = { _, _ -> }, onDismiss = {})
         }
     }
+
+    @PreviewTest
+    @Preview(name = "20-loading", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview20Loading() {
+        DynamicTheme(darkTheme = true) {
+            FlashcardsLoadingScreen(onAddDeck = {})
+        }
+    }
 }
