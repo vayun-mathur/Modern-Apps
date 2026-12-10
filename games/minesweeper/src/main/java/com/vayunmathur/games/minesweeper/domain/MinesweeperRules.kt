@@ -18,7 +18,7 @@ object MinesweeperRules {
      * would throw away that judgement (and usually end the game). Revealing a mine loses.
      */
     fun reveal(state: MinesweeperGameState, index: Int): MinesweeperGameState {
-        if (state.isOver || state.revealed[index] || state.flagged[index]) return state
+        if (state.isOver || index !in 0 until state.cellCount || state.revealed[index] || state.flagged[index]) return state
 
         if (state.mines[index]) {
             return state.copy(
@@ -60,7 +60,7 @@ object MinesweeperRules {
      * would be meaningless and would corrupt the remaining-mines count.
      */
     fun toggleFlag(state: MinesweeperGameState, index: Int): MinesweeperGameState {
-        if (state.isOver || state.revealed[index]) return state
+        if (state.isOver || index !in 0 until state.cellCount || state.revealed[index]) return state
         return state.copy(flagged = state.flagged.replacing(index, !state.flagged[index]))
     }
 
@@ -73,7 +73,7 @@ object MinesweeperRules {
      * meaningful shortcut rather than a free action.
      */
     fun chord(state: MinesweeperGameState, index: Int): MinesweeperGameState {
-        if (state.isOver || !state.revealed[index]) return state
+        if (state.isOver || index !in 0 until state.cellCount || !state.revealed[index]) return state
         val count = state.neighbourCounts[index]
         if (count == 0) return state
 

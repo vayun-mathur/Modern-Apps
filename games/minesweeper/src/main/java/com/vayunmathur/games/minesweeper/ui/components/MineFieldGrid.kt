@@ -182,7 +182,7 @@ private fun MineCell(
                 fontWeight = FontWeight.Bold,
                 // 15sp follows the font setting only until the digit fills the cell: a Large
                 // field's ~27dp cells overflowed at 200% font, and the number spilled out.
-                fontSize = density.fitSp(15.sp, (cell - CellGap * 2) * COUNT_CELL_FRACTION),
+                fontSize = density.fitSp(15.sp, (cell - CellGap * 2).coerceAtLeast(1.dp) * COUNT_CELL_FRACTION),
                 lineHeight = COUNT_LINE_EM.em,
             )
         }
