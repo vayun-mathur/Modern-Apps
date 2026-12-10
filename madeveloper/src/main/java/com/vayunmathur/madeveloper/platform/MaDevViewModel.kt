@@ -36,6 +36,7 @@ import com.vayunmathur.madeveloper.domain.RepoDetail
 import com.vayunmathur.madeveloper.domain.TestsStatus
 import com.vayunmathur.madeveloper.domain.TreeEntry
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -105,6 +106,8 @@ class MaDevViewModel(app: Application) : AndroidViewModel(app) {
 
     private val pairing = PairingStore(app)
     private var transport: DevSocketTransport? = null
+    private var pushJob: Job? = null
+    private val downloadJobs = mutableMapOf<String, Job>()
     private var reconnectAttempt = 0
 
     /** Newest commits-request generation per repo; see [loadCommits]. */
@@ -293,11 +296,13 @@ class MaDevViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Registers on first need, then connects the push socket, reconnecting with backoff. */
     fun connectPush() {
-        viewModelScope.launch {
+        if (pushJob?.isActive == true) return
+        pushJob = viewModelScope.launch {
             while (true) {
+                var socket: DevSocketTransport? = null
                 try {
                     ensureRegistered()
-                    val socket = transportFactory(GitHostRepository.DEV_WS_URL, pairing.token())
+                    socket = transportFactory(GitHostRepository.DEV_WS_URL, pairing.token())
                     transport = socket
                     reconnectAttempt = 0
                     state = state.copy(connected = true, paired = true, awaitingApproval = false)
@@ -307,12 +312,21 @@ class MaDevViewModel(app: Application) : AndroidViewModel(app) {
                     state = state.copy(
                         awaitingApproval = (e as? WebSocketHandshakeException)?.statusCode == HTTP_FORBIDDEN,
                     )
+                } finally {
+                    runCatching { socket?.close() }
+                    if (transport === socket) transport = null
+                    state = state.copy(connected = false)
                 }
-                transport = null
-                state = state.copy(connected = false)
                 delay(DevProtocol.backoffMs(reconnectAttempt++))
             }
         }
+    }
+
+    override fun onCleared() {
+        pushJob?.cancel()
+        downloadJobs.values.forEach { it.cancel() }
+        downloadJobs.clear()
+        super.onCleared()
     }
 
     /**
@@ -361,13 +375,18 @@ class MaDevViewModel(app: Application) : AndroidViewModel(app) {
     // ---- Pushed installs ----
 
     private fun onPushInstall(install: PendingInstall) {
+        if (!VALID_PACKAGE_NAME.matches(install.pkg)) {
+            Log.error(TAG, "Refusing push with invalid package name: ${install.pkg}")
+            return
+        }
         state = state.copy(pending = state.pending.filterNot { it.pkg == install.pkg } + install)
         InstallNotifications.showPending(getApplication(), install)
         downloadAndVerify(install)
     }
 
     private fun downloadAndVerify(install: PendingInstall) {
-        viewModelScope.launch {
+        downloadJobs.remove(install.pkg)?.cancel()
+        downloadJobs[install.pkg] = viewModelScope.launch {
             updatePending(DevProtocol.transition(install, InstallPhase.DOWNLOADING, 0f))
             try {
                 val bytes = withContext(Dispatchers.IO) {
@@ -380,9 +399,16 @@ class MaDevViewModel(app: Application) : AndroidViewModel(app) {
                 if (!DevProtocol.verifySha256(bytes, install.sha256)) {
                     error("APK hash does not match the pushed sha256")
                 }
-                val file = withContext(Dispatchers.IO) {
-                    val name = "push-" + install.pkg + ".apk"
-                    File(getApplication<Application>().cacheDir, name).apply { writeBytes(bytes) }
+                withContext(Dispatchers.IO) {
+                    val cacheDir = getApplication<Application>().cacheDir
+                    val target = stagedApkFile(cacheDir, install.pkg)
+                        ?: error("Invalid package name")
+                    val tmp = File(cacheDir, "push-${install.pkg}.apk.tmp")
+                    tmp.writeBytes(bytes)
+                    if (!tmp.renameTo(target)) {
+                        target.writeBytes(bytes)
+                        tmp.delete()
+                    }
                 }
                 val ready = DevProtocol.transition(currentPending(install.pkg) ?: install, InstallPhase.READY, 1f)
                 updatePending(ready.copy())
@@ -390,7 +416,6 @@ class MaDevViewModel(app: Application) : AndroidViewModel(app) {
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
-                val current = currentPending(install.pkg) ?: install
                 state = state.copy(pending = state.pending.map { item ->
                     if (item.pkg == install.pkg) item.copy(phase = InstallPhase.FAILED, error = e.toStateError()) else item
                 })
@@ -402,7 +427,7 @@ class MaDevViewModel(app: Application) : AndroidViewModel(app) {
     fun installPending(pkg: String) {
         val pending = currentPending(pkg) ?: return
         if (pending.phase != InstallPhase.READY) return
-        val file = File(getApplication<Application>().cacheDir, "push-$pkg.apk")
+        val file = stagedApkFile(getApplication<Application>().cacheDir, pkg) ?: return
         if (!file.exists()) return
         updatePending(DevProtocol.transition(pending, InstallPhase.INSTALLING, 1f))
         runCatching { commitInstall(pkg, file) }.onFailure {
@@ -410,6 +435,14 @@ class MaDevViewModel(app: Application) : AndroidViewModel(app) {
                 if (item.pkg == pkg) item.copy(phase = InstallPhase.READY, error = getApplication<Application>().friendlyError(it)) else item
             })
         }
+    }
+
+    private fun stagedApkFile(cacheDir: File, pkg: String): File? {
+        if (!VALID_PACKAGE_NAME.matches(pkg)) return null
+        val candidate = File(cacheDir, "push-$pkg.apk")
+        val canonicalCache = cacheDir.canonicalFile
+        val canonicalTarget = candidate.canonicalFile
+        return if (canonicalTarget.parentFile == canonicalCache) candidate else null
     }
 
     private fun commitInstall(pkg: String, file: File) {
@@ -430,6 +463,9 @@ class MaDevViewModel(app: Application) : AndroidViewModel(app) {
             val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
             val pendingIntent = PendingIntent.getBroadcast(context, sessionId, intent, flags)
             session.commit(pendingIntent.intentSender)
+        } catch (e: Throwable) {
+            runCatching { session.abandon() }
+            throw e
         } finally {
             session.close()
         }
@@ -452,5 +488,6 @@ class MaDevViewModel(app: Application) : AndroidViewModel(app) {
         const val TAG = "MaDevViewModel"
         const val HTTP_FORBIDDEN = 403
         const val MAX_DEVICE_NAME = 120
+        val VALID_PACKAGE_NAME = Regex("^[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z][a-zA-Z0-9_]*)+$")
     }
 }

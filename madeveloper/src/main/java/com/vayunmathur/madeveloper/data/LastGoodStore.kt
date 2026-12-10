@@ -35,9 +35,13 @@ class FileLastGoodStore(private val dir: File) : LastGoodStore {
         runCatching {
             dir.mkdirs()
             val tmp = File(dir, "$key.json.tmp")
+            val target = File(dir, "$key.json")
             tmp.writeText(text)
-            tmp.renameTo(File(dir, "$key.json"))
-            File(dir, "$key.meta").writeText(fetchedAtMillis.toString())
+            if (tmp.renameTo(target)) {
+                File(dir, "$key.meta").writeText(fetchedAtMillis.toString())
+            } else {
+                tmp.delete()
+            }
         }
     }
 }

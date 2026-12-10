@@ -3,13 +3,12 @@ package com.vayunmathur.madeveloper.domain
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.intOrNull
-import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 
 /**
@@ -86,7 +85,7 @@ object GitParsers {
                 name = name,
                 path = if (parent.isEmpty()) name else "$parent/$name",
                 isDir = obj.s("type") == "tree",
-                size = obj["size"]?.jsonPrimitive?.longOrNull,
+                size = (obj["size"] as? JsonPrimitive)?.longOrNull,
             )
         }.sortedWith(compareByDescending<TreeEntry> { it.isDir }.thenBy { it.name.lowercase() })
     }
@@ -96,9 +95,9 @@ object GitParsers {
         val root = json.parseToJsonElement(text).jsonObject
         return GitFile(
             path = root.s("path"),
-            size = root["size"]?.jsonPrimitive?.longOrNull ?: 0,
+            size = (root["size"] as? JsonPrimitive)?.longOrNull ?: 0,
             isBinary = root.b("isBinary"),
-            content = root["content"]?.jsonPrimitive?.contentOrNull,
+            content = (root["content"] as? JsonPrimitive)?.contentOrNull,
             truncated = root.b("truncated"),
             sha = root.s("sha"),
         )
@@ -116,13 +115,13 @@ object GitParsers {
             return TestRun(
                 id = obj.s("id"), sha = obj.s("sha"), subject = obj.s("subject"),
                 status = obj.s("status"), failed = obj.i("failed"), tests = obj.i("tests"),
-                durationSecs = obj["duration_secs"]?.jsonPrimitive?.longOrNull,
+                durationSecs = (obj["duration_secs"] as? JsonPrimitive)?.longOrNull,
             )
         }
         val latestObj = root["latest"] as? JsonObject
         val coverage = (latestObj?.get("coverage") as? JsonObject)?.let { cov ->
-            val covered = cov["covered"]?.jsonPrimitive?.doubleOrNull
-            val total = cov["total"]?.jsonPrimitive?.doubleOrNull
+            val covered = (cov["covered"] as? JsonPrimitive)?.doubleOrNull
+            val total = (cov["total"] as? JsonPrimitive)?.doubleOrNull
             if (covered != null && total != null && total > 0) covered * 100.0 / total else null
         }
         return TestsStatus(
@@ -202,16 +201,16 @@ object GitParsers {
         pkg: String, meta: JsonObject?, version: JsonObject, repoBase: String,
     ): CatalogApp? {
         val manifest = version["manifest"] as? JsonObject ?: return null
-        val code = manifest["versionCode"]?.jsonPrimitive?.longOrNull ?: return null
+        val code = (manifest["versionCode"] as? JsonPrimitive)?.longOrNull ?: return null
         val file = version["file"] as? JsonObject
-        val fileName = file?.get("name")?.jsonPrimitive?.contentOrNull
+        val fileName = (file?.get("name") as? JsonPrimitive)?.contentOrNull
         return CatalogApp(
             packageName = pkg,
             name = meta?.localized("name") ?: pkg.substringAfterLast('.'),
             summary = meta?.localized("summary") ?: "",
-            versionName = manifest["versionName"]?.jsonPrimitive?.contentOrNull,
+            versionName = (manifest["versionName"] as? JsonPrimitive)?.contentOrNull,
             versionCode = code,
-            sizeBytes = file?.get("size")?.jsonPrimitive?.longOrNull ?: 0L,
+            sizeBytes = (file?.get("size") as? JsonPrimitive)?.longOrNull ?: 0L,
             apkPath = fileName?.let { repoBase.trimEnd('/') + "/" + it.trimStart('/') },
         )
     }
@@ -219,20 +218,20 @@ object GitParsers {
     private fun JsonObject.localized(key: String): String? {
         val value = this[key] ?: return null
         if (value is JsonObject) {
-            return value["en-US"]?.jsonPrimitive?.contentOrNull
-                ?: value.values.firstOrNull()?.jsonPrimitive?.contentOrNull
+            return (value["en-US"] as? JsonPrimitive)?.contentOrNull
+                ?: value.values.firstNotNullOfOrNull { (it as? JsonPrimitive)?.contentOrNull }
         }
-        return value.jsonPrimitive.contentOrNull
+        return (value as? JsonPrimitive)?.contentOrNull
     }
 
     private fun JsonArray?.orEmpty(): List<kotlinx.serialization.json.JsonElement> = this ?: emptyList()
-    private fun JsonObject.s(key: String): String = this[key]?.jsonPrimitive?.contentOrNull ?: ""
-    private fun JsonObject.i(key: String): Int = this[key]?.jsonPrimitive?.intOrNull ?: 0
-    private fun JsonObject.b(key: String): Boolean = this[key]?.jsonPrimitive?.booleanOrNull ?: false
+    private fun JsonObject.s(key: String): String = (this[key] as? JsonPrimitive)?.contentOrNull ?: ""
+    private fun JsonObject.i(key: String): Int = (this[key] as? JsonPrimitive)?.intOrNull ?: 0
+    private fun JsonObject.b(key: String): Boolean = (this[key] as? JsonPrimitive)?.booleanOrNull ?: false
 
     /** Time fields arrive as ISO strings or epoch seconds; normalise both. */
     private fun JsonObject.t(key: String): String {
-        val prim = this[key]?.jsonPrimitive ?: return ""
+        val prim = this[key] as? JsonPrimitive ?: return ""
         prim.contentOrNull?.takeIf { it.isNotBlank() && prim.isString }?.let { return it }
         val epoch = prim.longOrNull ?: return prim.contentOrNull ?: ""
         return epoch.toString()

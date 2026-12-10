@@ -83,4 +83,24 @@ class GitHostLastGoodTest {
             dir.deleteRecursively()
         }
     }
+
+    @Test
+    fun `unparseable live response does not overwrite good cached data`() = runTest {
+        var broken = false
+        val store = MemoryStore()
+        val repo = GitHostRepository(
+            fetcher = { url ->
+                if (broken) "<html>502 bad gateway</html>"
+                else if (url.endsWith("/api/repos")) reposJson
+                else throw IOException("unexpected $url")
+            },
+            lastGood = store,
+        )
+        assertFalse(repo.reposResult().stale)
+        broken = true
+        val fallback = repo.reposResult()
+        assertTrue(fallback.stale)
+        assertEquals("Modern-Apps", fallback.value.single().name)
+        assertEquals(reposJson, store.read("repos")?.text)
+    }
 }

@@ -227,4 +227,31 @@ class MaDevPushInstallTest {
         assertFalse(File(app.cacheDir, "push-com.example.gone.apk").exists())
         harness.scope.cancel()
     }
+
+    @Test fun pushedInstallRejectsPathTraversalPackageName() {
+        val harness = Harness()
+        val viewModel = harness.viewModel(app)
+        viewModel.connectPush()
+        await("connected") { viewModel.state.connected }
+        val bytes = harness.apkBytes
+        harness.transport.incoming.tryEmit(
+            DevMessage.Install("../../evil", 1L, "https://example.com/evil.apk", sha256(bytes), bytes.size.toLong()),
+        )
+        Thread.sleep(200)
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+        assertTrue(viewModel.state.pending.isEmpty(), "traversal package name must be rejected")
+        harness.scope.cancel()
+    }
+
+    @Test fun connectPushIsIdempotentWhenAlreadyRunning() {
+        val harness = Harness()
+        val viewModel = harness.viewModel(app)
+        viewModel.connectPush()
+        await("connected") { viewModel.state.connected }
+        viewModel.connectPush()
+        Thread.sleep(100)
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+        assertEquals(1, harness.registrations)
+        harness.scope.cancel()
+    }
 }

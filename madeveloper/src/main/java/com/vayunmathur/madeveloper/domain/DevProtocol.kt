@@ -2,9 +2,11 @@ package com.vayunmathur.madeveloper.domain
 
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 import java.security.MessageDigest
 
@@ -74,23 +76,31 @@ object DevProtocol {
             "ping" -> DevMessage.Ping
             "listApps" -> DevMessage.ListApps
             "install" -> DevMessage.Install(
-                pkg = root.s("package"), versionCode = root["versionCode"]?.jsonPrimitive?.longOrNull ?: 0L,
+                pkg = root.s("package"), versionCode = (root["versionCode"] as? JsonPrimitive)?.longOrNull ?: 0L,
                 apkUrl = root.s("apkUrl"), sha256 = root.s("sha256"),
-                sizeBytes = root["sizeBytes"]?.jsonPrimitive?.longOrNull ?: 0L,
+                sizeBytes = (root["sizeBytes"] as? JsonPrimitive)?.longOrNull ?: 0L,
             )
             else -> DevMessage.Unknown(text)
         }
     }
 
     /** The reply to a [DevMessage.ListApps] request (server frame: `installed` + `packages`). */
-    fun listAppsReply(apps: List<InstalledAppInfo>): String = buildString {
-        append("{\"type\":\"installed\",\"packages\":[")
-        apps.forEachIndexed { index, app ->
-            if (index > 0) append(',')
-            append("{\"package\":\"").append(app.pkg).append("\",\"versionCode\":").append(app.versionCode).append('}')
-        }
-        append("]}")
-    }
+    fun listAppsReply(apps: List<InstalledAppInfo>): String = buildJsonObject {
+        put("type", JsonPrimitive("installed"))
+        put(
+            "packages",
+            buildJsonArray {
+                for (app in apps) {
+                    add(
+                        buildJsonObject {
+                            put("package", JsonPrimitive(app.pkg))
+                            put("versionCode", JsonPrimitive(app.versionCode))
+                        },
+                    )
+                }
+            },
+        )
+    }.toString()
 
     /** Exponential reconnect backoff in milliseconds, capped, by 0-based attempt. */
     fun backoffMs(attempt: Int): Long {
@@ -124,8 +134,14 @@ object DevProtocol {
         MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
     /** True when [bytes] hash to the expected lowercase/uppercase hex digest. */
-    fun verifySha256(bytes: ByteArray, expected: String): Boolean =
-        expected.isNotBlank() && sha256Hex(bytes).equals(expected.trim(), ignoreCase = true)
+    fun verifySha256(bytes: ByteArray, expected: String): Boolean {
+        val normalized = expected.trim().lowercase()
+        if (normalized.isEmpty()) return false
+        return MessageDigest.isEqual(
+            sha256Hex(bytes).toByteArray(Charsets.US_ASCII),
+            normalized.toByteArray(Charsets.US_ASCII),
+        )
+    }
 
-    private fun JsonObject.s(key: String): String = this[key]?.jsonPrimitive?.contentOrNull ?: ""
+    private fun JsonObject.s(key: String): String = (this[key] as? JsonPrimitive)?.contentOrNull ?: ""
 }

@@ -46,9 +46,10 @@ class GitHostRepository(
     private suspend fun <T> fetchLastGood(key: String, url: String, parse: (String) -> T): LastGoodResult<T> {
         return try {
             val text = fetchText(url)
+            val parsed = withContext(Dispatchers.IO) { parse(text) }
             val now = System.currentTimeMillis()
             lastGood?.write(key, text, now)
-            LastGoodResult(withContext(Dispatchers.IO) { parse(text) }, stale = false, fetchedAtMillis = now)
+            LastGoodResult(parsed, stale = false, fetchedAtMillis = now)
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
