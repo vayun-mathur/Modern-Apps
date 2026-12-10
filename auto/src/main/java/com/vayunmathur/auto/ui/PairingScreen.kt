@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.net.wifi.p2p.WifiP2pManager
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -18,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -32,10 +34,10 @@ import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.ListItem
-import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.appBarScrollBehavior
+import com.vayunmathur.library.ui.rememberMessenger
 import com.vayunmathur.library.ui.rememberMultiplePermissionRequest
 
 /** How the phone attaches to a car: USB cable, wireless, and what the install allows. */
@@ -66,6 +68,8 @@ fun PairingScreen(viewModel: PairingViewModel, onNavigateBack: () -> Unit) {
         onDispose { context.unregisterReceiver(receiver) }
     }
 
+    val messenger = rememberMessenger()
+    val permissionDeniedMessage = stringResource(R.string.pairing_wireless_permission_denied)
     val requestNearby = rememberMultiplePermissionRequest(
         permissions = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
             arrayOf(
@@ -76,7 +80,11 @@ fun PairingScreen(viewModel: PairingViewModel, onNavigateBack: () -> Unit) {
             arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
         },
         onResult = { granted ->
-            if (granted) WifiDirectConnector.start(context)
+            if (granted) {
+                WifiDirectConnector.start(context)
+            } else {
+                messenger.show(permissionDeniedMessage)
+            }
         },
     )
     PairingScreen(
@@ -116,30 +124,24 @@ fun PairingScreen(
         scrollBehavior = scrollBehavior,
     ) { padding ->
         Column(
-            Modifier
+            modifier = Modifier
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp),
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             UsbRow(
                 state = usbState,
                 label = usbLabel,
                 onRetry = onUsbRetry,
-                modifier = Modifier.padding(top = 16.dp),
             )
             WirelessRow(
                 state = wirelessState,
                 onSearch = onWirelessSearch,
                 onCancel = onWirelessCancel,
-                modifier = Modifier.padding(top = 16.dp),
             )
-            TransportRow(selected = selected, modifier = Modifier.padding(top = 16.dp))
-            RoleRow(held = roleHeld, modifier = Modifier.padding(top = 16.dp))
-            Text(
-                text = stringResource(R.string.pairing_hint),
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.padding(vertical = 16.dp),
-            )
+            TransportRow(selected = selected)
+            RoleRow(held = roleHeld)
         }
     }
 }
@@ -164,8 +166,20 @@ private fun UsbRow(
     Card(modifier.fillMaxWidth()) {
         Column {
             ListItem(
-                headlineContent = { Text(stringResource(R.string.pairing_usb)) },
-                supportingContent = { Text(line.trim()) },
+                headlineContent = {
+                    Text(
+                        stringResource(R.string.pairing_usb),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+                supportingContent = {
+                    Text(
+                        line.trim(),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
             )
             if (state == UsbSessionState.PERMISSION_DENIED) {
                 OutlinedButton(
@@ -197,8 +211,20 @@ private fun WirelessRow(
     Card(modifier.fillMaxWidth()) {
         Column {
             ListItem(
-                headlineContent = { Text(stringResource(R.string.pairing_transport_wireless)) },
-                supportingContent = { Text(line) },
+                headlineContent = {
+                    Text(
+                        stringResource(R.string.pairing_transport_wireless),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+                supportingContent = {
+                    Text(
+                        line,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
             )
             when (state) {
                 WirelessSessionState.IDLE, WirelessSessionState.DISCONNECTED -> Button(
@@ -230,8 +256,20 @@ private fun TransportRow(selected: TransportKind?, modifier: Modifier = Modifier
     }
     Card(modifier.fillMaxWidth()) {
         ListItem(
-            headlineContent = { Text(stringResource(R.string.pairing_transport)) },
-            supportingContent = { Text(line) },
+            headlineContent = {
+                Text(
+                    stringResource(R.string.pairing_transport),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
+            supportingContent = {
+                Text(
+                    line,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
         )
     }
 }
@@ -241,13 +279,21 @@ private fun TransportRow(selected: TransportKind?, modifier: Modifier = Modifier
 private fun RoleRow(held: Boolean, modifier: Modifier = Modifier) {
     Card(modifier.fillMaxWidth()) {
         ListItem(
-            headlineContent = { Text(stringResource(R.string.pairing_role)) },
+            headlineContent = {
+                Text(
+                    stringResource(R.string.pairing_role),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
             supportingContent = {
                 Text(
                     stringResource(
                         if (held) R.string.pairing_role_held
                         else R.string.pairing_role_missing,
                     ),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
             },
         )

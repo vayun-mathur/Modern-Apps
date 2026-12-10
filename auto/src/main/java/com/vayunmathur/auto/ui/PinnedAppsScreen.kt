@@ -1,7 +1,8 @@
 package com.vayunmathur.auto.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,9 +14,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -26,6 +27,8 @@ import com.vayunmathur.auto.domain.PinnedAppsViewModel
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.Checkbox
+import com.vayunmathur.library.ui.EmptyState
+import com.vayunmathur.library.ui.IconApps
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconKeyboardArrowDown
 import com.vayunmathur.library.ui.IconKeyboardArrowUp
@@ -46,11 +49,14 @@ fun PinnedAppsScreen(
     onNavigateBack: () -> Unit,
     viewModel: PinnedAppsViewModel = viewModel(),
 ) {
-    val context = LocalContext.current
     val messenger = rememberMessenger()
     val rows by viewModel.rows.collectAsStateWithLifecycle()
     val rejected by viewModel.rejected.collectAsStateWithLifecycle()
-    val pluralFullMessage = pluralStringResource(R.plurals.pinned_apps_full, PinnedAppsPrefs.MAX_PINNED, PinnedAppsPrefs.MAX_PINNED)
+    val pluralFullMessage = pluralStringResource(
+        R.plurals.pinned_apps_full,
+        PinnedAppsPrefs.MAX_PINNED,
+        PinnedAppsPrefs.MAX_PINNED,
+    )
     LaunchedEffect(rejected) {
         if (rejected != null) {
             messenger.show(pluralFullMessage)
@@ -82,25 +88,42 @@ fun PinnedAppsScreen(
     onMoveDown: (String) -> Unit,
 ) {
     val scrollBehavior = appBarScrollBehavior()
+    val pinnedCount = rows.count { it.rank != null }
     AppScaffold(
         title = stringResource(R.string.pinned_apps_title),
         onNavigateBack = onNavigateBack,
         scrollBehavior = scrollBehavior,
     ) { padding ->
+        if (rows.isEmpty()) {
+            EmptyState(
+                title = stringResource(R.string.car_no_apps),
+                icon = { IconApps() },
+                modifier = Modifier.padding(padding),
+            )
+            return@AppScaffold
+        }
         LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp),
+            modifier = Modifier.fillMaxSize().padding(padding),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item {
                 Text(
-                    text = pluralStringResource(R.plurals.pinned_apps_body, PinnedAppsPrefs.MAX_PINNED, PinnedAppsPrefs.MAX_PINNED),
+                    text = pluralStringResource(
+                        R.plurals.pinned_apps_body,
+                        PinnedAppsPrefs.MAX_PINNED,
+                        PinnedAppsPrefs.MAX_PINNED,
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(vertical = 8.dp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 4.dp),
                 )
             }
             items(rows, key = { it.app.id }) { row ->
                 PinnedAppRowCard(
                     row = row,
+                    canMoveUp = row.rank != null && row.rank > 0,
+                    canMoveDown = row.rank != null && row.rank < pinnedCount - 1,
                     onToggle = { onToggle(row.app.id) },
                     onMoveUp = { onMoveUp(row.app.id) },
                     onMoveDown = { onMoveDown(row.app.id) },
@@ -113,15 +136,30 @@ fun PinnedAppsScreen(
 @Composable
 private fun PinnedAppRowCard(
     row: PinnedAppRow,
+    canMoveUp: Boolean,
+    canMoveDown: Boolean,
     onToggle: () -> Unit,
     onMoveUp: () -> Unit,
     onMoveDown: () -> Unit,
 ) {
     Card(Modifier.fillMaxWidth()) {
         ListItem(
-            headlineContent = { Text(row.app.label.toString()) },
-            supportingContent = {
-                row.rank?.let { Text(stringResource(R.string.pinned_apps_rank, it + 1)) }
+            modifier = Modifier.clickable(onClick = onToggle),
+            headlineContent = {
+                Text(
+                    row.app.label.toString(),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
+            supportingContent = row.rank?.let { rank ->
+                {
+                    Text(
+                        stringResource(R.string.pinned_apps_rank, rank + 1),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             },
             leadingContent = {
                 Checkbox(checked = row.rank != null, onCheckedChange = { onToggle() })
@@ -129,8 +167,8 @@ private fun PinnedAppRowCard(
             trailingContent = {
                 if (row.rank != null) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = onMoveUp) { IconKeyboardArrowUp() }
-                        IconButton(onClick = onMoveDown) { IconKeyboardArrowDown() }
+                        IconButton(onClick = onMoveUp, enabled = canMoveUp) { IconKeyboardArrowUp() }
+                        IconButton(onClick = onMoveDown, enabled = canMoveDown) { IconKeyboardArrowDown() }
                     }
                 }
             },

@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
@@ -23,7 +24,6 @@ import com.vayunmathur.auto.R
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.ListItem
-import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.SettingsSection
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.rememberPermissionRequest
@@ -68,19 +68,22 @@ fun MicPermissionCard(modifier: Modifier = Modifier) {
     Card(modifier.fillMaxWidth()) {
         Column(Modifier.padding(vertical = 8.dp)) {
             SettingsSection(title = stringResource(R.string.mic_headline)) {
-                Text(
-                    text = stringResource(R.string.mic_body),
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                )
                 ListItem(
-                    headlineContent = { Text(stringResource(R.string.mic_permission)) },
+                    headlineContent = {
+                        Text(
+                            stringResource(R.string.mic_permission),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
                     supportingContent = {
                         Text(
                             stringResource(
                                 if (granted) R.string.mic_permission_granted
                                 else R.string.mic_permission_missing,
                             ),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     },
                     trailingContent = {

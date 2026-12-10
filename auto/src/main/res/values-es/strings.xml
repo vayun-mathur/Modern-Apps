@@ -24,7 +24,6 @@
     <string name="state_disconnected">No conectado a un auto</string>
     <string name="state_projecting">Proyectando a <xliff:g example="Pioneer" id="car">%1$s</xliff:g></string>
     <string name="state_rejected">El auto se negó a autorizar este teléfono</string>
-    <string name="connect_hint">Conecte el teléfono al auto con un cable USB, o inicie Android Auto desde la pantalla del mismo si este soporta una conexión inalámbrica</string>
     <string name="session_video_none">Sin video todavía</string>
     <string name="session_input_allowed_yes">Permitido</string>
     <string name="messaging_listener">Acceso a notificaciones</string>

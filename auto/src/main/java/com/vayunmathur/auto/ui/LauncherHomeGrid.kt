@@ -3,6 +3,7 @@ package com.vayunmathur.auto.ui
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -17,6 +18,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.auto.R
 import com.vayunmathur.auto.platform.DiscoveredApp
+import com.vayunmathur.library.ui.EmptyState
+import com.vayunmathur.library.ui.IconApps
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
 
@@ -31,22 +34,17 @@ fun LauncherHomeGrid(
     modifier: Modifier = Modifier,
 ) {
     if (apps.isEmpty()) {
-        Column(
-            modifier = modifier.fillMaxSize().padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            Text(
-                text = stringResource(R.string.car_no_apps),
-                style = MaterialTheme.typography.bodyLarge,
-                textAlign = TextAlign.Center,
-            )
-        }
+        EmptyState(
+            title = stringResource(R.string.car_no_apps),
+            icon = { IconApps() },
+            modifier = modifier,
+        )
         return
     }
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 96.dp),
-        modifier = modifier.fillMaxSize().padding(12.dp),
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(12.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {

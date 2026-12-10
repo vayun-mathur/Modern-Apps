@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.auto.platform.CarLauncherState
@@ -68,7 +69,7 @@ fun LauncherBottomBar(
             }
             Row(
                 modifier = Modifier.weight(1f),
-                horizontalArrangement = Arrangement.Center,
+                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 val baseDock = pinned.take(MAX_DOCK_APPS)
@@ -94,21 +95,16 @@ fun LauncherBottomBar(
 /** One dock cell: the app artwork, pill-highlighted while its app is open. */
 @Composable
 private fun DockCell(app: DiscoveredApp, selected: Boolean, onClick: () -> Unit) {
-    IconButton(onClick = onClick) {
-        if (selected) {
-            Surface(
-                color = MaterialTheme.colorScheme.primaryContainer,
-                shape = MaterialTheme.shapes.large,
-            ) {
-                CarAppIcon(
-                    icon = app.icon,
-                    label = app.label.toString(),
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                )
-            }
-        } else {
-            CarAppIcon(icon = app.icon, label = app.label.toString())
-        }
+    Surface(
+        onClick = onClick,
+        color = if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+        shape = MaterialTheme.shapes.large,
+    ) {
+        CarAppIcon(
+            icon = app.icon,
+            label = app.label.toString(),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+        )
     }
 }
 
@@ -144,6 +140,8 @@ private fun StatusCluster(status: PhoneStatus?, modifier: Modifier = Modifier) {
             Text(
                 text = "$battery%",
                 style = MaterialTheme.typography.labelSmall,
+                maxLines = 1,
+                softWrap = false,
             )
         }
         if (status?.doNotDisturb == true) {
@@ -158,6 +156,8 @@ private fun StatusCluster(status: PhoneStatus?, modifier: Modifier = Modifier) {
         Text(
             text = rememberClockText(),
             style = MaterialTheme.typography.labelLarge,
+            maxLines = 1,
+            softWrap = false,
         )
     }
 }

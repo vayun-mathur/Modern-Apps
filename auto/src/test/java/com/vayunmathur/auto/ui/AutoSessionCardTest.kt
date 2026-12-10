@@ -136,6 +136,7 @@ class AutoSessionCardTest {
         assertSingleText(video)
         assertSingleText(appContext.getString(AutoR.string.session_focus_projected))
         assertSingleText("VIDEO_FOCUS_PROJECTED")
+        assertSingleText(appContext.getString(AutoR.string.session_audio_focus_gain))
         assertSingleText(appContext.getString(AutoR.string.session_input_allowed_yes))
         val frames = appContext.getString(AutoR.string.session_frames_value, 100L, 99L)
         assertSingleText(frames)

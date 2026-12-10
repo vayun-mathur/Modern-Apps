@@ -30,18 +30,16 @@ class AutoScreenTest {
         keysInjected = 0, scrollsInjected = 0, inputDropped = 0, musicBytesCaptured = 0,
     )
 
-    @Test fun `disconnected screen shows hint and routes pairing and pinned taps`() {
+    @Test fun `disconnected screen routes pairing and pinned taps`() {
         var pairing = 0; var pinned = 0
         rule.setContent {
             AutoScreen(state = AutoConnectionState.Disconnected, session = snapshot(),
                 onPairing = { pairing++ }, onPinnedApps = { pinned++ })
         }
         rule.onNodeWithText(ctx.getString(AutoR.string.state_disconnected)).assertExists()
-        rule.onNodeWithText(ctx.getString(AutoR.string.connect_hint)).assertExists()
         rule.onNodeWithText(ctx.getString(AutoR.string.pairing_open)).performClick()
         assertEquals(1, pairing)
-        // Two nodes carry the pinned-apps title (headline + button); clicking the button is via second
-        rule.onAllNodes(androidx.compose.ui.test.hasText(ctx.getString(AutoR.string.pinned_apps_title)))[1].performClick()
+        rule.onNodeWithText(ctx.getString(AutoR.string.pinned_apps_title)).performClick()
         assertEquals(1, pinned)
     }
 

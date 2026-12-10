@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.auto.R
 import com.vayunmathur.auto.platform.NowPlayingInfo
 import com.vayunmathur.auto.protocol.VideoFocus
@@ -37,104 +38,54 @@ fun SessionCard(session: SessionSnapshot, modifier: Modifier = Modifier) {
     }
     Card(modifier.fillMaxWidth()) {
         Column {
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.session_headline)) },
-                supportingContent = { Text(videoLine) },
+            SessionStatRow(stringResource(R.string.session_headline), videoLine)
+            SessionStatRow(stringResource(R.string.session_focus), videoFocusLine)
+            SessionStatRow(stringResource(R.string.session_focus_wire), focusLine)
+            SessionStatRow(stringResource(R.string.session_audio_focus), session.audioFocus.describe())
+            SessionStatRow(
+                stringResource(R.string.session_input_allowed),
+                stringResource(
+                    if (session.inputAllowed) R.string.session_input_allowed_yes
+                    else R.string.session_input_allowed_no,
+                ),
             )
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.session_focus)) },
-                supportingContent = { Text(videoFocusLine) },
-            )
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.session_focus_wire)) },
-                supportingContent = { Text(focusLine) },
-            )
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.session_audio_focus)) },
-                supportingContent = { Text(session.audioFocus.name) },
-            )
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.session_input_allowed)) },
-                supportingContent = {
-                    Text(
-                        stringResource(
-                            if (session.inputAllowed) R.string.session_input_allowed_yes
-                            else R.string.session_input_allowed_no,
-                        ),
-                    )
-                },
-            )
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.session_frames)) },
-                supportingContent = {
-                    Text(
-                        stringResource(
-                            R.string.session_frames_value,
-                            session.framesSent,
-                            session.acksSeen,
-                        ),
-                    )
-                },
+            SessionStatRow(
+                stringResource(R.string.session_frames),
+                stringResource(R.string.session_frames_value, session.framesSent, session.acksSeen),
             )
             if (session.ackMismatches > 0) {
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.session_ack_mismatch)) },
-                    supportingContent = {
-                        Text(
-                            stringResource(R.string.session_stat_value, session.ackMismatches),
-                        )
-                    },
+                SessionStatRow(
+                    stringResource(R.string.session_ack_mismatch),
+                    stringResource(R.string.session_stat_value, session.ackMismatches),
                 )
             }
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.session_rates)) },
-                supportingContent = {
-                    Text(
-                        stringResource(
-                            R.string.session_rates_value,
-                            session.encodedFps,
-                            session.ackFps,
-                        ),
-                    )
-                },
+            SessionStatRow(
+                stringResource(R.string.session_rates),
+                stringResource(R.string.session_rates_value, session.encodedFps, session.ackFps),
             )
             AckAgeRow(lastAckAt = session.lastAckAt)
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.session_ack_seq)) },
-                supportingContent = {
-                    Text(
-                        session.lastAckSeq?.let {
-stringResource(R.string.session_stat_value, it)
-                        } ?: stringResource(R.string.session_value_none),
-                    )
-                },
+            SessionStatRow(
+                stringResource(R.string.session_ack_seq),
+                session.lastAckSeq?.let {
+                    stringResource(R.string.session_stat_value, it)
+                } ?: stringResource(R.string.session_value_none),
             )
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.session_latency)) },
-                supportingContent = {
-                    Text(
-                        session.avgEncodeLatencyUs?.let {
-                            stringResource(R.string.session_latency_value, it)
-                        } ?: stringResource(R.string.session_value_none),
-                    )
-                },
+            SessionStatRow(
+                stringResource(R.string.session_latency),
+                session.avgEncodeLatencyUs?.let {
+                    stringResource(R.string.session_latency_value, it)
+                } ?: stringResource(R.string.session_value_none),
             )
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.session_drains)) },
-                supportingContent = {
-                    Text(stringResource(R.string.session_stat_value, session.encoderDrains))
-                },
+            SessionStatRow(
+                stringResource(R.string.session_drains),
+                stringResource(R.string.session_stat_value, session.encoderDrains),
             )
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.session_surface)) },
-                supportingContent = {
-                    Text(
-                        stringResource(
-                            if (session.surfaceValid) R.string.session_surface_valid
-                            else R.string.session_surface_invalid,
-                        ),
-                    )
-                },
+            SessionStatRow(
+                stringResource(R.string.session_surface),
+                stringResource(
+                    if (session.surfaceValid) R.string.session_surface_valid
+                    else R.string.session_surface_invalid,
+                ),
             )
             SessionElapsedRow(sessionStartedAt = session.sessionStartedAt)
             NowPlayingRow(nowPlaying = session.nowPlaying)
@@ -162,6 +113,31 @@ stringResource(R.string.session_stat_value, it)
     }
 }
 
+@Composable
+private fun SessionStatRow(label: String, value: String) {
+    ListItem(
+        headlineContent = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        supportingContent = { Text(value, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+    )
+}
+
+@Composable
+private fun AudioFocusState.describe(): String = when (this) {
+    AudioFocusState.AUDIO_FOCUS_STATE_GAIN -> stringResource(R.string.session_audio_focus_gain)
+    AudioFocusState.AUDIO_FOCUS_STATE_GAIN_TRANSIENT ->
+        stringResource(R.string.session_audio_focus_gain_transient)
+    AudioFocusState.AUDIO_FOCUS_STATE_GAIN_MEDIA_ONLY ->
+        stringResource(R.string.session_audio_focus_gain_media)
+    AudioFocusState.AUDIO_FOCUS_STATE_GAIN_TRANSIENT_GUIDANCE_ONLY ->
+        stringResource(R.string.session_audio_focus_gain_guidance)
+    AudioFocusState.AUDIO_FOCUS_STATE_LOSS -> stringResource(R.string.session_audio_focus_loss)
+    AudioFocusState.AUDIO_FOCUS_STATE_LOSS_TRANSIENT ->
+        stringResource(R.string.session_audio_focus_loss_transient)
+    AudioFocusState.AUDIO_FOCUS_STATE_LOSS_TRANSIENT_CAN_DUCK ->
+        stringResource(R.string.session_audio_focus_loss_duck)
+    else -> stringResource(R.string.session_audio_focus_none)
+}
+
 /**
  * What ch8 did this session: touch frames, keys and scrolls injected, plus
  * reports dropped for lack of input focus. Counters reset per socket, like
@@ -169,22 +145,22 @@ stringResource(R.string.session_stat_value, it)
  */
 @Composable
 private fun InputRow(touches: Long, keys: Long, scrolls: Long, dropped: Long) {
-    ListItem(
-        headlineContent = { Text(stringResource(R.string.session_input_touches)) },
-        supportingContent = { Text(stringResource(R.string.session_stat_value, touches)) },
+    SessionStatRow(
+        stringResource(R.string.session_input_touches),
+        stringResource(R.string.session_stat_value, touches),
     )
-    ListItem(
-        headlineContent = { Text(stringResource(R.string.session_input_keys)) },
-        supportingContent = { Text(stringResource(R.string.session_stat_value, keys)) },
+    SessionStatRow(
+        stringResource(R.string.session_input_keys),
+        stringResource(R.string.session_stat_value, keys),
     )
-    ListItem(
-        headlineContent = { Text(stringResource(R.string.session_input_scrolls)) },
-        supportingContent = { Text(stringResource(R.string.session_stat_value, scrolls)) },
+    SessionStatRow(
+        stringResource(R.string.session_input_scrolls),
+        stringResource(R.string.session_stat_value, scrolls),
     )
     if (dropped > 0) {
-        ListItem(
-            headlineContent = { Text(stringResource(R.string.session_input_dropped)) },
-            supportingContent = { Text(stringResource(R.string.session_stat_value, dropped)) },
+        SessionStatRow(
+            stringResource(R.string.session_input_dropped),
+            stringResource(R.string.session_stat_value, dropped),
         )
     }
 }
@@ -197,9 +173,9 @@ private fun InputRow(touches: Long, keys: Long, scrolls: Long, dropped: Long) {
 @Composable
 private fun NowPlayingRow(nowPlaying: NowPlayingInfo?) {
     if (nowPlaying == null) {
-        ListItem(
-            headlineContent = { Text(stringResource(R.string.session_now_playing)) },
-            supportingContent = { Text(stringResource(R.string.session_now_playing_none)) },
+        SessionStatRow(
+            stringResource(R.string.session_now_playing),
+            stringResource(R.string.session_now_playing_none),
         )
         return
     }
@@ -209,11 +185,9 @@ private fun NowPlayingRow(nowPlaying: NowPlayingInfo?) {
         if (nowPlaying.playing) R.string.session_now_playing_playing
         else R.string.session_now_playing_paused,
     )
-    ListItem(
-        headlineContent = { Text(stringResource(R.string.session_now_playing)) },
-        supportingContent = {
-            Text(stringResource(R.string.session_now_playing_value, title, artist, state))
-        },
+    SessionStatRow(
+        stringResource(R.string.session_now_playing),
+        stringResource(R.string.session_now_playing_value, title, artist, state),
     )
 }
 
@@ -223,17 +197,17 @@ private fun NowPlayingRow(nowPlaying: NowPlayingInfo?) {
  */
 @Composable
 private fun MessagingRow(threads: Long, messages: Long, replies: Long) {
-    ListItem(
-        headlineContent = { Text(stringResource(R.string.session_messaging_threads)) },
-        supportingContent = { Text(stringResource(R.string.session_stat_value, threads)) },
+    SessionStatRow(
+        stringResource(R.string.session_messaging_threads),
+        stringResource(R.string.session_stat_value, threads),
     )
-    ListItem(
-        headlineContent = { Text(stringResource(R.string.session_messaging_messages)) },
-        supportingContent = { Text(stringResource(R.string.session_stat_value, messages)) },
+    SessionStatRow(
+        stringResource(R.string.session_messaging_messages),
+        stringResource(R.string.session_stat_value, messages),
     )
-    ListItem(
-        headlineContent = { Text(stringResource(R.string.session_messaging_replies)) },
-        supportingContent = { Text(stringResource(R.string.session_stat_value, replies)) },
+    SessionStatRow(
+        stringResource(R.string.session_messaging_replies),
+        stringResource(R.string.session_stat_value, replies),
     )
 }
 
@@ -245,9 +219,9 @@ private fun MessagingRow(threads: Long, messages: Long, replies: Long) {
 @Composable
 private fun CredentialRow(daysLeft: Long?) {
     if (daysLeft == null) {
-        ListItem(
-            headlineContent = { Text(stringResource(R.string.session_credential)) },
-            supportingContent = { Text(stringResource(R.string.session_credential_unknown)) },
+        SessionStatRow(
+            stringResource(R.string.session_credential),
+            stringResource(R.string.session_credential_unknown),
         )
         return
     }
@@ -274,10 +248,7 @@ private fun CredentialRow(daysLeft: Long?) {
             daysLeft,
         )
     }
-    ListItem(
-        headlineContent = { Text(stringResource(R.string.session_credential)) },
-        supportingContent = { Text(text) },
-    )
+    SessionStatRow(stringResource(R.string.session_credential), text)
 }
 
 /**
@@ -291,16 +262,16 @@ private fun AckAgeRow(lastAckAt: Long?) {
     var tick by remember { mutableLongStateOf(System.currentTimeMillis()) }
     tick = now()
     if (lastAckAt == null) {
-        ListItem(
-            headlineContent = { Text(stringResource(R.string.session_ack_age)) },
-            supportingContent = { Text(stringResource(R.string.session_ack_age_none)) },
+        SessionStatRow(
+            stringResource(R.string.session_ack_age),
+            stringResource(R.string.session_ack_age_none),
         )
         return
     }
     val age = formatAge(tick - lastAckAt)
-    ListItem(
-        headlineContent = { Text(stringResource(R.string.session_ack_age)) },
-        supportingContent = { Text(stringResource(R.string.session_ack_age_value, age)) },
+    SessionStatRow(
+        stringResource(R.string.session_ack_age),
+        stringResource(R.string.session_ack_age_value, age),
     )
 }
 
@@ -321,10 +292,7 @@ private fun SessionElapsedRow(sessionStartedAt: Long?) {
     tick = now()
     val elapsed = sessionStartedAt?.let { formatElapsed(tick - it) }
         ?: stringResource(R.string.session_value_none)
-    ListItem(
-        headlineContent = { Text(stringResource(R.string.session_elapsed)) },
-        supportingContent = { Text(elapsed) },
-    )
+    SessionStatRow(stringResource(R.string.session_elapsed), elapsed)
 }
 
 private fun formatElapsed(millis: Long): String {
@@ -338,7 +306,7 @@ private const val WARNING_DAYS = 90L
 /** Days left at which the warning turns urgent. */
 private const val URGENT_DAYS = 30L
 
-/** Days left at which the warning names re-extraction explicitly. */
+/** Days left at which the warning names renewal explicitly. */
 private const val CRITICAL_DAYS = 7L
 
 /**

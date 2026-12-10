@@ -3,9 +3,11 @@ package com.vayunmathur.auto.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.auto.R
 import com.vayunmathur.auto.platform.AudioSinkState
 import com.vayunmathur.auto.platform.AudioSinkStatus
+import com.vayunmathur.auto.protocol.AudioGain
 import com.vayunmathur.auto.protocol.AudioSinkRole
 import com.vayunmathur.library.ui.ListItem
 import com.vayunmathur.library.ui.Text
@@ -26,31 +28,36 @@ fun AudioRow(
 ) {
     val sys = sinkStatus[AudioSinkRole.SYSTEM]
     val media = sinkStatus[AudioSinkRole.MEDIA]
-    ListItem(
-        headlineContent = { Text(stringResource(R.string.session_audio_sys)) },
-        supportingContent = { Text(sys.describe()) },
+    AudioStatRow(stringResource(R.string.session_audio_sys), sys.describe())
+    AudioStatRow(stringResource(R.string.session_audio_media), media.describe())
+    AudioStatRow(
+        stringResource(R.string.session_audio_bytes),
+        stringResource(R.string.session_stat_value, bytesSent),
     )
-    ListItem(
-        headlineContent = { Text(stringResource(R.string.session_audio_media)) },
-        supportingContent = { Text(media.describe()) },
+    AudioStatRow(
+        stringResource(R.string.session_audio_music_captured),
+        stringResource(R.string.session_stat_value, musicCaptured),
     )
-    ListItem(
-        headlineContent = { Text(stringResource(R.string.session_audio_bytes)) },
-        supportingContent = { Text(stringResource(R.string.session_stat_value, bytesSent)) },
+    AudioStatRow(
+        stringResource(R.string.session_audio_mic),
+        pluralStringResource(
+            R.plurals.session_audio_mic_value,
+            micTurns.coerceIn(0, Int.MAX_VALUE.toLong()).toInt(),
+            micTurns,
+            micAcks,
+        ),
     )
-    ListItem(
-        headlineContent = { Text(stringResource(R.string.session_audio_music_captured)) },
-        supportingContent = { Text(stringResource(R.string.session_stat_value, musicCaptured)) },
+    AudioStatRow(
+        stringResource(R.string.session_audio_tts),
+        stringResource(R.string.session_stat_value, ttsSpoken),
     )
+}
+
+@Composable
+private fun AudioStatRow(label: String, value: String) {
     ListItem(
-        headlineContent = { Text(stringResource(R.string.session_audio_mic)) },
-        supportingContent = {
-            Text(pluralStringResource(R.plurals.session_audio_mic_value, micTurns.toInt(), micTurns, micAcks))
-        },
-    )
-    ListItem(
-        headlineContent = { Text(stringResource(R.string.session_audio_tts)) },
-        supportingContent = { Text(stringResource(R.string.session_stat_value, ttsSpoken)) },
+        headlineContent = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        supportingContent = { Text(value, maxLines = 2, overflow = TextOverflow.Ellipsis) },
     )
 }
 
@@ -60,7 +67,14 @@ private fun AudioSinkStatus?.describe(): String = when {
     state == AudioSinkState.UNSUPPORTED -> stringResource(R.string.session_audio_sink_unsupported)
     state == AudioSinkState.STARTED -> stringResource(
         R.string.session_audio_sink_streaming,
-        gain.name.lowercase().replaceFirstChar { it.uppercase() },
+        gain.describe(),
     )
     else -> stringResource(R.string.session_audio_sink_idle)
+}
+
+@Composable
+private fun AudioGain.describe(): String = when (this) {
+    AudioGain.FULL -> stringResource(R.string.session_audio_gain_full)
+    AudioGain.DUCKED -> stringResource(R.string.session_audio_gain_ducked)
+    AudioGain.MUTED -> stringResource(R.string.session_audio_gain_muted)
 }

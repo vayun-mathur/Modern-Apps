@@ -35,7 +35,6 @@ class ConsentCardsTest {
         MessagingPrefs.setMirroringConsented(appContext, false)
         rule.setContent { MessagingConsentCard() }
         rule.onNodeWithText(appContext.getString(AutoR.string.messaging_headline)).assertExists()
-        rule.onNodeWithText(appContext.getString(AutoR.string.messaging_body)).assertExists()
         rule.onNodeWithText(appContext.getString(AutoR.string.messaging_consent)).assertExists()
         // Fail-closed: no listener binding under Robolectric.
         rule.onNodeWithText(appContext.getString(AutoR.string.messaging_listener_missing))
@@ -72,7 +71,6 @@ class ConsentCardsTest {
         MusicCaptureGrant.clear()
         rule.setContent { MusicCaptureCard() }
         rule.onNodeWithText(appContext.getString(AutoR.string.music_capture_headline)).assertExists()
-        rule.onNodeWithText(appContext.getString(AutoR.string.music_capture_body)).assertExists()
         rule.onNodeWithText(appContext.getString(AutoR.string.music_capture_consent)).assertExists()
         // Fail-closed: no projection grant stored.
         rule.onNodeWithText(appContext.getString(AutoR.string.music_capture_projection_missing))
@@ -94,7 +92,6 @@ class ConsentCardsTest {
     fun `mic card renders the permission row as missing`() {
         rule.setContent { MicPermissionCard() }
         rule.onNodeWithText(appContext.getString(AutoR.string.mic_headline)).assertExists()
-        rule.onNodeWithText(appContext.getString(AutoR.string.mic_body)).assertExists()
         rule.onNodeWithText(appContext.getString(AutoR.string.mic_permission)).assertExists()
         // Robolectric grants nothing: the missing copy shows.
         rule.onNodeWithText(appContext.getString(AutoR.string.mic_permission_missing))

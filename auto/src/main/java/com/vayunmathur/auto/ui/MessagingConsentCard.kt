@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -21,7 +22,7 @@ import com.vayunmathur.auto.platform.MessagingPrefs
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.ListItem
-import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.SettingsSection
 import com.vayunmathur.library.ui.SettingsSwitchRow
 import com.vayunmathur.library.ui.SpecialAccess
@@ -38,7 +39,7 @@ import com.vayunmathur.library.ui.rememberMessenger
 fun MessagingConsentCard(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val messenger = rememberMessenger()
-    val listenerMissingMessage = stringResource(R.string.messaging_listener_missing)
+    val settingsUnavailableMessage = stringResource(R.string.messaging_settings_unavailable)
     var listenerGranted by remember { mutableStateOf(SpecialAccess.hasNotificationListener(context)) }
     var consented by remember { mutableStateOf(MessagingPrefs.isMirroringConsented(context)) }
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -54,11 +55,6 @@ fun MessagingConsentCard(modifier: Modifier = Modifier) {
     Card(modifier.fillMaxWidth()) {
         Column(Modifier.padding(vertical = 8.dp)) {
             SettingsSection(title = stringResource(R.string.messaging_headline)) {
-                Text(
-                    text = stringResource(R.string.messaging_body),
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                )
                 SettingsSwitchRow(
                     title = stringResource(R.string.messaging_consent),
                     checked = consented,
@@ -75,24 +71,40 @@ fun MessagingConsentCard(modifier: Modifier = Modifier) {
                     ),
                 )
                 ListItem(
-                    headlineContent = { Text(stringResource(R.string.messaging_listener)) },
+                    headlineContent = {
+                        Text(
+                            stringResource(R.string.messaging_listener),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
                     supportingContent = {
                         Text(
                             stringResource(
                                 if (listenerGranted) R.string.messaging_listener_granted
                                 else R.string.messaging_listener_missing,
                             ),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     },
                     trailingContent = {
-                        Button(onClick = {
+                        val openSettings = {
                             runCatching {
                                 SpecialAccess.requestNotificationListener(context)
                             }.onFailure {
-                                messenger.show(listenerMissingMessage)
+                                messenger.show(settingsUnavailableMessage)
                             }
-                        }) {
-                            Text(stringResource(R.string.messaging_open_settings))
+                            Unit
+                        }
+                        if (listenerGranted) {
+                            OutlinedButton(onClick = openSettings) {
+                                Text(stringResource(R.string.messaging_open_settings))
+                            }
+                        } else {
+                            Button(onClick = openSettings) {
+                                Text(stringResource(R.string.messaging_open_settings))
+                            }
                         }
                     },
                 )

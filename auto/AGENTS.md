@@ -103,15 +103,21 @@ _Install: ./install auto (dev by default)._
 - com/vayunmathur/auto/notifications/MessageMirrorService.kt
 - com/vayunmathur/auto/notifications/MessageMirrorBus.kt
 - com/vayunmathur/auto/notifications/MessageReplyRoute.kt
-### ui/ — phone-side pairing + session status
+### ui/ — phone-side pairing, dock picker, status, and car launcher
 - com/vayunmathur/auto/ui/AutoScreen.kt
 - com/vayunmathur/auto/ui/PairingScreen.kt
+- com/vayunmathur/auto/ui/PinnedAppsScreen.kt
 - com/vayunmathur/auto/ui/SessionCard.kt
 - com/vayunmathur/auto/ui/AudioRow.kt
 - com/vayunmathur/auto/ui/MessagingConsentCard.kt
 - com/vayunmathur/auto/ui/MicPermissionCard.kt
 - com/vayunmathur/auto/ui/MusicCaptureCard.kt
 - com/vayunmathur/auto/ui/MusicCaptureGrant.kt
+- com/vayunmathur/auto/ui/LauncherRoot.kt
+- com/vayunmathur/auto/ui/LauncherHomeGrid.kt
+- com/vayunmathur/auto/ui/LauncherBottomBar.kt
+- com/vayunmathur/auto/ui/AppScreen.kt
+- com/vayunmathur/auto/ui/CarAppIcon.kt
 
 ## Verify (this module only)
 ```

@@ -1,5 +1,6 @@
 package com.vayunmathur.auto.ui
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -10,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.auto.R
@@ -24,8 +26,8 @@ import com.vayunmathur.auto.protocol.VideoFocus
 import com.vayunmathur.auto.protocol.gal.AudioFocusState
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Card
+import com.vayunmathur.library.ui.IconChevronRight
 import com.vayunmathur.library.ui.ListItem
-import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.ui.appBarScrollBehavior
@@ -88,15 +90,28 @@ fun AutoScreen(
         scrollBehavior = scrollBehavior,
     ) { padding ->
         Column(
-            Modifier
+            modifier = Modifier
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp),
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Card(Modifier.fillMaxWidth()) {
+            Card(onClick = onPairing, modifier = Modifier.fillMaxWidth()) {
                 ListItem(
-                    headlineContent = { Text(stringResource(R.string.connection)) },
-                    supportingContent = { Text(state.describe()) },
+                    headlineContent = {
+                        Text(
+                            stringResource(R.string.connection),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                    supportingContent = {
+                        Text(
+                            state.describe(),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
                     trailingContent = {
                         TextButton(onClick = onPairing) {
                             Text(stringResource(R.string.pairing_open))
@@ -104,26 +119,33 @@ fun AutoScreen(
                     },
                 )
             }
-            Card(Modifier.fillMaxWidth().padding(top = 16.dp)) {
+            Card(onClick = onPinnedApps, modifier = Modifier.fillMaxWidth()) {
                 ListItem(
-                    headlineContent = { Text(stringResource(R.string.pinned_apps_title)) },
-                    supportingContent = { Text(pluralStringResource(R.plurals.pinned_apps_body, PinnedAppsPrefs.MAX_PINNED, PinnedAppsPrefs.MAX_PINNED)) },
-                    trailingContent = {
-                        TextButton(onClick = onPinnedApps) {
-                            Text(stringResource(R.string.pinned_apps_title))
-                        }
+                    headlineContent = {
+                        Text(
+                            stringResource(R.string.pinned_apps_title),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     },
+                    supportingContent = {
+                        Text(
+                            pluralStringResource(
+                                R.plurals.pinned_apps_body,
+                                PinnedAppsPrefs.MAX_PINNED,
+                                PinnedAppsPrefs.MAX_PINNED,
+                            ),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                    trailingContent = { IconChevronRight() },
                 )
             }
-            SessionCard(session = session, modifier = Modifier.padding(top = 16.dp))
-            MusicCaptureCard(modifier = Modifier.padding(top = 16.dp))
-            MessagingConsentCard(modifier = Modifier.padding(top = 16.dp))
-            MicPermissionCard(modifier = Modifier.padding(top = 16.dp))
-            Text(
-                text = stringResource(R.string.connect_hint),
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.padding(vertical = 16.dp),
-            )
+            SessionCard(session = session)
+            MusicCaptureCard()
+            MessagingConsentCard()
+            MicPermissionCard()
         }
     }
 }

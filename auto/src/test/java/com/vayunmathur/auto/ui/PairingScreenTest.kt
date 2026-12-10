@@ -63,7 +63,6 @@ class PairingScreenTest {
         rule.onNodeWithText(appContext.getString(AutoR.string.pairing_wireless_idle)).assertExists()
         rule.onNodeWithText(appContext.getString(AutoR.string.pairing_transport_none)).assertExists()
         rule.onNodeWithText(appContext.getString(AutoR.string.pairing_role_missing)).assertExists()
-        rule.onNodeWithText(appContext.getString(AutoR.string.pairing_hint)).assertExists()
     }
 
     @Test

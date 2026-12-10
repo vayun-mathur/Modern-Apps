@@ -28,7 +28,7 @@ class NavigationAndTelephonyTest {
         val pairingVm = PairingViewModel()
         rule.setContent { Navigation(autoVm, pairingVm) }
         rule.onNodeWithText(ctx.getString(AutoR.string.state_disconnected)).assertExists()
-        rule.onNodeWithText(ctx.getString(AutoR.string.connect_hint)).assertExists()
+        rule.onNodeWithText(ctx.getString(AutoR.string.connection)).assertExists()
     }
 
     @Test fun `route objects are distinct nav keys`() {

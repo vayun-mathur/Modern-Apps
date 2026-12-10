@@ -65,12 +65,25 @@ class PinnedAppsAndGridTest {
         rule.onNodeWithText("Maps").assertExists()
         rule.onNodeWithText("Music").assertExists()
 
-        // The unchecked Music row's checkbox toggles it; the row label itself
-        // carries no click action.
+        // Tapping the unchecked Music row's checkbox toggles it.
         rule.onNode(isToggleable().and(isOff())).performClick()
         assertEquals(listOf("com.example.music/com.example.music.MusicService"), toggled)
         assertEquals(emptyList(), up)
         assertEquals(emptyList(), down)
+    }
+
+    @Test
+    fun `pin picker shows empty state when no car apps are installed`() {
+        rule.setContent {
+            PinnedAppsScreen(
+                onNavigateBack = {},
+                rows = emptyList(),
+                onToggle = {},
+                onMoveUp = {},
+                onMoveDown = {},
+            )
+        }
+        rule.onNodeWithText(appContext.getString(AutoR.string.car_no_apps)).assertExists()
     }
 
     @Test
