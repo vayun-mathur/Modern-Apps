@@ -3,7 +3,6 @@ package com.vayunmathur.emergency.ui
 import android.net.Uri
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -71,7 +70,7 @@ class EmergencyScreensTest {
                 actions = actions,
             )
         }
-        rule.onNodeWithText("Emergency SOS is not turned on.").assertIsDisplayed()
+        rule.onNodeWithText("Emergency SOS is off").assertIsDisplayed()
     }
 
     @Test
@@ -139,9 +138,9 @@ class EmergencyScreensTest {
             )
         }
         // First load renders an empty list under the scaffold refresh indicator (no premature no-info state).
-        rule.onNodeWithText("No emergency information provided.").assertDoesNotExist()
+        rule.onNodeWithText("No emergency info").assertDoesNotExist()
         rule.runOnIdle { stage.intValue = 1 }
-        rule.onNodeWithText("No emergency information provided.").assertIsDisplayed()
+        rule.onNodeWithText("No emergency info").assertIsDisplayed()
     }
 
     @Test
@@ -182,6 +181,17 @@ class EmergencyScreensTest {
         rule.onNodeWithText("Second Person").performScrollTo().assertIsDisplayed()
     }
 
+    @Test
+    fun `view screen skips unresolved pre-unlock blank contacts`() {
+        val unresolved = sampleContact().copy(displayName = "", phoneNumber = "", phoneType = "")
+        val state = EmergencyUiState(
+            loading = false,
+            info = EmergencyInfo(contacts = listOf(unresolved)),
+        )
+        rule.setContent { ViewInfoScreen(state = state) }
+        rule.onNodeWithText("No emergency info").assertIsDisplayed()
+    }
+
     // --- Edit info ---
 
     @Test
@@ -196,9 +206,9 @@ class EmergencyScreensTest {
                 onPickOwner = {},
             )
         }
-        rule.onNodeWithText("Pick your contact to fill in your name and address.").performScrollTo().assertIsDisplayed()
-        rule.onNodeWithText("Contacts access is off").performScrollTo().assertIsDisplayed()
-        rule.onNodeWithText("Contacts access is off").performClick()
+        rule.onNodeWithText("Fills your name and address").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Allow contacts access").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Allow contacts access").performClick()
         assertEquals(1, picks)
     }
 
@@ -231,8 +241,10 @@ class EmergencyScreensTest {
         rule.onNodeWithText("Alex Rivera").performScrollTo().assertIsDisplayed()
         rule.onNodeWithText("Remove").performClick()
         assertTrue(actions.calls.contains("remove"))
-        rule.onNodeWithText("Could not add that contact.").performScrollTo().performClick()
+        rule.onNodeWithText("Couldn't add contact").performScrollTo().performClick()
         assertTrue(actions.calls.contains("clearAddFail"))
+        rule.onNodeWithText("Couldn't read contact").performScrollTo().performClick()
+        assertTrue(actions.calls.contains("clearOwnerFail"))
         rule.onNodeWithText("Import from Health Connect").performScrollTo().performClick()
         assertEquals(1, healthConnects)
     }
@@ -292,13 +304,12 @@ class EmergencyScreensTest {
                 onPickOwner = {},
             )
         }
-        // blood type dropdown: the section title and the row label both read
-        // "Blood type"; the row (second node) is the dropdown trigger
-        rule.onAllNodesWithText("Blood type")[1].performScrollTo().performClick()
+        // blood type dropdown
+        rule.onNodeWithText("Blood type").performScrollTo().performClick()
         rule.onNodeWithText("A+").performClick()
         assertTrue(actions.calls.any { it.startsWith("save:A+/") })
         // organ donor dropdown: pick Yes (stored canonically as yes)
-        rule.onAllNodesWithText("Organ donor")[1].performScrollTo().performClick()
+        rule.onNodeWithText("Organ donor").performScrollTo().performClick()
         rule.onNodeWithText("Yes").performClick()
         assertTrue(actions.calls.any { it.endsWith("/yes") })
     }

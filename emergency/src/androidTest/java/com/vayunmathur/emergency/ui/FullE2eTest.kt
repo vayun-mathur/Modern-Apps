@@ -109,7 +109,7 @@ class FullE2eTest {
     private companion object {
         private const val CONTENT_TIMEOUT_MS = 15_000L
         private const val GATE_TIMEOUT_MS = 5_000L
-        private const val EMPTY_INFO_LABEL = "No emergency information provided."
+        private const val EMPTY_INFO_LABEL = "No emergency info"
         private const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
 
         /** The explicit host component: this app ships no launcher activity. */

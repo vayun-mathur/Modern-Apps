@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -20,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,12 +36,14 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import com.vayunmathur.emergency.R
+import com.vayunmathur.emergency.notifications.SosActionReceiver
 import com.vayunmathur.emergency.platform.SosActions
 import com.vayunmathur.emergency.platform.SosCoordinator
 import com.vayunmathur.emergency.platform.SosUiState
-import com.vayunmathur.emergency.notifications.SosActionReceiver
+import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.DynamicTheme
+import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.Text
 import kotlinx.coroutines.delay
 
@@ -127,15 +133,26 @@ fun SosScreen(state: SosUiState, actions: SosActions) {
     // through cancel (stops everything) or by backgrounding (hands to the service).
     BackHandler(enabled = true) { }
 
-    if (!state.loaded) return
+    if (!state.loaded) {
+        AppScaffold(topBar = {}, refreshEnabled = false) { }
+        return
+    }
 
     if (!state.gestureEnabled) {
-        SosMessage(text = stringResource(R.string.sos_not_enabled))
+        AppScaffold(topBar = {}, refreshEnabled = false) { padding ->
+            EmptyState(
+                title = stringResource(R.string.sos_not_enabled),
+                modifier = Modifier.fillMaxSize().padding(padding),
+            )
+        }
         return
     }
 
     var remaining by remember(state.sessionId, state.totalMillis) { mutableLongStateOf(state.totalMillis) }
     var done by remember(state.sessionId) { mutableStateOf(false) }
+    val currentRemaining by rememberUpdatedState(remaining)
+    val currentDone by rememberUpdatedState(done)
+    val currentActions by rememberUpdatedState(actions)
     val context = LocalContext.current
     // Screenshots render this screen with literal state; the countdown effect must not fire
     // there (no broadcast stack, no activity to finish).
@@ -162,47 +179,44 @@ fun SosScreen(state: SosUiState, actions: SosActions) {
     if (!inspection) {
         DisposableEffect(Unit) {
             onDispose {
-                if (!done && remaining > 0) {
-                    actions.continueInBackground(remaining)
+                if (!currentDone && currentRemaining > 0) {
+                    currentActions.continueInBackground(currentRemaining)
                 }
             }
         }
     }
 
     val seconds = ((remaining + 999) / 1000).toInt()
-    Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Text(
-            text = stringResource(R.string.sos_channel_name),
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(16.dp))
-        Text(
-            text = stringResource(R.string.sos_subtitle, state.number, seconds),
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(32.dp))
-        Button(onClick = {
-            done = true
-            actions.cancel()
-            (context as? ComponentActivity)?.finish()
-        }) {
-            Text(stringResource(R.string.sos_cancel))
+    AppScaffold(topBar = {}, refreshEnabled = false) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Text(
+                text = stringResource(R.string.sos_channel_name),
+                style = MaterialTheme.typography.headlineMedium,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(16.dp))
+            Text(
+                text = stringResource(R.string.sos_subtitle, state.number, seconds),
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(32.dp))
+            Button(onClick = {
+                done = true
+                actions.cancel()
+                (context as? ComponentActivity)?.finish()
+            }) {
+                Text(stringResource(R.string.sos_cancel))
+            }
         }
-    }
-}
-
-/** A centered message with no actions (gesture disabled, etc.). */
-@Composable
-private fun SosMessage(text: String) {
-    Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Text(text = text, textAlign = TextAlign.Center)
     }
 }

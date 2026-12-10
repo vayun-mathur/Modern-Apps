@@ -34,10 +34,10 @@ class CoreJourneyTest {
         val packageName = targetContext.packageName
         grantAll(instrumentation.uiAutomation, targetContext.packageManager, packageName)
         launchComponent(packageName, "com.vayunmathur.emergency.MainActivity", device, targetContext, action = "android.intent.action.MAIN")
-        waitText(device, "No emergency information provided.")
+        waitText(device, "No emergency info")
         launchComponent(packageName, "com.vayunmathur.emergency.MainActivity", device, targetContext, action = "android.settings.EDIT_EMERGENCY_INFO")
         waitText(device, "Your identity")
-        waitAny(device, "Emergency contacts", "Medical information")
+        waitAny(device, "Emergency contacts", "Medical info")
         assertEquals(packageName, device.currentPackageName)
     }
 

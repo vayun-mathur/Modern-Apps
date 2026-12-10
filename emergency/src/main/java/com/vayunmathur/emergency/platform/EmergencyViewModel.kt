@@ -104,6 +104,7 @@ class EmergencyViewModel(app: Application) : AndroidViewModel(app), EmergencyAct
                 ownerPickFailed.value = true
                 return@launch
             }
+            ownerPickFailed.value = false
             when {
                 identity.addresses.isEmpty() ->
                     repository.saveOwnerIdentity(identity.name, "")

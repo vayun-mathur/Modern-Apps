@@ -1,39 +1,31 @@
 package com.vayunmathur.emergency.ui
 
-import android.Manifest
-import android.content.Intent
-import android.provider.ContactsContract
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.health.connect.client.PermissionController
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.emergency.R
 import com.vayunmathur.emergency.data.BLOOD_TYPE_OPTIONS
 import com.vayunmathur.emergency.data.ORGAN_DONOR_NO
 import com.vayunmathur.emergency.data.ORGAN_DONOR_YES
 import com.vayunmathur.emergency.platform.EmergencyActions
 import com.vayunmathur.emergency.platform.EmergencyUiState
-import com.vayunmathur.emergency.platform.EmergencyViewModel
-import com.vayunmathur.emergency.platform.HealthConnectMedical
-import com.vayunmathur.library.ui.DynamicTheme
-import com.vayunmathur.library.ui.FormSection
+import com.vayunmathur.library.ui.IconClose
 import com.vayunmathur.library.ui.LazyListScaffold
-import com.vayunmathur.library.ui.SettingsExposedSelectRow
+import com.vayunmathur.library.ui.ListItem
+import com.vayunmathur.library.ui.ListItemDefaults
 import com.vayunmathur.library.ui.SettingsRow
 import com.vayunmathur.library.ui.SettingsSection
+import com.vayunmathur.library.ui.SettingsSelectRow
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
-
 
 /** The editor: picked identity, medical fields, a Health Connect prompt, contacts add/remove. */
 @Composable
@@ -44,13 +36,10 @@ fun EditInfoScreen(
     onPickOwner: () -> Unit = {},
     onConnectHealth: () -> Unit = {},
 ) {
-    // Local copies so typing does not wait for a repository round-trip; saved on each keystroke
-    // (SharedPreferences writes are cheap) so leaving mid-edit loses nothing.
+    // Local copies so selection changes do not wait for a repository round-trip; saved on
+    // each change (SharedPreferences writes are cheap) so leaving mid-edit loses nothing.
     var bloodType by remember(state.info.bloodType) { mutableStateOf(state.info.bloodType) }
     var organDonor by remember(state.info.organDonor) { mutableStateOf(state.info.organDonor) }
-    val save = {
-        actions.saveMedicalInfo(bloodType, organDonor)
-    }
 
     LazyListScaffold(
         title = stringResource(R.string.app_name),
@@ -62,57 +51,69 @@ fun EditInfoScreen(
                 val name = state.info.name
                 if (name.isBlank()) {
                     SettingsRow(
-                        title = stringResource(R.string.owner_identity_empty),
+                        title = stringResource(R.string.choose_owner_contact),
+                        supportingText = stringResource(R.string.owner_identity_empty),
                         onClick = onPickOwner,
                     )
                 } else {
-                    val address = state.info.address
                     SettingsRow(
                         title = name,
-                        supportingText = address.ifBlank { null },
+                        supportingText = state.info.address.ifBlank { null },
+                        onClick = onPickOwner,
+                    )
+                    SettingsRow(
+                        title = stringResource(R.string.choose_owner_contact),
                         onClick = onPickOwner,
                     )
                 }
-                SettingsRow(
-                    title = stringResource(R.string.choose_owner_contact),
-                    onClick = onPickOwner,
-                )
                 if (state.ownerPickFailed) {
-                    SettingsRow(
-                        title = stringResource(R.string.fail_pick_owner),
-                        onClick = actions::clearOwnerPickFailed,
+                    ErrorRow(
+                        text = stringResource(R.string.fail_pick_owner),
+                        onDismiss = actions::clearOwnerPickFailed,
                     )
                 }
             }
         }
+
         item {
-            MedicalDropdown(
-                label = stringResource(R.string.field_blood_type),
-                unknownLabel = stringResource(R.string.organ_donor_unknown),
-                value = bloodType,
-                options = BLOOD_TYPE_OPTIONS,
-                optionLabel = { it },
-                onChange = { bloodType = it; save() },
-            )
-        }
-        item {
-            // Resolved here (composable scope): optionLabel below is a plain
-            // lambda, so it can only capture strings, not call stringResource.
+            val unknownLabel = stringResource(R.string.organ_donor_unknown)
             val donorYes = stringResource(R.string.organ_donor_yes)
             val donorNo = stringResource(R.string.organ_donor_no)
-            MedicalDropdown(
-                label = stringResource(R.string.field_organ_donor),
-                unknownLabel = stringResource(R.string.organ_donor_unknown),
-                value = organDonor,
-                options = listOf(ORGAN_DONOR_YES, ORGAN_DONOR_NO),
-                optionLabel = { if (it == ORGAN_DONOR_YES) donorYes else donorNo },
-                onChange = { organDonor = it; save() },
-            )
-        }
-
-        if (state.health.available) {
-            item {
-                SettingsSection(title = stringResource(R.string.section_medical_info)) {
+            val bloodOptions = remember(bloodType) {
+                dropdownOptions(bloodType, BLOOD_TYPE_OPTIONS)
+            }
+            val donorOptions = remember(organDonor) {
+                dropdownOptions(organDonor, listOf(ORGAN_DONOR_YES, ORGAN_DONOR_NO))
+            }
+            SettingsSection(title = stringResource(R.string.section_medical_info)) {
+                SettingsSelectRow(
+                    title = stringResource(R.string.field_blood_type),
+                    selected = bloodType,
+                    options = bloodOptions,
+                    label = { it.ifBlank { unknownLabel } },
+                    onSelect = {
+                        bloodType = it
+                        actions.saveMedicalInfo(it, organDonor)
+                    },
+                )
+                SettingsSelectRow(
+                    title = stringResource(R.string.field_organ_donor),
+                    selected = organDonor,
+                    options = donorOptions,
+                    label = {
+                        when (it) {
+                            "" -> unknownLabel
+                            ORGAN_DONOR_YES -> donorYes
+                            ORGAN_DONOR_NO -> donorNo
+                            else -> it
+                        }
+                    },
+                    onSelect = {
+                        organDonor = it
+                        actions.saveMedicalInfo(bloodType, it)
+                    },
+                )
+                if (state.health.available) {
                     if (!state.health.granted) {
                         SettingsRow(
                             title = stringResource(R.string.health_connect_connect),
@@ -150,9 +151,9 @@ fun EditInfoScreen(
                     )
                 }
                 if (state.addFailed) {
-                    SettingsRow(
-                        title = stringResource(R.string.fail_add_contact),
-                        onClick = actions::clearAddFailed,
+                    ErrorRow(
+                        text = stringResource(R.string.fail_add_contact),
+                        onDismiss = actions::clearAddFailed,
                     )
                 }
             }
@@ -160,9 +161,15 @@ fun EditInfoScreen(
 
         for (contact in state.info.contacts) {
             item(key = contact.phoneUri.toString()) {
+                val title = contact.displayName.ifBlank { contact.phoneNumber }
+                val supporting = if (contact.displayName.isBlank()) {
+                    contact.phoneType.ifBlank { null }
+                } else {
+                    contactSubtitle(contact.phoneType, contact.phoneNumber)
+                }
                 SettingsRow(
-                    title = contact.displayName.ifBlank { contact.phoneNumber },
-                    supportingText = contactSubtitle(contact.phoneType, contact.phoneNumber),
+                    title = title,
+                    supportingText = supporting,
                     trailingContent = {
                         TextButton(onClick = { actions.removeContact(contact.phoneUri) }) {
                             Text(stringResource(R.string.remove_contact))
@@ -184,33 +191,28 @@ fun EditInfoScreen(
     }
 }
 
-/** One medical field: a titled section holding a dropdown with an unknown option. */
 @Composable
-private fun MedicalDropdown(
-    label: String,
-    unknownLabel: String,
-    value: String,
-    options: List<String>,
-    optionLabel: (String) -> String,
-    onChange: (String) -> Unit,
-) {
-    // A legacy free-text value outside the options is kept as a fallback entry
-    // so switching to dropdowns never silently drops stored data.
-    val allOptions = remember(value, options) {
-        if (value.isBlank() || value in options) listOf("") + options
-        else listOf("") + options + value
-    }
-    FormSection(title = label) {
-        SettingsExposedSelectRow(
-            label = label,
-            selected = value,
-            options = allOptions,
-            itemLabel = { if (it.isBlank()) unknownLabel else optionLabel(it) },
-            onSelect = onChange,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-        )
-    }
+private fun ErrorRow(text: String, onDismiss: () -> Unit) {
+    ListItem(
+        headlineContent = {
+            Text(
+                text = text,
+                color = MaterialTheme.colorScheme.error,
+            )
+        },
+        trailingContent = { IconClose() },
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        modifier = Modifier.clickable(onClick = onDismiss),
+    )
 }
+
+/** Keeps a legacy free-text value outside [options] so dropdowns never silently drop stored data. */
+private fun dropdownOptions(value: String, options: List<String>): List<String> =
+    if (value.isBlank() || value in options) {
+        listOf("") + options
+    } else {
+        listOf("") + options + value
+    }
 
 private fun contactSubtitle(type: String, number: String): String =
     if (type.isBlank()) number else "$type · $number"

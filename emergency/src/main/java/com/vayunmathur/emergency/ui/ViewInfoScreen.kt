@@ -7,11 +7,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.emergency.R
 import com.vayunmathur.emergency.data.AllergyCriticality
@@ -21,8 +21,8 @@ import com.vayunmathur.emergency.data.ORGAN_DONOR_YES
 import com.vayunmathur.emergency.data.normalizeBloodType
 import com.vayunmathur.emergency.data.normalizeOrganDonor
 import com.vayunmathur.emergency.platform.EmergencyUiState
-import com.vayunmathur.emergency.platform.EmergencyViewModel
 import com.vayunmathur.library.ui.Card
+import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.LazyListScaffold
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.verticalShape
@@ -40,6 +40,9 @@ fun ViewInfoScreen(state: EmergencyUiState) {
     val allergyHigh = stringResource(R.string.allergy_high)
     val allergyLow = stringResource(R.string.allergy_low)
     val ownerRows = ownerRows(state.info)
+    val visibleContacts = state.info.contacts.filter {
+        it.displayName.isNotBlank() || it.phoneNumber.isNotBlank()
+    }
     LazyListScaffold(
         // No title and no actions: the scaffold draws no bar, so the content starts
         // at the top. scrollBehavior is still required for the nested-scroll wiring.
@@ -47,30 +50,40 @@ fun ViewInfoScreen(state: EmergencyUiState) {
     ) {
         if (state.loading) {
             // First load: empty list under the scaffold refresh indicator, no premature no-info state.
-        } else if (ownerRows.isEmpty() && state.info.contacts.isEmpty() &&
-            state.health.allergies.isEmpty() && state.health.conditions.isEmpty() &&
+        } else if (
+            ownerRows.isEmpty() &&
+            visibleContacts.isEmpty() &&
+            state.health.allergies.isEmpty() &&
+            state.health.conditions.isEmpty() &&
             state.health.medications.isEmpty()
         ) {
             item {
-                Segment(value = stringResource(R.string.no_info), index = 0, count = 1)
+                EmptyState(
+                    title = stringResource(R.string.no_info),
+                    modifier = Modifier.fillParentMaxSize(),
+                )
             }
         } else {
             if (ownerRows.isNotEmpty()) {
                 group(ownerLabel, ownerRows)
             }
-            for ((contactIndex, contact) in state.info.contacts.withIndex()) {
-                val name = contact.displayName.ifBlank { contact.phoneNumber }
-                val detail = if (contact.phoneType.isBlank()) {
-                    contact.phoneNumber
-                } else {
-                    "${contact.phoneType} · ${contact.phoneNumber}"
-                }
-                val title = if (state.info.contacts.size == 1) {
+            for ((contactIndex, contact) in visibleContacts.withIndex()) {
+                val title = if (visibleContacts.size == 1) {
                     contactLabel
                 } else {
                     "$contactLabel ${contactIndex + 1}"
                 }
-                group(title, listOf(name to null, detail to null))
+                val rows = if (contact.displayName.isBlank()) {
+                    listOf(contact.phoneNumber to contact.phoneType.ifBlank { null })
+                } else {
+                    val detail = if (contact.phoneType.isBlank()) {
+                        contact.phoneNumber
+                    } else {
+                        "${contact.phoneType} · ${contact.phoneNumber}"
+                    }
+                    listOf(contact.displayName to null, detail to null)
+                }
+                group(title, rows)
             }
             if (state.health.allergies.isNotEmpty()) {
                 group(
@@ -116,6 +129,9 @@ private fun LazyListScope.group(title: String, rows: List<Pair<String, String?>>
                 .padding(top = 16.dp, bottom = 4.dp),
             textAlign = TextAlign.Center,
             style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.primary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
     rows.forEachIndexed { index, (value, detail) ->
@@ -155,6 +171,7 @@ private fun Segment(value: String, detail: String? = null, index: Int, count: In
                     text = detail,
                     textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }

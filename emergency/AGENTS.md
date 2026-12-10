@@ -12,14 +12,13 @@ _Install: ./install emergency (dev by default)._
 
 ## Overview
 **Purpose:** OS emergency surfaces — lockscreen medical info (Health Connect allergies/meds), emergency contacts, SOS countdown with slide-cancel + warning sound. 100% offline.
-**Key features:** `data/EmergencyRepository` (info, imported FHIR medical, contacts) → `platform/SosCoordinator` → `service/SosCountdownService` + `receiver/SosActionReceiver` → `notifications/SosNotifications`; gesture trigger provider + number lookup with override.
+**Key features:** `data/EmergencyRepository` (info, imported FHIR medical, contacts) → `platform/SosCoordinator` → `service/SosCountdownService` + `notifications/SosActionReceiver` → `notifications/SosNotifications`; gesture trigger provider + number lookup with override.
 **Entry points:** `MainActivity.kt` (ViewInfo/EditInfo host) + `ui/SosScreen.kt` SosActivity (Route.Sos host) → `platform/SosCoordinator.kt` → `service/SosCountdownService.kt` → `data/EmergencyRepository.kt`.
 
 ## Android XR (same APK on headsets)
 The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps `Navigation` in `:library:xr`'s `SpatialAppHost`: on headsets with spatial UI the emergency UI renders in a spatial panel; everywhere else it renders directly, unchanged. SosActivity and the other secondary activities are untouched.
 
 **Gotchas:**
-- `receiver/` is NOT a closed package root — don't add more files there
 - SOS dials the real local emergency number — never trigger calls in tests, previews, or screenshots
 - Lockscreen visibility is permission/signature-gated — verify on the OS build, not sideloaded
 
@@ -29,7 +28,9 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/emergency/Route.kt
 - com/vayunmathur/emergency/Navigation.kt
 - com/vayunmathur/emergency/ui/SosScreen.kt
+- com/vayunmathur/emergency/ui/SosNavigation.kt
 - com/vayunmathur/emergency/ui/ViewInfoScreen.kt
+- com/vayunmathur/emergency/ui/EditInfoPage.kt
 - com/vayunmathur/emergency/ui/EditInfoScreen.kt
 - com/vayunmathur/emergency/ui/OwnerAddressDialog.kt
 - com/vayunmathur/emergency/ui/PermissionsRationaleActivity.kt
@@ -50,8 +51,8 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/emergency/platform/HealthConnectMedical.kt
 - com/vayunmathur/emergency/platform/SosSound.kt
 - com/vayunmathur/emergency/platform/EmergencySearchIndexablesProvider.kt
-### receiver/ + service/ + notifications/ — countdown pipeline
-- com/vayunmathur/emergency/receiver/SosActionReceiver.kt
+### service/ + notifications/ — countdown pipeline
+- com/vayunmathur/emergency/notifications/SosActionReceiver.kt
 - com/vayunmathur/emergency/service/SosCountdownService.kt
 - com/vayunmathur/emergency/notifications/SosNotifications.kt
 
