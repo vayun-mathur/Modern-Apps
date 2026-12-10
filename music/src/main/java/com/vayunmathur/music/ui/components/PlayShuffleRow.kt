@@ -16,6 +16,7 @@ import com.vayunmathur.library.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.IconPlay
 import com.vayunmathur.music.R
@@ -37,7 +38,7 @@ fun PlayShuffleRow(onPlay: () -> Unit, onShuffle: () -> Unit) {
         ) {
             IconPlay()
             Spacer(modifier = Modifier.width(8.dp))
-            Text(stringResource(UiR.string.play))
+            Text(stringResource(UiR.string.play), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
 
         Button(
@@ -48,7 +49,7 @@ fun PlayShuffleRow(onPlay: () -> Unit, onShuffle: () -> Unit) {
         ) {
             IconShuffle()
             Spacer(modifier = Modifier.width(8.dp))
-            Text(stringResource(R.string.label_shuffle))
+            Text(stringResource(R.string.label_shuffle), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

@@ -75,7 +75,7 @@ internal fun PlayerColumn(
             // Toggleable Album Art / Lyrics Area
             Box(
                 modifier = Modifier
-                    .fillMaxWidth()
+                    .weight(1f, fill = false)
                     .aspectRatio(1f)
                     .clip(RoundedCornerShape(24.dp))
                     .clickable { onToggleLyrics() }
@@ -168,10 +168,10 @@ internal fun PlayerColumn(
                         )
                     }
                 }
-                // No overflow actions exist for the player yet: a display-only
-                // glyph, not a button (NoDeadClick lint).
-                Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                    IconMoreVert(tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (songId != null) {
+                    IconButton(onClick = { backStack.add(Route.AddToPlaylistDialog(songId)) }) {
+                        IconMoreVert(tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
             }
 

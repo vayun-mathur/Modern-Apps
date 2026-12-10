@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -175,7 +176,7 @@ private fun PreviewCard(player: ExoPlayer, title: String, onClose: () -> Unit) {
         }
     }
 
-    Card(modifier = Modifier.fillMaxWidth().padding(24.dp)) {
+    Card(modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth().padding(24.dp)) {
         Column(Modifier.padding(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconLibraryMusic()

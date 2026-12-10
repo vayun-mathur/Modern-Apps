@@ -5,13 +5,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.sharedText
 import com.vayunmathur.music.ui.components.ShufflePlayFab
 import com.vayunmathur.music.platform.MusicViewModel
-import com.vayunmathur.music.R
 import com.vayunmathur.music.Route
-import com.vayunmathur.music.data.Album
 
 @Composable
 fun AlbumsTabContent(backStack: NavBackStack<Route>, musicViewModel: MusicViewModel) {
@@ -22,7 +21,12 @@ fun AlbumsTabContent(backStack: NavBackStack<Route>, musicViewModel: MusicViewMo
         albums = albums,
         loaded = loaded,
         artistLabel = { album ->
-            Text(album.artistString(musicViewModel), modifier = Modifier.sharedText("music-album-artist-${album.id}"))
+            Text(
+                album.artistString(musicViewModel),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.sharedText("music-album-artist-${album.id}"),
+            )
         },
         fab = { ShufflePlayFab(musicViewModel) },
     )

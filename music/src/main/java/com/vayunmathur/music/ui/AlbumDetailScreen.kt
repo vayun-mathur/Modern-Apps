@@ -32,11 +32,19 @@ fun AlbumDetailScreen(backStack: NavBackStack<Route>, musicViewModel: MusicViewM
     }
 
     val albumYear = remember(musicInAlbum) {
-        val extractedYear = musicInAlbum.firstOrNull { it.year > 0 }?.year ?: 0
-        if (extractedYear > 0) extractedYear.toString() else "Unknown Year"
+        musicInAlbum.firstOrNull { it.year > 0 }?.year?.toString()
     }
 
     val artistIds by musicViewModel.matchedArtistsForAlbum(albumId)
+    val songCountText = pluralStringResource(R.plurals.num_songs_format, musicInAlbum.size, musicInAlbum.size)
+    val durationText = formatDuration(totalDurationMs)
+    val infoText = if (albumYear != null) {
+        // Artist is rendered separately (as a tappable link), so it's passed empty here
+        // and the format's leading artist line is trimmed off.
+        stringResource(R.string.album_info_format, "", albumYear, songCountText, durationText).trimStart()
+    } else {
+        stringResource(R.string.artist_info_format, songCountText, durationText)
+    }
 
     AlbumDetailContent(
         state = AlbumDetailUiState(
@@ -46,15 +54,7 @@ fun AlbumDetailScreen(backStack: NavBackStack<Route>, musicViewModel: MusicViewM
             artistName = album.artistString(musicViewModel),
             // Only a single-artist album has an unambiguous page to open.
             artistId = artistIds.singleOrNull(),
-            // Artist is rendered separately (as a tappable link), so it's passed empty here
-            // and the format's leading artist line is trimmed off.
-            info = stringResource(
-                R.string.album_info_format,
-                "",
-                albumYear,
-                pluralStringResource(R.plurals.num_songs_format, musicInAlbum.size, musicInAlbum.size),
-                formatDuration(totalDurationMs),
-            ).trimStart(),
+            info = infoText,
             tracks = musicInAlbum,
             playingSongId = musicViewModel.playingSongIdFrom("album_$albumId"),
         ),

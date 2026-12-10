@@ -9,6 +9,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.itemsIndexed
@@ -63,7 +64,7 @@ internal fun WearArtistListContent(
             itemsIndexed(snapshot.artists, key = { index, artist -> "$index:${artist.id}" }) { _, artist ->
                 val displayName = artist.name.ifBlank { unknownArtist }
                 Chip(
-                    label = { Text(displayName, maxLines = 1) },
+                    label = { Text(displayName, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     onClick = { onRoute(WearRoute.ArtistDetail(artist.id, displayName)) },
                     colors = ChipDefaults.secondaryChipColors(),
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),

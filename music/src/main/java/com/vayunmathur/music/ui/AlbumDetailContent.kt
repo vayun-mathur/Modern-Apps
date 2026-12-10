@@ -20,6 +20,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
@@ -79,9 +80,11 @@ fun AlbumDetailContent(
                         Text(
                             state.name,
                             style = MaterialTheme.typography.titleLarge,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.sharedText("music-album-title-${state.albumId}"),
                         )
-                    }, Modifier, {Text(stringResource(R.string.label_album))}, {
+                    }, Modifier, { Text(stringResource(R.string.label_album)) }, {
                         Column {
                             if (state.artistName.isNotEmpty()) {
                                 val artistId = state.artistId
@@ -89,6 +92,8 @@ fun AlbumDetailContent(
                                     state.artistName,
                                     color = if (artistId != null) MaterialTheme.colorScheme.primary
                                     else Color.Unspecified,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                     // One element, two roles, picked by direction of travel. On the
                                     // way in from the albums tab it is the album's artist line; on
                                     // the way out to the artist page it is the artist's name. It
@@ -106,7 +111,7 @@ fun AlbumDetailContent(
                                     ),
                                 )
                             }
-                            Text(state.info)
+                            Text(state.info, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
                     })
                 }

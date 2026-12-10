@@ -19,6 +19,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
@@ -87,6 +88,8 @@ fun ArtistDetailContent(
                     Text(
                         artist.name.ifBlank { stringResource(R.string.unknown_artist) },
                         style = MaterialTheme.typography.titleLarge,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.sharedText("music-artist-name-${artist.id}"),
                     )
                 }, Modifier, { Text(stringResource(R.string.label_artist)) }, {
@@ -96,6 +99,8 @@ fun ArtistDetailContent(
                             pluralStringResource(R.plurals.num_songs_format, tracks.size, tracks.size),
                             formatDuration(totalDurationMs),
                         ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 })
             }
@@ -105,8 +110,10 @@ fun ArtistDetailContent(
             PlayShuffleRow(onPlay = onPlay, onShuffle = onShuffle)
         }
 
-        item {
-            Text(stringResource(R.string.label_albums), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+        if (albums.isNotEmpty()) {
+            item {
+                Text(stringResource(R.string.label_albums), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            }
         }
 
         itemsIndexed(albums) { _, album ->
@@ -115,14 +122,22 @@ fun ArtistDetailContent(
                 albumMusic.sumOf { it.duration }
             }
             val albumYear = remember(albumMusic) {
-                val year = albumMusic.firstOrNull { it.year > 0 }?.year ?: 0
-                if (year > 0) year.toString() else "Unknown"
+                albumMusic.firstOrNull { it.year > 0 }?.year?.toString()
             }
 
             ListItem(
-                content = { Text(album.name, modifier = Modifier.sharedText("music-album-title-${album.id}")) },
+                content = {
+                    Text(
+                        album.name,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.sharedText("music-album-title-${album.id}"),
+                    )
+                },
                 modifier = Modifier.clickable { onAlbumClick(album) },
-                supportingContent = { Text(albumYear) },
+                supportingContent = albumYear?.let { year ->
+                    { Text(year, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                },
                 trailingContent = { Text(formatDuration(albumDurationMs)) },
                 leadingContent = {
                     AlbumArt(
@@ -134,8 +149,10 @@ fun ArtistDetailContent(
             )
         }
 
-        item {
-            Text(stringResource(R.string.label_songs), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+        if (tracks.isNotEmpty()) {
+            item {
+                Text(stringResource(R.string.label_songs), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            }
         }
 
         itemsIndexed(tracks) { idx, music ->

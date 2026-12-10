@@ -8,9 +8,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.ListPage
+import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.sharedContainer
@@ -39,8 +41,13 @@ fun PlaylistsContent(
     // at the call site is a new instance every recomposition, which invalidates ListPage's
     // memoised sort.
     val byName = remember { compareBy<Playlist> { it.name } }
-    ListPage<Playlist, Route, Route.Song>(backStack, playlists, stringResource(R.string.nav_playlists), {
-        Text(it.name, modifier = Modifier.sharedText("music-playlist-name-${it.id}"))
+    ListPage<Playlist, Route, Route.Song>(backStack, playlists, stringResource(UiR.string.search), {
+        Text(
+            it.name,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.sharedText("music-playlist-name-${it.id}"),
+        )
     }, {
     }, {
         Route.PlaylistDetail(it)

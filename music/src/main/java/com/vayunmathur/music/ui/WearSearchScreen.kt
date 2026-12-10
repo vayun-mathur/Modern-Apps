@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -20,6 +22,8 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
@@ -98,6 +102,14 @@ internal fun WearSearchContent(
                 value = query,
                 onValueChange = { query = it },
                 singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(
+                    onSearch = {
+                        if (trimmedQuery.length >= MIN_SEARCH_CHARS && isConnected) {
+                            onSearch(trimmedQuery)
+                        }
+                    },
+                ),
                 textStyle = TextStyle(color = MaterialTheme.colors.onSurface),
                 cursorBrush = SolidColor(MaterialTheme.colors.primary),
                 modifier = Modifier
@@ -118,6 +130,7 @@ internal fun WearSearchContent(
                                 style = MaterialTheme.typography.body2,
                                 color = MaterialTheme.colors.onSurfaceVariant,
                                 maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                         innerTextField()
@@ -127,9 +140,7 @@ internal fun WearSearchContent(
         }
         if (!isConnected && snapshots[page] == null) {
             item { WearNote(wearWaitingNote(linkState)) }
-        } else if (trimmedQuery.length < MIN_SEARCH_CHARS) {
-            item { WearNote(stringResource(R.string.wear_search)) }
-        } else {
+        } else if (trimmedQuery.length >= MIN_SEARCH_CHARS) {
             wearTrackItems(
                 onEnqueueOp = onEnqueueOp,
                 page = page,

@@ -131,7 +131,7 @@ class WearMusicUiTest {
                 linkState = WearLinkState.NotInstalled,
             )
         }
-        composeRule.onNodeWithText("Install the Watch app to sync with your phone").assertIsDisplayed()
+        composeRule.onNodeWithText("Install Watch app to sync").assertIsDisplayed()
     }
 
     @Test

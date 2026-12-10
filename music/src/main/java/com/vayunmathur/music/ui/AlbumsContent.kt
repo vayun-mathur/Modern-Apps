@@ -6,10 +6,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.ListPage
+import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.sharedContainer
@@ -32,8 +34,13 @@ fun AlbumsContent(
         EmptyState(title = stringResource(R.string.empty_albums_title), message = stringResource(R.string.empty_albums_message))
         return
     }
-    ListPage<Album, Route, Route.Song>(backStack, albums, stringResource(R.string.app_name), {
-        Text(it.name, modifier = Modifier.sharedText("music-album-title-${it.id}"))
+    ListPage<Album, Route, Route.Song>(backStack, albums, stringResource(UiR.string.search), {
+        Text(
+            it.name,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.sharedText("music-album-title-${it.id}"),
+        )
     }, {
         artistLabel(it)
     }, {

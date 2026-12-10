@@ -6,10 +6,12 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.music.R
 import com.vayunmathur.music.ui.dialogs.CreatePlaylistDialog
+import com.vayunmathur.music.ui.dialogs.RenamePlaylistDialogContent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -68,5 +70,22 @@ class MusicDialogsTest {
         composeRule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.create))
             .assertIsNotEnabled()
         assertEquals(null, created)
+    }
+
+    @Test
+    fun `rename playlist dialog trims name and rejects blank`() {
+        var renamed: String? = null
+        composeRule.setContent {
+            RenamePlaylistDialogContent(initialName = "Old", onConfirm = { renamed = it }, onDismiss = {})
+        }
+        composeRule.onNodeWithText(str(R.string.dialog_rename_playlist)).assertIsDisplayed()
+        composeRule.onNodeWithText("Old").performTextClearance()
+        composeRule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.rename))
+            .assertIsNotEnabled()
+        composeRule.onNodeWithText(str(R.string.playlist_name_hint)).performTextInput("  New Mix  ")
+        composeRule.onNodeWithText(str(com.vayunmathur.library.ui.R.string.rename))
+            .assertIsEnabled()
+            .performClick()
+        assertEquals("New Mix", renamed)
     }
 }

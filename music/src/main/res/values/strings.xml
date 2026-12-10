@@ -18,9 +18,9 @@
     <string name="empty_songs_title">No songs yet</string>
     <string name="empty_songs_message">Music on this device will appear here.</string>
     <string name="empty_albums_title">No albums yet</string>
-    <string name="empty_albums_message">Albums from music on this device will appear here.</string>
+    <string name="empty_albums_message">Albums on this device will appear here.</string>
     <string name="empty_artists_title">No artists yet</string>
-    <string name="empty_artists_message">Artists from music on this device will appear here.</string>
+    <string name="empty_artists_message">Artists on this device will appear here.</string>
     <string name="empty_playlists_title">No playlists yet</string>
     <string name="empty_playlists_message">Playlists you create will appear here.</string>
 
@@ -53,7 +53,7 @@
     <!-- Dialog title: Delete playlist confirmation -->
     <string name="dialog_delete_playlist">Delete Playlist</string>
     <!-- Dialog message: Confirm delete playlist. %1$s=playlist name e.g. "My Mix" -->
-    <string name="dialog_delete_playlist_confirm">Delete \"<xliff:g id="playlist_name" example="My Mix">%1$s</xliff:g>\"? This cannot be undone.</string>
+    <string name="dialog_delete_playlist_confirm">Delete \"<xliff:g id="playlist_name" example="My Mix">%1$s</xliff:g>\"?</string>
 
     <!-- Button/List item: Create new empty playlist -->
     <string name="new_playlist">New Playlist</string>
@@ -72,5 +72,12 @@
     <!-- Content description: Grid of album arts -->
     <string name="content_desc_album_art_grid">Album Art Grid</string>
 
+    <!-- Android Auto: Folder item count. %1$d=number of items -->
+    <plurals name="car_item_count">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> item</item>
+        <item quantity="other"><xliff:g id="count" example="5">%1$d</xliff:g> items</item>
+    </plurals>
+    <!-- Android Auto: Shown when a browse list has no items -->
+    <string name="car_empty">No items</string>
 
 </resources>

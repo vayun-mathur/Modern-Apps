@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="wear_empty">Nothing synced yet. Open Music on your phone to sync this watch.</string>
-    <string name="wear_no_phone">Phone not reachable — showing pages you already visited</string>
+    <string name="wear_empty">Open Music on phone to sync</string>
+    <string name="wear_no_phone">Phone not reachable</string>
     <string name="wear_load_more">Load more</string>
     <string name="wear_play">Play</string>
     <string name="wear_pause">Pause</string>
@@ -10,25 +10,28 @@
     <string name="wear_shuffle">Shuffle</string>
     <string name="wear_repeat">Repeat</string>
     <string name="wear_queue">Queue</string>
-    <string name="wear_search">Search your library</string>
+    <string name="wear_search">Search</string>
     <string name="wear_search_hint">Search</string>
-    <string name="wear_watch_app_missing">Install the Watch app to sync with your phone</string>
-    <string name="wear_bluetooth_off">Turn on Bluetooth to sync with your phone</string>
-    <string name="wear_no_paired_phone">No paired phone found</string>
+    <string name="wear_watch_app_missing">Install Watch app to sync</string>
+    <string name="wear_bluetooth_off">Turn on Bluetooth to sync</string>
+    <string name="wear_no_paired_phone">No paired phone</string>
+    <string name="wear_on">on</string>
+    <string name="wear_off">off</string>
     <string name="wear_repeat_off">off</string>
     <string name="wear_repeat_one">one</string>
     <string name="wear_repeat_all">all</string>
-    <string name="wear_now_playing">Now playing on your phone</string>
+    <string name="wear_now_playing">Now playing</string>
     <string name="wear_songs">Songs</string>
     <string name="wear_albums">Albums</string>
     <string name="wear_artists">Artists</string>
     <string name="wear_playlists">Playlists</string>
-    <string name="wear_back">Back</string>
-    <string name="wear_settings">About this watch</string>
+    <string name="wear_settings">Sync status</string>
+    <string name="wear_cached_pages">Cached pages: %1$d</string>
+    <string name="wear_pending_ops">Pending: %1$d</string>
     <string name="wear_add_to_playlist">Add to playlist</string>
-    <string name="wear_nothing_playing">Nothing playing on your phone</string>
-    <string name="wear_nothing_queued">Nothing queued on your phone</string>
-    <string name="wear_loading">Loading from your phone…</string>
+    <string name="wear_nothing_playing">Nothing playing</string>
+    <string name="wear_nothing_queued">Nothing queued</string>
+    <string name="wear_loading">Loading…</string>
     <string name="wear_seek_back">Seek −30s</string>
     <string name="wear_seek_forward">Seek +30s</string>
 </resources>

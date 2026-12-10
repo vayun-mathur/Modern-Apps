@@ -22,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.IconButton
@@ -56,18 +57,6 @@ fun NowPlayingScreen(
 ) {
     // UI States
     var showLyrics by remember { mutableStateOf(false) }
-    // The song this screen is showing, for the shared-element keys it exchanges with the songs list
-    // and the mini-player.
-    val songId = state.songId
-    // Whether this screen is on its way out. The artist and album lines are morph origins when it
-    // is, and part of the song's own group when it is not - one element cannot be both at once.
-    val leaving = isNavLeaving()
-    // Lyrics are read from the playing file's embedded tags (see EmbeddedLyrics); when a
-    // track carries none this is Lyrics.None and the overlay says so gracefully.
-    val lyrics = remember(state.lyrics) { classifyLyrics(state.lyrics) }
-    val currentIndex = remember(lyrics, state.positionMs) {
-        (lyrics as? Lyrics.Timed)?.let { currentLyricIndex(it.lines, state.positionMs) } ?: -1
-    }
 
     AppScaffold(
         topBar = {
@@ -100,7 +89,9 @@ fun NowPlayingScreen(
                             Text(
                                 stringResource(R.string.go_to_source, sourceName),
                                 color = MaterialTheme.colorScheme.primary,
-                                style = MaterialTheme.typography.labelLarge
+                                style = MaterialTheme.typography.labelLarge,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }

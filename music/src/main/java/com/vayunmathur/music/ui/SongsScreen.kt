@@ -11,6 +11,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.vayunmathur.library.ui.IconPlay
@@ -18,6 +19,7 @@ import com.vayunmathur.library.ui.ListItemDefaults
 import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.ListPage
 import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.sharedContainer
@@ -61,16 +63,23 @@ fun SongsScreen(
         )
         return
     }
-    ListPage<Music, Route, Route.Song>(backStack, state.songs, stringResource(R.string.app_name), { song ->
+    ListPage<Music, Route, Route.Song>(backStack, state.songs, stringResource(UiR.string.search), { song ->
         val isPlaying = song.id == state.playingSongId
         Text(
             text = song.title,
             color = if (isPlaying) MaterialTheme.colorScheme.primary else Color.Unspecified,
             fontWeight = if (isPlaying) FontWeight.Bold else FontWeight.Normal,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             modifier = songKey(song, "title"),
         )
     }, { song ->
-        Text(song.artist, modifier = songKey(song, "artist"))
+        Text(
+            song.artist,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = songKey(song, "artist"),
+        )
     }, { toPlay ->
         val allSongs = state.songs
         val toPlayIndex = allSongs.indexOfFirst { it.id == toPlay }

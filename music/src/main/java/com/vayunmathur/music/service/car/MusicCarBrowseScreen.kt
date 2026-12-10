@@ -264,7 +264,9 @@ class MusicCarBrowseScreen(
             subtitle?.let { row.addText(it) }
             if (browsable) {
                 val count = state.tree.childCount(item.mediaId)
-                if (count > 0) row.addText("$count items")
+                if (count > 0) {
+                    row.addText(carContext.resources.getQuantityString(R.plurals.car_item_count, count, count))
+                }
             }
             row.setBrowsable(browsable)
             if (browsable) {
@@ -317,7 +319,7 @@ class MusicCarBrowseScreen(
         if (nodeId != MusicLibraryTree.ROOT && items.isEmpty()) {
             list.addItem(
                 Row.Builder()
-                    .setTitle("Loading…")
+                    .setTitle(carContext.getString(R.string.car_empty))
                     .build(),
             )
         }
@@ -347,7 +349,9 @@ class MusicCarBrowseScreen(
         subtitle?.let { row.addText(it) }
         if (browsable) {
             val count = state.tree.childCount(item.mediaId)
-            if (count > 0) row.addText("$count items")
+            if (count > 0) {
+                row.addText(carContext.resources.getQuantityString(R.plurals.car_item_count, count, count))
+            }
         }
         row.setBrowsable(browsable)
         if (browsable) {

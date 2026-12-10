@@ -114,6 +114,7 @@ internal fun WearNowPlayingContent(
                     style = MaterialTheme.typography.caption2,
                     textAlign = TextAlign.Center,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
                 )
             }
@@ -171,8 +172,9 @@ internal fun WearNowPlayingContent(
             )
         }
         item {
+            val shuffleState = stringResource(if (playback.shuffle) R.string.wear_on else R.string.wear_off)
             WearFilledButton(
-                label = stringResource(R.string.wear_shuffle) + ": " + if (playback.shuffle) "on" else "off",
+                label = stringResource(R.string.wear_shuffle) + ": " + shuffleState,
                 onClick = { onOp(WearMusicOp(WearOpKind.TOGGLE_SHUFFLE)) },
                 icon = { IconShuffle(tint = LocalContentColor.current) },
             )

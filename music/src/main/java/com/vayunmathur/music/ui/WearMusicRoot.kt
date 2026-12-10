@@ -72,6 +72,8 @@ internal fun WearTitle(text: String) {
         text,
         style = MaterialTheme.typography.title3,
         textAlign = TextAlign.Center,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
     )
 }
@@ -133,7 +135,7 @@ internal fun ScalingLazyListScope.wearLoadMoreItem(
     if (nextCursor.isEmpty()) return
     item {
         Chip(
-            label = { Text(stringResource(R.string.wear_load_more), maxLines = 1) },
+            label = { Text(stringResource(R.string.wear_load_more), maxLines = 1, overflow = TextOverflow.Ellipsis) },
             onClick = { onLoadMore(nextCursor) },
             colors = ChipDefaults.secondaryChipColors(),
             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),

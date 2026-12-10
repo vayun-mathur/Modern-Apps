@@ -42,9 +42,8 @@ internal fun WearSettingsContent(
     val scope = rememberCoroutineScope()
     ScalingLazyColumn(state = rememberScalingLazyListState()) {
         item { WearTitle(stringResource(R.string.wear_settings)) }
-        item { WearNote("Music and playback stay on your phone.") }
-        item { WearNote("Cached pages: $cachedPages") }
-        item { WearNote("Waiting for phone: $pendingCount") }
+        item { WearNote(stringResource(R.string.wear_cached_pages, cachedPages)) }
+        item { WearNote(stringResource(R.string.wear_pending_ops, pendingCount)) }
         if (linkState !is WearLinkState.Connected) {
             item { WearNote(wearWaitingNote(linkState)) }
         }

@@ -9,6 +9,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.itemsIndexed
@@ -61,7 +62,7 @@ internal fun WearPlaylistListContent(
         } else {
             itemsIndexed(snapshot.playlists, key = { index, playlist -> "$index:${playlist.id}" }) { _, playlist ->
                 Chip(
-                    label = { Text(playlist.name, maxLines = 1) },
+                    label = { Text(playlist.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     onClick = { onRoute(WearRoute.PlaylistDetail(playlist.id, playlist.name)) },
                     colors = ChipDefaults.secondaryChipColors(),
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
