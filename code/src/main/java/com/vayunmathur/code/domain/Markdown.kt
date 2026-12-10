@@ -140,13 +140,20 @@ private val BOLD = Regex("\\*\\*([^*]+)\\*\\*|__([^_]+)__")
 private val ITALIC = Regex("\\*([^*]+)\\*|_([^_]+)_")
 private val LINK = Regex("\\[([^\\]]+)\\]\\(([^)]+)\\)")
 
+private val UNSAFE_LINK_SCHEME = Regex("^\\s*(?:javascript|vbscript|data):", RegexOption.IGNORE_CASE)
+
 /** Applies inline Markdown to already-plain text (escapes HTML first). */
 private fun inlineMarkdown(text: String): String {
     var s = escapeHtml(text)
     s = INLINE_CODE.replace(s) { "<code>${it.groupValues[1]}</code>" }
     s = BOLD.replace(s) { "<strong>${it.groupValues[1].ifEmpty { it.groupValues[2] }}</strong>" }
     s = ITALIC.replace(s) { "<em>${it.groupValues[1].ifEmpty { it.groupValues[2] }}</em>" }
-    s = LINK.replace(s) { "<a href=\"${it.groupValues[2]}\">${it.groupValues[1]}</a>" }
+    s = LINK.replace(s) { m ->
+        val label = m.groupValues[1]
+        val rawUrl = m.groupValues[2].trim()
+        val safeUrl = if (UNSAFE_LINK_SCHEME.containsMatchIn(rawUrl)) "#" else rawUrl.replace("\"", "&quot;")
+        "<a href=\"$safeUrl\">$label</a>"
+    }
     return s
 }
 

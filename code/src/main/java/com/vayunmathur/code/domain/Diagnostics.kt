@@ -96,6 +96,8 @@ private fun xmlDiagnostics(text: String): List<Diagnostic> {
     if (text.isBlank()) return emptyList()
 
     val factory = DocumentBuilderFactory.newInstance()
+    factory.isXIncludeAware = false
+    factory.isExpandEntityReferences = false
     runCatching { factory.setFeature("http://xml.org/sax/features/external-general-entities", false) }
     runCatching { factory.setFeature("http://xml.org/sax/features/external-parameter-entities", false) }
     val error = runCatching {
@@ -279,7 +281,11 @@ private inline fun skipString(text: String, from: Int, quote: Char, onNewline: (
     val n = text.length
     while (i < n) {
         val c = text[i]
-        if (c == '\\') { i += 2; continue }
+        if (c == '\\') {
+            if (i + 1 < n && text[i + 1] == '\n') onNewline(i + 1)
+            i += 2
+            continue
+        }
         if (c == '\n') onNewline(i)
         if (c == quote) return i + 1
         i++

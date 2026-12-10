@@ -6,6 +6,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import com.vayunmathur.code.data.FileFiles
@@ -39,21 +40,25 @@ internal fun EditorViewModel.saveTab(tab: OpenTab) {
         tab.value = TextFieldValue(textToSave, clamped)
     }
     val bytes = TextEncoding.encode(textToSave, tab.charset, tab.lineEnding, tab.hadBom)
+    val seq = ++tab.saveSeq
     viewModelScope.launch {
         // NonCancellable: a save the user asked for (e.g. Save-all in the exit guard, right
         // before the Activity finishes and this scope is cancelled) must not be abandoned
-        // mid-write. The write itself is atomic (see FileFiles.writeBytes).
-        val ok = withContext(Dispatchers.IO + NonCancellable) {
-            runCatching { FileFiles.writeBytes(file, bytes) }.isSuccess
+        // mid-write. Serialized per tab so an older save can never overwrite a newer one.
+        val snapshot = withContext(Dispatchers.IO + NonCancellable) {
+            tab.saveMutex.withLock {
+                if (seq < tab.saveSeq) return@withLock null
+                runCatching {
+                    FileFiles.writeBytes(file, bytes)
+                    file.lastModified() to file.length()
+                }.getOrNull()
+            }
         }
-        if (ok) {
+        if (snapshot != null && seq == tab.saveSeq) {
             tab.savedText = textToSave
             tab.changedOnDisk = false
-            val (modified, length) = withContext(Dispatchers.IO + NonCancellable) {
-                file.lastModified() to file.length()
-            }
-            tab.diskModified = modified
-            tab.diskLength = length
+            tab.diskModified = snapshot.first
+            tab.diskLength = snapshot.second
             if (gitIsRepo) refreshGit()
         }
     }

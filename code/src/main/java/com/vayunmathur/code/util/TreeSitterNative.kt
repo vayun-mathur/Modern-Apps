@@ -60,19 +60,104 @@ object TreeSitterNative {
         if (!isAvailable) return null
         val id = languageIdFor(language) ?: return null
         val packed = runCatching { highlight(id, text) }.getOrNull() ?: return null
+        return decodePackedSpans(text, packed)
+    }
+
+    /**
+     * Converts packed `(startByte, endByte, kindOrdinal)` UTF-8 byte offsets from native
+     * tree-sitter into Kotlin UTF-16 character-offset [TsSpan]s. Pure ASCII buffers take a
+     * zero-allocation fast path where byte and char offsets coincide.
+     */
+    internal fun decodePackedSpans(text: String, packed: IntArray): List<TsSpan> {
+        val byteToChar = utf8ByteToUtf16Map(text)
         val out = ArrayList<TsSpan>(packed.size / PACKED_SPAN_SIZE)
         var i = 0
         while (i + PACKED_SPAN_TAIL < packed.size) {
-            val start = packed[i]
-            val end = packed[i + 1]
+            val rawStart = packed[i]
+            val rawEnd = packed[i + 1]
             val kindOrdinal = packed[i + 2]
             val kind = kinds.getOrNull(kindOrdinal)
-            if (kind != null && end > start) out.add(TsSpan(start, end, kind))
+            if (kind != null && rawEnd > rawStart && rawStart >= 0) {
+                val start = if (byteToChar == null) {
+                    rawStart.coerceAtMost(text.length)
+                } else {
+                    byteToChar[rawStart.coerceAtMost(byteToChar.lastIndex)]
+                }
+                val end = if (byteToChar == null) {
+                    rawEnd.coerceAtMost(text.length)
+                } else {
+                    byteToChar[rawEnd.coerceAtMost(byteToChar.lastIndex)]
+                }
+                if (end > start) out.add(TsSpan(start, end, kind))
+            }
             i += PACKED_SPAN_SIZE
         }
         return out
     }
 
+    /**
+     * Builds a table mapping UTF-8 byte offset -> UTF-16 char index for [text], or returns null
+     * when [text] is pure ASCII (where byte offset == char index).
+     */
+    private fun utf8ByteToUtf16Map(text: String): IntArray? {
+        var utf8Len = 0
+        var hasNonAscii = false
+        var i = 0
+        while (i < text.length) {
+            val c = text[i]
+            if (c.code < ASCII_LIMIT) {
+                utf8Len += 1
+                i += 1
+            } else {
+                hasNonAscii = true
+                if (Character.isHighSurrogate(c) && i + 1 < text.length && Character.isLowSurrogate(text[i + 1])) {
+                    utf8Len += UTF8_BYTES_SURROGATE
+                    i += 2
+                } else if (c.code < UTF8_TWO_BYTE_LIMIT) {
+                    utf8Len += 2
+                    i += 1
+                } else {
+                    utf8Len += UTF8_BYTES_BMP_HIGH
+                    i += 1
+                }
+            }
+        }
+        if (!hasNonAscii) return null
+        val map = IntArray(utf8Len + 1)
+        var bytePos = 0
+        var charPos = 0
+        while (charPos < text.length) {
+            val c = text[charPos]
+            val byteSpan: Int
+            val charSpan: Int
+            when {
+                c.code < ASCII_LIMIT -> {
+                    byteSpan = 1; charSpan = 1
+                }
+                Character.isHighSurrogate(c) &&
+                    charPos + 1 < text.length &&
+                    Character.isLowSurrogate(text[charPos + 1]) -> {
+                    byteSpan = UTF8_BYTES_SURROGATE; charSpan = 2
+                }
+                c.code < UTF8_TWO_BYTE_LIMIT -> {
+                    byteSpan = 2; charSpan = 1
+                }
+                else -> {
+                    byteSpan = UTF8_BYTES_BMP_HIGH; charSpan = 1
+                }
+            }
+            for (b in 0 until byteSpan) map[bytePos + b] = charPos
+            bytePos += byteSpan
+            charPos += charSpan
+        }
+        map[utf8Len] = text.length
+        return map
+    }
+
     private const val PACKED_SPAN_SIZE = 3
     private const val PACKED_SPAN_TAIL = 2
+    private const val ASCII_LIMIT = 0x80
+    private const val UTF8_TWO_BYTE_LIMIT = 0x800
+    private const val UTF8_BYTES_BMP_HIGH = 3
+    private const val UTF8_BYTES_SURROGATE = 4
 }

@@ -3,6 +3,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.lifecycle.viewModelScope
 import com.vayunmathur.code.domain.syntax.Language
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -21,7 +22,13 @@ import com.vayunmathur.code.domain.TextEncoding
 fun EditorViewModel.openFolder(dir: File) {
     viewModelScope.launch {
         prefs.setFolderPath(dir.absolutePath)
-        runCatching { loadFolder(dir) }
+        try {
+            loadFolder(dir)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Directory no longer accessible.
+        }
     }
 }
 
@@ -62,16 +69,26 @@ internal fun EditorViewModel.removeDescendants(index: Int) {
  * [parentIndex] null refreshes the tree root.
  */
 internal suspend fun EditorViewModel.refreshChildren(parentIndex: Int?) {
-    val parentFile = if (parentIndex == null) rootDir ?: return
-    else nodes.getOrNull(parentIndex)?.entry?.file ?: return
-    val parentDepth = if (parentIndex == null) -1 else nodes[parentIndex].depth
-    val childDepth = parentDepth + 1
-
-    val blockStart = (parentIndex ?: -1) + 1
-    val blockEnd = findBlockEnd(blockStart, parentDepth)
-    val preserved = collectPreserved(blockStart, blockEnd, childDepth)
+    val parentNode = if (parentIndex == null) null else nodes.getOrNull(parentIndex) ?: return
+    val parentFile = if (parentNode == null) rootDir ?: return else parentNode.entry.file
 
     val entries = withContext(Dispatchers.IO) { FileFiles.listChildren(parentFile) }
+
+    // Re-locate the parent AFTER the IO suspension so concurrent tree mutations cannot leave
+    // blockStart/blockEnd out of bounds or corrupt an unrelated subtree.
+    val resolvedIndex = if (parentNode == null) {
+        if (rootDir != parentFile) return
+        null
+    } else {
+        val idx = nodes.indexOf(parentNode)
+        if (idx < 0) return
+        idx
+    }
+    val parentDepth = if (resolvedIndex == null) -1 else nodes[resolvedIndex].depth
+    val childDepth = parentDepth + 1
+    val blockStart = (resolvedIndex ?: -1) + 1
+    val blockEnd = findBlockEnd(blockStart, parentDepth)
+    val preserved = collectPreserved(blockStart, blockEnd, childDepth)
     val rebuilt = rebuildChildren(entries, preserved, childDepth)
 
     for (k in blockEnd - 1 downTo blockStart) nodes.removeAt(k)
@@ -264,8 +281,13 @@ fun EditorViewModel.openFile(file: File) {
     }
     viewModelScope.launch {
         val tab = makeFileTab(file) ?: return@launch
-        tabs.add(tab)
-        currentIndex = tabs.lastIndex
+        val dup = tabs.indexOfFirst { it.key == key }
+        if (dup >= 0) {
+            currentIndex = dup
+        } else {
+            tabs.add(tab)
+            currentIndex = tabs.lastIndex
+        }
         saveSession()
         scheduleDiagnostics()
     }
@@ -288,7 +310,12 @@ fun EditorViewModel.openExternal(uri: Uri) {
     viewModelScope.launch {
         val displayName = withContext(Dispatchers.IO) { FileFiles.queryDisplayName(context, uri) } ?: "untitled"
         val text = withContext(Dispatchers.IO) {
-            runCatching { FileFiles.readTextFromUri(context, uri) }.getOrDefault("")
+            runCatching { TextEncoding.normalizeToLf(FileFiles.readTextFromUri(context, uri)) }.getOrDefault("")
+        }
+        val dup = tabs.indexOfFirst { it.key == key }
+        if (dup >= 0) {
+            currentIndex = dup
+            return@launch
         }
         tabs.add(
             OpenTab(

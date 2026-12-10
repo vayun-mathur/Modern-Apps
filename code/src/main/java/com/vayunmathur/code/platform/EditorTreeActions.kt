@@ -20,15 +20,19 @@ internal class EditorTreeActions(private val vm: EditorViewModel) : CodeTreeActi
         }
 
         if (node.expanded) {
+            node.loadGeneration++
             node.expanded = false
+            node.loading = false
             vm.removeDescendants(index)
         } else {
+            val gen = ++node.loadGeneration
             node.expanded = true
             node.loading = true
             vm.scope.launch {
                 val children = withContext(Dispatchers.IO) { FileFiles.listChildren(node.entry.file) }
+                if (node.loadGeneration != gen) return@launch
                 node.loading = false
-                // The row may have been collapsed again while loading; only insert if still open.
+                // The row may have been collapsed/re-expanded while loading; only insert for the latest expand.
                 val at = vm.nodes.indexOf(node)
                 if (at >= 0 && node.expanded) {
                     vm.nodes.addAll(at + 1, children.map { TreeNode(it, node.depth + 1) })

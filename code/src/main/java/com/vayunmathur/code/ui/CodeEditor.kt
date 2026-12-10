@@ -117,11 +117,11 @@ fun CodeEditor(
                 onNext = { goTo(activeMatch + 1) },
                 onPrev = { goTo(activeMatch - 1) },
                 onReplace = {
-                    if (matches.isNotEmpty()) {
+                    matches.getOrNull(activeMatch)?.let { range ->
                         if (useRegex) {
-                            actions.replaceMatchRegex(matches[activeMatch], query, replacement, caseSensitive)
+                            actions.replaceMatchRegex(range, query, replacement, caseSensitive)
                         } else {
-                            actions.replaceRange(matches[activeMatch], replacement)
+                            actions.replaceRange(range, replacement)
                         }
                     }
                 },

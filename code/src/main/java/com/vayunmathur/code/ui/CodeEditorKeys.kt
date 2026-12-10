@@ -162,9 +162,16 @@ private fun applyMultiCaret(
     }
     if (edits.isEmpty()) return
     doc.applyEdits(edits)
-    val delta = if (insert != null) insert.length else -1
-    val newCarets = carets.mapIndexed { index, c ->
-        if (insert != null) c + delta * (index + 1) else (c + delta * (index + 1)).coerceAtLeast(0)
+    val newCarets = if (insert != null) {
+        carets.mapIndexed { index, c -> c + insert.length * (index + 1) }
+    } else {
+        // Only carets > 0 actually deleted a character; count cumulative deletions so a caret
+        // sitting at offset 0 does not over-shift subsequent carets.
+        var deleted = 0
+        carets.map { c ->
+            if (c > 0) deleted++
+            (c - deleted).coerceAtLeast(0)
+        }
     }
     val primaryIndex = carets.indexOf(primary)
     val newPrimary = newCarets.getOrElse(primaryIndex) { newCarets.lastOrNull() ?: 0 }

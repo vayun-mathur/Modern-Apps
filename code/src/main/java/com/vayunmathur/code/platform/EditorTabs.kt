@@ -12,11 +12,13 @@ import com.vayunmathur.code.data.FileEntry
 import com.vayunmathur.code.domain.DecodedText
 import com.vayunmathur.code.domain.LineEnding
 import com.vayunmathur.code.domain.TextEncoding
+import kotlinx.coroutines.sync.Mutex
 
 /** One expandable row in the file-tree pane; the tree is stored as a flat, ordered list. */
 class TreeNode(val entry: FileEntry, val depth: Int) {
     var expanded by mutableStateOf(false)
     var loading by mutableStateOf(false)
+    internal var loadGeneration: Int = 0
 }
 
 /**
@@ -57,6 +59,10 @@ class OpenTab(
     // Snapshot of the file on disk when it was last opened/saved, for external-change detection.
     var diskModified: Long = 0L
     var diskLength: Long = 0L
+
+    /** Serializes disk writes for this tab so concurrent saves cannot overwrite newer content. */
+    internal val saveMutex = Mutex()
+    internal var saveSeq: Long = 0L
 
     /** Set when the file changed on disk while this tab held unsaved edits (drives the banner). */
     var changedOnDisk by mutableStateOf(false)

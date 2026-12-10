@@ -97,7 +97,7 @@ internal class EditorEditActions(private val vm: EditorViewModel) : CodeEditActi
         val sb = StringBuilder(text.length)
         var last = 0
         for (m in matches.sortedBy { it.first }) {
-            if (m.first < last) continue
+            if (m.first < last || m.last < m.first || m.last + 1 > text.length) continue
             sb.append(text, last, m.first)
             sb.append(replacement)
             last = m.last + 1

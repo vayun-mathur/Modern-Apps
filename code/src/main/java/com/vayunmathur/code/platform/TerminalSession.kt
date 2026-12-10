@@ -1,4 +1,5 @@
 package com.vayunmathur.code.platform
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -26,18 +27,23 @@ class TerminalSession(
         .redirectErrorStream(true)
         .start()
 
+    private val writerLock = Any()
     private val writer = process.outputStream.bufferedWriter()
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
     init {
         scope.launch {
-            runCatching {
+            try {
                 process.inputStream.bufferedReader().use { reader ->
                     while (true) {
                         val line = reader.readLine() ?: break
                         withContext(Dispatchers.Main) { onLine(line) }
                     }
                 }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Stream closed / process exited.
             }
             withContext(Dispatchers.Main) { onExit() }
         }
@@ -46,18 +52,22 @@ class TerminalSession(
     /** Writes [command] followed by a newline to the shell's stdin. */
     fun send(command: String) {
         scope.launch {
-            runCatching {
-                writer.write(command)
-                writer.newLine()
-                writer.flush()
+            synchronized(writerLock) {
+                runCatching {
+                    writer.write(command)
+                    writer.newLine()
+                    writer.flush()
+                }
             }
         }
     }
 
     /** Kills the shell and stops the reader. */
     fun close() {
-        runCatching { writer.close() }
-        runCatching { process.destroy() }
         scope.cancel()
+        synchronized(writerLock) { runCatching { writer.close() } }
+        runCatching { process.inputStream.close() }
+        runCatching { process.destroy() }
+        runCatching { if (process.isAlive) process.destroyForcibly() }
     }
 }

@@ -1,5 +1,6 @@
 package com.vayunmathur.code.platform
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -19,9 +20,17 @@ fun EditorViewModel.refreshGit() {
         return
     }
     viewModelScope.launch {
-        gitIsRepo = withContext(Dispatchers.IO) { GitRepo.isRepo(dir) }
-        if (gitIsRepo) {
-            runCatching { loadGitState(dir) }.onFailure { gitMessage = it.message ?: it.toString() }
+        val isRepo = withContext(Dispatchers.IO) { GitRepo.isRepo(dir) }
+        if (rootDir != dir) return@launch
+        gitIsRepo = isRepo
+        if (isRepo) {
+            try {
+                loadGitState(dir)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (rootDir == dir) gitMessage = e.message ?: e.toString()
+            }
         } else {
             gitStatus = null
             gitLog.clear()
@@ -34,6 +43,7 @@ internal suspend fun EditorViewModel.loadGitState(dir: File) {
     val status = withContext(Dispatchers.IO) { GitRepo.status(dir) }
     val log = withContext(Dispatchers.IO) { GitRepo.log(dir, GIT_LOG_LIMIT) }
     val branches = withContext(Dispatchers.IO) { GitRepo.branches(dir) }
+    if (rootDir != dir) return
     gitStatus = status
     gitLog.clear(); gitLog.addAll(log)
     gitBranches.clear(); gitBranches.addAll(branches)
@@ -45,11 +55,30 @@ internal fun EditorViewModel.gitOp(block: suspend (File) -> Unit) {
     viewModelScope.launch {
         gitBusy = true
         gitMessage = null
-        runCatching { withContext(Dispatchers.IO) { block(dir) } }
-            .onFailure { gitMessage = it.message ?: it.toString() }
-        gitIsRepo = withContext(Dispatchers.IO) { GitRepo.isRepo(dir) }
-        if (gitIsRepo) runCatching { loadGitState(dir) }
-        gitBusy = false
+        try {
+            try {
+                withContext(Dispatchers.IO) { block(dir) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                gitMessage = e.message ?: e.toString()
+            }
+            val isRepo = withContext(Dispatchers.IO) { GitRepo.isRepo(dir) }
+            if (rootDir == dir) {
+                gitIsRepo = isRepo
+                if (isRepo) {
+                    try {
+                        loadGitState(dir)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        // Status refresh failed after git op; message already surfaced if op failed.
+                    }
+                }
+            }
+        } finally {
+            gitBusy = false
+        }
         checkExternalChanges()
     }
 }

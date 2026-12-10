@@ -16,7 +16,7 @@ fun formatJson(json: String, indentUnit: String = "  "): String? {
 
 private class JsonPrinter(val indentUnit: String) {
     val sb = StringBuilder()
-    var depth = 0
+    val openStack = ArrayDeque<Char>()
     var inString = false
     var escaped = false
     var valid = true
@@ -30,14 +30,14 @@ private class JsonPrinter(val indentUnit: String) {
             consumeStructural(c)
             if (!valid) return false
         }
-        return valid && !inString && depth == 0
+        return valid && !inString && openStack.isEmpty()
     }
 
     fun result(): String = sb.toString()
 
     fun newline() {
         sb.append('\n')
-        repeat(depth) { sb.append(indentUnit) }
+        repeat(openStack.size) { sb.append(indentUnit) }
     }
 
     private fun consumeStringChar(c: Char) {
@@ -59,12 +59,12 @@ private class JsonPrinter(val indentUnit: String) {
             }
             '{', '[' -> {
                 sb.append(c)
-                depth++
+                openStack.addLast(c)
                 newline()
             }
             '}', ']' -> {
-                depth--
-                if (depth < 0) {
+                val expected = if (c == '}') '{' else '['
+                if (openStack.isEmpty() || openStack.removeLast() != expected) {
                     valid = false
                     return
                 }

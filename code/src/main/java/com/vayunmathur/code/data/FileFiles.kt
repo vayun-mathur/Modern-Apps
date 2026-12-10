@@ -73,25 +73,52 @@ object FileFiles {
     }
 
     /**
+     * Resolves a relative [name] under [parent], rejecting empty names, absolute paths,
+     * and `..` traversal that escapes [parent].
+     */
+    private fun resolveWithin(parent: File, name: String): File? {
+        if (name.isBlank() || name.startsWith("/") || name.startsWith("\\")) return null
+        if (File(name).isAbsolute) return null
+        val parentCanon = runCatching { parent.canonicalFile }.getOrNull() ?: return null
+        val target = File(parentCanon, name)
+        val targetCanon = runCatching { target.canonicalFile }.getOrNull() ?: return null
+        val prefix = parentCanon.path.trimEnd(File.separatorChar) + File.separatorChar
+        if (!targetCanon.path.startsWith(prefix)) return null
+        return target
+    }
+
+    /**
      * Creates a new empty file (and any missing parent directories) under [parent]. Returns the
-     * new [File], or null if it already exists or creation failed.
+     * new [File], or null if it already exists, escapes [parent], or creation failed.
      */
     fun createFile(parent: File, name: String): File? = runCatching {
-        val target = File(parent, name)
+        val target = resolveWithin(parent, name) ?: return null
         target.parentFile?.mkdirs()
         if (target.createNewFile()) target else null
     }.getOrNull()
 
-    /** Creates a new directory under [parent]. Returns it, or null on failure. */
+    /** Creates a new directory under [parent]. Returns it, or null on failure or traversal. */
     fun createDirectory(parent: File, name: String): File? {
-        val target = File(parent, name)
+        val target = resolveWithin(parent, name) ?: return null
         val ok = runCatching { target.mkdirs() }.getOrDefault(false) || target.isDirectory
         return if (ok) target else null
     }
 
-    /** Renames a file/dir within its parent. Returns the new [File], or null on failure. */
+    /**
+     * Renames a file/dir within its parent. Returns the new [File], or null if [newName] is
+     * invalid (contains path separators or traversal), already exists, or rename fails.
+     */
     fun rename(file: File, newName: String): File? {
-        val target = File(file.parentFile, newName)
+        if (newName.isBlank() || newName == "." || newName == ".." ||
+            newName.contains('/') || newName.contains('\\')
+        ) {
+            return null
+        }
+        val parent = file.parentFile ?: return null
+        val target = File(parent, newName)
+        if (target.exists() && runCatching { target.canonicalFile != file.canonicalFile }.getOrDefault(true)) {
+            return null
+        }
         return if (runCatching { file.renameTo(target) }.getOrDefault(false)) target else null
     }
 

@@ -61,8 +61,9 @@ private fun PreviewWebView(html: String, modifier: Modifier = Modifier) {
             WebView(ctx).apply {
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
-                // Android 18 (target 38) flips the default to false; preview renders inline HTML via loadDataWithBaseURL, never content://.
+                // Android 18 (target 38) flips the default to false; preview renders inline HTML via loadDataWithBaseURL, never content:// or file://.
                 settings.allowContentAccess = false
+                settings.allowFileAccess = false
                 settings.builtInZoomControls = true
                 settings.displayZoomControls = false
                 settings.useWideViewPort = true
@@ -78,6 +79,7 @@ private fun PreviewWebView(html: String, modifier: Modifier = Modifier) {
                 web.loadDataWithBaseURL(null, html, "text/html", "utf-8", null)
             }
         },
+        onRelease = { it.destroy() },
     )
 }
 
@@ -102,7 +104,11 @@ private fun styledDocument(body: String): String = """
     </style></head><body>$body</body></html>
 """.trimIndent()
 
-private fun jsRunnerHtml(code: String): String = """
+private val SCRIPT_CLOSE_TAG = Regex("</(script)", RegexOption.IGNORE_CASE)
+
+internal fun jsRunnerHtml(code: String): String {
+    val safeCode = SCRIPT_CLOSE_TAG.replace(code) { "<\\/${it.groupValues[1]}" }
+    return """
     <!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1">
     <style>body{font-family:monospace;padding:12px;white-space:pre-wrap;}</style></head>
     <body><pre id="__out"></pre><script>
@@ -110,7 +116,8 @@ private fun jsRunnerHtml(code: String): String = """
         var o = document.getElementById('__out');
         function w(){ o.textContent += [].slice.call(arguments).map(String).join(' ') + '\n'; }
         console.log = w; console.info = w; console.warn = w; console.error = w;
-        try { $code } catch (e) { w('Error: ' + e); }
+        try { $safeCode } catch (e) { w('Error: ' + e); }
       })();
     </script></body></html>
 """.trimIndent()
+}

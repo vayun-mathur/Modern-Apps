@@ -6,6 +6,8 @@ import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -96,6 +98,8 @@ internal fun EditorCanvas(
 ) {
     val value = data.value
     val actions = events.actions
+    val latestData by rememberUpdatedState(data)
+    val latestEvents by rememberUpdatedState(events)
     fun severityColor(s: DiagnosticSeverity): Color = when (s) {
         DiagnosticSeverity.ERROR -> data.severityErrorColor
         DiagnosticSeverity.WARNING -> data.severityWarningColor
@@ -106,36 +110,40 @@ internal fun EditorCanvas(
             .onSizeChanged { events.onViewportChange(it) }
             .scrollable(vScroll, Orientation.Vertical)
             .scrollable(hScroll, Orientation.Horizontal)
-            .pointerInput(data.text, data.visibleLines, data.wrapping) {
+            .pointerInput(Unit) {
                 detectTapGestures { pos ->
-                    if (data.wrapping) {
-                        val visualRow = ((pos.y + data.scrollY) / data.lineHeight).toInt()
-                            .coerceIn(0, (data.totalVisualRows - 1).coerceAtLeast(0))
-                        val source = data.visibleLines.getOrNull(visualRowToVisibleIndex(data.visibleLines, data.visualStarts, visualRow))
-                        if (pos.x < data.gutterWidth && source != null && data.foldByHeader.containsKey(source)) {
-                            events.onToggleFold(source)
+                    val d = latestData
+                    val ev = latestEvents
+                    if (d.wrapping) {
+                        val visualRow = ((pos.y + d.scrollY) / d.lineHeight).toInt()
+                            .coerceIn(0, (d.totalVisualRows - 1).coerceAtLeast(0))
+                        val source = d.visibleLines.getOrNull(
+                            visualRowToVisibleIndex(d.visibleLines, d.visualStarts, visualRow),
+                        )
+                        if (pos.x < d.gutterWidth && source != null && d.foldByHeader.containsKey(source)) {
+                            ev.onToggleFold(source)
                         } else {
-                            events.onTapCaret(offsetAtWrapped(
-                                pos.x, pos.y, data.scrollY, data.lineHeight, data.gutterWidth,
-                                data.visibleLines, data.visualStarts, data.totalVisualRows,
-                                data.lines, data.lineStarts, data.text.length,
-                                measurer, data.style, data.wrapConstraints, data.spec, data.colors,
+                            ev.onTapCaret(offsetAtWrapped(
+                                pos.x, pos.y, d.scrollY, d.lineHeight, d.gutterWidth,
+                                d.visibleLines, d.visualStarts, d.totalVisualRows,
+                                d.lines, d.lineStarts, d.text.length,
+                                measurer, d.style, d.wrapConstraints, d.spec, d.colors,
                             ))
-                            events.onSetExtraCarets(emptyList())
+                            ev.onSetExtraCarets(emptyList())
                             focusRequester.requestFocus()
                         }
                     } else {
-                        val row = ((pos.y + data.scrollY) / data.lineHeight).toInt()
-                        val source = displayRowToSource(data.visibleLines, row)
-                        if (pos.x < data.gutterWidth && source != null && data.foldByHeader.containsKey(source)) {
-                            events.onToggleFold(source)
+                        val row = ((pos.y + d.scrollY) / d.lineHeight).toInt()
+                        val source = displayRowToSource(d.visibleLines, row)
+                        if (pos.x < d.gutterWidth && source != null && d.foldByHeader.containsKey(source)) {
+                            ev.onToggleFold(source)
                         } else {
-                            events.onTapCaret(offsetAt(
-                                pos.x, pos.y, data.scrollY, data.scrollX, data.lineHeight,
-                                data.charWidth, data.gutterWidth, data.visibleLines,
-                                data.lines, data.lineStarts, data.text.length,
+                            ev.onTapCaret(offsetAt(
+                                pos.x, pos.y, d.scrollY, d.scrollX, d.lineHeight,
+                                d.charWidth, d.gutterWidth, d.visibleLines,
+                                d.lines, d.lineStarts, d.text.length,
                             ))
-                            events.onSetExtraCarets(emptyList())
+                            ev.onSetExtraCarets(emptyList())
                             focusRequester.requestFocus()
                         }
                     }

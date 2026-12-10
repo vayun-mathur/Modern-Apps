@@ -197,8 +197,10 @@ private class CodeEditorInputNode(
         override fun deleteSurroundingText(beforeLength: Int, afterLength: Int): Boolean {
             val v = value
             val text = v.text
-            val start = (v.selection.min - beforeLength).coerceAtLeast(0)
-            val end = (v.selection.max + afterLength).coerceAtMost(text.length)
+            val selMin = v.selection.min.coerceIn(0, text.length)
+            val selMax = v.selection.max.coerceIn(selMin, text.length)
+            val start = (selMin - beforeLength.coerceAtLeast(0)).coerceAtLeast(0)
+            val end = (selMax + afterLength.coerceAtLeast(0)).coerceAtMost(text.length)
             val caret = start
             setComposing(null)
             emit(TextFieldValue(text.substring(0, start) + text.substring(end), TextRange(caret)))
@@ -247,11 +249,14 @@ private class CodeEditorInputNode(
             when (event.keyCode) {
                 KeyEvent.KEYCODE_DEL -> {
                     val v = value
-                    if (!v.selection.collapsed) {
-                        emit(TextFieldValue(v.text.substring(0, v.selection.min) + v.text.substring(v.selection.max), TextRange(v.selection.min)))
-                    } else if (v.selection.min > 0) {
-                        val s = v.selection.min
-                        emit(TextFieldValue(v.text.substring(0, s - 1) + v.text.substring(s), TextRange(s - 1)))
+                    val selMin = v.selection.min.coerceIn(0, v.text.length)
+                    val selMax = v.selection.max.coerceIn(selMin, v.text.length)
+                    if (selMin != selMax) {
+                        setComposing(null)
+                        emit(TextFieldValue(v.text.substring(0, selMin) + v.text.substring(selMax), TextRange(selMin)))
+                    } else if (selMin > 0) {
+                        setComposing(null)
+                        emit(TextFieldValue(v.text.substring(0, selMin - 1) + v.text.substring(selMin), TextRange(selMin - 1)))
                     }
                     return true
                 }
@@ -277,22 +282,24 @@ private class CodeEditorInputNode(
 
         override fun getTextBeforeCursor(length: Int, flags: Int): CharSequence {
             val v = value
-            val end = v.selection.min
-            val start = (end - length).coerceAtLeast(0)
+            val end = v.selection.min.coerceIn(0, v.text.length)
+            val start = (end - length.coerceAtLeast(0)).coerceAtLeast(0)
             return v.text.substring(start, end)
         }
 
         override fun getTextAfterCursor(length: Int, flags: Int): CharSequence {
             val v = value
-            val start = v.selection.max
-            val end = (start + length).coerceAtMost(v.text.length)
+            val start = v.selection.max.coerceIn(0, v.text.length)
+            val end = (start + length.coerceAtLeast(0)).coerceAtMost(v.text.length)
             return v.text.substring(start, end)
         }
 
         override fun getSelectedText(flags: Int): CharSequence? {
             val v = value
-            if (v.selection.collapsed) return null
-            return v.text.substring(v.selection.min, v.selection.max)
+            val selMin = v.selection.min.coerceIn(0, v.text.length)
+            val selMax = v.selection.max.coerceIn(selMin, v.text.length)
+            if (selMin == selMax) return null
+            return v.text.substring(selMin, selMax)
         }
 
         override fun getCursorCapsMode(reqModes: Int): Int = 0

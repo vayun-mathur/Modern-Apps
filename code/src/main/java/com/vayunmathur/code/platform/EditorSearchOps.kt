@@ -48,10 +48,12 @@ private suspend fun collectSearchResults(
     val out = ArrayList<SearchResult>()
     val ignore = loadGitIgnore(root)
     val stack = ArrayDeque<File>()
+    val visited = HashSet<String>()
+    runCatching { root.canonicalPath }.getOrNull()?.let { visited.add(it) }
     stack.addLast(root)
     while (stack.isNotEmpty() && out.size < MAX_SEARCH_RESULTS) {
         currentCoroutineContext().ensureActive()
-        collectSearchDir(stack.removeLast(), root, ignore, query, caseSensitive, useRegex, out, stack)
+        collectSearchDir(stack.removeLast(), root, ignore, query, caseSensitive, useRegex, out, stack, visited)
     }
     return out
 }
@@ -65,11 +67,12 @@ private fun collectSearchDir(
     useRegex: Boolean,
     out: MutableList<SearchResult>,
     stack: ArrayDeque<File>,
+    visited: MutableSet<String>,
 ) {
     val children = runCatching { FileFiles.listChildren(dir) }.getOrDefault(emptyList())
     for (child in children) {
         if (out.size >= MAX_SEARCH_RESULTS) return
-        collectSearchChild(child, root, ignore, query, caseSensitive, useRegex, out, stack)
+        collectSearchChild(child, root, ignore, query, caseSensitive, useRegex, out, stack, visited)
     }
 }
 
@@ -82,10 +85,14 @@ private fun collectSearchChild(
     useRegex: Boolean,
     out: MutableList<SearchResult>,
     stack: ArrayDeque<File>,
+    visited: MutableSet<String>,
 ) {
     val rel = relativeTo(root, child.file)
     if (child.isDirectory) {
-        if (child.name !in SKIP_DIRS && !ignore.isIgnored(rel, true)) stack.addLast(child.file)
+        if (child.name !in SKIP_DIRS && !ignore.isIgnored(rel, true)) {
+            val canon = runCatching { child.file.canonicalPath }.getOrNull() ?: return
+            if (visited.add(canon)) stack.addLast(child.file)
+        }
         return
     }
     if (ignore.isIgnored(rel, false)) return
@@ -110,8 +117,13 @@ internal fun EditorViewModel.openSearchResultImpl(result: SearchResult) {
     val file = File(result.path)
     viewModelScope.launch {
         val tab = makeFileTab(file, result.name) ?: return@launch
-        tabs.add(tab)
-        currentIndex = tabs.lastIndex
+        val dup = tabs.indexOfFirst { it.key == result.path }
+        if (dup >= 0) {
+            currentIndex = dup
+        } else {
+            tabs.add(tab)
+            currentIndex = tabs.lastIndex
+        }
         this@openSearchResultImpl.actions.goToLine(result.line)
         saveSession()
     }
@@ -134,10 +146,12 @@ private suspend fun EditorViewModel.collectProjectFiles(root: File): List<Projec
     val out = ArrayList<ProjectFileEntry>()
     val ignore = loadGitIgnore(root)
     val stack = ArrayDeque<File>()
+    val visited = HashSet<String>()
+    runCatching { root.canonicalPath }.getOrNull()?.let { visited.add(it) }
     stack.addLast(root)
     while (stack.isNotEmpty() && out.size < MAX_PROJECT_FILES) {
         currentCoroutineContext().ensureActive()
-        collectProjectDir(stack.removeLast(), root, ignore, out, stack)
+        collectProjectDir(stack.removeLast(), root, ignore, out, stack, visited)
     }
     return out.sortedBy { it.relativePath.lowercase() }
 }
@@ -148,11 +162,12 @@ private fun EditorViewModel.collectProjectDir(
     ignore: GitIgnore,
     out: MutableList<ProjectFileEntry>,
     stack: ArrayDeque<File>,
+    visited: MutableSet<String>,
 ) {
     val children = runCatching { FileFiles.listChildren(dir) }.getOrDefault(emptyList())
     for (child in children) {
         if (out.size >= MAX_PROJECT_FILES) return
-        collectProjectChild(child, root, ignore, out, stack)
+        collectProjectChild(child, root, ignore, out, stack, visited)
     }
 }
 
@@ -162,10 +177,14 @@ private fun EditorViewModel.collectProjectChild(
     ignore: GitIgnore,
     out: MutableList<ProjectFileEntry>,
     stack: ArrayDeque<File>,
+    visited: MutableSet<String>,
 ) {
     val rel = relativeTo(root, child.file)
     if (child.isDirectory) {
-        if (child.name !in SKIP_DIRS && !ignore.isIgnored(rel, true)) stack.addLast(child.file)
+        if (child.name !in SKIP_DIRS && !ignore.isIgnored(rel, true)) {
+            val canon = runCatching { child.file.canonicalPath }.getOrNull() ?: return
+            if (visited.add(canon)) stack.addLast(child.file)
+        }
         return
     }
     if (ignore.isIgnored(rel, false)) return

@@ -40,11 +40,19 @@ internal class EditorTabActions(private val vm: EditorViewModel) : CodeTabAction
     }
 
     override fun undo() {
-        vm.activeTab?.undo()
+        val tab = vm.activeTab ?: return
+        if (!tab.canUndo) return
+        tab.undo()
+        if (vm.autoSave) vm.scheduleAutoSave()
+        vm.scheduleDiagnostics()
     }
 
     override fun redo() {
-        vm.activeTab?.redo()
+        val tab = vm.activeTab ?: return
+        if (!tab.canRedo) return
+        tab.redo()
+        if (vm.autoSave) vm.scheduleAutoSave()
+        vm.scheduleDiagnostics()
     }
 
     override fun save() {
