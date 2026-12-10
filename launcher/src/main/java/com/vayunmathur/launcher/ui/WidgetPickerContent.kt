@@ -102,7 +102,13 @@ fun WidgetPickerContent(
 @Composable
 private fun WidgetRow(widget: WidgetEntry, onClick: () -> Unit) {
     val loader = LocalIconLoader.current
-    val preview by produceState<ImageBitmap?>(initialValue = null, widget.provider, loader) {
+    val preview by produceState<ImageBitmap?>(
+        initialValue = null,
+        widget.provider,
+        widget.profileSerial,
+        loader,
+        loader.iconRevision,
+    ) {
         value = withContext(Dispatchers.IO) {
             loader.widgetPreview(widget.provider, widget.profileSerial)
         }
@@ -110,6 +116,7 @@ private fun WidgetRow(widget: WidgetEntry, onClick: () -> Unit) {
 
     Row(
         modifier = Modifier
+            .fillMaxWidth()
             .clickable(onClick = onClick)
             .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,

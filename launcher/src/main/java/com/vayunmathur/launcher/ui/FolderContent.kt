@@ -87,7 +87,7 @@ fun FolderContent(
     // finger leaves the folder the active target is a *child* slot, not the sheet - so the sheet
     // would never be told. Observing the position directly is the only reading that cannot be
     // missed.
-    val draggedOutside = drag.isDragging && !sheetBounds.contains(drag.position)
+    val draggedOutside = drag.isDragging && sheetBounds != Rect.Zero && !sheetBounds.contains(drag.position)
     LaunchedEffect(draggedOutside) {
         if (draggedOutside) onDragLeft()
     }
@@ -224,6 +224,7 @@ private fun FolderChild(
                     type = child.type,
                     label = child.label,
                     key = child.key,
+                    canUninstall = child.canUninstall,
                     // The child's "cell" is its rank, which is what a sibling drop compares
                     // against to tell a reorder from a release in place.
                     rect = CellRect(rank, 0),

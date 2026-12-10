@@ -1,27 +1,36 @@
 package com.vayunmathur.launcher.platform
 
-import android.appwidget.AppWidgetHostView
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.lifecycle.viewModelScope
 import com.vayunmathur.launcher.domain.CellRect
 import com.vayunmathur.launcher.domain.ContainerRef
 import com.vayunmathur.launcher.domain.GridSpec
-import kotlinx.coroutines.launch
 
-// ------------------------------------------------------------------
-// State-holding operation facades for the UI-contract action interfaces.
-// The ViewModel delegates each actions interface to one holder below; the
-// bodies live in LauncherLifecycleOps.kt, LauncherHomeOps.kt and
-// LauncherMenuOps.kt (TooManyFunctions split); behavior identical.
-// ------------------------------------------------------------------
+/**
+ * Per-instance delegate for [LauncherViewModel]'s UI-contract action interfaces.
+ *
+ * Scoped to one [LauncherViewModel] instance rather than process-wide singletons so
+ * cleared ViewModels are never retained statically and sibling instances never
+ * overwrite each other's bindings.
+ */
+@Suppress("TooManyFunctions")
+internal class LauncherOpsDelegate :
+    HomeActions,
+    DrawerActions,
+    FolderActions,
+    ItemMenuActions,
+    WidgetPickerActions,
+    SettingsActions,
+    IconLoader {
 
-/** Bodies behind [HomeActions]. */
-internal object LauncherHomeOpsHolder : HomeActions {
     private var bound: LauncherViewModel? = null
+
     fun bind(vm: LauncherViewModel) {
         bound = vm
     }
-    private fun vm(): LauncherViewModel = bound ?: error("LauncherHomeOpsHolder not bound")
+
+    private fun vm(): LauncherViewModel = bound ?: error("LauncherOpsDelegate not bound")
+
+    // HomeActions
     override fun launch(item: WorkspaceItem, left: Int, top: Int, right: Int, bottom: Int) =
         vm().launchImpl(item, left, top, right, bottom)
     override fun commitMove(
@@ -55,55 +64,27 @@ internal object LauncherHomeOpsHolder : HomeActions {
     override fun expandNotificationShade() = vm().expandNotificationShadeImpl()
     override fun resizeItem(id: Long, rect: CellRect, displaced: Map<Long, CellRect>) =
         vm().resizeItemImpl(id, rect, displaced)
-}
 
-/** Bodies behind [DrawerActions]. */
-internal object LauncherDrawerOpsHolder : DrawerActions {
-    private var bound: LauncherViewModel? = null
-    fun bind(vm: LauncherViewModel) {
-        bound = vm
-    }
-    private fun vm(): LauncherViewModel = bound ?: error("LauncherDrawerOpsHolder not bound")
+    // DrawerActions
     override fun setQuery(query: String) = vm().applyDrawerQuery(query)
     override fun launchApp(key: ComponentKey, left: Int, top: Int, right: Int, bottom: Int) =
         vm().launchAppImpl(key, left, top, right, bottom)
     override fun setWorkPaused(paused: Boolean) = vm().setWorkPausedImpl(paused)
-}
 
-/** Bodies behind [FolderActions]. */
-internal object LauncherFolderOpsHolder : FolderActions {
-    private var bound: LauncherViewModel? = null
-    fun bind(vm: LauncherViewModel) {
-        bound = vm
-    }
-    private fun vm(): LauncherViewModel = bound ?: error("LauncherFolderOpsHolder not bound")
+    // FolderActions
     override fun rename(id: Long, title: String) = vm().renameImpl(id, title)
     override fun launchChild(item: WorkspaceItem, left: Int, top: Int, right: Int, bottom: Int) =
         vm().launchChildImpl(item, left, top, right, bottom)
     override fun reorderInFolder(folderId: Long, itemId: Long, rank: Int) =
         vm().reorderInFolderImpl(folderId, itemId, rank)
-}
 
-/** Bodies behind [ItemMenuActions]. */
-internal object LauncherItemMenuOpsHolder : ItemMenuActions {
-    private var bound: LauncherViewModel? = null
-    fun bind(vm: LauncherViewModel) {
-        bound = vm
-    }
-    private fun vm(): LauncherViewModel = bound ?: error("LauncherItemMenuOpsHolder not bound")
+    // ItemMenuActions
     override fun openAppInfo(item: WorkspaceItem) = vm().openAppInfoImpl(item)
     override fun uninstall(item: WorkspaceItem) = vm().uninstallImpl(item)
     override fun launchShortcut(entry: ShortcutEntry) = vm().launchShortcutImpl(entry)
     override fun pinShortcutToHome(entry: ShortcutEntry) = vm().pinShortcutToHomeImpl(entry)
-}
 
-/** Bodies behind [WidgetPickerActions]. */
-internal object LauncherWidgetOpsHolder : WidgetPickerActions {
-    private var bound: LauncherViewModel? = null
-    fun bind(vm: LauncherViewModel) {
-        bound = vm
-    }
-    private fun vm(): LauncherViewModel = bound ?: error("LauncherWidgetOpsHolder not bound")
+    // WidgetPickerActions
     override fun setWidgetQuery(query: String) = vm().applyWidgetQuery(query)
     override fun addWidget(entry: WidgetEntry) = vm().addWidgetEntry(entry)
     override fun openWidgetPicker() {
@@ -113,18 +94,8 @@ internal object LauncherWidgetOpsHolder : WidgetPickerActions {
     override fun closeWidgetPicker() {
         vm().widgetPickerState.value = vm().widgetPickerState.value.copy(open = false)
     }
-    fun hostedView(appWidgetId: Int): AppWidgetHostView? = vm().hostedWidgetView(appWidgetId)
-    fun updateSize(view: AppWidgetHostView, widthDp: Int, heightDp: Int) =
-        vm().widgets.updateSize(view, widthDp, heightDp)
-}
 
-/** Bodies behind [SettingsActions]. */
-internal object LauncherSettingsOpsHolder : SettingsActions {
-    private var bound: LauncherViewModel? = null
-    fun bind(vm: LauncherViewModel) {
-        bound = vm
-    }
-    private fun vm(): LauncherViewModel = bound ?: error("LauncherSettingsOpsHolder not bound")
+    // SettingsActions
     override fun setColumns(columns: Int) = vm().setColumnsImpl(columns)
     override fun setRows(rows: Int) = vm().setRowsImpl(rows)
     override fun setHotseatSlots(slots: Int) = vm().setHotseatSlotsImpl(slots)
@@ -138,15 +109,9 @@ internal object LauncherSettingsOpsHolder : SettingsActions {
     override fun setThemedIcons(enabled: Boolean) = vm().setThemedIconsImpl(enabled)
     override fun pickWallpaper() = vm().pickWallpaperImpl()
     override fun requestDefaultHome() = vm().requestDefaultHomeImpl()
-}
 
-/** Bodies behind [IconLoader]. */
-internal object LauncherIconOpsHolder : IconLoader {
-    private var bound: LauncherViewModel? = null
-    fun bind(vm: LauncherViewModel) {
-        bound = vm
-    }
-    private fun vm(): LauncherViewModel = bound ?: error("LauncherIconOpsHolder not bound")
+    // IconLoader
+    override val iconRevision: Int get() = vm().iconRevisionState.intValue
     override fun appIcon(key: ComponentKey): ImageBitmap? = vm().appIconImpl(key)
     override fun shortcutIcon(
         packageName: String,
@@ -157,21 +122,6 @@ internal object LauncherIconOpsHolder : IconLoader {
         vm().widgetPreviewImpl(provider, profileSerial)
 }
 
-/** One-line grid mutation shared by the three grid setters. */
-internal fun LauncherViewModel.changeGridForSettings(transform: (GridSpec) -> GridSpec) {
-    // See changeGridImpl: the transform must read the grid inside the
-    // launch, or back-to-back setters lose each other's changes.
-    viewModelScope.launch {
-        val next = transform(homeState.value.grid)
-        repository.regrid(next)
-        homeState.value = homeState.value.copy(grid = next)
-        settingsState.value = settingsState.value.copy(
-            columns = next.columns,
-            rows = next.rows,
-            hotseatSlots = next.hotseatSlots,
-        )
-        ds.setLong(KEY_COLUMNS, next.columns.toLong())
-        ds.setLong(KEY_ROWS, next.rows.toLong())
-        ds.setLong(KEY_HOTSEAT, next.hotseatSlots.toLong())
-    }
-}
+/** Shared grid mutation used by settings callers and device tests. */
+internal fun LauncherViewModel.changeGridForSettings(transform: (GridSpec) -> GridSpec) =
+    changeGridImpl(transform)

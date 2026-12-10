@@ -38,6 +38,7 @@ internal fun HomeScreenEffects(
     drawerSettle: MutableState<Float?>,
     popupOpen: Boolean,
     onBack: () -> Unit,
+    onResetBlur: () -> Unit = {},
 ) {
     // The settle, and the only thing that writes `drawer` other than the finger. Restarting it with
     // null is how the finger takes the value back mid-animation.
@@ -59,6 +60,8 @@ internal fun HomeScreenEffects(
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
         drawerSettle.value = null
         drawer.floatValue = 0f
+        onResetBlur()
+        drag.cancel()
     }
 
     PageEdgeDwell(drag, pagerState, rootWidth) { pagerState.animateScrollToPage(it) }

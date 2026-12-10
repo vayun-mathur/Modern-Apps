@@ -33,7 +33,14 @@ data class WearWatchFace(
  * be a lie the user can see.
  */
 fun selectWearWatchFace(faces: List<WearWatchFace>, hint: String?): WearWatchFace? {
-    val h = hint?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+    val raw = hint?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+    val h = if ("/." in raw) {
+        val pkg = raw.substringBefore("/.")
+        val shortClass = raw.substringAfter("/")
+        "$pkg/$pkg$shortClass"
+    } else {
+        raw
+    }
     faces.firstOrNull { "${it.packageName}/${it.className}" == h }?.let { return it }
     faces.firstOrNull { it.packageName == h }?.let { return it }
     faces.firstOrNull { it.className == h || it.className.endsWith(".$h") }?.let { return it }

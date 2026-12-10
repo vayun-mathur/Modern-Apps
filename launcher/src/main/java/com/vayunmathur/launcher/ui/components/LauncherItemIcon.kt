@@ -80,7 +80,13 @@ private fun ShortcutIcon(
 ) {
     val loader = LocalIconLoader.current
     val key = item.key
-    val bitmap by produceState<ImageBitmap?>(initialValue = null, key, item.shortcutId, loader) {
+    val bitmap by produceState<ImageBitmap?>(
+        initialValue = null,
+        key,
+        item.shortcutId,
+        loader,
+        loader.iconRevision,
+    ) {
         val target = key ?: return@produceState
         val shortcutId = item.shortcutId ?: return@produceState
         value = withContext(IconLoadDispatcher) {

@@ -1,5 +1,6 @@
 package com.vayunmathur.launcher.ui
 
+import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.os.Bundle
 import android.view.WindowManager
@@ -27,7 +28,6 @@ class WearFlashlightActivity : ComponentActivity() {
         val attrs = window.attributes
         attrs.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_FULL
         window.attributes = attrs
-        setCameraTorchIfAvailable(true)
         lifecycleScope.launch {
             delay(WEAR_FLASHLIGHT_TIMEOUT_MS)
             finish()
@@ -39,6 +39,16 @@ class WearFlashlightActivity : ComponentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        setCameraTorchIfAvailable(true)
+    }
+
+    override fun onStop() {
+        setCameraTorchIfAvailable(false)
+        super.onStop()
+    }
+
     override fun onDestroy() {
         setCameraTorchIfAvailable(false)
         super.onDestroy()
@@ -47,8 +57,11 @@ class WearFlashlightActivity : ComponentActivity() {
     private fun setCameraTorchIfAvailable(on: Boolean) {
         if (!packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA_FLASH)) return
         runCatching {
-            val cameraManager = getSystemService(CameraManager::class.java)
-            val cameraId = cameraManager.cameraIdList.firstOrNull() ?: return
+            val cameraManager = getSystemService(CameraManager::class.java) ?: return
+            val cameraId = cameraManager.cameraIdList.firstOrNull { id ->
+                cameraManager.getCameraCharacteristics(id)
+                    .get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
+            } ?: return
             cameraManager.setTorchMode(cameraId, on)
         }
     }

@@ -12,6 +12,7 @@ import com.vayunmathur.launcher.domain.LauncherItemType
 import com.vayunmathur.launcher.domain.toRaw
 import com.vayunmathur.library.util.AppMessages
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 
 // ------------------------------------------------------------------
 // ItemMenuActions / SettingsActions / misc bodies — moved from
@@ -81,8 +82,7 @@ internal fun LauncherViewModel.addPendingShortcutToHomeImpl(
 ) {
     viewModelScope.launch {
         val row = pinnedShortcutRowImpl(shortcut) ?: return@launch
-        val id = repository.upsert(row)
-        repository.moveTo(id, ContainerRef.Desktop, screen, rect, displaced = displaced)
+        repository.addAt(row, screen, rect, displaced)
     }
 }
 
@@ -125,28 +125,32 @@ internal fun LauncherViewModel.setHotseatSlotsImpl(slots: Int) = changeGridImpl 
  * hanging off the edge.
  */
 internal fun LauncherViewModel.changeGridImpl(transform: (GridSpec) -> GridSpec) {
-    // The transform is applied inside the launch, against the then-current
-    // grid: computing it here would snapshot the grid before any earlier
-    // setter's coroutine lands, so two setters in a row (rows, then hotseat
-    // slots) would each publish a whole grid and the second would silently
-    // undo the first.
+    mutatedPrefKeys += KEY_COLUMNS
+    mutatedPrefKeys += KEY_ROWS
+    mutatedPrefKeys += KEY_HOTSEAT
+    // Serialized under gridMutex: repository.regrid suspends before homeState.value updates, so
+    // without a lock two back-to-back setters (columns then rows) would snapshot the same grid
+    // and the second would silently undo the first.
     viewModelScope.launch {
-        val next = transform(homeState.value.grid)
-        repository.regrid(next)
-        homeState.value = homeState.value.copy(grid = next)
-        drawerState.value = drawerState.value.copy(columns = next.columns)
-        settingsState.value = settingsState.value.copy(
-            columns = next.columns,
-            rows = next.rows,
-            hotseatSlots = next.hotseatSlots,
-        )
-        ds.setLong(KEY_COLUMNS, next.columns.toLong())
-        ds.setLong(KEY_ROWS, next.rows.toLong())
-        ds.setLong(KEY_HOTSEAT, next.hotseatSlots.toLong())
+        gridMutex.withLock {
+            val next = transform(homeState.value.grid)
+            repository.regrid(next)
+            homeState.value = homeState.value.copy(grid = next)
+            drawerState.value = drawerState.value.copy(columns = next.columns)
+            settingsState.value = settingsState.value.copy(
+                columns = next.columns,
+                rows = next.rows,
+                hotseatSlots = next.hotseatSlots,
+            )
+            ds.setLong(KEY_COLUMNS, next.columns.toLong())
+            ds.setLong(KEY_ROWS, next.rows.toLong())
+            ds.setLong(KEY_HOTSEAT, next.hotseatSlots.toLong())
+        }
     }
 }
 
 internal fun LauncherViewModel.setShowLabelsImpl(show: Boolean) {
+    mutatedPrefKeys += KEY_SHOW_LABELS
     settingsState.value = settingsState.value.copy(showLabels = show)
     homeState.value = homeState.value.copy(showLabels = show)
     drawerState.value = drawerState.value.copy(showLabels = show)
@@ -154,6 +158,7 @@ internal fun LauncherViewModel.setShowLabelsImpl(show: Boolean) {
 }
 
 internal fun LauncherViewModel.setIconScaleImpl(scale: Float) {
+    mutatedPrefKeys += KEY_ICON_SCALE
     val clamped = scale.coerceIn(LauncherViewModel.MIN_ICON_SCALE, LauncherViewModel.MAX_ICON_SCALE)
     settingsState.value = settingsState.value.copy(iconScale = clamped)
     homeState.value = homeState.value.copy(iconScale = clamped)
@@ -162,18 +167,21 @@ internal fun LauncherViewModel.setIconScaleImpl(scale: Float) {
 }
 
 internal fun LauncherViewModel.setDrawerListLayoutImpl(list: Boolean) {
+    mutatedPrefKeys += KEY_DRAWER_LIST_LAYOUT
     settingsState.value = settingsState.value.copy(drawerListLayout = list)
     drawerState.value = drawerState.value.copy(listLayout = list)
     viewModelScope.launch { ds.setBoolean(KEY_DRAWER_LIST_LAYOUT, list) }
 }
 
 internal fun LauncherViewModel.setDrawerTwoLineLabelsImpl(twoLine: Boolean) {
+    mutatedPrefKeys += KEY_DRAWER_TWO_LINE
     settingsState.value = settingsState.value.copy(drawerTwoLineLabels = twoLine)
     drawerState.value = drawerState.value.copy(twoLineLabels = twoLine)
     viewModelScope.launch { ds.setBoolean(KEY_DRAWER_TWO_LINE, twoLine) }
 }
 
 internal fun LauncherViewModel.setAddAppsToHomeImpl(enabled: Boolean) {
+    mutatedPrefKeys += KEY_ADD_APPS_TO_HOME
     settingsState.value = settingsState.value.copy(addAppsToHome = enabled)
     viewModelScope.launch { ds.setBoolean(KEY_ADD_APPS_TO_HOME, enabled) }
 }
@@ -200,10 +208,12 @@ internal fun LauncherViewModel.isDefaultHomeImpl(): Boolean {
 /** A locale change relabels and re-themes every icon, so nothing cached survives it. */
 internal fun LauncherViewModel.onLocaleChangedImpl() {
     iconCache.clear()
+    iconRevisionState.intValue += 1
     appsMonitor.refresh()
 }
 
 internal fun LauncherViewModel.setNotificationDotsImpl(enabled: Boolean) {
+    mutatedPrefKeys += KEY_NOTIFICATION_DOTS
     settingsState.value = settingsState.value.copy(notificationDots = enabled)
     viewModelScope.launch { ds.setBoolean(KEY_NOTIFICATION_DOTS, enabled) }
     refreshNotificationDotsImpl()
@@ -219,10 +229,23 @@ internal fun LauncherViewModel.openNotificationListenerSettingsImpl() {
     }
 }
 internal fun LauncherViewModel.setThemedIconsImpl(enabled: Boolean) {
+    mutatedPrefKeys += KEY_THEMED_ICONS
     settingsState.value = settingsState.value.copy(themedIcons = enabled)
     iconCache.clear()
+    iconRevisionState.intValue += 1
     viewModelScope.launch { ds.setBoolean(KEY_THEMED_ICONS, enabled) }
 }
+
+internal fun LauncherViewModel.hasNotificationDotImpl(packageName: String?): Boolean {
+    if (packageName == null) return false
+    val active = com.vayunmathur.launcher.notifications.NotificationDotState.packages.value
+    return com.vayunmathur.launcher.domain.NotificationDots.shouldShow(
+        enabled = settingsState.value.notificationDots,
+        granted = settingsState.value.notificationListenerGranted,
+        packageHasActive = packageName in active,
+    )
+}
+
 /** Recompute dot flags on workspace + drawer from listener state. */
 internal fun LauncherViewModel.refreshNotificationDotsImpl() {
     val ctx = getApplication<android.app.Application>()
@@ -231,9 +254,17 @@ internal fun LauncherViewModel.refreshNotificationDotsImpl() {
     val active = com.vayunmathur.launcher.notifications.NotificationDotState.packages.value
     val enabled = settingsState.value.notificationDots
     fun dot(pkg: String?) = com.vayunmathur.launcher.domain.NotificationDots.shouldShow(enabled, granted, pkg != null && pkg in active)
-    homeState.value = homeState.value.copy(
-        pages = homeState.value.pages.mapValues { (_, items) -> items.map { it.copy(notificationDot = dot(it.key?.componentName?.packageName), children = it.children.map { c -> c.copy(notificationDot = dot(c.key?.componentName?.packageName)) }) } },
-        hotseat = homeState.value.hotseat.map { it.copy(notificationDot = dot(it.key?.componentName?.packageName)) },
+    fun WorkspaceItem.withDots(): WorkspaceItem = copy(
+        notificationDot = dot(key?.componentName?.packageName),
+        children = children.map { c -> c.copy(notificationDot = dot(c.key?.componentName?.packageName)) },
     )
-    drawerState.value = drawerState.value.copy(apps = drawerState.value.apps.map { it.copy(notificationDot = dot(it.key.componentName.packageName)) }, predictions = drawerState.value.predictions.map { it.copy(notificationDot = dot(it.key.componentName.packageName)) })
+    allApps = allApps.map { it.copy(notificationDot = dot(it.key.componentName.packageName)) }
+    homeState.value = homeState.value.copy(
+        pages = homeState.value.pages.mapValues { (_, items) -> items.map { it.withDots() } },
+        hotseat = homeState.value.hotseat.map { it.withDots() },
+    )
+    drawerState.value = drawerState.value.copy(
+        apps = drawerState.value.apps.map { it.copy(notificationDot = dot(it.key.componentName.packageName)) },
+        predictions = drawerState.value.predictions.map { it.copy(notificationDot = dot(it.key.componentName.packageName)) },
+    )
 }

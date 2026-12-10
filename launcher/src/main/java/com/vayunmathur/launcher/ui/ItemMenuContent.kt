@@ -136,7 +136,9 @@ private fun ShortcutRow(
         initialValue = null,
         shortcut.packageName,
         shortcut.shortcutId,
+        shortcut.profileSerial,
         loader,
+        loader.iconRevision,
     ) {
         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             loader.shortcutIcon(shortcut.packageName, shortcut.shortcutId, shortcut.profileSerial)
@@ -146,7 +148,7 @@ private fun ShortcutRow(
     Box(
         modifier = Modifier
             .onAppWindowBounds { bounds = it }
-            .dragSource(key = "shortcut-${shortcut.packageName}-${shortcut.shortcutId}") {
+            .dragSource(key = "shortcut-${shortcut.packageName}-${shortcut.shortcutId}-${shortcut.profileSerial}") {
                 DragPayload(
                     itemId = null,
                     type = LauncherItemType.DEEP_SHORTCUT,

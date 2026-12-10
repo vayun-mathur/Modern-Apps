@@ -77,7 +77,11 @@ fun Modifier.reorderPreview(from: CellRect, to: CellRect, iconSizePx: Float): Mo
     return this.graphicsLayer {
         translationX = nudgeX * phase
         translationY = nudgeY * phase
-        val shrunk = 1f - (LauncherTuning.ReorderPreviewShrinkPx / size.width) * phase
+        val shrunk = if (size.width > 0f) {
+            1f - (LauncherTuning.ReorderPreviewShrinkPx / size.width) * phase
+        } else {
+            1f
+        }
         scaleX = shrunk
         scaleY = shrunk
     }

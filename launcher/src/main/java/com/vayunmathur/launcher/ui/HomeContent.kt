@@ -5,6 +5,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -66,6 +67,7 @@ fun HomeContent(
     widgetPickerActions: WidgetPickerActions = WidgetPickerActions.Noop,
     onRequestUninstall: (WorkspaceItem) -> Unit = {},
     widgetView: (Int) -> AppWidgetHostView? = { null },
+    isWidgetResizable: (Int) -> Boolean = { false },
     updateWidgetSize: (AppWidgetHostView, Int, Int) -> Unit = { _, _, _ -> },
     initialDrawerOpen: Boolean = false,
     initialOpenFolderId: Long? = null,
@@ -117,7 +119,9 @@ fun HomeContent(
     val openFolder = openFolderId?.let { id -> allItems.firstOrNull { it.id == id } }
     // A folder that collapsed under us - its last child was dragged out - has no item left to
     // render, so the overlay closes itself rather than showing an empty sheet.
-    if (openFolderId != null && openFolder == null) openFolderId = null
+    LaunchedEffect(openFolderId, openFolder) {
+        if (openFolderId != null && openFolder == null) openFolderId = null
+    }
 
     val popupOpen = menuItemId != null || optionsAnchor != null
 
@@ -227,6 +231,7 @@ fun HomeContent(
         drawerSettle = drawerSettleState,
         popupOpen = popupOpen,
         onBack = { closePopup() },
+        onResetBlur = { actions.setWallpaperBlurred(false) },
     )
 
     HomeGestureRoot(
@@ -274,6 +279,7 @@ fun HomeContent(
                 actions.remove(id)
             },
             widgetView = widgetView,
+            isWidgetResizable = isWidgetResizable,
             updateWidgetSize = updateWidgetSize,
         )
 

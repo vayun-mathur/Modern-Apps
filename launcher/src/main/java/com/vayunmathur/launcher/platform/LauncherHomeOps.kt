@@ -51,24 +51,18 @@ internal fun LauncherViewModel.commitMoveImpl(
     displaced: Map<Long, CellRect>,
 ) {
     viewModelScope.launch {
-        val from = savedItems.firstOrNull { it.id == id }?.container
         if (container is ContainerRef.Hotseat) {
             repository.moveToHotseat(id, rank, homeState.value.grid)
         } else {
             repository.moveTo(id, container, screen, rect, rank, displaced)
         }
-        // Dragging the second-to-last child out of a folder has to take the folder with it,
-        // and the move above is what emptied it - so the collapse is checked afterwards
-        // rather than being the mover's business.
-        if (from is ContainerRef.Folder && from != container) {
-            repository.collapseFolderIfNeeded(from.id)
-        }
     }
 }
 
 internal fun LauncherViewModel.mergeIntoFolderImpl(targetId: Long, draggedId: Long) {
+    if (targetId == draggedId) return
     viewModelScope.launch {
-        val target = savedItems.firstOrNull { it.id == targetId } ?: return@launch
+        val target = repository.get(targetId) ?: return@launch
         if (target.itemType == LauncherItemType.FOLDER) {
             repository.addToFolder(targetId, draggedId)
         } else {
@@ -84,18 +78,13 @@ internal fun LauncherViewModel.addPendingToHomeImpl(
     displaced: Map<Long, CellRect>,
 ) {
     viewModelScope.launch {
-        val id = repository.upsert(entityForKeyImpl(key))
-        repository.moveTo(id, ContainerRef.Desktop, screen, rect, displaced = displaced)
+        repository.addAt(entityForKeyImpl(key), screen, rect, displaced)
     }
 }
 
 internal fun LauncherViewModel.addPendingToHotseatImpl(key: ComponentKey, slot: Int) {
     viewModelScope.launch {
-        repository.moveToHotseat(
-            repository.upsert(entityForKeyImpl(key)),
-            slot,
-            homeState.value.grid,
-        )
+        repository.addToHotseat(entityForKeyImpl(key), slot, homeState.value.grid)
     }
 }
 
@@ -183,7 +172,7 @@ internal fun LauncherViewModel.appIconImpl(key: ComponentKey): ImageBitmap? {
 private fun themedDrawable(d: android.graphics.drawable.Drawable?): android.graphics.drawable.Drawable? {
     if (d !is android.graphics.drawable.AdaptiveIconDrawable) return d
     if (android.os.Build.VERSION.SDK_INT < 33) return d
-    val mono = runCatching { d.monochrome }.getOrNull() ?: return d
+    val mono = runCatching { d.monochrome?.mutate() }.getOrNull() ?: return d
     return ThemedIconDrawable(mono)
 }
 

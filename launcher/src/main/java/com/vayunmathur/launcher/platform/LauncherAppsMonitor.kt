@@ -16,6 +16,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -81,6 +82,7 @@ class LauncherAppsMonitor(context: Context, private val scope: CoroutineScope) {
     private val refreshMutex = Mutex()
 
     private var onChanged: ((PackageKey?) -> Unit)? = null
+    private var registered = false
 
     private val callback = object : LauncherApps.Callback() {
         override fun onPackageRemoved(packageName: String, user: UserHandle) {
@@ -114,7 +116,8 @@ class LauncherAppsMonitor(context: Context, private val scope: CoroutineScope) {
             // so it is not really unavailable and must not be recorded as such.
             if (!replacing) {
                 val serial = serialFor(user)
-                _unavailable.value = _unavailable.value + packageNames.map { PackageKey(it, serial) }
+                val added = packageNames.map { PackageKey(it, serial) }
+                _unavailable.update { it + added }
             }
             refresh()
         }
@@ -140,12 +143,17 @@ class LauncherAppsMonitor(context: Context, private val scope: CoroutineScope) {
      */
     fun start(onChanged: (PackageKey?) -> Unit) {
         this.onChanged = onChanged
-        launcherApps.registerCallback(callback)
+        if (!registered) {
+            registered = runCatching { launcherApps.registerCallback(callback) }.isSuccess
+        }
         refresh()
     }
 
     fun stop() {
-        launcherApps.unregisterCallback(callback)
+        if (registered) {
+            runCatching { launcherApps.unregisterCallback(callback) }
+            registered = false
+        }
         onChanged = null
     }
 
@@ -277,7 +285,7 @@ class LauncherAppsMonitor(context: Context, private val scope: CoroutineScope) {
         val pinned = shortcuts(shortcut.`package`, shortcut.userHandle)
             .filter { it.isPinned }
             .map { it.id }
-        launcherApps.pinShortcuts(shortcut.`package`, pinned + shortcut.id, shortcut.userHandle)
+        launcherApps.pinShortcuts(shortcut.`package`, (pinned + shortcut.id).distinct(), shortcut.userHandle)
         true
     }.getOrDefault(false)
 
@@ -294,7 +302,7 @@ class LauncherAppsMonitor(context: Context, private val scope: CoroutineScope) {
 
     private fun markAvailable(packageName: String, user: UserHandle) {
         val key = PackageKey(packageName, serialFor(user))
-        if (key in _unavailable.value) _unavailable.value = _unavailable.value - key
+        _unavailable.update { if (key in it) it - key else it }
     }
 
     private fun serialFor(user: UserHandle): Long = userManager.getSerialNumberForUser(user)

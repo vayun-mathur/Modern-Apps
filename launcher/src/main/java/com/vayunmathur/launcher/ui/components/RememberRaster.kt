@@ -37,14 +37,18 @@ fun rememberRaster(drawable: Drawable, widthDp: Int, heightDp: Int, cacheKey: St
     val w = (widthDp * density).toInt().coerceAtLeast(1)
     val h = (heightDp * density).toInt().coerceAtLeast(1)
     val memoKey = cacheKey?.let { "$it@${w}x$h" }
-    val bitmap by produceState<ImageBitmap?>(initialValue = memoKey?.let { TvRasterCache.bitmaps.get(it) }, drawable, w, h, memoKey) {
-        if (value == null) {
-            value = withContext(Dispatchers.Default) {
-                runCatching { drawable.toBitmap(width = w, height = h).asImageBitmap() }.getOrNull()
-            }
-            val decoded = value
-            if (decoded != null && memoKey != null) TvRasterCache.bitmaps.put(memoKey, decoded)
+    val cached = memoKey?.let { TvRasterCache.bitmaps.get(it) }
+    val bitmap by produceState<ImageBitmap?>(initialValue = cached, drawable, w, h, memoKey) {
+        val hit = memoKey?.let { TvRasterCache.bitmaps.get(it) }
+        if (hit != null) {
+            value = hit
+            return@produceState
         }
+        val decoded = withContext(Dispatchers.Default) {
+            runCatching { drawable.toBitmap(width = w, height = h).asImageBitmap() }.getOrNull()
+        }
+        value = decoded
+        if (decoded != null && memoKey != null) TvRasterCache.bitmaps.put(memoKey, decoded)
     }
     return bitmap
 }

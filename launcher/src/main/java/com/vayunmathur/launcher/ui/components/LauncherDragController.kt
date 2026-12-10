@@ -138,10 +138,19 @@ class LauncherDragController {
 
     fun registerTarget(key: Any, target: DropTarget) {
         targets[key] = target
+        if (activeTargetKey == key) {
+            activeTarget = target
+        }
     }
 
     fun unregisterTarget(key: Any) {
         targets.remove(key)
+        if (activeTargetKey == key) {
+            activeTarget?.onExit?.invoke()
+            activeTarget = null
+            activeTargetKey = null
+            if (payload != null && !isSettling) updateTarget(position)
+        }
     }
 
     fun registerSource(key: Any, bounds: Rect, payload: () -> DragPayload) {
@@ -175,6 +184,7 @@ class LauncherDragController {
      */
     fun drop(): Boolean {
         val current = payload ?: return false
+        if (isSettling) return false
         val landed = activeTarget?.onDrop?.invoke(current, position)
         activeTarget = null
         activeTargetKey = null

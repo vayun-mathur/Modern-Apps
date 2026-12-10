@@ -22,44 +22,37 @@ import kotlinx.coroutines.withContext
  * cannot pin stale art either.
  */
 class TvArtCache(private val app: Application) {
-    private val banners = mutableMapOf<String, Drawable?>()
-    private val icons = mutableMapOf<String, Drawable?>()
-    private val versions = mutableMapOf<String, Pair<Long, Long>>()
+    private data class CachedEntry(val version: Pair<Long, Long>, val drawable: Drawable?)
+
+    private val lock = Any()
+    private val banners = mutableMapOf<String, CachedEntry>()
+    private val icons = mutableMapOf<String, CachedEntry>()
 
     suspend fun banner(pkg: String): Drawable? = withContext(Dispatchers.IO) {
-        cached(banners, pkg) ?: loadBanner(pkg)
+        getOrLoad(banners, pkg) { TvApps.banner(app.packageManager, pkg) }
     }
 
     suspend fun icon(pkg: String): Drawable? = withContext(Dispatchers.IO) {
-        cached(icons, pkg) ?: loadIcon(pkg)
+        getOrLoad(icons, pkg) { TvApps.appIcon(app.packageManager, pkg) }
     }
 
-    /** The cached entry, or null on a miss — including a hit cached under an older version. */
-    private fun cached(cache: MutableMap<String, Drawable?>, pkg: String): Drawable? {
+    private fun getOrLoad(
+        cache: MutableMap<String, CachedEntry>,
+        pkg: String,
+        loader: () -> Drawable?,
+    ): Drawable? {
         val version = versionOf(pkg)
-        val cachedVersion = synchronized(versions) { versions[pkg] }
-        return synchronized(cache) {
-            if (cachedVersion == version && cache.containsKey(pkg)) {
-                cache[pkg]
-            } else {
-                cache.remove(pkg)
-                null
-            }
+        synchronized(lock) {
+            val hit = cache[pkg]
+            if (hit != null && hit.version == version) return hit.drawable
+            cache.remove(pkg)
         }
-    }
-
-    private fun loadBanner(pkg: String): Drawable? {
-        val banner = TvApps.banner(app.packageManager, pkg)
-        synchronized(banners) { banners[pkg] = banner }
-        synchronized(versions) { versions[pkg] = versionOf(pkg) }
-        return banner
-    }
-
-    private fun loadIcon(pkg: String): Drawable? {
-        val icon = TvApps.appIcon(app.packageManager, pkg)
-        synchronized(icons) { icons[pkg] = icon }
-        synchronized(versions) { versions[pkg] = versionOf(pkg) }
-        return icon
+        val loaded = loader()
+        val postVersion = versionOf(pkg)
+        synchronized(lock) {
+            cache[pkg] = CachedEntry(postVersion, loaded)
+        }
+        return loaded
     }
 
     /** (versionCode, lastUpdateTime) of the installed package; (-1, -1) when uninstalled. */
@@ -69,9 +62,10 @@ class TvArtCache(private val app: Application) {
     }.getOrDefault(-1L to -1L)
 
     fun drop(pkg: String) {
-        synchronized(banners) { banners.remove(pkg) }
-        synchronized(icons) { icons.remove(pkg) }
-        synchronized(versions) { versions.remove(pkg) }
+        synchronized(lock) {
+            banners.remove(pkg)
+            icons.remove(pkg)
+        }
     }
 }
 

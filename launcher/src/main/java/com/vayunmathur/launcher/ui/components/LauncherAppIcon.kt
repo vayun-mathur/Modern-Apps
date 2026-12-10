@@ -87,7 +87,7 @@ fun LauncherAppIcon(
     showDot: Boolean = false,
 ) {
     val loader = LocalIconLoader.current
-    val bitmap by produceState<ImageBitmap?>(initialValue = null, key, loader) {
+    val bitmap by produceState<ImageBitmap?>(initialValue = null, key, loader, loader.iconRevision) {
         val target = key ?: return@produceState
         value = withContext(IconLoadDispatcher) { loader.appIcon(target) }
     }

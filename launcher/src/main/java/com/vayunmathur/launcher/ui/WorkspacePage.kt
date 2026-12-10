@@ -1,7 +1,6 @@
 package com.vayunmathur.launcher.ui
 
 import android.appwidget.AppWidgetHostView
-import android.appwidget.AppWidgetProviderInfo
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -50,6 +49,7 @@ internal fun WorkspacePage(
     onWidgetDropped: (Long) -> Unit,
     widgetView: (Int) -> AppWidgetHostView?,
     updateWidgetSize: (AppWidgetHostView, Int, Int) -> Unit,
+    isWidgetResizable: (Int) -> Boolean = { false },
 ) {
     val drag = LocalLauncherDrag.current
     val density = LocalDensity.current
@@ -76,10 +76,8 @@ internal fun WorkspacePage(
     var resizeRect by remember { mutableStateOf<CellRect?>(null) }
     var resizePushed by remember { mutableStateOf<Map<Long, CellRect>>(emptyMap()) }
     LaunchedEffect(resizingId) {
-        if (resizingId == null) {
-            resizeRect = null
-            resizePushed = emptyMap()
-        }
+        resizeRect = null
+        resizePushed = emptyMap()
     }
 
     // What a drop would do, and what the finger is close enough to fold into. Both are computed from
@@ -118,14 +116,12 @@ internal fun WorkspacePage(
                 onDrop = { dropped, at ->
                     val mergeInto = mergeTargetAt(dropped, at, bounds, metrics, items, iconSizePx)
                     val draggedId = dropped.itemId
-                    // Asked before the commit, because the answer needs the hosted view and this is
-                    // the last point the payload is in hand. `RESIZE_NONE` widgets get no frame -
-                    // offering handles that cannot move is worse than offering none.
+                    // Query provider resize capability without allocating a throwaway HostView.
+                    // `RESIZE_NONE` widgets get no frame — offering handles that cannot move is
+                    // worse than offering none.
                     val landedResizable = dropped.type == LauncherItemType.APPWIDGET &&
                         mergeInto == null &&
-                        dropped.appWidgetId?.let { id ->
-                            widgetView(id)?.appWidgetInfo?.resizeMode != AppWidgetProviderInfo.RESIZE_NONE
-                        } == true
+                        dropped.appWidgetId?.let(isWidgetResizable) == true
                     val landing = when {
                         mergeInto != null && draggedId != null -> {
                             actions.mergeIntoFolder(mergeInto.id, draggedId)
@@ -147,7 +143,9 @@ internal fun WorkspacePage(
                             metrics = metrics,
                         )
                     }
-                    if (landedResizable && draggedId != null) onWidgetDropped(draggedId)
+                    if (landing != null && landedResizable && draggedId != null) {
+                        onWidgetDropped(draggedId)
+                    }
                     landing
                 },
             ),

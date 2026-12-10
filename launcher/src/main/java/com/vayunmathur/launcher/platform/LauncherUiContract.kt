@@ -65,6 +65,8 @@ data class WorkspaceItem(
  * also what the real loader does for an app whose icon fails to rasterise.
  */
 interface IconLoader {
+    /** Monotonic revision bumped whenever cached icons are invalidated (theme/package/locale). */
+    val iconRevision: Int get() = 0
     fun appIcon(key: ComponentKey): ImageBitmap? = null
     fun shortcutIcon(packageName: String, shortcutId: String, profileSerial: Long): ImageBitmap? = null
     fun widgetPreview(provider: String, profileSerial: Long): ImageBitmap? = null

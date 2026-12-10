@@ -1,11 +1,15 @@
 package com.vayunmathur.launcher.data
 
 import android.content.Context
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
+import java.io.IOException
 
 /** The persisted TV home configuration: row order and focus memory. */
 data class TvSettings(
@@ -15,21 +19,28 @@ data class TvSettings(
     val lastFocusedPackage: String? = null,
 )
 
-private val Context.tvDataStore by preferencesDataStore(name = "tvlauncher_config")
+private val Context.tvDataStore by preferencesDataStore(
+    name = "tvlauncher_config",
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+)
 
 /** DataStore-backed persistence for [TvSettings] (the BackupConfig pattern, not Room). */
 class TvPrefs(private val context: Context) {
     // Legacy keys in an existing store are ignored: DataStore tolerates
     // unknown keys, so removing their parsing stays backward-compatible.
-    val settings: Flow<TvSettings> = context.tvDataStore.data.map { p ->
-        TvSettings(
-            appOrder = p[KEY_APPS]
-                ?.split(',')
-                ?.map { it.trim() }
-                ?.filter { it.isNotEmpty() },
-            lastFocusedPackage = p[KEY_LAST_FOCUSED]?.takeIf { it.isNotBlank() },
-        )
-    }
+    val settings: Flow<TvSettings> = context.tvDataStore.data
+        .catch { e ->
+            if (e is IOException) emit(emptyPreferences()) else throw e
+        }
+        .map { p ->
+            TvSettings(
+                appOrder = p[KEY_APPS]
+                    ?.split(',')
+                    ?.map { it.trim() }
+                    ?.filter { it.isNotEmpty() },
+                lastFocusedPackage = p[KEY_LAST_FOCUSED]?.takeIf { it.isNotBlank() },
+            )
+        }
 
     /** Saves the top row as the app list, so it no longer follows the defaults. */
     suspend fun saveOrder(order: List<String>) {

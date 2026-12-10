@@ -62,8 +62,8 @@ class LauncherRepository private constructor(context: Context) :
             dao.resizeTo(id, rect.cellX, rect.cellY, rect.spanX, rect.spanY)
             return
         }
-        val screen = dao.get(id)?.screen ?: 0
         db.withWriteTransaction {
+            val screen = dao.get(id)?.screen ?: return@withWriteTransaction
             displaced.forEach { (other, to) ->
                 dao.move(other, ContainerRef.Desktop.toRaw(), screen, to.cellX, to.cellY, 0)
             }
@@ -76,13 +76,35 @@ class LauncherRepository private constructor(context: Context) :
     // ------------------------------------------------------------------
 
     /** Inserts [item] at the first free desktop cell that fits its span. */
-    suspend fun addToFirstVacantCell(spec: GridSpec, item: LauncherItemEntity): Long {
-        val existing = dao.getDesktopItems().map { PagedRect(it.screen, it.rect) }
-        val target = AutoPlacer.place(spec, existing, item.rect)
-        return dao.upsert(
-            item.copy(containerId = ContainerRef.Desktop.toRaw()).withRect(target.screen, target.rect),
-        )
+    suspend fun addToFirstVacantCell(spec: GridSpec, item: LauncherItemEntity): Long =
+        db.withWriteTransaction {
+            val existing = dao.getDesktopItems().map { PagedRect(it.screen, it.rect) }
+            val target = AutoPlacer.place(spec, existing, item.rect)
+            dao.upsert(
+                item.copy(containerId = ContainerRef.Desktop.toRaw()).withRect(target.screen, target.rect),
+            )
+        }
+
+    /** Atomically inserts [item] at [screen]/[rect] and shifts any [displaced] neighbours. */
+    suspend fun addAt(
+        item: LauncherItemEntity,
+        screen: Int,
+        rect: CellRect,
+        displaced: Map<Long, CellRect> = emptyMap(),
+    ): Long = db.withWriteTransaction {
+        displaced.forEach { (other, to) ->
+            dao.move(other, ContainerRef.Desktop.toRaw(), screen, to.cellX, to.cellY, 0)
+        }
+        dao.upsert(item.copy(containerId = ContainerRef.Desktop.toRaw()).withRect(screen, rect))
     }
+
+    /** Atomically inserts [item] into the hotseat at [slot], evicting the tail if full. */
+    suspend fun addToHotseat(item: LauncherItemEntity, slot: Int, spec: GridSpec): Long =
+        db.withWriteTransaction {
+            val id = dao.upsert(item.copy(containerId = ContainerRef.Hotseat.toRaw(), screen = 0, cellX = 0, cellY = 0))
+            moveToHotseatLocked(id, slot, spec, previousContainer = null)
+            id
+        }
 
     suspend fun upsert(item: LauncherItemEntity): Long = dao.upsert(item)
 
@@ -131,16 +153,16 @@ class LauncherRepository private constructor(context: Context) :
         rank: Int = 0,
         displaced: Map<Long, CellRect> = emptyMap(),
     ) {
-        if (displaced.isEmpty()) {
-            dao.move(id, container.toRaw(), screen, rect.cellX, rect.cellY, rank)
-            return
-        }
         db.withWriteTransaction {
+            val from = dao.get(id)?.container
             // Displaced items are neighbours on the same page, so only their cell changes.
             displaced.forEach { (other, to) ->
                 dao.move(other, ContainerRef.Desktop.toRaw(), screen, to.cellX, to.cellY, 0)
             }
             dao.move(id, container.toRaw(), screen, rect.cellX, rect.cellY, rank)
+            if (from is ContainerRef.Folder && from != container) {
+                collapseFolderLocked(from.id)
+            }
         }
     }
 
@@ -154,31 +176,46 @@ class LauncherRepository private constructor(context: Context) :
      */
     suspend fun moveToHotseat(id: Long, slot: Int, spec: GridSpec) {
         db.withWriteTransaction {
-            val plan = HotseatArrange.arrange(
-                current = dao.getHotseatItems().map { it.id },
-                id = id,
-                toRank = slot,
-                slots = spec.hotseatSlots,
+            val from = dao.get(id)?.container
+            moveToHotseatLocked(id, slot, spec, from)
+        }
+    }
+
+    private suspend fun moveToHotseatLocked(
+        id: Long,
+        slot: Int,
+        spec: GridSpec,
+        previousContainer: ContainerRef?,
+    ) {
+        val plan = HotseatArrange.arrange(
+            current = dao.getHotseatItems().map { it.id },
+            id = id,
+            toRank = slot,
+            slots = spec.hotseatSlots,
+        )
+        plan.evicted?.let { evicted ->
+            val occupied = dao.getDesktopItems()
+                .filterNot { it.id == id }
+                .map { PagedRect(it.screen, it.rect) }
+            val at = AutoPlacer.place(spec, occupied, CellRect(0, 0))
+            dao.move(
+                evicted,
+                ContainerRef.Desktop.toRaw(),
+                at.screen,
+                at.rect.cellX,
+                at.rect.cellY,
+                0,
             )
-            plan.evicted?.let { evicted ->
-                val occupied = dao.getDesktopItems().map { PagedRect(it.screen, it.rect) }
-                val at = AutoPlacer.place(spec, occupied, CellRect(0, 0))
-                dao.move(
-                    evicted,
-                    ContainerRef.Desktop.toRaw(),
-                    at.screen,
-                    at.rect.cellX,
-                    at.rect.cellY,
-                    0,
-                )
+        }
+        plan.ranks.forEach { (item, rank) ->
+            if (item == id) {
+                dao.move(id, ContainerRef.Hotseat.toRaw(), 0, 0, 0, rank)
+            } else {
+                dao.setRank(item, rank)
             }
-            plan.ranks.forEach { (item, rank) ->
-                if (item == id) {
-                    dao.move(id, ContainerRef.Hotseat.toRaw(), 0, 0, 0, rank)
-                } else {
-                    dao.setRank(item, rank)
-                }
-            }
+        }
+        if (previousContainer is ContainerRef.Folder) {
+            collapseFolderLocked(previousContainer.id)
         }
     }
 
@@ -194,8 +231,10 @@ class LauncherRepository private constructor(context: Context) :
      * already there.
      */
     suspend fun createFolder(targetId: Long, draggedId: Long): Long? = db.withWriteTransaction {
+        if (targetId == draggedId) return@withWriteTransaction null
         val target = dao.get(targetId) ?: return@withWriteTransaction null
         val dragged = dao.get(draggedId) ?: return@withWriteTransaction null
+        if (target.container is ContainerRef.Folder) return@withWriteTransaction null
         if (!FolderRules.canMerge(dragged.itemType, target.itemType)) return@withWriteTransaction null
 
         val folderId = dao.upsert(
@@ -214,10 +253,9 @@ class LauncherRepository private constructor(context: Context) :
         dao.move(dragged.id, folderId, 0, 0, 0, 1)
         // The dragged item may have come out of another folder: leaving
         // that folder with a single child strands a folder that should
-        // have collapsed back into its remaining icon. commitMove checks
-        // this after a plain move; a merge is a move too.
+        // have collapsed back into its remaining icon.
         if (draggedFrom is ContainerRef.Folder) {
-            collapseFolderIfNeeded(draggedFrom.id)
+            collapseFolderLocked(draggedFrom.id)
         }
         folderId
     }
@@ -225,11 +263,19 @@ class LauncherRepository private constructor(context: Context) :
     /** Appends [itemId] to an existing folder. */
     suspend fun addToFolder(folderId: Long, itemId: Long) {
         db.withWriteTransaction {
-            val draggedFrom = dao.get(itemId)?.container
+            if (folderId == itemId) return@withWriteTransaction
+            val folder = dao.get(folderId) ?: return@withWriteTransaction
+            if (folder.itemType != LauncherItemType.FOLDER) return@withWriteTransaction
+            val item = dao.get(itemId) ?: return@withWriteTransaction
+            if (!FolderRules.canMerge(item.itemType, folder.itemType)) return@withWriteTransaction
+            val draggedFrom = item.container
+            if (draggedFrom is ContainerRef.Folder && draggedFrom.id == folderId) {
+                return@withWriteTransaction
+            }
             val ranks = dao.getFolderChildren(folderId).map { it.rank }
             dao.move(itemId, folderId, 0, 0, 0, FolderRules.nextRank(ranks))
-            if (draggedFrom is ContainerRef.Folder && draggedFrom.id != folderId) {
-                collapseFolderIfNeeded(draggedFrom.id)
+            if (draggedFrom is ContainerRef.Folder) {
+                collapseFolderLocked(draggedFrom.id)
             }
         }
     }
@@ -258,25 +304,29 @@ class LauncherRepository private constructor(context: Context) :
      */
     suspend fun collapseFolderIfNeeded(folderId: Long) {
         db.withWriteTransaction {
-            val remaining = dao.getFolderChildren(folderId)
-            FolderRules.denseRanks(remaining.map { it.id }).forEach { (id, rank) ->
-                dao.setRank(id, rank)
-            }
-            if (!FolderRules.shouldCollapse(remaining.size)) return@withWriteTransaction
-
-            val folder = dao.get(folderId) ?: return@withWriteTransaction
-            remaining.singleOrNull()?.let { survivor ->
-                dao.move(
-                    survivor.id,
-                    folder.containerId,
-                    folder.screen,
-                    folder.cellX,
-                    folder.cellY,
-                    folder.rank,
-                )
-            }
-            dao.deleteById(folderId)
+            collapseFolderLocked(folderId)
         }
+    }
+
+    private suspend fun collapseFolderLocked(folderId: Long) {
+        val remaining = dao.getFolderChildren(folderId)
+        FolderRules.denseRanks(remaining.map { it.id }).forEach { (id, rank) ->
+            dao.setRank(id, rank)
+        }
+        if (!FolderRules.shouldCollapse(remaining.size)) return
+
+        val folder = dao.get(folderId) ?: return
+        remaining.singleOrNull()?.let { survivor ->
+            dao.move(
+                survivor.id,
+                folder.containerId,
+                folder.screen,
+                folder.cellX,
+                folder.cellY,
+                folder.rank,
+            )
+        }
+        dao.deleteById(folderId)
     }
 
     // ------------------------------------------------------------------
@@ -389,19 +439,7 @@ class LauncherRepository private constructor(context: Context) :
     private suspend fun collapseEmptyFolders() {
         val folders = dao.getFolders()
         for (folder in folders) {
-            val children = dao.getFolderChildren(folder.id)
-            if (!FolderRules.shouldCollapse(children.size)) continue
-            children.singleOrNull()?.let { survivor ->
-                dao.move(
-                    survivor.id,
-                    folder.containerId,
-                    folder.screen,
-                    folder.cellX,
-                    folder.cellY,
-                    folder.rank,
-                )
-            }
-            dao.deleteById(folder.id)
+            collapseFolderLocked(folder.id)
         }
     }
 

@@ -81,8 +81,10 @@ fun DrawerContent(
 
     // Work apps are a separate tab rather than mixed in, as Launcher3 does: they are a different
     // profile with different rules, and a personal and a work copy of one app are otherwise two
-    // identical rows next to each other.
-    val hasWork = state.apps.any { it.isWorkProfile }
+    // identical rows next to each other. Active search spans both profiles so searching for a work
+    // app from the Personal tab still surfaces matches instead of saying "No apps match".
+    val searching = state.query.isNotBlank()
+    val hasWork = !searching && state.apps.any { it.isWorkProfile }
     val work = hasWork && showWork
     val apps = if (hasWork) state.apps.filter { it.isWorkProfile == work } else state.apps
 
@@ -232,7 +234,7 @@ fun DrawerContent(
                     ),
                     modifier = Modifier.fillMaxSize(),
                 ) {
-                    items(apps, key = { it.key.componentName.flattenToShortString() + it.key.profileSerial }) { app ->
+                    items(apps, key = { "${it.key.componentName.flattenToShortString()}|${it.key.profileSerial}" }) { app ->
                         DrawerCell(
                             app = app,
                             state = state,

@@ -45,6 +45,7 @@ internal fun HomeWorkspaceColumn(
     onWidgetDropped: (Long) -> Unit,
     onRemoveItem: (Long) -> Unit,
     widgetView: (Int) -> AppWidgetHostView?,
+    isWidgetResizable: (Int) -> Boolean = { false },
     updateWidgetSize: (AppWidgetHostView, Int, Int) -> Unit,
 ) {
     Column(
@@ -91,6 +92,7 @@ internal fun HomeWorkspaceColumn(
                 onEndResize = onEndResize,
                 onWidgetDropped = onWidgetDropped,
                 widgetView = widgetView,
+                isWidgetResizable = isWidgetResizable,
                 updateWidgetSize = updateWidgetSize,
             )
         }

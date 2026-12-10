@@ -302,11 +302,17 @@ class TvHomeViewModel(app: Application) : AndroidViewModel(app) {
 
     fun removeTile(pkg: String) {
         val kept = _home.value.rowApps.map { it.packageName }.filter { it != pkg }
-        _home.value = _home.value.copy(rowApps = _home.value.rowApps.filter { it.packageName != pkg })
+        lastPersistedOrder = kept
+        _home.value = _home.value.copy(
+            rowApps = _home.value.rowApps.filter { it.packageName != pkg },
+            showAppStore = if (pkg == APP_STORE) true else _home.value.showAppStore,
+        )
         closeEditMenu()
         viewModelScope.launch {
             refreshMutex.withLock {
-                withContext(Dispatchers.IO) { prefs.saveOrder(kept) }
+                val orderToSave = _home.value.rowApps.map { it.packageName }
+                withContext(Dispatchers.IO) { prefs.saveOrder(orderToSave) }
+                lastPersistedOrder = orderToSave
             }
         }
     }

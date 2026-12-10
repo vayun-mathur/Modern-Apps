@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -128,6 +129,12 @@ private fun BoxScope.ResizeHandle(
     // Float state rather than a captured var: the gesture callbacks outlive a recomposition,
     // and the leftover pixels have to survive one or a slow drag loses a step.
     var accumulated by remember { mutableFloatStateOf(0f) }
+    // Read live inside pointerInput without keying on `rect`: keying on `rect` restarts
+    // pointerInput after the first cell step, cancelling the ongoing multi-cell drag and
+    // prematurely firing onDragCancel -> onRelease.
+    val currentRect by rememberUpdatedState(rect)
+    val currentOnStep by rememberUpdatedState(onStep)
+    val currentOnRelease by rememberUpdatedState(onRelease)
 
     // Pulled back so the touch target's *centre* lands on the outline rather than its leading edge,
     // which is what puts the handle on the widget's boundary and leaves the interior draggable.
@@ -142,28 +149,31 @@ private fun BoxScope.ResizeHandle(
             // A finger-sized touch target around a smaller dot, which is Launcher3's
             // `resize_frame_touch_target_size` against its much smaller handle drawable.
             .size(HANDLE_TOUCH)
-            // Keyed on the current rect, so each previewed step restarts the gesture handler
-            // against the new geometry rather than against the rect the drag began on.
-            .pointerInput(rect, cellSizePx, edge) {
+            .pointerInput(cellSizePx, edge) {
                 if (cellSizePx <= 0) return@pointerInput
+                var liveRect = currentRect
                 detectDragGestures(
-                    onDragStart = { accumulated = 0f },
+                    onDragStart = {
+                        accumulated = 0f
+                        liveRect = currentRect
+                    },
                     onDragEnd = {
                         accumulated = 0f
-                        onRelease()
+                        currentOnRelease()
                     },
                     // Cancelled rather than released still ends the gesture, and the preview is
                     // what the user is looking at - so it is what gets written either way.
                     onDragCancel = {
                         accumulated = 0f
-                        onRelease()
+                        currentOnRelease()
                     },
                 ) { _, dragAmount ->
                     accumulated += if (horizontal) dragAmount.x else dragAmount.y
                     val steps = (accumulated / cellSizePx).toInt()
                     if (steps == 0) return@detectDragGestures
-                    val candidate = WidgetResize.resized(rect, edge, steps)
-                    if (candidate != null && onStep(candidate, edge)) {
+                    val candidate = WidgetResize.resized(liveRect, edge, steps)
+                    if (candidate != null && currentOnStep(candidate, edge)) {
+                        liveRect = candidate
                         accumulated -= steps * cellSizePx
                     }
                 }

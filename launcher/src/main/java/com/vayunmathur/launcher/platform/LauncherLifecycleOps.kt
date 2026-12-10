@@ -18,6 +18,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 // ------------------------------------------------------------------
@@ -28,11 +29,18 @@ import kotlinx.coroutines.withContext
 internal fun LauncherViewModel.onStartImpl() {
     widgetHost.startListeningSafely()
     refreshNotificationDotsImpl()
-    viewModelScope.launch { com.vayunmathur.launcher.notifications.NotificationDotState.packages.collect { refreshNotificationDotsImpl() } }
+    notificationDotJob?.cancel()
+    notificationDotJob = viewModelScope.launch {
+        com.vayunmathur.launcher.notifications.NotificationDotState.packages.collect {
+            refreshNotificationDotsImpl()
+        }
+    }
     appsMonitor.start(::onAppsChangedImpl)
 }
 
 internal fun LauncherViewModel.onStopImpl() {
+    notificationDotJob?.cancel()
+    notificationDotJob = null
     appsMonitor.stop()
     widgetHost.stopListeningSafely()
 }
@@ -64,10 +72,19 @@ internal fun LauncherViewModel.reconcileNowImpl() {
 }
 
 internal fun LauncherViewModel.onAppsChangedImpl(stale: PackageKey?) {
-    // A package update changes its icon, so the cached bitmap for it is wrong now.
-    stale?.let { iconCache.evictPackage(it.packageName, it.profileSerial) }
+    // A package update changes its icon and flags, so the cached entries for it are stale now.
+    stale?.let {
+        systemApps.remove(it.packageName)
+        iconCache.evictPackage(it.packageName, it.profileSerial)
+        iconRevisionState.intValue += 1
+    }
     allApps = appsMonitor.apps.value.map {
-        DrawerApp(key = it.key, label = it.label, isWorkProfile = it.isWorkProfile)
+        DrawerApp(
+            key = it.key,
+            label = it.label,
+            isWorkProfile = it.isWorkProfile,
+            notificationDot = hasNotificationDotImpl(it.componentName.packageName),
+        )
     }
     applyDrawerQuery(drawerState.value.query)
     refreshWorkProfileImpl()
@@ -80,16 +97,26 @@ internal fun LauncherViewModel.onAppsChangedImpl(stale: PackageKey?) {
 /** GrapheneOS `pref_add_icon_to_home`: place activities first seen after the seen-set was built. */
 internal fun LauncherViewModel.addNewAppsToHomeImpl() {
     viewModelScope.launch {
-        val apps = appsMonitor.apps.value
-        if (apps.isEmpty()) return@launch
-        val current = apps.map { it.key.componentName.flattenToString() + "|" + it.profileSerial }
-        val known = ds.getStringSetAwait(KEY_KNOWN_APPS)
-        if (known.isEmpty()) { current.forEach { ds.addStringToSetIfAbsent(KEY_KNOWN_APPS, it) }; return@launch }
-        val unseen = com.vayunmathur.launcher.domain.NewApps.unseen(known, current)
-        current.forEach { ds.addStringToSetIfAbsent(KEY_KNOWN_APPS, it) }
-        if (!settingsState.value.addAppsToHome || unseen.isEmpty()) return@launch
-        val placed = repository.getAll().mapNotNull { e -> e.className?.let { e.packageName + "/" + it + "|" + e.profileSerial } }.toSet()
-        apps.filter { app -> (app.key.componentName.flattenToString() + "|" + app.profileSerial) in unseen && (app.componentName.packageName + "/" + app.componentName.className + "|" + app.profileSerial) !in placed }.forEach { repository.addToFirstVacantCell(homeState.value.grid, entityForAppImpl(it)) }
+        newAppsMutex.withLock {
+            val apps = appsMonitor.apps.value
+            if (apps.isEmpty()) return@withLock
+            val current = apps.map { it.key.componentName.flattenToString() + "|" + it.profileSerial }
+            val known = ds.getStringSetAwait(KEY_KNOWN_APPS)
+            if (known.isEmpty()) {
+                current.forEach { ds.addStringToSetIfAbsent(KEY_KNOWN_APPS, it) }
+                return@withLock
+            }
+            val unseen = com.vayunmathur.launcher.domain.NewApps.unseen(known, current)
+            unseen.forEach { ds.addStringToSetIfAbsent(KEY_KNOWN_APPS, it) }
+            if (!settingsState.value.addAppsToHome || unseen.isEmpty()) return@withLock
+            val placed = repository.getAll()
+                .mapNotNull { e -> e.className?.let { "${e.packageName}/$it|${e.profileSerial}" } }
+                .toSet()
+            apps.filter { app ->
+                (app.key.componentName.flattenToString() + "|" + app.profileSerial) in unseen &&
+                    ("${app.componentName.packageName}/${app.componentName.className}|${app.profileSerial}") !in placed
+            }.forEach { repository.addToFirstVacantCell(homeState.value.grid, entityForAppImpl(it)) }
+        }
     }
 }
 
@@ -116,6 +143,7 @@ internal fun LauncherViewModel.loadPreferencesImpl() {
     val hotseat = ds.getLong(KEY_HOTSEAT)?.toInt() ?: DefaultGrid.hotseatSlots
     val showLabels = ds.getBoolean(KEY_SHOW_LABELS, true)
     val iconScale = (ds.getDouble(KEY_ICON_SCALE) ?: 1.0).toFloat()
+        .coerceIn(LauncherViewModel.MIN_ICON_SCALE, LauncherViewModel.MAX_ICON_SCALE)
     val drawerListLayout = ds.getBoolean(KEY_DRAWER_LIST_LAYOUT, false)
     val drawerTwoLine = ds.getBoolean(KEY_DRAWER_TWO_LINE, false)
     val addAppsToHome = ds.getBoolean(KEY_ADD_APPS_TO_HOME, true)
@@ -123,7 +151,36 @@ internal fun LauncherViewModel.loadPreferencesImpl() {
     val themed = ds.getBoolean(KEY_THEMED_ICONS, false)
     val granted = com.vayunmathur.launcher.notifications.NotificationDotState.isGranted(getApplication())
 
-    settingsState.value = SettingsUiState(
+    applyPreferencesSnapshot(
+        columns = columns,
+        rows = rows,
+        hotseat = hotseat,
+        showLabels = showLabels,
+        iconScale = iconScale,
+        drawerListLayout = drawerListLayout,
+        drawerTwoLine = drawerTwoLine,
+        addAppsToHome = addAppsToHome,
+        notifDots = notifDots,
+        granted = granted,
+        themed = themed,
+    )
+    hydratePreferencesImpl()
+}
+
+private fun LauncherViewModel.applyPreferencesSnapshot(
+    columns: Int,
+    rows: Int,
+    hotseat: Int,
+    showLabels: Boolean,
+    iconScale: Float,
+    drawerListLayout: Boolean,
+    drawerTwoLine: Boolean,
+    addAppsToHome: Boolean,
+    notifDots: Boolean,
+    granted: Boolean,
+    themed: Boolean,
+) {
+    settingsState.value = settingsState.value.copy(
         columns = columns,
         rows = rows,
         hotseatSlots = hotseat,
@@ -148,6 +205,66 @@ internal fun LauncherViewModel.loadPreferencesImpl() {
         twoLineLabels = drawerTwoLine,
         columns = columns,
     )
+}
+
+/**
+ * Awaits DataStore hydration on cold start: [DataStoreUtils]'s synchronous getters read an
+ * in-memory mirror that starts empty until the disk read finishes, so without this every
+ * persisted grid/display setting falls back to defaults after a cold start.
+ */
+private fun LauncherViewModel.hydratePreferencesImpl() {
+    viewModelScope.launch {
+        val persistedCols = ds.getLongAwait(KEY_COLUMNS)?.toInt()
+        val persistedRows = ds.getLongAwait(KEY_ROWS)?.toInt()
+        val persistedHotseat = ds.getLongAwait(KEY_HOTSEAT)?.toInt()
+        val persistedLabels = ds.getBooleanAwait(KEY_SHOW_LABELS, true)
+        val persistedList = ds.getBooleanAwait(KEY_DRAWER_LIST_LAYOUT, false)
+        val persistedTwoLine = ds.getBooleanAwait(KEY_DRAWER_TWO_LINE, false)
+        val persistedAddApps = ds.getBooleanAwait(KEY_ADD_APPS_TO_HOME, true)
+        val persistedDots = ds.getBooleanAwait(KEY_NOTIFICATION_DOTS, true)
+        val persistedThemed = ds.getBooleanAwait(KEY_THEMED_ICONS, false)
+
+        val current = settingsState.value
+        val columns = if (KEY_COLUMNS in mutatedPrefKeys) current.columns else persistedCols ?: current.columns
+        val rows = if (KEY_ROWS in mutatedPrefKeys) current.rows else persistedRows ?: current.rows
+        val hotseat = if (KEY_HOTSEAT in mutatedPrefKeys) current.hotseatSlots else persistedHotseat ?: current.hotseatSlots
+        val showLabels = if (KEY_SHOW_LABELS in mutatedPrefKeys) current.showLabels else persistedLabels
+        val listLayout = if (KEY_DRAWER_LIST_LAYOUT in mutatedPrefKeys) current.drawerListLayout else persistedList
+        val twoLine = if (KEY_DRAWER_TWO_LINE in mutatedPrefKeys) current.drawerTwoLineLabels else persistedTwoLine
+        val addApps = if (KEY_ADD_APPS_TO_HOME in mutatedPrefKeys) current.addAppsToHome else persistedAddApps
+        val dots = if (KEY_NOTIFICATION_DOTS in mutatedPrefKeys) current.notificationDots else persistedDots
+        val themed = if (KEY_THEMED_ICONS in mutatedPrefKeys) current.themedIcons else persistedThemed
+        val themedChanged = themed != current.themedIcons
+
+        applyPreferencesSnapshot(
+            columns = columns,
+            rows = rows,
+            hotseat = hotseat,
+            showLabels = showLabels,
+            iconScale = current.iconScale,
+            drawerListLayout = listLayout,
+            drawerTwoLine = twoLine,
+            addAppsToHome = addApps,
+            notifDots = dots,
+            granted = current.notificationListenerGranted,
+            themed = themed,
+        )
+        if (themedChanged) {
+            iconCache.clear()
+            iconRevisionState.intValue += 1
+        }
+        refreshNotificationDotsImpl()
+    }
+    viewModelScope.launch {
+        ds.doubleFlow(KEY_ICON_SCALE).collect { stored ->
+            if (KEY_ICON_SCALE in mutatedPrefKeys) return@collect
+            val clamped = stored.toFloat()
+                .coerceIn(LauncherViewModel.MIN_ICON_SCALE, LauncherViewModel.MAX_ICON_SCALE)
+            settingsState.value = settingsState.value.copy(iconScale = clamped)
+            homeState.value = homeState.value.copy(iconScale = clamped)
+            drawerState.value = drawerState.value.copy(iconScale = clamped)
+        }
+    }
 }
 
 internal const val HOTSEAT_SYNC_DEBOUNCE_MS = 300L
@@ -211,50 +328,67 @@ internal fun LauncherViewModel.workspaceFromImpl(
     val folderChildren = items
         .mapNotNull { item -> (item.container as? ContainerRef.Folder)?.let { it.id to item } }
         .groupBy({ it.first }, { it.second })
-    // Memoised for the length of one rebuild: several rows commonly share a package, and each
-    // answer is a PackageManager call.
+    // Memoised for the length of one rebuild, for APPLICATION rows only: a widget or shortcut
+    // sharing a package with an app must not pollute the app's uninstallable result (or vice versa).
     val uninstallable = mutableMapOf<PackageKey, Boolean>()
 
-    fun toUi(entity: LauncherItemEntity): WorkspaceItem = WorkspaceItem(
-        id = entity.id,
-        type = entity.itemType,
-        label = entity.title ?: labelForImpl(entity),
-        screen = entity.screen,
-        container = entity.container,
-        rect = entity.rect,
-        rank = entity.rank,
-        key = entity.className?.let {
-            ComponentKey(android.content.ComponentName(entity.packageName.orEmpty(), it), entity.profileSerial)
-        },
-        shortcutId = entity.shortcutId,
-        appWidgetId = entity.appWidgetId,
-        appWidgetProvider = entity.appWidgetProvider,
-        hidden = entity.hidden,
-        canUninstall = uninstallable.getOrPut(
-            PackageKey(entity.packageName.orEmpty(), entity.profileSerial),
-        ) { canUninstallImpl(entity) },
-        children = folderChildren[entity.id]
-            ?.sortedBy { it.rank }
-            ?.map { child ->
-                // One level only: folders cannot nest, so a child never has children.
-                WorkspaceItem(
-                    id = child.id,
-                    type = child.itemType,
-                    label = child.title ?: labelForImpl(child),
-                    container = child.container,
-                    rank = child.rank,
-                    key = child.className?.let {
-                        ComponentKey(
-                            android.content.ComponentName(child.packageName.orEmpty(), it),
-                            child.profileSerial,
-                        )
-                    },
-                    shortcutId = child.shortcutId,
-                    hidden = child.hidden,
-                )
-            }
-            .orEmpty(),
-    )
+    fun uninstallableFor(entity: LauncherItemEntity): Boolean {
+        if (entity.itemType != LauncherItemType.APPLICATION) return false
+        val pkg = entity.packageName ?: return false
+        return uninstallable.getOrPut(PackageKey(pkg, entity.profileSerial)) {
+            canUninstallImpl(entity)
+        }
+    }
+
+    fun keyFor(entity: LauncherItemEntity): ComponentKey? {
+        val pkg = entity.packageName ?: return null
+        val cls = entity.className
+        return when {
+            cls != null -> ComponentKey(android.content.ComponentName(pkg, cls), entity.profileSerial)
+            entity.itemType == LauncherItemType.DEEP_SHORTCUT ->
+                ComponentKey(android.content.ComponentName(pkg, ""), entity.profileSerial)
+            else -> null
+        }
+    }
+
+    fun toUi(entity: LauncherItemEntity): WorkspaceItem {
+        val itemKey = keyFor(entity)
+        return WorkspaceItem(
+            id = entity.id,
+            type = entity.itemType,
+            label = entity.title ?: labelForImpl(entity),
+            screen = entity.screen,
+            container = entity.container,
+            rect = entity.rect,
+            rank = entity.rank,
+            key = itemKey,
+            shortcutId = entity.shortcutId,
+            appWidgetId = entity.appWidgetId,
+            appWidgetProvider = entity.appWidgetProvider,
+            hidden = entity.hidden,
+            canUninstall = uninstallableFor(entity),
+            notificationDot = hasNotificationDotImpl(itemKey?.componentName?.packageName),
+            children = folderChildren[entity.id]
+                ?.sortedBy { it.rank }
+                ?.map { child ->
+                    // One level only: folders cannot nest, so a child never has children.
+                    val childKey = keyFor(child)
+                    WorkspaceItem(
+                        id = child.id,
+                        type = child.itemType,
+                        label = child.title ?: labelForImpl(child),
+                        container = child.container,
+                        rank = child.rank,
+                        key = childKey,
+                        shortcutId = child.shortcutId,
+                        hidden = child.hidden,
+                        canUninstall = uninstallableFor(child),
+                        notificationDot = hasNotificationDotImpl(childKey?.componentName?.packageName),
+                    )
+                }
+                .orEmpty(),
+        )
+    }
 
     val desktop = byContainer[ContainerRef.Desktop].orEmpty().map(::toUi)
     return desktop.groupBy { it.screen } to

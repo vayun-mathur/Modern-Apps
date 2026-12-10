@@ -156,8 +156,10 @@ class MainActivity : MaActivity(), ActivityBridge {
         if (routedToWear) return
         val nowTv = isTvMode()
         if (nowTv != tvMode) {
-            // UI mode flipped underneath us (dock/HDMI-CEC): re-route on next composition.
-            tvMode = nowTv
+            // UI mode flipped underneath us (dock/HDMI-CEC): recreate so onCreateBeforeContent,
+            // Content and lifecycle hooks run cleanly for the new mode.
+            recreate()
+            return
         }
         if (tvMode) {
             tvViewModel.refreshApps()
@@ -199,6 +201,10 @@ class MainActivity : MaActivity(), ActivityBridge {
     }
 
     override fun onDestroy() {
+        if (!isChangingConfigurations) {
+            pendingBindResult?.let { pendingBindResult = null; it(false) }
+            pendingConfigureResult?.let { pendingConfigureResult = null; it(false) }
+        }
         // Guarded like onCreateBeforeContent: reading `viewModel` in TV mode would create
         // the phone ViewModel just to null a bridge it never had.
         if (!routedToWear && !tvMode) viewModel.bridge = null
@@ -234,6 +240,7 @@ class MainActivity : MaActivity(), ActivityBridge {
                 viewModel.appsMonitor.userFor(profileSerial),
             )
         }
+        pendingBindResult?.let { pendingBindResult = null; it(false) }
         pendingBindResult = onResult
         val started = runCatching { bindWidgetLauncher.launch(intent) }.isSuccess
         if (!started) {
@@ -245,6 +252,7 @@ class MainActivity : MaActivity(), ActivityBridge {
     }
 
     override fun startWidgetConfigure(appWidgetId: Int, onResult: (Boolean) -> Unit) {
+        pendingConfigureResult?.let { pendingConfigureResult = null; it(false) }
         pendingConfigureResult = onResult
         val started = runCatching {
             viewModel.widgetHost.startAppWidgetConfigureActivityForResult(

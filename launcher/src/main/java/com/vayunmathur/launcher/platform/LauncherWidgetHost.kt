@@ -7,6 +7,7 @@ import android.appwidget.AppWidgetProviderInfo
 import android.content.ComponentName
 import android.content.Context
 import android.os.Bundle
+import android.os.Process
 import android.os.UserHandle
 import android.util.SizeF
 import kotlin.math.ceil
@@ -84,7 +85,7 @@ class WidgetBindFlow(
     private val inFlightWidgetIds = mutableSetOf<Int>()
 
     /** Ids whose bind/configure flow is still running; see [inFlightWidgetIds]. */
-    internal fun inFlightIds(): Set<Int> = inFlightWidgetIds.toSet()
+    internal fun inFlightIds(): Set<Int> = synchronized(inFlightWidgetIds) { inFlightWidgetIds.toSet() }
 
     /** Widget providers across every profile, grouped for the picker. */
     fun providers(user: UserHandle?): List<AppWidgetProviderInfo> = runCatching {
@@ -111,11 +112,11 @@ class WidgetBindFlow(
         onCancelled: () -> Unit = {},
     ) {
         val appWidgetId = host.allocateAppWidgetId()
-        inFlightWidgetIds += appWidgetId
+        synchronized(inFlightWidgetIds) { inFlightWidgetIds += appWidgetId }
 
         fun abandon() {
-            inFlightWidgetIds -= appWidgetId
-            host.deleteAppWidgetId(appWidgetId)
+            synchronized(inFlightWidgetIds) { inFlightWidgetIds -= appWidgetId }
+            runCatching { host.deleteAppWidgetId(appWidgetId) }
             onCancelled()
         }
 
@@ -139,8 +140,13 @@ class WidgetBindFlow(
             }
         }
 
+        val profile = runCatching { provider.profile }.getOrNull()
         val allowed = runCatching {
-            appWidgetManager.bindAppWidgetIdIfAllowed(appWidgetId, provider.provider)
+            if (profile != null && profile != Process.myUserHandle()) {
+                appWidgetManager.bindAppWidgetIdIfAllowed(appWidgetId, profile, provider.provider, null)
+            } else {
+                appWidgetManager.bindAppWidgetIdIfAllowed(appWidgetId, provider.provider)
+            }
         }.getOrDefault(false)
 
         if (allowed) {
@@ -154,7 +160,7 @@ class WidgetBindFlow(
 
     /** Releases an id. Called on removal, and on the ids reconciliation orphaned. */
     fun release(appWidgetId: Int) {
-        inFlightWidgetIds -= appWidgetId
+        synchronized(inFlightWidgetIds) { inFlightWidgetIds -= appWidgetId }
         runCatching { host.deleteAppWidgetId(appWidgetId) }
     }
 
@@ -169,8 +175,11 @@ class WidgetBindFlow(
      * [usedIds] — by then the row, not the guard, is what protects it.
      */
     fun releaseOrphans(usedIds: Set<Int>) {
-        inFlightWidgetIds.removeAll(usedIds)
-        (host.boundIds() - usedIds - inFlightWidgetIds).forEach(::release)
+        val protected = synchronized(inFlightWidgetIds) {
+            inFlightWidgetIds.removeAll(usedIds)
+            inFlightWidgetIds.toSet()
+        }
+        (host.boundIds() - usedIds - protected).forEach(::release)
     }
 
     fun createView(appWidgetId: Int, provider: AppWidgetProviderInfo): AppWidgetHostView =

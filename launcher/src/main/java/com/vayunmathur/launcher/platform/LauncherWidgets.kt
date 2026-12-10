@@ -2,6 +2,7 @@ package com.vayunmathur.launcher.platform
 
 import android.app.Application
 import android.appwidget.AppWidgetHostView
+import android.appwidget.AppWidgetProviderInfo
 import androidx.lifecycle.viewModelScope
 import com.vayunmathur.launcher.data.LauncherItemEntity
 import com.vayunmathur.launcher.domain.ContainerRef
@@ -92,21 +93,26 @@ internal fun LauncherViewModel.addWidgetEntry(entry: WidgetEntry) {
         profileSerial = entry.profileSerial,
         onBound = { appWidgetId ->
             viewModelScope.launch {
-                repository.addToFirstVacantCell(
-                    homeState.value.grid,
-                    LauncherItemEntity(
-                        itemType = LauncherItemType.APPWIDGET,
-                        containerId = ContainerRef.Desktop.toRaw(),
-                        spanX = entry.spanX,
-                        spanY = entry.spanY,
-                        title = entry.label,
-                        packageName = component.packageName,
-                        className = component.className,
-                        profileSerial = entry.profileSerial,
-                        appWidgetId = appWidgetId,
-                        appWidgetProvider = entry.provider,
-                    ),
-                )
+                try {
+                    repository.addToFirstVacantCell(
+                        homeState.value.grid,
+                        LauncherItemEntity(
+                            itemType = LauncherItemType.APPWIDGET,
+                            containerId = ContainerRef.Desktop.toRaw(),
+                            spanX = entry.spanX,
+                            spanY = entry.spanY,
+                            title = entry.label,
+                            packageName = component.packageName,
+                            className = component.className,
+                            profileSerial = entry.profileSerial,
+                            appWidgetId = appWidgetId,
+                            appWidgetProvider = entry.provider,
+                        ),
+                    )
+                } catch (t: Throwable) {
+                    widgets.release(appWidgetId)
+                    throw t
+                }
             }
         },
         onCancelled = { AppMessages.show("${entry.label} was not added") },
@@ -117,5 +123,11 @@ internal fun LauncherViewModel.addWidgetEntry(entry: WidgetEntry) {
 internal fun LauncherViewModel.hostedWidgetView(appWidgetId: Int): AppWidgetHostView? {
     val info = widgets.providerInfo(appWidgetId) ?: return null
     return runCatching { widgets.createView(appWidgetId, info) }.getOrNull()
+}
+
+/** Checks provider resize capability via AppWidgetManager without allocating a HostView. */
+internal fun LauncherViewModel.isWidgetResizable(appWidgetId: Int): Boolean {
+    val info = widgets.providerInfo(appWidgetId) ?: return false
+    return info.resizeMode != AppWidgetProviderInfo.RESIZE_NONE
 }
 

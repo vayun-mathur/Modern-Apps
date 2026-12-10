@@ -67,8 +67,12 @@ internal fun Hotseat(
                     .dropTarget(
                         key = "hotseat-$slot",
                         priority = HOTSEAT_PRIORITY,
-                        // A widget has a span and the hotseat has none to give it.
-                        accepts = { it.type != LauncherItemType.APPWIDGET },
+                        // A widget has a span and the hotseat has none to give it; a pending
+                        // shortcut without a key cannot be inserted via addPendingToHotseat.
+                        accepts = {
+                            it.type != LauncherItemType.APPWIDGET &&
+                                (it.itemId != null || it.key != null)
+                        },
                         onDrop = { payload, _ ->
                             val id = payload.itemId
                             if (id == null) {

@@ -164,8 +164,9 @@ internal fun WearWatchFaceContent(
             },
     ) {
         if (preview != null) {
+            val imageBitmap = remember(preview) { preview.asImageBitmap() }
             Image(
-                bitmap = preview.asImageBitmap(),
+                bitmap = imageBitmap,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),

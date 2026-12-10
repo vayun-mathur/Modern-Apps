@@ -45,9 +45,12 @@ class IconCache(private val iconSizePx: Int) {
         val cache = if (themed) themedBitmaps else bitmaps
         cache.get(key)?.let { return it }
         val drawable = runCatching(load).getOrNull() ?: return null
+        val size = iconSizePx.coerceAtLeast(1)
         // A zero-intrinsic-size drawable (some adaptive icons report -1) would produce a
-        // 0x0 bitmap and throw, so the target size is always explicit.
-        val bitmap = drawable.toBitmap(iconSizePx, iconSizePx).asImageBitmap()
+        // 0x0 bitmap and throw, so the target size is always explicit. Guarded so a broken
+        // third-party drawable never crashes the launcher.
+        val bitmap = runCatching { drawable.toBitmap(size, size).asImageBitmap() }.getOrNull()
+            ?: return null
         cache.put(key, bitmap)
         return bitmap
     }
@@ -55,11 +58,15 @@ class IconCache(private val iconSizePx: Int) {
     /** Drops everything. Called on a locale change, which relabels and re-themes icons. */
     fun clear() { bitmaps.evictAll(); themedBitmaps.evictAll() }
 
-    /** Drops one app's entries, so a package update shows its new icon. */
+    /** Drops one app's entries across both normal and themed caches so updates show new icons. */
     fun evictPackage(packageName: String, profileSerial: Long) {
-        bitmaps.snapshot().keys
+        val keys = bitmaps.snapshot().keys + themedBitmaps.snapshot().keys
+        keys
             .filter { it.componentName.packageName == packageName && it.profileSerial == profileSerial }
-            .forEach { bitmaps.remove(it); themedBitmaps.remove(it) }
+            .forEach {
+                bitmaps.remove(it)
+                themedBitmaps.remove(it)
+            }
     }
 
     private companion object {

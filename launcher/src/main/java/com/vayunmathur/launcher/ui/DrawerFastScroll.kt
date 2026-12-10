@@ -184,7 +184,9 @@ internal fun Modifier.layoutOffsetY(y: (Int) -> Int): Modifier = this.then(
     Modifier.layout { measurable, constraints ->
         val placeable = measurable.measure(constraints)
         layout(placeable.width, placeable.height) {
-            placeable.place(IntOffset(0, y(constraints.maxHeight) - placeable.height / 2))
+            val maxY = (constraints.maxHeight - placeable.height).coerceAtLeast(0)
+            val top = (y(constraints.maxHeight) - placeable.height / 2).coerceIn(0, maxY)
+            placeable.place(IntOffset(0, top))
         }
     },
 )

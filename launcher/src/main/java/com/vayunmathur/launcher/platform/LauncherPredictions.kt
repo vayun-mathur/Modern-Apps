@@ -50,13 +50,31 @@ internal fun LauncherViewModel.predictedApps(): List<DrawerApp> {
 internal fun LauncherViewModel.countLaunch(key: ComponentKey) {
     launchCounts[key] = (launchCounts[key] ?: 0) + 1
     drawerState.value = drawerState.value.copy(predictions = predictedApps())
+    val serialized = serializeLaunchCounts(launchCounts)
     viewModelScope.launch {
-        ds.setString(KEY_LAUNCH_COUNTS, serializeLaunchCounts(launchCounts))
+        ds.setString(KEY_LAUNCH_COUNTS, serialized)
     }
 }
 
 internal fun LauncherViewModel.loadLaunchCounts() {
-    launchCounts.putAll(parseLaunchCounts(ds.getString(KEY_LAUNCH_COUNTS).orEmpty()))
+    val syncStored = ds.getString(KEY_LAUNCH_COUNTS).orEmpty()
+    if (syncStored.isNotEmpty()) {
+        launchCounts.putAll(parseLaunchCounts(syncStored))
+    }
+    viewModelScope.launch {
+        val persisted = parseLaunchCounts(ds.getStringAwait(KEY_LAUNCH_COUNTS).orEmpty())
+        if (persisted.isEmpty()) return@launch
+        var changed = false
+        for ((key, count) in persisted) {
+            if (key !in launchCounts) {
+                launchCounts[key] = count
+                changed = true
+            }
+        }
+        if (changed) {
+            drawerState.value = drawerState.value.copy(predictions = predictedApps())
+        }
+    }
 }
 
 /**

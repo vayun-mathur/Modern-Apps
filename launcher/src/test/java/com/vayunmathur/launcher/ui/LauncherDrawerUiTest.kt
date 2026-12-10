@@ -142,6 +142,16 @@ class LauncherDrawerUiTest {
         rule.onNodeWithText("Pause work apps").assertIsDisplayed()
     }
 
+    @Test fun searchShowsWorkAppsEvenFromPersonalTab() {
+        show(
+            state = DrawerUiState(
+                query = "Work",
+                apps = listOf(app("com.example.work", "Work Mail", work = true)),
+            ),
+        )
+        rule.onNodeWithText("Work Mail").assertIsDisplayed()
+    }
+
     @Test fun filteredEmptyReadsNoMatchWithQuery() {
         show(state = DrawerUiState(query = "zzz", apps = emptyList()))
         rule.onNodeWithText("No apps match \"zzz\"").assertIsDisplayed()

@@ -7,8 +7,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import com.vayunmathur.launcher.Route
 import com.vayunmathur.launcher.platform.LauncherViewModel
-import com.vayunmathur.launcher.platform.LauncherWidgetOpsHolder
 import com.vayunmathur.launcher.platform.WorkspaceItem
+import com.vayunmathur.launcher.platform.hostedWidgetView
+import com.vayunmathur.launcher.platform.isWidgetResizable
 import com.vayunmathur.launcher.platform.openItemMenuImpl
 import com.vayunmathur.library.util.NavBackStack
 
@@ -39,11 +40,14 @@ fun HomePage(backStack: NavBackStack<Route>, viewModel: LauncherViewModel) {
     val onOpenItemMenu = remember(viewModel) { { id: Long -> viewModel.openItemMenuImpl(id) } }
     val onPickWallpaper = remember(viewModel) { { viewModel.pickWallpaper() } }
     val widgetView = remember(viewModel) {
-        { id: Int -> LauncherWidgetOpsHolder.hostedView(id) }
+        { id: Int -> viewModel.hostedWidgetView(id) }
+    }
+    val isWidgetResizable = remember(viewModel) {
+        { id: Int -> viewModel.isWidgetResizable(id) }
     }
     val updateWidgetSize = remember(viewModel) {
         { view: AppWidgetHostView, width: Int, height: Int ->
-            LauncherWidgetOpsHolder.updateSize(view, width, height)
+            viewModel.widgets.updateSize(view, width, height)
         }
     }
     val onOpenSettings = remember(backStack) { { backStack.add(Route.Settings) } }
@@ -70,6 +74,7 @@ fun HomePage(backStack: NavBackStack<Route>, viewModel: LauncherViewModel) {
         widgetPickerState = widgetPickerState,
         widgetPickerActions = viewModel,
         widgetView = widgetView,
+        isWidgetResizable = isWidgetResizable,
         updateWidgetSize = updateWidgetSize,
     )
 }

@@ -44,15 +44,21 @@ fun Modifier.launcherPopupSurface(placement: PopupPlacement, progress: () -> Flo
             scaleY = scale
             transformOrigin = TransformOrigin(
                 // Growing out of the icon rather than out of its own middle.
-                pivotFractionX = (placement.caretX / size.width).coerceIn(0f, 1f),
+                pivotFractionX = if (size.width > 0f) {
+                    (placement.caretX / size.width).coerceIn(0f, 1f)
+                } else {
+                    0.5f
+                },
                 pivotFractionY = if (placement.above) 1f else 0f,
             )
         }
         .drawBehind {
             val caret = CARET_HEIGHT.toPx()
             val half = CARET_WIDTH.toPx() / 2f
+            val inset = half + caret
+            if (size.width < inset * 2f) return@drawBehind
             // Kept clear of the rounded corners, where a caret would look detached.
-            val x = placement.caretX.coerceIn(half + caret, size.width - half - caret)
+            val x = placement.caretX.coerceIn(inset, size.width - inset)
             val path = Path()
             if (placement.above) {
                 path.moveTo(x - half, size.height - caret)

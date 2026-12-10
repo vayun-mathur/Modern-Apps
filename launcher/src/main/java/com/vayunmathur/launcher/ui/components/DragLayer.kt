@@ -4,6 +4,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -98,13 +99,38 @@ fun DragLayer(controller: LauncherDragController, iconScale: Float, modifier: Mo
                 // scaled to the drag size; only providers with no preview
                 // fall back to the tinted placeholder.
                 val loader = com.vayunmathur.launcher.platform.LocalIconLoader.current
-                val pv by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, payload.label) {
-                    value = payload.appWidgetProvider?.let { prov -> kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { loader.widgetPreview(prov, payload.key?.profileSerial ?: 0L) } }
+                val profileSerial = payload.key?.profileSerial ?: 0L
+                val pv by produceState<androidx.compose.ui.graphics.ImageBitmap?>(
+                    initialValue = null,
+                    payload.appWidgetProvider,
+                    profileSerial,
+                    loader,
+                    loader.iconRevision,
+                ) {
+                    value = payload.appWidgetProvider?.let { prov ->
+                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                            loader.widgetPreview(prov, profileSerial)
+                        }
+                    }
                 }
-                if (pv != null) {
-                    androidx.compose.foundation.Image(bitmap = pv!!, contentDescription = payload.label, modifier = Modifier.shadow(DRAG_ELEVATION, RoundedCornerShape(12.dp)).clip(RoundedCornerShape(12.dp)))
+                val preview = pv
+                if (preview != null) {
+                    androidx.compose.foundation.Image(
+                        bitmap = preview,
+                        contentDescription = payload.label,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .shadow(DRAG_ELEVATION, RoundedCornerShape(12.dp))
+                            .clip(RoundedCornerShape(12.dp)),
+                    )
                 } else {
-                    Box(modifier = Modifier.shadow(DRAG_ELEVATION, RoundedCornerShape(12.dp)).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.primaryContainer))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .shadow(DRAG_ELEVATION, RoundedCornerShape(12.dp))
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(MaterialTheme.colorScheme.primaryContainer),
+                    )
                 }
             } else {
                 // Picked-up icons cast the stock drag shadow

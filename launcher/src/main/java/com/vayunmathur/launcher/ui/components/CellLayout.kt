@@ -42,7 +42,7 @@ data class CellMetrics(
 
     /** The cell a point falls in, clamped into the grid. */
     fun cellAt(x: Float, y: Float): Pair<Int, Int> {
-        if (cellWidthPx <= 0 || cellHeightPx <= 0) return 0 to 0
+        if (columns <= 0 || rows <= 0 || cellWidthPx <= 0 || cellHeightPx <= 0) return 0 to 0
         val cellX = ((x - paddingLeftPx) / pitchXPx).toInt().coerceIn(0, columns - 1)
         val cellY = ((y - paddingTopPx) / pitchYPx).toInt().coerceIn(0, rows - 1)
         return cellX to cellY
@@ -134,8 +134,8 @@ private fun CellGrid(
             } else {
                 val left = xOf(rect.cellX)
                 val top = yOf(rect.cellY)
-                val cellsWide = xOf(rect.right.coerceAtMost(spec.columns)) - left
-                val cellsTall = yOf(rect.bottom.coerceAtMost(spec.rows)) - top
+                val cellsWide = (xOf(rect.right.coerceAtMost(spec.columns)) - left).coerceAtLeast(0)
+                val cellsTall = (yOf(rect.bottom.coerceAtMost(spec.rows)) - top).coerceAtLeast(0)
                 measurable.measure(Constraints.fixed(cellsWide, cellsTall)) to IntOffset(left, top)
             }
         }

@@ -45,7 +45,8 @@ fun TvAppGrid(
     var restored by remember { mutableStateOf(false) }
     val tiles = state.rowApps
     LaunchedEffect(tiles) {
-        for (tile in tiles) requesters.getOrPut(tile.packageName) { FocusRequester() }
+        val active = tiles.mapTo(mutableSetOf()) { it.packageName }
+        requesters.keys.retainAll(active)
     }
     val movingKey = state.movingKey
     LaunchedEffect(movingKey, state.rowApps) {
@@ -92,13 +93,16 @@ fun TvAppGrid(
                                     .animatedOffsetX(pitch * indexInRow),
                             ) {
                                 val held = movingKey == tile.packageName
+                                val tileRequester = remember(tile.packageName) {
+                                    requesters.getOrPut(tile.packageName) { FocusRequester() }
+                                }
                                 TvBannerTile(
                                     tile = tile,
                                     tileWidth = tileW,
                                     artHeight = artH,
                                     moving = held,
                                     dimmed = movingKey != null && !held,
-                                    focusRequester = requesters[tile.packageName],
+                                    focusRequester = tileRequester,
                                     onPress = { onPressTile(tile.packageName) },
                                     onEdit = { onOpenEditMenu(tile.packageName) },
                                     onMove = { step -> onMoveKey(tile.packageName, step) },

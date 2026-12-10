@@ -69,8 +69,11 @@ internal fun planDrop(
     page: Int,
 ): DropPlan? {
     if (metrics.cellWidthPx == 0 || metrics.cellHeightPx == 0) return null
-    val (cellX, cellY) = metrics.cellAt(at.x - pageBounds.left, at.y - pageBounds.top)
-    val wanted = CellRect(cellX, cellY, payload.rect.spanX, payload.rect.spanY)
+    val clampedSpan = spec.clampSpan(payload.rect)
+    val (rawX, rawY) = metrics.cellAt(at.x - pageBounds.left, at.y - pageBounds.top)
+    val cellX = rawX.coerceIn(0, (spec.columns - clampedSpan.spanX).coerceAtLeast(0))
+    val cellY = rawY.coerceIn(0, (spec.rows - clampedSpan.spanY).coerceAtLeast(0))
+    val wanted = CellRect(cellX, cellY, clampedSpan.spanX, clampedSpan.spanY)
     val fromHere = payload.origin is ContainerRef.Desktop && payload.originScreen == page
     val direction = if (fromHere) GridReorder.directionOf(payload.rect, wanted) else null
     return GridPreview.plan(spec, placed, payload.itemId, wanted, direction)

@@ -16,6 +16,7 @@ import com.vayunmathur.library.wearlink.launcher.WearLauncherProtocol
 import com.vayunmathur.library.wearlink.launcher.WearLauncherWatchState
 import com.vayunmathur.library.wearlink.launcher.buildWearFavorites
 import com.vayunmathur.library.wearlink.launcher.wearLauncherCompanionPresent
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -160,7 +161,7 @@ class WearLauncherSync private constructor(context: Context) {
         return sent
     }
 
-    private suspend fun buildSnapshot() = runCatching {
+    private suspend fun buildSnapshot() = try {
         val items = LauncherRepository.get(appContext).getAll()
         val pm = appContext.packageManager
         val candidates = items
@@ -178,7 +179,12 @@ class WearLauncherSync private constructor(context: Context) {
                 )
             }
         buildWearFavorites(candidates, System.currentTimeMillis())
-    }.onFailure { Log.status(TAG, "build favorites failed: ${it.message}") }.getOrNull()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.status(TAG, "build favorites failed: ${e.message}")
+        null
+    }
 
     private fun appLabel(pm: PackageManager, packageName: String): String = runCatching {
         pm.getApplicationLabel(pm.getApplicationInfo(packageName, 0)).toString()

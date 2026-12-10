@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Intent
 import androidx.core.net.toUri
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -16,8 +17,11 @@ import com.vayunmathur.launcher.domain.ContainerRef
 import com.vayunmathur.launcher.domain.GridSpec
 import com.vayunmathur.launcher.domain.PackageKey
 import com.vayunmathur.library.util.DataStoreUtils
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.sync.Mutex
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Owns the workspace, the app list, the widget host and the preferences, and exposes
@@ -29,14 +33,19 @@ import kotlinx.coroutines.flow.StateFlow
  * Also the one [IconLoader]: icon rasterisation is cached per process, and the cache has to
  * outlive any single screen.
  */
-class LauncherViewModel(app: Application) : AndroidViewModel(app),
-    HomeActions by LauncherHomeOpsHolder,
-    DrawerActions by LauncherDrawerOpsHolder,
-    FolderActions by LauncherFolderOpsHolder,
-    ItemMenuActions by LauncherItemMenuOpsHolder,
-    WidgetPickerActions by LauncherWidgetOpsHolder,
-    SettingsActions by LauncherSettingsOpsHolder,
-    IconLoader by LauncherIconOpsHolder {
+class LauncherViewModel private constructor(
+    app: Application,
+    private val ops: LauncherOpsDelegate,
+) : AndroidViewModel(app),
+    HomeActions by ops,
+    DrawerActions by ops,
+    FolderActions by ops,
+    ItemMenuActions by ops,
+    WidgetPickerActions by ops,
+    SettingsActions by ops,
+    IconLoader by ops {
+
+    constructor(app: Application) : this(app, LauncherOpsDelegate())
 
     internal val ds = DataStoreUtils.getInstance(app)
     internal val repository = LauncherRepository.get(app)
@@ -89,6 +98,21 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app),
     /** Launch counts by activity-in-profile, which is what the predictions row is ordered by. */
     internal val launchCounts = mutableMapOf<ComponentKey, Long>()
 
+    /** Serializes grid mutations so back-to-back setters cannot clobber each other. */
+    internal val gridMutex = Mutex()
+
+    /** Serializes add-new-apps-to-home seen-set diffs across concurrent package refreshes. */
+    internal val newAppsMutex = Mutex()
+
+    /** Active NotificationDotState collector; cancelled in onStop and onCleared. */
+    internal var notificationDotJob: Job? = null
+
+    /** Bumped whenever cached icons are invalidated so Compose icon loaders re-run. */
+    internal val iconRevisionState = mutableIntStateOf(0)
+
+    /** Preference keys mutated in-session so async cold-start hydration never overwrites them. */
+    internal val mutatedPrefKeys: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
     /**
      * Whether each package is a system app, cached for the life of the process.
      *
@@ -97,25 +121,21 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app),
      * commit, on the main thread, for something that cannot change without the package being
      * replaced (which takes the row with it through reconciliation anyway).
      */
-    internal val systemApps = mutableMapOf<String, Boolean>()
+    internal val systemApps = ConcurrentHashMap<String, Boolean>()
 
     // Widget-picker loading, querying, adding and hosted views live in LauncherWidgets.kt.
     internal var allWidgetGroups: List<WidgetGroup> = emptyList()
 
     init {
+        ops.bind(this)
         loadPreferencesImpl()
         loadLaunchCounts()
         observeWorkspaceImpl()
-        LauncherHomeOpsHolder.bind(this)
-        LauncherDrawerOpsHolder.bind(this)
-        LauncherFolderOpsHolder.bind(this)
-        LauncherItemMenuOpsHolder.bind(this)
-        LauncherWidgetOpsHolder.bind(this)
-        LauncherSettingsOpsHolder.bind(this)
-        LauncherIconOpsHolder.bind(this)
     }
 
     override fun onCleared() {
+        notificationDotJob?.cancel()
+        notificationDotJob = null
         appsMonitor.stop()
         widgetHost.stopListeningSafely()
         bridge = null

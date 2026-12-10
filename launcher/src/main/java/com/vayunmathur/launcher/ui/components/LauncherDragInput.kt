@@ -22,6 +22,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import com.vayunmathur.launcher.domain.FastScroll
 import com.vayunmathur.library.ui.Haptics
 import com.vayunmathur.library.ui.rememberHaptics
+import kotlinx.coroutines.CancellationException
 import kotlin.math.abs
 
 /**
@@ -152,21 +153,26 @@ fun Modifier.launcherDragInput(
                 onLongPressItem(payload, payload.sourceBounds)
 
                 var dragging = false
-                while (true) {
-                    val event = awaitPointerEvent(PointerEventPass.Initial)
-                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                    // From here the gesture is ours, so the pager and the icon below both see it
-                    // as already handled - which is also what cancels the icon's pending click.
-                    change.consume()
-                    if (!dragging && (change.position - down.position).getDistance() > slop) {
-                        dragging = true
-                        onDismissPopup()
-                        onDragStart(payload)
-                        controller.start(payload, change.position + origin)
-                    } else if (dragging) {
-                        controller.move(change.position + origin)
+                try {
+                    while (true) {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                        // From here the gesture is ours, so the pager and the icon below both see it
+                        // as already handled - which is also what cancels the icon's pending click.
+                        change.consume()
+                        if (!dragging && (change.position - down.position).getDistance() > slop) {
+                            dragging = true
+                            onDismissPopup()
+                            onDragStart(payload)
+                            controller.start(payload, change.position + origin)
+                        } else if (dragging) {
+                            controller.move(change.position + origin)
+                        }
+                        if (!change.pressed) break
                     }
-                    if (!change.pressed) break
+                } catch (e: CancellationException) {
+                    if (dragging) controller.cancel()
+                    throw e
                 }
 
                 // Accepted or refused is the one thing the finger cannot see for itself, since
@@ -305,22 +311,25 @@ private suspend fun AwaitPointerEventScope.trackFastScroll(
         return FastScroll.sectionAt(fraction, strip.sections)
     }
 
-    down.consume()
-    var section = report(down.position.y)
-    haptics.tick()
+    try {
+        down.consume()
+        var section = report(down.position.y)
+        haptics.tick()
 
-    while (true) {
-        val event = awaitPointerEvent(PointerEventPass.Initial)
-        val change = event.changes.firstOrNull { it.id == down.id } ?: break
-        change.consume()
-        val next = report(change.position.y)
-        if (next != null && next != section) {
-            section = next
-            haptics.tick()
+        while (true) {
+            val event = awaitPointerEvent(PointerEventPass.Initial)
+            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+            change.consume()
+            val next = report(change.position.y)
+            if (next != null && next != section) {
+                section = next
+                haptics.tick()
+            }
+            if (!change.pressed) break
         }
-        if (!change.pressed) break
+    } finally {
+        strip.active = null
     }
-    strip.active = null
 }
 
 /**

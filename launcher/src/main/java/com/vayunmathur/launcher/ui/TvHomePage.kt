@@ -35,7 +35,13 @@ fun TvHomePage(
         onUninstallOrInfo = viewModel::uninstallOrInfo,
         onFocusTile = viewModel::noteFocus,
         onRequestHomeRole = remember(viewModel, context) {
-            { viewModel.requestHomeRole(context as android.app.Activity) }
+            { context.findActivity()?.let { viewModel.requestHomeRole(it) } }
         },
     )
+}
+
+private tailrec fun android.content.Context.findActivity(): android.app.Activity? = when (this) {
+    is android.app.Activity -> this
+    is android.content.ContextWrapper -> baseContext.findActivity()
+    else -> null
 }
