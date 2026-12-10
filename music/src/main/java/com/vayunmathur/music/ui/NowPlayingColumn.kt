@@ -178,8 +178,14 @@ internal fun PlayerColumn(
             // Progress Slider
             Column {
                 Slider(
-                    value = if (state.durationMs > 0) state.positionMs.toFloat() / state.durationMs.toFloat() else 0f,
-                    onValueChange = { actions.seekTo((it * state.durationMs).toLong()) }
+                    value = if (state.durationMs > 0) {
+                        (state.positionMs.toFloat() / state.durationMs.toFloat()).coerceIn(0f, 1f)
+                    } else {
+                        0f
+                    },
+                    onValueChange = {
+                        if (state.durationMs > 0) actions.seekTo((it * state.durationMs).toLong())
+                    },
                 )
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(formatDuration(state.positionMs), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)

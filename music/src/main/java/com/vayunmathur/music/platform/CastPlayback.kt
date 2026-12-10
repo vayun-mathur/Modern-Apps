@@ -14,6 +14,7 @@ import com.vayunmathur.sdk.cast.CastException
 import com.vayunmathur.sdk.cast.CastResource
 import com.vayunmathur.sdk.cast.PlaybackCommand
 import com.vayunmathur.sdk.cast.PlaybackState
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -202,7 +203,21 @@ object CastPlayback {
             _state.value = State.Casting(session.receiverName)
             Log.status(TAG, "casting to '${session.receiverName}'")
             true
+        } catch (e: CancellationException) {
+            newClient.close()
+            _state.compareAndSet(State.Connecting, State.Idle)
+            throw e
         } catch (e: CastException) {
+            Log.status(TAG, "could not start casting", e)
+            newClient.close()
+            _state.value = State.Idle
+            false
+        } catch (e: IllegalStateException) {
+            Log.status(TAG, "could not start casting", e)
+            newClient.close()
+            _state.value = State.Idle
+            false
+        } catch (e: SecurityException) {
             Log.status(TAG, "could not start casting", e)
             newClient.close()
             _state.value = State.Idle
@@ -552,7 +567,12 @@ object CastPlayback {
     private fun isOpus(context: Context, uri: Uri): Boolean = runCatching {
         context.contentResolver.openInputStream(uri)?.use { input ->
             val head = ByteArray(SNIFF_BYTES)
-            val read = input.read(head)
+            var read = 0
+            while (read < head.size) {
+                val n = input.read(head, read, head.size - read)
+                if (n < 0) break
+                read += n
+            }
             if (read < MIN_OPUS_HEADER_BYTES) return@use false
             val magic = String(head, 0, 4, Charsets.ISO_8859_1)
             magic == "OggS" && String(head, 0, read, Charsets.ISO_8859_1).contains("OpusHead")

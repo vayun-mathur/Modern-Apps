@@ -203,12 +203,26 @@ private fun PreviewCard(player: ExoPlayer, title: String, onClose: () -> Unit) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(formatDuration(position.toLong()), style = MaterialTheme.typography.bodySmall)
                 Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                    IconButton(onClick = {
-                        if (player.isPlaying) player.pause() else player.play()
-                    }) { if (isPlaying) IconPause() else IconPlay() }
+                    IconButton(onClick = { togglePreviewPlayback(player) }) {
+                        if (isPlaying) IconPause() else IconPlay()
+                    }
                 }
                 Text(formatDuration(total), style = MaterialTheme.typography.bodySmall)
             }
         }
+    }
+}
+
+/** Toggles preview playback, restarting from 0 when the track already ended. */
+internal fun togglePreviewPlayback(player: Player) {
+    if (player.isPlaying) {
+        player.pause()
+    } else {
+        if (player.playbackState == Player.STATE_ENDED) {
+            player.seekTo(0L)
+        } else if (player.playbackState == Player.STATE_IDLE && player.mediaItemCount > 0) {
+            player.prepare()
+        }
+        player.play()
     }
 }

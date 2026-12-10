@@ -177,6 +177,21 @@ class PlaybackService : MediaLibraryService() {
 
     @OptIn(UnstableApi::class)
     private inner class MediaSessionCallback : MediaLibrarySession.Callback {
+        override fun onConnect(
+            session: MediaSession,
+            controller: MediaSession.ControllerInfo,
+        ): MediaSession.ConnectionResult {
+            val base = super.onConnect(session, controller)
+            val sessionCommands = base.availableSessionCommands.buildUpon()
+                .add(SessionCommand(ACTION_SHUFFLE, Bundle.EMPTY))
+                .add(SessionCommand(ACTION_REPEAT, Bundle.EMPTY))
+                .build()
+            return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+                .setAvailableSessionCommands(sessionCommands)
+                .setAvailablePlayerCommands(base.availablePlayerCommands)
+                .build()
+        }
+
         // Handle the button clicks
         override fun onCustomCommand(
             session: MediaSession,
@@ -216,7 +231,10 @@ class PlaybackService : MediaLibraryService() {
             params: LibraryParams?
         ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> =
             Futures.immediateFuture(
-                LibraryResult.ofItemList(ImmutableList.copyOf(libraryTree.children(parentId)), params)
+                LibraryResult.ofItemList(
+                    ImmutableList.copyOf(paginateItems(libraryTree.children(parentId), page, pageSize)),
+                    params,
+                )
             )
 
         override fun onGetItem(
@@ -249,7 +267,10 @@ class PlaybackService : MediaLibraryService() {
             params: LibraryParams?
         ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> =
             Futures.immediateFuture(
-                LibraryResult.ofItemList(ImmutableList.copyOf(libraryTree.searchResults(query)), params)
+                LibraryResult.ofItemList(
+                    ImmutableList.copyOf(paginateItems(libraryTree.searchResults(query), page, pageSize)),
+                    params,
+                )
             )
 
         // ── Playback resolution (browse taps + voice "play X") ────────────────
@@ -282,6 +303,7 @@ class PlaybackService : MediaLibraryService() {
             return
         }
         libraryTree.release()
+        mainHandler.removeCallbacksAndMessages(null)
         castQueue?.release()
         castQueue = null
         mediaSession?.run {
@@ -293,4 +315,14 @@ class PlaybackService : MediaLibraryService() {
         }
         super.onDestroy()
     }
+}
+
+/** Slices a browse/search result list according to Media3's 0-based [page] and [pageSize]. */
+internal fun paginateItems(items: List<MediaItem>, page: Int, pageSize: Int): List<MediaItem> {
+    if (items.isEmpty() || page < 0 || pageSize <= 0) return emptyList()
+    if (page == 0 && pageSize >= items.size) return items
+    val fromIndex = page.toLong() * pageSize.toLong()
+    if (fromIndex >= items.size) return emptyList()
+    val toIndex = minOf(items.size.toLong(), fromIndex + pageSize.toLong()).toInt()
+    return items.subList(fromIndex.toInt(), toIndex)
 }

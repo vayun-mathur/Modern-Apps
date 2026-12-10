@@ -26,6 +26,11 @@ class MusicCarState(
     }
 
     @Synchronized
+    fun unobserve(onChange: () -> Unit) {
+        observers -= onChange
+    }
+
+    @Synchronized
     fun notifyChanged() {
         val current = observers.toList()
         for (observer in current) {

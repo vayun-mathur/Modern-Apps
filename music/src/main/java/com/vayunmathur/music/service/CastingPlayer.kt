@@ -142,7 +142,7 @@ class CastingPlayer(private val local: Player) : ForwardingSimpleBasePlayer(loca
             // `STATE_ENDED` - and a track that finished while its last read was outstanding reports
             // both, so this would throw on the application thread rather than merely look wrong.
             .setIsLoading(playbackState == Player.STATE_BUFFERING)
-            .setPlaybackParameters(PlaybackParameters(playback.speed))
+            .setPlaybackParameters(PlaybackParameters(sanitizeSpeed(playback.speed)))
             .setContentPositionMs(positions)
             // The television reports no buffered extent, so the honest answer is "as far as it has
             // played" - and a buffered position behind the current one is rejected outright.
@@ -194,10 +194,11 @@ class CastingPlayer(private val local: Player) : ForwardingSimpleBasePlayer(loca
         positionMs: Long,
         seekCommand: Int,
     ): ListenableFuture<*> {
-        if (!casting || !isWithinCurrentItem(seekCommand)) {
+        if (!casting || !isWithinCurrentItem(seekCommand, mediaItemIndex, local.currentMediaItemIndex)) {
             return super.handleSeek(mediaItemIndex, positionMs, seekCommand)
         }
-        CastPlayback.send(PlaybackCommand(PlaybackAction.SeekTo, positionMs.toDouble()))
+        val targetMs = if (positionMs == androidx.media3.common.C.TIME_UNSET) 0L else positionMs.coerceAtLeast(0L)
+        CastPlayback.send(PlaybackCommand(PlaybackAction.SeekTo, targetMs.toDouble()))
         return Futures.immediateVoidFuture()
     }
 
@@ -225,18 +226,32 @@ class CastingPlayer(private val local: Player) : ForwardingSimpleBasePlayer(loca
      */
     private fun supplierFor(playback: CastPlayback.TvPlayback): PositionSupplier {
         val state = playback.state
+        val speed = sanitizeSpeed(state.speed)
         val elapsed = System.currentTimeMillis() - playback.receivedAtMs
-        val from = anchoredPositionMs(state.positionMs, state.speed, state.playing, elapsed)
+        val from = anchoredPositionMs(state.positionMs, speed, state.playing, elapsed)
         if (!state.playing) return PositionSupplier.getConstant(from)
-        return PositionSupplier.getExtrapolating(from, state.speed)
+        return PositionSupplier.getExtrapolating(from, speed)
     }
 
-    private fun isWithinCurrentItem(seekCommand: Int): Boolean =
-        seekCommand == Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM ||
-            seekCommand == Player.COMMAND_SEEK_BACK ||
-            seekCommand == Player.COMMAND_SEEK_FORWARD
-
     internal companion object {
+
+        /** Clamps non-positive or non-finite TV speeds so `PlaybackParameters` never throws. */
+        internal fun sanitizeSpeed(speed: Float): Float =
+            if (speed.isFinite() && speed > 0f) speed else 1f
+
+        internal fun isWithinCurrentItem(
+            seekCommand: Int,
+            mediaItemIndex: Int,
+            currentMediaItemIndex: Int,
+        ): Boolean = when (seekCommand) {
+            Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM,
+            Player.COMMAND_SEEK_BACK,
+            Player.COMMAND_SEEK_FORWARD,
+            Player.COMMAND_SEEK_TO_DEFAULT_POSITION -> true
+            Player.COMMAND_SEEK_TO_MEDIA_ITEM,
+            Player.COMMAND_SEEK_TO_PREVIOUS -> mediaItemIndex == currentMediaItemIndex
+            else -> false
+        }
 
         /**
          * Whether the user is asking for playback, from the two flags a snapshot carries.
@@ -306,8 +321,9 @@ class CastingPlayer(private val local: Player) : ForwardingSimpleBasePlayer(loca
             playing: Boolean,
             elapsedMs: Long,
         ): Long {
-            if (!playing) return positionMs
-            return positionMs + (elapsedMs.coerceAtLeast(0) * speed).toLong()
+            val base = positionMs.coerceAtLeast(0L)
+            if (!playing) return base
+            return base + (elapsedMs.coerceAtLeast(0) * sanitizeSpeed(speed)).toLong()
         }
 
         /**

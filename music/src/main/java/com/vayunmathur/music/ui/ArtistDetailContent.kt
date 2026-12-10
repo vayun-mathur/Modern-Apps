@@ -115,7 +115,7 @@ fun ArtistDetailContent(
                 albumMusic.sumOf { it.duration }
             }
             val albumYear = remember(albumMusic) {
-                val year = albumMusic.firstOrNull()?.year ?: 0
+                val year = albumMusic.firstOrNull { it.year > 0 }?.year ?: 0
                 if (year > 0) year.toString() else "Unknown"
             }
 

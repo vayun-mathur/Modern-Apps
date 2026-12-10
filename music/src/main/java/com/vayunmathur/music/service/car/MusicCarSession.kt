@@ -4,11 +4,11 @@ import android.content.ComponentName
 import android.content.Intent
 import androidx.car.app.Screen
 import androidx.car.app.Session
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
-import com.google.common.util.concurrent.MoreExecutors
 import com.vayunmathur.music.service.MusicLibraryTree
 import com.vayunmathur.music.service.PlaybackService
 
@@ -33,19 +33,22 @@ class MusicCarSession : Session() {
             carContext,
             ComponentName(carContext, PlaybackService::class.java),
         )
+        var destroyed = false
         val future = MediaController.Builder(carContext, token).buildAsync()
         future.addListener(
             {
+                if (destroyed) return@addListener
                 state.controller = runCatching { future.get() }.getOrNull()
                 state.notifyChanged()
             },
-            MoreExecutors.directExecutor(),
+            ContextCompat.getMainExecutor(carContext),
         )
 
         lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onDestroy(owner: LifecycleOwner) {
-                runCatching { future.get() }.getOrNull()?.release()
+                destroyed = true
                 state.controller = null
+                MediaController.releaseFuture(future)
                 tree.release()
             }
         })

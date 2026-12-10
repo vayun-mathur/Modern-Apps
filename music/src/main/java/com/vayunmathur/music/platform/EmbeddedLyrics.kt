@@ -3,6 +3,7 @@ package com.vayunmathur.music.platform
 import android.content.Context
 import android.net.Uri
 import java.io.FileInputStream
+import java.io.IOException
 import java.io.InputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -75,6 +76,8 @@ object EmbeddedLyrics {
         null
     } catch (_: SecurityException) {
         null
+    } catch (_: IOException) {
+        null
     }
 
     private enum class Container { OGG, FLAC, MP4 }
@@ -105,11 +108,9 @@ object EmbeddedLyrics {
         var packetIndex = 0
         val packet = java.io.ByteArrayOutputStream()
         while (offset + OGG_PAGE_HEADER_MIN <= data.size) {
-            val next = consumeOggPage(data, offset, packet)
-            if (next == null) break
+            val next = consumeOggPage(data, offset, packet) ?: break
             offset = next.first
-            val completed = next.second
-            if (completed != null) {
+            for (completed in next.second) {
                 if (packetIndex == COMMENT_PACKET_INDEX) return lyricsFromCommentPacket(completed)
                 packetIndex++
             }
@@ -121,7 +122,7 @@ object EmbeddedLyrics {
         data: ByteArray,
         offset: Int,
         packet: java.io.ByteArrayOutputStream,
-    ): Pair<Int, ByteArray?>? {
+    ): Pair<Int, List<ByteArray>>? {
         if (String(data, offset, MAGIC_TEXT_LENGTH, Charsets.ISO_8859_1) != "OggS") {
             return null
         }
@@ -129,21 +130,23 @@ object EmbeddedLyrics {
         val tableStart = offset + OGG_PAGE_HEADER_MIN
         if (tableStart + segmentCount > data.size) return null
         var payloadSize = 0
-        var packetEnds = false
         for (i in 0 until segmentCount) {
-            val segment = data[tableStart + i].toInt() and BYTE_MASK
-            payloadSize += segment
-            if (segment < OGG_SEGMENT_TERMINATOR) packetEnds = true
+            payloadSize += data[tableStart + i].toInt() and BYTE_MASK
         }
         val payloadStart = tableStart + segmentCount
         if (payloadStart + payloadSize > data.size) return null
-        packet.write(data, payloadStart, payloadSize)
-        val completed = if (packetEnds) {
-            val bytes = packet.toByteArray()
-            packet.reset()
-            bytes
-        } else {
-            null
+        val completed = mutableListOf<ByteArray>()
+        var cursor = payloadStart
+        for (i in 0 until segmentCount) {
+            val segment = data[tableStart + i].toInt() and BYTE_MASK
+            if (segment > 0) {
+                packet.write(data, cursor, segment)
+                cursor += segment
+            }
+            if (segment < OGG_SEGMENT_TERMINATOR) {
+                completed.add(packet.toByteArray())
+                packet.reset()
+            }
         }
         return (payloadStart + payloadSize) to completed
     }
@@ -190,10 +193,17 @@ object EmbeddedLyrics {
         val length = ((header[1].toInt() and BYTE_MASK) shl SHIFT_SHORT_HIGH) or
             ((header[SHORT_HIGH_BYTE].toInt() and BYTE_MASK) shl SHIFT_BYTE_MID) or
             (header[SHORT_LOW_BYTE].toInt() and BYTE_MASK)
-        if (length < 0 || length > OGG_SCAN_BYTES) return null
-        val block = input.readNBytesCompat(length)
-        if (block.size < length) return null
-        return FlacBlock(isLast, blockType == FLAC_BLOCK_HEADER, block)
+        if (length < 0) return null
+        if (blockType == FLAC_BLOCK_HEADER) {
+            if (length > OGG_SCAN_BYTES) return null
+            val block = input.readNBytesCompat(length)
+            if (block.size < length) return null
+            return FlacBlock(isLast, true, block)
+        }
+        // Non-comment blocks (e.g. multi-MB embedded cover art PICTURE blocks) are skipped
+        // without allocating their payload so comments placed after them remain readable.
+        if (length > MAX_MOOV_BYTES || !input.skipExactCompat(length)) return null
+        return FlacBlock(isLast, false, ByteArray(0))
     }
 
     private fun lyricsFromVorbisComments(buf: ByteArray, start: Int): String? {
@@ -210,10 +220,12 @@ object EmbeddedLyrics {
 
     private fun vorbisEntries(buf: ByteArray, start: Int): List<String>? {
         var offset = start
-        if (offset + INT_BYTES > buf.size) return null
+        if (offset < 0 || offset > buf.size - INT_BYTES) return null
         val vendorLength = readIntLe(buf, offset)
-        offset += INT_BYTES + vendorLength
-        if (offset + INT_BYTES > buf.size || vendorLength < 0) return null
+        offset += INT_BYTES
+        if (vendorLength < 0 || vendorLength > buf.size - offset) return null
+        offset += vendorLength
+        if (offset > buf.size - INT_BYTES) return null
         val count = readIntLe(buf, offset)
         offset += INT_BYTES
         if (count < 0 || count > VORBIS_COMMENT_LIMIT) return null
@@ -227,10 +239,10 @@ object EmbeddedLyrics {
     }
 
     private fun readVorbisEntry(buf: ByteArray, offset: Int): Pair<String, Int>? {
-        if (offset + INT_BYTES > buf.size) return null
+        if (offset < 0 || offset > buf.size - INT_BYTES) return null
         val length = readIntLe(buf, offset)
         val start = offset + INT_BYTES
-        if (length < 0 || start + length > buf.size) return null
+        if (length < 0 || length > buf.size - start) return null
         val entry = String(buf, start, length, Charsets.UTF_8)
         return entry to (start + length)
     }
@@ -307,22 +319,8 @@ object EmbeddedLyrics {
         return lyricsFromIlst(ilst)
     }
 
-    private fun findIlst(moov: ByteArray): ByteArray? {
-        fun descend(start: Int, end: Int, path: List<String>): ByteArray? {
-            var offset = start
-            while (offset + MP4_BOX_HEADER <= end) {
-                val size = readIntBe(moov, offset)
-                val type = String(moov, offset + INT_BYTES, MAGIC_TEXT_LENGTH, Charsets.ISO_8859_1)
-                val boxEnd = if (size == 0) end else offset + size
-                if (size < MP4_BOX_HEADER || boxEnd > end) return null
-                val found = matchIlstLevel(moov, offset, boxEnd, type, path)
-                if (found != null) return found
-                offset = boxEnd
-            }
-            return null
-        }
-        return descend(0, moov.size, listOf("udta", "meta", "ilst"))
-    }
+    private fun findIlst(moov: ByteArray): ByteArray? =
+        descendIlst(moov, 0, moov.size, listOf("udta", "meta", "ilst"))
 
     private fun matchIlstLevel(
         moov: ByteArray,
@@ -341,11 +339,14 @@ object EmbeddedLyrics {
 
     private fun descendIlst(moov: ByteArray, start: Int, end: Int, path: List<String>): ByteArray? {
         var offset = start
-        while (offset + MP4_BOX_HEADER <= end) {
+        while (offset >= 0 && offset <= end - MP4_BOX_HEADER) {
             val size = readIntBe(moov, offset)
             val type = String(moov, offset + INT_BYTES, MAGIC_TEXT_LENGTH, Charsets.ISO_8859_1)
-            val boxEnd = if (size == 0) end else offset + size
-            if (size < MP4_BOX_HEADER || boxEnd > end) return null
+            val boxEnd = when {
+                size == 0 -> end
+                size < MP4_BOX_HEADER || size > end - offset -> return null
+                else -> offset + size
+            }
             val found = matchIlstLevel(moov, offset, boxEnd, type, path)
             if (found != null) return found
             offset = boxEnd
@@ -355,32 +356,39 @@ object EmbeddedLyrics {
 
     private fun lyricsFromIlst(ilst: ByteArray): String? {
         var offset = 0
-        while (offset + MP4_BOX_HEADER <= ilst.size) {
+        while (offset >= 0 && offset <= ilst.size - MP4_BOX_HEADER) {
             val size = readIntBe(ilst, offset)
-            if (size < MP4_BOX_HEADER || offset + size > ilst.size) break
+            val boxEnd = when {
+                size == 0 -> ilst.size
+                size < MP4_BOX_HEADER || size > ilst.size - offset -> break
+                else -> offset + size
+            }
             val type = String(ilst, offset + INT_BYTES, MAGIC_TEXT_LENGTH, Charsets.ISO_8859_1)
             if (type == "\u00A9lyr") {
-                lyricsFromLyrBox(ilst, offset + MP4_BOX_HEADER, offset + size)?.let { return it }
+                lyricsFromLyrBox(ilst, offset + MP4_BOX_HEADER, boxEnd)?.let { return it }
             }
-            offset += size
+            offset = boxEnd
         }
         return null
     }
 
     private fun lyricsFromLyrBox(ilst: ByteArray, start: Int, end: Int): String? {
         var inner = start
-        while (inner + MP4_BOX_HEADER <= end) {
+        while (inner >= 0 && inner <= end - MP4_BOX_HEADER) {
             val dataSize = readIntBe(ilst, inner)
-            if (dataSize < MP4_BOX_HEADER || inner + dataSize > end) break
+            val boxEnd = when {
+                dataSize == 0 -> end
+                dataSize < MP4_BOX_HEADER || dataSize > end - inner -> break
+                else -> inner + dataSize
+            }
             if (String(ilst, inner + INT_BYTES, MAGIC_TEXT_LENGTH, Charsets.ISO_8859_1) == "data") {
                 val payloadStart = inner + DATA_BOX_HEADER_SKIP
-                val payloadEnd = inner + dataSize
-                if (payloadStart < payloadEnd) {
-                    String(ilst, payloadStart, payloadEnd - payloadStart, Charsets.UTF_8)
+                if (payloadStart < boxEnd) {
+                    String(ilst, payloadStart, boxEnd - payloadStart, Charsets.UTF_8)
                         .ifBlank { null }?.let { return it }
                 }
             }
-            inner += dataSize
+            inner = boxEnd
         }
         return null
     }
@@ -406,4 +414,22 @@ object EmbeddedLyrics {
         }
         return if (read == count) out else out.copyOf(read)
     }
+
+    private fun InputStream.skipExactCompat(count: Int): Boolean {
+        var remaining = count.toLong()
+        val scratch = ByteArray(SKIP_BUFFER_BYTES)
+        while (remaining > 0L) {
+            val skipped = skip(remaining)
+            if (skipped > 0L) {
+                remaining -= skipped
+            } else {
+                val read = read(scratch, 0, minOf(remaining, scratch.size.toLong()).toInt())
+                if (read < 0) return false
+                remaining -= read
+            }
+        }
+        return true
+    }
+
+    private const val SKIP_BUFFER_BYTES = 8 * 1024
 }

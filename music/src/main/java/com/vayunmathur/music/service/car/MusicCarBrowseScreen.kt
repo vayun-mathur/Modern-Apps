@@ -20,6 +20,8 @@ import androidx.car.app.model.TabContents
 import androidx.car.app.model.TabTemplate
 import androidx.car.app.model.Template
 import androidx.core.graphics.drawable.IconCompat
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
 import androidx.media3.common.MediaItem
 import com.vayunmathur.music.R
 import com.vayunmathur.music.service.MusicLibraryTree
@@ -53,8 +55,15 @@ class MusicCarBrowseScreen(
         const val MIN_API_CHIPS = 9
     }
 
+    private val onStateChanged: () -> Unit = { invalidate() }
+
     init {
-        state.observe { invalidate() }
+        state.observe(onStateChanged)
+        lifecycle.addObserver(object : DefaultLifecycleObserver {
+            override fun onDestroy(owner: LifecycleOwner) {
+                state.unobserve(onStateChanged)
+            }
+        })
     }
 
     override fun onGetTemplate(): Template {
@@ -181,7 +190,7 @@ class MusicCarBrowseScreen(
         controller.setMediaItems(playables)
         controller.prepare()
         controller.play()
-        state.tree.markPlayed(mediaIds)
+        state.tree.markPlayed(listOf(playables.first().mediaId))
         screenManager.push(MusicCarPlaybackScreen(carContext, state))
     }
 
@@ -368,7 +377,7 @@ class MusicCarBrowseScreen(
         controller.setMediaItems(playables)
         controller.prepare()
         controller.play()
-        state.tree.markPlayed(mediaIds)
+        state.tree.markPlayed(listOf(playables.first().mediaId))
         screenManager.push(MusicCarPlaybackScreen(carContext, state))
     }
 }

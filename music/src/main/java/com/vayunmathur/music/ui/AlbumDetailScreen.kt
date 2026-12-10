@@ -32,7 +32,7 @@ fun AlbumDetailScreen(backStack: NavBackStack<Route>, musicViewModel: MusicViewM
     }
 
     val albumYear = remember(musicInAlbum) {
-        val extractedYear = musicInAlbum.firstOrNull()?.year ?: 0
+        val extractedYear = musicInAlbum.firstOrNull { it.year > 0 }?.year ?: 0
         if (extractedYear > 0) extractedYear.toString() else "Unknown Year"
     }
 

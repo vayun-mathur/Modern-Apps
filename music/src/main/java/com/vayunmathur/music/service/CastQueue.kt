@@ -50,6 +50,9 @@ class CastQueue(context: Context, private val local: ExoPlayer) {
     /** What the television was last told to play, so an `ended` is attributed to the right item. */
     private var offered: String? = null
 
+    /** An offer deferred while the in-memory library had not finished its first emission yet. */
+    private var pendingOffer: Pair<MediaItem, Long>? = null
+
     /**
      * Whether the current `ended` has already been acted on.
      *
@@ -83,6 +86,11 @@ class CastQueue(context: Context, private val local: ExoPlayer) {
         scope.launch {
             MusicRepository.get(app).music.collect { songs ->
                 library = songs.associateBy { it.id }
+                val pending = pendingOffer
+                if (casting && pending != null) {
+                    pendingOffer = null
+                    offer(pending.first, pending.second)
+                }
             }
         }
         scope.launch { CastPlayback.state.collect { onCastState(it) } }
@@ -127,6 +135,7 @@ class CastQueue(context: Context, private val local: ExoPlayer) {
      */
     private fun end() {
         offered = null
+        pendingOffer = null
         advancedOnEnded = false
         local.volume = localVolume
         if (local.currentMediaItem != null) {
@@ -196,9 +205,11 @@ class CastQueue(context: Context, private val local: ExoPlayer) {
         val resourceId = item?.mediaId ?: return
         val song = resourceId.toLongOrNull()?.let { library[it] }
         if (song == null) {
+            if (library.isEmpty()) pendingOffer = item to startPositionMs
             Log.status(TAG, "nothing in the library for '$resourceId'; the TV was not told to play")
             return
         }
+        pendingOffer = null
         offered = resourceId
         scope.launch { CastPlayback.play(app, song, startPositionMs) }
     }

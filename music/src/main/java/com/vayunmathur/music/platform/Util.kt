@@ -190,6 +190,7 @@ private fun readSong(cursor: android.database.Cursor, columns: SongColumns): Mus
 private fun splitDiscTrack(rawTrack: Int): Pair<Int, Int> {
     // MediaStore encodes multi-disc numbers as disc*1000 + track, so a value of
     // 2005 is disc 2, track 5. Split them apart instead of discarding the disc.
+    if (rawTrack <= 0) return 1 to 0
     if (rawTrack < DISC_TRACK_FACTOR) return 1 to rawTrack
     return (rawTrack / DISC_TRACK_FACTOR) to (rawTrack % DISC_TRACK_FACTOR)
 }
@@ -341,12 +342,12 @@ fun AlbumArt(artUris: List<Uri>, modifier: Modifier) {
         return
     }
     val context = LocalContext.current
-    var bitmap: Bitmap? by remember { mutableStateOf(null) }
+    var bitmap: Bitmap? by remember(artUris) { mutableStateOf(null) }
 
     // Re-run whenever the list of URIs changes
     LaunchedEffect(artUris) {
-        withContext(Dispatchers.IO) {
-            bitmap = if (artUris.size > 1) {
+        bitmap = withContext(Dispatchers.IO) {
+            if (artUris.size > 1) {
                 createCollageBitmap(context, artUris.take(COLLAGE_TILE_COUNT))
             } else {
                 // Fallback for single image
@@ -390,6 +391,7 @@ fun createCollageBitmap(context: Context, uris: List<Uri>): Bitmap {
     return result
 }
 
+@Suppress("TooGenericExceptionCaught")
 private inline fun <T> withAudioMetadata(
     context: Context,
     uri: Uri,
@@ -400,24 +402,20 @@ private inline fun <T> withAudioMetadata(
         retriever.setDataSource(context, uri)
         extract(retriever)
     }
-} catch (e: IllegalArgumentException) {
-    Log.status("MusicUtil", "Could not read audio metadata", e)
-    default
-} catch (e: SecurityException) {
-    Log.status("MusicUtil", "Could not read audio metadata", e)
-    default
-} catch (e: IllegalStateException) {
+} catch (e: RuntimeException) {
+    // MediaMetadataRetriever.setDataSource throws raw RuntimeException from JNI on corrupt/unreadable files,
+    // in addition to IllegalArgumentException, SecurityException, and IllegalStateException.
     Log.status("MusicUtil", "Could not read audio metadata", e)
     default
 }
 
 fun getRealAudioDuration(context: Context, uri: Uri): Long =
     withAudioMetadata(context, uri, 0L) {
-        it.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLong() ?: 0L
+        it.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()?.coerceAtLeast(0L) ?: 0L
     }
 
 fun formatDuration(durationMs: Long): String {
-    val totalSeconds = durationMs / MILLIS_PER_SECOND
+    val totalSeconds = durationMs.coerceAtLeast(0L) / MILLIS_PER_SECOND
     val minutes = (totalSeconds % SECONDS_PER_HOUR) / SECONDS_PER_MINUTE
     val seconds = totalSeconds % SECONDS_PER_MINUTE
     val hours = totalSeconds / SECONDS_PER_HOUR

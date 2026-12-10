@@ -18,8 +18,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 /**
  * Single source of truth for the music library.
@@ -91,6 +93,7 @@ class MusicRepository private constructor(context: Context) :
     val artists: Flow<List<Artist>> get() = _artists.onStart { ensureLoaded() }
 
     private val refreshLock = Mutex()
+    private val backfillLock = Mutex()
 
     @Volatile private var loadedOnce = false
 
@@ -113,19 +116,21 @@ class MusicRepository private constructor(context: Context) :
      * Silently yields an empty library when the audio permission has not been granted, which is the
      * ordinary state before the user accepts the prompt; the caller refreshes again afterwards.
      */
-    suspend fun refresh() = refreshLock.withLock {
-        val songs = getSongs(appContext)
-        val albums = getAlbums(appContext)
-        val artists = getArtists(appContext)
+    suspend fun refresh() = withContext(Dispatchers.IO) {
+        refreshLock.withLock {
+            val songs = getSongs(appContext)
+            val albums = getAlbums(appContext)
+            val artists = getArtists(appContext)
 
-        _albums.value = albums
-        _artists.value = artists
-        _music.value = songs
-        _albumArtistMatchings.value = albumArtistPairs(songs, artists, albums)
-            .map { (album, artist) -> ManyManyMatching(album.id, artist.id, TYPE_ALBUM_ARTIST) }
+            _albums.value = albums
+            _artists.value = artists
+            _music.value = songs
+            _albumArtistMatchings.value = albumArtistPairs(songs, artists, albums)
+                .map { (album, artist) -> ManyManyMatching(album.id, artist.id, TYPE_ALBUM_ARTIST) }
 
-        loadedOnce = true
-        _loaded.value = true
+            loadedOnce = true
+            _loaded.value = true
+        }
     }
 
     /**
@@ -139,16 +144,18 @@ class MusicRepository private constructor(context: Context) :
      * tags carry neither field are re-read on each pass, which is the price of not persisting a
      * "we looked and found nothing" marker.
      */
-    suspend fun backfillTags() {
-        val cached = musicDao.getAll().associateBy { it.id }
-        applyTagCache(cached)
-        pruneStaleTags(cached)
-        backfillFromFiles()
+    suspend fun backfillTags() = withContext(Dispatchers.IO) {
+        backfillLock.withLock {
+            val cached = musicDao.getAll().associateBy { it.id }
+            applyTagCache(cached)
+            pruneStaleTags(cached)
+            backfillFromFiles()
+        }
     }
 
     private fun applyTagCache(cached: Map<Long, Music>) {
         if (cached.isEmpty()) return
-        _music.value = _music.value.map { song -> cachedSong(song, cached[song.id]) }
+        _music.update { songs -> songs.map { song -> cachedSong(song, cached[song.id]) } }
     }
 
     private fun cachedSong(song: Music, hit: Music?): Music {
@@ -162,7 +169,10 @@ class MusicRepository private constructor(context: Context) :
 
     private suspend fun pruneStaleTags(cached: Map<Long, Music>) {
         // Entries for songs that no longer exist would otherwise accumulate forever.
+        // Skip pruning when the in-memory library is empty (e.g. before audio permission is granted)
+        // so a denied/unready scan does not wipe the entire tag cache.
         val live = _music.value.mapTo(mutableSetOf()) { it.id }
+        if (live.isEmpty()) return
         val stale = cached.keys - live
         if (stale.isNotEmpty()) stale.chunked(STALE_DELETE_BATCH).forEach { musicDao.deleteByIds(it) }
     }
@@ -175,7 +185,7 @@ class MusicRepository private constructor(context: Context) :
         resolved.chunked(TAG_CACHE_UPSERT_BATCH).forEach { musicDao.upsertAll(it) }
 
         val byId = resolved.associateBy { it.id }
-        _music.value = _music.value.map { byId[it.id] ?: it }
+        _music.update { songs -> songs.map { byId[it.id] ?: it } }
     }
 
     private fun resolveTags(song: Music): Music? {
@@ -282,14 +292,21 @@ class MusicRepository private constructor(context: Context) :
             if (fresh.isNotEmpty()) matchingDao.upsert(fresh)
         }
     }
-    suspend fun deleteMatch(left: Long, right: Long, type: Int) =
+    suspend fun deleteMatch(left: Long, right: Long, type: Int) = matchingLock.withLock {
         matchingDao.deleteMatch(left, right, type)
-    suspend fun deleteFromRight(rightId: Long, type: Int) =
+    }
+    suspend fun deleteFromRight(rightId: Long, type: Int) = matchingLock.withLock {
         matchingDao.deleteFromRight(rightId, type)
-    suspend fun deleteFromLeft(leftId: Long, type: Int) =
+    }
+    suspend fun deleteFromLeft(leftId: Long, type: Int) = matchingLock.withLock {
         matchingDao.deleteFromLeft(leftId, type)
-    suspend fun deleteByType(type: Int) = matchingDao.deleteByType(type)
-    suspend fun clearMatchings() = matchingDao.clear()
+    }
+    suspend fun deleteByType(type: Int) = matchingLock.withLock {
+        matchingDao.deleteByType(type)
+    }
+    suspend fun clearMatchings() = matchingLock.withLock {
+        matchingDao.clear()
+    }
 
     /** Shared constants and helpers for MusicRepository. */
     companion object {

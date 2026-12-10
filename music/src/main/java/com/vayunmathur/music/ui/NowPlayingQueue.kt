@@ -58,16 +58,19 @@ fun NowPlayingQueue(
         playingSongId = state.songId,
         title = origin.title,
         onJump = { index ->
-            musicViewModel.playSong(origin.songs, index, state.sourceId, state.sourceName)
+            val targetIndex = origin.upcomingOffset + index
+            musicViewModel.playSong(origin.fullOrigin, targetIndex, state.sourceId, state.sourceName)
         },
         modifier = modifier,
     )
 }
 
-/** The songs the queue panel shows, and the title above them. */
+/** The songs the queue panel shows, and the full origin list so jumping preserves earlier tracks. */
 internal data class QueueOrigin(
     val songs: List<Music>,
     val title: String,
+    val fullOrigin: List<Music> = songs,
+    val upcomingOffset: Int = 0,
 )
 
 /**
@@ -90,16 +93,19 @@ internal fun queueOriginSongs(
     val origin = when (val source = PlaybackSource.parse(sourceId)) {
         is PlaybackSource.Album -> allMusic
             .filter { it.albumId == source.albumId }
-            .sortedWith(compareBy({ it.discNumber }, { it.trackNumber }))
+            .sortedWith(compareBy({ it.discNumber }, { it.trackNumber }, { it.title.lowercase() }))
         is PlaybackSource.Playlist -> playlistSongsInOrder(allMusic, playlistMemberIds)
         is PlaybackSource.Artist -> allMusic.filter { it.artistId == source.artistId }
-        else -> allMusic.sortedBy { it.title }
+        else -> allMusic.sortedBy { it.title.lowercase() }
     }
     val currentIndex = currentSongId?.let { id -> origin.indexOfFirst { it.id == id } } ?: -1
-    val upcoming = if (currentIndex >= 0) origin.drop(currentIndex + 1) else origin
+    val offset = if (currentIndex >= 0) currentIndex + 1 else 0
+    val upcoming = if (currentIndex >= 0) origin.drop(offset) else origin
     return QueueOrigin(
         songs = upcoming,
         title = "",
+        fullOrigin = origin,
+        upcomingOffset = offset,
     )
 }
 

@@ -3,13 +3,13 @@ import android.annotation.SuppressLint
 import android.content.ComponentName
 import android.content.Context
 import android.net.Uri
+import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
-import com.google.common.util.concurrent.MoreExecutors
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.music.data.Music
 import com.vayunmathur.music.data.MusicRepository
@@ -115,6 +115,11 @@ class PlaybackManager private constructor(context: Context) {
     /** Album id -> art uri, mirrored from the library so queue items carry the cover. */
     @Volatile private var albumArt: Map<Long, String> = emptyMap()
 
+    /** Play request issued before the async controller finished connecting. */
+    private var pendingPlay: PendingPlay? = null
+
+    private data class PendingPlay(val songs: List<Music>, val startWithIndex: Int, val shuffle: Boolean)
+
     init {
         val appContext = context.applicationContext
         val sessionToken = SessionToken(appContext, ComponentName(appContext, PlaybackService::class.java))
@@ -190,11 +195,17 @@ class PlaybackManager private constructor(context: Context) {
                     })
                 }
                 _player.value = controller
+                pendingPlay?.let { pending ->
+                    pendingPlay = null
+                    playSongsInternal(pending.songs, pending.startWithIndex, pending.shuffle)
+                }
                 startProgressUpdateLoop()
             } catch (e: IllegalStateException) {
                 Log.error("PlaybackManager", "Error initializing MediaController", e)
             } catch (e: SecurityException) {
                 Log.error("PlaybackManager", "Error initializing MediaController", e)
+            } catch (e: java.util.concurrent.CancellationException) {
+                Log.error("PlaybackManager", "MediaController connection cancelled", e)
             } catch (e: java.util.concurrent.ExecutionException) {
                 // A refused session connection surfaces here, not as one of
                 // the types above: without this catch the failure escaped
@@ -204,7 +215,7 @@ class PlaybackManager private constructor(context: Context) {
                 Thread.currentThread().interrupt()
                 Log.error("PlaybackManager", "Error initializing MediaController", e)
             }
-        }, MoreExecutors.directExecutor())
+        }, ContextCompat.getMainExecutor(appContext))
 
         scope.launch {
             MusicRepository.get(appContext).albums.collect { albums ->
@@ -222,7 +233,7 @@ class PlaybackManager private constructor(context: Context) {
                 if (!playing) return@collectLatest
                 while (true) {
                     controller?.let {
-                        _currentPosition.value = it.currentPosition
+                        _currentPosition.value = it.currentPosition.coerceAtLeast(0L)
                         _duration.value = it.duration.coerceAtLeast(0L)
                     }
                     delay(PROGRESS_UPDATE_MS)
@@ -257,7 +268,12 @@ class PlaybackManager private constructor(context: Context) {
 
     private fun playSongsInternal(songs: List<Music>, startWithIndex: Int, shuffle: Boolean) {
         if (songs.isEmpty() || startWithIndex !in songs.indices) return
-        val player = controller ?: return
+        val player = controller
+        if (player == null) {
+            pendingPlay = PendingPlay(songs, startWithIndex, shuffle)
+            return
+        }
+        pendingPlay = null
 
         // Repeat is the user's setting, not a property of the new queue:
         // forcing it here silently undid an explicit off/one chosen on the
@@ -285,7 +301,7 @@ class PlaybackManager private constructor(context: Context) {
         player.play()
     }
 
-    fun togglePlayPause() = controller?.let { if (it.isPlaying) it.pause() else it.play() }
+    fun togglePlayPause() = controller?.let(::togglePlayerPlayback)
 
     fun seekTo(pos: Long) {
         val clamped = pos.coerceAtLeast(0L)
@@ -312,4 +328,22 @@ class PlaybackManager private constructor(context: Context) {
         fun getInstance(context: Context): PlaybackManager =
             INSTANCE ?: synchronized(this) { INSTANCE ?: PlaybackManager(context).also { INSTANCE = it } }
     }
+}
+
+/**
+ * Toggles play/pause on a Media3 [Player], handling `STATE_ENDED` (seek back
+ * to the start of the queue/track before playing) and `STATE_IDLE` (prepare
+ * when items are loaded) so tapping Play after a queue ends actually replays.
+ */
+internal fun togglePlayerPlayback(player: Player) {
+    if (player.isPlaying) {
+        player.pause()
+        return
+    }
+    if (player.playbackState == Player.STATE_ENDED && player.mediaItemCount > 0) {
+        player.seekTo(0, 0L)
+    } else if (player.playbackState == Player.STATE_IDLE && player.mediaItemCount > 0) {
+        player.prepare()
+    }
+    player.play()
 }

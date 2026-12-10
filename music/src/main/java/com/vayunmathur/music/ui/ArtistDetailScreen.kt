@@ -3,7 +3,6 @@ package com.vayunmathur.music.ui
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -26,9 +25,9 @@ fun ArtistDetailScreen(backStack: NavBackStack<Route>, musicViewModel: MusicView
     }
     val albumIds by musicViewModel.matchedAlbumsForArtist(artistId)
     val allAlbums by musicViewModel.albums.collectAsState()
-    val albums by remember { derivedStateOf {
+    val albums = remember(albumIds, allAlbums) {
         albumIds.mapNotNull { id -> allAlbums.find { it.id == id } }
-    } }
+    }
 
     val currentMediaItem by musicViewModel.currentMediaItem.collectAsState()
     val currentSource by musicViewModel.currentSource.collectAsState()

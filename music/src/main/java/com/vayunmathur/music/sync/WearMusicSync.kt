@@ -32,6 +32,7 @@ import com.vayunmathur.music.data.TYPE_MUSIC_PLAYLIST
 import com.vayunmathur.music.platform.FormFactor
 import com.vayunmathur.music.platform.PlaybackManager
 import com.vayunmathur.music.platform.PlaybackSource
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -174,9 +175,13 @@ object WearMusicSync {
         }
         val trackId = base.trackId
         if (base.album.isNotEmpty() || trackId == null) return base
-        val lookedUpAlbum = runCatching {
+        val lookedUpAlbum = try {
             MusicRepository.get(context).getAllMusic().firstOrNull { it.id == trackId }?.album.orEmpty()
-        }.getOrDefault("")
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: RuntimeException) {
+            ""
+        }
         return if (lookedUpAlbum.isNotEmpty()) {
             base.copy(album = lookedUpAlbum.take(WearMusicProtocol.MAX_NAME_CHARS))
         } else {
@@ -307,11 +312,12 @@ object WearMusicSync {
             }
             WearPageKey.PLAYLISTS -> {
                 val playlists = repo.getAllPlaylists()
+                val liveTrackIds = allTracks.mapTo(HashSet()) { it.id }
                 val wearPlaylists = playlists.map { playlist ->
                     WearPlaylist(
                         id = playlist.id,
                         name = playlist.name.take(WearMusicProtocol.MAX_NAME_CHARS),
-                        trackCount = repo.getFromRight(playlist.id, TYPE_MUSIC_PLAYLIST).size,
+                        trackCount = repo.getFromRight(playlist.id, TYPE_MUSIC_PLAYLIST).count { it in liveTrackIds },
                     )
                 }
                 val (slice, next) = paginateWearPage(wearPlaylists, request.cursor)

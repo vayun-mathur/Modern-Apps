@@ -209,7 +209,7 @@ class MusicViewModel(
     fun createPlaylist(name: String, onCreated: (Long) -> Unit = {}) {
         viewModelScope.launch(Dispatchers.IO) {
             val id = repository.upsertPlaylist(Playlist(name = name))
-            onCreated(id)
+            withContext(Dispatchers.Main.immediate) { onCreated(id) }
         }
     }
 
@@ -221,21 +221,21 @@ class MusicViewModel(
         viewModelScope.launch(Dispatchers.IO) {
             repository.deleteFromRight(playlist.id, TYPE_MUSIC_PLAYLIST)
             repository.deletePlaylistById(playlist.id)
-            onDone()
+            withContext(Dispatchers.Main.immediate) { onDone() }
         }
     }
 
     fun addMusicToPlaylist(playlistId: Long, musicId: Long, onDone: () -> Unit = {}) {
         viewModelScope.launch(Dispatchers.IO) {
             repository.upsertMatching(ManyManyMatching(musicId, playlistId, TYPE_MUSIC_PLAYLIST))
-            onDone()
+            withContext(Dispatchers.Main.immediate) { onDone() }
         }
     }
 
     fun removeMusicFromPlaylist(playlistId: Long, musicId: Long, onDone: () -> Unit = {}) {
         viewModelScope.launch(Dispatchers.IO) {
             repository.deleteMatch(musicId, playlistId, TYPE_MUSIC_PLAYLIST)
-            onDone()
+            withContext(Dispatchers.Main.immediate) { onDone() }
         }
     }
 }
