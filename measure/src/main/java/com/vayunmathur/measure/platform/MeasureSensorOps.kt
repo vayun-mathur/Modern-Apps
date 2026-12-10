@@ -61,13 +61,22 @@ internal fun MeasureViewModel.applyPreferencesImpl(p: PreferenceValues) {
         keepScreenOn = p.keepOn,
     )
     compassState.value = compassState.value.copy(useTrueNorth = p.trueNorth)
-    rulerState.value = rulerState.value.copy(unitSystem = p.system)
+    rulerState.value = rulerState.value.copy(
+        unitSystem = p.system,
+        useFractionalInches = p.fractional,
+    )
     levelState.value = levelState.value.copy(
         unitSystem = p.system,
         isCalibrated = p.levelPitch != null,
     )
-    arState.value = arState.value.copy(unitSystem = p.system)
-    savedState.value = savedState.value.copy(unitSystem = p.system)
+    arState.value = arState.value.copy(
+        unitSystem = p.system,
+        useFractionalInches = p.fractional,
+    )
+    savedState.value = savedState.value.copy(
+        unitSystem = p.system,
+        useFractionalInches = p.fractional,
+    )
 }
 
 internal fun MeasureViewModel.loadPreferencesImpl() {

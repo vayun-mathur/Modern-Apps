@@ -89,6 +89,7 @@ interface LevelActions {
 data class RulerUiState(
     val pixelsPerMm: Float = 1f,
     val unitSystem: UnitSystem = UnitSystem.Metric,
+    val useFractionalInches: Boolean = true,
 )
 
 /**
@@ -116,6 +117,7 @@ data class ArMeasureUiState(
     /** True once a gravity-aligned plane has been fitted and anchors can snap to it. */
     val hasPlane: Boolean = false,
     val unitSystem: UnitSystem = UnitSystem.Metric,
+    val useFractionalInches: Boolean = true,
     val cameraPermissionGranted: Boolean = false,
     /** True while an XR perception session (not the camera/VIO path) drives this screen. */
     val xrSessionActive: Boolean = false,
@@ -149,6 +151,7 @@ interface ArMeasureActions {
 data class SavedUiState(
     val measurements: List<SavedMeasurement> = emptyList(),
     val unitSystem: UnitSystem = UnitSystem.Metric,
+    val useFractionalInches: Boolean = true,
 )
 
 /** Saved measurements callbacks: delete, rename, and export. */

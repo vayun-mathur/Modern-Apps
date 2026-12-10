@@ -1,29 +1,38 @@
 package com.vayunmathur.measure.ui
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.IconAdd
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconSettings
 import com.vayunmathur.library.ui.IconUndo
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedButton
+import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.rememberMessenger
 import com.vayunmathur.measure.R
 import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.measure.data.model.TrackingQuality
@@ -34,6 +43,7 @@ import com.vayunmathur.measure.platform.ArMeasureActions
 import com.vayunmathur.measure.platform.ArMeasureUiState
 import com.vayunmathur.measure.ui.components.ArOverlay
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ArMeasureContent(
     state: ArMeasureUiState,
@@ -45,6 +55,8 @@ fun ArMeasureContent(
     onOpenRuler: () -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
 ) {
+    val messenger = rememberMessenger()
+    val savedMessage = stringResource(UiR.string.saved)
     AppScaffold(
         title = stringResource(R.string.app_name),
         actions = { IconButton(onClick = onOpenSettings) { IconSettings() } },
@@ -95,21 +107,29 @@ fun ArMeasureContent(
             ) {
                 ReadoutCard(state)
                 if (state.anchors.isNotEmpty()) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
                         state.anchors.forEachIndexed { index, anchor ->
                             OutlinedButton(onClick = { actions.removeAnchor(anchor.id) }) {
-                                Text(stringResource(R.string.ar_anchor_point, index + 1) + " ×")
+                                ButtonLabel(stringResource(R.string.ar_anchor_point, index + 1) + " ×")
                             }
                         }
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val canSave = state.distanceM != null || (state.polygonClosed && state.areaM2 != null)
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
                     OutlinedButton(
                         onClick = { actions.placeAtReticle() },
                         enabled = state.flowState is ArFlowState.Ready,
                     ) {
                         IconAdd()
-                        Text(stringResource(R.string.ar_place_point))
+                        Spacer(Modifier.width(4.dp))
+                        ButtonLabel(stringResource(R.string.ar_place_point))
                     }
                     OutlinedButton(
                         onClick = { actions.undoAnchor() },
@@ -118,11 +138,18 @@ fun ArMeasureContent(
                     OutlinedButton(
                         onClick = { actions.closePolygon() },
                         enabled = state.anchors.size >= 3 && !state.polygonClosed,
-                    ) { Text(stringResource(R.string.ar_close_shape)) }
+                    ) { ButtonLabel(stringResource(R.string.ar_close_shape)) }
+                    OutlinedButton(
+                        onClick = {
+                            actions.saveCurrentMeasurement("")
+                            messenger.show(savedMessage)
+                        },
+                        enabled = canSave,
+                    ) { ButtonLabel(stringResource(UiR.string.save)) }
                     OutlinedButton(
                         onClick = { actions.clearAnchors() },
                         enabled = state.anchors.isNotEmpty(),
-                    ) { Text(stringResource(UiR.string.clear)) }
+                    ) { ButtonLabel(stringResource(UiR.string.clear)) }
                 }
             }
         }
@@ -168,13 +195,18 @@ private fun TrackingBanner(state: ArMeasureUiState) {
             }
         ArFlowState.NoSession -> legacyBanner(state)
     }
-    Box(
-        Modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(color)
-            .padding(horizontal = 14.dp, vertical = 8.dp)
+    Surface(
+        color = color,
+        shape = RoundedCornerShape(12.dp),
     ) {
-        Text(message, style = MaterialTheme.typography.bodyMedium)
+        Text(
+            message,
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+        )
     }
 }
 
@@ -196,24 +228,31 @@ private fun legacyBanner(state: ArMeasureUiState): Pair<String, androidx.compose
             ) to MaterialTheme.colorScheme.primaryContainer
     }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FallbackCard(onOpenRuler: () -> Unit, onRetry: () -> Unit) {
-    Box(
-        Modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.9f))
-            .padding(horizontal = 14.dp, vertical = 10.dp)
+    Surface(
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
+        shape = RoundedCornerShape(12.dp),
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(stringResource(R.string.ar_fallback_title), style = MaterialTheme.typography.titleSmall)
+        Column(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             Text(
-                stringResource(R.string.ar_fallback_body),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                stringResource(R.string.ar_fallback_title),
+                style = MaterialTheme.typography.titleSmall,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = onOpenRuler) { Text(stringResource(R.string.ar_open_ruler)) }
-                OutlinedButton(onClick = onRetry) { Text(stringResource(R.string.ar_try_again)) }
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                OutlinedButton(onClick = onOpenRuler) { ButtonLabel(stringResource(R.string.ar_open_ruler)) }
+                OutlinedButton(onClick = onRetry) { ButtonLabel(stringResource(R.string.ar_try_again)) }
             }
         }
     }
@@ -222,24 +261,33 @@ private fun FallbackCard(onOpenRuler: () -> Unit, onRetry: () -> Unit) {
 @Composable
 private fun ReadoutCard(state: ArMeasureUiState) {
     if (state.distanceM == null && state.areaM2 == null && !state.polygonClosed) return
-    Box(
-        Modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85f))
-            .padding(horizontal = 16.dp, vertical = 10.dp)
+    Surface(
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
+        shape = RoundedCornerShape(12.dp),
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
             state.distanceM?.let {
                 Text(
-                    Units.formatLength(it, state.unitSystem),
+                    Units.formatLength(it, state.unitSystem, state.useFractionalInches),
                     style = MaterialTheme.typography.headlineSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             state.totalDistanceM?.let { total ->
                 if (state.anchors.size > 2) {
                     Text(
-                        stringResource(R.string.ar_total, Units.formatLength(total, state.unitSystem)),
+                        stringResource(
+                            R.string.ar_total,
+                            Units.formatLength(total, state.unitSystem, state.useFractionalInches),
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -248,22 +296,29 @@ private fun ReadoutCard(state: ArMeasureUiState) {
                     stringResource(R.string.ar_area_unreliable),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.error,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             state.areaM2?.let {
                 Text(
                     stringResource(R.string.ar_area, Units.formatArea(it, state.unitSystem)),
                     style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             state.perimeterM?.let {
                 Text(
                     stringResource(
                         R.string.ar_perimeter,
-                        Units.formatLength(it, state.unitSystem),
+                        Units.formatLength(it, state.unitSystem, state.useFractionalInches),
                     ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -272,25 +327,16 @@ private fun ReadoutCard(state: ArMeasureUiState) {
 
 @Composable
 private fun UnavailableNotice(message: String, onOpenRuler: () -> Unit = {}) {
-    Column(
-        modifier = Modifier.fillMaxSize().padding(32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Text(
-            stringResource(R.string.ar_unavailable_title),
-            style = MaterialTheme.typography.titleMedium,
-        )
-        Text(
-            message,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(
-            stringResource(R.string.ar_fallback_body),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        OutlinedButton(onClick = onOpenRuler) { Text(stringResource(R.string.ar_open_ruler)) }
-    }
+    EmptyState(
+        title = stringResource(R.string.ar_unavailable_title),
+        message = message,
+        action = {
+            OutlinedButton(onClick = onOpenRuler) { ButtonLabel(stringResource(R.string.ar_open_ruler)) }
+        },
+    )
+}
+
+@Composable
+private fun ButtonLabel(text: String) {
+    Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }

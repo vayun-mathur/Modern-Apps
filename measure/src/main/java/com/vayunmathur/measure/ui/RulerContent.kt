@@ -15,10 +15,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vayunmathur.library.ui.AppScaffold
@@ -51,15 +54,20 @@ fun RulerContent(
             val fromTopMm = markerY / state.pixelsPerMm
 
             Text(
-                Units.formatLength(fromTopMm / 1000.0, state.unitSystem),
+                Units.formatLength(fromTopMm / 1000.0, state.unitSystem, state.useFractionalInches),
                 style = MaterialTheme.typography.headlineMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = 8.dp),
             )
             Text(
                 stringResource(R.string.ruler_hint),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(bottom = 4.dp),
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
             )
 
             RulerScale(
@@ -100,14 +108,14 @@ private fun RulerScale(
     val variant = MaterialTheme.colorScheme.onSurfaceVariant
 
     Canvas(
-        modifier.pointerInput(Unit) {
-            detectDragGestures { change, _ ->
-                onMarkerChange(change.position.y.coerceIn(0f, size.height.toFloat()))
+        modifier
+            .onSizeChanged { onHeightChange(it.height.toFloat()) }
+            .pointerInput(Unit) {
+                detectDragGestures { change, _ ->
+                    onMarkerChange(change.position.y.coerceIn(0f, size.height.toFloat()))
+                }
             }
-        }
     ) {
-        onHeightChange(size.height)
-
         val metric = unitSystem == UnitSystem.Metric
         // Metric: a tick every mm. Imperial: every 1/16 inch.
         val minorStepPx = if (metric) pixelsPerMm else pixelsPerMm * Units.MM_PER_INCH.toFloat() / 16f

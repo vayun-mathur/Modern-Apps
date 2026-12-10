@@ -183,7 +183,7 @@ class MeasureViewModel(app: Application) : AndroidViewModel(app),
         }
         val m = SavedMeasurement(
             id = nextMeasurementId++,
-            label = label.ifBlank {
+            label = label.trim().ifBlank {
                 getApplication<Application>().getString(R.string.saved_default_label)
             },
             kind = kind,
@@ -211,9 +211,11 @@ class MeasureViewModel(app: Application) : AndroidViewModel(app),
     }
 
     override fun rename(id: Long, label: String) {
+        val trimmed = label.trim()
+        if (trimmed.isEmpty()) return
         savedState.value = savedState.value.copy(
             measurements = savedState.value.measurements.map {
-                if (it.id == id) it.copy(label = label) else it
+                if (it.id == id) it.copy(label = trimmed) else it
             }
         )
     }
@@ -231,6 +233,9 @@ class MeasureViewModel(app: Application) : AndroidViewModel(app),
 
     override fun setUseFractionalInches(v: Boolean) {
         settingsState.value = settingsState.value.copy(useFractionalInches = v)
+        rulerState.value = rulerState.value.copy(useFractionalInches = v)
+        arState.value = arState.value.copy(useFractionalInches = v)
+        savedState.value = savedState.value.copy(useFractionalInches = v)
         persistBoolean(KEY_FRACTIONAL, v)
     }
 

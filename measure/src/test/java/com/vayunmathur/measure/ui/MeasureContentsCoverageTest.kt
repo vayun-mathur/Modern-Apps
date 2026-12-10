@@ -182,10 +182,12 @@ class MeasureContentsCoverageTest {
         var undone = false
         var clearedAll = false
         var closed = false
+        var saved = false
         val actions = object : ArMeasureActions {
             override fun undoAnchor() { undone = true }
             override fun clearAnchors() { clearedAll = true }
             override fun closePolygon() { closed = true }
+            override fun saveCurrentMeasurement(label: String) { saved = true }
         }
         val anchors = listOf(Anchor(1, 0.0, 0.0, 0.0), Anchor(2, 3.0, 4.0, 0.0), Anchor(3, 3.0, 0.0, 0.0))
         composeRule.setContent {
@@ -202,6 +204,8 @@ class MeasureContentsCoverageTest {
         composeRule.onNodeWithText("5.000 m").assertIsDisplayed()
         composeRule.onNodeWithText(str(R.string.ar_close_shape)).performClick()
         assertTrue(closed)
+        composeRule.onNodeWithText("Save").performClick()
+        assertTrue(saved)
         composeRule.onNodeWithText("Clear").performClick()
         assertTrue(clearedAll)
         composeRule.onNodeWithContentDescription("Undo").performClick()

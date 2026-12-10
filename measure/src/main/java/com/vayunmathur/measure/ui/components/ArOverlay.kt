@@ -4,12 +4,16 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.sp
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.measure.domain.ArFlowState
 import com.vayunmathur.measure.domain.Units
@@ -30,13 +34,16 @@ fun ArOverlay(
     onTap: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val measurer = rememberTextMeasurer()
     val primary = MaterialTheme.colorScheme.primary
     val onPrimary = MaterialTheme.colorScheme.onPrimary
+    val surface = MaterialTheme.colorScheme.surface
+    val onSurface = MaterialTheme.colorScheme.onSurface
     val error = MaterialTheme.colorScheme.error
     val ready = state.flowState is ArFlowState.Ready
     val searching = state.flowState is ArFlowState.Searching
     val segmentLabels = segmentsOf(state.anchors).map {
-        Units.formatLength(it.lengthM, state.unitSystem)
+        Units.formatLength(it.lengthM, state.unitSystem, state.useFractionalInches)
     }
 
     Canvas(
@@ -56,6 +63,7 @@ fun ArOverlay(
             drawCircle(reticleColor.copy(alpha = 0.4f), 22f, c, style = Stroke(2f))
         }
 
+        val labelStyle = TextStyle(fontSize = 13.sp, color = onSurface)
         for (i in 0 until screenPoints.size - 1) {
             val a = screenPoints[i]
             val b = screenPoints[i + 1]
@@ -64,15 +72,20 @@ fun ArOverlay(
                 val label = segmentLabels.getOrNull(i)
                 if (label != null) {
                     val mid = Offset((a.x + b.x) / 2f, (a.y + b.y) / 2f)
-                    drawContext.canvas.nativeCanvas.drawText(
-                        label,
-                        mid.x,
-                        mid.y - 12f,
-                        android.graphics.Paint().apply {
-                            textSize = 36f
-                            textAlign = android.graphics.Paint.Align.CENTER
-                        },
+                    val layout = measurer.measure(label, labelStyle)
+                    val padX = 12f
+                    val padY = 6f
+                    val topLeft = Offset(
+                        mid.x - layout.size.width / 2f,
+                        mid.y - layout.size.height - 14f,
                     )
+                    drawRoundRect(
+                        color = surface.copy(alpha = 0.85f),
+                        topLeft = Offset(topLeft.x - padX, topLeft.y - padY),
+                        size = Size(layout.size.width + padX * 2, layout.size.height + padY * 2),
+                        cornerRadius = CornerRadius(12f, 12f),
+                    )
+                    drawText(layout, topLeft = topLeft)
                 }
             }
         }

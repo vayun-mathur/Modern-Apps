@@ -19,13 +19,13 @@
     <string name="compass_magnetic_north">Magnetic north</string>
     <!-- CompassContent: warning shown when the phone is tilted too far for the magnetometer
          reading to be trusted. -->
-    <string name="compass_tilt_warning">Hold the phone flat for an accurate bearing</string>
+    <string name="compass_tilt_warning">Hold flat for accurate bearing</string>
     <!-- CompassContent: magnetic declination readout. %1$s is a signed angle already formatted
          with a degree sign, e.g. "-3.4°". -->
     <string name="compass_declination">Declination %1$s</string>
     <!-- CompassContent: shown instead of the declination when there is no location fix, so the
          declination correction cannot be computed. -->
-    <string name="compass_no_location">No location — showing magnetic north only</string>
+    <string name="compass_no_location">No location — magnetic north only</string>
     <!-- CompassContent: button that switches the readout from true north to magnetic north. -->
     <string name="compass_show_magnetic">Show magnetic</string>
     <!-- CompassContent: button that switches the readout from magnetic north to true north. -->
@@ -84,7 +84,7 @@
     <string name="level_set_zero">Set zero here</string>
     <!-- LevelContent caption and SettingsContent supporting text: the level has a stored zero
          offset taken from a surface the user declared flat. -->
-    <string name="level_zeroed">Zeroed against a reference surface</string>
+    <string name="level_zeroed">Zeroed to reference surface</string>
 
     <!-- RulerContent: instruction under the reading, explaining how to use the on-screen
          ruler. "the line" is the draggable marker line across the screen. -->
@@ -96,12 +96,11 @@
     <!-- ArMeasureContent: coaching banner while tracking starts up. The app genuinely cannot
          work out real-world scale until the phone is physically moved, so this is an
          instruction, not a progress message. -->
-    <string name="ar_tracking_initialising">Move the phone sideways and turn it slightly to start tracking</string>
-    <!-- ArMeasureContent: coaching banner when tracking is unreliable. "texture" means visible
-         detail or pattern on the surface, which the camera needs in order to track. -->
-    <string name="ar_tracking_limited">Tracking is weak — move slowly and keep texture in view</string>
+    <string name="ar_tracking_initialising">Move sideways to start tracking</string>
+    <!-- ArMeasureContent: coaching banner when tracking is unreliable. -->
+    <string name="ar_tracking_limited">Weak tracking — move slowly</string>
     <!-- ArMeasureContent: coaching banner when tracking has failed entirely. -->
-    <string name="ar_tracking_lost">Tracking lost — point at a textured surface to recover</string>
+    <string name="ar_tracking_lost">Tracking lost — point at a textured surface</string>
     <!-- ArMeasureContent: coaching banner when tracking is good and a surface has been found,
          so the user can start measuring. -->
     <string name="ar_tracking_ready">Ready — tap to place points</string>
@@ -119,24 +118,23 @@
     <string name="ar_unavailable_title">AR measure unavailable</string>
     <!-- ArMeasureContent: reason shown under ar_unavailable_title when the device does not
          ship the native tracking library. -->
-    <string name="ar_unavailable_native">AR measuring needs the native tracking engine, which isn\'t available on this device.</string>
+    <string name="ar_unavailable_native">AR tracking isn\'t available on this device.</string>
     <!-- ArMeasureContent: reason shown under ar_unavailable_title when the camera permission
          has not been granted. -->
-    <string name="ar_unavailable_camera">Camera access is needed to measure in AR.</string>
-    <string name="ar_unavailable_timestamps">This camera\'s timestamps can\'t be matched with the motion sensors, so AR tracking can\'t work reliably on this device.</string>
-    <string name="ar_unavailable_sensors">This device is missing the motion sensors AR tracking needs.</string>
-    <string name="ar_scanning">Move your phone slowly sideways to scan the surface</string>
-    <string name="ar_searching">Point the centre marker at a surface</string>
-    <string name="ar_ready_place">Tap anywhere, or use +, to place a point</string>
+    <string name="ar_unavailable_camera">Camera access required for AR.</string>
+    <string name="ar_unavailable_timestamps">Camera and motion sensors can\'t sync for AR.</string>
+    <string name="ar_unavailable_sensors">Motion sensors required for AR.</string>
+    <string name="ar_scanning">Move slowly sideways to scan</string>
+    <string name="ar_searching">Point at a surface</string>
+    <string name="ar_ready_place">Tap to place a point</string>
     <string name="ar_place_point">Place point</string>
     <string name="ar_total">Total %1$s</string>
-    <string name="ar_area_unreliable">Shape is not flat — area not quoted</string>
+    <string name="ar_area_unreliable">Not flat — area unavailable</string>
     <string name="ar_fallback_title">Use the ruler instead</string>
-    <string name="ar_fallback_body">AR tracking isn\'t available, but you can still measure on screen with the ruler tool.</string>
     <string name="ar_open_ruler">Open ruler</string>
-    <string name="ar_try_again">Try AR again</string>
-    <string name="ar_scanning_timeout">Still no tracking — check light and texture, or use the ruler</string>
-    <string name="ar_lost_timeout">Tracking hasn\'t recovered — restart it or use the ruler</string>
+    <string name="ar_try_again">Try again</string>
+    <string name="ar_scanning_timeout">No tracking — check light and texture</string>
+    <string name="ar_lost_timeout">Tracking didn\'t recover</string>
     <string name="ar_anchor_point">Point %1$d</string>
     <!-- SavedMeasurementsContent: heading of the empty state. -->
     <string name="saved_empty_title">No saved measurements</string>
@@ -151,23 +149,23 @@
     <!-- SettingsContent: switch that shows lengths in feet and inches instead of metres. -->
     <string name="settings_imperial_units">Imperial units</string>
     <!-- SettingsContent: supporting text under settings_imperial_units. -->
-    <string name="settings_imperial_units_summary">Feet and inches instead of metres</string>
+    <string name="settings_imperial_units_summary">Feet and inches</string>
     <!-- SettingsContent: switch that shows inches as tape-measure fractions rather than as a
          decimal. -->
     <string name="settings_fractional_inches">Fractional inches</string>
     <!-- SettingsContent: supporting text under settings_fractional_inches. The two examples
          are the same length written both ways; the straight quote is the inch symbol and
          should be kept. -->
-    <string name="settings_fractional_inches_summary">Show 3/16\" rather than 0.19\"</string>
+    <string name="settings_fractional_inches_summary">Show 3/16\" instead of 0.19\"</string>
     <!-- SettingsContent: switch that corrects compass bearings for magnetic declination. -->
     <string name="settings_use_true_north">Use true north</string>
     <!-- SettingsContent: supporting text under settings_use_true_north. -->
-    <string name="settings_use_true_north_summary">Corrects for magnetic declination at your location</string>
+    <string name="settings_use_true_north_summary">Adjust for local magnetic declination</string>
     <!-- SettingsContent: section heading over the level calibration row. Noun. -->
     <string name="settings_section_calibration">Calibration</string>
     <!-- SettingsContent: supporting text on the level calibration row when no zero offset has
          been stored, so the level shows the raw accelerometer reading. -->
-    <string name="settings_level_uncalibrated_summary">Using raw gravity reading</string>
+    <string name="settings_level_uncalibrated_summary">Not calibrated</string>
     <!-- SettingsContent: section heading over the miscellaneous options. -->
     <string name="settings_section_general">General</string>
     <!-- SettingsContent: switch for vibration on interaction. -->
@@ -175,7 +173,7 @@
     <!-- SettingsContent: switch that stops the display sleeping. -->
     <string name="settings_keep_screen_on">Keep screen on</string>
     <!-- SettingsContent: supporting text under settings_keep_screen_on. -->
-    <string name="settings_keep_screen_on_summary">While a measuring tool is open</string>
+    <string name="settings_keep_screen_on_summary">While measuring</string>
     <!-- SettingsContent: row that opens the list of saved measurements. -->
     <string name="settings_saved_measurements">Saved measurements</string>
     <!-- SettingsContent: section heading over the developer-facing options. -->
