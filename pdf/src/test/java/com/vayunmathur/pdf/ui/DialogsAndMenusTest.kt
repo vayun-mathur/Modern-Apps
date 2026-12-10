@@ -3,11 +3,14 @@ package com.vayunmathur.pdf.ui
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.click
 import com.vayunmathur.library.ui.DynamicTheme
@@ -42,6 +45,8 @@ class DialogsAndMenusTest {
         state.pendingNote = 0 to Offset(10f, 10f)
         rule.setContent { DynamicTheme { SafePdfPendingDialogs(state, null, launchers) } }
         rule.onNodeWithText("Sticky note").assertIsDisplayed()
+        rule.onNodeWithText("Add").assertIsNotEnabled()
+        rule.onNode(hasSetTextAction()).performTextInput("Note body")
         rule.onNodeWithText("Add").performClick()
         assertEquals(null, state.pendingNote)
     }
@@ -53,11 +58,13 @@ class DialogsAndMenusTest {
         val launchers2 = SafePdfLauncherSet({}, { encryptedLaunch = true }, {})
         rule.setContent { DynamicTheme { SafePdfPendingDialogs(state, null, launchers2) } }
         rule.onNodeWithText("Encrypt with password").assertIsDisplayed()
-        // Empty password: confirm closes without launching
+        // Empty password disables submit
+        rule.onNodeWithText("Save encrypted").assertIsNotEnabled()
+        rule.onNode(hasSetTextAction()).performTextInput("secret")
         rule.onNodeWithText("Save encrypted").performClick()
         assertFalse(state.showEncrypt)
-        assertFalse(encryptedLaunch)
-        assertEquals(null, state.pendingEncryptPw)
+        assertTrue(encryptedLaunch)
+        assertEquals("secret", state.pendingEncryptPw)
     }
 
     @Test fun encryptDialogCancel() {

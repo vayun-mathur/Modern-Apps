@@ -15,7 +15,7 @@ import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.ExternalIntents
 import com.vayunmathur.library.ui.currentWindowWidthClass
 import com.vayunmathur.library.ui.rememberDrawerState
-import com.vayunmathur.library.util.AppMessages
+import com.vayunmathur.library.ui.rememberMessenger
 import com.vayunmathur.pdf.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -38,6 +38,7 @@ import kotlinx.coroutines.withContext
 fun SafePdfViewerScreen(uri: Uri, onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val messenger = rememberMessenger()
     val sharePdfLabel = stringResource(R.string.share_pdf)
     val pdfSavedMsg = stringResource(R.string.pdf_saved)
     val pdfSaveErrorMsg = stringResource(R.string.pdf_save_error)
@@ -71,7 +72,7 @@ fun SafePdfViewerScreen(uri: Uri, onBack: () -> Unit) {
                 scope.launch {
                     val bytes = doc.save()
                     val ok = bytes != null && writePdfBytes(outUri, bytes)
-                    AppMessages.show(if (ok) pdfSavedMsg else pdfSaveErrorMsg)
+                    messenger.show(if (ok) pdfSavedMsg else pdfSaveErrorMsg)
                 }
             }
         },
@@ -82,7 +83,7 @@ fun SafePdfViewerScreen(uri: Uri, onBack: () -> Unit) {
             if (doc != null && pw != null) scope.launch {
                 val bytes = doc.saveEncrypted(pw, "")
                 val ok = bytes != null && writePdfBytes(outUri, bytes)
-                AppMessages.show(if (ok) pdfSavedMsg else pdfSaveErrorMsg)
+                messenger.show(if (ok) pdfSavedMsg else pdfSaveErrorMsg)
             }
         },
         onImagePicked = { imgUri -> state.onImagePicked(document, context, imgUri) },
@@ -118,7 +119,7 @@ fun SafePdfViewerScreen(uri: Uri, onBack: () -> Unit) {
             scope.launch {
                 val bytes = doc.save()
                 val ok = bytes != null && writePdfBytes(uri, bytes)
-                AppMessages.show(if (ok) pdfSavedMsg else pdfSaveErrorMsg)
+                messenger.show(if (ok) pdfSavedMsg else pdfSaveErrorMsg)
             }
         }
     }

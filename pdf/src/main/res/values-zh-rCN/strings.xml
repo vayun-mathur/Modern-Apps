@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-    <string name="search_label">查找</string>
     <string name="open_pdf">打开 PDF</string>
     <string name="capture_pdf_title">捕获 PDF</string>
     <string name="request_camera_permission">请求相机权限</string>
@@ -21,7 +20,6 @@
     <string name="opacity">不透明度 <xliff:g id="value" example="75">%1$s</xliff:g>%%</string>
     <string name="pdf_cut_and_glue">PDF 剪切与粘贴</string>
     <string name="save_as_u2026">另存为…</string>
-    <string name="failed_to_save_pdf">无法保存 PDF</string>
     <string name="line_width">线宽 <xliff:g id="width" example="2">%1$s</xliff:g></string>
     <string name="callout">标注</string>
     <string name="style">样式</string>

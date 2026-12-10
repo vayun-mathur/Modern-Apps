@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-    <string name="search_label">Sök</string>
     <string name="open_pdf">Öppna PDF</string>
     <string name="safe_pdf_error">Den här PDF-filen kunde inte öppnas av den säkra visaren. Den kan vara skadad eller använda funktioner som inte stöds.</string>
     <string name="safe_pdf_not_a_pdf">Den här filen är inte en PDF</string>
@@ -14,7 +13,6 @@
     <string name="crop_image">Beskär bild</string>
     <string name="continue_label">Fortsätt</string>
     <string name="auto_detect">Identifiera automatiskt</string>
-    <string name="failed_to_save_pdf">Kunde inte spara PDF-filen</string>
     <string name="searchable_ocr">Sökbar (OCR)</string>
     <string name="append_image">Lägg till bild</string>
     <string name="append_pdf">Lägg till PDF</string>

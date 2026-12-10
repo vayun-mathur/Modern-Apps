@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-    <string name="search_label">Otsi</string>
     <string name="open_pdf">Ava PDF-fail</string>
     <string name="capture_pdf_title">Hõiva sisu PDF-failina</string>
     <string name="request_camera_permission">Küsi õigust kasutada kaamerat</string>
@@ -13,7 +12,6 @@
     <string name="auto_detect">Tuvasta automatselt</string>
     <string name="pdf_save">Salvesta</string>
     <string name="safe_pdf_error">Selle PDF-faili avamine ohutus režiimis polnud võimalik. Ta võib olla kahjustatud või on kasutusel mõni mittetoetatud funktsionaalsus.</string>
-    <string name="failed_to_save_pdf">PDF-faili salvestamine ei õnnestunud</string>
     <string name="password">Salasõna</string>
     <string name="encrypt_with_password">Krüpti salasõnaga</string>
     <string name="incorrect_password">Vigane või vale salasõna</string>

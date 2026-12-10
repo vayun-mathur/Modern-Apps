@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Checkbox
@@ -41,6 +42,7 @@ import com.vayunmathur.library.ui.IconShare
 import com.vayunmathur.library.ui.IconUndo
 import com.vayunmathur.library.ui.IconVisible
 import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.SmallFloatingActionButton
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.isExpandedWidth
@@ -119,7 +121,7 @@ internal fun SafePdfViewerChrome(
                 ScaffoldSearch(
                     query = state.query,
                     onQueryChange = { state.query = it },
-                    placeholder = stringResource(R.string.search_label),
+                    placeholder = stringResource(UiR.string.search),
                     modifier = Modifier.focusRequester(searchFocus),
                 )
             } else {
@@ -138,16 +140,23 @@ internal fun SafePdfViewerChrome(
             actions = {
                 if (state.searching) {
                     Checkbox(checked = state.caseSensitive, onCheckedChange = { state.caseSensitive = it })
-                    Text(stringResource(R.string.aa), style = MaterialTheme.typography.labelSmall)
+                    Text(stringResource(R.string.aa), style = MaterialTheme.typography.labelSmall, maxLines = 1)
                     if (state.matches.isNotEmpty()) {
                         Text(
                             "${state.matchIndex + 1}/${state.matches.size}",
+                            maxLines = 1,
                             modifier = Modifier.padding(end = 8.dp),
                         )
-                        IconButton({ if (state.matchIndex > 0) state.matchIndex-- }) {
+                        IconButton(
+                            onClick = { if (state.matchIndex > 0) state.matchIndex-- },
+                            enabled = state.matchIndex > 0,
+                        ) {
                             IconKeyboardArrowUp()
                         }
-                        IconButton({ if (state.matchIndex < state.matches.size - 1) state.matchIndex++ }) {
+                        IconButton(
+                            onClick = { if (state.matchIndex < state.matches.size - 1) state.matchIndex++ },
+                            enabled = state.matchIndex < state.matches.size - 1,
+                        ) {
                             IconKeyboardArrowDown()
                         }
                     }
@@ -182,11 +191,23 @@ internal fun SafePdfViewerChrome(
                                 onDismissRequest = { showSaveMenu = false },
                             ) {
                                 DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.pdf_save)) },
+                                    text = {
+                                        Text(
+                                            stringResource(R.string.pdf_save),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    },
                                     onClick = { showSaveMenu = false; onSaveInPlace() },
                                 )
                                 DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.save_as_u2026)) },
+                                    text = {
+                                        Text(
+                                            stringResource(R.string.save_as_u2026),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    },
                                     onClick = {
                                         showSaveMenu = false
                                         onSaveCopyName("edited.pdf")

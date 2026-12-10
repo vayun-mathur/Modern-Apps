@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-    <string name="search_label">Najít</string>
     <string name="open_pdf">Otevřít PDF</string>
     <string name="upload_image">Nahrát obrázek</string>
     <string name="pdf_saved">PDF úspěšně uloženo</string>
@@ -13,7 +12,6 @@
     <string name="pdf_save">Uložit</string>
     <string name="auto_detect">Automaticky detekovat</string>
     <string name="safe_pdf_error">Toto PDF nešlo otevřít v bezpečném prohlížeči. Může být poničené nebo používat nepodporované funkce.</string>
-    <string name="failed_to_save_pdf">Nepovedlo se uložit PDF</string>
     <string name="searchable_ocr">Prohledávatelné (OCR)</string>
     <string name="append_image">Přidat obrázek</string>
     <string name="append_pdf">Přidat PDF</string>

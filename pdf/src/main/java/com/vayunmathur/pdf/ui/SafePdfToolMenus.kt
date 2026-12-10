@@ -7,6 +7,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.library.ui.DropdownMenu
 import com.vayunmathur.library.ui.DropdownMenuItem
 import com.vayunmathur.library.ui.IconBezier
@@ -15,6 +17,7 @@ import com.vayunmathur.library.ui.IconLine
 import com.vayunmathur.library.ui.IconPolyline
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.pdf.R
 
 /** Dropdown for text-markup tools (highlight, underline, strikeout, squiggly). */
 @Composable
@@ -40,7 +43,7 @@ internal fun MarkupMenuButton(
                             else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     },
-                    text = { Text(kind.label()) },
+                    text = { Text(kind.label(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     onClick = { expanded = false; onMarkup(kind) },
                 )
             }
@@ -73,7 +76,7 @@ internal fun ShapeMenuButton(
                             else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     },
-                    text = { Text(kind.label()) },
+                    text = { Text(kind.label(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     onClick = { expanded = false; onShape(kind) },
                 )
             }
@@ -89,9 +92,9 @@ internal fun LinesMenuButton(
     onTool: (EditTool) -> Unit,
 ) {
     val lineTools = listOf(
-        Triple<EditTool, @Composable (Color) -> Unit, String>(EditTool.LINE, { t -> IconLine(tint = t) }, "Line"),
-        Triple<EditTool, @Composable (Color) -> Unit, String>(EditTool.POLYLINE, { t -> IconPolyline(tint = t) }, "Polyline"),
-        Triple<EditTool, @Composable (Color) -> Unit, String>(EditTool.BEZIER, { t -> IconBezier(tint = t) }, "Bézier curve"),
+        Triple<EditTool, @Composable (Color) -> Unit, Int>(EditTool.LINE, { t -> IconLine(tint = t) }, R.string.tool_line),
+        Triple<EditTool, @Composable (Color) -> Unit, Int>(EditTool.POLYLINE, { t -> IconPolyline(tint = t) }, R.string.tool_polyline),
+        Triple<EditTool, @Composable (Color) -> Unit, Int>(EditTool.BEZIER, { t -> IconBezier(tint = t) }, R.string.tool_bezier),
     )
     val active = tool == EditTool.LINE || tool == EditTool.POLYLINE || tool == EditTool.BEZIER
     val currentIcon: @Composable (Color) -> Unit = lineTools.firstOrNull { it.first == tool }?.second ?: { t -> IconLine(tint = t) }
@@ -104,7 +107,7 @@ internal fun LinesMenuButton(
             )
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            for ((t, icon, label) in lineTools) {
+            for ((t, icon, labelRes) in lineTools) {
                 DropdownMenuItem(
                     leadingIcon = {
                         icon(
@@ -112,7 +115,7 @@ internal fun LinesMenuButton(
                             else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     },
-                    text = { Text(label) },
+                    text = { Text(stringResource(labelRes), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     onClick = { expanded = false; onTool(t) },
                 )
             }

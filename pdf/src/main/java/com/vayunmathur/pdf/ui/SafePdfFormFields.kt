@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.Checkbox
 import com.vayunmathur.library.ui.CheckboxDefaults
@@ -144,9 +145,12 @@ internal fun FormFieldOverlay(
                         .background(Color(0x22000000)),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(stringResource(R.string.sign),
+                    Text(
+                        stringResource(R.string.sign),
                         style = MaterialTheme.typography.labelSmall,
                         color = Color(0xFF49454F),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }

@@ -75,7 +75,7 @@ fun SafePdfPageCanvas(
                     modifier = Modifier.align(Alignment.Center).padding(16.dp),
                 )
             } else {
-                Text("Loading\u2026", modifier = Modifier.align(Alignment.Center))
+                Text(stringResource(R.string.loading), modifier = Modifier.align(Alignment.Center))
             }
             return@BoxWithConstraints
         }

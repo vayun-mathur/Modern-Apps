@@ -1,6 +1,7 @@
 package com.vayunmathur.pdf.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
@@ -69,6 +70,7 @@ internal fun EditToolbar(
                         .size(24.dp)
                         .clip(CircleShape)
                         .background(c)
+                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
                         .pointerInput(c) { detectTapGestures { onColor(c) } },
                     contentAlignment = Alignment.Center,
                 ) {

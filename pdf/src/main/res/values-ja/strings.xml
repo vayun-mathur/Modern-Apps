@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="color">色</string>
-    <string name="search_label">検索</string>
     <string name="open_pdf">PDFを開く</string>
     <string name="safe_pdf_error">このPDFは安全なビューアーで開くことができませんでした。損傷を受けているかサポートされていない機能を使用している可能性があります。</string>
     <string name="safe_pdf_not_a_pdf">このファイルはPDFではありません</string>
@@ -15,7 +14,6 @@
     <string name="crop_image">画像を切り抜く</string>
     <string name="continue_label">続ける</string>
     <string name="auto_detect">自動検出</string>
-    <string name="failed_to_save_pdf">PDFの保存に失敗しました</string>
     <string name="searchable_ocr">検索可能 (OCR)</string>
     <string name="append_image">画像を添付</string>
     <string name="append_pdf">PDFを添付</string>

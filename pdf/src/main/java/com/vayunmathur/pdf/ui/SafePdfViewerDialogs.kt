@@ -1,14 +1,23 @@
 package com.vayunmathur.pdf.ui
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
@@ -25,23 +34,36 @@ internal fun SafePdfPasswordPrompt(
     onOpen: () -> Unit,
     onBack: () -> Unit,
 ) {
+    val canOpen = pwInput.isNotEmpty()
     com.vayunmathur.library.ui.AlertDialog(
         onDismissRequest = { onBack() },
         title = { Text(stringResource(R.string.password_required)) },
         text = {
-            Column {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 if (pwError) Text(stringResource(R.string.incorrect_password), color = MaterialTheme.colorScheme.error)
                 TextField(
                     value = pwInput,
                     onValueChange = onPwInput,
+                    modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Password,
+                        imeAction = ImeAction.Done,
+                    ),
+                    keyboardActions = KeyboardActions(onDone = { if (canOpen) onOpen() }),
                     placeholder = { Text(stringResource(R.string.password)) },
                 )
             }
         },
-        confirmButton = { TextButton(onOpen) { Text(stringResource(R.string.open)) } },
+        confirmButton = {
+            TextButton(onClick = onOpen, enabled = canOpen) {
+                Text(stringResource(R.string.open))
+            }
+        },
         dismissButton = { TextButton({ onBack() }) { Text(stringResource(UiR.string.cancel)) } },
     )
 }
@@ -54,32 +76,59 @@ internal fun SafePdfPendingDialogs(
     launchers: SafePdfLauncherSet,
 ) {
     state.pendingNote?.let { (page, pt) ->
-        var noteText by remember { mutableStateOf("") }
+        var noteText by remember(page, pt) { mutableStateOf("") }
+        val trimmed = noteText.trim()
         com.vayunmathur.library.ui.AlertDialog(
             onDismissRequest = { state.pendingNote = null },
             title = { Text(stringResource(R.string.sticky_note)) },
             text = {
-                TextField(value = noteText, onValueChange = { noteText = it }, placeholder = { Text(stringResource(R.string.note_text)) })
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    TextField(
+                        value = noteText,
+                        onValueChange = { noteText = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        maxLines = 5,
+                        placeholder = { Text(stringResource(R.string.note_text)) },
+                    )
+                }
             },
             confirmButton = {
-                TextButton({
-                    state.createNote(document, page, pt, noteText)
-                }) { Text(stringResource(UiR.string.add)) }
+                TextButton(
+                    onClick = { state.createNote(document, page, pt, trimmed) },
+                    enabled = trimmed.isNotEmpty(),
+                ) { Text(stringResource(UiR.string.add)) }
             },
             dismissButton = { TextButton({ state.pendingNote = null }) { Text(stringResource(UiR.string.cancel)) } },
         )
     }
 
     state.pendingCallout?.let { (page, a, b) ->
-        var calloutText by remember { mutableStateOf("Text") }
+        var calloutText by remember(page, a, b) { mutableStateOf("") }
+        val trimmed = calloutText.trim()
+        val submitCallout = {
+            if (trimmed.isNotEmpty()) state.createCallout(document, page, a, b, trimmed)
+        }
         com.vayunmathur.library.ui.AlertDialog(
             onDismissRequest = { state.pendingCallout = null },
             title = { Text(stringResource(R.string.callout)) },
-            text = { TextField(value = calloutText, onValueChange = { calloutText = it }) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    TextField(
+                        value = calloutText,
+                        onValueChange = { calloutText = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { submitCallout() }),
+                        placeholder = { Text(stringResource(R.string.callout_text)) },
+                    )
+                }
+            },
             confirmButton = {
-                TextButton({
-                    state.createCallout(document, page, a, b, calloutText)
-                }) { Text(stringResource(UiR.string.add)) }
+                TextButton(
+                    onClick = submitCallout,
+                    enabled = trimmed.isNotEmpty(),
+                ) { Text(stringResource(UiR.string.add)) }
             },
             dismissButton = { TextButton({ state.pendingCallout = null }) { Text(stringResource(UiR.string.cancel)) } },
         )
@@ -99,27 +148,39 @@ internal fun SafePdfPendingDialogs(
 
     if (state.showEncrypt) {
         var pw by remember { mutableStateOf("") }
+        val canSave = pw.isNotEmpty()
+        val submitEncrypt = {
+            if (canSave) {
+                state.showEncrypt = false
+                state.pendingEncryptPw = pw
+                launchers.saveEncrypted()
+            }
+        }
         com.vayunmathur.library.ui.AlertDialog(
             onDismissRequest = { state.showEncrypt = false },
             title = { Text(stringResource(R.string.encrypt_with_password)) },
             text = {
-                TextField(
-                    value = pw,
-                    onValueChange = { pw = it },
-                    singleLine = true,
-                    visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                    placeholder = { Text(stringResource(R.string.password)) },
-                )
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    TextField(
+                        value = pw,
+                        onValueChange = { pw = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Password,
+                            imeAction = ImeAction.Done,
+                        ),
+                        keyboardActions = KeyboardActions(onDone = { submitEncrypt() }),
+                        placeholder = { Text(stringResource(R.string.password)) },
+                    )
+                }
             },
             confirmButton = {
-                TextButton({
-                    state.showEncrypt = false
-                    if (pw.isNotEmpty()) {
-                        state.pendingEncryptPw = pw
-                        launchers.saveEncrypted()
-                    }
-                }) { Text(stringResource(R.string.save_encrypted)) }
+                TextButton(
+                    onClick = submitEncrypt,
+                    enabled = canSave,
+                ) { Text(stringResource(R.string.save_encrypted)) }
             },
             dismissButton = { TextButton({ state.showEncrypt = false }) { Text(stringResource(UiR.string.cancel)) } },
         )

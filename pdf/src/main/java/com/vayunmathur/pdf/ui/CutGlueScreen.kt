@@ -6,73 +6,26 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import com.vayunmathur.library.log.Log
-import com.vayunmathur.library.ui.AppScaffold
-import com.vayunmathur.library.ui.DropdownMenu
-import com.vayunmathur.library.ui.DropdownMenuItem
-import com.vayunmathur.library.ui.ExperimentalMaterial3Api
-import com.vayunmathur.library.ui.FloatingActionButton
-import com.vayunmathur.library.ui.Icon
-import com.vayunmathur.library.ui.IconButton
-import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateMapOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.zIndex
-import com.vayunmathur.library.ui.IconAdd
-import com.vayunmathur.library.ui.IconDelete
-import com.vayunmathur.library.ui.IconSave
-import com.vayunmathur.library.util.AppMessages
+import androidx.compose.ui.res.stringResource
+import com.vayunmathur.library.ui.rememberMessenger
 import com.vayunmathur.pdf.R
 import com.vayunmathur.pdf.platform.ComposePdfDocument
 import com.vayunmathur.pdf.platform.SafePdfDocument
-import com.vayunmathur.pdf.platform.SafePdfPage
+import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import java.io.ByteArrayOutputStream
-import com.vayunmathur.library.ui.Motion
-import com.vayunmathur.library.ui.itemMotion
-import com.vayunmathur.library.ui.rememberReorderableLazyGridState
-import com.vayunmathur.library.ui.reorderGridDragHandle
-import androidx.compose.ui.res.stringResource
 
 /**
  * "Cut and glue": compose a new PDF by appending whole PDFs or images, then
@@ -82,6 +35,7 @@ import androidx.compose.ui.res.stringResource
 fun CutGlueScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val messenger = rememberMessenger()
     val pdfSavedMsg = stringResource(R.string.pdf_saved)
     val pdfSaveErrorMsg = stringResource(R.string.pdf_save_error)
     androidx.activity.compose.BackHandler { onBack() }
@@ -133,7 +87,7 @@ fun CutGlueScreen(onBack: () -> Unit) {
                     true
                 }.getOrDefault(false)
             }
-            AppMessages.show(if (ok) pdfSavedMsg else pdfSaveErrorMsg)
+            messenger.show(if (ok) pdfSavedMsg else pdfSaveErrorMsg)
         }
     }
 

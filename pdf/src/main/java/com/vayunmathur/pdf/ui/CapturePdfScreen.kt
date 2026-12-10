@@ -18,16 +18,19 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.BottomAppBar
+import com.vayunmathur.library.ui.DropdownMenu
+import com.vayunmathur.library.ui.DropdownMenuItem
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
-import com.vayunmathur.library.ui.Icon
+import com.vayunmathur.library.ui.HorizontalDivider
 import com.vayunmathur.library.ui.IconButton
+import com.vayunmathur.library.ui.IconCheck
 import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.rememberMessenger
 import com.vayunmathur.library.ui.rememberPermissionRequest
-import androidx.compose.ui.res.painterResource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -42,6 +45,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.vayunmathur.library.ui.IconAdd
@@ -51,12 +55,12 @@ import com.vayunmathur.library.ui.IconDelete
 import com.vayunmathur.library.ui.IconSave
 import com.vayunmathur.library.ui.IconUpload
 import com.vayunmathur.pdf.R
+import com.vayunmathur.pdf.platform.ScanFilter
 import com.vayunmathur.pdf.ui.components.CameraPreview
 import com.vayunmathur.pdf.ui.components.SubcroppedImage
 import com.vayunmathur.pdf.platform.PdfViewModel
 import com.vayunmathur.library.ui.ReorderableItem
 import com.vayunmathur.library.ui.rememberReorderableLazyListState
-import com.vayunmathur.library.ui.longPressDraggableHandle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -69,8 +73,9 @@ fun CapturePdfScreen(
     onOpenCrop: (Int) -> Unit,
 ) {
     val context = LocalContext.current
+    val messenger = rememberMessenger()
     val pdfSavedMsg = stringResource(R.string.pdf_saved)
-    val pdfSaveFailedMsg = stringResource(R.string.failed_to_save_pdf)
+    val pdfSaveFailedMsg = stringResource(R.string.pdf_save_error)
     val images by viewModel.capturedImages.collectAsState()
 
     var hasCameraPermission by remember {
@@ -94,7 +99,7 @@ fun CapturePdfScreen(
     }
 
     val pendingTargetUri = remember { mutableStateOf<Uri?>(null) }
-    var scanFilter by remember { mutableStateOf(com.vayunmathur.pdf.platform.ScanFilter.NONE) }
+    var scanFilter by remember { mutableStateOf(ScanFilter.NONE) }
     var addOcr by remember { mutableStateOf(false) }
     var showScanOptions by remember { mutableStateOf(false) }
 
@@ -111,158 +116,174 @@ fun CapturePdfScreen(
             if (pending != null && result.targetUri == pending) {
                 pendingTargetUri.value = null
                 if (result.success) {
-                    AppMessages.show(pdfSavedMsg)
+                    messenger.show(pdfSavedMsg)
                     onPdfCreated(result.targetUri)
                 } else {
-                    AppMessages.show(pdfSaveFailedMsg)
+                    messenger.show(pdfSaveFailedMsg)
                 }
             }
         }
     }
 
-    run {
-        AppScaffold(
-            title = stringResource(R.string.capture_pdf_title),
-            onNavigateBack = onBack,
-            actions = {
-                    val sel = selectedIndex
-                    if (sel != null) {
-                        IconButton(onClick = { onOpenCrop(sel) }) {
-                            IconCrop()
+    AppScaffold(
+        title = stringResource(R.string.capture_pdf_title),
+        onNavigateBack = onBack,
+        actions = {
+            val sel = selectedIndex
+            if (sel != null) {
+                IconButton(onClick = { onOpenCrop(sel) }) {
+                    IconCrop()
+                }
+                IconButton(onClick = {
+                    viewModel.removeCapturedImage(sel)
+                    onSelectPage(null)
+                }) {
+                    IconDelete()
+                }
+            } else {
+                IconButton(onClick = { galleryLauncher.launch("image/*") }) {
+                    IconUpload()
+                }
+                if (images.isNotEmpty()) {
+                    Box {
+                        IconButton(onClick = { showScanOptions = true }) {
+                            IconMoreVert()
                         }
-                        IconButton(onClick = {
-                            viewModel.removeCapturedImage(sel)
-                            onSelectPage(null)
-                        }) {
-                            IconDelete()
-                        }
-                    } else {
-                        IconButton(onClick = { galleryLauncher.launch("image/*") }) {
-                            IconUpload()
-                        }
-                        if (images.isNotEmpty()) {
-                            Box {
-                                IconButton(onClick = { showScanOptions = true }) {
-                                    IconMoreVert()
+                        DropdownMenu(
+                            expanded = showScanOptions,
+                            onDismissRequest = { showScanOptions = false },
+                        ) {
+                            for (f in ScanFilter.entries) {
+                                val labelRes = when (f) {
+                                    ScanFilter.NONE -> UiR.string.none
+                                    ScanFilter.GRAYSCALE -> R.string.scan_filter_grayscale
+                                    ScanFilter.BW -> R.string.scan_filter_bw
+                                    ScanFilter.CONTRAST -> R.string.scan_filter_contrast
                                 }
-                                com.vayunmathur.library.ui.DropdownMenu(
-                                    expanded = showScanOptions,
-                                    onDismissRequest = { showScanOptions = false },
-                                ) {
-                                    for (f in com.vayunmathur.pdf.platform.ScanFilter.entries) {
-                                        com.vayunmathur.library.ui.DropdownMenuItem(
-                                            leadingIcon = {
-                                                if (scanFilter == f) com.vayunmathur.library.ui.IconCheck()
-                                            },
-                                            text = { Text(f.name.lowercase().replaceFirstChar { it.uppercase() }) },
-                                            onClick = { scanFilter = f },
+                                DropdownMenuItem(
+                                    leadingIcon = {
+                                        if (scanFilter == f) IconCheck()
+                                    },
+                                    text = {
+                                        Text(
+                                            stringResource(labelRes),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
                                         )
-                                    }
-                                    com.vayunmathur.library.ui.HorizontalDivider()
-                                    com.vayunmathur.library.ui.DropdownMenuItem(
-                                        leadingIcon = {
-                                            if (addOcr) com.vayunmathur.library.ui.IconCheck()
-                                        },
-                                        text = { Text(stringResource(R.string.searchable_ocr)) },
-                                        onClick = { addOcr = !addOcr },
+                                    },
+                                    onClick = { scanFilter = f },
+                                )
+                            }
+                            HorizontalDivider()
+                            DropdownMenuItem(
+                                leadingIcon = {
+                                    if (addOcr) IconCheck()
+                                },
+                                text = {
+                                    Text(
+                                        stringResource(R.string.searchable_ocr),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
                                     )
-                                }
-                            }
-                            IconButton(onClick = {
-                                createDocumentLauncher.launch("captured_${System.currentTimeMillis()}.pdf")
-                            }) {
-                                IconSave()
-                            }
+                                },
+                                onClick = { addOcr = !addOcr },
+                            )
                         }
                     }
-            },
-            bottomBar = {
-                BottomAppBar(
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(8.dp),
-                    modifier = Modifier.height(100.dp)
+                    IconButton(onClick = {
+                        createDocumentLauncher.launch("captured_${System.currentTimeMillis()}.pdf")
+                    }) {
+                        IconSave()
+                    }
+                }
+            }
+        },
+        bottomBar = {
+            BottomAppBar(
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(8.dp),
+                modifier = Modifier.height(100.dp)
+            ) {
+                val lazyListState = rememberLazyListState()
+                // List items are 80 dp: decode thumbnails at that size,
+                // never at the captured photo's full resolution.
+                val thumbnailSizePx = with(LocalDensity.current) { 80.dp.roundToPx() }
+                val state = rememberReorderableLazyListState(lazyListState) { from, to ->
+                    if (to.index >= images.size || from.index >= images.size) return@rememberReorderableLazyListState
+                    viewModel.moveCapturedImage(from.index, to.index)
+                }
+                LazyRow(
+                    state = lazyListState,
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxSize()
                 ) {
-                    val lazyListState = rememberLazyListState()
-                    // List items are 80 dp: decode thumbnails at that size,
-                    // never at the captured photo's full resolution.
-                    val thumbnailSizePx = with(LocalDensity.current) { 80.dp.roundToPx() }
-                    val state = rememberReorderableLazyListState(lazyListState) { from, to ->
-                        if (to.index >= images.size || from.index >= images.size) return@rememberReorderableLazyListState
-                        viewModel.moveCapturedImage(from.index, to.index)
-                    }
-                    LazyRow(
-                        state = lazyListState,
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.fillMaxSize()
-                    ) {
-                        itemsIndexed(
-                            images,
-                            key = { index, img -> if (img.id != 0L) img.id else "${img.uri}#$index" },
-                        ) { index, img ->
-                            val itemKey: Any = if (img.id != 0L) img.id else "${img.uri}#$index"
-                            ReorderableItem(
-                                reorderState = state,
-                                key = itemKey
-                            ) { isDragging ->
-                                Box(
-                                    modifier = Modifier
-                                        .size(80.dp)
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .border(
-                                            width = 2.dp,
-                                            color = if (selectedIndex == index) MaterialTheme.colorScheme.primary else Color.Transparent,
-                                            shape = RoundedCornerShape(8.dp)
-                                        )
-                                        .clickable { onSelectPage(index) },
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    SubcroppedImage(
-                                        image = img,
-                                        thumbnailSizePx = thumbnailSizePx
-                                    )
-                                }
-                            }
-                        }
-                        item {
+                    itemsIndexed(
+                        images,
+                        key = { index, img -> if (img.id != 0L) img.id else "${img.uri}#$index" },
+                    ) { index, img ->
+                        val itemKey: Any = if (img.id != 0L) img.id else "${img.uri}#$index"
+                        ReorderableItem(
+                            reorderState = state,
+                            key = itemKey
+                        ) { isDragging ->
                             Box(
                                 modifier = Modifier
                                     .size(80.dp)
                                     .clip(RoundedCornerShape(8.dp))
-                                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                                    .clickable { onSelectPage(null) },
+                                    .border(
+                                        width = 2.dp,
+                                        color = if (selectedIndex == index) MaterialTheme.colorScheme.primary else Color.Transparent,
+                                        shape = RoundedCornerShape(8.dp)
+                                    )
+                                    .clickable { onSelectPage(index) },
                                 contentAlignment = Alignment.Center
                             ) {
-                                IconAdd()
+                                SubcroppedImage(
+                                    image = img,
+                                    thumbnailSizePx = thumbnailSizePx
+                                )
                             }
                         }
                     }
+                    item {
+                        Box(
+                            modifier = Modifier
+                                .size(80.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant)
+                                .clickable { onSelectPage(null) },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            IconAdd()
+                        }
+                    }
                 }
-            },
-        ) { padding ->
-            Box(Modifier.padding(padding).fillMaxSize()) {
-                val sel = selectedIndex
-                if (sel != null && sel in images.indices) {
-                    val currentImage = images[sel]
-                    Box(Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.Center) {
-                        SubcroppedImage(
-                            image = currentImage
-                        )
-                    }
+            }
+        },
+    ) { padding ->
+        Box(Modifier.padding(padding).fillMaxSize()) {
+            val sel = selectedIndex
+            if (sel != null && sel in images.indices) {
+                val currentImage = images[sel]
+                Box(Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.Center) {
+                    SubcroppedImage(
+                        image = currentImage
+                    )
+                }
+            } else {
+                if (hasCameraPermission) {
+                    CameraPreview(
+                        onImageCaptured = { uri ->
+                            val newIndex = viewModel.addCapturedImage(uri)
+                            onSelectPage(newIndex)
+                            onOpenCrop(newIndex)
+                        }
+                    )
                 } else {
-                    if (hasCameraPermission) {
-                        CameraPreview(
-                            onImageCaptured = { uri ->
-                                val newIndex = viewModel.addCapturedImage(uri)
-                                onSelectPage(newIndex)
-                                onOpenCrop(newIndex)
-                            }
-                        )
-                    } else {
-                        CaptureContent(
-                            onRequestPermission = cameraPermissionRequest,
-                            onUploadImage = { galleryLauncher.launch("image/*") },
-                        )
-                    }
+                    CaptureContent(
+                        onRequestPermission = cameraPermissionRequest,
+                        onUploadImage = { galleryLauncher.launch("image/*") },
+                    )
                 }
             }
         }

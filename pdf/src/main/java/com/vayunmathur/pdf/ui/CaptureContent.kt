@@ -1,9 +1,12 @@
 package com.vayunmathur.pdf.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,16 +26,23 @@ fun CaptureContent(
     onRequestPermission: () -> Unit,
     onUploadImage: () -> Unit,
 ) {
-    Column(
+    Box(
         modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
+        contentAlignment = Alignment.Center,
     ) {
-        Button(onClick = onRequestPermission) {
-            Text(stringResource(R.string.request_camera_permission))
-        }
-        Button(onClick = onUploadImage, Modifier.padding(top = 8.dp)) {
-            Text(stringResource(R.string.upload_image))
+        Column(
+            modifier = Modifier
+                .verticalScroll(rememberScrollState())
+                .padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Button(onClick = onRequestPermission) {
+                Text(stringResource(R.string.request_camera_permission))
+            }
+            Button(onClick = onUploadImage) {
+                Text(stringResource(R.string.upload_image))
+            }
         }
     }
 }

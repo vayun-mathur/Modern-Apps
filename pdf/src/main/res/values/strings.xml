@@ -2,23 +2,21 @@
     <!-- App name displayed in launcher -->
     <string name="app_name" translatable="false">PDF</string>
 
-    <!-- MainActivity: Verb. Button to search text inside current PDF -->
-    <string name="search_label">Find</string>
     <!-- MainActivity: Button to open system file picker for PDFs -->
     <string name="open_pdf">Open PDF</string>
-    <!-- MainActivity: Error dialog text when safe viewer cannot render file -->
-    <string name="safe_pdf_error">This PDF could not be opened by the safe viewer. It may be damaged or use unsupported features.</string>
+    <!-- MainActivity: Error text when viewer cannot open file -->
+    <string name="safe_pdf_error">Couldn\'t open this PDF</string>
     <string name="safe_pdf_not_a_pdf">This file isn\'t a PDF</string>
     <!-- MainActivity: Toolbar title for camera capture flow -->
     <string name="capture_pdf_title">Capture PDF</string>
     <!-- MainActivity: Button to request android.permission.CAMERA -->
-    <string name="request_camera_permission">Request Camera Permission</string>
+    <string name="request_camera_permission">Allow camera</string>
     <!-- MainActivity: Button to pick image from gallery for PDF creation -->
-    <string name="upload_image">Upload Image</string>
-    <!-- Toast: PDF written to storage successfully -->
-    <string name="pdf_saved">PDF saved successfully</string>
-    <!-- Toast: generic error while saving -->
-    <string name="pdf_save_error">Error saving PDF</string>
+    <string name="upload_image">Choose image</string>
+    <!-- Snackbar: PDF written to storage -->
+    <string name="pdf_saved">PDF saved</string>
+    <!-- Snackbar: error while saving PDF -->
+    <string name="pdf_save_error">Couldn\'t save PDF</string>
     <!-- Button: share PDF via system share sheet -->
     <string name="share_pdf">Share PDF</string>
     <!-- Button: save current document, overwrites -->
@@ -30,10 +28,12 @@
     <!-- Toggle: auto-detect document edges in camera -->
     <string name="auto_detect">Auto Detect</string>
 
-    <!-- CapturePdfScreen: Toast when PDF creation fails -->
-    <string name="failed_to_save_pdf">Failed to save PDF</string>
     <!-- CapturePdfScreen: Checkbox label to run OCR and make PDF text searchable -->
     <string name="searchable_ocr">Searchable (OCR)</string>
+    <!-- CapturePdfScreen: Scan filter menu options -->
+    <string name="scan_filter_grayscale">Grayscale</string>
+    <string name="scan_filter_bw">Black &amp; white</string>
+    <string name="scan_filter_contrast">High contrast</string>
 
     <!-- Button: append image as new page -->
     <string name="append_image">Append image</string>
@@ -90,4 +90,12 @@
     <string name="sign">Sign</string>
     <!-- PDF viewer, shown in place of a page that could not be decoded -->
     <string name="pdf_page_failed">This page could not be displayed</string>
+    <!-- Viewer / page placeholder while loading -->
+    <string name="loading">Loading\u2026</string>
+    <!-- Placeholder in callout text field -->
+    <string name="callout_text">Callout text</string>
+    <!-- Line annotation menu items -->
+    <string name="tool_line">Line</string>
+    <string name="tool_polyline">Polyline</string>
+    <string name="tool_bezier">Bézier curve</string>
 </resources>

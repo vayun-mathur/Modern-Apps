@@ -52,8 +52,8 @@ class CaptureCropComposeTest {
         val vm = PdfViewModel(app)
         rule.setContent { DynamicTheme { CapturePdfScreen(vm, selectedIndex = null, onBack = {}, onPdfCreated = {}, onSelectPage = {}, onOpenCrop = {}) } }
         rule.onNodeWithText("Capture PDF").assertIsDisplayed()
-        rule.onNodeWithText("Request Camera Permission").assertIsDisplayed()
-        rule.onNodeWithText("Upload Image").assertIsDisplayed()
+        rule.onNodeWithText("Allow camera").assertIsDisplayed()
+        rule.onNodeWithText("Choose image").assertIsDisplayed()
     }
 
     @Test fun captureScreenWithImagesShowsThumbnails() {

@@ -115,6 +115,7 @@ internal fun PdfPageScroller(
                     text = "$currentPage / $pageCount",
                     color = Color.White,
                     style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1,
                 )
             }
         }

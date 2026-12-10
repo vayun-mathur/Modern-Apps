@@ -156,7 +156,7 @@ class LauncherFlowsTest {
                 }
             }
         }
-        rule.onNodeWithText("Upload Image").assertIsDisplayed().performClick()
+        rule.onNodeWithText("Choose image").assertIsDisplayed().performClick()
         rule.waitUntil(timeoutMillis = 10_000) {
             vm.capturedImages.value.isNotEmpty()
         }

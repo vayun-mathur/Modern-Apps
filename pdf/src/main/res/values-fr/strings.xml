@@ -7,7 +7,6 @@
     <string name="request_camera_permission">Demande d\'autorisation d\'accès à la caméra</string>
     <string name="pdf_save_error">Erreur lors de l\'enregistrement du PDF</string>
     <string name="capture_pdf_title">Créer un fichier PDF</string>
-    <string name="search_label">Trouver</string>
     <string name="pdf_saved">PDF enregistré avec succès</string>
     <string name="continue_label">Continuer</string>
     <string name="crop_image">Recadrer l\'image</string>
@@ -21,7 +20,6 @@
     <string name="opacity">Opacité : <xliff:g id="value" example="75">%1$s</xliff:g>%%</string>
     <string name="pdf_cut_and_glue">Découpage et assemblage de PDF</string>
     <string name="save_as_u2026">Enregistrer sous…</string>
-    <string name="failed_to_save_pdf">Échec de l’enregistrement du PDF</string>
     <string name="line_width">Épaisseur du trait : %1$s</string>
     <string name="callout">Légende</string>
     <string name="style">Style</string>

@@ -120,7 +120,7 @@ class PdfComposeScreensTest {
     }
 
     @Test fun passwordPromptTypesAndOpens() {
-        var input = ""; var opened = false
+        var input = "secret"; var opened = false
         rule.setContent {
             DynamicTheme {
                 SafePdfPasswordPrompt(pwInput = input, onPwInput = { input = it }, pwError = true,

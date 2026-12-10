@@ -1,15 +1,9 @@
 package com.vayunmathur.pdf.ui
 
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,57 +12,48 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import com.vayunmathur.library.log.Log
-import com.vayunmathur.library.ui.AppScaffold
-import com.vayunmathur.library.ui.adaptiveGridCells
-import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.DropdownMenu
-import com.vayunmathur.library.ui.DropdownMenuItem
-import com.vayunmathur.library.ui.ExperimentalMaterial3Api
-import com.vayunmathur.library.ui.FloatingActionButton
-import com.vayunmathur.library.ui.Icon
-import com.vayunmathur.library.ui.IconButton
-import com.vayunmathur.library.ui.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.DropdownMenu
+import com.vayunmathur.library.ui.DropdownMenuItem
+import com.vayunmathur.library.ui.EmptyState
+import com.vayunmathur.library.ui.ExperimentalMaterial3Api
+import com.vayunmathur.library.ui.FloatingActionButton
 import com.vayunmathur.library.ui.IconAdd
+import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconDelete
+import com.vayunmathur.library.ui.IconImage
 import com.vayunmathur.library.ui.IconSave
-import com.vayunmathur.pdf.R
-import com.vayunmathur.pdf.platform.ComposePdfDocument
-import com.vayunmathur.pdf.platform.SafePdfPage
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.io.ByteArrayOutputStream
+import com.vayunmathur.library.ui.IconShapeRectOutline
+import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Motion
+import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.adaptiveGridCells
 import com.vayunmathur.library.ui.itemMotion
 import com.vayunmathur.library.ui.rememberReorderableLazyGridState
 import com.vayunmathur.library.ui.reorderGridDragHandle
-import androidx.compose.ui.res.stringResource
+import com.vayunmathur.pdf.R
+import com.vayunmathur.pdf.platform.SafePdfPage
 
 /**
  * The page grid, with no handle on the native document: pages arrive as decoded
@@ -119,13 +104,25 @@ fun CutGlueContent(
                 FloatingActionButton(onClick = { menuOpen = true }) { IconAdd() }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                     DropdownMenuItem(
-                        leadingIcon = { com.vayunmathur.library.ui.IconImage() },
-                        text = { Text(stringResource(R.string.append_image)) },
+                        leadingIcon = { IconImage() },
+                        text = {
+                            Text(
+                                stringResource(R.string.append_image),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
                         onClick = { menuOpen = false; onAppendImage() },
                     )
                     DropdownMenuItem(
-                        leadingIcon = { com.vayunmathur.library.ui.IconShapeRectOutline() },
-                        text = { Text(stringResource(R.string.append_pdf)) },
+                        leadingIcon = { IconShapeRectOutline() },
+                        text = {
+                            Text(
+                                stringResource(R.string.append_pdf),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
                         onClick = { menuOpen = false; onAppendPdf() },
                     )
                 }
@@ -134,17 +131,14 @@ fun CutGlueContent(
     ) { padding ->
         Box(Modifier.padding(padding).fillMaxSize()) {
             if (pageKeys.isEmpty()) {
-                Text(stringResource(R.string.tap_to_append_a_pdf_or_image),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.align(Alignment.Center),
-                )
+                EmptyState(title = stringResource(R.string.tap_to_append_a_pdf_or_image))
             } else {
                 LazyVerticalGrid(
                     columns = adaptiveGridCells(100.dp),
                     state = gridState,
-                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
-                    modifier = Modifier.fillMaxSize().padding(8.dp),
+                    contentPadding = PaddingValues(start = 8.dp, top = 8.dp, end = 8.dp, bottom = 88.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.fillMaxSize(),
                 ) {
                     items(pageKeys, key = { it }) { key ->
                         val index = pageKeys.indexOf(key)
@@ -189,7 +183,7 @@ private fun ComposePageThumb(
     renderPage: suspend (index: Int) -> SafePdfPage?,
     pageKey: Long,
     index: Int,
-    cache: androidx.compose.runtime.snapshots.SnapshotStateMap<Long, SafePdfPage>,
+    cache: SnapshotStateMap<Long, SafePdfPage>,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -219,7 +213,7 @@ private fun ComposePageThumb(
                 .background(if (current == null) MaterialTheme.colorScheme.surfaceVariant else Color.White),
         ) {
             if (current == null || current.width <= 0f) {
-                Text("Loading\u2026", modifier = Modifier.align(Alignment.Center))
+                Text(stringResource(R.string.loading), modifier = Modifier.align(Alignment.Center))
             } else {
                 Canvas(Modifier.fillMaxSize()) {
                     // drawSafePage only drains its save/saveLayer levels on the normal path, so

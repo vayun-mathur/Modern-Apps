@@ -32,11 +32,12 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ocr.OcrEngine
+import com.vayunmathur.library.ui.ErrorState
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.pdf.R
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -182,13 +183,14 @@ internal fun SafePdfPageViewer(
                 },
         ) {
             when (val loadState = bundle.loadState) {
-                LoadState.Loading -> Text("Loading\u2026", modifier = Modifier.align(Alignment.Center))
-                is LoadState.Error -> Text(
-                    text = androidx.compose.ui.res.stringResource(
-                        if (loadState.notPdf) R.string.safe_pdf_not_a_pdf else R.string.safe_pdf_error
+                LoadState.Loading -> Text(
+                    text = stringResource(R.string.loading),
+                    modifier = Modifier.align(Alignment.Center),
+                )
+                is LoadState.Error -> ErrorState(
+                    title = stringResource(
+                        if (loadState.notPdf) R.string.safe_pdf_not_a_pdf else R.string.safe_pdf_error,
                     ),
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.align(Alignment.Center).padding(24.dp),
                 )
                 is LoadState.Loaded -> Column(Modifier.fillMaxWidth()) {
                     val composed = window
