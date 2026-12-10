@@ -164,11 +164,12 @@ fun TabbedPagerScaffold(
                             }
                             HorizontalPager(
                                 state = pagerState,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .consumeWindowInsets(
-                                        PaddingValues(start = start, top = top),
-                                    ),
+                                modifier =
+                                    Modifier
+                                        .weight(1f)
+                                        .consumeWindowInsets(
+                                            PaddingValues(start = start, top = top),
+                                        ),
                             ) { page -> tabs[page].content() }
                         }
                     }
@@ -210,40 +211,42 @@ fun TabbedPagerScaffold(
                     CompositionLocalProvider(LocalHostOwnsBottomInsets provides true) {
                         HorizontalPager(
                             state = pagerState,
-                            modifier = Modifier
-                                .padding(bottom = bottom)
-                                .consumeWindowInsets(PaddingValues(bottom = bottom)),
+                            modifier =
+                                Modifier
+                                    .padding(bottom = bottom)
+                                    .consumeWindowInsets(PaddingValues(bottom = bottom)),
                         ) { page -> tabs[page].content() }
                     }
                 }
             }
         }
 
-        TabStyle.PrimaryTabRow -> Scaffold(
-            modifier = modifier,
-            floatingActionButton = floatingActionButton,
-            topBar = {
-                Column(Modifier.fillMaxWidth()) {
-                    topBar()
-                    PrimaryTabRow(selectedTabIndex = pagerState.currentPage) {
-                        tabs.forEachIndexed { index, tab ->
-                            Tab(
-                                selected = pagerState.currentPage == index,
-                                onClick = { select(index) },
-                                text = { Text(tab.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                                icon = tab.icon,
-                            )
+        TabStyle.PrimaryTabRow ->
+            Scaffold(
+                modifier = modifier,
+                floatingActionButton = floatingActionButton,
+                topBar = {
+                    Column(Modifier.fillMaxWidth()) {
+                        topBar()
+                        PrimaryTabRow(selectedTabIndex = pagerState.currentPage) {
+                            tabs.forEachIndexed { index, tab ->
+                                Tab(
+                                    selected = pagerState.currentPage == index,
+                                    onClick = { select(index) },
+                                    text = { Text(tab.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                    icon = tab.icon,
+                                )
+                            }
                         }
                     }
-                }
-            },
-            bottomBar = leadingBottomBar,
-        ) { padding ->
-            HorizontalPager(
-                state = pagerState,
-                modifier = Modifier.padding(padding),
-            ) { page -> tabs[page].content() }
-        }
+                },
+                bottomBar = leadingBottomBar,
+            ) { padding ->
+                HorizontalPager(
+                    state = pagerState,
+                    modifier = Modifier.padding(padding),
+                ) { page -> tabs[page].content() }
+            }
     }
 }
 
@@ -279,9 +282,17 @@ fun <T : NavKey> TabbedPagerScaffold(
     modifier: Modifier = Modifier,
     topBar: @Composable () -> Unit = {},
     leadingBottomBar: @Composable () -> Unit = {},
+    loadingRoute: T? = null,
+    loadingTabRoute: T? = null,
     content: @Composable (T) -> Unit,
 ) {
     val current = backStack.last()
+    val effectiveSelected =
+        if (loadingRoute != null && current == loadingRoute) {
+            loadingTabRoute ?: tabs.firstOrNull()?.route
+        } else {
+            current
+        }
     val select: (RouteTab<T>) -> Unit = { tab ->
         if (current != tab.route) backStack.reset(tab.route)
     }
@@ -321,7 +332,7 @@ fun <T : NavKey> TabbedPagerScaffold(
                     NavigationRail(Modifier.fillMaxHeight()) {
                         tabs.forEach { tab ->
                             NavigationRailItem(
-                                selected = tab.route == current,
+                                selected = tab.route == effectiveSelected,
                                 onClick = { select(tab) },
                                 icon = tab.icon ?: {},
                                 label = { Text(tab.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
@@ -349,7 +360,7 @@ fun <T : NavKey> TabbedPagerScaffold(
                     BottomNavBar {
                         tabs.forEach { tab ->
                             BottomNavBarItem(
-                                selected = tab.route == current,
+                                selected = tab.route == effectiveSelected,
                                 onClick = { select(tab) },
                                 icon = tab.icon ?: {},
                                 label = tab.label,

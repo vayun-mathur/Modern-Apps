@@ -11,8 +11,6 @@ import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -37,13 +35,13 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
 import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
+import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -56,15 +54,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.takeOrElse
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -80,16 +77,24 @@ import androidx.window.core.layout.WindowSizeClass
 
 /** Marker for a navigation destination key in the type-safe back stack. */
 interface NavKey
+
 /** An observable, mutable navigation back stack over [NavKey] destinations. */
-class NavBackStack<T: NavKey>(initial: Array<out T>) {
-    private val backend = mutableStateListOf(*initial)
+class NavBackStack<T : NavKey>(
+    initial: List<T>,
+) {
+    constructor(initial: Array<out T>) : this(initial.toList())
+
+    private val backend = mutableStateListOf<T>().apply { addAll(initial) }
     val backStack: List<T> = backend
 
     fun pop() {
         if (backend.isNotEmpty()) backend.removeAt(backend.lastIndex)
     }
 
-    fun set(index: Int, value: T) {
+    fun set(
+        index: Int,
+        value: T,
+    ) {
         backend[index] = value
     }
 
@@ -105,9 +110,7 @@ class NavBackStack<T: NavKey>(initial: Array<out T>) {
         set(backend.lastIndex, value)
     }
 
-    fun last(): T {
-        return backend.last()
-    }
+    fun last(): T = backend.last()
 
     fun reset(vararg keys: T) {
         backend.clear()
@@ -137,7 +140,10 @@ class NavBackStack<T: NavKey>(initial: Array<out T>) {
      * label - where the same-type rule alone would stack instead of replacing. The new
      * [value] need not be of the type [replaceIf] matches. On an empty stack this is [add].
      */
-    fun pushOrReplace(value: T, replaceIf: (T) -> Boolean) {
+    fun pushOrReplace(
+        value: T,
+        replaceIf: (T) -> Boolean,
+    ) {
         if (backend.isNotEmpty() && replaceIf(backend.last())) setLast(value) else add(value)
     }
 
@@ -171,6 +177,35 @@ class NavBackStack<T: NavKey>(initial: Array<out T>) {
 
     /** [popTo] to the topmost destination of type [R]; false with no change when there is none. */
     inline fun <reified R : T> popToType(): Boolean = popTo { it is R }
+
+    /**
+     * Replaces [loading] on this stack with [target] once initial data has loaded,
+     * preserving any deep-link routes pushed above [loading]. No-op if [loading]
+     * is no longer on the stack.
+     */
+    fun resolveLoading(
+        loading: T,
+        target: T,
+    ) {
+        val idx = backend.indexOf(loading)
+        if (idx < 0) return
+        if (backend.size == 1) {
+            reset(target)
+        } else {
+            set(idx, target)
+        }
+    }
+
+    /**
+     * Removes [loading] from this stack once initial data has loaded — for overlay
+     * loading routes stacked above a persistent instant host (such as a live map).
+     * Never empties the stack; no-op if [loading] is absent or is the sole entry.
+     */
+    fun dismissLoadingOverlay(loading: T) {
+        if (backend.size <= 1) return
+        val idx = backend.indexOf(loading)
+        if (idx >= 0) backend.removeAt(idx)
+    }
 }
 
 // LocalNavResultRegistry lives in NavigationResults.kt.
@@ -215,23 +250,26 @@ val LocalHostScaffoldInfo = staticCompositionLocalOf { false }
 val LocalHostOwnsBottomInsets = staticCompositionLocalOf { false }
 
 /** Receiver scope that registers the NavEntry matching the current destination. */
-class EntryProviderScope<T: NavKey>(val obj: T) {
+class EntryProviderScope<T : NavKey>(
+    val obj: T,
+) {
     var result: NavEntry<T>? = null
 
     inline fun <reified E : T> entry(
         metadata: Map<String, Any> = emptyMap(),
-        crossinline content: @Composable (E) -> Unit
+        crossinline content: @Composable (E) -> Unit,
     ) {
-        if(obj is E) {
-            result = NavEntry(obj, metadata = metadata) {
-                // Republished as a nullable local so screens can ask for a shared element without
-                // depending on nav3, and so the same screen still renders outside a NavDisplay.
-                CompositionLocalProvider(
-                    LocalEntryAnimatedScope provides LocalNavAnimatedContentScope.current
-                ) {
-                    content(obj)
+        if (obj is E) {
+            result =
+                NavEntry(obj, metadata = metadata) {
+                    // Republished as a nullable local so screens can ask for a shared element without
+                    // depending on nav3, and so the same screen still renders outside a NavDisplay.
+                    CompositionLocalProvider(
+                        LocalEntryAnimatedScope provides LocalNavAnimatedContentScope.current,
+                    ) {
+                        content(obj)
+                    }
                 }
-            }
         }
     }
 }
@@ -258,19 +296,21 @@ private class NavTransitions(
     val scale: FiniteAnimationSpec<Float>,
     val alpha: FiniteAnimationSpec<Float>,
 ) {
-    fun push(motion: NavMotion): ContentTransform = when (motion) {
-        NavMotion.Detail -> slide(enterFrom = 1, exitTo = -1)
-        NavMotion.Zoom -> zoom(enterFrom = 0.92f, exitTo = 1.04f)
-        NavMotion.Fullscreen -> immersiveIn()
-        NavMotion.Sibling, NavMotion.Morph -> crossFade()
-    }
+    fun push(motion: NavMotion): ContentTransform =
+        when (motion) {
+            NavMotion.Detail -> slide(enterFrom = 1, exitTo = -1)
+            NavMotion.Zoom -> zoom(enterFrom = 0.92f, exitTo = 1.04f)
+            NavMotion.Fullscreen -> immersiveIn()
+            NavMotion.Sibling, NavMotion.Morph -> crossFade()
+        }
 
-    fun pop(motion: NavMotion): ContentTransform = when (motion) {
-        NavMotion.Detail -> slide(enterFrom = -1, exitTo = 1)
-        NavMotion.Zoom -> zoom(enterFrom = 1.04f, exitTo = 0.92f)
-        NavMotion.Fullscreen -> immersiveOut()
-        NavMotion.Sibling, NavMotion.Morph -> crossFade()
-    }
+    fun pop(motion: NavMotion): ContentTransform =
+        when (motion) {
+            NavMotion.Detail -> slide(enterFrom = -1, exitTo = 1)
+            NavMotion.Zoom -> zoom(enterFrom = 1.04f, exitTo = 0.92f)
+            NavMotion.Fullscreen -> immersiveOut()
+            NavMotion.Sibling, NavMotion.Morph -> crossFade()
+        }
 
     /**
      * Predictive back: the screen being dismissed shrinks and slides *towards the edge the finger
@@ -281,7 +321,10 @@ private class NavTransitions(
      * Everything here is a plain scale, translate or fade so it still reads correctly at any
      * fraction: the user can stop half way and change their mind.
      */
-    fun predictivePop(motion: NavMotion, swipeEdge: Int): ContentTransform {
+    fun predictivePop(
+        motion: NavMotion,
+        swipeEdge: Int,
+    ): ContentTransform {
         // A morph has to stay a crossfade even under the gesture, or the element is chasing a target
         // that the predictive scale is still moving.
         if (motion == NavMotion.Sibling || motion == NavMotion.Morph) return crossFade()
@@ -289,19 +332,25 @@ private class NavTransitions(
         return (fadeIn(alpha) + scaleIn(scale, initialScale = 0.96f)).togetherWith(
             fadeOut(alpha) +
                 scaleOut(scale, targetScale = 0.90f) +
-                slideOutHorizontally(offset) { towardsFinger * it / PREDICTIVE_SLIDE_DIVISOR }
+                slideOutHorizontally(offset) { towardsFinger * it / PREDICTIVE_SLIDE_DIVISOR },
         )
     }
 
-    private fun slide(enterFrom: Int, exitTo: Int): ContentTransform =
+    private fun slide(
+        enterFrom: Int,
+        exitTo: Int,
+    ): ContentTransform =
         (fadeIn(alpha) + slideInHorizontally(offset) { enterFrom * it / PUSH_SLIDE_DIVISOR })
             .togetherWith(
-                fadeOut(alpha) + slideOutHorizontally(offset) { exitTo * it / PUSH_SLIDE_DIVISOR }
+                fadeOut(alpha) + slideOutHorizontally(offset) { exitTo * it / PUSH_SLIDE_DIVISOR },
             )
 
-    private fun zoom(enterFrom: Float, exitTo: Float): ContentTransform =
+    private fun zoom(
+        enterFrom: Float,
+        exitTo: Float,
+    ): ContentTransform =
         (fadeIn(alpha) + scaleIn(scale, initialScale = enterFrom)).togetherWith(
-            fadeOut(alpha) + scaleOut(scale, targetScale = exitTo)
+            fadeOut(alpha) + scaleOut(scale, targetScale = exitTo),
         )
 
     private fun immersiveIn(): ContentTransform =
@@ -537,19 +586,22 @@ fun <T : NavKey> MainNavigation(
     val transitions = rememberNavTransitions()
 
     // Matches the width at which the list-detail strategy starts showing two panes at once.
-    val multiPane = currentWindowAdaptiveInfoV2().windowSizeClass
-        .isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
+    val multiPane =
+        currentWindowAdaptiveInfoV2()
+            .windowSizeClass
+            .isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
 
     val resolvedContainerColor = containerColor.takeOrElse { MaterialTheme.colorScheme.background }
 
     // What nav3 will read off the scene for the transition that is running or about to run. Built
     // by asking the entry provider for the top destination and looking at its metadata only - the
     // entry's content lambda is never invoked, so this costs an allocation, not a composition.
-    val topMotion = navMotionIn(
-        backStack.backStack.lastOrNull()?.let { key ->
-            EntryProviderScope(key).apply(entryProvider).result?.metadata
-        }
-    )
+    val topMotion =
+        navMotionIn(
+            backStack.backStack.lastOrNull()?.let { key ->
+                EntryProviderScope(key).apply(entryProvider).result?.metadata
+            },
+        )
 
     val resolvedContentColor = resolveNavContentColor(resolvedContainerColor)
 
@@ -588,19 +640,20 @@ fun <T : NavKey> MainNavigation(
  * or the bar slot measured a rendered bar (see [NavHostChrome]). A hidden
  * bar (zero height on this route) consumes nothing.
  */
-internal fun navDisplayConsumesInsets(bottomBarOwnsInsets: Boolean, bottomBarHeightPx: Int): Boolean =
-    bottomBarOwnsInsets || bottomBarHeightPx > 0
+internal fun navDisplayConsumesInsets(
+    bottomBarOwnsInsets: Boolean,
+    bottomBarHeightPx: Int,
+): Boolean = bottomBarOwnsInsets || bottomBarHeightPx > 0
 
 // Resolved rather than left to Scaffold's own default, which is `contentColorFor(container)`.
 // That has no answer for a colour outside the scheme and falls back to LocalContentColor -
 // which is plain black unless something upstream set it. A transparent container is exactly
 // that case, so the launcher's icons and text were coming out black on the wallpaper.
 @Composable
-private fun resolveNavContentColor(resolvedContainerColor: Color): Color {
-    return MaterialTheme.colorScheme
+private fun resolveNavContentColor(resolvedContainerColor: Color): Color =
+    MaterialTheme.colorScheme
         .contentColorFor(resolvedContainerColor)
         .takeOrElse { MaterialTheme.colorScheme.onBackground }
-}
 
 // Drain messages posted from outside composition - ViewModels, workers,
 // anything without a Context. See AppMessages.
@@ -608,16 +661,18 @@ private fun resolveNavContentColor(resolvedContainerColor: Color): Color {
 private fun NavMessageDrain(snackbarHostState: SnackbarHostState) {
     LaunchedEffect(snackbarHostState) {
         AppMessages.messages.collect { message ->
-            val result = snackbarHostState.showSnackbar(
-                message = message.text,
-                actionLabel = message.actionLabel,
-                duration = when (message.duration) {
-                    AppMessages.Duration.Short -> androidx.compose.material3.SnackbarDuration.Short
-                    AppMessages.Duration.Long -> androidx.compose.material3.SnackbarDuration.Long
-                    AppMessages.Duration.Indefinite ->
-                        androidx.compose.material3.SnackbarDuration.Indefinite
-                },
-            )
+            val result =
+                snackbarHostState.showSnackbar(
+                    message = message.text,
+                    actionLabel = message.actionLabel,
+                    duration =
+                        when (message.duration) {
+                            AppMessages.Duration.Short -> androidx.compose.material3.SnackbarDuration.Short
+                            AppMessages.Duration.Long -> androidx.compose.material3.SnackbarDuration.Long
+                            AppMessages.Duration.Indefinite ->
+                                androidx.compose.material3.SnackbarDuration.Indefinite
+                        },
+                )
             if (result == SnackbarResult.ActionPerformed) message.onAction?.invoke()
         }
     }
@@ -658,8 +713,9 @@ private fun <T : NavKey> NavHostChrome(
     // An outer host (TabbedPagerScaffold's tab bar, SwipeRouteHost's
     // bottom bar) may already own the bottom insets around this
     // MainNavigation; preserve that ownership instead of resetting it.
-    val hostOwnsBottomInsets = LocalHostOwnsBottomInsets.current ||
-        navDisplayConsumesInsets(bottomBarOwnsInsets, bottomBarHeightPx)
+    val hostOwnsBottomInsets =
+        LocalHostOwnsBottomInsets.current ||
+            navDisplayConsumesInsets(bottomBarOwnsInsets, bottomBarHeightPx)
     Box(
         Modifier
             .fillMaxSize()
@@ -700,28 +756,39 @@ private fun <T : NavKey> NavHostChrome(
                         // caller passed bottomBarOwnsInsets. Dialog windows
                         // are separate windows and keep their own insets.
                         NavDisplay(
-                            modifier = Modifier.weight(1f).then(
-                                if (hostOwnsBottomInsets) {
-                                    Modifier.consumeWindowInsets(hostBottomInsets)
-                                } else {
-                                    Modifier
-                                },
-                            ),
+                            modifier =
+                                Modifier.weight(1f).then(
+                                    if (hostOwnsBottomInsets) {
+                                        Modifier.consumeWindowInsets(hostBottomInsets)
+                                    } else {
+                                        Modifier
+                                    },
+                                ),
                             sceneStrategies = listOf(DialogSceneStrategy(), OverlaySceneStrategy(), sceneStrategy),
                             // The destination decides: the motion is read off the entry the user is
                             // arriving at when pushing, and off the one they are leaving when popping,
-                            // so a route animates the same way in both directions.
-                            transitionSpec = { transitions.push(targetState.navMotion()) },
+                            // so a route animates the same way in both directions. Leaving a LoadingPage
+                            // always crossfades so resolved home data lands in place instead of sliding.
+                            transitionSpec = {
+                                val motion =
+                                    if (initialState.isLoadingPage()) {
+                                        NavMotion.Sibling
+                                    } else {
+                                        targetState.navMotion()
+                                    }
+                                transitions.push(motion)
+                            },
                             popTransitionSpec = { transitions.pop(initialState.navMotion()) },
                             predictivePopTransitionSpec = { swipeEdge ->
                                 transitions.predictivePop(initialState.navMotion(), swipeEdge)
                             },
                             backStack = backStack.backStack,
                             entryProvider = {
-                                EntryProviderScope(it).apply {
-                                    entryProvider()
-                                }.result!!
-                            }
+                                EntryProviderScope(it)
+                                    .apply {
+                                        entryProvider()
+                                    }.result!!
+                            },
                         )
                         Box(Modifier.onSizeChanged { bottomBarHeightPx = it.height }) {
                             bottomBar()
@@ -744,17 +811,19 @@ internal class RetainedNavBackStack : ViewModel() {
 }
 
 @Composable
-fun <T: NavKey> rememberNavBackStack(vararg elements: T): NavBackStack<T> {
+fun <T : NavKey> rememberNavBackStack(vararg elements: T): NavBackStack<T> {
     // Changing the font scale or rotating recreates the Activity, and a plain remember would
     // rebuild the stack from `elements` — dropping the user back on the start screen, losing
     // whatever they were part-way through. Keyed on the start route so an owner hosting more
     // than one stack (previews render several) gives each its own.
-    val owner = LocalViewModelStoreOwner.current
-        ?: return remember { NavBackStack(elements) }
-    val retained = viewModel<RetainedNavBackStack>(
-        viewModelStoreOwner = owner,
-        key = "nav-back-stack-${elements.firstOrNull()?.let { it::class.qualifiedName }}",
-    )
+    val owner =
+        LocalViewModelStoreOwner.current
+            ?: return remember { NavBackStack(elements) }
+    val retained =
+        viewModel<RetainedNavBackStack>(
+            viewModelStoreOwner = owner,
+            key = "nav-back-stack-${elements.firstOrNull()?.let { it::class.qualifiedName }}",
+        )
     return remember(retained) {
         @Suppress("UNCHECKED_CAST")
         (retained.stack as? NavBackStack<T>)
@@ -820,7 +889,10 @@ fun Modifier.sharedText(key: Any): Modifier {
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-fun Modifier.sharedCrop(key: Any, shape: Shape = RectangleShape): Modifier {
+fun Modifier.sharedCrop(
+    key: Any,
+    shape: Shape = RectangleShape,
+): Modifier {
     // Ahead of the early returns on purpose. Content measured at its arrival size is *larger* than
     // the box it is travelling in, and clipInOverlayDuringTransition below only covers the frames
     // where the element has been lifted into the shared-element overlay. At rest, before a match is
@@ -876,16 +948,18 @@ fun Modifier.expandFromLine(): Modifier {
     val scope = LocalEntryAnimatedScope.current ?: return this
     return with(scope) {
         this@expandFromLine.animateEnterExit(
-            enter = expandVertically(
-                animationSpec = tween(NAV_MORPH_MILLIS, easing = NavMorphEasing),
-                expandFrom = Alignment.CenterVertically,
-                initialHeight = { 0 },
-            ) + fadeIn(NavMorphContentFade),
-            exit = shrinkVertically(
-                animationSpec = tween(NAV_MORPH_MILLIS, easing = NavMorphEasing),
-                shrinkTowards = Alignment.CenterVertically,
-                targetHeight = { 0 },
-            ) + fadeOut(NavMorphContentFade),
+            enter =
+                expandVertically(
+                    animationSpec = tween(NAV_MORPH_MILLIS, easing = NavMorphEasing),
+                    expandFrom = Alignment.CenterVertically,
+                    initialHeight = { 0 },
+                ) + fadeIn(NavMorphContentFade),
+            exit =
+                shrinkVertically(
+                    animationSpec = tween(NAV_MORPH_MILLIS, easing = NavMorphEasing),
+                    shrinkTowards = Alignment.CenterVertically,
+                    targetHeight = { 0 },
+                ) + fadeOut(NavMorphContentFade),
         )
     }
 }
@@ -899,8 +973,7 @@ fun Modifier.expandFromLine(): Modifier {
  * spatial transforms on the same pixels, which is the conflict [sharedContainer] warns about one
  * level up. Only [NavMotion.Morph] and [NavMotion.Sibling] leave the spatial channel free.
  */
-private fun NavMotion.leavesTheScreenStill(): Boolean =
-    this == NavMotion.Morph || this == NavMotion.Sibling
+private fun NavMotion.leavesTheScreenStill(): Boolean = this == NavMotion.Morph || this == NavMotion.Sibling
 
 /**
  * The shared spec for the exit helpers.
@@ -986,8 +1059,7 @@ fun Modifier.sinksBelow(): Modifier {
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-fun isNavMorphing(): Boolean =
-    LocalSharedTransitionScope.current?.isTransitionActive == true
+fun isNavMorphing(): Boolean = LocalSharedTransitionScope.current?.isTransitionActive == true
 
 /**
  * True while this destination is being pushed away from, false while it is being returned to.
@@ -1022,6 +1094,81 @@ fun ListPage(detailPlaceholder: @Composable () -> Unit = {}) =
 fun ListDetailPage() = ListDetailSceneStrategy.detailPane()
 
 @Composable
-inline fun <reified T: NavKey> rememberNavBackStack(elements: List<T>): NavBackStack<T> {
-    return rememberNavBackStack(*elements.toTypedArray())
+inline fun <reified T : NavKey> rememberNavBackStack(elements: List<T>): NavBackStack<T> =
+    rememberNavBackStack(*elements.toTypedArray())
+
+/**
+ * Retained [NavBackStack] that starts at [loading] until [ready] is true,
+ * then resolves [loading] in place to [target] (keeping any [extra] deep-link
+ * routes pushed above it).
+ *
+ * Keyed on [loading]'s class so configuration changes after [ready] flips true
+ * keep the existing stack instead of resetting to the start route.
+ */
+@Composable
+fun <T : NavKey> rememberLoadingNavBackStack(
+    loading: T,
+    ready: Boolean,
+    target: () -> T,
+    extra: List<T> = emptyList(),
+): NavBackStack<T> {
+    val owner = LocalViewModelStoreOwner.current
+    val stack =
+        if (owner == null) {
+            remember {
+                val root = if (ready) target() else loading
+                NavBackStack(listOf(root) + extra)
+            }
+        } else {
+            val retained =
+                viewModel<RetainedNavBackStack>(
+                    viewModelStoreOwner = owner,
+                    key = "nav-back-stack-loading-${loading::class.qualifiedName}",
+                )
+            remember(retained) {
+                @Suppress("UNCHECKED_CAST")
+                (retained.stack as? NavBackStack<T>) ?: run {
+                    val root = if (ready) target() else loading
+                    NavBackStack(listOf(root) + extra).also { retained.stack = it }
+                }
+            }
+        }
+    LaunchedEffect(ready) {
+        if (ready) stack.resolveLoading(loading, target())
+    }
+    return stack
+}
+
+/**
+ * Retained [NavBackStack] for an instant persistent host (such as a live map)
+ * whose data-backed sheet or panel loads asynchronously: starts at `[host, loading]`
+ * until [ready] is true, then removes [loading] while keeping [host] mounted.
+ */
+@Composable
+fun <T : NavKey> rememberOverlayLoadingNavBackStack(
+    host: T,
+    loading: T,
+    ready: Boolean,
+): NavBackStack<T> {
+    val owner = LocalViewModelStoreOwner.current
+    val initial = if (ready) listOf(host) else listOf(host, loading)
+    val stack =
+        if (owner == null) {
+            remember { NavBackStack(initial) }
+        } else {
+            val retained =
+                viewModel<RetainedNavBackStack>(
+                    viewModelStoreOwner = owner,
+                    key = "nav-back-stack-overlay-${host::class.qualifiedName}",
+                )
+            remember(retained) {
+                @Suppress("UNCHECKED_CAST")
+                (retained.stack as? NavBackStack<T>)
+                    ?: NavBackStack(initial).also { retained.stack = it }
+            }
+        }
+    LaunchedEffect(ready) {
+        if (ready) stack.dismissLoadingOverlay(loading)
+    }
+    return stack
 }

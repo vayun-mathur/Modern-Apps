@@ -67,6 +67,7 @@
 - com/vayunmathur/library/ui/SafeListItemLayout.kt
 ### Common screens + state
 - com/vayunmathur/library/ui/StateScreens.kt
+- com/vayunmathur/library/ui/LoadingPlaceholders.kt — pulsing home-shaped skeleton placeholders (`LoadingPlaceholderBlock`, `LoadingChipRow`, `LoadingListPlaceholder`, `LoadingCardColumn`, `LoadingGridPlaceholder`) for app `Route.Loading` screens; frame-0 alpha is deterministic for Layoutlib previews
 - com/vayunmathur/library/ui/NoPermissionsScreen.kt
 - com/vayunmathur/library/ui/DashboardSection.kt
 - com/vayunmathur/library/ui/GameCenterScreen.kt

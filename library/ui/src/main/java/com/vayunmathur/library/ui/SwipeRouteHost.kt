@@ -69,7 +69,9 @@ fun <T : NavKey> SwipeRouteHost(
     backStack: NavBackStack<T>,
     tabs: List<RouteTab<T>>,
     modifier: Modifier = Modifier,
-    showChrome: (T) -> Boolean = { it in tabs.map { tab -> tab.route } },
+    loadingRoute: T? = null,
+    loadingTabRoute: T? = null,
+    showChrome: (T) -> Boolean = { it == loadingRoute || it in tabs.map { tab -> tab.route } },
     topBar: @Composable () -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
     floatingActionButton: @Composable (T) -> Unit = {},
@@ -85,10 +87,18 @@ fun <T : NavKey> SwipeRouteHost(
 ) {
     val current = backStack.last()
     val routes = tabs.map { it.route }
-    val selectedIndex = routes.indexOf(current)
+    val effectiveSelected =
+        if (loadingRoute != null && current == loadingRoute) {
+            loadingTabRoute ?: routes.firstOrNull()
+        } else {
+            current
+        }
+    val selectedIndex = routes.indexOf(effectiveSelected)
     var bottomBarHeightPx by remember { mutableIntStateOf(0) }
-    val hostOwnsBottomInsets = LocalHostOwnsBottomInsets.current ||
-        bottomBarOwnsInsets || bottomBarHeightPx > 0
+    val hostOwnsBottomInsets =
+        LocalHostOwnsBottomInsets.current ||
+            bottomBarOwnsInsets ||
+            bottomBarHeightPx > 0
     Scaffold(
         modifier = modifier,
         topBar = {
@@ -98,7 +108,7 @@ fun <T : NavKey> SwipeRouteHost(
                     PrimaryTabRow(selectedTabIndex = selectedIndex.coerceAtLeast(0)) {
                         tabs.forEach { tab ->
                             Tab(
-                                selected = tab.route == current,
+                                selected = tab.route == effectiveSelected,
                                 onClick = { backStack.navigateToSibling(routes, tab.route) },
                                 text = { Text(tab.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                                 icon = tab.icon,

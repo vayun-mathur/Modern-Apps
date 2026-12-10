@@ -39,9 +39,26 @@ enum class NavMotion {
 }
 
 internal const val NAV_MOTION_KEY = "com.vayunmathur.library.util.navMotion"
+internal const val NAV_LOADING_KEY = "com.vayunmathur.library.util.navLoading"
+
+/**
+ * Entry metadata for an app's startup `Route.Loading` destination: declares
+ * [NavMotion.Sibling] and marks the scene so transitioning *out* of it to the
+ * resolved home route also crossfades instead of sliding in like a forward push.
+ */
+@Suppress("FunctionNaming")
+fun LoadingPage(): Map<String, Any> =
+    mapOf(
+        NAV_LOADING_KEY to true,
+        NAV_MOTION_KEY to NavMotion.Sibling,
+    )
+
+/** True when the scene's top entry was registered with [LoadingPage]. */
+internal fun Scene<*>.isLoadingPage(): Boolean = entries.lastOrNull()?.metadata?.get(NAV_LOADING_KEY) == true
 
 // Public navigation-DSL entry points keep their PascalCase names to match the call sites
 // across ~20 app modules; renaming them would break out-of-scope callers.
+
 /** [NavMotion.Detail], the default, so this only needs stating for contrast with its siblings. */
 @Suppress("FunctionNaming")
 fun DetailPage(): Map<String, Any> = mapOf(NAV_MOTION_KEY to NavMotion.Detail)
