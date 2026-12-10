@@ -103,6 +103,8 @@ fun SettingsPage(viewModel: ContactViewModel, backStack: NavBackStack<Route>) {
                                 groups.associate { g -> g.id to g.name }
                             )
                         }
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
                     } catch (e: java.io.FileNotFoundException) {
                         Log.error("SettingsPage", "Error exporting contacts", e)
                     } catch (e: SecurityException) {
@@ -239,8 +241,9 @@ fun SettingsPage(viewModel: ContactViewModel, backStack: NavBackStack<Route>) {
             }
             items(accounts, key = { "${it.type}|${it.name}" }) { account ->
                 val key = "${account.type}|${account.name}"
+                val encodedKey = com.vayunmathur.contacts.platform.encodeHiddenAccountKey(account.type, account.name)
                 val legacyKey = account.name
-                val isHidden = key in hiddenAccounts || legacyKey in hiddenAccounts
+                val isHidden = key in hiddenAccounts || encodedKey in hiddenAccounts || legacyKey in hiddenAccounts
                 val isVisible = !isHidden
                 val onDevice = stringResource(R.string.on_device)
                 val simLabel = simLabels[key]

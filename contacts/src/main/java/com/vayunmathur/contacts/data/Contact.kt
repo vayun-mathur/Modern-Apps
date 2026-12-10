@@ -377,46 +377,36 @@ data class Contact(
         }
         val effectiveDetails =
             normalizeSimEmailsForAccount(accountName, accountType, simAccounts, newDetails)
-        val ops = ArrayList<ContentProviderOperation>()
-        if (id == 0L) {
-            ops += ContentProviderOperation.newInsert(ContactsContract.RawContacts.CONTENT_URI)
-                .withValue(ContactsContract.RawContacts.ACCOUNT_TYPE, accountType)
-                .withValue(ContactsContract.RawContacts.ACCOUNT_NAME, accountName)
-                .withValue(ContactsContract.RawContacts.STARRED, if (isFavorite) 1 else 0)
-                .withValue(ContactsContract.RawContacts.CUSTOM_RINGTONE, ringtoneToProvider(customRingtone))
-                .build()
-
-            ops += effectiveDetails.all().map { createInsertOperation(it) }
-        } else {
-            // Favorite and ringtone
-            ops += ContentProviderOperation.newUpdate(ContactsContract.RawContacts.CONTENT_URI)
-                .withSelection("${ContactsContract.RawContacts._ID} = ?", arrayOf(id.toString()))
-                .withValue(ContactsContract.RawContacts.STARRED, if (isFavorite) 1 else 0)
-                .withValue(ContactsContract.RawContacts.CUSTOM_RINGTONE, ringtoneToProvider(customRingtone))
-                .build()
-
-            // details
-            ops += handleDetailUpdates(oldDetails.all(), effectiveDetails.all(), id.toString())
-        }
         return try {
+            val ops = ArrayList<ContentProviderOperation>()
+            if (id == 0L) {
+                ops += ContentProviderOperation.newInsert(ContactsContract.RawContacts.CONTENT_URI)
+                    .withValue(ContactsContract.RawContacts.ACCOUNT_TYPE, accountType)
+                    .withValue(ContactsContract.RawContacts.ACCOUNT_NAME, accountName)
+                    .withValue(ContactsContract.RawContacts.STARRED, if (isFavorite) 1 else 0)
+                    .withValue(ContactsContract.RawContacts.CUSTOM_RINGTONE, ringtoneToProvider(customRingtone))
+                    .build()
+                ops += effectiveDetails.all().map { createInsertOperation(it) }
+            } else {
+                ops += ContentProviderOperation.newUpdate(ContactsContract.RawContacts.CONTENT_URI)
+                    .withSelection("${ContactsContract.RawContacts._ID} = ?", arrayOf(id.toString()))
+                    .withValue(ContactsContract.RawContacts.STARRED, if (isFavorite) 1 else 0)
+                    .withValue(ContactsContract.RawContacts.CUSTOM_RINGTONE, ringtoneToProvider(customRingtone))
+                    .build()
+                ops += handleDetailUpdates(oldDetails.all(), effectiveDetails.all(), id.toString())
+            }
             context.contentResolver.applyBatch(ContactsContract.AUTHORITY, ops)
             SaveOutcome.SAVED
         } catch (e: android.content.OperationApplicationException) {
-            Log.error("Contact", "Error saving contact", e)
-            SaveOutcome.FAILED
+            Log.error("Contact", "Error saving contact", e); SaveOutcome.FAILED
         } catch (e: android.os.RemoteException) {
-            Log.error("Contact", "Error saving contact", e)
-            SaveOutcome.FAILED
+            Log.error("Contact", "Error saving contact", e); SaveOutcome.FAILED
         } catch (e: SecurityException) {
-            Log.error("Contact", "Error saving contact", e)
-            SaveOutcome.FAILED
+            Log.error("Contact", "Error saving contact", e); SaveOutcome.FAILED
         } catch (e: IllegalArgumentException) {
             Log.error("Contact", "Error saving contact", e)
-            if (NewContactAccountPolicy.isCloudDefaultRejection(e)) {
-                SaveOutcome.REJECTED_CLOUD_DEFAULT
-            } else {
-                SaveOutcome.FAILED
-            }
+            if (NewContactAccountPolicy.isCloudDefaultRejection(e)) SaveOutcome.REJECTED_CLOUD_DEFAULT
+            else SaveOutcome.FAILED
         }
     }
 
@@ -559,7 +549,10 @@ data class Contact(
         detail: Photo
     ): ContentProviderOperation = this
         .withValue(ContactsContract.Data.IS_SUPER_PRIMARY, 1)
-        .withValue(CDKPhoto.PHOTO, Base64.decode(detail.photo))
+        .withValue(
+            CDKPhoto.PHOTO,
+            runCatching { Base64.decode(detail.photo) }.getOrElse { Base64.UrlSafe.decode(detail.photo) }
+        )
         .build()
 
     private fun ContentProviderOperation.Builder.completeNameOperation(
@@ -618,11 +611,11 @@ data class Contact(
             var d = if (details.names.isEmpty()) details.copy(names = listOf(Name(0, "", "", "", "", ""))) else details
 
             val name = d.names.first()
-            if (name.firstName.isEmpty() && name.lastName.isEmpty()) {
-                displayName ?: return null
-                val parts = displayName.split(" ")
-                if (parts.first().isEmpty() && parts.last().isEmpty()) return null
-                d = d.copy(names = listOf(Name(name.id, "", parts.first(), "", parts.last(), "")))
+            if (name.value.isBlank()) {
+                val trimmed = displayName?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+                val first = trimmed.substringBefore(" ")
+                val last = trimmed.substringAfter(" ", "")
+                d = d.copy(names = listOf(Name(name.id, "", first, "", last, "")))
             }
 
             if (d.orgs.isEmpty()) d = d.copy(orgs = listOf(Organization(0, "")))
@@ -766,31 +759,30 @@ data class Contact(
         fun delete(context: Context, contact: Contact) {
             val resolver = context.contentResolver
             val rawUri = ContentUris.withAppendedId(ContactsContract.RawContacts.CONTENT_URI, contact.id)
-            // A plain delete only tombstones (DELETED=1) raw contacts that belong to an account
-            // whose sync adapter is expected to finish the deletion. Custom/local accounts have no
-            // sync adapter, so the row would linger (contact still shows, and edits to a deleted
-            // row don't persist). Force a real delete via the sync-adapter URI for those.
             var accountName: String? = null
             var accountType: String? = null
-            resolver.query(
-                rawUri,
-                arrayOf(ContactsContract.RawContacts.ACCOUNT_NAME, ContactsContract.RawContacts.ACCOUNT_TYPE),
-                null, null, null,
-            )?.use { c -> if (c.moveToFirst()) { accountName = c.getString(0); accountType = c.getString(1) } }
-
-            // Only local/null accounts (blank type, or the app's LOCAL_ACCOUNT_TYPE) have no
-            // sync adapter, so they need the sync-adapter hard-delete URI. Real synced
-            // accounts (Google etc.) must use the plain tombstoning delete so the server
-            // sync removes them everywhere.
-            if (accountType.isNullOrBlank() || accountType == LOCAL_ACCOUNT_TYPE) {
-                val syncUri = rawUri.buildUpon()
-                    .appendQueryParameter(ContactsContract.CALLER_IS_SYNCADAPTER, "true")
-                    .appendQueryParameter(ContactsContract.RawContacts.ACCOUNT_NAME, accountName ?: "")
-                    .appendQueryParameter(ContactsContract.RawContacts.ACCOUNT_TYPE, accountType ?: "")
-                    .build()
-                resolver.delete(syncUri, null, null)
-            } else {
-                resolver.delete(rawUri, null, null)
+            try {
+                resolver.query(
+                    rawUri,
+                    arrayOf(ContactsContract.RawContacts.ACCOUNT_NAME, ContactsContract.RawContacts.ACCOUNT_TYPE),
+                    null, null, null,
+                )?.use { c -> if (c.moveToFirst()) { accountName = c.getString(0); accountType = c.getString(1) } }
+                if (accountType.isNullOrBlank() || accountType == LOCAL_ACCOUNT_TYPE) {
+                    val syncUri = rawUri.buildUpon()
+                        .appendQueryParameter(ContactsContract.CALLER_IS_SYNCADAPTER, "true")
+                        .appendQueryParameter(ContactsContract.RawContacts.ACCOUNT_NAME, accountName ?: "")
+                        .appendQueryParameter(ContactsContract.RawContacts.ACCOUNT_TYPE, accountType ?: "")
+                        .build()
+                    resolver.delete(syncUri, null, null)
+                } else {
+                    resolver.delete(rawUri, null, null)
+                }
+            } catch (e: SecurityException) {
+                Log.error("Contact", "Error deleting contact", e)
+            } catch (e: android.database.SQLException) {
+                Log.error("Contact", "Error deleting contact", e)
+            } catch (e: IllegalArgumentException) {
+                Log.error("Contact", "Error deleting contact", e)
             }
         }
     }

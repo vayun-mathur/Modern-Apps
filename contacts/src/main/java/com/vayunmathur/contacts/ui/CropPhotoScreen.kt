@@ -146,8 +146,11 @@ fun CropPhotoScreen(
 
                 val cropped = Bitmap.createBitmap(bmp, cx, cy, cs, cs)
                 val scaled = cropped.scale(1024, 1024)
-                if (cropped !== scaled) cropped.recycle()
-                onCropComplete(scaled)
+                if (cropped !== scaled && cropped !== bmp) cropped.recycle()
+                val result = if (scaled === bmp) {
+                    scaled.copy(scaled.config ?: Bitmap.Config.ARGB_8888, false)
+                } else scaled
+                onCropComplete(result)
             }) { Text(stringResource(UiR.string.done)) }
         },
     ) { padding ->
@@ -217,22 +220,22 @@ fun CropPhotoScreen(
                                 when (activeDragHandle) {
                                     DragHandle.Move -> {
                                         val delta = change.position - change.previousPosition
-                                        val newX = (cropOffset.x + delta.x).coerceIn(imgOffsetX, imgOffsetX + imgW - cropSize)
-                                        val newY = (cropOffset.y + delta.y).coerceIn(imgOffsetY, imgOffsetY + imgH - cropSize)
+                                        val newX = (cropOffset.x + delta.x).safeCoerceIn(imgOffsetX, imgOffsetX + imgW - cropSize)
+                                        val newY = (cropOffset.y + delta.y).safeCoerceIn(imgOffsetY, imgOffsetY + imgH - cropSize)
                                         cropOffset = Offset(newX, newY)
                                     }
                                     DragHandle.BottomRight -> {
                                         val anchorX = cropOffset.x
                                         val anchorY = cropOffset.y
                                         val newSize = maxOf(pos.x - anchorX, pos.y - anchorY)
-                                            .coerceIn(minCropSize, minOf(imgOffsetX + imgW - anchorX, imgOffsetY + imgH - anchorY))
+                                            .safeCoerceIn(minCropSize, minOf(imgOffsetX + imgW - anchorX, imgOffsetY + imgH - anchorY))
                                         cropSize = newSize
                                     }
                                     DragHandle.TopLeft -> {
                                         val anchorX = cropOffset.x + cropSize
                                         val anchorY = cropOffset.y + cropSize
                                         val newSize = maxOf(anchorX - pos.x, anchorY - pos.y)
-                                            .coerceIn(minCropSize, minOf(anchorX - imgOffsetX, anchorY - imgOffsetY))
+                                            .safeCoerceIn(minCropSize, minOf(anchorX - imgOffsetX, anchorY - imgOffsetY))
                                         cropOffset = Offset(anchorX - newSize, anchorY - newSize)
                                         cropSize = newSize
                                     }
@@ -240,7 +243,7 @@ fun CropPhotoScreen(
                                         val anchorX = cropOffset.x
                                         val anchorY = cropOffset.y + cropSize
                                         val newSize = maxOf(pos.x - anchorX, anchorY - pos.y)
-                                            .coerceIn(minCropSize, minOf(imgOffsetX + imgW - anchorX, anchorY - imgOffsetY))
+                                            .safeCoerceIn(minCropSize, minOf(imgOffsetX + imgW - anchorX, anchorY - imgOffsetY))
                                         cropOffset = Offset(anchorX, anchorY - newSize)
                                         cropSize = newSize
                                     }
@@ -248,7 +251,7 @@ fun CropPhotoScreen(
                                         val anchorX = cropOffset.x + cropSize
                                         val anchorY = cropOffset.y
                                         val newSize = maxOf(anchorX - pos.x, pos.y - anchorY)
-                                            .coerceIn(minCropSize, minOf(anchorX - imgOffsetX, imgOffsetY + imgH - anchorY))
+                                            .safeCoerceIn(minCropSize, minOf(anchorX - imgOffsetX, imgOffsetY + imgH - anchorY))
                                         cropOffset = Offset(anchorX - newSize, anchorY)
                                         cropSize = newSize
                                     }
@@ -256,9 +259,9 @@ fun CropPhotoScreen(
                                         val left = cropOffset.x
                                         val centerY = cropOffset.y + cropSize / 2f
                                         val newSize = (pos.x - left)
-                                            .coerceIn(minCropSize, imgOffsetX + imgW - left)
+                                            .safeCoerceIn(minCropSize, imgOffsetX + imgW - left)
                                         val newTop = (centerY - newSize / 2f).coerceAtLeast(imgOffsetY)
-                                        val adjustedSize = minOf(newSize, imgOffsetY + imgH - newTop)
+                                        val adjustedSize = minOf(newSize, imgOffsetY + imgH - newTop).coerceAtLeast(1f)
                                         cropOffset = Offset(left, newTop)
                                         cropSize = adjustedSize
                                     }
@@ -266,9 +269,9 @@ fun CropPhotoScreen(
                                         val right = cropOffset.x + cropSize
                                         val centerY = cropOffset.y + cropSize / 2f
                                         val newSize = (right - pos.x)
-                                            .coerceIn(minCropSize, right - imgOffsetX)
+                                            .safeCoerceIn(minCropSize, right - imgOffsetX)
                                         val newTop = (centerY - newSize / 2f).coerceAtLeast(imgOffsetY)
-                                        val adjustedSize = minOf(newSize, imgOffsetY + imgH - newTop)
+                                        val adjustedSize = minOf(newSize, imgOffsetY + imgH - newTop).coerceAtLeast(1f)
                                         cropOffset = Offset(right - adjustedSize, newTop)
                                         cropSize = adjustedSize
                                     }
@@ -276,9 +279,9 @@ fun CropPhotoScreen(
                                         val top = cropOffset.y
                                         val centerX = cropOffset.x + cropSize / 2f
                                         val newSize = (pos.y - top)
-                                            .coerceIn(minCropSize, imgOffsetY + imgH - top)
+                                            .safeCoerceIn(minCropSize, imgOffsetY + imgH - top)
                                         val newLeft = (centerX - newSize / 2f).coerceAtLeast(imgOffsetX)
-                                        val adjustedSize = minOf(newSize, imgOffsetX + imgW - newLeft)
+                                        val adjustedSize = minOf(newSize, imgOffsetX + imgW - newLeft).coerceAtLeast(1f)
                                         cropOffset = Offset(newLeft, top)
                                         cropSize = adjustedSize
                                     }
@@ -286,9 +289,9 @@ fun CropPhotoScreen(
                                         val bottom = cropOffset.y + cropSize
                                         val centerX = cropOffset.x + cropSize / 2f
                                         val newSize = (bottom - pos.y)
-                                            .coerceIn(minCropSize, bottom - imgOffsetY)
+                                            .safeCoerceIn(minCropSize, bottom - imgOffsetY)
                                         val newLeft = (centerX - newSize / 2f).coerceAtLeast(imgOffsetX)
-                                        val adjustedSize = minOf(newSize, imgOffsetX + imgW - newLeft)
+                                        val adjustedSize = minOf(newSize, imgOffsetX + imgW - newLeft).coerceAtLeast(1f)
                                         cropOffset = Offset(newLeft, bottom - adjustedSize)
                                         cropSize = adjustedSize
                                     }

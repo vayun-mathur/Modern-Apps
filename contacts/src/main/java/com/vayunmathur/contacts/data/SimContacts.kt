@@ -684,14 +684,17 @@ object SimContactsDataSource {
         val all = listSimContacts(context)
         val byId = all.firstOrNull { syntheticIdFor(it) == contact.id }
         if (byId != null) return byId
-        // Fallback: match on accountName (subId) + first phone + display name
+        // Fallback: match on accountName (subId) + first phone + display name.
+        // Never fall back to an unrelated row on the same SIM, or editing/deleting
+        // a stale SIM contact would overwrite or delete someone else's contact.
         val subId = contact.accountName?.toIntOrNull()
         val phone = contact.details.phoneNumbers.firstOrNull()?.number?.trim() ?: ""
         val disp = contact.name.value.trim()
+        if (phone.isEmpty() && disp.isEmpty()) return null
         return all.firstOrNull {
             (subId == null || it.subscriptionId == subId) &&
                 (phone.isEmpty() || it.number.trim() == phone) &&
                 (disp.isEmpty() || it.name.trim() == disp)
-        } ?: all.firstOrNull { it.subscriptionId?.toString() == contact.accountName }
+        }
     }
 }

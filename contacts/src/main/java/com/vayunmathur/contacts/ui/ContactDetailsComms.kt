@@ -54,7 +54,7 @@ fun CommunicationDropdown(
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.signal)) },
                 onClick = {
-                    handleCommunication(context, number, type, PackageUtils.SIGNAL_PACKAGE)
+                    handleCommunication(context, number, type, PackageUtils.SIGNAL_PACKAGE, platforms.signalCallId)
                     onDismiss()
                 }
             )
@@ -63,7 +63,7 @@ fun CommunicationDropdown(
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.whatsapp)) },
                 onClick = {
-                    handleCommunication(context, number, type, PackageUtils.WHATSAPP_PACKAGE)
+                    handleCommunication(context, number, type, PackageUtils.WHATSAPP_PACKAGE, platforms.whatsAppCallId)
                     onDismiss()
                 }
             )
@@ -72,7 +72,7 @@ fun CommunicationDropdown(
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.telegram)) },
                 onClick = {
-                    handleCommunication(context, number, type, PackageUtils.TELEGRAM_PACKAGE)
+                    handleCommunication(context, number, type, PackageUtils.TELEGRAM_PACKAGE, platforms.telegramCallId)
                     onDismiss()
                 }
             )
@@ -84,11 +84,12 @@ internal fun handleCommunication(
     context: android.content.Context,
     number: String,
     type: CommunicationType,
-    packageName: String?
+    packageName: String?,
+    fallbackCallDataRowId: Long? = null,
 ) {
     if (type == CommunicationType.CALL) {
         if (packageName != null) {
-            placePlatformCall(context, number, packageName)
+            placePlatformCall(context, number, packageName, fallbackDataRowId = fallbackCallDataRowId)
         } else {
             placeCall(context, number)
         }
@@ -155,7 +156,7 @@ internal fun startActivityBalAllowed(context: Context, intent: Intent): Boolean 
 internal fun smsIntentFor(number: String, packageName: String?): Intent =
     when (packageName) {
         PackageUtils.SIGNAL_PACKAGE ->
-            Intent(Intent.ACTION_SENDTO, "smsto:$number".toUri())
+            Intent(Intent.ACTION_SENDTO, "smsto:${Uri.encode(number, "+ -()")}".toUri())
                 .apply { setPackage(PackageUtils.SIGNAL_PACKAGE) }
         PackageUtils.WHATSAPP_PACKAGE ->
             Intent(Intent.ACTION_VIEW, "https://wa.me/${number.filter { it.isDigit() }}".toUri())
@@ -164,7 +165,7 @@ internal fun smsIntentFor(number: String, packageName: String?): Intent =
                 Intent.ACTION_VIEW,
                 "https://t.me/+${number.filter { it.isDigit() }}".toUri()
             )
-        else -> Intent(Intent.ACTION_SENDTO, "sms:$number".toUri())
+        else -> Intent(Intent.ACTION_SENDTO, "sms:${Uri.encode(number, "+ -()")}".toUri())
     }
 
 private fun fallbackToSystemSms(

@@ -72,6 +72,9 @@ fun GroupsScreen(state: GroupsUiState, actions: ContactsActions, expandGroupId: 
         expandGroupId?.let { list.add(it) }
         list
     }
+    androidx.compose.runtime.LaunchedEffect(expandGroupId) {
+        expandGroupId?.let { if (it !in expandedGroups) expandedGroups.add(it) }
+    }
 
     LazyListScaffold(
         isRefreshing = state.isLoading,

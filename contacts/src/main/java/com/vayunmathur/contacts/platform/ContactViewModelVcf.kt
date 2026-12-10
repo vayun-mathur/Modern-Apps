@@ -87,7 +87,8 @@ private fun queryExistingImportGroups(
                 android.provider.ContactsContract.Groups._ID,
                 android.provider.ContactsContract.Groups.TITLE,
             ),
-            "${android.provider.ContactsContract.Groups.DELETED} = 0",
+            "${android.provider.ContactsContract.Groups.GROUP_VISIBLE} = 1 AND " +
+                "${android.provider.ContactsContract.Groups.DELETED} = 0",
             null,
             null,
         )?.use { cursor ->
@@ -182,6 +183,8 @@ fun ContactViewModel.importVcfContacts(
                 } else {
                     importVcfToProvider(app, contacts, accountName, accountType)
                 }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.error("ContactViewModel", "Error importing contacts", e)
                 false
@@ -228,10 +231,13 @@ private fun importVcfToProvider(
     accountName: String,
     accountType: String,
 ): Boolean {
+    // Normalize device-local empty strings to null (matching buildContactFromDraft/zeroedCopy).
+    val resolvedType = accountType.ifEmpty { null }
+    val resolvedName = if (resolvedType == null) null else accountName.ifEmpty { null }
     for (contact in contacts) {
         val toSave = contact.copy(
-            accountName = accountName,
-            accountType = accountType
+            accountName = resolvedName,
+            accountType = resolvedType
         )
         val outcome = toSave.saveWithOutcome(app, toSave.details, ContactDetails.empty())
         if (outcome == SaveOutcome.REJECTED_CLOUD_DEFAULT) return true

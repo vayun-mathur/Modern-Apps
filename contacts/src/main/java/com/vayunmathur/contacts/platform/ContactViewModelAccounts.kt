@@ -158,9 +158,10 @@ internal suspend fun ContactViewModel.cloudDefaultRejectionMessage(): String {
  * account, #916), in which case the cloud default account.
  */
 internal fun ContactViewModel.newContactDefaultAccount(): ContactAccount {
-    val last = lastSelectedAccountState.value ?: ContactAccount("", "")
-    // A messenger account is never a save target; fall back to on-device.
-    if (isMessengerAccountType(last.type)) return ContactAccount("", "")
+    val rawLast = lastSelectedAccountState.value ?: ContactAccount("", "")
+    // A messenger account is never a save target; fall back to on-device
+    // before checking the cloud-default restriction.
+    val last = if (isMessengerAccountType(rawLast.type)) ContactAccount("", "") else rawLast
     val restriction = newContactRestrictionState.value ?: return last
     if (!restriction.blocks(last.name, last.type)) return last
     return ContactAccount(restriction.cloudAccount.name, restriction.cloudAccount.type)
@@ -194,6 +195,8 @@ private suspend fun ContactViewModel.queryProviderAccounts(
                 accountSet.add(ContactAccount(name, type))
             }
         }
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
     } catch (e: Exception) {
         Log.error("ContactViewModel", "Error querying raw contacts for accounts", e)
     }
@@ -345,12 +348,14 @@ fun ContactViewModel.renameLocalAccount(
             withContext(Dispatchers.Main) { onResult?.invoke(ok, code) }
             return@launch
         }
-        withContext(Dispatchers.IO) {
+        val ok = withContext(Dispatchers.IO) {
             renameLocalAccountInternal(account, trimmed)
         }
-        loadAccounts()
-        loadContacts()
-        withContext(Dispatchers.Main) { onResult?.invoke(true, null) }
+        if (ok) {
+            loadAccounts()
+            loadContacts()
+        }
+        withContext(Dispatchers.Main) { onResult?.invoke(ok, if (ok) null else "error") }
     }
 }
 
@@ -379,8 +384,8 @@ private fun ContactViewModel.renameGuardError(
 private suspend fun ContactViewModel.renameLocalAccountInternal(
     account: ContactAccount,
     trimmed: String,
-) {
-    try {
+): Boolean {
+    val providerOk = try {
         val resolver = getApplication<Application>().contentResolver
         val ops = ArrayList<ContentProviderOperation>()
         val (sel, args) = accountSelection(account.type, account.name)
@@ -391,14 +396,22 @@ private suspend fun ContactViewModel.renameLocalAccountInternal(
                 .build()
         )
         resolver.applyBatch(ContactsContract.AUTHORITY, ops)
+        true
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
     } catch (e: android.content.OperationApplicationException) {
         Log.error("ContactViewModel", "Error renaming local account", e)
+        false
     } catch (e: android.os.RemoteException) {
         Log.error("ContactViewModel", "Error renaming local account", e)
+        false
     } catch (e: Exception) {
         Log.error("ContactViewModel", "Error renaming local account", e)
+        false
     }
+    if (!providerOk) return false
     migrateRenamedAccountRefs(account, trimmed)
+    return true
 }
 
 private suspend fun ContactViewModel.migrateRenamedAccountRefs(
@@ -457,34 +470,43 @@ fun ContactViewModel.deleteLocalAccount(
             withContext(Dispatchers.Main) { onResult?.invoke(false, "not_local") }
             return@launch
         }
-        withContext(Dispatchers.IO) {
-            deleteLocalAccountRows(account)
+        val ok = withContext(Dispatchers.IO) {
+            if (!deleteLocalAccountRows(account)) return@withContext false
             clearDeletedAccountRefs(account)
+            true
         }
-        loadAccounts()
-        loadContacts()
-        withContext(Dispatchers.Main) { onResult?.invoke(true, null) }
+        if (ok) {
+            loadAccounts()
+            loadContacts()
+        }
+        withContext(Dispatchers.Main) { onResult?.invoke(ok, if (ok) null else "error") }
     }
 }
 
 // Broad catch is deliberate: provider deletes fail with OEM-specific
-// RuntimeExceptions beyond the narrow delete exceptions, and an account
+// RuntimeExceptions beyond the checked delete exceptions, and an account
 // delete must log rather than crash the caller.
 @Suppress("TooGenericExceptionCaught")
-private suspend fun ContactViewModel.deleteLocalAccountRows(account: ContactAccount) {
-    try {
+private suspend fun ContactViewModel.deleteLocalAccountRows(account: ContactAccount): Boolean {
+    return try {
         val resolver = getApplication<Application>().contentResolver
         val uri = ContactsContract.RawContacts.CONTENT_URI.buildUpon()
             .appendQueryParameter(ContactsContract.CALLER_IS_SYNCADAPTER, "true")
             .build()
         val (sel, args) = accountSelection(account.type, account.name)
         resolver.delete(uri, sel, args)
+        true
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
     } catch (e: android.database.SQLException) {
         Log.error("ContactViewModel", "Error deleting local account", e)
+        false
     } catch (e: SecurityException) {
         Log.error("ContactViewModel", "Error deleting local account", e)
+        false
     } catch (e: Exception) {
         Log.error("ContactViewModel", "Error deleting local account", e)
+        false
     }
 }
 

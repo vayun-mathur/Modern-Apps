@@ -149,6 +149,8 @@ private suspend fun ContactViewModel.moveOneContact(
         if (!inserted.ok) return MoveOutcome(false, false, inserted.rejected)
         deleteTransferSource(contact)
         return MoveOutcome(true, inserted.groupsDropped)
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
     } catch (e: Exception) {
         Log.error("ContactViewModel", "Error transferring contact ${contact.id}", e)
         return MoveOutcome(false, false)

@@ -30,10 +30,12 @@ import kotlinx.coroutines.withContext
  */
 fun ContactViewModel.addContactsToGroup(contactIds: List<Long>, groupId: Long) {
     viewModelScope.launch(Dispatchers.IO) {
-        // Filter out SIM contacts (they don't support groups)
-        val deviceIds = contactIds.filter { id ->
+        // Filter out SIM contacts (they don't support groups) and contacts already in this group.
+        val deviceIds = contactIds.distinct().filter { id ->
             val c = allContactsState.value.find { it.id == id }
-            c == null || !isSimAccountType(c.accountType)
+            if (c != null && isSimAccountType(c.accountType)) return@filter false
+            if (c != null && c.details.groups.any { it.groupId == groupId }) return@filter false
+            true
         }
         if (deviceIds.isEmpty()) return@launch
         val resolver = getApplication<Application>().contentResolver
@@ -173,7 +175,7 @@ internal fun ContactViewModel.contactsInGroup(groupId: Long): Flow<List<Contact>
 }
 
 internal fun ContactViewModel.contactFlow(contactId: Long): Flow<Contact?> {
-    return contacts.map { list ->
-        list.find { it.id == contactId } ?: allContactsState.value.find { it.id == contactId }
+    return allContactsState.map { list ->
+        list.find { it.id == contactId }
     }
 }

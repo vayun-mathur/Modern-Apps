@@ -313,9 +313,15 @@ class WearContactsSync(
         publishSeq.incrementAndGet()
         return withContext(Dispatchers.IO) {
             publishMutex.withLock {
-                runCatching { publishWearContactsLocked(loadWearContacts(context)) }
-                    .onFailure { Log.status(TAG, "broadcast publish failed: ${it.message}") }
-                    .getOrDefault(false)
+                @Suppress("TooGenericExceptionCaught")
+                try {
+                    publishWearContactsLocked(loadWearContacts(context))
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.status(TAG, "broadcast publish failed: ${e.message}")
+                    false
+                }
             }
         }
     }
@@ -325,8 +331,14 @@ class WearContactsSync(
         scope.launch(Dispatchers.IO) {
             publishMutex.withLock {
                 if (publishSeq.get() != seq) return@withLock
-                runCatching { publishWearContactsLocked(loadWearContacts(context)) }
-                    .onFailure { Log.status(TAG, "republish failed: ${it.message}") }
+                @Suppress("TooGenericExceptionCaught")
+                try {
+                    publishWearContactsLocked(loadWearContacts(context))
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.status(TAG, "republish failed: ${e.message}")
+                }
             }
         }
     }
@@ -338,9 +350,14 @@ class WearContactsSync(
         }.getOrNull() ?: return
         if (request.contactId == 0L) return
         scope.launch(Dispatchers.IO) {
-            runCatching {
+            @Suppress("TooGenericExceptionCaught")
+            try {
                 deleteContactById(context, request.contactId)
-            }.onFailure { Log.status(TAG, "watch delete failed: ${it.message}") }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.status(TAG, "watch delete failed: ${e.message}")
+            }
             republish()
         }
     }

@@ -42,12 +42,19 @@ object CalendarSyncHelper {
             .appendQueryParameter(CalendarContract.Calendars.ACCOUNT_TYPE, accountType)
             .build()
 
+    // Broad catch is deliberate: AccountManager may throw SecurityException or
+    // OEM-specific RuntimeExceptions on restricted profiles.
+    @Suppress("TooGenericExceptionCaught")
     private fun ensureAccountExists(context: Context) {
-        val accountManager = AccountManager.get(context)
-        val accounts = accountManager.getAccountsByType(ACCOUNT_TYPE)
-        if (accounts.isEmpty()) {
-            val account = Account(ACCOUNT_NAME, ACCOUNT_TYPE)
-            accountManager.addAccountExplicitly(account, null, null)
+        try {
+            val accountManager = AccountManager.get(context)
+            val accounts = accountManager.getAccountsByType(ACCOUNT_TYPE)
+            if (accounts.isEmpty()) {
+                val account = Account(ACCOUNT_NAME, ACCOUNT_TYPE)
+                accountManager.addAccountExplicitly(account, null, null)
+            }
+        } catch (e: Exception) {
+            Log.error("CalendarSyncHelper", "Error ensuring calendar sync account", e)
         }
     }
 

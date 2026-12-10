@@ -5,14 +5,11 @@ import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.contacts.platform.ContactViewModel
 import com.vayunmathur.contacts.R
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 
 @Composable
 fun EventDeleteConfirmDialog(
@@ -22,8 +19,6 @@ fun EventDeleteConfirmDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    val scope = rememberCoroutineScope()
-
     AlertDialog(
         onDismissRequest = onDismiss,
         modifier = Modifier.widthIn(max = 560.dp),
@@ -39,10 +34,10 @@ fun EventDeleteConfirmDialog(
         },
         confirmButton = {
             TextButton(onClick = {
-                scope.launch(Dispatchers.IO) {
-                    viewModel.getContact(contactId)?.let { contact ->
-                        viewModel.deleteContact(contact)
-                    }
+                // Dispatch directly on viewModelScope inside deleteContact rather than the
+                // dialog's composition scope, which onConfirm() cancels immediately on pop.
+                viewModel.getContact(contactId)?.let { contact ->
+                    viewModel.deleteContact(contact)
                 }
                 onConfirm()
             }) {

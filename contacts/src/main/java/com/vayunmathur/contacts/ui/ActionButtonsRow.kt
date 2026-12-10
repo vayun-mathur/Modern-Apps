@@ -106,7 +106,7 @@ fun ActionButtonsRow(
             add({
                 ActionButton(icon = { IconMail() }, label = stringResource(UiR.string.email)) {
                     val intent = Intent(Intent.ACTION_SENDTO)
-                    intent.data = "mailto:$email".toUri()
+                    intent.data = android.net.Uri.fromParts("mailto", email, null)
                     ExternalIntents.launch(context, intent)
                 }
             })

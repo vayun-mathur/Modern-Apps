@@ -15,9 +15,9 @@ private fun extractCustomLabel(tokens: List<String>): String? {
 }
 
 internal fun detectPhoneTypeWithLabel(params: Map<String, List<String>>): TypedLabel {
-    val allTokens = params.values.flatten()
-    val customLabel = extractCustomLabel(allTokens)
-    val tokenStr = allTokens.joinToString(";")
+    val typeTokens = params["TYPE"].orEmpty()
+    val customLabel = extractCustomLabel(typeTokens)
+    val tokenStr = typeTokens.joinToString(";")
     val type = when {
         customLabel != null -> ContactsContract.CommonDataKinds.Phone.TYPE_CUSTOM
         tokenStr.contains("CELL", ignoreCase = true) ->
@@ -34,9 +34,9 @@ internal fun detectPhoneTypeWithLabel(params: Map<String, List<String>>): TypedL
 }
 
 internal fun detectEmailTypeWithLabel(params: Map<String, List<String>>): TypedLabel {
-    val allTokens = params.values.flatten()
-    val customLabel = extractCustomLabel(allTokens)
-    val tokenStr = allTokens.joinToString(";")
+    val typeTokens = params["TYPE"].orEmpty()
+    val customLabel = extractCustomLabel(typeTokens)
+    val tokenStr = typeTokens.joinToString(";")
     val type = when {
         customLabel != null -> ContactsContract.CommonDataKinds.Email.TYPE_CUSTOM
         tokenStr.contains("WORK", ignoreCase = true) ->
@@ -49,9 +49,9 @@ internal fun detectEmailTypeWithLabel(params: Map<String, List<String>>): TypedL
 }
 
 internal fun detectAddressTypeWithLabel(params: Map<String, List<String>>): TypedLabel {
-    val allTokens = params.values.flatten()
-    val customLabel = extractCustomLabel(allTokens)
-    val tokenStr = allTokens.joinToString(";")
+    val typeTokens = params["TYPE"].orEmpty()
+    val customLabel = extractCustomLabel(typeTokens)
+    val tokenStr = typeTokens.joinToString(";")
     val type = when {
         customLabel != null -> ContactsContract.CommonDataKinds.StructuredPostal.TYPE_CUSTOM
         tokenStr.contains("HOME", ignoreCase = true) ->
@@ -64,8 +64,8 @@ internal fun detectAddressTypeWithLabel(params: Map<String, List<String>>): Type
 }
 
 internal fun detectEventTypeWithLabel(params: Map<String, List<String>>): TypedLabel {
-    val allTokens = params.values.flatten()
-    val customLabel = extractCustomLabel(allTokens)
+    val typeTokens = params["TYPE"].orEmpty()
+    val customLabel = extractCustomLabel(typeTokens)
     return if (customLabel != null) {
         TypedLabel(ContactsContract.CommonDataKinds.Event.TYPE_CUSTOM, customLabel)
     } else {

@@ -95,6 +95,8 @@ internal suspend fun ContactViewModel.migrateHiddenAccountKeys() {
         for (hiddenEntry in hiddenSet) {
             migrateHiddenAccountKey(hiddenEntry)
         }
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
     } catch (e: Exception) {
         Log.status("ContactViewModel", "Error migrating hidden accounts", e)
     }
@@ -131,6 +133,8 @@ internal suspend fun ContactViewModel.migrateNoYearEventDates() {
         if (dataStore.getBoolean("no_year_event_dates_migrated", false)) return
         migrateNoYearEventDatesInternal()
         dataStore.setBoolean("no_year_event_dates_migrated", true)
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
     } catch (e: Exception) {
         Log.status("ContactViewModel", "Error migrating no-year event dates", e)
     }
@@ -184,6 +188,8 @@ internal suspend fun ContactViewModel.migrateBirthdayCalendarToUtc() {
         if (!dataStore.getBoolean("calendar_sync_enabled", false)) return
         CalendarSyncHelper.syncAll(getApplication<Application>())
         dataStore.setBoolean("birthday_calendar_utc_migrated", true)
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
     } catch (e: Exception) {
         Log.status("ContactViewModel", "Error migrating birthday calendar", e)
     }

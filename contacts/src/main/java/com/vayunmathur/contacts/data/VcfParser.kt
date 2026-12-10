@@ -46,10 +46,15 @@ internal fun parseVcfContacts(
         var line: String?
         while (br.readLine().also { line = it } != null) {
             val ln = line!!
-            if (ln.startsWith(" ") || ln.startsWith("\t")) {
-                pending = (pending ?: "") + ln.trimStart()
+            val cur = pending
+            if (cur != null && isQuotedPrintableSoftBreak(cur)) {
+                pending = cur.dropLast(1) + ln
+            } else if (ln.startsWith(" ") || ln.startsWith("\t")) {
+                // RFC 2426 / 6350 unfolding removes CRLF + a single SPACE or HTAB;
+                // trimStart() would strip real spaces when a fold lands before one.
+                pending = (cur ?: "") + ln.substring(1)
             } else {
-                if (pending != null) parser.handleUnfolded(pending)
+                if (cur != null) parser.handleUnfolded(cur)
                 pending = ln
             }
         }
@@ -113,13 +118,13 @@ private class VcfParser(
     }
 
     private fun handlePropertyLine(builder: ContactBuilder, line: String) {
-        // Parse property line: NAME[;PARAMS]:VALUE
-        val colonIndex = line.indexOf(':')
+        // Parse property line: NAME[;PARAMS]:VALUE (ignoring ':' and ';' inside quoted param values).
+        val colonIndex = indexOfUnquoted(line, ':')
         if (colonIndex == -1) return
         val nameAndParams = line.take(colonIndex)
         val valuePart = line.substring(colonIndex + 1)
 
-        val segments = nameAndParams.split(';')
+        val segments = splitUnquoted(nameAndParams, ';')
         // Group-prefixed properties ("item1.TEL", "item2.ADR", …) are how
         // Apple and other exporters attach related lines; the group name is
         // framing, not part of the property name. Strip it or every grouped
@@ -150,6 +155,7 @@ private class VcfParser(
             "X-EVENT" -> applyEvent(builder, params, decodedValue)
             "ORG" -> applyOrg(builder, decodedValue)
             "BDAY" -> applyBirthday(builder, decodedValue)
+            "ANNIVERSARY" -> applyAnniversary(builder, decodedValue)
             else -> return false
         }
         return true
@@ -232,12 +238,16 @@ private class VcfParser(
         // Same escaped-split rule as applyName: commas and semicolons inside
         // a street or city arrive escaped and must not split the components.
         val comps = splitUnescaped(decodedValue, ';').map(::unescapeV)
+        val poBox = comps.getOrNull(0) ?: ""
+        val extended = comps.getOrNull(1) ?: ""
         val street = comps.getOrNull(2) ?: ""
         val city = comps.getOrNull(3) ?: ""
         val region = comps.getOrNull(4) ?: ""
         val postal = comps.getOrNull(5) ?: ""
         val country = comps.getOrNull(6) ?: ""
         val formatted = listOfNotNull(
+            poBox.ifEmpty { null },
+            extended.ifEmpty { null },
             street.ifEmpty { null },
             city.ifEmpty { null },
             region.ifEmpty { null },
@@ -275,34 +285,50 @@ private class VcfParser(
         )
     }
 
+    private fun applyAnniversary(builder: ContactBuilder, decodedValue: String) {
+        val date = parseVcfDate(unescapeV(decodedValue)) ?: return
+        builder.dates.add(
+            Event(0, date, ContactsContract.CommonDataKinds.Event.TYPE_ANNIVERSARY)
+        )
+    }
+
     @OptIn(kotlin.io.encoding.ExperimentalEncodingApi::class)
     private fun applyPhoto(builder: ContactBuilder, decodedValue: String) {
-        // The photo value is Base64 by contract: the provider batch builder
-        // decodes it outside the caller's error handling. Foreign cards may
-        // instead carry a URI or data URI for the photo; storing those
-        // verbatim made the later decode throw IllegalArgumentException
-        // and abort the whole import. Keep only decodable Base64.
-        val normalized = decodedValue.filterNot { it.isWhitespace() }
+        // The photo value is standard Base64 by contract: the provider batch
+        // builder decodes it with standard Base64. Foreign cards may carry a
+        // URL-safe Base64 payload, a vCard 4.0 data URI ("data:image/...;base64,..."),
+        // or an external URL. Decode and re-encode to canonical standard Base64,
+        // dropping non-Base64 values like external HTTP URLs.
+        val raw = decodedValue.trim()
+        val payload = if (raw.startsWith("data:", ignoreCase = true)) {
+            val comma = raw.indexOf(',')
+            if (comma != -1 && raw.substring(0, comma).contains(";base64", ignoreCase = true)) {
+                raw.substring(comma + 1)
+            } else {
+                ""
+            }
+        } else {
+            raw
+        }
+        val normalized = payload.filterNot { it.isWhitespace() }
         if (normalized.isEmpty()) return
-        val decodable = try {
+        val bytes = try {
             kotlin.io.encoding.Base64.decode(normalized)
-            true
         } catch (e: IllegalArgumentException) {
             // Expected fallback: standard Base64 rejects URL-safe input, so retry URL-safe before dropping.
             Log.debug("VcfParser", "Standard Base64 PHOTO decode failed; trying URL-safe", e)
             try {
                 kotlin.io.encoding.Base64.UrlSafe.decode(normalized)
-                true
             } catch (e2: IllegalArgumentException) {
                 Log.debug("VcfParser", "URL-safe Base64 PHOTO decode failed; dropping value", e2)
-                false
+                null
             }
         }
-        if (!decodable) {
+        if (bytes == null || bytes.isEmpty()) {
             Log.status("VcfParser", "Dropping non-Base64 PHOTO value")
             return
         }
-        builder.photos.add(Photo(0, normalized))
+        builder.photos.add(Photo(0, kotlin.io.encoding.Base64.encode(bytes)))
     }
 
     private fun applyNote(builder: ContactBuilder, decodedValue: String) {
@@ -513,7 +539,45 @@ private fun parseParams(parts: List<String>): Map<String, List<String>> {
     return out
 }
 
+private fun isQuotedPrintableSoftBreak(line: String): Boolean {
+    if (!line.endsWith("=")) return false
+    val colon = indexOfUnquoted(line, ':')
+    if (colon == -1) return false
+    val header = line.take(colon)
+    return header.contains("QUOTED-PRINTABLE", ignoreCase = true)
+}
+
+private fun indexOfUnquoted(text: String, target: Char): Int {
+    var inQuotes = false
+    for (i in text.indices) {
+        val c = text[i]
+        if (c == '"') inQuotes = !inQuotes
+        else if (c == target && !inQuotes) return i
+    }
+    return -1
+}
+
+private fun splitUnquoted(text: String, delimiter: Char): List<String> {
+    val out = mutableListOf<String>()
+    val cur = StringBuilder()
+    var inQuotes = false
+    for (c in text) {
+        if (c == '"') {
+            inQuotes = !inQuotes
+            cur.append(c)
+        } else if (c == delimiter && !inQuotes) {
+            out.add(cur.toString())
+            cur.clear()
+        } else {
+            cur.append(c)
+        }
+    }
+    out.add(cur.toString())
+    return out
+}
+
 private fun decodeQuotedPrintable(input: String, charsetName: String): String {
+    val cs = charset(charsetName)
     val out = ByteArrayOutputStream()
     var i = 0
     while (i < input.length) {
@@ -528,11 +592,15 @@ private fun decodeQuotedPrintable(input: String, charsetName: String): String {
                     continue
                 }
             }
+            out.write('='.code)
+            i++
+        } else if (c.code < 0x80) {
+            out.write(c.code)
             i++
         } else {
-            out.write(c.code)
+            out.write(c.toString().toByteArray(cs))
             i++
         }
     }
-    return String(out.toByteArray(), charset(charsetName))
+    return String(out.toByteArray(), cs)
 }

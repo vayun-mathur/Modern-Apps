@@ -47,7 +47,18 @@ fun contactGroupsOf(contact: Contact, allGroups: List<ContactGroup>): List<Conta
         contact.details.groups.any { it.groupId == group.id } && group.name.trim().isNotEmpty()
     }
 
+/** Sanitizes a caller-provided share filename so path separators or blank names cannot fail File creation. */
+internal fun sanitizeVcfFilename(filename: String): String {
+    val base = filename.removeSuffix(".vcf").removeSuffix(".VCF")
+        .replace(Regex("[/\\\\:*?\"<>|\\r\\n]"), "_")
+        .replace("..", "_")
+        .trim('.', ' ', '_')
+        .ifBlank { "contact" }
+    return "$base.vcf"
+}
+
 /** Exports [contacts] to a VCF cache file and fires a share chooser. Runs I/O on [scope]. */
+@Suppress("TooGenericExceptionCaught")
 fun shareContactsAsVcf(
     scope: CoroutineScope,
     context: Context,
@@ -57,14 +68,22 @@ fun shareContactsAsVcf(
     groupNames: Map<Long, String> = emptyMap(),
 ) {
     scope.launch(Dispatchers.IO) {
-        val vcfFile = File(context.cacheDir, filename)
-        vcfFile.outputStream().use { out -> VcfUtils.exportContacts(contacts, out, groupNames) }
-        val uri = FileProvider.getUriForFile(context, "${context.packageName}.provider", vcfFile)
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            type = "text/x-vcard"
-            putExtra(Intent.EXTRA_STREAM, uri)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        try {
+            val vcfFile = File(context.cacheDir, sanitizeVcfFilename(filename))
+            vcfFile.outputStream().use { out -> VcfUtils.exportContacts(contacts, out, groupNames) }
+            val uri = FileProvider.getUriForFile(context, "${context.packageName}.provider", vcfFile)
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/x-vcard"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            withContext(Dispatchers.Main) {
+                ExternalIntents.launch(context, Intent.createChooser(intent, chooserTitle))
+            }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            com.vayunmathur.library.log.Log.error("ContactUiHelpers", "Failed to share VCF", e)
         }
-        ExternalIntents.launch(context, Intent.createChooser(intent, chooserTitle))
     }
 }

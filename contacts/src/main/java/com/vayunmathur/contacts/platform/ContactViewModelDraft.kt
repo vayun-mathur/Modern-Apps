@@ -34,6 +34,7 @@ import com.vayunmathur.contacts.data.SaveOutcome
 import com.vayunmathur.contacts.data.SimContactsDataSource
 import com.vayunmathur.contacts.data.isSimAccountType
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
@@ -143,6 +144,8 @@ fun ContactViewModel.addPhoneNumberToContact(
         @Suppress("TooGenericExceptionCaught")
         try {
             appendPhoneNumber(contactId, phone, type)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.error("ContactViewModel", "Failed to add phone to contact $contactId", e)
         }
@@ -175,16 +178,22 @@ private suspend fun ContactViewModel.appendSimPhoneNumber(
     val subId = existing.accountName?.toIntOrNull()
     if (hasPhoneNumber(existing, phone)) return
     val name = existing.name.value
-    if (existing.details.phoneNumbers.isEmpty()) {
+    val wrote = if (existing.details.phoneNumbers.isEmpty()) {
         val oldSc = SimContactsDataSource.findBackingSimContact(app, existing)
-        if (oldSc != null) SimContactsDataSource.deleteSimContact(app, oldSc)
+        if (oldSc != null) {
+            // Update in place so existing email/ANRs survive and a failed write never deletes the row.
+            SimContactsDataSource.updateSimContact(app, oldSc, name.ifEmpty { phone }, phone, oldSc.emails, subId)
+        } else {
+            SimContactsDataSource.insertSimContact(app, name.ifEmpty { phone }, phone, null, subId)
+        }
+    } else {
+        // SIM can hold only one number; store the new number as an additional SIM entry
+        SimContactsDataSource.insertSimContact(app, name.ifEmpty { phone }, phone, null, subId)
     }
-    // SIM can hold only one number; store the new number as an additional SIM entry
-    val inserted = SimContactsDataSource.insertSimContact(app, name.ifEmpty { phone }, phone, null, subId)
     syncFromSystem()
     // Same convergence re-read as SIM saves: the immediate read can still
     // serve the ADN provider's pre-write cache (#934).
-    if (inserted) scheduleSimConvergenceSync()
+    if (wrote) scheduleSimConvergenceSync()
 }
 
 private fun ContactViewModel.appendProviderPhoneNumber(
@@ -207,12 +216,11 @@ private fun ContactViewModel.hasPhoneNumber(existing: Contact, phone: String): B
     }
 }
 
-/** Applies [transform] to the current draft, if any. */
+/** Applies [transform] atomically to the current draft, if any. */
 fun ContactViewModel.updateEditDraft(
     transform: (ContactViewModel.ContactDraft) -> ContactViewModel.ContactDraft
 ) {
-    val current = editDraftState.value ?: return
-    editDraftState.value = transform(current)
+    editDraftState.update { current -> current?.let(transform) }
 }
 
 /** Clears the in-progress draft and forgets which contact was being edited. */
@@ -224,17 +232,21 @@ fun ContactViewModel.clearEditDraft() {
 }
 
 /**
- * Decodes the picked image URI off the main thread, scales it to 500x500,
- * Base64-encodes it, and updates [editDraft]'s photo.
+ * Scales the cropped bitmap to [PHOTO_SIZE], Base64-encodes it off the main thread,
+ * and updates [editDraft]'s photo.
  */
 fun ContactViewModel.setEditDraftPhotoFromBitmap(bitmap: Bitmap) {
     viewModelScope.launch(Dispatchers.IO) {
         val scaled = if (bitmap.width != PHOTO_SIZE || bitmap.height != PHOTO_SIZE) {
             bitmap.scale(PHOTO_SIZE, PHOTO_SIZE)
         } else bitmap
-        val baos = java.io.ByteArrayOutputStream()
-        scaled.compress(Bitmap.CompressFormat.JPEG, PHOTO_JPEG_QUALITY, baos)
-        val encoded = Base64.encode(baos.toByteArray())
+        val encoded = try {
+            val baos = java.io.ByteArrayOutputStream()
+            scaled.compress(Bitmap.CompressFormat.JPEG, PHOTO_JPEG_QUALITY, baos)
+            Base64.encode(baos.toByteArray())
+        } finally {
+            if (scaled !== bitmap && !scaled.isRecycled) scaled.recycle()
+        }
         updateEditDraft { draft ->
             val newPhoto = draft.photo?.withValue(encoded)
                 ?: com.vayunmathur.contacts.data.Photo(0, encoded)
@@ -338,7 +350,7 @@ private fun buildDetailsFromDraft(
         orgs = if (isSimDraft) emptyList() else orgs,
         notes = if (isSimDraft) emptyList() else notes,
         nicknames = if (isSimDraft) emptyList() else nicknames,
-        groups = draft.groupMemberships,
+        groups = if (isSimDraft) emptyList() else draft.groupMemberships,
         genders = if (isSimDraft) emptyList() else genders,
         // SIM ADN rows store only name/phone/email and have no Data rows.
         commPrefs = if (isSimDraft) emptyList() else commPrefs,

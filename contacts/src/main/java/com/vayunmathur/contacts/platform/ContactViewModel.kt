@@ -423,13 +423,16 @@ class ContactViewModel internal constructor(
     internal suspend fun syncFromSystem() = withContext(Dispatchers.IO) {
         // Broad catch is deliberate: sync crosses the contacts provider, SIM ADN
         // and DataStore, and a failed refresh must mark load complete rather
-        // than crashing the collector.
+        // than crashing the collector. Cancellation rethrows without flipping
+        // _hasLoadedContacts prematurely (collectLatest cancels superseded loads).
         @Suppress("TooGenericExceptionCaught")
         try {
             refreshContactsFromSystem()
+            _hasLoadedContacts.value = true
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.error("ContactViewModel", "Error loading contacts", e)
-        } finally {
             _hasLoadedContacts.value = true
         }
     }
@@ -525,20 +528,38 @@ class ContactViewModel internal constructor(
 
     // Groups Management
     override fun addGroup(name: String) {
+        val trimmed = name.trim()
+        if (trimmed.isEmpty()) return
         viewModelScope.launch(Dispatchers.IO) {
-            val resolver = getApplication<Application>().contentResolver
-            val values = android.content.ContentValues().apply {
-                put(ContactsContract.Groups.TITLE, name)
-                put(ContactsContract.Groups.GROUP_VISIBLE, 1)
+            try {
+                val resolver = getApplication<Application>().contentResolver
+                val values = android.content.ContentValues().apply {
+                    put(ContactsContract.Groups.TITLE, trimmed)
+                    put(ContactsContract.Groups.GROUP_VISIBLE, 1)
+                }
+                resolver.insert(ContactsContract.Groups.CONTENT_URI, values)
+            } catch (e: SecurityException) {
+                Log.error("ContactViewModel", "Error adding group", e)
+            } catch (e: android.database.SQLException) {
+                Log.error("ContactViewModel", "Error adding group", e)
+            } catch (e: IllegalArgumentException) {
+                Log.error("ContactViewModel", "Error adding group", e)
             }
-            resolver.insert(ContactsContract.Groups.CONTENT_URI, values)
         }
     }
 
     override fun deleteGroup(groupId: Long) {
         viewModelScope.launch(Dispatchers.IO) {
-            val resolver = getApplication<Application>().contentResolver
-            resolver.delete(ContentUris.withAppendedId(ContactsContract.Groups.CONTENT_URI, groupId), null, null)
+            try {
+                val resolver = getApplication<Application>().contentResolver
+                resolver.delete(ContentUris.withAppendedId(ContactsContract.Groups.CONTENT_URI, groupId), null, null)
+            } catch (e: SecurityException) {
+                Log.error("ContactViewModel", "Error deleting group $groupId", e)
+            } catch (e: android.database.SQLException) {
+                Log.error("ContactViewModel", "Error deleting group $groupId", e)
+            } catch (e: IllegalArgumentException) {
+                Log.error("ContactViewModel", "Error deleting group $groupId", e)
+            }
         }
     }
 

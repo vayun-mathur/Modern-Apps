@@ -18,7 +18,16 @@ fun ContactItemPick(contact: Contact, mimeType: String?, selectedUris: Set<Uri>,
     // They have no provider rows, so any URI built from their ids would be bogus:
     // render the row but never emit a URI for it.
     val isSimBacked = isSimAccountType(contact.accountType)
-    if (mimeType == null || mimeType == ContactsContract.Contacts.CONTENT_ITEM_TYPE || mimeType == ContactsContract.Contacts.CONTENT_TYPE) {
+    val detailTarget = when (mimeType) {
+        CDKEmail.CONTENT_ITEM_TYPE, CDKEmail.CONTENT_TYPE ->
+            contact.details.emails to CDKEmail.CONTENT_URI
+        CDKPhone.CONTENT_ITEM_TYPE, CDKPhone.CONTENT_TYPE ->
+            contact.details.phoneNumbers to CDKPhone.CONTENT_URI
+        CDKStructuredPostal.CONTENT_ITEM_TYPE, CDKStructuredPostal.CONTENT_TYPE ->
+            contact.details.addresses to CDKStructuredPostal.CONTENT_URI
+        else -> null
+    }
+    if (detailTarget == null) {
         val uri = ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, contact.id)
         ContactItem(
             contact = contact,
@@ -30,13 +39,7 @@ fun ContactItemPick(contact: Contact, mimeType: String?, selectedUris: Set<Uri>,
             }
         )
     } else {
-        val details = contact.details
-        val (relevantList, baseURI) = when(mimeType) {
-            CDKEmail.CONTENT_ITEM_TYPE -> details.emails to CDKEmail.CONTENT_URI
-            CDKPhone.CONTENT_ITEM_TYPE -> details.phoneNumbers to CDKPhone.CONTENT_URI
-            CDKStructuredPostal.CONTENT_ITEM_TYPE -> details.addresses to CDKStructuredPostal.CONTENT_URI
-            else -> throw IllegalArgumentException("Unsupported MIME type: $mimeType")
-        }
+        val (relevantList, baseURI) = detailTarget
         val itemUris = relevantList.map { Uri.withAppendedPath(baseURI, it.id.toString()) }
         ContactItem(
             contact = contact,

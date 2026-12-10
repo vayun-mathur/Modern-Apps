@@ -104,7 +104,7 @@ internal fun NavGraphEntries(
         }
 
         entry<Route.EventDeleteConfirmDialog>(metadata = DialogPage()) { key ->
-            EventDeleteConfirmEntry(viewModel, backStack, key)
+            EventDeleteConfirmEntry(viewModel, backStack, key, goBack)
         }
 
         entry<Route.AddToGroupDialog>(metadata = DialogPage()) { key ->

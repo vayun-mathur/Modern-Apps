@@ -12,7 +12,7 @@ internal fun CropPhotoEntry(
     viewModel: ContactViewModel,
     key: Route.CropPhoto,
 ) {
-    val decodedUri = java.net.URLDecoder.decode(key.uri, "UTF-8")
+    val decodedUri = runCatching { java.net.URLDecoder.decode(key.uri, "UTF-8") }.getOrDefault(key.uri)
     CropPhotoScreen(
         uri = decodedUri,
         onCropComplete = { bitmap ->

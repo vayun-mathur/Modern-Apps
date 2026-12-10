@@ -39,6 +39,7 @@ import com.vayunmathur.contacts.data.Email
 import com.vayunmathur.contacts.data.PhoneNumber
 import com.vayunmathur.contacts.data.SIM_ACCOUNT_TYPE
 import com.vayunmathur.contacts.platform.ContactViewModel
+import com.vayunmathur.contacts.platform.clearEditDraft
 import com.vayunmathur.contacts.platform.initEditDraft
 import com.vayunmathur.contacts.platform.loadLastSelectedAccount
 import com.vayunmathur.contacts.platform.refreshNewContactRestriction
@@ -93,9 +94,14 @@ fun EditContactPage(backStack: NavBackStack<Route>, viewModel: ContactViewModel,
             viewModel.updateEditDraft { it.copy(noteContent = content) }
         }
     }
+    val cancelAndExit = {
+        viewModel.clearEditDraft()
+        onExit()
+    }
+    androidx.activity.compose.BackHandler { cancelAndExit() }
     DetailScaffold(
         title = if (isNewContact) stringResource(R.string.add_contact) else stringResource(R.string.edit_contact),
-        onClose = { onExit() },
+        onClose = cancelAndExit,
         actions = {
             Button(onClick = {
                 if (isSaving) return@Button
@@ -198,7 +204,8 @@ fun EditContactPage(backStack: NavBackStack<Route>, viewModel: ContactViewModel,
             // rather than in the draft so it also applies to contacts saved before this existed.
             val mobileIndex = currentDraft.phoneNumbers.indexOfFirst { it.type == CDKPhone.TYPE_MOBILE }
             val homeEmailIndex = currentDraft.emails.indexOfFirst { it.type == CDKEmail.TYPE_HOME }
-            LaunchedEffect(mobileIndex, homeEmailIndex) {
+            LaunchedEffect(isSimAccount, mobileIndex, homeEmailIndex) {
+                if (isSimAccount) return@LaunchedEffect
                 if (mobileIndex < 0) {
                     viewModel.updateEditDraft {
                         it.copy(

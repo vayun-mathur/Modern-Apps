@@ -60,8 +60,10 @@ fun ColumnScope.EditContactDateDetails(
     details.forEachIndexed { index, detail ->
         if(detail.type == CDKEvent.TYPE_BIRTHDAY) return@forEachIndexed
         val isCustom = detail.type == CDKEvent.TYPE_CUSTOM
+        // Include index so multiple unsaved dates (id == 0L) do not share a single ResultEffect key.
+        val pickerKey = "event-${detail.id}-$index"
         Box {
-            ResultEffect<LocalDate>(detail.id.toString()) { newDate ->
+            ResultEffect<LocalDate>(pickerKey) { newDate ->
                 onDetailsChange(details.toMutableList().also { list -> list[index] = detail.withValue(newDate.toString()) })
             }
             OutlinedTextField(
@@ -106,7 +108,7 @@ fun ColumnScope.EditContactDateDetails(
                     .matchParentSize()
             ) {
                 Box(Modifier.fillMaxWidth(0.6f).fillMaxHeight()
-                    .clickable { backStack.add(Route.EventDatePickerDialog(detail.id.toString(),detail.startDate)) }) {}
+                    .clickable { backStack.add(Route.EventDatePickerDialog(pickerKey, detail.startDate)) }) {}
             }
         }
         if (isCustom) {

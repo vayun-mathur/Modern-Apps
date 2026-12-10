@@ -17,9 +17,12 @@ import com.vayunmathur.contacts.data.PrefillValue
 
 internal fun isVcfIntent(intent: Intent): Boolean {
     val type = intent.type ?: ""
-    return type.contains("vcard") ||
-        type.contains("vcf") ||
-        intent.data?.path?.endsWith(".vcf", ignoreCase = true) == true
+    if (type.contains("vcard", ignoreCase = true) || type.contains("vcf", ignoreCase = true)) {
+        return true
+    }
+    if (intent.data?.path?.endsWith(".vcf", ignoreCase = true) == true) return true
+    return com.vayunmathur.library.util.IntentHelper.getUrisFromIntent(intent)
+        .any { it.path?.endsWith(".vcf", ignoreCase = true) == true }
 }
 
 /**

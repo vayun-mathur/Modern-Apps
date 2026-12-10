@@ -219,6 +219,17 @@ internal suspend fun ContactViewModel.persistProviderContact(
         ?: com.vayunmathur.contacts.data.ContactDetails.empty()
     val outcome = contact.saveWithOutcome(app, details, oldDetails)
     if (outcome == SaveOutcome.SAVED) {
+        if (isCalendarSyncEnabled.value) {
+            if (contactId != 0L) {
+                com.vayunmathur.contacts.sync.CalendarSyncHelper.syncContact(app, contact)
+            } else if (details.dates.any {
+                it.type == com.vayunmathur.contacts.data.CDKEvent.TYPE_BIRTHDAY ||
+                    it.type == com.vayunmathur.contacts.data.CDKEvent.TYPE_ANNIVERSARY
+            }
+            ) {
+                com.vayunmathur.contacts.sync.CalendarSyncHelper.syncAll(app)
+            }
+        }
         // The provider observer re-syncs on its own debounce, but an edit must be
         // visible immediately - refresh now so the details page and list update
         // without waiting for the observer round-trip.

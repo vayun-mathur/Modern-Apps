@@ -31,6 +31,7 @@ import com.vayunmathur.contacts.domain.ContactSorting.groupKey
 import com.vayunmathur.contacts.domain.ContactSorting.sortedLocale
 import com.vayunmathur.contacts.platform.ContactViewModel
 import com.vayunmathur.contacts.platform.addPhoneNumberToContact
+import com.vayunmathur.contacts.platform.findSavedSimContactId
 import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.EmptyState
@@ -106,6 +107,19 @@ fun InsertOrEditContactScreen(
         },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
+            if (!phone.isNullOrBlank()) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    Text(
+                        stringResource(R.string.add_number_to_contact),
+                        style = MaterialTheme.typography.titleSmall,
+                    )
+                    Text(
+                        phone,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
 
             when {
                 contacts.isEmpty() && searchQuery.isEmpty() && !hasLoadedContacts -> {
@@ -164,7 +178,23 @@ fun InsertOrEditContactScreen(
                                             isSaving = true
                                             viewModel.addPhoneNumberToContact(contact.id, phone) {
                                                 isSaving = false
-                                                backStack.setLast(Route.ContactDetail(contact.id))
+                                                val targetId = if (com.vayunmathur.contacts.data.isSimAccountType(contact.accountType)) {
+                                                    val updated = contact.copy(
+                                                        details = contact.details.copy(
+                                                            phoneNumbers = listOf(
+                                                                com.vayunmathur.contacts.data.PhoneNumber(
+                                                                    0,
+                                                                    phone,
+                                                                    com.vayunmathur.contacts.data.CDKPhone.TYPE_MOBILE,
+                                                                )
+                                                            )
+                                                        )
+                                                    )
+                                                    viewModel.findSavedSimContactId(updated) ?: contact.id
+                                                } else {
+                                                    contact.id
+                                                }
+                                                backStack.setLast(Route.ContactDetail(targetId))
                                             }
                                         }
                                     )

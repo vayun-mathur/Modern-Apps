@@ -34,14 +34,26 @@ private fun loadPhotoFallback(
     contentResolver: android.content.ContentResolver,
     cursor: android.database.Cursor,
     contactIdIdx: Int,
-): ByteArray? {
+): ByteArray? = try {
     val contactId = cursor.getLong(contactIdIdx)
     val contactUri = ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, contactId)
-    return ContactsContract.Contacts.openContactPhotoInputStream(
+    ContactsContract.Contacts.openContactPhotoInputStream(
         contentResolver,
         contactUri,
         true,
     )?.use { it.readBytes() }
+} catch (e: java.io.IOException) {
+    Log.status("Contact", "Error reading fallback photo stream", e)
+    null
+} catch (e: SecurityException) {
+    Log.status("Contact", "Error reading fallback photo stream", e)
+    null
+} catch (e: IllegalArgumentException) {
+    Log.status("Contact", "Error reading fallback photo stream", e)
+    null
+} catch (e: android.database.SQLException) {
+    Log.status("Contact", "Error reading fallback photo stream", e)
+    null
 }
 
 /** Loads the full-size photo bytes for [contactId], or null if none / on error. */

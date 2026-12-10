@@ -58,7 +58,8 @@ fun ContactDetailsPage(
 ) {
     val context = LocalContext.current
     val contactsList by viewModel.contacts.collectAsStateWithLifecycle()
-    val contactFromFlow by remember { viewModel.contactFlow(contactId) }.collectAsStateWithLifecycle(initialValue = null)
+    val hasLoadedContacts by viewModel.hasLoadedContacts.collectAsStateWithLifecycle()
+    val contactFromFlow by remember(contactId) { viewModel.contactFlow(contactId) }.collectAsStateWithLifecycle(initialValue = null)
     val contactFromProvider by produceState<Contact?>(initialValue = null, contactId, contactsList.size) {
         value = withContext(Dispatchers.IO) {
             viewModel.getContact(contactId) ?: com.vayunmathur.contacts.data.Contact.getContact(context, contactId)
@@ -67,7 +68,7 @@ fun ContactDetailsPage(
     val contact = contactFromFlow ?: contactFromProvider
 
     if (contact == null) {
-        if (contactsList.isEmpty()) {
+        if (!hasLoadedContacts && contactsList.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.Center) {
                 Text("Loading\u2026")
             }

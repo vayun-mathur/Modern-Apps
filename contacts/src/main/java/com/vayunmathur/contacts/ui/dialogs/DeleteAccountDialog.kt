@@ -21,8 +21,8 @@ fun DeleteAccountDialog(
         dismissLabel = stringResource(UiR.string.cancel),
         destructive = true,
         onConfirm = {
+            // ConfirmDialog invokes onDismiss() before onConfirm(); do not pop twice.
             viewModel.deleteLocalAccount(target)
-            onDismiss()
         },
         onDismiss = onDismiss
     )

@@ -119,21 +119,26 @@ fun ImportVcfScreen(
             if (canImport) {
                 FloatingActionButton(onClick = {
                     val cnts = contacts ?: return@FloatingActionButton
-                    isImporting = true
-                    scope.launch {
-                        when (importMode) {
-                            ImportMode.Existing -> {
-                                val account = selectedAccount ?: return@launch
+                    when (importMode) {
+                        ImportMode.Existing -> {
+                            val account = selectedAccount ?: return@FloatingActionButton
+                            isImporting = true
+                            scope.launch {
                                 viewModel.importVcfContacts(cnts, account.name, account.type, onImportDone)
                             }
-                            ImportMode.New -> {
-                                // Create account, then import
+                        }
+                        ImportMode.New -> {
+                            val trimmedName = newAccountName.trim()
+                            if (trimmedName.isEmpty()) return@FloatingActionButton
+                            isImporting = true
+                            scope.launch {
+                                // Create account, then import into the same trimmed account name.
                                 viewModel.createAccount(
-                                    name = newAccountName,
+                                    name = trimmedName,
                                     type = "com.vayunmathur.contacts.local",
                                     onComplete = {
                                         viewModel.importVcfContacts(
-                                            cnts, newAccountName, "com.vayunmathur.contacts.local", onImportDone
+                                            cnts, trimmedName, "com.vayunmathur.contacts.local", onImportDone
                                         )
                                     }
                                 )

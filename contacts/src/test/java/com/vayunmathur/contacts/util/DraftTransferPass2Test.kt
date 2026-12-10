@@ -89,7 +89,7 @@ class DraftTransferPass2Test {
         val done = CompletableDeferred<Unit>()
         vm.addPhoneNumberToContact(bob.id, "+14155550177") { done.complete(Unit) }
         runBlocking { withTimeout(30_000) { done.await() } }
-        assertEquals("+14155550177", SimProviderPass2Test.FakeIccProvider.lastInsertValues?.getAsString("number"))
+        assertEquals("+14155550177", SimProviderPass2Test.FakeIccProvider.lastUpdateValues?.getAsString("newNumber"))
     }
 
     @Test

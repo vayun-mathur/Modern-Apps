@@ -130,6 +130,8 @@ class MigrationPass2Test {
     fun birthdayUtcMigrationSkippedWhileSyncOff() {
         val vm = vm()
         ioBlocking {
+            vm.dataStore.setBoolean("calendar_sync_enabled", false)
+            vm.dataStore.setBoolean("birthday_calendar_utc_migrated", false)
             vm.migrateBirthdayCalendarToUtc()
             // sync is off, so the migration stays pending (flag unset)
             assertEquals(false, vm.dataStore.getBoolean("birthday_calendar_utc_migrated", false))

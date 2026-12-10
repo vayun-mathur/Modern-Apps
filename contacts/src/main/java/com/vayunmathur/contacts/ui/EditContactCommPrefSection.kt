@@ -62,10 +62,15 @@ fun EditContactCommPrefSection(
             onUpdate(draft.copy(commPref = CommPref(0, number, platform)))
         }
         Spacer(Modifier.height(12.dp))
-        CommPrefPlatformField(current, contactId) { platform ->
-            val number = current?.number ?: numbers.first().number
-            onUpdate(draft.copy(commPref = CommPref(0, number, platform)))
-        }
+        CommPrefPlatformField(
+            current = current,
+            contactId = contactId,
+            onClear = { onUpdate(draft.copy(commPref = null)) },
+            onPick = { platform ->
+                val number = current?.number ?: numbers.first().number
+                onUpdate(draft.copy(commPref = CommPref(0, number, platform)))
+            },
+        )
         if (current != null) {
             Spacer(Modifier.height(8.dp))
             Row {
@@ -131,6 +136,7 @@ private fun CommPrefNumberField(
 private fun CommPrefPlatformField(
     current: CommPref?,
     contactId: Long?,
+    onClear: () -> Unit,
     onPick: (CommPlatform) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -162,7 +168,10 @@ private fun CommPrefPlatformField(
         DropdownMenu(expanded, { expanded = false }) {
             SelectableDropdownMenuItem(
                 selected = current == null,
-                onClick = { expanded = false },
+                onClick = {
+                    onClear()
+                    expanded = false
+                },
                 text = { Text(none) },
                 selectedLeadingIcon = { IconCheck() },
             )

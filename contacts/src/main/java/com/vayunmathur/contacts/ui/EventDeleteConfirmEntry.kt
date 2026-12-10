@@ -11,15 +11,16 @@ internal fun EventDeleteConfirmEntry(
     viewModel: ContactViewModel,
     backStack: NavBackStack<Route>,
     key: Route.EventDeleteConfirmDialog,
+    goBack: () -> Unit = { backStack.pop() },
 ) {
     EventDeleteConfirmDialog(
         key.contactId,
         key.contactName,
         viewModel,
         onConfirm = {
-            // After confirming deletion, pop the dialog and the detail page
+            // After confirming deletion, pop the dialog and leave the detail page (exiting if deep-linked).
             backStack.pop()
-            backStack.pop()
+            goBack()
         },
         onDismiss = {
             // Only close the dialog

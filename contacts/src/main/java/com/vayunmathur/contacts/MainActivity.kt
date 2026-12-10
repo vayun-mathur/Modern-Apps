@@ -195,6 +195,7 @@ class MainActivity : MaActivity() {
             type = CDKPhone.CONTENT_ITEM_TYPE
         }
         val contacts by viewModel.contacts.collectAsStateWithLifecycle()
+        val hasLoadedContacts by viewModel.hasLoadedContacts.collectAsStateWithLifecycle()
         val allowMultiple = launchIntent.getBooleanExtra(Intent.EXTRA_ALLOW_MULTIPLE, false)
         if (allowMultiple) {
             val selected = remember { mutableStateListOf<Uri>() }
@@ -204,10 +205,11 @@ class MainActivity : MaActivity() {
                 allowMultiple = true,
                 selectedUris = selected,
                 onConfirm = { onFinishPick(selected) },
+                isLoading = !hasLoadedContacts,
                 onClick = { uri -> if (!selected.remove(uri)) selected.add(uri) },
             )
         } else {
-            ContactListPick(type, contacts) { uri ->
+            ContactListPick(type, contacts, isLoading = !hasLoadedContacts) { uri ->
                 val resultIntent = Intent().apply {
                     data = uri
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -222,6 +224,7 @@ class MainActivity : MaActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        setIntent(intent)
         handleIntent(intent)
     }
 
@@ -246,6 +249,7 @@ class MainActivity : MaActivity() {
             val uris = IntentHelper.getUrisFromIntent(intent)
             if (uris.isNotEmpty()) {
                 importUris.value = uris.map { it.toString() }
+                return
             }
         }
 
@@ -338,7 +342,7 @@ class MainActivity : MaActivity() {
         return rawContactIdForAggregated(phoneLookupId)
     }
 
-    private fun phoneLookupIdForNumber(number: String): Long? {
+    private fun phoneLookupIdForNumber(number: String): Long? = try {
         val filterUri = Uri.withAppendedPath(
             ContactsContract.PhoneLookup.CONTENT_FILTER_URI,
             Uri.encode(number),
@@ -350,25 +354,38 @@ class MainActivity : MaActivity() {
             null,
             null,
         )?.use { cursor ->
-            if (cursor.moveToFirst()) return cursor.getLong(0)
+            if (cursor.moveToFirst()) cursor.getLong(0) else null
         }
-        return null
+    } catch (_: SecurityException) {
+        null
+    } catch (_: IllegalArgumentException) {
+        null
+    } catch (_: android.database.SQLException) {
+        null
     }
 
     /** For contacts/lookup or contacts/<id> URIs, extracts the aggregated contact ID. */
-    private fun aggregatedContactId(uri: Uri, path: String): Long? = when {
-        path.contains("/lookup/") ->
-            ContactsContract.Contacts.lookupContact(contentResolver, uri)?.let {
-                ContentUris.parseId(it)
-            }
-        else -> uri.lastPathSegment?.toLongOrNull()
+    private fun aggregatedContactId(uri: Uri, path: String): Long? = try {
+        when {
+            path.contains("/lookup/") ->
+                ContactsContract.Contacts.lookupContact(contentResolver, uri)?.let {
+                    ContentUris.parseId(it)
+                }
+            else -> uri.lastPathSegment?.toLongOrNull()
+        }
+    } catch (_: SecurityException) {
+        null
+    } catch (_: IllegalArgumentException) {
+        null
+    } catch (_: android.database.SQLException) {
+        null
     }
 
     /**
      * Converts an aggregated contact ID to a raw contact ID.
      * Picks the most visible raw contact: prefer STARRED, then lowest _ID.
      */
-    private fun rawContactIdForAggregated(aggregatedId: Long): Long? {
+    private fun rawContactIdForAggregated(aggregatedId: Long): Long? = try {
         contentResolver.query(
             ContactsContract.RawContacts.CONTENT_URI,
             arrayOf(ContactsContract.RawContacts._ID),
@@ -376,8 +393,13 @@ class MainActivity : MaActivity() {
             arrayOf(aggregatedId.toString()),
             "${ContactsContract.RawContacts.STARRED} DESC, ${ContactsContract.RawContacts._ID} ASC"
         )?.use { cursor ->
-            if (cursor.moveToFirst()) return cursor.getLong(0)
+            if (cursor.moveToFirst()) cursor.getLong(0) else null
         }
-        return null
+    } catch (_: SecurityException) {
+        null
+    } catch (_: IllegalArgumentException) {
+        null
+    } catch (_: android.database.SQLException) {
+        null
     }
 }

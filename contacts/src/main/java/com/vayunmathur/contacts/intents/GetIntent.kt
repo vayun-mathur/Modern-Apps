@@ -17,24 +17,32 @@ class GetIntent: AssistantIntent<Unit, List<ContactData>>(serializer<Unit>(), se
 
     override suspend fun performCalculation(input: Unit): List<ContactData> {
         val contacts = mutableListOf<ContactData>()
-        contentResolver.query(
-            ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
-            arrayOf(
-                ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
-                ContactsContract.CommonDataKinds.Phone.NUMBER
-            ),
-            null, null,
-            ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + " ASC"
-        )?.use { cursor ->
-            val nameIdx = cursor.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME)
-            val numberIdx = cursor.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Phone.NUMBER)
-            while (cursor.moveToNext()) {
-                contacts.add(ContactData(
-                    name = cursor.getString(nameIdx) ?: "",
-                    phoneNumber = cursor.getString(numberIdx) ?: ""
-                ))
+        try {
+            contentResolver.query(
+                ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                arrayOf(
+                    ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
+                    ContactsContract.CommonDataKinds.Phone.NUMBER
+                ),
+                null, null,
+                ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + " ASC"
+            )?.use { cursor ->
+                val nameIdx = cursor.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME)
+                val numberIdx = cursor.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Phone.NUMBER)
+                while (contacts.size < MAX_RESULTS && cursor.moveToNext()) {
+                    contacts.add(ContactData(
+                        name = cursor.getString(nameIdx) ?: "",
+                        phoneNumber = cursor.getString(numberIdx) ?: ""
+                    ))
+                }
             }
+        } catch (_: SecurityException) {
+            return emptyList()
+        } catch (_: android.database.SQLException) {
+            return emptyList()
+        } catch (_: IllegalArgumentException) {
+            return emptyList()
         }
-        return contacts.take(MAX_RESULTS)
+        return contacts
     }
 }

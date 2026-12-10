@@ -73,10 +73,10 @@ fun ContactListScreen(
             .toSortedMap()
     }
     // Flat item index of each section header: favorites, then one per letter,
-    // in the same order the list emits them (0 is the empty-state/loading slot).
-    val sectionIndex = remember(favorites.isNotEmpty(), groupedContacts) {
+    // in the same order the list emits them (the empty-state slot only exists when contacts is empty).
+    val sectionIndex = remember(favorites.size, groupedContacts) {
         buildMap {
-            var i = 1
+            var i = 0
             if (favorites.isNotEmpty()) {
                 put(FAVORITES_KEY, 0)
                 i += 1 + favorites.size

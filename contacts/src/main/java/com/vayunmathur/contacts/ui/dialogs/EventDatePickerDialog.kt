@@ -103,9 +103,10 @@ fun EventDatePickerDialog(id: String, initialDate: LocalDate?, onDismiss: () -> 
     var selectedMonth by remember { mutableIntStateOf(baseDate.monthNumber) }
     var selectedDay by remember { mutableIntStateOf(baseDate.day) }
 
-    val daysInMonth = remember(selectedMonth, selectedYear) {
+    val effectiveYear = if (includeYear) selectedYear else 1604
+    val daysInMonth = remember(selectedMonth, effectiveYear) {
         val nextMonth = if (selectedMonth == 12) 1 else selectedMonth + 1
-        val nextYear = if (selectedMonth == 12) selectedYear + 1 else selectedYear
+        val nextYear = if (selectedMonth == 12) effectiveYear + 1 else effectiveYear
         try { LocalDate(nextYear, nextMonth, 1).minus(1, DateTimeUnit.DAY).day } catch (_: Exception) { 31 }
     }
     
@@ -120,7 +121,8 @@ fun EventDatePickerDialog(id: String, initialDate: LocalDate?, onDismiss: () -> 
         modifier = Modifier.widthIn(max = 560.dp),
         confirmButton = {
             TextButton(onClick = {
-                val result = LocalDate(if (includeYear) selectedYear else 1604, selectedMonth, selectedDay)
+                val clampedDay = selectedDay.coerceIn(1, daysInMonth)
+                val result = LocalDate(effectiveYear, selectedMonth, clampedDay)
                 resultScope.launch {
                     registry.dispatchResult(id, result)
                 }
@@ -142,7 +144,7 @@ fun EventDatePickerDialog(id: String, initialDate: LocalDate?, onDismiss: () -> 
                 // Date Preview — region-aware: ordering, month names and punctuation follow system locale.
                 val locale: Locale = LocalLocale.current.platformLocale
                 val previewText = try {
-                    val date = LocalDate(selectedYear, selectedMonth, selectedDay)
+                    val date = LocalDate(effectiveYear, selectedMonth, selectedDay.coerceIn(1, daysInMonth))
                     com.vayunmathur.library.ui.DateString.dateWithOptionalYear(date, includeYear, locale)
                 } catch (_: Exception) { "" }
 

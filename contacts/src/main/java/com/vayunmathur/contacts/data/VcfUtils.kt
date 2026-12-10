@@ -109,8 +109,10 @@ object VcfUtils {
 
     private fun customTypeToken(label: String): String {
         val sanitized = label.ifBlank { "CUSTOM" }
+            .replace("\r", "").replace("\n", "")
             .replace(",", "").replace(";", "").replace(":", "")
-        return "X-$sanitized"
+            .replace("\"", "").replace("=", "")
+        return "X-${sanitized.ifBlank { "CUSTOM" }}"
     }
 
     private fun writeEmailLines(writer: Writer, details: ContactDetails) {
@@ -245,7 +247,13 @@ object VcfUtils {
     ): List<Contact> = parseVcfContacts(inputStream, resolveGroups)
 
     private fun escapeV(value: String): String {
-        return value.replace("\\", "\\\\").replace("\n", "\\n").replace(",", "\\,").replace(";", "\\;")
+        return value
+            .replace("\\", "\\\\")
+            .replace("\r\n", "\n")
+            .replace("\r", "\n")
+            .replace("\n", "\\n")
+            .replace(",", "\\,")
+            .replace(";", "\\;")
     }
 
     private fun writeFolded(writer: Writer, line: String) {
@@ -256,7 +264,11 @@ object VcfUtils {
         }
         var idx = 0
         while (idx < line.length) {
-            val end = kotlin.math.min(idx + VCF_FOLD_LENGTH, line.length)
+            var end = kotlin.math.min(idx + VCF_FOLD_LENGTH, line.length)
+            // Never split a UTF-16 surrogate pair (e.g. emoji) across fold lines.
+            if (end < line.length && end > idx + 1 && line[end - 1].isHighSurrogate()) {
+                end--
+            }
             val part = line.substring(idx, end)
             if (idx == 0) {
                 writer.write(part)

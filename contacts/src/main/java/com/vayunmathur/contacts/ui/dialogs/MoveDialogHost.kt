@@ -33,7 +33,7 @@ fun MoveDialogHost(
     val messenger = rememberMessenger()
     val accounts by viewModel.accounts.collectAsStateWithLifecycle()
     val simLabels by viewModel.simAccountLabels.collectAsStateWithLifecycle()
-    val contacts by viewModel.contacts.collectAsStateWithLifecycle()
+    val contacts by viewModel.allContactsForExport.collectAsStateWithLifecycle()
     val restriction by viewModel.newContactRestriction.collectAsStateWithLifecycle()
 
     val toMove = remember(contacts, contactIds) {
