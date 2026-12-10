@@ -316,8 +316,12 @@ internal suspend fun readAsJpeg(context: android.content.Context, uri: Uri): Jpe
             val bmp = context.contentResolver.openInputStream(uri)?.use {
                 BitmapFactory.decodeStream(it, null, opts)
             } ?: return@runCatching null
-            val out = ByteArrayOutputStream()
-            bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, out)
-            JpegImage(out.toByteArray(), bmp.width, bmp.height)
+            try {
+                val out = ByteArrayOutputStream()
+                bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, out)
+                JpegImage(out.toByteArray(), bmp.width, bmp.height)
+            } finally {
+                bmp.recycle()
+            }
         }.getOrNull()
     }

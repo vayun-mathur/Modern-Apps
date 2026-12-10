@@ -29,6 +29,7 @@ import com.vayunmathur.library.image.decoders.BitmapDecoder
 import com.vayunmathur.pdf.data.CapturedImage
 import com.vayunmathur.pdf.data.Quadrilateral
 import com.vayunmathur.pdf.platform.warpQuadToBitmap
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
@@ -86,13 +87,17 @@ private fun PerspectiveCroppedImage(
                     }
                 }
 
-                val bounds = quad.toBoundingRect()
-                val targetWidth = (bounds.width * bitmap.width).roundToInt().coerceAtLeast(1)
-                val targetHeight = (bounds.height * bitmap.height).roundToInt().coerceAtLeast(1)
-
-                val result = warpQuadToBitmap(bitmap, quad, targetWidth, targetHeight)
-                bitmap.recycle()
+                val result = try {
+                    val bounds = quad.toBoundingRect()
+                    val targetWidth = (bounds.width * bitmap.width).roundToInt().coerceAtLeast(1)
+                    val targetHeight = (bounds.height * bitmap.height).roundToInt().coerceAtLeast(1)
+                    warpQuadToBitmap(bitmap, quad, targetWidth, targetHeight)
+                } finally {
+                    bitmap.recycle()
+                }
                 croppedBitmap = result
+            } catch (e: CancellationException) {
+                throw e
             } catch (_: Exception) {}
         }
     }
@@ -128,7 +133,8 @@ private fun BoundingBoxCroppedImage(
         }
     }
 
-    val crop = image.cropRect ?: Rect(0f, 0f, 1f, 1f)
+    val rawCrop = image.cropRect ?: Rect(0f, 0f, 1f, 1f)
+    val crop = if (rawCrop.width > 0f && rawCrop.height > 0f) rawCrop else Rect(0f, 0f, 1f, 1f)
     val finalModifier = painterSize?.takeIf { it.width > 0f && it.height > 0f }?.let { size ->
         modifier.aspectRatio((size.width * crop.width) / (size.height * crop.height))
     } ?: modifier

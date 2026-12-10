@@ -9,8 +9,10 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -30,6 +32,24 @@ import com.vayunmathur.pdf.platform.SafeFormField
 import com.vayunmathur.pdf.platform.SafeLink
 import com.vayunmathur.pdf.platform.SafePdfDocument
 import kotlinx.coroutines.CoroutineScope
+
+/** Map a PDF page-space search match rect (Y-up) into canvas coordinates (Y-down, non-negative size). */
+internal fun searchHighlightScreenRect(
+    r: androidx.compose.ui.geometry.Rect,
+    ch: Float,
+    scale: Float,
+): androidx.compose.ui.geometry.Rect {
+    val xLo = minOf(r.left, r.right)
+    val xHi = maxOf(r.left, r.right)
+    val yLo = minOf(r.top, r.bottom)
+    val yHi = maxOf(r.top, r.bottom)
+    return androidx.compose.ui.geometry.Rect(
+        left = xLo * scale,
+        top = ch - yHi * scale,
+        right = xHi * scale,
+        bottom = ch - yLo * scale,
+    )
+}
 
 /** One page in the lazy list: decode + annotations/forms/links, then the read or edit overlays. */
 @Composable
@@ -68,10 +88,10 @@ internal fun SafePdfPageItem(
     val pageLoad by produceState<SafePdfDocument.PageLoad?>(null, document, index, version) {
         value = document.renderPageResult(index)
     }
-    val annotations by produceState(emptyList<SafeAnnotation>(), document, index, version) {
+    val annotations by produceState(emptyList<SafeAnnotation>(), document, index, version, editMode) {
         value = if (editMode) document.annotations(index) else emptyList()
     }
-    val formFields by produceState(emptyList<SafeFormField>(), document, index, version) {
+    val formFields by produceState(emptyList<SafeFormField>(), document, index, version, editMode) {
         value = if (editMode) document.formFields(index) else emptyList()
     }
     val links by produceState(emptyList<SafeLink>(), document, index, version, editMode) {
@@ -101,10 +121,11 @@ internal fun SafePdfPageItem(
             Canvas(Modifier.fillMaxSize()) {
                 for (r in highlights) {
                     val isCurrent = r == currentHighlight
+                    val screenRect = searchHighlightScreenRect(r, ch, scale)
                     drawRect(
                         color = if (isCurrent) Color(0xAAFF9800) else Color(0x66FFEB3B),
-                        topLeft = Offset(r.left * scale, ch - r.top * scale),
-                        size = Size((r.right - r.left) * scale, (r.top - r.bottom) * scale),
+                        topLeft = screenRect.topLeft,
+                        size = screenRect.size,
                     )
                 }
             }
@@ -161,7 +182,10 @@ internal fun SafePdfPageItem(
             if (textSession != null) {
                 val density = LocalDensity.current
                 val focus = remember(textSession.annotId, textSession.origin) { FocusRequester() }
-                LaunchedEffect(textSession.annotId, textSession.origin) { focus.requestFocus() }
+                var hadFocus by remember(textSession.annotId, textSession.origin) { mutableStateOf(false) }
+                LaunchedEffect(textSession.annotId, textSession.origin) {
+                    runCatching { focus.requestFocus() }
+                }
                 val leftDp = with(density) { (textSession.origin.x * scale).toDp() }
                 val topDp = with(density) { (ch - textSession.origin.y * scale).toDp() }
                 BasicTextField(
@@ -171,7 +195,13 @@ internal fun SafePdfPageItem(
                         .offset(x = leftDp, y = topDp)
                         .widthIn(min = 48.dp)
                         .focusRequester(focus)
-                        .onFocusChanged { if (!it.isFocused) onCommitText() }
+                        .onFocusChanged {
+                            if (it.isFocused) {
+                                hadFocus = true
+                            } else if (hadFocus) {
+                                onCommitText()
+                            }
+                        }
                         .background(Color(0x33448AFF)),
                     textStyle = TextStyle(
                         color = Color(textSession.color),

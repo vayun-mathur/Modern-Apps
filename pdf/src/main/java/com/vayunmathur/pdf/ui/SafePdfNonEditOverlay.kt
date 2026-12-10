@@ -14,6 +14,14 @@ import com.vayunmathur.library.ocr.OcrEngine
 import com.vayunmathur.pdf.platform.SafeLink
 import com.vayunmathur.pdf.platform.SafePdfPage
 
+private val SAFE_LINK_SCHEMES = setOf("http", "https", "mailto", "tel")
+
+/** Allow only safe external URI schemes from untrusted PDF link annotations. */
+internal fun isSafeLinkUri(uri: String): Boolean {
+    val scheme = runCatching { uri.trim().toUri().scheme?.lowercase() }.getOrNull()
+    return scheme in SAFE_LINK_SCHEMES
+}
+
 /** Read-only overlays: text selection underneath so link Boxes get hit-test priority. */
 @Composable
 internal fun NonEditOverlay(
@@ -41,10 +49,10 @@ internal fun NonEditOverlay(
                 .offset(x = leftDp, y = topDp)
                 .size(wDp, hDp)
                 .clickable {
-                    if (link.uri.isNotEmpty()) {
+                    if (link.uri.isNotEmpty() && isSafeLinkUri(link.uri)) {
                         runCatching {
                             context.startActivity(
-                                android.content.Intent(android.content.Intent.ACTION_VIEW, link.uri.toUri())
+                                android.content.Intent(android.content.Intent.ACTION_VIEW, link.uri.trim().toUri())
                             )
                         }
                     } else if (link.destPage >= 0) {

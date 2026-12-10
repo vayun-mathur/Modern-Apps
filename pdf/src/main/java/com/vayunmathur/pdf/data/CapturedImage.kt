@@ -53,5 +53,6 @@ data class Quadrilateral(
 data class CapturedImage(
     val uri: Uri,
     val cropRect: Rect? = null,
-    val quadrilateral: Quadrilateral? = null
+    val quadrilateral: Quadrilateral? = null,
+    val id: Long = 0L,
 )

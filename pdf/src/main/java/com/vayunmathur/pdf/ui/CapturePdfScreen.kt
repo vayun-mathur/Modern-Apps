@@ -195,10 +195,14 @@ fun CapturePdfScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.fillMaxSize()
                     ) {
-                        itemsIndexed(images, key = { _, img -> img.uri.toString() }) { index, img ->
+                        itemsIndexed(
+                            images,
+                            key = { index, img -> if (img.id != 0L) img.id else "${img.uri}#$index" },
+                        ) { index, img ->
+                            val itemKey: Any = if (img.id != 0L) img.id else "${img.uri}#$index"
                             ReorderableItem(
                                 reorderState = state,
-                                key = img.uri.toString()
+                                key = itemKey
                             ) { isDragging ->
                                 Box(
                                     modifier = Modifier

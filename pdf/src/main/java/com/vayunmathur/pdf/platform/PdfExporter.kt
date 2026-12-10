@@ -41,8 +41,14 @@ suspend fun savePdfToUri(
             renderImagePage(context, pdfDocument, capturedImage, index, filter, ocr)
         }
 
-        context.contentResolver.openFileDescriptor(targetUri, "w")?.use { pfd ->
-            FileOutputStream(pfd.fileDescriptor).use { fos -> pdfDocument.writeTo(fos) }
+        val pfd = runCatching { context.contentResolver.openFileDescriptor(targetUri, "wt") }.getOrNull()
+            ?: context.contentResolver.openFileDescriptor(targetUri, "w")
+            ?: return@withContext false
+        pfd.use { descriptor ->
+            FileOutputStream(descriptor.fileDescriptor).use { fos ->
+                runCatching { fos.channel.truncate(0L) }
+                pdfDocument.writeTo(fos)
+            }
         }
         true
     } catch (expected: java.io.IOException) {
@@ -74,32 +80,42 @@ private suspend fun renderImagePage(
     val uri = capturedImage.uri
     try {
         val bitmap = decodeSource(context, uri) ?: return
-        val pageSize = pageSize(bitmap, capturedImage)
-        val targetWidth = pageSize.width
-        val targetHeight = pageSize.height
-        val pageBitmap = createBitmap(targetWidth, targetHeight)
-        val pageCanvas = Canvas(pageBitmap)
-        pageCanvas.drawColor(Color.WHITE)
-        // Warp and scan filter are applied in this single draw onto the
-        // page canvas: previously the warp materialised a second
-        // page-sized bitmap and the filter then copied the page bitmap
-        // onto itself through the ColorMatrix.
-        drawCropped(
-            bitmap, capturedImage, pageCanvas, targetWidth, targetHeight, pageSize.scale,
-            scanFilterPaint(filter),
-        )
-        bitmap.recycle()
-
-        val pageInfo = PdfDocument.PageInfo.Builder(targetWidth, targetHeight, index + 1).create()
-        val page = pdfDocument.startPage(pageInfo)
-        page.canvas.drawBitmap(pageBitmap, 0f, 0f, null)
-
-        if (ocr != null) {
-            drawOcrTextLayer(page.canvas, ocr.recognizeDetailed(pageBitmap))
+        val pageBitmap: Bitmap
+        val targetWidth: Int
+        val targetHeight: Int
+        try {
+            val pageSize = pageSize(bitmap, capturedImage)
+            targetWidth = pageSize.width
+            targetHeight = pageSize.height
+            pageBitmap = createBitmap(targetWidth, targetHeight)
+            val pageCanvas = Canvas(pageBitmap)
+            pageCanvas.drawColor(Color.WHITE)
+            // Warp and scan filter are applied in this single draw onto the
+            // page canvas: previously the warp materialised a second
+            // page-sized bitmap and the filter then copied the page bitmap
+            // onto itself through the ColorMatrix.
+            drawCropped(
+                bitmap, capturedImage, pageCanvas, targetWidth, targetHeight, pageSize.scale,
+                scanFilterPaint(filter),
+            )
+        } finally {
+            bitmap.recycle()
         }
 
-        pdfDocument.finishPage(page)
-        pageBitmap.recycle()
+        try {
+            val pageInfo = PdfDocument.PageInfo.Builder(targetWidth, targetHeight, index + 1).create()
+            val page = pdfDocument.startPage(pageInfo)
+            try {
+                page.canvas.drawBitmap(pageBitmap, 0f, 0f, null)
+                if (ocr != null) {
+                    drawOcrTextLayer(page.canvas, ocr.recognizeDetailed(pageBitmap))
+                }
+            } finally {
+                pdfDocument.finishPage(page)
+            }
+        } finally {
+            pageBitmap.recycle()
+        }
     } catch (expected: java.io.IOException) {
         Log.error("PdfExporter", "Error processing image $uri", expected)
     } catch (expected: SecurityException) {
@@ -138,7 +154,8 @@ private fun pageSize(bitmap: Bitmap, capturedImage: CapturedImage): PageSize {
         else -> bitmap.width.toFloat() to bitmap.height.toFloat()
     }
 
-    val scale = A4_LONG_SIDE_PT / maxOf(cropWidth, cropHeight)
+    val maxDim = maxOf(cropWidth, cropHeight)
+    val scale = if (maxDim > 0f && maxDim.isFinite()) A4_LONG_SIDE_PT / maxDim else 1f
     val targetWidth = (cropWidth * scale).toInt().coerceAtLeast(MIN_PAGE_DIM)
     val targetHeight = (cropHeight * scale).toInt().coerceAtLeast(MIN_PAGE_DIM)
     return PageSize(targetWidth, targetHeight, scale)
@@ -271,7 +288,7 @@ private fun drawOcrBox(
     text: String,
     corners: List<OcrEngine.Corner>,
 ) {
-    if (text.isBlank()) return
+    if (text.isBlank() || corners.size < QUAD_POINTS) return
     val c = corners
     // The run's own width and height, so a skewed scan's text layer follows
     // the text rather than its bounding box.

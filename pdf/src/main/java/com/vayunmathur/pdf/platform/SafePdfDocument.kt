@@ -8,7 +8,10 @@ import android.os.ParcelFileDescriptor
 import com.vayunmathur.library.log.Log
 import java.io.File
 import java.io.FileOutputStream
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 
 /**
@@ -156,8 +159,11 @@ class SafePdfDocument private constructor(
     fun knownAspectRatio(index: Int): Float? =
         pageSizes[index]?.takeIf { it[0] > 0f && it[1] > 0f }?.let { it[0] / it[1] }
 
-    /** Release native resources. Idempotent-safe to call once. */
+    private val closed = AtomicBoolean(false)
+
+    /** Release native resources. Idempotent. */
     fun close() {
+        if (!closed.compareAndSet(false, true)) return
         synchronized(cache) {
             cache.clear()
             cachedBytes = 0L
@@ -430,6 +436,10 @@ class SafePdfDocument private constructor(
                     FD_NOT_PDF -> OpenOutcome.Failed(notPdf = true)
                     else ->
                         if (result > 0L) {
+                            if (!coroutineContext.isActive) {
+                                PdfNative.closeDocument(result)
+                                throw CancellationException()
+                            }
                             OpenOutcome.Opened(
                                 SafePdfDocument(result, PdfNative.getPageCount(result)),
                             )

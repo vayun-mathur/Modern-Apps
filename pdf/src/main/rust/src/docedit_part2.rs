@@ -78,7 +78,7 @@ pub(crate) fn apply_redactions(handle: i64) -> bool {
     // Phase 1 collects the work for every page and may refuse outright; phase 2 is the
     // only part that mutates. Nothing is written until every page has been read, so a
     // refusal can never leave the document half-redacted.
-    type PageWork = (ObjectId, Vec<[f64; 4]>, Vec<ObjectId>, Vec<lopdf::content::Operation>);
+    type PageWork = (ObjectId, Vec<[f64; 4]>, Vec<ObjectId>, Vec<u8>);
     let mut work: Vec<PageWork> = Vec::new();
     for page_id in page_ids {
         let annot_ids: Vec<ObjectId> = match doc
@@ -125,7 +125,13 @@ pub(crate) fn apply_redactions(handle: i64) -> bool {
             }
             return false;
         }
-        work.push((page_id, rects, redact_ids, ops));
+        let new_ops = redact_operations(ops, &rects);
+        // Re-encode in phase 1 so an encoding failure refuses cleanly instead of
+        // replacing the page's content stream with empty bytes and wiping the page.
+        let Some(encoded) = encode_operations(new_ops) else {
+            return false;
+        };
+        work.push((page_id, rects, redact_ids, encoded));
     }
 
     let mut applied = false;
@@ -133,9 +139,7 @@ pub(crate) fn apply_redactions(handle: i64) -> bool {
     // GONE, and `save_document` writes every object in the document — leaving them
     // behind ships the redacted text inside the file for any object dumper to read.
     let mut stale: Vec<ObjectId> = Vec::new();
-    for (page_id, rects, redact_ids, ops) in work {
-        let new_ops = redact_operations(ops, &rects);
-        let encoded = encode_operations(new_ops).unwrap_or_default();
+    for (page_id, rects, redact_ids, encoded) in work {
         // §7.8.2: the page content is one concatenated stream, and the redacted
         // operator list can end with an unbalanced `q ... cm` or an active clip.
         // Bracketing it in q/Q means the cover rectangles below are painted from

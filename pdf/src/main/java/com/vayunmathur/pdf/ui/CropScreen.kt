@@ -140,7 +140,7 @@ fun CropScreen(
             val maxWidth = constraints.maxWidth.toFloat()
             val maxHeight = constraints.maxHeight.toFloat()
 
-            originalSize?.let { size ->
+            originalSize?.takeIf { maxWidth > 0f && maxHeight > 0f }?.let { size ->
                 val photoRatio = size.width.toFloat() / size.height.toFloat()
                 val containerRatio = maxWidth / maxHeight
                 // Calculate size to fit within container while maintaining aspect ratio

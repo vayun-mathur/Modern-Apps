@@ -149,8 +149,16 @@ internal class SafePdfViewerState(val scope: CoroutineScope) {
         val txt = s.value.text.trim()
         scope.launch {
             val newId = when {
-                s.annotId != null && txt.isEmpty() -> { doc.deleteAnnotation(s.page, s.annotId); 0L }
-                s.annotId != null -> { doc.editText(s.page, s.annotId, txt); 0L }
+                s.annotId != null && txt.isEmpty() -> {
+                    doc.deleteAnnotation(s.page, s.annotId)
+                    nonUndoDirty = true
+                    0L
+                }
+                s.annotId != null -> {
+                    doc.editText(s.page, s.annotId, txt)
+                    nonUndoDirty = true
+                    0L
+                }
                 txt.isNotEmpty() -> doc.addText(
                     s.page, s.origin.x, s.origin.y - s.size * 1.3f, s.origin.x + 220f, s.origin.y,
                     s.color, s.size, txt,

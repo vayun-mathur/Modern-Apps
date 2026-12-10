@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -39,10 +40,11 @@ internal fun rememberSafePdfDocument(
 ): SafePdfDocumentBundle {
     // Password handling for encrypted PDFs.
     var password by remember(uri) { mutableStateOf<String?>(null) }
+    var passwordAttempt by remember(uri) { mutableIntStateOf(0) }
     var needsPassword by remember(uri) { mutableStateOf(false) }
     var pwError by remember(uri) { mutableStateOf(false) }
 
-    val loadState by produceState<LoadState>(LoadState.Loading, uri, password) {
+    val loadState by produceState<LoadState>(LoadState.Loading, uri, password, passwordAttempt) {
         value = LoadState.Loading
         // One descriptor open classifies opened / encrypted / failed; a
         // failed open never re-reads the file to ask about encryption.
@@ -68,7 +70,11 @@ internal fun rememberSafePdfDocument(
             pwInput = pwInput,
             onPwInput = { pwInput = it },
             pwError = pwError,
-            onOpen = { needsPassword = false; password = pwInput },
+            onOpen = {
+                needsPassword = false
+                password = pwInput
+                passwordAttempt++
+            },
             onBack = onBack,
         )
     }

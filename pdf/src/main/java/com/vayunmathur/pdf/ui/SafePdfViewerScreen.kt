@@ -54,17 +54,24 @@ fun SafePdfViewerScreen(uri: Uri, onBack: () -> Unit) {
     BindPdfOutlineDrawer(outlineState, drawerState, currentWindowWidthClass())
     val (zoom, transform) = rememberSafePdfZoomState(scroll)
 
+    suspend fun writePdfBytes(targetUri: Uri, bytes: ByteArray): Boolean = withContext(Dispatchers.IO) {
+        runCatching {
+            val stream = runCatching { context.contentResolver.openOutputStream(targetUri, "wt") }.getOrNull()
+                ?: context.contentResolver.openOutputStream(targetUri)
+                ?: return@runCatching false
+            stream.use { it.write(bytes) }
+            true
+        }.getOrDefault(false)
+    }
+
     val launchers = rememberSafePdfLaunchers(
         onSaveCopyPicked = { outUri ->
             val doc = document
             if (doc != null) {
                 scope.launch {
                     val bytes = doc.save()
-                    if (bytes != null) {
-                        runCatching {
-                            context.contentResolver.openOutputStream(outUri)?.use { it.write(bytes) }
-                        }
-                    }
+                    val ok = bytes != null && writePdfBytes(outUri, bytes)
+                    AppMessages.show(if (ok) pdfSavedMsg else pdfSaveErrorMsg)
                 }
             }
         },
@@ -74,9 +81,8 @@ fun SafePdfViewerScreen(uri: Uri, onBack: () -> Unit) {
             state.pendingEncryptPw = null
             if (doc != null && pw != null) scope.launch {
                 val bytes = doc.saveEncrypted(pw, "")
-                if (bytes != null) withContext(Dispatchers.IO) {
-                    runCatching { context.contentResolver.openOutputStream(outUri)?.use { it.write(bytes) } }
-                }
+                val ok = bytes != null && writePdfBytes(outUri, bytes)
+                AppMessages.show(if (ok) pdfSavedMsg else pdfSaveErrorMsg)
             }
         },
         onImagePicked = { imgUri -> state.onImagePicked(document, context, imgUri) },
@@ -111,9 +117,7 @@ fun SafePdfViewerScreen(uri: Uri, onBack: () -> Unit) {
         if (doc != null) {
             scope.launch {
                 val bytes = doc.save()
-                val ok = bytes != null && runCatching {
-                    context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(bytes) } != null
-                }.getOrDefault(false)
+                val ok = bytes != null && writePdfBytes(uri, bytes)
                 AppMessages.show(if (ok) pdfSavedMsg else pdfSaveErrorMsg)
             }
         }

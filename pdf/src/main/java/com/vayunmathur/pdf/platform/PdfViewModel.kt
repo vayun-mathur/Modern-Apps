@@ -21,9 +21,10 @@ class PdfViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _capturedImages = MutableStateFlow<List<CapturedImage>>(emptyList())
     val capturedImages: StateFlow<List<CapturedImage>> = _capturedImages.asStateFlow()
+    private var nextCapturedId = 1L
 
     fun addCapturedImage(uri: Uri): Int {
-        val updated = _capturedImages.value + CapturedImage(uri)
+        val updated = _capturedImages.value + CapturedImage(uri, id = nextCapturedId++)
         _capturedImages.value = updated
         return updated.lastIndex
     }

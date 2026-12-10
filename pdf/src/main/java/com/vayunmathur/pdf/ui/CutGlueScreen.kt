@@ -57,12 +57,15 @@ import androidx.compose.ui.zIndex
 import com.vayunmathur.library.ui.IconAdd
 import com.vayunmathur.library.ui.IconDelete
 import com.vayunmathur.library.ui.IconSave
+import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.pdf.R
 import com.vayunmathur.pdf.platform.ComposePdfDocument
 import com.vayunmathur.pdf.platform.SafePdfDocument
 import com.vayunmathur.pdf.platform.SafePdfPage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import com.vayunmathur.library.ui.Motion
@@ -79,8 +82,11 @@ import androidx.compose.ui.res.stringResource
 fun CutGlueScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val pdfSavedMsg = stringResource(R.string.pdf_saved)
+    val pdfSaveErrorMsg = stringResource(R.string.pdf_save_error)
     androidx.activity.compose.BackHandler { onBack() }
     val doc = remember { ComposePdfDocument.create() }
+    val docMutex = remember { Mutex() }
     DisposableEffect(doc) { onDispose { doc.close() } }
 
     // Stable per-page keys so drag-reorder animates; order mirrors native pages.
@@ -91,14 +97,15 @@ fun CutGlueScreen(onBack: () -> Unit) {
         ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
         if (uri != null) scope.launch {
-            // Same descriptor path as the viewer open: the appended file is
-            // mmap'd by native, never materialised in the heap, so a huge
-            // source PDF appends instead of being refused for its size.
-            val acquired = SafePdfDocument.acquireDocumentFd(context, uri) ?: return@launch
-            acquired.use {
-                val added = doc.appendPdfFd(it.pfd)
-                repeat(added) { pageKeys.add(nextKey++.toLong()) }
+            // Same descriptor path as the viewer open: acquire and mmap off the
+            // main thread so spooling / provider IO never stalls the UI thread.
+            val acquired = withContext(Dispatchers.IO) {
+                SafePdfDocument.acquireDocumentFd(context, uri)
+            } ?: return@launch
+            val added = acquired.use {
+                docMutex.withLock { doc.appendPdfFd(it.pfd) }
             }
+            repeat(added) { pageKeys.add(nextKey++.toLong()) }
         }
     }
 
@@ -107,7 +114,7 @@ fun CutGlueScreen(onBack: () -> Unit) {
     ) { uri: Uri? ->
         if (uri != null) scope.launch {
             val jpeg = withContext(Dispatchers.IO) { readAsJpegPage(context, uri) } ?: return@launch
-            val ok = doc.appendImage(jpeg.bytes, jpeg.width, jpeg.height)
+            val ok = docMutex.withLock { doc.appendImage(jpeg.bytes, jpeg.width, jpeg.height) }
             if (ok > 0) pageKeys.add(nextKey++.toLong())
         }
     }
@@ -116,16 +123,23 @@ fun CutGlueScreen(onBack: () -> Unit) {
         ActivityResultContracts.CreateDocument("application/pdf")
     ) { outUri ->
         if (outUri != null) scope.launch {
-            val bytes = doc.save()
-            if (bytes != null) withContext(Dispatchers.IO) {
-                runCatching { context.contentResolver.openOutputStream(outUri)?.use { it.write(bytes) } }
+            val bytes = docMutex.withLock { doc.save() }
+            val ok = bytes != null && withContext(Dispatchers.IO) {
+                runCatching {
+                    val stream = runCatching { context.contentResolver.openOutputStream(outUri, "wt") }.getOrNull()
+                        ?: context.contentResolver.openOutputStream(outUri)
+                        ?: return@runCatching false
+                    stream.use { it.write(bytes) }
+                    true
+                }.getOrDefault(false)
             }
+            AppMessages.show(if (ok) pdfSavedMsg else pdfSaveErrorMsg)
         }
     }
 
     CutGlueContent(
         pageKeys = pageKeys,
-        renderPage = { index -> doc.renderPage(index) },
+        renderPage = { index -> docMutex.withLock { doc.renderPage(index) } },
         onAppendImage = {
             imagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
         },
@@ -134,11 +148,11 @@ fun CutGlueScreen(onBack: () -> Unit) {
         onMove = { from, to ->
             val k = pageKeys.removeAt(from)
             pageKeys.add(to, k)
-            scope.launch { doc.movePage(from, to) }
+            scope.launch { docMutex.withLock { doc.movePage(from, to) } }
         },
         onDelete = { index ->
             pageKeys.removeAt(index)
-            scope.launch { doc.removePage(index) }
+            scope.launch { docMutex.withLock { doc.removePage(index) } }
         },
         onBack = onBack,
     )
@@ -151,7 +165,11 @@ private fun readAsJpegPage(context: android.content.Context, uri: Uri): JpegPage
     val bmp = context.contentResolver.openInputStream(uri)?.use {
         BitmapFactory.decodeStream(it)
     } ?: return null
-    val out = ByteArrayOutputStream()
-    bmp.compress(Bitmap.CompressFormat.JPEG, 85, out)
-    JpegPage(out.toByteArray(), bmp.width, bmp.height)
+    try {
+        val out = ByteArrayOutputStream()
+        bmp.compress(Bitmap.CompressFormat.JPEG, 85, out)
+        JpegPage(out.toByteArray(), bmp.width, bmp.height)
+    } finally {
+        bmp.recycle()
+    }
 }.getOrNull()

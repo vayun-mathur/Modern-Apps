@@ -53,15 +53,31 @@ fn with_mapped_fd<R>(fd: std::os::unix::io::RawFd, f: impl FnOnce(&[u8]) -> R) -
     // `File::from_raw_fd` is the standard way to take that ownership so the
     // close-exactly-once rule is the type system's, not a manual `close`.
     let file = unsafe { std::fs::File::from_raw_fd(fd) };
-    let len = file.metadata().ok()?.len();
-    if len == 0 {
-        return Some(f(&[]));
+    let meta = file.metadata().ok()?;
+    if meta.is_file() {
+        let len = meta.len();
+        if len == 0 {
+            return Some(f(&[]));
+        }
+        // SAFETY: read-only map of a provider document that is not truncated
+        // while this synchronous parse runs; the mapped range is the file's
+        // current length and the map never outlives this call (see above).
+        if let Ok(mmap) = unsafe { memmap2::Mmap::map(&file) } {
+            return Some(f(&mmap));
+        }
     }
-    // SAFETY: read-only map of a provider document that is not truncated
-    // while this synchronous parse runs; the mapped range is the file's
-    // current length and the map never outlives this call (see above).
-    let mmap = unsafe { memmap2::Mmap::map(&file).ok()? };
-    Some(f(&mmap))
+    // Non-regular descriptors (pipes / sockets from ContentProvider.openPipeHelper)
+    // report st_size == 0 and cannot be mmap'd, and some virtual/FUSE filesystems
+    // refuse mmap. Stream them into a bounded buffer instead of misclassifying them
+    // as empty or failing outright.
+    use std::io::Read;
+    let cap = crate::registry::MAX_PDF_BYTES as u64;
+    let mut buf = Vec::new();
+    let read_res = file.take(cap + 1).read_to_end(&mut buf);
+    if read_res.is_err() || buf.len() > crate::registry::MAX_PDF_BYTES {
+        return None;
+    }
+    Some(f(&buf))
 }
 
 /// `openDocumentFd` core: mmap the owned descriptor and open from it.
@@ -160,5 +176,25 @@ mod tests {
         let fd = fd_for(&minimal_pdf(), "pdf-render-fd-state-test.pdf");
         assert_eq!(pdf_password_state_fd(fd), 0);
         assert!(fd_is_closed(fd));
+    }
+
+    #[test]
+    fn fd_open_reads_non_regular_pipe_descriptor() {
+        let (mut writer, reader) = std::os::unix::net::UnixStream::pair().expect("socketpair");
+        let pdf = minimal_pdf();
+        let writer_thread = std::thread::spawn(move || {
+            writer.write_all(&pdf).expect("write pdf to stream");
+            drop(writer);
+        });
+        let fd = reader.into_raw_fd();
+        let handle = open_document_fd(fd, &[]);
+        writer_thread.join().expect("writer thread");
+        assert!(
+            handle > 0,
+            "pipe-backed descriptor must open instead of returning FD_OPEN_NOT_PDF ({handle})"
+        );
+        assert!(fd_is_closed(fd), "native must still close the handed-off pipe fd");
+        assert_eq!(page_count(handle), 1);
+        close_document(handle);
     }
 }

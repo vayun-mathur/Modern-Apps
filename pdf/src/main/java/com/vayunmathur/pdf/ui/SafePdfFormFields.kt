@@ -2,7 +2,7 @@ package com.vayunmathur.pdf.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
@@ -53,10 +53,16 @@ internal fun FormFieldOverlay(
 ) {
     val density = LocalDensity.current
     for (field in fields) {
-        val leftDp = with(density) { (field.x0 * scale).toDp() }
-        val topDp = with(density) { (ch - field.y1 * scale).toDp() }
-        val wDp = with(density) { ((field.x1 - field.x0) * scale).toDp() }
-        val hDp = with(density) { ((field.y1 - field.y0) * scale).toDp() }
+        val xLo = minOf(field.x0, field.x1)
+        val xHi = maxOf(field.x0, field.x1)
+        val yLo = minOf(field.y0, field.y1)
+        val yHi = maxOf(field.y0, field.y1)
+        // A field rect can sit at/above the page top or off the left edge, making these
+        // negative; use offset (which permits it) rather than padding (which throws).
+        val leftDp = with(density) { (xLo * scale).toDp() }
+        val topDp = with(density) { (ch - yHi * scale).toDp() }
+        val wDp = with(density) { ((xHi - xLo) * scale).toDp() }.coerceAtLeast(0.dp)
+        val hDp = with(density) { ((yHi - yLo) * scale).toDp() }.coerceAtLeast(0.dp)
 
         when (field.type) {
             0 -> { // text field
@@ -65,7 +71,7 @@ internal fun FormFieldOverlay(
                     value = text,
                     onValueChange = { text = it },
                     modifier = Modifier
-                        .padding(start = leftDp, top = topDp)
+                        .offset(x = leftDp, y = topDp)
                         .size(wDp, hDp)
                         .background(Color(0x332196F3)),
                     singleLine = true,
@@ -87,7 +93,7 @@ internal fun FormFieldOverlay(
             }
             1 -> { // checkbox / button
                 var checked by remember(field.id, field.checked) { mutableStateOf(field.checked) }
-                Box(Modifier.padding(start = leftDp, top = topDp).size(wDp, hDp)) {
+                Box(Modifier.offset(x = leftDp, y = topDp).size(wDp, hDp)) {
                     Checkbox(
                         checked = checked,
                         onCheckedChange = {
@@ -110,7 +116,7 @@ internal fun FormFieldOverlay(
                     value = text,
                     onValueChange = { text = it },
                     modifier = Modifier
-                        .padding(start = leftDp, top = topDp)
+                        .offset(x = leftDp, y = topDp)
                         .size(wDp, hDp)
                         .background(Color(0x3300B0FF)),
                     singleLine = true,
@@ -133,7 +139,7 @@ internal fun FormFieldOverlay(
             3 -> { // signature / other: show a tappable placeholder
                 Box(
                     Modifier
-                        .padding(start = leftDp, top = topDp)
+                        .offset(x = leftDp, y = topDp)
                         .size(wDp, hDp)
                         .background(Color(0x22000000)),
                     contentAlignment = Alignment.Center,
