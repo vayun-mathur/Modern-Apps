@@ -21,7 +21,9 @@ object DeviceUwbSmoothing {
     const val WINDOW = 5
 
     fun smoothedDistance(samples: List<DeviceUwbSample>): Double? {
-        val distances = samples.mapNotNull { it.distanceMeters }.takeLast(WINDOW).sorted()
+        val distances = samples.mapNotNull { it.distanceMeters?.takeIf { d -> d.isFinite() && d >= 0.0 } }
+            .takeLast(WINDOW)
+            .sorted()
         if (distances.isEmpty()) return null
         return distances[distances.size / 2]
     }
@@ -29,9 +31,10 @@ object DeviceUwbSmoothing {
     fun state(samples: List<DeviceUwbSample>, nowMillis: Long, available: Boolean): DeviceUwbState {
         if (!available) return DeviceUwbState.Unavailable
         val latest = samples.lastOrNull() ?: return DeviceUwbState.Searching
-        val last = samples.lastOrNull { it.distanceMeters != null } ?: return DeviceUwbState.Searching
+        val last = samples.lastOrNull { it.distanceMeters?.let { d -> d.isFinite() && d >= 0.0 } == true }
+            ?: return DeviceUwbState.Searching
         val distance = smoothedDistance(samples) ?: return DeviceUwbState.Searching
-        val azimuth = samples.lastOrNull { it.azimuthDeg != null }?.azimuthDeg
+        val azimuth = samples.lastOrNull { it.azimuthDeg?.isFinite() == true }?.azimuthDeg
         val stale = latest.peerDisconnected || nowMillis - last.atMillis > STALE_AFTER_MS
         return DeviceUwbState.Ranging(
             distanceMeters = distance,

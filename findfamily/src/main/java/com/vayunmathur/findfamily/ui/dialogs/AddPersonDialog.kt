@@ -46,6 +46,8 @@ fun AddPersonDialog(
     id: Long?,
 ) {
     val usersByID by ffViewModel.usersById.collectAsState()
+    val selfUserId by Networking.useridFlow.collectAsState()
+    val myEncodedId = selfUserId.encodeBase26()
 
     var userid: String by remember { mutableStateOf(id?.encodeBase26() ?: "") }
     var contactName: String? by remember { mutableStateOf(null) }
@@ -65,22 +67,23 @@ fun AddPersonDialog(
 
     Dialog({backStack.pop()}) {
         AddPersonContent(
-            myId = Networking.userid.encodeBase26(),
+            myId = myEncodedId,
             userid = userid,
             contactName = contactName,
             userStatus = userStatus,
             inviteReadOnly = id != null,
             onUseridChange = { userid = it.uppercase().filter { c -> c in 'A'..'Z' } },
-            onCopyMyId = { platform.copy(Networking.userid.encodeBase26()) },
+            onCopyMyId = { platform.copy(myEncodedId) },
             onShareInvite = {
-                val link = "https://maproj.org/ff/share#id=${Networking.userid.encodeBase26()}"
+                val link = "https://maproj.org/ff/share#id=$myEncodedId"
                 ExternalIntents.shareText(context, link, shareInviteChooser)
             },
             onPickContact = { requestPickContact2() },
             onConnect = {
                 val targetId = parsedUserId ?: return@AddPersonContent
+                val name = contactName ?: return@AddPersonContent
                 val userToAdd = User(
-                    contactName!!,
+                    name,
                     contactPhoto,
                     "Unknown Location",
                     true,

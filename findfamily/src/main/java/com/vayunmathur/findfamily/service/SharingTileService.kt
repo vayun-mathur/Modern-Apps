@@ -70,7 +70,9 @@ class SharingTileService : TileService() {
          */
         fun requestRefresh(context: Context) {
             val app = context.applicationContext
-            TileService.requestListeningState(app, ComponentName(app, SharingTileService::class.java))
+            runCatching {
+                TileService.requestListeningState(app, ComponentName(app, SharingTileService::class.java))
+            }
         }
     }
 }

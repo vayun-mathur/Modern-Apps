@@ -130,6 +130,7 @@ class LocationTrackingService : Service(), SensorEventListener {
     
     private var isGpsRunning = false
     private var accelerometerRegistered = false
+    @Volatile
     internal var lastKnownLocation: Location? = null
 
     /**
@@ -199,6 +200,8 @@ class LocationTrackingService : Service(), SensorEventListener {
     internal var networkRequested = false
     private var networkWatchdogJob: Job? = null
     private var heartbeatJob: Job? = null
+    private val trackingMutex = Mutex()
+    @Volatile
     internal var trackingInitialized = false
 
     /** The pre-unlock publish loop; null once the user unlocks and the normal path takes over. */
@@ -398,6 +401,7 @@ class LocationTrackingService : Service(), SensorEventListener {
     @Suppress("TooGenericExceptionCaught")
     internal fun startTracking() {
         serviceScope.launch {
+            trackingMutex.withLock {
             if (!trackingInitialized) {
                 Networking.init(
                     repository,
@@ -488,6 +492,7 @@ class LocationTrackingService : Service(), SensorEventListener {
 
             // Powered-off finding, finder half. Opt-in, and available on any build.
             startPoweredOffScanner()
+            }
         }
     }
 
@@ -764,6 +769,8 @@ class ServiceRestartWorker(
         // location is granted AND the user is sharing with at least one person.
         LocationServiceController.syncServiceState(applicationContext)
         Result.success()
+    } catch (e: CancellationException) {
+        throw e
     } catch (_: Exception) {
         Result.retry()
     }

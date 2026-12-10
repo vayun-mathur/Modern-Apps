@@ -2,6 +2,7 @@ package com.vayunmathur.findfamily.network
 
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.findfamily.domain.PoweredOffProtocol
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -54,6 +55,8 @@ suspend fun Networking.registerTracker(trackerUserId: Long, secret: ByteArray, p
         publicBundle.copyInto(frame, TRACKER_REGISTER_HEADER_LEN + secret.size)
         session.send(frame)
         true
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: Exception) {
         Log.status("FF-Networking", "registerTracker failed", e); false
     }
@@ -63,18 +66,28 @@ suspend fun Networking.registerTracker(trackerUserId: Long, secret: ByteArray, p
 suspend fun Networking.resolveTrackerBundle(epochId: ByteArray): ByteArray? {
     val session = wsSession ?: return null
     val hex = epochId.toHex()
-    val deferred = CompletableDeferred<ByteArray?>()
-    pendingResolves[hex] = deferred
+    val fresh = CompletableDeferred<ByteArray?>()
+    val existing = pendingResolves.putIfAbsent(hex, fresh)
+    val deferred = existing ?: fresh
     return try {
-        val req = ByteArray(SINGLE_EPOCH_PAYLOAD_OFFSET + epochId.size)
-        req[0] = WS_OP_RESOLVE_REQ
-        epochId.copyInto(req, SINGLE_EPOCH_PAYLOAD_OFFSET)
-        session.send(req)
+        if (existing == null) {
+            val req = ByteArray(SINGLE_EPOCH_PAYLOAD_OFFSET + epochId.size)
+            req[0] = WS_OP_RESOLVE_REQ
+            epochId.copyInto(req, SINGLE_EPOCH_PAYLOAD_OFFSET)
+            session.send(req)
+        }
         withTimeoutOrNull(GETKEY_TIMEOUT_MS) { deferred.await() }
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: Exception) {
-        Log.status("FF-Networking", "resolveTrackerBundle failed", e); null
+        Log.status("FF-Networking", "resolveTrackerBundle failed", e)
+        if (existing == null) fresh.complete(null)
+        null
     } finally {
-        pendingResolves.remove(hex)
+        if (existing == null) {
+            pendingResolves.remove(hex, fresh)
+            fresh.complete(null)
+        }
     }
 }
 /** Finder: upload a sealed crowd report keyed by the beacon epoch-id. */
@@ -88,6 +101,8 @@ suspend fun Networking.uploadTrackerReport(epochId: ByteArray, ciphertext: ByteA
         ciphertext.copyInto(frame, SINGLE_EPOCH_PAYLOAD_OFFSET + epochId.size)
         session.send(frame)
         true
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: Exception) {
         Log.status("FF-Networking", "uploadTrackerReport failed", e); false
     }
@@ -112,6 +127,8 @@ suspend fun Networking.fetchTrackerReports(epochIds: List<ByteArray>): List<Byte
         }
         session.send(frame)
         withTimeoutOrNull(GETKEY_TIMEOUT_MS) { deferred.await() } ?: emptyList()
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: Exception) {
         Log.status("FF-Networking", "fetchTrackerReports failed", e); emptyList()
     } finally {
@@ -134,8 +151,9 @@ suspend fun Networking.registerPoweredOffEids(
     recoveryBundle: ByteArray,
 ): Boolean {
     val session = wsSession ?: return false
-    if (eids.isEmpty()) return false
-    val n = eids.size.coerceAtMost(PoweredOffProtocol.ARMED_SLOTS)
+    val validEids = eids.filter { it.size >= PoweredOffProtocol.EID_LEN }
+    if (validEids.isEmpty()) return false
+    val n = validEids.size.coerceAtMost(PoweredOffProtocol.ARMED_SLOTS)
     return try {
         // u16 count, not u8: the controller addresses 256 keys (index 0..255) and 256 does
         // not fit in a byte. Getting this wrong would silently drop the last EID, costing the
@@ -149,7 +167,7 @@ suspend fun Networking.registerPoweredOffEids(
         frame[SECRET_LEN_OFFSET + 1] = n.toByte()
         var off = TRACKER_REGISTER_HEADER_LEN
         for (i in 0 until n) {
-            eids[i].copyInto(frame, off, 0, PoweredOffProtocol.EID_LEN)
+            validEids[i].copyInto(frame, off, 0, PoweredOffProtocol.EID_LEN)
             off += PoweredOffProtocol.EID_LEN
         }
         frame[off] = (recoveryBundle.size ushr U16_HIGH_BYTE_SHIFT).toByte()
@@ -157,6 +175,8 @@ suspend fun Networking.registerPoweredOffEids(
         recoveryBundle.copyInto(frame, off + 2)
         session.send(frame)
         true
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: Exception) {
         Log.status("FF-Networking", "registerPoweredOffEids failed", e); false
     }

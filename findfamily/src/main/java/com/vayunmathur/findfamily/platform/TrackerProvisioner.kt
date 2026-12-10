@@ -22,7 +22,9 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.coroutines.resume
 
 /**
@@ -86,86 +88,102 @@ class TrackerProvisioner(private val context: Context) {
         trackerUserId: Long,
         secret: ByteArray,
         nowMs: Long = System.currentTimeMillis(),
-    ): Boolean =
-        suspendCancellableCoroutine { cont ->
-            require(secret.size == TrackerProtocol.SECRET_LEN) { "secret must be ${TrackerProtocol.SECRET_LEN} bytes" }
-            val blob = ByteArray(TrackerBle.PROVISION_BLOB_LEN)
-            for (i in 0 until U64_LEN) {
-                blob[i] = (trackerUserId.toULong() shr (U64_MSB_SHIFT - i * BITS_PER_BYTE)).toByte()
-            }
-            secret.copyInto(blob, U64_LEN)
-            val unixSeconds = (nowMs / 1000L).toULong()
-            for (i in 0 until U64_LEN) {
-                blob[U64_LEN + secret.size + i] =
-                    (unixSeconds shr (U64_MSB_SHIFT - i * BITS_PER_BYTE)).toByte()
-            }
-
-            val resumed = AtomicBoolean(false)
-            var gatt: BluetoothGatt? = null
-            fun finish(result: Boolean) {
-                if (resumed.compareAndSet(false, true)) {
-                    runCatching { gatt?.disconnect() }
-                    runCatching { gatt?.close() }
-                    if (cont.isActive) cont.resume(result)
+    ): Boolean {
+        require(secret.size == TrackerProtocol.SECRET_LEN) { "secret must be ${TrackerProtocol.SECRET_LEN} bytes" }
+        return withTimeoutOrNull(GATT_TIMEOUT_MS) {
+            suspendCancellableCoroutine { cont ->
+                val blob = ByteArray(TrackerBle.PROVISION_BLOB_LEN)
+                for (i in 0 until U64_LEN) {
+                    blob[i] = (trackerUserId.toULong() shr (U64_MSB_SHIFT - i * BITS_PER_BYTE)).toByte()
                 }
-            }
+                secret.copyInto(blob, U64_LEN)
+                val unixSeconds = (nowMs / 1000L).toULong()
+                for (i in 0 until U64_LEN) {
+                    blob[U64_LEN + secret.size + i] =
+                        (unixSeconds shr (U64_MSB_SHIFT - i * BITS_PER_BYTE)).toByte()
+                }
 
-            val callback = object : BluetoothGattCallback() {
-                override fun onConnectionStateChange(g: BluetoothGatt, status: Int, newState: Int) {
-                    if (newState == BluetoothProfile.STATE_CONNECTED) {
-                        /*
-                         * Ask for an MTU big enough to carry the whole blob in one ATT
-                         * write. On the default 23-byte MTU only 20 bytes fit, so the
-                         * stack would fall back to a long write — which works, but only
-                         * if the peer reassembles chunked offsets, and it is slower.
-                         * Service discovery waits for the MTU result.
-                         */
-                        if (!runCatching { g.requestMtu(PREFERRED_MTU) }.getOrDefault(false)) {
-                            Log.status(TAG, "requestMtu failed; continuing on default MTU")
-                            runCatching { g.discoverServices() }
+                val resumed = AtomicBoolean(false)
+                val gattRef = AtomicReference<BluetoothGatt?>(null)
+                fun finish(result: Boolean, g: BluetoothGatt? = null) {
+                    if (resumed.compareAndSet(false, true)) {
+                        val toClose = g ?: gattRef.get()
+                        runCatching { toClose?.disconnect() }
+                        runCatching { toClose?.close() }
+                        if (cont.isActive) cont.resume(result)
+                    }
+                }
+
+                val callback = object : BluetoothGattCallback() {
+                    override fun onConnectionStateChange(g: BluetoothGatt, status: Int, newState: Int) {
+                        if (status == BluetoothGatt.GATT_SUCCESS && newState == BluetoothProfile.STATE_CONNECTED) {
+                            /*
+                             * Ask for an MTU big enough to carry the whole blob in one ATT
+                             * write. On the default 23-byte MTU only 20 bytes fit, so the
+                             * stack would fall back to a long write — which works, but only
+                             * if the peer reassembles chunked offsets, and it is slower.
+                             * Service discovery waits for the MTU result.
+                             */
+                            if (!runCatching { g.requestMtu(PREFERRED_MTU) }.getOrDefault(false)) {
+                                Log.status(TAG, "requestMtu failed; continuing on default MTU")
+                                if (!runCatching { g.discoverServices() }.getOrDefault(false)) {
+                                    Log.status(TAG, "discoverServices returned false")
+                                    finish(false, g)
+                                }
+                            }
+                        } else if (newState == BluetoothProfile.STATE_DISCONNECTED || status != BluetoothGatt.GATT_SUCCESS) {
+                            Log.status(TAG, "disconnected before the write completed (status=$status)")
+                            finish(false, g)
                         }
-                    } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
-                        Log.status(TAG, "disconnected before the write completed (status=$status)")
-                        finish(false)
+                    }
+
+                    override fun onMtuChanged(g: BluetoothGatt, mtu: Int, status: Int) {
+                        Log.status(TAG, "MTU now $mtu (status=$status); discovering services")
+                        if (!runCatching { g.discoverServices() }.getOrDefault(false)) {
+                            Log.status(TAG, "discoverServices returned false after MTU change")
+                            finish(false, g)
+                        }
+                    }
+
+                    override fun onServicesDiscovered(g: BluetoothGatt, status: Int) {
+                        if (status != BluetoothGatt.GATT_SUCCESS) {
+                            Log.status(TAG, "service discovery failed: $status")
+                            finish(false, g); return
+                        }
+                        val ch = g.getService(TrackerBle.UNPROVISIONED_SERVICE_UUID)
+                            ?.getCharacteristic(TrackerBle.PROVISION_CHARACTERISTIC_UUID)
+                        if (ch == null) {
+                            Log.status(TAG, "provisioning characteristic not found on this device")
+                            finish(false, g); return
+                        }
+                        val ok = writeChar(g, ch, blob)
+                        if (!ok) finish(false, g)
+                    }
+
+                    @Deprecated("compat shim for API < 33")
+                    override fun onCharacteristicWrite(g: BluetoothGatt, ch: BluetoothGattCharacteristic, status: Int) {
+                        Log.status(TAG, "provisioning write completed with status=$status")
+                        finish(status == BluetoothGatt.GATT_SUCCESS, g)
                     }
                 }
 
-                override fun onMtuChanged(g: BluetoothGatt, mtu: Int, status: Int) {
-                    Log.status(TAG, "MTU now $mtu (status=$status); discovering services")
-                    runCatching { g.discoverServices() }
+                val connected = try {
+                    device.connectGatt(context, false, callback, BluetoothDevice.TRANSPORT_LE)
+                } catch (e: Exception) {
+                    Log.status(TAG, "connectGatt failed", e); null
+                }
+                gattRef.set(connected)
+                if (connected == null) { finish(false); return@suspendCancellableCoroutine }
+                if (resumed.get()) {
+                    runCatching { connected.disconnect() }
+                    runCatching { connected.close() }
+                    return@suspendCancellableCoroutine
                 }
 
-                override fun onServicesDiscovered(g: BluetoothGatt, status: Int) {
-                    if (status != BluetoothGatt.GATT_SUCCESS) {
-                        Log.status(TAG, "service discovery failed: $status")
-                        finish(false); return
-                    }
-                    val ch = g.getService(TrackerBle.UNPROVISIONED_SERVICE_UUID)
-                        ?.getCharacteristic(TrackerBle.PROVISION_CHARACTERISTIC_UUID)
-                    if (ch == null) {
-                        Log.status(TAG, "provisioning characteristic not found on this device")
-                        finish(false); return
-                    }
-                    val ok = writeChar(g, ch, blob)
-                    if (!ok) finish(false)
-                }
-
-                @Deprecated("compat shim for API < 33")
-                override fun onCharacteristicWrite(g: BluetoothGatt, ch: BluetoothGattCharacteristic, status: Int) {
-                    Log.status(TAG, "provisioning write completed with status=$status")
-                    finish(status == BluetoothGatt.GATT_SUCCESS)
-                }
+                cont.invokeOnCancellation { finish(false) }
             }
-
-            gatt = try {
-                device.connectGatt(context, false, callback, BluetoothDevice.TRANSPORT_LE)
-            } catch (e: Exception) {
-                Log.status(TAG, "connectGatt failed", e); null
-            }
-            if (gatt == null) { finish(false); return@suspendCancellableCoroutine }
-
-            cont.invokeOnCancellation { finish(false) }
-        }
+        } ?: false
+    }
 
     @SuppressLint("MissingPermission")
     // Broad catch is deliberate: GATT write throws varied exceptions across API levels; failure must return false.
@@ -187,6 +205,7 @@ class TrackerProvisioner(private val context: Context) {
     /** Logging tag and provisioning-blob layout constants for [TrackerProvisioner]. */
     companion object {
         private const val TAG = "TrackerProvisioner"
+        private const val GATT_TIMEOUT_MS = 15_000L
 
         /**
          * Enough for `[TrackerBle.PROVISION_BLOB_LEN]` plus the 3-byte ATT write header,

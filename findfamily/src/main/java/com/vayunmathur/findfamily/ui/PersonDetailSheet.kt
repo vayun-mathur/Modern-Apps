@@ -15,6 +15,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.findfamily.R
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import com.vayunmathur.findfamily.notifications.FindFamilyNotificationChannels
 import com.vayunmathur.findfamily.network.Networking
 import com.vayunmathur.findfamily.platform.PersonActions
@@ -27,6 +29,7 @@ fun PersonDetailSheet(
     onShowNoShowAlert: () -> Unit = {},
 ) {
     val user = state.user
+    val selfUserId by Networking.useridFlow.collectAsState()
     // No navigationBarsPadding: the host sheet counts the navigation bar
     // once in its height and the panel's outer column (PersonSheet) owns
     // the single bottom inset; padding for it here counted it a second time.
@@ -38,7 +41,7 @@ fun PersonDetailSheet(
         // No per-person hide/sharing toggle on this page: people cannot be
         // hidden or removed from here. Use the Quick Settings tile to pause
         // sharing globally.
-        if (user.id == Networking.userid) {
+        if (selfUserId != 0L && user.id == selfUserId) {
             WatchDeviceCard(
                 watchLocation = state.watchLocation,
                 ringing = state.isRinging,
@@ -48,7 +51,7 @@ fun PersonDetailSheet(
             )
             Spacer(Modifier.height(4.dp))
         }
-        if (user.id != Networking.userid) {
+        if (user.id != selfUserId) {
             // No-show watch (issue 702): expected arrival that never happens.
             OutlinedButton(
                 onShowNoShowAlert,

@@ -28,6 +28,7 @@ import com.vayunmathur.findfamily.domain.UwbEnvelopeKind
 import com.vayunmathur.findfamily.domain.UwbHandshake
 import com.vayunmathur.findfamily.domain.UwbInbox
 import com.vayunmathur.library.util.DataStoreUtils
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -278,7 +279,7 @@ object UwbSessionManager {
             endOnPeerCancel(ack)
             return
         }
-        val peerAddress = ack.payload?.addressB64?.let(UwbBytes::from)
+        val peerAddress = ack.payload?.addressB64?.let { runCatching { UwbBytes.from(it) }.getOrNull() }
         if (peerAddress == null) {
             _state.value = UwbSessionState.Failed("Invalid peer ack")
             stopLocal()
@@ -409,11 +410,18 @@ object UwbSessionManager {
             }
             // After the early return above, payload + addressB64 are both non-null.
             val payload = request.payload
-            val peerAddress = UwbBytes.from(payload.addressB64)
-            val sessionId = payload.sessionId ?: return@launch
-            val sessionKey = payload.sessionKeyB64?.let(UwbBytes::from) ?: return@launch
-            val channel = payload.channelNumber ?: return@launch
-            val preamble = payload.preambleIndex ?: return@launch
+            val peerAddress = runCatching { UwbBytes.from(payload.addressB64) }.getOrNull()
+            val sessionId = payload.sessionId
+            val sessionKey = payload.sessionKeyB64?.let { runCatching { UwbBytes.from(it) }.getOrNull() }
+            val channel = payload.channelNumber
+            val preamble = payload.preambleIndex
+            if (peerAddress == null || sessionId == null || sessionKey == null ||
+                channel == null || preamble == null
+            ) {
+                Log.status(TAG, "acceptIncoming: malformed FiRa handshake payload; ignoring")
+                stopLocal()
+                return@launch
+            }
 
             val ctrl = UwbController(appContext)
             controller = ctrl
@@ -548,6 +556,8 @@ object UwbSessionManager {
                         UwbSessionState.Ranging(sample)
                     }
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.error(TAG, "Exception in startRangingStream", e)
                 _state.value = UwbSessionState.Failed("Ranging stream failed: ${e.message}")
@@ -593,12 +603,16 @@ object UwbSessionManager {
     private suspend fun publish(envelope: UwbEnvelope, peerId: Long): Boolean {
         val peer = try {
             repository.getUser(peerId)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.error(TAG, "Failed to lookup peer user", e)
             null
         }
         return try {
             Networking.publishUwbMessage(envelope, peerId, peer)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.error(TAG, "publishUwbMessage threw exception", e)
             false

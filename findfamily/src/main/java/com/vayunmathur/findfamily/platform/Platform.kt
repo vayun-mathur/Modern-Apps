@@ -24,7 +24,9 @@ import androidx.core.database.getStringOrNull
 import com.vayunmathur.findfamily.R
 import com.vayunmathur.library.map.GeoPoint
 import com.vayunmathur.library.ui.rememberPermissionRequest
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.io.encoding.Base64
 
 /** API level of the system contact-picker session (Android 16 QPR / API 37). */
@@ -67,7 +69,12 @@ class Platform(private val context: Context) {
                 if (it.resultCode == Activity.RESULT_OK) {
                     val resultUri = it.data?.data ?: return@rememberLauncherForActivityResult
                     // Process the result URI in a background thread to fetch the single selected contact
-                    coroutine.launch { readSessionContact(resultUri)?.let { c -> callback(c.name, c.photo) } }
+                    coroutine.launch {
+                        val contact = withContext(Dispatchers.IO) {
+                            runCatching { readSessionContact(resultUri) }.getOrNull()
+                        }
+                        contact?.let { c -> callback(c.name, c.photo) }
+                    }
                 }
             }
         return {
@@ -126,10 +133,11 @@ class Platform(private val context: Context) {
             val nameIdx = cursor.getColumnIndex(ContactsContract.Contacts.DISPLAY_NAME_PRIMARY)
             val data1Idx = cursor.getColumnIndex(ContactsContract.Contacts.Photo.PHOTO)
             while (cursor.moveToNext()) {
-                val lookupKey = cursor.getString(lookupKeyIdx)
-                val mimeType = cursor.getString(mimeTypeIdx)
-                val name = cursor.getString(nameIdx) ?: ""
-                val data1 = cursor.getBlobOrNull(data1Idx)
+                val lookupKey = if (lookupKeyIdx >= 0) cursor.getStringOrNull(lookupKeyIdx) else null
+                if (lookupKey == null) continue
+                val mimeType = if (mimeTypeIdx >= 0) cursor.getStringOrNull(mimeTypeIdx) else null
+                val name = if (nameIdx >= 0) cursor.getStringOrNull(nameIdx) ?: "" else ""
+                val data1 = if (data1Idx >= 0) cursor.getBlobOrNull(data1Idx) else null
                 val photo = if (
                     mimeType == ContactsContract.CommonDataKinds.Photo.CONTENT_ITEM_TYPE &&
                     data1 != null
@@ -165,17 +173,16 @@ class Platform(private val context: Context) {
     @Suppress("TooGenericExceptionCaught")
     private fun readLegacyContact(uri: android.net.Uri): Pair<String, String?>? {
         return try {
-            val cur = context.contentResolver.query(uri, null, null, null)!!
-            if (cur.moveToFirst()) {
-                val name =
-                    cur.getString(cur.getColumnIndexOrThrow(ContactsContract.Contacts.DISPLAY_NAME))
-                val photo =
-                    cur.getStringOrNull(cur.getColumnIndexOrThrow(ContactsContract.Contacts.PHOTO_URI))
-                cur.close()
-                name?.let { it to photo }
-            } else {
-                cur.close()
-                null
+            context.contentResolver.query(uri, null, null, null)?.use { cur ->
+                if (cur.moveToFirst()) {
+                    val name =
+                        cur.getStringOrNull(cur.getColumnIndexOrThrow(ContactsContract.Contacts.DISPLAY_NAME))
+                    val photo =
+                        cur.getStringOrNull(cur.getColumnIndexOrThrow(ContactsContract.Contacts.PHOTO_URI))
+                    name?.let { it to photo }
+                } else {
+                    null
+                }
             }
         } catch (e: Exception) {
             Log.error("Platform", "Error querying contact from picker URI: $uri", e)

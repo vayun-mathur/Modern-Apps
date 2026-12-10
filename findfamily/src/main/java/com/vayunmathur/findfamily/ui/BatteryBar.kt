@@ -21,16 +21,17 @@ import com.vayunmathur.library.ui.Text
 
 @Composable
 fun BatteryBar(percent: Float, width: Dp = 24.dp, height: Dp = 12.dp) {
+    val clamped = if (percent.isFinite()) percent.coerceIn(0f, 100f) else 0f
     val color = when {
-        percent > 50 -> MaterialTheme.colorScheme.primary
-        percent > 20 -> MaterialTheme.colorScheme.tertiary
+        clamped > 50 -> MaterialTheme.colorScheme.primary
+        clamped > 20 -> MaterialTheme.colorScheme.tertiary
         else -> MaterialTheme.colorScheme.error
     }
 
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Box(Modifier.size(width, height).border(1.5.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(3.dp))) {
-            Box(Modifier.fillMaxWidthFraction(percent).height(height).background(color, RoundedCornerShape(3.dp)))
+            Box(Modifier.fillMaxWidthFraction(clamped).height(height).background(color, RoundedCornerShape(3.dp)))
         }
-        Text(stringResource(R.string.battery_percentage, percent.toInt()), fontSize = 11.sp)
+        Text(stringResource(R.string.battery_percentage, clamped.toInt()), fontSize = 11.sp)
     }
 }

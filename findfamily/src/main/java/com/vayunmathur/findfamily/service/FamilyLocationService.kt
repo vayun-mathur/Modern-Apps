@@ -12,6 +12,7 @@ import android.os.Messenger
 import android.os.RemoteException
 import com.vayunmathur.findfamily.data.FindFamilyRepository
 import com.vayunmathur.findfamily.network.Networking
+import com.vayunmathur.library.util.DataStoreUtils
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -107,12 +108,15 @@ class FamilyLocationService : Service() {
         val s = CoroutineScope(SupervisorJob() + Dispatchers.Main)
         scope = s
         streamJob = s.launch {
+            val persistedSelf = runCatching {
+                DataStoreUtils.getInstance(applicationContext).getLongAwait("userid")
+            }.getOrNull() ?: 0L
             combine(
                 repository.latestLocationByUser,
                 repository.users,
             ) { locations, users ->
                 val namesById = users.associate { it.id to it.name }
-                buildSnapshot(locations, namesById)
+                buildSnapshot(locations, namesById, Networking.userid.takeIf { it != 0L } ?: persistedSelf)
             }.collect { snapshot ->
                 lastSnapshot = snapshot
                 broadcast(snapshot)
@@ -155,6 +159,7 @@ class FamilyLocationService : Service() {
     private fun buildSnapshot(
         locations: Map<Long, com.vayunmathur.findfamily.data.LocationValue>,
         namesById: Map<Long, String>,
+        self: Long = Networking.userid,
     ): Bundle {
         val ids = ArrayList<Long>(locations.size)
         val names = ArrayList<String>(locations.size)
@@ -166,12 +171,6 @@ class FamilyLocationService : Service() {
         // This device's own row is deliberately not sent. Maps already draws the user's own
         // position as the location puck, from its own fix rather than a round trip through here,
         // so including it would put a second, staler marker on top of the puck.
-        //
-        // Filtered at the source rather than in the client: the wire format has no self marker,
-        // and adding one would mean every consumer had to remember to honour it. `userid` is 0
-        // until the identity bootstrap has run, and no real id is 0, so the guard also stops a
-        // pre-init snapshot dropping an innocent row.
-        val self = Networking.userid
         for ((id, location) in locations) {
             appendLocationRow(ids, names, lats, lngs, timestamps, batteries, self, id, location, namesById)
         }

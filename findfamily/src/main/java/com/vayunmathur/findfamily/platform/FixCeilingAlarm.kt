@@ -103,16 +103,17 @@ internal object FixCeilingAlarm {
         operation.cancel()
     }
 
+    @Synchronized
     fun acquireWakeLock(context: Context) {
-        val lock = bridgeWakeLock ?: synchronized(this) {
-            bridgeWakeLock ?: context.applicationContext.getSystemService(PowerManager::class.java)
+        val lock = bridgeWakeLock
+            ?: context.applicationContext.getSystemService(PowerManager::class.java)
                 ?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, BRIDGE_WAKE_LOCK_TAG)
                 ?.apply { setReferenceCounted(false) }
                 ?.also { bridgeWakeLock = it }
-        }
         lock?.acquire(BRIDGE_WAKE_LOCK_TIMEOUT_MS)
     }
 
+    @Synchronized
     fun releaseWakeLock() {
         bridgeWakeLock?.takeIf { it.isHeld }?.release()
     }

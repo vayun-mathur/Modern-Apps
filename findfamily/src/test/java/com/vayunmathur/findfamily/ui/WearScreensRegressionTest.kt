@@ -98,7 +98,6 @@ class WearScreensRegressionTest {
                 connected = true,
                 nowMillis = fixedNow,
                 onOpenPerson = {},
-                onBack = {},
             )
         }
         rule.onNodeWithText("Map").assertIsDisplayed()

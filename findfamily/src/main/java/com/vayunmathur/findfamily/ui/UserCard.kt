@@ -131,7 +131,7 @@ fun UserCard(user: User, locationValue: LocationValue?, showSupportingContent: B
                         if (locationValue?.source != LocationSource.NETWORK_SIGHTING) {
                             Text(speedString, style = MaterialTheme.typography.labelMedium)
                             Spacer(Modifier.height(2.dp))
-                            locationValue?.battery?.let { BatteryBar(it) }
+                            locationValue?.battery?.takeIf { it.isFinite() && it >= 0f }?.let { BatteryBar(it) }
                         }
                     }
                 }

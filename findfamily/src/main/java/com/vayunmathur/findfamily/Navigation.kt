@@ -40,6 +40,7 @@ fun Navigation(
     ffViewModel: FindFamilyViewModel,
     showMissingFeatures: Boolean,
     deepLinkUwbPeerId: Long? = null,
+    onDeepLinkUwbConsumed: () -> Unit = {},
     deepLinkAddInvite: AddInvite? = null,
     onDeepLinkAddConsumed: () -> Unit = {},
     noShowTarget: Pair<Long, Long?>? = null,
@@ -74,6 +75,7 @@ fun Navigation(
     LaunchedEffect(deepLinkUwbPeerId) {
         if (deepLinkUwbPeerId != null) {
             backStack.add(Route.UwbRangingPage(deepLinkUwbPeerId))
+            onDeepLinkUwbConsumed()
         }
     }
 
@@ -186,9 +188,12 @@ fun Navigation(
             // "Allow precise location" must actually request it: popping alone
             // made the confirm button a dead promise. Requesting fine+coarse
             // together is what surfaces the Android 12+ Precise toggle.
-            val requestPrecise = com.vayunmathur.library.ui.rememberPermissionRequest(
-                android.Manifest.permission.ACCESS_FINE_LOCATION
-            ) {}
+            val requestPrecise = com.vayunmathur.library.ui.rememberMultiplePermissionRequest(
+                arrayOf(
+                    android.Manifest.permission.ACCESS_FINE_LOCATION,
+                    android.Manifest.permission.ACCESS_COARSE_LOCATION,
+                )
+            ) { ffViewModel.refreshPermissions() }
             ConfirmDialog(
                 title = stringResource(R.string.permission_upgrade_dialog_title),
                 message = stringResource(R.string.permission_upgrade_dialog_message),

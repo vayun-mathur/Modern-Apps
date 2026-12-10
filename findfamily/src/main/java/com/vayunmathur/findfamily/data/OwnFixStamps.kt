@@ -2,6 +2,8 @@ package com.vayunmathur.findfamily.data
 
 import android.content.Context
 import com.vayunmathur.library.util.HybridStampGenerator
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlin.time.Instant
 
 /**
@@ -37,6 +39,7 @@ object OwnFixStamps {
     const val KEY = "ff_own_fix_reported_stamp"
 
     private var generator = HybridStampGenerator()
+    private val seedMutex = Mutex()
 
     @Volatile
     private var seeded = false
@@ -48,9 +51,12 @@ object OwnFixStamps {
     /** Seeds the in-process generator from the persisted high-water mark. */
     suspend fun seedFromStore(context: Context) {
         if (seeded) return
-        seeded = true
-        val persisted = DirectBootStore.store(context).getLongAwait(KEY) ?: 0L
-        generator.observe(persisted)
+        seedMutex.withLock {
+            if (seeded) return
+            val persisted = DirectBootStore.store(context).getLongAwait(KEY) ?: 0L
+            generator.observe(persisted)
+            seeded = true
+        }
     }
 
     /**

@@ -69,7 +69,7 @@ object DeviceUwbCoordinator {
             _error.value = null
             _active.value = true
         }
-        val sent = runCatching {
+        val sent = try {
             send(
                 WearDeviceUwbMessage(
                     kind = WearDeviceUwbKind.FIND_REQUEST,
@@ -81,7 +81,18 @@ object DeviceUwbCoordinator {
                     requestedAtMillis = clock(),
                 ),
             )
-        }.getOrDefault(false)
+        } catch (e: CancellationException) {
+            synchronized(lock) {
+                if (pendingController === params) {
+                    pendingController = null
+                    activeSessionId = null
+                    _active.value = false
+                }
+            }
+            throw e
+        } catch (_: Exception) {
+            false
+        }
         if (!sent) {
             synchronized(lock) {
                 if (pendingController === params) {
@@ -97,7 +108,7 @@ object DeviceUwbCoordinator {
     suspend fun stopFinding(send: suspend (WearDeviceUwbMessage) -> Boolean) {
         val sessionId = synchronized(lock) { activeSessionId ?: pendingController?.sessionId ?: 0 }
         stopLocal()
-        runCatching {
+        try {
             send(
                 WearDeviceUwbMessage(
                     kind = WearDeviceUwbKind.FIND_STOP,
@@ -105,6 +116,10 @@ object DeviceUwbCoordinator {
                     requestedAtMillis = clock(),
                 ),
             )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.status(TAG, "stopFinding send failed", e)
         }
     }
 
@@ -139,8 +154,14 @@ object DeviceUwbCoordinator {
                 val key = runCatching { Base64.decode(message.sessionKeyB64) }.getOrNull() ?: return
                 val address = ranger.controleeAddress(context) ?: return
                 val appContext = context.applicationContext
+                synchronized(lock) {
+                    rangingJob?.cancel()
+                    rangingJob = null
+                    pendingController = null
+                    activeSessionId = message.sessionId
+                }
                 scope.launch {
-                    val accepted = runCatching {
+                    val accepted = try {
                         send(
                             WearDeviceUwbMessage(
                                 kind = WearDeviceUwbKind.FIND_ACCEPT,
@@ -152,9 +173,18 @@ object DeviceUwbCoordinator {
                                 requestedAtMillis = clock(),
                             ),
                         )
-                    }.getOrDefault(false)
-                    if (!accepted) return@launch
-                    synchronized(lock) { activeSessionId = message.sessionId }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        false
+                    }
+                    val stillMatches = synchronized(lock) { activeSessionId == message.sessionId }
+                    if (!accepted || !stillMatches) {
+                        synchronized(lock) {
+                            if (activeSessionId == message.sessionId) activeSessionId = null
+                        }
+                        return@launch
+                    }
                     startRanging(
                         appContext,
                         DeviceUwbRanger.Role.Controlee,

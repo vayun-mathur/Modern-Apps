@@ -230,8 +230,10 @@ object FinalLocationReporter {
         val now = Clock.System.now()
         val battery = runCatching {
             (context.getSystemService(BatteryManager::class.java))
-                ?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)?.toFloat()
-        }.getOrNull() ?: 0f
+                ?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+                ?.takeIf { it in 0..100 }
+                ?.toFloat()
+        }.getOrNull() ?: -1f
 
         val value = LocationValue(
             Networking.userid,

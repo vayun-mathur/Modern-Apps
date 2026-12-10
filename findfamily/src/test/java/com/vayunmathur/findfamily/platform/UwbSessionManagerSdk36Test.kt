@@ -177,6 +177,44 @@ class UwbSessionManagerSdk36Test {
         assertTrue(settle(), "incoming ios request without socket must settle to Idle, was ${UwbSessionManager.state.value}")
     }
 
+    @Test fun incomingMalformedAndroidRequestSettlesToIdle() = runBlocking {
+        val id = addUser(platform = "android")
+        assertTrue(
+            UwbInbox.tryEmit(
+                UwbEnvelope(
+                    sessionId = "sess-malformed-b64",
+                    sender = id.toULong(),
+                    senderPlatform = "android",
+                    kind = UwbEnvelopeKind.REQUEST,
+                    payload = UwbHandshake(
+                        addressB64 = "!!!not-base64!!!",
+                        sessionId = 11,
+                        sessionKeyB64 = UwbBytes.b64(ByteArray(8)),
+                        channelNumber = 9,
+                        preambleIndex = 10,
+                    ),
+                )
+            )
+        )
+        assertTrue(settle(), "malformed base64 request must settle to Idle, was ${UwbSessionManager.state.value}")
+
+        assertTrue(
+            UwbInbox.tryEmit(
+                UwbEnvelope(
+                    sessionId = "sess-missing-fields",
+                    sender = id.toULong(),
+                    senderPlatform = "android",
+                    kind = UwbEnvelopeKind.REQUEST,
+                    payload = UwbHandshake(
+                        addressB64 = UwbBytes.b64(byteArrayOf(3, 4)),
+                        sessionId = null,
+                    ),
+                )
+            )
+        )
+        assertTrue(settle(), "incomplete handshake request must settle to Idle, was ${UwbSessionManager.state.value}")
+    }
+
     @Test fun stopFromIdleIsStable() {
         UwbSessionManager.stop()
         assertTrue(UwbSessionManager.state.value is UwbSessionManager.UwbSessionState.Idle)

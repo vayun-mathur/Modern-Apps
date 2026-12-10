@@ -3,6 +3,7 @@ import com.vayunmathur.findfamily.network.Networking
 import com.vayunmathur.findfamily.domain.TrackerSighting
 
 import android.os.BatteryManager
+import android.os.SystemClock
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.findfamily.data.Coord
 import com.vayunmathur.findfamily.data.LocationValue
@@ -45,8 +46,8 @@ internal fun LocationTrackingService.startTrackerScanner() {
                     return@collect
                 }
                 val battery = runCatching {
-                    bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY).toFloat()
-                }.getOrDefault(0f)
+                    bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY).takeIf { it in 0..100 }?.toFloat()
+                }.getOrNull() ?: -1f
                 val lv = LocationValue(
                     Networking.userid,
                     Coord(loc.latitude, loc.longitude),
@@ -154,9 +155,12 @@ internal fun LocationTrackingService.startPoweredOffScanner() {
  */
 internal suspend fun LocationTrackingService.pollPoweredOffSightings() {
     val store = poweredOffKeys ?: return
-    val now = System.currentTimeMillis()
-    if (now - lastPoweredOffPollMs < LocationTrackingService.POWERED_OFF_POLL_INTERVAL_MS) return
-    lastPoweredOffPollMs = now
+    if (!Networking.liveConnected) return
+    val now = SystemClock.elapsedRealtime()
+    if (lastPoweredOffPollMs > 0L &&
+        now - lastPoweredOffPollMs < LocationTrackingService.POWERED_OFF_POLL_INTERVAL_MS
+    ) return
+    lastPoweredOffPollMs = now.coerceAtLeast(1L)
     val users = runCatching { repository.getAllUsers() }.getOrDefault(emptyList())
     val locs = ArrayList<LocationValue>()
     for (u in users) {

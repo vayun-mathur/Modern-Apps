@@ -155,8 +155,8 @@ internal suspend fun LocationTrackingService.publishDirectBoot(targets: List<Dir
     }
     if (targets.isEmpty()) return
     val battery = runCatching {
-        bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY).toFloat()
-    }.getOrDefault(0f)
+        bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY).takeIf { it in 0..100 }?.toFloat()
+    }.getOrNull() ?: -1f
     val lv = LocationValue(
         Networking.userid,
         Coord(location.latitude, location.longitude),

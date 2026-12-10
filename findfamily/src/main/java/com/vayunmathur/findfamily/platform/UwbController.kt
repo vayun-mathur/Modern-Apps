@@ -92,11 +92,8 @@ class UwbController(context: Context) {
         }
         _state.value = State.Opening
         // Generate our local UWB MAC address (2 bytes). Avoid the reserved
-        // FiRa addresses 0x00/0xFF.
-        val localAddress = ByteArray(2).also {
-            Random.nextBytes(it)
-            if (it[0] == 0.toByte() && it[1] == 0.toByte()) it[1] = 1
-        }
+        // FiRa addresses 0x0000 and 0xFFFF.
+        val localAddress = generateLocalUwbAddress()
         val info = ControllerInfo(
             localAddress = localAddress,
             channelNumber = DEFAULT_CHANNEL,
@@ -120,12 +117,16 @@ class UwbController(context: Context) {
             return Result.failure(IllegalStateException(msg))
         }
         _state.value = State.Opening
-        val addr = ByteArray(2).also {
-            Random.nextBytes(it)
-            if (it[0] == 0.toByte() && it[1] == 0.toByte()) it[1] = 1
-        }
+        val addr = generateLocalUwbAddress()
         _state.value = State.Ready(addr)
         return Result.success(addr)
+    }
+
+    private fun generateLocalUwbAddress(): ByteArray = ByteArray(2).also {
+        Random.nextBytes(it)
+        val reserved = (it[0] == 0x00.toByte() && it[1] == 0x00.toByte()) ||
+            (it[0] == 0xFF.toByte() && it[1] == 0xFF.toByte())
+        if (reserved) it[1] = 0x01
     }
 
     /**
@@ -191,30 +192,8 @@ class UwbController(context: Context) {
                 if (reason == 3 && currentTier > 0) {
                     currentTier -= 1
                     Log.status(TAG, "Retrying at tier=$currentTier")
-                    runCatching { session?.close() }
-                    val newConfig = try {
-                        preferenceForTier(currentTier, role, rawDevice)
-                    } catch (e: Exception) {
-                        Log.error(TAG, "Failed to create preference for tier $currentTier", e)
-                        null
-                    }
-                    if (newConfig != null) {
-                        val newSession = try {
-                            mgr.createRangingSession(streamExecutor, this)
-                        } catch (e: Exception) {
-                            Log.error(TAG, "Failed to create RangingSession during retry", e)
-                            null
-                        }
-                        if (newSession != null) {
-                            session = newSession
-                            try {
-                                newSession.start(newConfig)
-                            } catch (e: Exception) {
-                                Log.error(TAG, "Failed to start RangingSession during retry", e)
-                            }
-                        }
-                    }
-                    return
+                    val retryStarted = retryAtTier(mgr, streamExecutor, this, currentTier, role, rawDevice)
+                    if (retryStarted) return
                 }
                 trySend(disconnectedSample())
                 close(IllegalStateException("RangingSession open failed (reason=$reason)"))
@@ -285,7 +264,15 @@ class UwbController(context: Context) {
             close(IllegalStateException("RangingManager.createRangingSession returned null or threw"))
             return@callbackFlow
         }
-        session = newSession
+        synchronized(lifecycleLock) {
+            if (executor !== streamExecutor) {
+                runCatching { newSession.close() }
+                trySend(disconnectedSample())
+                close()
+                return@callbackFlow
+            }
+            session = newSession
+        }
         try {
             newSession.start(preferenceForTier(startTier, role, rawDevice))
         } catch (e: Exception) {
@@ -300,6 +287,51 @@ class UwbController(context: Context) {
         }
     }.onCompletion {
         stop()
+    }
+
+    @Suppress("TooGenericExceptionCaught")
+    private fun retryAtTier(
+        mgr: RangingManager,
+        streamExecutor: ExecutorService,
+        callback: RangingSession.Callback,
+        tier: Int,
+        role: Role,
+        rawDevice: RawRangingDevice,
+    ): Boolean {
+        val oldSession = synchronized(lifecycleLock) {
+            if (executor !== streamExecutor) return false
+            val prev = session
+            session = null
+            prev
+        }
+        runCatching { oldSession?.close() }
+        val newConfig = try {
+            preferenceForTier(tier, role, rawDevice)
+        } catch (e: Exception) {
+            Log.error(TAG, "Failed to create preference for tier $tier", e)
+            return false
+        }
+        val newSession = try {
+            mgr.createRangingSession(streamExecutor, callback)
+        } catch (e: Exception) {
+            Log.error(TAG, "Failed to create RangingSession during retry", e)
+            return false
+        } ?: return false
+        synchronized(lifecycleLock) {
+            if (executor !== streamExecutor) {
+                runCatching { newSession.close() }
+                return false
+            }
+            session = newSession
+        }
+        return try {
+            newSession.start(newConfig)
+            true
+        } catch (e: Exception) {
+            Log.error(TAG, "Failed to start RangingSession during retry", e)
+            runCatching { newSession.close() }
+            false
+        }
     }
 
     /**

@@ -6,6 +6,7 @@ import java.io.DataOutputStream
 import java.io.EOFException
 import java.io.File
 import java.io.FileOutputStream
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -132,7 +133,13 @@ object OutboundSpool {
         }
         var sent = 0
         for (entry in snapshot) {
-            val ok = runCatching { send(entry.recipient, entry.payload) }.getOrDefault(false)
+            val ok = try {
+                send(entry.recipient, entry.payload)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                false
+            }
             if (ok) {
                 ack(context, entry.recipient, entry.payload)
                 sent++

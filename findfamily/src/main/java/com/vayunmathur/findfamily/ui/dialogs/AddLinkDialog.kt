@@ -62,7 +62,8 @@ fun AddLinkDialog(backStack: NavBackStack<Route>, ffViewModel: FindFamilyViewMod
             onExpiryChange = { expiryTime = it },
             onCreate = {
                 failed = false
-                ffViewModel.createTemporaryLink(name, options[expiryTime]!!) { success ->
+                val expiry = options[expiryTime] ?: 15.minutes
+                ffViewModel.createTemporaryLink(name, expiry) { success ->
                     if (success) backStack.pop() else failed = true
                 }
             },

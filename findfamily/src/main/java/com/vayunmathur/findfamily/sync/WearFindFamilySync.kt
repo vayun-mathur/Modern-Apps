@@ -40,6 +40,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.encodeToString
+import kotlin.math.roundToInt
 
 /** Phone-side wear status; absence of a watch is a normal state, never an error. */
 data class WearFindFamilySyncState(
@@ -99,8 +100,11 @@ class WearFindFamilySync private constructor(context: Context) {
                 val watchLocation = runCatching {
                     WearFindFamilyProtocol.json.decodeFromString<WearWatchLocation>(body.decodeToString())
                 }.getOrNull() ?: return
-                WatchDeviceLocationStore.get(appContext).set(watchLocation)
-                _state.update { it.copy(watchLocationUpdatedAtMillis = watchLocation.updatedAtMillis.takeIf { v -> v > 0L }) }
+                val store = WatchDeviceLocationStore.get(appContext)
+                if (store.set(watchLocation)) {
+                    val applied = store.latest.value?.updatedAtMillis?.takeIf { v -> v > 0L }
+                    _state.update { it.copy(watchLocationUpdatedAtMillis = applied) }
+                }
                 return
             }
             if (path != WearFindFamilyProtocol.WATCH_STATE_PATH) return
@@ -160,11 +164,14 @@ class WearFindFamilySync private constructor(context: Context) {
     @Volatile
     private var started = false
     internal val isStarted: Boolean get() = started
+    private val syncLock = Any()
     private var pendingPublish: Job? = null
 
     fun start() {
-        if (started) return
-        started = true
+        synchronized(syncLock) {
+            if (started) return
+            started = true
+        }
         scope.launch {
             node.state.collect { linkState ->
                 val present = linkState is WearLinkState.Connected
@@ -236,13 +243,17 @@ class WearFindFamilySync private constructor(context: Context) {
 
     /** Debounced live republishing, started only after a watch actually connects. */
     internal fun startLiveCollectorsOnce() {
-        if (liveCollectorsStarted) return
-        liveCollectorsStarted = true
+        synchronized(syncLock) {
+            if (liveCollectorsStarted) return
+            liveCollectorsStarted = true
+        }
         fun republishSoon() {
-            pendingPublish?.cancel()
-            pendingPublish = scope.launch {
-                delay(1_000)
-                runCatching { publishSnapshot() }
+            synchronized(syncLock) {
+                pendingPublish?.cancel()
+                pendingPublish = scope.launch {
+                    delay(1_000)
+                    runCatching { publishSnapshot() }
+                }
             }
         }
         scope.launch { runCatching { repository.users.collect { republishSoon() } } }
@@ -301,12 +312,12 @@ class WearFindFamilySync private constructor(context: Context) {
                 name = user.name,
                 placeLabel = user.locationName.takeUnless { it == "Unnamed Location" }.orEmpty(),
                 placeSinceMillis = user.lastLocationChangeTime.toEpochMilliseconds(),
-                latE7 = loc?.let { (it.coord.lat * 1e7).toInt() },
-                lonE7 = loc?.let { (it.coord.lon * 1e7).toInt() },
-                accuracyMeters = if (sighting || loc == null) -1 else loc.acc.toInt(),
+                latE7 = loc?.coord?.lat?.takeIf { it.isFinite() }?.let { (it * 1e7).roundToInt() },
+                lonE7 = loc?.coord?.lon?.takeIf { it.isFinite() }?.let { (it * 1e7).roundToInt() },
+                accuracyMeters = if (sighting || loc == null || !loc.acc.isFinite() || loc.acc < 0f) -1 else loc.acc.roundToInt(),
                 updatedAtMillis = loc?.timestamp?.toEpochMilliseconds() ?: 0L,
                 reportedAtMillis = loc?.reportedAt?.toEpochMilliseconds() ?: 0L,
-                batteryPercent = if (sighting || loc == null) -1 else loc.battery.toInt().coerceIn(0, 100),
+                batteryPercent = if (sighting || loc == null || !loc.battery.isFinite() || loc.battery < 0f) -1 else loc.battery.roundToInt().coerceIn(0, 100),
                 motion = wearMotionFor(loc?.speed, loc != null && !sighting),
                 source = loc?.source?.name.orEmpty(),
                 sharingEnabled = user.sendingEnabled,

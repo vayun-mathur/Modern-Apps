@@ -46,6 +46,7 @@ import java.time.Instant as JavaInstant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
+import java.time.ZoneOffset
 import java.util.Locale
 import kotlin.time.Instant
 import com.vayunmathur.library.ui.R as UiR
@@ -94,30 +95,18 @@ internal fun NoShowAlertContent(
     val selectedPlaceLabel = waypointId
     ?.let { id -> namedWaypoints.firstOrNull { it.id == id }?.name }
     ?: anyPlaceLabel
-    // Date/time assembly below uses java.time with the device zone; the dialog
-    // only stores raw millis/hour/minute until both halves are chosen.
-    val dateLabel = dateMillis?.let { millis ->
-    JavaInstant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).toLocalDate().toString()
-    } ?: stringResource(R.string.noshow_pick_date)
+    // Material 3 DatePickerState.selectedDateMillis is UTC midnight (00:00:00Z).
+    // Extract the calendar date in UTC before applying the local time in the device zone;
+    // reading it in ZoneId.systemDefault() shifted the date back one day west of UTC.
+    val dateLabel = dateMillis?.let { formatNoShowDate(it) }
+        ?: stringResource(R.string.noshow_pick_date)
     val timeLabel = if (hour != null && minute != null) {
-    String.format(Locale.ROOT, "%02d:%02d", hour, minute)
+        String.format(Locale.ROOT, "%02d:%02d", hour, minute)
     } else {
-    stringResource(R.string.noshow_pick_time)
+        stringResource(R.string.noshow_pick_time)
     }
     val expectedAt: Instant? = remember(dateMillis, hour, minute) {
-    val millis = dateMillis
-    val h = hour
-    val m = minute
-    if (millis == null || h == null || m == null) {
-        null
-    } else {
-        val date = JavaInstant.ofEpochMilli(millis)
-            .atZone(ZoneId.systemDefault()).toLocalDate()
-        val zoned = LocalDate.of(date.year, date.month, date.dayOfMonth)
-            .atTime(LocalTime.of(h, m))
-            .atZone(ZoneId.systemDefault())
-        Instant.fromEpochMilliseconds(zoned.toInstant().toEpochMilli())
-    }
+        assembleNoShowExpectedAt(dateMillis, hour, minute)
     }
     val graceOptions = remember { listOf(0, 15, 30, 60, 120) }
     val scheduledMessage = stringResource(R.string.noshow_scheduled)
@@ -299,4 +288,26 @@ internal fun NoShowAlertContent(
         text = { TimePicker(pickerState) },
     )
     }
+}
+
+/** Formats a Material 3 DatePicker UTC-midnight [dateMillis] as its ISO calendar date. */
+internal fun formatNoShowDate(dateMillis: Long): String =
+    JavaInstant.ofEpochMilli(dateMillis).atZone(ZoneOffset.UTC).toLocalDate().toString()
+
+/**
+ * Combines a Material 3 DatePicker UTC-midnight [dateMillis] with local [hour]/[minute] in [zone].
+ * Returns null if any component is missing.
+ */
+internal fun assembleNoShowExpectedAt(
+    dateMillis: Long?,
+    hour: Int?,
+    minute: Int?,
+    zone: ZoneId = ZoneId.systemDefault(),
+): Instant? {
+    if (dateMillis == null || hour == null || minute == null) return null
+    val date = JavaInstant.ofEpochMilli(dateMillis).atZone(ZoneOffset.UTC).toLocalDate()
+    val zoned = LocalDate.of(date.year, date.month, date.dayOfMonth)
+        .atTime(LocalTime.of(hour, minute))
+        .atZone(zone)
+    return Instant.fromEpochMilliseconds(zoned.toInstant().toEpochMilli())
 }

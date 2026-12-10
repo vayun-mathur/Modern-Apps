@@ -15,6 +15,7 @@ import com.vayunmathur.findfamily.data.havershine
 import com.vayunmathur.findfamily.data.TemporaryLink
 import com.vayunmathur.findfamily.domain.NoShowPolicy
 import com.vayunmathur.findfamily.R
+import kotlinx.coroutines.CancellationException
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
@@ -119,7 +120,7 @@ private suspend fun LocationTrackingService.upsertSelfLocation(
         // OwnFixStamps) so a backwards clock correction cannot make this
         // heartbeat arrive stale against our own high-water at receivers.
         fixMeasuredAt(location, now),
-        bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY).toFloat(),
+        bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY).takeIf { it in 0..100 }?.toFloat() ?: -1f,
         reportedAt = OwnFixStamps.next(this@upsertSelfLocation),
     )
     Log.debug("FF-Heartbeat", "upsert local LocationValue for self")
@@ -163,6 +164,8 @@ private suspend fun LocationTrackingService.applyTimerAutoToggles(
             // and we start publishing immediately after an intended enable.
             return repository.getAllUsers()
         }
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: Exception) {
         Log.status("FF-Heartbeat", "auto-toggle apply failed", e)
     }
@@ -197,6 +200,8 @@ private suspend fun LocationTrackingService.applyArrivalAutoToggles(
                 return repository.getAllUsers()
             }
         }
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: Exception) {
         Log.status("FF-Heartbeat", "arrival auto-toggle apply failed", e)
     }
@@ -264,6 +269,8 @@ internal suspend fun LocationTrackingService.syncHeartbeat() {
         // Incoming peer locations arrive via the live WebSocket push (see startTracking →
         // Networking.startLive). There is no HTTP receive; if the socket is down the loop
         // reconnects and the next heartbeat re-publishes.
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: Exception) {
         Log.status("FF-Heartbeat", "syncHeartbeat crashed", e)
     }

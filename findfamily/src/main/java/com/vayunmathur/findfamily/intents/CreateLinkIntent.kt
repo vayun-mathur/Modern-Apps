@@ -28,12 +28,22 @@ class CreateLinkIntent : AssistantIntent<CreateLinkData, String>(
     serializer<CreateLinkData>(),
     serializer<String>(),
 ) {
+    private companion object {
+        /** Upper bound on temporary-link lifetime accepted via IPC (30 days). */
+        const val MAX_EXPIRY_MILLIS = 30L * 24 * 60 * 60 * 1000
+    }
+
     override suspend fun performCalculation(input: CreateLinkData): String {
+        val trimmedName = input.name.trim()
+        require(trimmedName.isNotEmpty()) { "Link name must not be blank" }
+        require(input.expiryMillis in 1L..MAX_EXPIRY_MILLIS) {
+            "expiryMillis out of range: ${input.expiryMillis}"
+        }
         // Links are post-quantum only — with no classic fallback, a PQC keygen failure has to
         // fail the whole call rather than hand back a link that can never publish.
         val linkKey = Networking.generatePqcLinkKey()
         val link = TemporaryLink(
-            name = input.name,
+            name = trimmedName,
             deleteAt = Clock.System.now() + input.expiryMillis.milliseconds,
             pqcPublicKey = linkKey.publicBundleB64,
             pqcSeed = linkKey.seedB64Url,

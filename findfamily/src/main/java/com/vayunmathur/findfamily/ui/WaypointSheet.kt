@@ -109,14 +109,15 @@ internal fun WaypointSheetContent(
                     { Text(stringResource(R.string.waypoint_name_blank_error)) }
                 } else null,
             )
+            val validRange = range.toDoubleOrNull()?.let { it.isFinite() && it > 0.0 } == true
             OutlinedTextField(
                 range,
                 onRangeChange,
                 Modifier.fillMaxWidth(),
                 suffix = { Text(stringResource(R.string.waypoint_range_suffix)) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                isError = range.toDoubleOrNull() == null,
-                supportingText = if (range.toDoubleOrNull() == null) {
+                isError = !validRange,
+                supportingText = if (!validRange) {
                     { Text(stringResource(R.string.waypoint_range_error)) }
                 } else null,
             )

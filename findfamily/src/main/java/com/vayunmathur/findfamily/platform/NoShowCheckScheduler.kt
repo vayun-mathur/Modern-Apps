@@ -12,6 +12,7 @@ import com.vayunmathur.findfamily.data.FindFamilyRepository
 import com.vayunmathur.findfamily.data.NoShowAlert
 import com.vayunmathur.findfamily.domain.NoShowPolicy
 import com.vayunmathur.findfamily.notifications.notifyNoShowAlert
+import kotlinx.coroutines.CancellationException
 import java.util.concurrent.TimeUnit
 import kotlin.time.Clock
 import kotlin.time.Duration
@@ -52,6 +53,8 @@ class NoShowCheckWorker(
             }
         }
         Result.success()
+    } catch (e: CancellationException) {
+        throw e
     } catch (_: Exception) {
         Result.retry()
     }

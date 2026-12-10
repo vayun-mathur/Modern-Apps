@@ -13,6 +13,7 @@ import com.vayunmathur.findfamily.data.UserKind
 import com.vayunmathur.findfamily.network.Networking
 import com.vayunmathur.findfamily.network.registerTracker
 import com.vayunmathur.library.util.DataStoreUtils
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.security.SecureRandom
@@ -44,9 +45,10 @@ object TrackerBinder {
      * know about; that recovers by long-pressing the button and binding again, which is a
      * far better failure mode.
      */
+    @Suppress("TooGenericExceptionCaught")
     suspend fun bind(context: Context, name: String, device: BluetoothDevice): Boolean =
         withContext(Dispatchers.IO) {
-            runCatching {
+            try {
                 val repository = FindFamilyRepository.get(context)
                 val store = TrackerStore(DataStoreUtils.getInstance(context))
 
@@ -58,7 +60,7 @@ object TrackerBinder {
 
                 if (!TrackerProvisioner(context).provision(device, trackerId, secret)) {
                     Log.status(TAG, "provisioning write failed; not persisting tracker $trackerId")
-                    return@runCatching false
+                    return@withContext false
                 }
 
                 store.save(trackerId, secret, privateBundle, device.address)
@@ -80,7 +82,12 @@ object TrackerBinder {
                 // socket is momentarily down (see pollTrackerReports).
                 runCatching { Networking.registerTracker(trackerId, secret, publicBundle) }
                 true
-            }.onFailure { Log.status(TAG, "bind failed", it) }.getOrDefault(false)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.status(TAG, "bind failed", e)
+                false
+            }
         }
 
     private fun decodeB64(s: String): ByteArray =

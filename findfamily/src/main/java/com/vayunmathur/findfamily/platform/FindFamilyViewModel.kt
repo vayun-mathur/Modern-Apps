@@ -38,6 +38,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -107,9 +108,9 @@ class FindFamilyViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** True once any non-self person row exists (connected, requested, or awaiting). Excluding the self row is essential: [Networking.init] creates it on first launch, so counting it would make every new user look like a returning one. */
-    val hasFamilyMember: StateFlow<Boolean> = repository.users
-        .map { list -> list.any { it.id != Networking.userid } }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+    val hasFamilyMember: StateFlow<Boolean> = combine(repository.users, Networking.useridFlow) { list, selfId ->
+        if (selfId == 0L) false else list.any { it.id != selfId }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     /** Inbound requests awaiting the user's acceptance. */
     val awaitingRequestUsers: StateFlow<List<User>> = repository.users

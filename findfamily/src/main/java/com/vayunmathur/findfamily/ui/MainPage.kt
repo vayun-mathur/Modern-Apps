@@ -199,6 +199,7 @@ fun MainPage(
     val watchLocation by WatchDeviceLocationStore.get(context).latest.collectAsState()
     val isRinging by RingController.ringing.collectAsState()
     val wearSyncState by WearFindFamilySync.get(context).state.collectAsState()
+    val selfUserId by Networking.useridFlow.collectAsState()
 
     // The selected contact (from the sheet route on top of the stack),
     // resolved from the full user list. Drives the map highlight.
@@ -217,7 +218,7 @@ fun MainPage(
         usingGpsFallback = usingGpsFallback,
         selectedUserId = selectedUserId,
         selectedWaypointId = selectedWaypointId,
-        canFindNearby = selectedUserId != null && selectedUserId != Networking.userid &&
+        canFindNearby = selectedUserId != null && selfUserId != 0L && selectedUserId != selfUserId &&
             UwbSessionManager.isAvailable(context),
         familyList = FamilyListUiState(
             connectedUsers = connectedUsers,
@@ -281,7 +282,7 @@ fun MainPage(
     MainPageEffects(
         camera = camera,
         selectedUserId = selectedUserId,
-        selfUserId = Networking.userid,
+        selfUserId = selfUserId,
         userPositions = userPositions,
         selectedWaypointId = selectedWaypointId,
         waypoints = waypoints,

@@ -8,6 +8,7 @@ import com.vayunmathur.findfamily.domain.UwbEnvelope
 import com.vayunmathur.library.network.WebSocketClient
 import com.vayunmathur.library.network.WsSession
 import java.util.concurrent.atomic.AtomicLong
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
@@ -128,8 +129,8 @@ private suspend fun handleLiveMsg(
         val decoded = runCatching { decryptLocationPqcBytes(raw) }
             .onFailure { Log.status(Networking.TAG, "live location decrypt fail", it) }.getOrNull() ?: return
         val (loc, platform, pairId) = decoded
-        if (platform != null) runCatching { Networking.repository.setPlatform(loc.userid, platform) }
-        runCatching { onLocations(listOf(loc.withPairId(pairId))) }
+        // senderPlatform rides on InboundFix and is persisted only after pair-ID auth succeeds.
+        runCatching { onLocations(listOf(loc.withPairId(pairId, platform))) }
     } else {
         val env = runCatching {
             val plain = Networking.pqcIdentity.decrypt(raw)
@@ -175,7 +176,7 @@ private fun handleReportGetResp(buf: ByteArray) {
     while (i < count && off + Networking.U32_LEN <= buf.size) {
         val len = readU32Be(buf, off)
         off += Networking.U32_LEN
-        if (len < 0 || off + len > buf.size) break
+        if (len < 0 || len > buf.size - off) break
         out.add(buf.copyOfRange(off, off + len))
         off += len
         i++
@@ -195,10 +196,11 @@ private fun handleReportGetResp(buf: ByteArray) {
  * Public (not internal): [Networking.startLive] is public API, so its parameter type
  * must be visible at the call site in [LocationTrackingService].
  */
-data class InboundFix(val location: LocationValue, val pairId: String?)
+data class InboundFix(val location: LocationValue, val pairId: String?, val senderPlatform: String? = null)
 
-/** Attach the claimed pair ID to a freshly-decrypted fix for the inbound pipeline. */
-internal fun LocationValue.withPairId(pairId: String?): InboundFix = InboundFix(this, pairId)
+/** Attach the claimed pair ID and optional platform tag to a freshly-decrypted fix for the inbound pipeline. */
+internal fun LocationValue.withPairId(pairId: String?, senderPlatform: String? = null): InboundFix =
+    InboundFix(this, pairId, senderPlatform)
 
 private fun decryptLocationPqcBytes(raw: ByteArray): Triple<LocationValue, String?, String?> {
     val plainBytes = Networking.pqcIdentity.decrypt(raw)
@@ -213,6 +215,7 @@ private fun decryptLocationPqcBytes(raw: ByteArray): Triple<LocationValue, Strin
  * Only sealed payloads ever reach the spool, and the whole update is a no-op until the
  * tracking service binds a context — spooling must never fail a publish.
  */
+@Suppress("TooGenericExceptionCaught")
 internal suspend fun Networking.recordPublishOutcome(
     recipient: Long,
     fix: LocationValue,
@@ -220,13 +223,17 @@ internal suspend fun Networking.recordPublishOutcome(
     sent: Boolean,
 ) {
     val ctx = spoolContext ?: return
-    runCatching {
+    try {
         if (sent) {
             OutboundSpool.clearSuperseded(ctx, recipient, fix.reportedAt.toEpochMilliseconds())
         } else {
             OutboundSpool.store(ctx, recipient, fix.reportedAt.toEpochMilliseconds(), sealed)
         }
-    }.onFailure { Log.status(TAG, "outbound spool update failed", it) }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.status(TAG, "outbound spool update failed", e)
+    }
 }
 
 /**
@@ -235,14 +242,19 @@ internal suspend fun Networking.recordPublishOutcome(
  * known position even if this device then goes still. Fixes whose resend fails stay
  * spooled for the next reconnect; slots are cleared only on a successful send.
  */
+@Suppress("TooGenericExceptionCaught")
 internal suspend fun Networking.flushOutboundSpool() {
     val ctx = spoolContext ?: return
-    runCatching {
+    try {
         val sent = OutboundSpool.flush(ctx) { recipient, payload ->
             sendLivePublish(recipient, "location", payload)
         }
         if (sent > 0) Log.dev(TAG, "flushed $sent spooled outbound fix(es) on reconnect")
-    }.onFailure { Log.status(TAG, "outbound spool flush failed", it) }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.status(TAG, "outbound spool flush failed", e)
+    }
 }
 
 /** Reads a big-endian u16 at [off]. */

@@ -15,6 +15,7 @@ import com.vayunmathur.library.network.WebSocketClient
 import com.vayunmathur.library.network.WsSession
 import com.vayunmathur.library.network.webSocket
 import com.vayunmathur.library.util.DataStoreUtils
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -65,8 +66,16 @@ object Networking {
     @Volatile internal var pqcReady = false
     @Volatile private var pqcInitAttempted = false
 
+    private val _useridFlow = MutableStateFlow(0L)
+
+    /** Observable form of [userid], emitting the real id once [init] or [initDirectBoot] completes. */
+    val useridFlow: StateFlow<Long> = _useridFlow.asStateFlow()
+
     var userid = 0L
-        private set
+        private set(value) {
+            field = value
+            _useridFlow.value = value
+        }
 
     internal lateinit var repository: FindFamilyRepository
     private lateinit var dataStoreUtils: DataStoreUtils
@@ -111,12 +120,15 @@ object Networking {
             // app from crashing if libe2ee_pqc.so fails to load (pqcReady stays false and the app
             // cannot share until the native lib is present); there is deliberately no RSA fallback.
             if (!pqcInitAttempted) {
-                pqcInitAttempted = true
                 try {
                     pqcIdentity = PqcIdentity.loadOrCreate(DataStoreKeyStore(dataStoreUtils), "ff_pqc")
                     pqcReady = true
+                    pqcInitAttempted = true
                     Log.dev(TAG, "PQC identity ready bundleLen=${pqcIdentity.publicBundle.size}")
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Throwable) {
+                    pqcInitAttempted = true
                     Log.status(TAG, "PQC identity unavailable (native lib load failed)", e)
                     pqcReady = false
                 }
@@ -172,11 +184,14 @@ object Networking {
             val mirroredId = ds.getLongAwait("userid") ?: return false
             dataStoreUtils = ds
             if (!pqcInitAttempted) {
-                pqcInitAttempted = true
                 try {
                     pqcIdentity = PqcIdentity.loadOrCreate(DataStoreKeyStore(ds), "ff_pqc")
                     pqcReady = true
+                    pqcInitAttempted = true
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Throwable) {
+                    pqcInitAttempted = true
                     Log.status(TAG, "direct boot: PQC identity unavailable", e)
                     pqcReady = false
                 }
@@ -202,12 +217,12 @@ object Networking {
     ) {
         initMutex.withLock {
             if (!directBoot) return
+            stopLive()
             directBoot = false
             initialized = false
             pqcInitAttempted = false
             pqcReady = false
         }
-        stopLive()
         init(repository, ceStore, meName)
     }
 
@@ -443,19 +458,28 @@ object Networking {
     @Suppress("TooGenericExceptionCaught")
     private suspend fun wsGetKey(userId: Long): KeyResult? {
         val session = wsSession ?: return null
-        val deferred = CompletableDeferred<KeyResult?>()
-        pendingKeyRequests[userId] = deferred
+        val fresh = CompletableDeferred<KeyResult?>()
+        val existing = pendingKeyRequests.putIfAbsent(userId, fresh)
+        val deferred = existing ?: fresh
         return try {
-            val req = ByteArray(9)
-            req[0] = WS_OP_GETKEY_REQ
-            putU64Be(req, 1, userId.toULong())
-            session.send(req)
+            if (existing == null) {
+                val req = ByteArray(9)
+                req[0] = WS_OP_GETKEY_REQ
+                putU64Be(req, 1, userId.toULong())
+                session.send(req)
+            }
             withTimeoutOrNull(GETKEY_TIMEOUT_MS) { deferred.await() }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.status(TAG, "wsGetKey failed for ${userId.toULong()}", e)
+            if (existing == null) fresh.complete(null)
             null
         } finally {
-            pendingKeyRequests.remove(userId)
+            if (existing == null) {
+                pendingKeyRequests.remove(userId, fresh)
+                fresh.complete(null)
+            }
         }
     }
 
@@ -485,6 +509,8 @@ object Networking {
             recordPublishOutcome(user.id, location, sealed, ok)
             Log.dev(TAG, "publishLocation PQC to ${user.id.toULong()} (${user.name}) ok=$ok")
             ok
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.status(TAG, "publishLocation to ${user.id.toULong()} exception", e)
             false
@@ -504,6 +530,8 @@ object Networking {
             recordPublishOutcome(link.id, location, sealed, ok)
             Log.dev(TAG, "publishLocation PQC to temp link ${link.id} ok=$ok")
             ok
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.status(TAG, "publishLocation temp link ${link.id} failed", e)
             false
@@ -532,6 +560,8 @@ object Networking {
             recordPublishOutcome(targetId, location, sealed, ok)
             Log.dev(TAG, "publishLocation PQC to ${targetId.toULong()} (direct boot) ok=$ok")
             ok
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.status(TAG, "publishLocation direct boot to ${targetId.toULong()} failed", e)
             false
@@ -562,6 +592,8 @@ object Networking {
             val ok = sendLivePublish(recipientUserId, "uwb", sealed)
             Log.dev(TAG, "publishUwbMessage PQC to ${recipientUserId.toULong()} ok=$ok")
             ok
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.status(TAG, "publishUwbMessage to ${recipientUserId.toULong()} failed", e)
             false
@@ -639,7 +671,7 @@ object Networking {
     suspend fun verifyFrom(userId: Long, data: ByteArray, signature: ByteArray): Boolean {
         val user = runCatching { repository.getUser(userId) }.getOrNull() ?: return false
         val bundle = peerPqcBundle(user) ?: return false
-        return Pqc.verify(bundle, data, signature)
+        return runCatching { Pqc.verify(bundle, data, signature) }.getOrDefault(false)
     }
 
     /** The post-quantum capability of a peer, used to gate connecting/sharing. */

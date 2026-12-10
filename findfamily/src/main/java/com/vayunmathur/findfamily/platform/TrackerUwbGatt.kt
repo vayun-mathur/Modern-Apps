@@ -18,7 +18,9 @@ import com.vayunmathur.findfamily.platform.RangingSample
 import com.vayunmathur.findfamily.platform.UwbController
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.coroutines.resume
 
 /**
@@ -39,6 +41,7 @@ import kotlin.coroutines.resume
 object TrackerUwbGatt {
 
     private const val TAG = "TrackerUwbGatt"
+    private const val GATT_TIMEOUT_MS = 15_000L
 
     /** Offset of the 4-byte big-endian session id in the session-params frame. */
     private const val SESSION_ID_OFFSET = 2
@@ -113,6 +116,7 @@ object TrackerUwbGatt {
         )
         if (!writeSessionParams(context, bleAddress, encodeSessionParams(params))) {
             Log.status(TAG, "could not hand session params to tracker at $bleAddress")
+            ctrl.stop()
             return null
         }
         // Both ends derive these from the beacon secret rather than exchanging them.
@@ -140,101 +144,117 @@ object TrackerUwbGatt {
         context: Context,
         bleAddress: String,
         value: ByteArray,
-    ): Boolean = suspendCancellableCoroutine { cont ->
-        val manager = context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager
-        val adapter = manager?.adapter
-        val device = try {
-            /*
-             * getRemoteLeDevice with an explicit RANDOM address type, not getRemoteDevice.
-             *
-             * The tracker advertises a Zephyr static random identity address, and
-             * getRemoteDevice(String) assumes ADDRESS_TYPE_PUBLIC — connecting with the
-             * wrong type never reaches the peer and fails with GATT status 147 after a
-             * 30-second timeout. Binding is unaffected because TrackerProvisioner gets its
-             * BluetoothDevice from a ScanResult, which already carries the right type; this
-             * is the only path that rebuilds a device from a stored address string.
-             */
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                adapter?.getRemoteLeDevice(bleAddress, BluetoothDevice.ADDRESS_TYPE_RANDOM)
-            } else {
-                // Pre-33 fallback: no address-type-aware factory exists, so this assumes a
-                // public address; random-address trackers require API 33+ (see comment above).
-                adapter?.getRemoteDevice(bleAddress)
+    ): Boolean = withTimeoutOrNull(GATT_TIMEOUT_MS) {
+        suspendCancellableCoroutine { cont ->
+            val manager = context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager
+            val adapter = manager?.adapter
+            val device = try {
+                /*
+                 * getRemoteLeDevice with an explicit RANDOM address type, not getRemoteDevice.
+                 *
+                 * The tracker advertises a Zephyr static random identity address, and
+                 * getRemoteDevice(String) assumes ADDRESS_TYPE_PUBLIC — connecting with the
+                 * wrong type never reaches the peer and fails with GATT status 147 after a
+                 * 30-second timeout. Binding is unaffected because TrackerProvisioner gets its
+                 * BluetoothDevice from a ScanResult, which already carries the right type; this
+                 * is the only path that rebuilds a device from a stored address string.
+                 */
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    adapter?.getRemoteLeDevice(bleAddress, BluetoothDevice.ADDRESS_TYPE_RANDOM)
+                } else {
+                    // Pre-33 fallback: no address-type-aware factory exists, so this assumes a
+                    // public address; random-address trackers require API 33+ (see comment above).
+                    adapter?.getRemoteDevice(bleAddress)
+                }
+            } catch (e: Exception) {
+                Log.status(TAG, "getRemoteLeDevice($bleAddress) failed", e); null
             }
-        } catch (e: Exception) {
-            Log.status(TAG, "getRemoteLeDevice($bleAddress) failed", e); null
-        }
-        if (device == null) { cont.resume(false); return@suspendCancellableCoroutine }
+            if (device == null) { cont.resume(false); return@suspendCancellableCoroutine }
 
-        val resumed = AtomicBoolean(false)
-        var gatt: BluetoothGatt? = null
-        fun finish(result: Boolean) {
-            if (resumed.compareAndSet(false, true)) {
-                runCatching { gatt?.disconnect() }
-                runCatching { gatt?.close() }
-                if (cont.isActive) cont.resume(result)
-            }
-        }
-
-        val callback = object : BluetoothGattCallback() {
-            override fun onConnectionStateChange(g: BluetoothGatt, status: Int, newState: Int) {
-                if (newState == BluetoothProfile.STATE_CONNECTED) {
-                    Log.status(TAG, "connected to tracker (status=$status); discovering services")
-                    runCatching { g.discoverServices() }
-                } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
-                    // status 133 is the catch-all GATT error, and normally means the
-                    // connection was never established rather than that it dropped.
-                    Log.status(TAG, "disconnected before the params write completed (status=$status)")
-                    finish(false)
+            val resumed = AtomicBoolean(false)
+            val gattRef = AtomicReference<BluetoothGatt?>(null)
+            fun finish(result: Boolean, g: BluetoothGatt? = null) {
+                if (resumed.compareAndSet(false, true)) {
+                    val toClose = g ?: gattRef.get()
+                    runCatching { toClose?.disconnect() }
+                    runCatching { toClose?.close() }
+                    if (cont.isActive) cont.resume(result)
                 }
             }
 
-            override fun onServicesDiscovered(g: BluetoothGatt, status: Int) {
-                if (status != BluetoothGatt.GATT_SUCCESS) {
-                    Log.status(TAG, "service discovery failed: $status")
-                    finish(false); return
-                }
-                val service = g.getService(TrackerBle.UNPROVISIONED_SERVICE_UUID)
-                if (service == null) {
-                    Log.status(TAG, "service ${TrackerBle.UNPROVISIONED_SERVICE_UUID} not found; " +
-                        "discovered=${g.services.map { it.uuid }}")
-                    finish(false); return
-                }
-                val ch = service.getCharacteristic(TrackerBle.UWB_SESSION_CHARACTERISTIC_UUID)
-                if (ch == null) {
-                    Log.status(TAG, "UWB characteristic not found; service has " +
-                        "${service.characteristics.map { it.uuid }}")
-                    finish(false); return
-                }
-                val ok = try {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        g.writeCharacteristic(
-                            ch, value, BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
-                        ) == BluetoothStatusCodes.SUCCESS
-                    } else {
-                        ch.value = value
-                        g.writeCharacteristic(ch)
+            val callback = object : BluetoothGattCallback() {
+                override fun onConnectionStateChange(g: BluetoothGatt, status: Int, newState: Int) {
+                    if (status == BluetoothGatt.GATT_SUCCESS && newState == BluetoothProfile.STATE_CONNECTED) {
+                        Log.status(TAG, "connected to tracker (status=$status); discovering services")
+                        val started = runCatching { g.discoverServices() }.getOrDefault(false)
+                        if (!started) {
+                            Log.status(TAG, "discoverServices returned false")
+                            finish(false, g)
+                        }
+                    } else if (newState == BluetoothProfile.STATE_DISCONNECTED || status != BluetoothGatt.GATT_SUCCESS) {
+                        // status 133 is the catch-all GATT error, and normally means the
+                        // connection was never established rather than that it dropped.
+                        Log.status(TAG, "disconnected before the params write completed (status=$status)")
+                        finish(false, g)
                     }
-                } catch (e: Exception) {
-                    Log.status(TAG, "writeCharacteristic failed", e); false
                 }
-                if (!ok) finish(false)
+
+                override fun onServicesDiscovered(g: BluetoothGatt, status: Int) {
+                    if (status != BluetoothGatt.GATT_SUCCESS) {
+                        Log.status(TAG, "service discovery failed: $status")
+                        finish(false, g); return
+                    }
+                    val service = g.getService(TrackerBle.UNPROVISIONED_SERVICE_UUID)
+                    if (service == null) {
+                        Log.status(TAG, "service ${TrackerBle.UNPROVISIONED_SERVICE_UUID} not found; " +
+                            "discovered=${g.services.map { it.uuid }}")
+                        finish(false, g); return
+                    }
+                    val ch = service.getCharacteristic(TrackerBle.UWB_SESSION_CHARACTERISTIC_UUID)
+                    if (ch == null) {
+                        Log.status(TAG, "UWB characteristic not found; service has " +
+                            "${service.characteristics.map { it.uuid }}")
+                        finish(false, g); return
+                    }
+                    val ok = try {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            g.writeCharacteristic(
+                                ch, value, BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
+                            ) == BluetoothStatusCodes.SUCCESS
+                        } else {
+                            ch.value = value
+                            g.writeCharacteristic(ch)
+                        }
+                    } catch (e: Exception) {
+                        Log.status(TAG, "writeCharacteristic failed", e); false
+                    }
+                    if (!ok) finish(false, g)
+                }
+
+                @Deprecated("compat shim for API < 33")
+                override fun onCharacteristicWrite(g: BluetoothGatt, ch: BluetoothGattCharacteristic, status: Int) {
+                    Log.status(TAG, "session params write completed with status=$status")
+                    finish(status == BluetoothGatt.GATT_SUCCESS, g)
+                }
+            }
+            Log.status(TAG, "connecting to tracker at $bleAddress to hand over session params")
+            val connected = try {
+                device.connectGatt(context, false, callback, BluetoothDevice.TRANSPORT_LE)
+            } catch (e: Exception) {
+                Log.status(TAG, "connectGatt failed", e); null
+            }
+            gattRef.set(connected)
+            if (connected == null) {
+                finish(false)
+                return@suspendCancellableCoroutine
+            }
+            if (resumed.get()) {
+                runCatching { connected.disconnect() }
+                runCatching { connected.close() }
+                return@suspendCancellableCoroutine
             }
 
-            @Deprecated("compat shim for API < 33")
-            override fun onCharacteristicWrite(g: BluetoothGatt, ch: BluetoothGattCharacteristic, status: Int) {
-                Log.status(TAG, "session params write completed with status=$status")
-                finish(status == BluetoothGatt.GATT_SUCCESS)
-            }
+            cont.invokeOnCancellation { finish(false) }
         }
-        Log.status(TAG, "connecting to tracker at $bleAddress to hand over session params")
-        gatt = try {
-            device.connectGatt(context, false, callback, BluetoothDevice.TRANSPORT_LE)
-        } catch (e: Exception) {
-            Log.status(TAG, "connectGatt failed", e); null
-        }
-        if (gatt == null) { finish(false); return@suspendCancellableCoroutine }
-
-        cont.invokeOnCancellation { finish(false) }
-    }
+    } ?: false
 }

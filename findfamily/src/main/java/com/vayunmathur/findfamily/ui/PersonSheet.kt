@@ -80,7 +80,14 @@ fun PersonSheet(
     val ensureNotifications = rememberNotificationPermissionAction {
         messenger.show(notificationsDeniedMessage)
     }
-    val personActions = remember(ffViewModel, ensureLocationSharing, ensureNotifications) {
+    val personActions = remember(
+        ffViewModel,
+        backStack,
+        userId,
+        requestPickContact,
+        ensureLocationSharing,
+        ensureNotifications,
+    ) {
         object : PersonActions by ffViewModel {
             override fun ringWatch() {
                 personScope.launch { WearFindFamilySync.get(personContext).ringWatch() }

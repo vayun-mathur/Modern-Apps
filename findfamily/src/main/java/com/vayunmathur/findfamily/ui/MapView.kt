@@ -145,13 +145,14 @@ fun MapView(
                         for (waypoint in allWaypoints) {
                             val radiusMeters =
                                 if (selectedWaypoint?.waypoint == waypoint) selectedWaypoint.range else waypoint.range
+                            if (!radiusMeters.isFinite() || radiusMeters <= 0.0) continue
                             val coord = if (selectedWaypoint?.waypoint == waypoint) {
                                 draggedCoord ?: waypoint.coord
                             } else waypoint.coord
                             val center = proj.screenLocationFromPosition(coord.toGeoPoint())
                             if (center !in size.toDpSize()) continue
                             val circumferenceAtLatitude =
-                                40_075_000 * cos(radians(waypoint.coord.lat))
+                                40_075_000 * cos(radians(coord.lat)).coerceAtLeast(1e-6)
                             val radiusInDegrees = 360 * radiusMeters / circumferenceAtLatitude
                             val edgePoint = proj.screenLocationFromPosition(
                                 GeoPoint(coord.lon + radiusInDegrees, coord.lat)

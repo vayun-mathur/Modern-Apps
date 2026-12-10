@@ -24,6 +24,7 @@ import com.vayunmathur.findfamily.data.Waypoint
 import com.vayunmathur.findfamily.data.PoweredOffKeyStore
 import com.vayunmathur.findfamily.domain.poweredOffGrantSigningBytes
 import com.vayunmathur.findfamily.domain.PoweredOffGrant
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 import kotlin.io.encoding.Base64
@@ -78,7 +79,7 @@ internal typealias UwbEnvelopeSender =
  */
 internal suspend fun LocationTrackingService.processIncomingFixes(incoming: List<InboundFix>) {
     if (incoming.isEmpty()) return
-    val usersById = repository.getAllUsers().associateBy { it.id }
+    val usersById = repository.getAllUsers().associateByTo(HashMap()) { it.id }
     // Eligible senders: mutual/response PERSON contacts known when this batch arrived.
     // Trackers excluded (crowd reports, not relay packets). AWAITING_REQUEST excluded:
     // they filed a request; their coordinates still prove nothing.
@@ -105,7 +106,7 @@ internal suspend fun LocationTrackingService.processIncomingFixes(incoming: List
 
 private suspend fun LocationTrackingService.collectAuthenticatedFix(
     fix: InboundFix,
-    usersById: Map<Long, User>,
+    usersById: MutableMap<Long, User>,
     eligibleIds: Set<Long>,
     authenticated: MutableList<LocationValue>,
     strangerIds: MutableSet<Long>,
@@ -131,13 +132,21 @@ private suspend fun LocationTrackingService.collectAuthenticatedFix(
     when (PairAuth.checkInbound(peer.inboundPairId, fix.pairId)) {
         PairAuth.InboundVerdict.ACCEPT_MATCH,
         PairAuth.InboundVerdict.ACCEPT_LEGACY,
-        -> authenticated.add(loc)
+        -> {
+            fix.senderPlatform?.let { runCatching { repository.setPlatform(senderId, it) } }
+            authenticated.add(loc)
+        }
         PairAuth.InboundVerdict.ACCEPT_PIN -> {
-            runCatching { repository.pinInboundPairId(senderId, fix.pairId!!) }
+            val pinned = fix.pairId!!
+            runCatching { repository.pinInboundPairId(senderId, pinned) }
+            // Update the batch snapshot immediately so a second fix with a mismatched
+            // pairId in the same batch cannot bypass the pin we just recorded.
+            usersById[senderId] = peer.copy(inboundPairId = pinned)
+            fix.senderPlatform?.let { runCatching { repository.setPlatform(senderId, it) } }
             Log.dev(
                 "FF-Heartbeat",
                 "pinned inbound pair ID for ${senderId.toULong()} " +
-                    "(preview ${PairAuth.logPreview(fix.pairId)})"
+                    "(preview ${PairAuth.logPreview(pinned)})"
             )
             authenticated.add(loc)
         }
@@ -202,10 +211,12 @@ internal suspend fun LocationTrackingService.processIncomingLocations(incoming: 
             "dropped $droppedCount fix(es) from newer peer(s) with an unrecognised source: $dropped"
         )
     }
-    // Low-accuracy fixes are never used: anything worse than the intake gate never
-    // reaches Room, the map, or latestLocations.
+    // Low-accuracy and out-of-range coordinate fixes are never used: anything worse
+    // than the intake gate or outside valid WGS84 bounds never reaches Room or the map.
     val filtered = knownSource.filter {
-        it.acc.isFinite() && it.acc >= 0f && it.acc <= MAX_FIX_ACCURACY_METERS
+        it.acc.isFinite() && it.acc >= 0f && it.acc <= MAX_FIX_ACCURACY_METERS &&
+            it.coord.lat.isFinite() && it.coord.lon.isFinite() &&
+            it.coord.lat in -90.0..90.0 && it.coord.lon in -180.0..180.0
     }
     // Clamp at ingest, once, here — not in every query: effective reportedAt is
     // min(reportedAt, receiverNow + slack). A fast-clock peer's fix is kept but
@@ -383,8 +394,10 @@ private fun LocationTrackingService.maybeNotifyLowBattery(
     // sighted at a healthy charge. UserCard already hides sighting battery
     // for the same reason; this is the notification-side equivalent.
     if (lastLoc.source == LocationSource.NETWORK_SIGHTING) return
+    if (!lastLoc.battery.isFinite() || lastLoc.battery < 0f) return
     if (lastLoc.battery > LOW_BATTERY_THRESHOLD) return
-    if ((lastSavedLoc?.battery ?: FULL_BATTERY) <= LOW_BATTERY_THRESHOLD) return
+    val prevBattery = lastSavedLoc?.battery?.takeIf { it.isFinite() && it >= 0f } ?: FULL_BATTERY
+    if (prevBattery <= LOW_BATTERY_THRESHOLD) return
     if (user.id == Networking.userid) return
     createNotificationWithCategory(
         user.name,
@@ -526,6 +539,8 @@ private fun LocationTrackingService.declineUnsupportedUwbRequest(
     serviceScope.launch {
         val sent = try {
             sendUwb(decline, senderId, peer)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.status(TAG_UWB, "decline reply to ${senderId.toULong()} threw", e)
             false

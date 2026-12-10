@@ -78,10 +78,15 @@ class MapPageState(
     fun saveCurrentWaypoint(waypointId: Long): Boolean {
         val name = _waypointName.value
         val range = _waypointRange.value.toDoubleOrNull() ?: return false
+        if (!range.isFinite() || range <= 0.0) return false
         if (name.isBlank()) return false
         val coord = _waypointCoord.value
         scope.launch(Dispatchers.IO) {
-            val base = if (waypointId == 0L) Waypoint.NEW_WAYPOINT else repository.waypointStore.get(waypointId)
+            val base = if (waypointId == 0L) {
+                Waypoint.NEW_WAYPOINT
+            } else {
+                runCatching { repository.waypointStore.get(waypointId) }.getOrNull() ?: return@launch
+            }
             repository.waypointStore.upsert(base.copy(name = name, range = range, coord = coord))
         }
         return true

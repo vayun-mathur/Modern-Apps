@@ -70,6 +70,9 @@ class MainActivity : MaActivity() {
      * cold start and via [onNewIntent] for warm starts; cleared once routed. */
     private val noShowTarget = mutableStateOf<Pair<Long, Long?>?>(null)
 
+    /** Pending UWB Find Nearby notification peer id, set on cold start and via [onNewIntent]; cleared once routed. */
+    private val deepLinkUwbPeerId = mutableStateOf<Long?>(null)
+
     override fun onCreateBeforeContent() {
         if (routedToWear) return
         // No Bluetooth prompt here: the Watch app owns the conduit link
@@ -81,6 +84,7 @@ class MainActivity : MaActivity() {
         com.vayunmathur.findfamily.sync.WearFindFamilySync.get(this).start()
         deepLinkAddInvite.value = parseAddDeepLink(intent)
         noShowTarget.value = parseNoShowTarget(intent)
+        deepLinkUwbPeerId.value = parseUwbPeerId(intent)
         // FIRST_PARTY: api.maproj.org + data.maproj.org (Cloudflare ISRG+GTS).
         NetworkClient.init(this, TrustBundle.FIRST_PARTY)
     }
@@ -113,17 +117,13 @@ class MainActivity : MaActivity() {
         val isFirstRun = FirstRun.isFirstRun(hasFamily, firstRunCompleted, allGateGranted)
 
         val gatedContent: @Composable (Boolean) -> Unit = { showFirstRun ->
-            val deepLinkPeerId = remember {
-                intent?.takeIf { it.hasExtra(EXTRA_UWB_PEER_ID) }
-                    ?.getLongExtra(EXTRA_UWB_PEER_ID, -1L)
-                    ?.takeIf { it != -1L }
-            }
             Navigation(
                 platform,
                 ffViewModel,
                 ffViewModel.missingFeatures,
-                deepLinkPeerId,
-                deepLinkAddInvite.value,
+                deepLinkUwbPeerId = deepLinkUwbPeerId.value,
+                onDeepLinkUwbConsumed = { deepLinkUwbPeerId.value = null },
+                deepLinkAddInvite = deepLinkAddInvite.value,
                 onDeepLinkAddConsumed = { deepLinkAddInvite.value = null },
                 noShowTarget = noShowTarget.value,
                 onNoShowTargetConsumed = { noShowTarget.value = null },
@@ -159,7 +159,13 @@ class MainActivity : MaActivity() {
         setIntent(intent)
         parseAddDeepLink(intent)?.let { deepLinkAddInvite.value = it }
         parseNoShowTarget(intent)?.let { noShowTarget.value = it }
+        parseUwbPeerId(intent)?.let { deepLinkUwbPeerId.value = it }
     }
+
+    private fun parseUwbPeerId(intent: Intent?): Long? =
+        intent?.takeIf { it.hasExtra(EXTRA_UWB_PEER_ID) }
+            ?.getLongExtra(EXTRA_UWB_PEER_ID, -1L)
+            ?.takeIf { it != -1L }
 
     /** Reads the no-show notification extras into a (user, waypoint) target, or null. */
     private fun parseNoShowTarget(intent: Intent?): Pair<Long, Long?>? {
