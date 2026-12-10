@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="file" path="." />
+        <include domain="database" path="." />
+        <exclude domain="database" path="wallet-db" />
+        <exclude domain="database" path="wallet-db-wal" />
+        <exclude domain="database" path="wallet-db-shm" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="file" path="." />
+        <include domain="database" path="." />
+        <exclude domain="database" path="wallet-db" />
+        <exclude domain="database" path="wallet-db-wal" />
+        <exclude domain="database" path="wallet-db-shm" />
+    </device-transfer>
+</data-extraction-rules>

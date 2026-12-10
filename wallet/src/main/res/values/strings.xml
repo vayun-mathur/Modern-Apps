@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Wallet</string>
+    <string name="pass_list_empty">No passes yet. Import a .pkpass file to add one.</string>
+    <string name="pass_import">Import pass</string>
+    <string name="pass_expired">Expired</string>
+    <string name="trust_verified">Manifest verified — Apple signature not verified</string>
+    <string name="trust_unverified">Unverified — manifest missing or invalid; Apple signature not verified</string>
+    <string name="pass_details">Details</string>
+    <string name="pass_back_fields">Back fields</string>
+    <string name="pass_barcode_message">Barcode: %1$s</string>
+    <string name="pass_share">Share pass</string>
+    <string name="pass_delete">Delete pass</string>
+    <string name="pass_delete_title">Delete pass?</string>
+    <string name="pass_delete_body">%1$s will be removed, including its stored .pkpass file.</string>
+    <string name="pass_delete_confirm">Delete</string>
+    <string name="pass_cancel">Cancel</string>
+    <string name="pass_relevant">Relevant: %1$s</string>
+    <string name="pass_expires">Expires: %1$s</string>
+</resources>
