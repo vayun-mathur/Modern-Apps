@@ -24,9 +24,11 @@ import com.vayunmathur.communicate.notifications.ConversationTarget
 import com.vayunmathur.library.util.ensureNotificationChannel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Foreground owner for the Signal primary line: keeps the WebSocket session alive and posts
@@ -37,6 +39,8 @@ class SignalSyncService : Service() {
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private lateinit var session: SignalLineSession
+    private var notifyJob: Job? = null
+    private val pipelineStarted = AtomicBoolean(false)
 
     override fun onCreate() {
         super.onCreate()
@@ -68,12 +72,14 @@ class SignalSyncService : Service() {
                 shutdown()
                 return@launch
             }
+            if (!pipelineStarted.compareAndSet(false, true)) return@launch
             // Bring up the client — persistence pipeline will be wired by protocol teammate
             // (SignalEventProcessor) once available.
             session.init(this@SignalSyncService)
             // Drain is lightweight: Room writes happen in SignalEventProcessor when protocol lands;
             // meanwhile we post notifications on inbound messages directly.
-            launch {
+            notifyJob?.cancel()
+            notifyJob = launch {
                 SignalClient.events.collect { event ->
                     when (event) {
                         is SignalEvent.IncomingMessage -> showIncomingNotification(event)
@@ -81,12 +87,6 @@ class SignalSyncService : Service() {
                         else -> Unit
                     }
                 }
-            }
-            // Also persist the minimal fan-out until SignalEventProcessor exists:
-            // keep conversation lastMessageTimestamp + cached message so threads list works even
-            // before protocol's full event handling is wired.
-            launch {
-                // No-op until SignalEventProcessor is provided by protocol; kept for forward compat.
             }
         }
 
@@ -96,6 +96,9 @@ class SignalSyncService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
+        notifyJob?.cancel()
+        notifyJob = null
+        pipelineStarted.set(false)
         serviceScope.cancel()
         super.onDestroy()
     }
@@ -213,6 +216,9 @@ class SignalSyncService : Service() {
     }
 
     private fun shutdown() {
+        notifyJob?.cancel()
+        notifyJob = null
+        pipelineStarted.set(false)
         SignalClient.stop()
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()

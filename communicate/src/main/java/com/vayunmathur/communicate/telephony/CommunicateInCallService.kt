@@ -62,18 +62,37 @@ class CommunicateInCallService : InCallService() {
         updateRinging()
         // Ringing must surface the screen, not just a notification: bring the app forward so the
         // InAppCallOverlay shows the incoming call with answer / decline.
-        if (call.details.state == Call.STATE_RINGING) bringCallScreenForward()
+        val state = call.details.state
+        if (state == Call.STATE_RINGING || state == Call.STATE_SIMULATED_RINGING) bringCallScreenForward()
     }
 
     override fun onCallRemoved(call: Call) {
         val wasTracked = currentCall == call
         call.unregisterCallback(callback)
-        if (wasTracked) currentCall = null
-        clearNotification()
+        if (wasTracked) {
+            currentCall = selectNextCall(calls.filter { it != call })
+        }
+        val active = currentCall
+        if (active != null) {
+            showOrClearNotification(active)
+        } else {
+            clearNotification()
+        }
         SimCallBridge.onCallRemoved(call)
         updateRinging(removed = call)
         super.onCallRemoved(call)
     }
+
+    /** Pick the highest-priority remaining carrier call when the tracked call ends. */
+    private fun selectNextCall(remaining: List<Call>): Call? =
+        remaining.firstOrNull {
+            val s = it.details.state
+            s == Call.STATE_RINGING || s == Call.STATE_SIMULATED_RINGING
+        } ?: remaining.firstOrNull { it.details.state == Call.STATE_ACTIVE }
+            ?: remaining.firstOrNull {
+                val s = it.details.state
+                s == Call.STATE_DIALING || s == Call.STATE_CONNECTING || s == Call.STATE_HOLDING
+            }
 
     /** Volume or power pressed while ringing: Telecom asks the ringing dialer to go quiet. */
     override fun onSilenceRinger() {
@@ -119,7 +138,7 @@ class CommunicateInCallService : InCallService() {
 
     private fun showOrClearNotification(call: Call) {
         when (call.details.state) {
-            Call.STATE_RINGING -> showNotification(call, incoming = true)
+            Call.STATE_RINGING, Call.STATE_SIMULATED_RINGING -> showNotification(call, incoming = true)
             Call.STATE_DIALING, Call.STATE_CONNECTING, Call.STATE_ACTIVE, Call.STATE_HOLDING -> {
                 showNotification(
                     call,

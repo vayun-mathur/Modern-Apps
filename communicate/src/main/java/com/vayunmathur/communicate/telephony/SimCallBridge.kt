@@ -1,5 +1,7 @@
 package com.vayunmathur.communicate.telephony
 
+import android.os.Handler
+import android.os.Looper
 import android.telecom.Call
 import android.telecom.CallAudioState
 import android.telecom.VideoProfile
@@ -23,6 +25,10 @@ import com.vayunmathur.library.log.Log
  */
 object SimCallBridge {
     private const val TAG = "SimCallBridge"
+    private const val DTMF_TONE_DURATION_MS = 200L
+
+    private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
+    private var pendingDtmfStop: Runnable? = null
 
     /** The capabilities a regular phone call gets on the shared screen: keypad and hold. */
     val capabilities = CallCapabilities(dtmf = true, hold = true)
@@ -48,7 +54,7 @@ object SimCallBridge {
             return
         }
         val telecomState = call.details.state
-        val incoming = telecomState == Call.STATE_RINGING
+        val incoming = telecomState == Call.STATE_RINGING || telecomState == Call.STATE_SIMULATED_RINGING
         Log.status(TAG, "SIM call starting incoming=$incoming peer=$peerId")
         InAppCallRegistry.bind(CommunicateLine.Sim, simController(service, call), capabilities)
         InAppCallRegistry.dtmfController = simDtmf(call)
@@ -95,6 +101,9 @@ object SimCallBridge {
     /** Ends the mirror when the mirrored carrier call goes away; other legs end nothing. */
     fun onCallRemoved(call: Call) {
         if (call != mirroredCall) return
+        pendingDtmfStop?.let { mainHandler.removeCallbacks(it) }
+        pendingDtmfStop = null
+        runCatching { call.stopDtmfTone() }
         mirroredCall = null
         val current = InAppCallRegistry.state.value
         if (current.line == CommunicateLine.Sim && current.phase != InAppCallPhase.Idle) {
@@ -103,7 +112,7 @@ object SimCallBridge {
     }
 
     fun mapPhase(telecomState: Int): InAppCallPhase = when (telecomState) {
-        Call.STATE_RINGING -> InAppCallPhase.Incoming
+        Call.STATE_RINGING, Call.STATE_SIMULATED_RINGING -> InAppCallPhase.Incoming
         Call.STATE_DIALING, Call.STATE_CONNECTING, Call.STATE_SELECT_PHONE_ACCOUNT -> InAppCallPhase.Outgoing
         Call.STATE_ACTIVE, Call.STATE_HOLDING -> InAppCallPhase.Active
         Call.STATE_DISCONNECTED, Call.STATE_DISCONNECTING -> InAppCallPhase.Ended
@@ -130,15 +139,29 @@ object SimCallBridge {
 
         override fun setSpeaker(on: Boolean) {
             @Suppress("DEPRECATION")
-            service.setAudioRoute(
-                if (on) CallAudioState.ROUTE_SPEAKER else CallAudioState.ROUTE_WIRED_OR_EARPIECE,
-            )
+            val supported = service.callAudioState?.supportedRouteMask ?: 0
+            val offRoute = if ((supported and CallAudioState.ROUTE_BLUETOOTH) != 0) {
+                CallAudioState.ROUTE_BLUETOOTH
+            } else {
+                CallAudioState.ROUTE_WIRED_OR_EARPIECE
+            }
+            @Suppress("DEPRECATION")
+            service.setAudioRoute(if (on) CallAudioState.ROUTE_SPEAKER else offRoute)
         }
     }
 
     private fun simDtmf(call: Call) = object : InAppCallDtmfController {
         override fun sendDtmf(digit: String) {
-            call.playDtmfTone(digit.firstOrNull() ?: return)
+            val ch = digit.firstOrNull() ?: return
+            pendingDtmfStop?.let { mainHandler.removeCallbacks(it) }
+            runCatching { call.stopDtmfTone() }
+            call.playDtmfTone(ch)
+            val stopTask = Runnable {
+                pendingDtmfStop = null
+                runCatching { call.stopDtmfTone() }
+            }
+            pendingDtmfStop = stopTask
+            mainHandler.postDelayed(stopTask, DTMF_TONE_DURATION_MS)
         }
     }
 

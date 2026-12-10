@@ -22,6 +22,7 @@ import com.vayunmathur.communicate.data.rcs.chunkLargeMessage
 import com.vayunmathur.communicate.data.rcs.sendRcsDisplayReports
 import com.vayunmathur.library.util.AppMessages
 import java.util.UUID
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -138,20 +139,32 @@ suspend fun CommunicateRepository.sendRcsMessage(
     if (recipient.startsWith("rcs-group:") && participants.isNotEmpty()) {
         return@withContext sendRcsGroup(context, recipient, body, attachments, participants, fromOutbox)
     }
-    runCatching {
-        // E2EE first: when the conversation has an MLS group, encrypt and send
-        // the framed payload as an MLS content message. A conversation with a
-        // group must never fall through to the plaintext paths below when
-        // encryption or the encrypted send fails: that would silently
-        // downgrade an encrypted chat to cleartext SIP (and, via the caller's
-        // SMS fallback, to cleartext SMS). Fail instead so the user can retry.
-        if (hasRcsE2eGroup(context, recipient)) {
-            return@withContext if (sendRcsEncrypted(context, recipient, body)) {
+    // E2EE first: when the conversation has an MLS group, encrypt and send
+    // the framed payload as an MLS content message. A conversation with a
+    // group must never fall through to the plaintext paths below (or to
+    // FallbackSms) when encryption or the encrypted send fails or throws:
+    // that would silently downgrade an encrypted chat to cleartext SIP/SMS.
+    val isEncrypted = try {
+        hasRcsE2eGroup(context, recipient)
+    } catch (ce: CancellationException) {
+        throw ce
+    } catch (_: Exception) {
+        return@withContext RcsSendResult.Failed
+    }
+    if (isEncrypted) {
+        return@withContext try {
+            if (sendRcsEncrypted(context, recipient, body)) {
                 RcsSendResult.Sent
             } else {
                 RcsSendResult.Failed
             }
+        } catch (ce: CancellationException) {
+            throw ce
+        } catch (_: Exception) {
+            RcsSendResult.Failed
         }
+    }
+    try {
         // Prefer an established session (MSRP) when one exists; else pager-mode CPIM.
         if (sendRcsViaSession(context, recipient, body, attachments)) {
             return@withContext RcsSendResult.Sent
@@ -160,7 +173,9 @@ suspend fun CommunicateRepository.sendRcsMessage(
             return@withContext sendRcsAttachments(context, recipient, body, attachments)
         }
         return@withContext sendRcsPager(context, recipient, body, fromOutbox)
-    }.getOrElse {
+    } catch (ce: CancellationException) {
+        throw ce
+    } catch (_: Exception) {
         RcsSendResult.FallbackSms
     }
 }

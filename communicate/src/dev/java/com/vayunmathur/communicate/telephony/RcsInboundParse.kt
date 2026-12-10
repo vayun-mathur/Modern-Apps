@@ -130,25 +130,35 @@ internal fun RcsSyncService.parseInbound(envelope: Envelope): InboundRcs? {
 private fun RcsSyncService.parseTextInbound(from: String, envelope: Envelope, raw: String): InboundRcs? {
     val body = extractTextBody(envelope.raw.toByteArray(Charsets.UTF_8)) ?: return null
     if (body.isBlank()) return null
-    // Revoke: blank the referenced row, no inbox row.
+    // Revoke: blank the referenced row, no inbox row. Only the original
+    // inbound sender of that conversation may revoke its own message.
     parseRevokeBody(body)?.let { revokedId ->
         serviceScope.launch {
             runCatching {
                 val db = RcsDatabase.getDatabase(this@parseTextInbound)
                 db.cachedMessageDao().get(revokedId)?.let {
-                    db.cachedMessageDao().upsert(it.copy(body = ""))
+                    if (it.conversationId == from && !it.outgoing &&
+                        (it.senderId.isBlank() || it.senderId == from)
+                    ) {
+                        db.cachedMessageDao().upsert(it.copy(body = ""))
+                    }
                 }
             }
         }
         return receiptResult(from, envelope.callId)
     }
-    // Edit: swap the referenced row body, no new inbox row.
+    // Edit: swap the referenced row body, no new inbox row. Only the original
+    // inbound sender of that conversation may edit its own message.
     parseEditBody(body)?.let { (originalId, newText) ->
         serviceScope.launch {
             runCatching {
                 val db = RcsDatabase.getDatabase(this@parseTextInbound)
                 db.cachedMessageDao().get(originalId)?.let {
-                    db.cachedMessageDao().upsert(it.copy(body = newText))
+                    if (it.conversationId == from && !it.outgoing &&
+                        (it.senderId.isBlank() || it.senderId == from)
+                    ) {
+                        db.cachedMessageDao().upsert(it.copy(body = newText))
+                    }
                 }
             }
         }
@@ -341,6 +351,9 @@ private suspend fun RcsSyncService.handleMlsData(
     )
 }
 
+private const val MAX_LARGE_CHUNKS = 64
+private const val MAX_BUFFERED_CHUNK_MESSAGES = 32
+
 /**
  * Buffer one Large Message chunk; return the joined text once all [total]
  * parts for ([conversationId], [chunkId]) arrived, else null.
@@ -352,16 +365,20 @@ internal fun bufferLargeChunk(
     total: Int,
     body: String,
 ): String? {
-    if (total <= 0 || part <= 0 || part > total) return null
+    if (total <= 0 || total > MAX_LARGE_CHUNKS || part <= 0 || part > total) return null
     val text = body.substringAfter("\r\n\r\n", "").ifBlank {
         body.substringAfter("\n\n", "")
     }.trim()
     val convo = largeChunks.getOrPut(conversationId) { java.util.concurrent.ConcurrentHashMap() }
+    if (convo.size >= MAX_BUFFERED_CHUNK_MESSAGES && !convo.containsKey(chunkId)) {
+        convo.keys.firstOrNull()?.let { convo.remove(it) }
+    }
     val parts = convo.getOrPut(chunkId) { java.util.concurrent.ConcurrentHashMap() }
     parts[part] = text
     if (parts.size != total) return null
     val complete = (1..total).map { parts[it] ?: return null }.joinToString("")
-    convo.remove(chunkId)
+    // Only the thread that wins removal emits the assembled message, preventing duplicate delivery.
+    if (!convo.remove(chunkId, parts)) return null
     if (convo.isEmpty()) largeChunks.remove(conversationId)
     return complete.ifBlank { null }
 }

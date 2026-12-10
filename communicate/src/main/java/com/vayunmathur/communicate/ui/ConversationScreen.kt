@@ -119,6 +119,7 @@ fun ConversationScreen(
     }
     // Bumped after a send to re-fetch the thread.
     var refresh by remember(threadId) { mutableIntStateOf(0) }
+    var isSending by remember(threadId, address, remoteId) { mutableStateOf(false) }
     val lineChoices = rememberLineChoices()
     val fixedLineChoice = remember(line, subscriptionId, lineChoices) {
         when (line) {
@@ -166,7 +167,7 @@ fun ConversationScreen(
             )
         }
     }
-    val thread = remember(threadId) {
+    val thread = remember(threadId, address, line, remoteId, isGroup, participants, groupTitle) {
         SmsThread(
             threadId = threadId,
             address = address,
@@ -282,6 +283,7 @@ fun ConversationScreen(
                     selectedAttachments = selectedAttachments.filterNot { it.contentUri == attachment.contentUri }
                 },
                 onSend = {
+                    if (isSending) return@ComposeSmsRow
                     val text = draft.trim()
                     val sentDraft = draft
                     val attachments = selectedAttachments
@@ -289,27 +291,32 @@ fun ConversationScreen(
                     // Keep the draft and attachments in place until the send
                     // succeeds: clearing them up front lost the composed
                     // message entirely when the send failed.
+                    isSending = true
                     scope.launch {
-                        val ok = CommunicateRepository.sendMessage(
-                            context,
-                            fixedLineChoice,
-                            address,
-                            text,
-                            if (fixedLineChoice is LineChoice.Sim) null else remoteId,
-                            attachments,
-                            participants = if (isGroup) participants else emptyList(),
-                        )
-                        if (ok) {
-                            notificationsAskRequested = true
-                            // Clear only what was sent; anything the user
-                            // typed or attached while sending survives.
-                            if (draft == sentDraft) draft = ""
-                            if (selectedAttachments == attachments) {
-                                selectedAttachments = emptyList()
+                        try {
+                            val ok = CommunicateRepository.sendMessage(
+                                context,
+                                fixedLineChoice,
+                                address,
+                                text,
+                                if (fixedLineChoice is LineChoice.Sim) null else remoteId,
+                                attachments,
+                                participants = if (isGroup) participants else emptyList(),
+                            )
+                            if (ok) {
+                                notificationsAskRequested = true
+                                // Clear only what was sent; anything the user
+                                // typed or attached while sending survives.
+                                if (draft == sentDraft) draft = ""
+                                if (selectedAttachments == attachments) {
+                                    selectedAttachments = emptyList()
+                                }
+                                refresh++
+                            } else {
+                                AppMessages.show(gvSendFailedMessage)
                             }
-                            refresh++
-                        } else {
-                            AppMessages.show(gvSendFailedMessage)
+                        } finally {
+                            isSending = false
                         }
                     }
                 },

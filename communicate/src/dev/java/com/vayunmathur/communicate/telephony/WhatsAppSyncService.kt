@@ -26,9 +26,11 @@ import com.vayunmathur.communicate.notifications.ConversationTarget
 import com.vayunmathur.library.util.ensureNotificationChannel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Foreground owner for the WhatsApp primary line: keeps the raw-socket Noise session alive, drains
@@ -40,6 +42,8 @@ class WhatsAppSyncService : Service() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private lateinit var session: WhatsAppLineSession
     private var processor: WhatsAppEventProcessor? = null
+    private var notifyJob: Job? = null
+    private val pipelineStarted = AtomicBoolean(false)
 
     override fun onCreate() {
         super.onCreate()
@@ -71,12 +75,15 @@ class WhatsAppSyncService : Service() {
                 shutdown()
                 return@launch
             }
-            // Bring up the client + persistence pipeline.
+            if (!pipelineStarted.compareAndSet(false, true)) return@launch
+            // Bring up the client + persistence pipeline once per active service lifecycle.
             session.init(this@WhatsAppSyncService)
             val db = WhatsAppDatabase.getDatabase(this@WhatsAppSyncService)
+            processor?.stop()
             processor = WhatsAppEventProcessor(db).also { it.start(WhatsAppClient.events) }
             // Notify on inbound messages.
-            launch {
+            notifyJob?.cancel()
+            notifyJob = launch {
                 WhatsAppClient.events.collect { event ->
                     if (event is WhatsAppEvent.IncomingMessage) showIncomingNotification(event)
                 }
@@ -89,7 +96,11 @@ class WhatsAppSyncService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
+        notifyJob?.cancel()
+        notifyJob = null
         processor?.stop()
+        processor = null
+        pipelineStarted.set(false)
         serviceScope.cancel()
         super.onDestroy()
     }
@@ -167,8 +178,11 @@ class WhatsAppSyncService : Service() {
     }
 
     private fun shutdown() {
+        notifyJob?.cancel()
+        notifyJob = null
         processor?.stop()
         processor = null
+        pipelineStarted.set(false)
         WhatsAppClient.stop()
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()

@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
@@ -61,18 +62,21 @@ fun VoicemailPlayer(
 ) {
     val context = LocalContext.current
     val playFailed = stringResource(R.string.voicemail_play_failed)
-    var failed by remember { mutableStateOf(false) }
-    var playing by remember { mutableStateOf(false) }
-    var durationMs by remember { mutableLongStateOf(0L) }
-    var positionMs by remember { mutableLongStateOf(0L) }
-    var scrubTo by remember { mutableFloatStateOf(-1f) }
-    var notified by remember { mutableStateOf(false) }
+    var failed by remember(audioUri, requestHeaders) { mutableStateOf(false) }
+    var playing by remember(audioUri, requestHeaders) { mutableStateOf(false) }
+    var durationMs by remember(audioUri, requestHeaders) { mutableLongStateOf(0L) }
+    var positionMs by remember(audioUri, requestHeaders) { mutableLongStateOf(0L) }
+    var scrubTo by remember(audioUri, requestHeaders) { mutableFloatStateOf(-1f) }
+    var notified by remember(audioUri, requestHeaders) { mutableStateOf(false) }
 
     val player = remember(audioUri, requestHeaders) {
         val httpFactory = DefaultHttpDataSource.Factory()
             .setDefaultRequestProperties(requestHeaders)
+        // Wrap with DefaultDataSource so both carrier content:// URIs and authenticated
+        // Google Voice https:// URIs resolve through the same player.
+        val dataSourceFactory = DefaultDataSource.Factory(context, httpFactory)
         ExoPlayer.Builder(context)
-            .setMediaSourceFactory(DefaultMediaSourceFactory(httpFactory))
+            .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory))
             .build().apply {
             setMediaItem(MediaItem.fromUri(audioUri.toUri()))
             addListener(object : Player.Listener {
@@ -126,7 +130,12 @@ fun VoicemailPlayer(
             FilledIconButton(
                 onClick = {
                     if (failed) return@FilledIconButton
-                    if (player.isPlaying) player.pause() else player.play()
+                    if (player.isPlaying) {
+                        player.pause()
+                    } else {
+                        if (player.playbackState == Player.STATE_ENDED) player.seekTo(0L)
+                        player.play()
+                    }
                 },
                 enabled = !failed,
                 modifier = Modifier.size(44.dp),

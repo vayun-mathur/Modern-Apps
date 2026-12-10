@@ -232,7 +232,8 @@ fun CommunicateRepository.loadMmsMessages(context: Context, threadId: Long?): Li
                     val mmsId = c.getLong(idIdx)
                     val box = c.getInt(boxIdx)
                     val outgoing = box == Telephony.Mms.MESSAGE_BOX_SENT ||
-                        box == Telephony.Mms.MESSAGE_BOX_OUTBOX
+                        box == Telephony.Mms.MESSAGE_BOX_OUTBOX ||
+                        box == Telephony.Mms.MESSAGE_BOX_FAILED
                     val (text, attachments) = loadMmsParts(context, mmsId)
                     val sender = if (!outgoing) loadMmsSender(context, mmsId) else null
                     add(
@@ -249,7 +250,11 @@ fun CommunicateRepository.loadMmsMessages(context: Context, threadId: Long?): Li
                             attachments = attachments,
                             subscriptionId = subIdx.takeIf { it >= 0 }?.let { c.getInt(it) }?.takeIf { it >= 0 },
                             senderAddress = sender,
-                            status = if (outgoing) MessageStatus.Sent else MessageStatus.None,
+                            status = when {
+                                box == Telephony.Mms.MESSAGE_BOX_FAILED -> MessageStatus.Failed
+                                outgoing -> MessageStatus.Sent
+                                else -> MessageStatus.None
+                            },
                         )
                     )
                 }
@@ -356,7 +361,9 @@ fun CommunicateRepository.loadSmsMessages(context: Context, threadId: Long?): Li
                 while (cursor.moveToNext()) {
                     val msgType = cursor.getInt(type)
                     val outgoing = msgType == Telephony.Sms.MESSAGE_TYPE_SENT ||
-                        msgType == Telephony.Sms.MESSAGE_TYPE_OUTBOX
+                        msgType == Telephony.Sms.MESSAGE_TYPE_OUTBOX ||
+                        msgType == Telephony.Sms.MESSAGE_TYPE_FAILED ||
+                        msgType == Telephony.Sms.MESSAGE_TYPE_QUEUED
                     val statusVal = status.takeIf { it >= 0 }?.let { cursor.getInt(it) } ?: -1
                     add(
                         SmsMessage(

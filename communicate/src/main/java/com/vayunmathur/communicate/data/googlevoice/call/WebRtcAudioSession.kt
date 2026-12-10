@@ -144,10 +144,13 @@ class WebRtcAudioSession(private val appContext: Context) {
         localAudioTrack?.setEnabled(!muted)
     }
 
+    private var speakerEnabled = false
+
     fun setSpeaker(on: Boolean) {
         val am = appContext.getSystemService(Context.AUDIO_SERVICE) as AudioManager
         @Suppress("DEPRECATION")
         am.isSpeakerphoneOn = on
+        speakerEnabled = on
     }
 
     fun sendDtmf(digits: String) {
@@ -158,12 +161,17 @@ class WebRtcAudioSession(private val appContext: Context) {
     }
 
     fun close() {
+        iceComplete.cancel()
+        if (speakerEnabled) {
+            runCatching { setSpeaker(false) }
+        }
         runCatching { peerConnection?.dispose() }
         runCatching { audioSource?.dispose() }
         runCatching { factory?.dispose() }
         runCatching { eglBase.release() }
         peerConnection = null
         audioSource = null
+        factory = null
         localAudioTrack = null
         audioSender = null
     }

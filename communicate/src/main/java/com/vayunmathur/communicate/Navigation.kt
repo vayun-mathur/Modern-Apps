@@ -15,7 +15,10 @@ import com.vayunmathur.communicate.ui.DeepLinkEffect
 import com.vayunmathur.library.util.rememberNavBackStack
 
 @Composable
-fun Navigation(initialDeepLink: DeepLink? = null) {
+fun Navigation(
+    initialDeepLink: DeepLink? = null,
+    onDeepLinkConsumed: () -> Unit = {},
+) {
     val context = LocalContext.current
     val session = remember { GoogleVoiceSession.get(context) }
     val gvSignedIn by session.signedInFlow.collectAsState(initial = false)
@@ -27,7 +30,7 @@ fun Navigation(initialDeepLink: DeepLink? = null) {
 
     val backStack = rememberNavBackStack<Route>(Route.Messages)
 
-    DeepLinkEffect(backStack, initialDeepLink)
+    DeepLinkEffect(backStack, initialDeepLink, onDeepLinkConsumed)
     CallRouteEffect(backStack)
     CommunicateTabs(backStack)
 }

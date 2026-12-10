@@ -79,28 +79,41 @@ object DeepLinks {
         val data = intent.data ?: return null
         return when (intent.action) {
             Intent.ACTION_VIEW, Intent.ACTION_SENDTO, Intent.ACTION_DIAL, Intent.ACTION_CALL ->
-                fromUri(data, intent.getStringExtra(Intent.EXTRA_TEXT))
+                fromUri(data, intent.getStringExtra(Intent.EXTRA_TEXT) ?: intent.getStringExtra("sms_body"))
             else -> null
         }
     }
 
-    /** Stream URIs carried by a SEND / SEND_MULTIPLE intent, as strings. */
+    /** Stream URIs carried by a SEND / SEND_MULTIPLE intent, filtered to safe external content URIs. */
     private fun sharedAttachmentUris(intent: Intent): List<String> = runCatching {
-        when (intent.action) {
+        val raw = when (intent.action) {
             Intent.ACTION_SEND -> listOfNotNull(
                 @Suppress("DEPRECATION")
-                (intent.getParcelableExtra(Intent.EXTRA_STREAM) as? Uri)?.toString(),
+                (intent.getParcelableExtra(Intent.EXTRA_STREAM) as? Uri),
             )
             Intent.ACTION_SEND_MULTIPLE -> {
                 @Suppress("DEPRECATION")
                 intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM)
                     ?.filterIsInstance<Uri>()
-                    ?.map { it.toString() }
                     .orEmpty()
             }
             else -> emptyList()
         }
+        raw.filter(::isSafeSharedUri).map { it.toString() }
     }.getOrDefault(emptyList())
+
+    /**
+     * Only accept `content://` URIs from external providers: reject `file://` URIs
+     * (which could point at our own private data/databases) and our own private FileProvider.
+     */
+    internal fun isSafeSharedUri(uri: Uri): Boolean {
+        if (!uri.scheme.equals("content", ignoreCase = true)) return false
+        val authority = uri.authority.orEmpty()
+        if (authority.isBlank() || authority.equals(OWN_FILE_PROVIDER_AUTHORITY, ignoreCase = true)) {
+            return false
+        }
+        return true
+    }
 
     /** Inverse of `wearThreadKey` for the watch "Open on phone" handoff. */
     internal fun fromWearThreadKey(entityId: String): DeepLink.Conversation? =
@@ -218,4 +231,5 @@ object DeepLinks {
     }
 
     private val SMS_SCHEMES = setOf("sms", "smsto", "mms", "mmsto")
+    private const val OWN_FILE_PROVIDER_AUTHORITY = "com.vayunmathur.communicate.mmsfileprovider"
 }

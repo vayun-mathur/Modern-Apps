@@ -24,6 +24,7 @@ import com.vayunmathur.communicate.data.googlevoice.call.GoogleVoiceCallManager
 import com.vayunmathur.communicate.notifications.ConversationSpace
 import com.vayunmathur.communicate.notifications.ConversationTarget
 import com.vayunmathur.library.util.ensureNotificationChannel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -94,15 +95,17 @@ class GoogleVoiceSyncService : Service() {
         if (pollJob?.isActive == true) return
         pollJob = serviceScope.launch {
             while (isActive) {
-                runCatching { pollOnce() }
-                    .onFailure { error ->
-                        if (error is GoogleVoiceAuthException) {
-                            Log.status(TAG, "Google Voice auth rejected; stopping sync service")
-                            shutdown()
-                            return@launch
-                        }
-                        Log.status(TAG, "Google Voice message poll failed", error)
-                    }
+                try {
+                    pollOnce()
+                } catch (ce: CancellationException) {
+                    throw ce
+                } catch (error: GoogleVoiceAuthException) {
+                    Log.status(TAG, "Google Voice auth rejected; stopping sync service")
+                    shutdown()
+                    return@launch
+                } catch (error: Exception) {
+                    Log.status(TAG, "Google Voice message poll failed", error)
+                }
                 delay(POLL_INTERVAL_MILLIS)
             }
         }

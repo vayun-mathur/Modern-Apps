@@ -212,20 +212,23 @@ object CallRinger {
             mp.setOnErrorListener { failed, what, extra ->
                 Log.status(TAG, "ringtone playback failed what=$what extra=$extra")
                 synchronized(this) {
-                    if (failed === player && fallback != null) {
+                    if (failed === player) {
                         runCatching { failed.release() }
                         player = null
-                        playLooping(app, fallback, fallback = null)
+                        if (fallback != null) {
+                            playLooping(app, fallback, fallback = null)
+                        }
                     }
                 }
                 true
             }
+            // Assign before prepareAsync so a synchronous onPrepared callback sees the current player.
+            player = mp
             // Async: prepare() blocks (content-resolver IO) and this is called from the
             // services' state callbacks.
             mp.prepareAsync()
-        }.onSuccess {
-            player = mp
         }.onFailure {
+            if (player === mp) player = null
             runCatching { mp.release() }
             Log.status(TAG, "could not start the ringtone (custom=${fallback != null})", it)
             // A deleted or unreadable contact ringtone still rings, with the default.

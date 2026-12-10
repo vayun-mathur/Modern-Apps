@@ -115,6 +115,7 @@ class SipClient(
 
     /** Place an outbound call with the given ICE-complete SDP offer. */
     suspend fun invite(target: String, sdpOffer: String) {
+        resetDialogState()
         lastInviteSdp = sdpOffer
         inviteTarget = target
         val msg = buildRequest(
@@ -163,6 +164,7 @@ class SipClient(
             extraHeaders = routeSet.map { "Route: $it" },
         )
         send(msg)
+        resetDialogState()
     }
 
     /** Answer an inbound INVITE with our answer SDP (200 OK). */
@@ -176,6 +178,15 @@ class SipClient(
         val invite = inboundInvite ?: return
         send(buildInboundResponse(invite, DECLINE, "Decline"))
         inboundInvite = null
+    }
+
+    private fun resetDialogState() {
+        toTag = null
+        remoteContact = null
+        routeSet = emptyList()
+        inviteTarget = null
+        lastInviteSdp = null
+        inviteCseq = 0
     }
 
     fun close() {
@@ -193,6 +204,8 @@ class SipClient(
         Log.dev(TAG, "SIP >>\n$message")
         socket?.send(message)
     }
+
+    internal fun handleIncomingForTest(message: String) = handleIncoming(message)
 
     private fun handleIncoming(message: String) {
         Log.dev(TAG, "SIP <<\n$message")
@@ -266,7 +279,12 @@ class SipClient(
                 authRetried = true
                 respondToChallenge(headers)
             }
-            code == OK -> listener.onRegistered()
+            code == OK -> {
+                // Reset retry latches so periodic re-registration handles fresh 401/423 challenges.
+                authRetried = false
+                registerRetried = false
+                listener.onRegistered()
+            }
             else -> return false
         }
         return true
@@ -284,8 +302,14 @@ class SipClient(
     ) {
         when {
             code in PROVISIONAL_CODES -> handleProvisional(headers, body, code)
-            code == REQUEST_TERMINATED || code == DECLINE || code == BUSY_HERE -> listener.onEnded()
-            code in FAILURE_CODES -> listener.onFailed("SIP $firstLine")
+            code == REQUEST_TERMINATED || code == DECLINE || code == BUSY_HERE -> {
+                resetDialogState()
+                listener.onEnded()
+            }
+            code in FAILURE_CODES -> {
+                resetDialogState()
+                listener.onFailed("SIP $firstLine")
+            }
         }
     }
 
@@ -344,6 +368,7 @@ class SipClient(
     private fun handleBye(message: String, headers: Map<String, String>) {
         scope.launch { runCatching { send(buildByeOk(message, headers)) } }
         inboundInvite = null
+        resetDialogState()
         listener.onEnded()
     }
 

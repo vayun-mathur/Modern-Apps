@@ -59,7 +59,10 @@ class MainActivity : MaActivity() {
         OfflineAware {
             // XR: spatial panel on headsets, direct render everywhere else.
             SpatialAppHost {
-                Navigation(initialDeepLink = pendingDeepLink)
+                Navigation(
+                    initialDeepLink = pendingDeepLink,
+                    onDeepLinkConsumed = { pendingDeepLink = null },
+                )
             }
         }
     }

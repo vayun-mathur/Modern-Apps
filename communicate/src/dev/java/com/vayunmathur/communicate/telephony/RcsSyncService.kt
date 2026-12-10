@@ -56,6 +56,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.launch
 
 /**
@@ -525,8 +526,10 @@ class RcsSyncService : Service() {
         }
         subListener = null
         loopsStarted.set(false)
+        serviceScope.coroutineContext.cancelChildren()
         msrpConnections.values.forEach { runCatching { it.close() } }
         msrpConnections.clear()
+        boundPaths.clear()
         runCatching { RcsSipTransport.tearDown(this) }
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()

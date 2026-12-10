@@ -4,6 +4,7 @@ import android.content.Context
 import com.vayunmathur.communicate.data.googlevoice.GoogleVoiceClient
 import com.vayunmathur.communicate.data.googlevoice.GoogleVoiceSession
 import com.vayunmathur.library.log.Log
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -241,15 +242,17 @@ object GoogleVoiceCallManager {
     }
 
     private fun endCall() {
+        val endedRemote = remoteNumber
         cleanupCall()
-        _state.value = CallState(phase = CallPhase.Ended, remoteNumber = remoteNumber)
+        _state.value = CallState(phase = CallPhase.Ended, remoteNumber = endedRemote)
         connection?.onCallEnded()
     }
 
     private fun fail(reason: String) {
         Log.error("GoogleVoiceCall", "call failed: $reason")
+        val endedRemote = remoteNumber
         cleanupCall()
-        _state.value = CallState(phase = CallPhase.Ended, remoteNumber = remoteNumber)
+        _state.value = CallState(phase = CallPhase.Ended, remoteNumber = endedRemote)
         connection?.onCallEnded()
         if (!registered) stopRegistration()
     }
@@ -273,8 +276,12 @@ object GoogleVoiceCallManager {
         registrationJob = scope.launch {
             delay(REDIAL_DELAY_MS)
             registered = false
-            runCatching { sip?.register() }.onFailure {
-                Log.error("GoogleVoiceCall", "registration refresh failed", it)
+            try {
+                sip?.register()
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (e: Exception) {
+                Log.error("GoogleVoiceCall", "registration refresh failed", e)
                 stopRegistration()
             }
         }

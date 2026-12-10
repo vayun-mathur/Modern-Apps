@@ -23,8 +23,10 @@ import com.vayunmathur.communicate.notifications.setCallFullScreenIntent
 import com.vayunmathur.library.util.deleteNotificationChannel
 import com.vayunmathur.library.util.ensureNotificationChannel
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
 /**
@@ -35,7 +37,7 @@ import kotlinx.coroutines.launch
  * `audioModeIsVoip`, so the system owns routing. Doing it in both places would fight.
  */
 class InAppCallForegroundService : Service() {
-    private val scope = CoroutineScope(SupervisorJob())
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var observeJob: Job? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -146,12 +148,16 @@ class InAppCallForegroundService : Service() {
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setOngoing(true)
             .setAutoCancel(false)
+            .setContentIntent(callActivityIntent(0))
             .setCallFullScreenIntent(this, callActivityIntent(1))
             .build()
     }
 
     private fun buildOngoingCallNotification(phase: InAppCallPhase, peerName: String): Notification {
-        val caller = Person.Builder().setName(peerName).setImportant(true).build()
+        val caller = Person.Builder()
+            .setName(peerName.ifBlank { getString(R.string.app_name) })
+            .setImportant(true)
+            .build()
         val title = when (phase) {
             InAppCallPhase.Outgoing -> getString(R.string.call_state_dialing)
             InAppCallPhase.Connecting -> getString(R.string.call_state_connecting)
@@ -195,6 +201,7 @@ class InAppCallForegroundService : Service() {
     override fun onDestroy() {
         CallRinger.stop(RingLine.InApp)
         observeJob?.cancel()
+        scope.cancel()
         super.onDestroy()
     }
 

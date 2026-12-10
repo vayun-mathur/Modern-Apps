@@ -167,14 +167,15 @@ internal fun CommunicateRepository.sendSimMms(
     if (recipients.isEmpty()) return false
     if (!context.hasPermission(Manifest.permission.SEND_SMS)) return false
     return runCatching {
-        val txnId = "T${System.currentTimeMillis()}"
+        val txnId = "T${java.util.UUID.randomUUID().toString().replace("-", "").take(16)}"
         val mediaParts = attachments.mapNotNull { att ->
             runCatching {
                 val bytes = context.contentResolver.openInputStream(att.contentUri.toUri())
                     ?.use { it.readBytes() } ?: return@mapNotNull null
-                com.vayunmathur.communicate.telephony.MmsPdu.Part(att.mimeType, bytes)
+                com.vayunmathur.communicate.telephony.MmsPdu.Part(att.mimeType, bytes, att.fileName)
             }.getOrNull()
         }
+        if (body.isBlank() && mediaParts.isEmpty()) return@runCatching false
         val pdu = com.vayunmathur.communicate.telephony.MmsPdu.composeSendReq(
             txnId, recipients, body.takeIf { it.isNotBlank() }, mediaParts,
         )
@@ -183,8 +184,15 @@ internal fun CommunicateRepository.sendSimMms(
         val uri = androidx.core.content.FileProvider.getUriForFile(
             context, "${context.packageName}.mmsfileprovider", file,
         )
+        runCatching {
+            context.grantUriPermission(
+                "com.android.mms.service",
+                uri,
+                android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION,
+            )
+        }
         smsManagerFor(context, subscriptionId).sendMultimediaMessage(context, uri, null, null, null)
-        persistOutgoingMms(context, subscriptionId, recipients, body)
+        persistOutgoingMms(context, subscriptionId, recipients, body, mediaParts)
         true
     }.getOrDefault(false)
 }
@@ -194,6 +202,7 @@ internal fun CommunicateRepository.persistOutgoingMms(
     subscriptionId: Int,
     recipients: List<String>,
     body: String,
+    mediaParts: List<com.vayunmathur.communicate.telephony.MmsPdu.Part> = emptyList(),
 ) {
     runCatching {
         val threadId = getOrCreateSmsGroupThreadId(context, recipients)
@@ -216,6 +225,20 @@ internal fun CommunicateRepository.persistOutgoingMms(
                 put("text", body)
             }
             context.contentResolver.insert("content://mms/$mmsId/part".toUri(), partValues)
+        }
+        // Media parts so outgoing photo/video MMS render in our own thread.
+        for (part in mediaParts) {
+            val partValues = android.content.ContentValues().apply {
+                put("mid", mmsId)
+                put("ct", part.contentType)
+                part.name?.let { put("name", it) }
+            }
+            val partUri = context.contentResolver.insert("content://mms/$mmsId/part".toUri(), partValues)
+            if (partUri != null && part.data.isNotEmpty()) {
+                runCatching {
+                    context.contentResolver.openOutputStream(partUri)?.use { it.write(part.data) }
+                }
+            }
         }
         // Address rows: TO (151) per recipient.
         for (r in recipients) {

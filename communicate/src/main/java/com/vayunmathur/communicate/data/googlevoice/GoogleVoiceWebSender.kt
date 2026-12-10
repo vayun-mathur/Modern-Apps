@@ -18,8 +18,10 @@ import androidx.webkit.WebViewFeature
 import com.vayunmathur.communicate.data.CommunicateAttachment
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * Sends a Google Voice SMS by borrowing Google's own bot-defense token, invisibly.
@@ -104,7 +106,7 @@ object GoogleVoiceWebSender {
                 session.deferred.await()
             }
         } finally {
-            withContext(Dispatchers.Main) { session.disposeWebView() }
+            withContext(NonCancellable + Dispatchers.Main) { session.disposeWebView() }
         }
     }
 
@@ -114,7 +116,7 @@ object GoogleVoiceWebSender {
         val text: String,
         val attachments: List<Uri>,
     ) {
-        val deferred = CompletableDeferred<String>()
+        val deferred = CompletableDeferred<String?>()
         var webView: WebView? = null
 
         fun disposeWebView() {
@@ -187,7 +189,7 @@ object GoogleVoiceWebSender {
             ): Boolean {
                 // Renderer died (crash/OOM): fail the pending mint instead of
                 // taking the whole process down with the WebView.
-                deferred.complete("")
+                deferred.complete(null)
                 disposeWebView()
                 return true
             }
@@ -226,12 +228,12 @@ object GoogleVoiceWebSender {
     }
 
         private class Bridge(
-            private val deferred: CompletableDeferred<String>,
+            private val deferred: CompletableDeferred<String?>,
         ) {
             @JavascriptInterface
             fun onBody(body: String) {
                 Log.dev(TAG, "captured sendsms body (${body.length} bytes)")
-                deferred.complete(body)
+                deferred.complete(body.takeIf { it.isNotBlank() })
             }
 
             @JavascriptInterface
@@ -285,19 +287,25 @@ object GoogleVoiceWebSender {
      * the sendsms request. Sequence: open composer → fill recipient → fill message → click the real
      * "Send message" button (NOT the "Send new message" FAB). Dumps DOM to Logcat for tuning.
      */
+    internal fun jsStringLiteral(value: String): String =
+        JsonPrimitive(value).toString()
+            .replace("\u2028", "\\u2028")
+            .replace("\u2029", "\\u2029")
+            .replace("</", "<\\/")
+
     private fun automationScript(recipient: String, text: String, hasAttachments: Boolean): String {
-        val num = recipient.replace("\"", "")
-        val body = text.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n")
+        val numLiteral = jsStringLiteral(recipient)
+        val bodyLiteral = jsStringLiteral(text)
         val wantsAttachment = if (hasAttachments) "true" else "false"
-        return automationScriptHead(num, body, wantsAttachment) + automationScriptTail()
+        return automationScriptHead(numLiteral, bodyLiteral, wantsAttachment) + automationScriptTail()
     }
 
     /** First half of the WebView automation JS (helpers + composer dump). */
-    private fun automationScriptHead(num: String, body: String, wantsAttachment: String): String {
+    private fun automationScriptHead(numLiteral: String, bodyLiteral: String, wantsAttachment: String): String {
         return """
             (function(){
               function log(m){ try{ AndroidGV.log(""+m);}catch(e){} }
-              var NUM="$num", TEXT="$body", WANT_ATTACH=$wantsAttachment;
+              var NUM=$numLiteral, TEXT=$bodyLiteral, WANT_ATTACH=$wantsAttachment;
               function qa(s){ return Array.prototype.slice.call(document.querySelectorAll(s)); }
               function q(s){ return document.querySelector(s); }
               function lbl(e){ return (e.getAttribute('aria-label')||'').toLowerCase(); }

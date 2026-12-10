@@ -14,9 +14,11 @@ import com.vayunmathur.library.util.NavBackStack
 fun DeepLinkEffect(
     backStack: NavBackStack<Route>,
     initialDeepLink: DeepLink?,
+    onConsumed: () -> Unit = {},
 ) {
     val groupUnsupportedMessage = stringResource(R.string.deep_link_group_unsupported)
-    // Keyed on the link so a second link to a running instance navigates again rather than ignored.
+    // Keyed on the link; clearing it via onConsumed ensures a second identical
+    // deep link (e.g. re-tapping a notification for the same thread) fires again.
     LaunchedEffect(initialDeepLink) {
         when (val link = initialDeepLink) {
             is DeepLink.Conversation -> backStack.add(
@@ -37,7 +39,8 @@ fun DeepLinkEffect(
             is DeepLink.SharePicker -> PendingShare.store(link)
             is DeepLink.UnsupportedGroupInvite ->
                 com.vayunmathur.library.util.AppMessages.show(groupUnsupportedMessage)
-            null -> Unit
+            null -> return@LaunchedEffect
         }
+        onConsumed()
     }
 }

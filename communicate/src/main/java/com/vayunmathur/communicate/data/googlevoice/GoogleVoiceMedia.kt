@@ -65,13 +65,18 @@ internal fun mediaUrlStrings(el: JsonElement): List<String> {
 }
 
 internal fun looksLikeMediaUrl(raw: String): Boolean {
-    val lower = raw.lowercase()
-    if (!lower.startsWith("https://")) return false
-    val isGoogleAttachmentHost = lower.contains("googleusercontent.com") ||
-        lower.contains("ggpht.com") ||
-        lower.contains("lh3.google.com") ||
-        lower.contains("voice.google.com/media")
+    val parsed = runCatching { java.net.URI(raw) }.getOrNull() ?: return false
+    if (!parsed.scheme.equals("https", ignoreCase = true)) return false
+    val host = parsed.host?.lowercase() ?: return false
+    val path = parsed.rawPath?.lowercase().orEmpty()
+    val isGoogleAttachmentHost = host == "googleusercontent.com" ||
+        host.endsWith(".googleusercontent.com") ||
+        host == "ggpht.com" ||
+        host.endsWith(".ggpht.com") ||
+        host == "lh3.google.com" ||
+        (host == "voice.google.com" && path.startsWith("/media"))
     if (!isGoogleAttachmentHost) return false
+    val lower = raw.lowercase()
     return lower.contains("=s") ||
         lower.contains("/mms") ||
         lower.contains("/media") ||

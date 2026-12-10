@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import kotlinx.coroutines.CoroutineScope
 import com.vayunmathur.communicate.R
 import com.vayunmathur.communicate.Route
 import com.vayunmathur.communicate.data.CommunicateCallLogEntry
@@ -38,6 +39,7 @@ const val RESULT_CALL_LOG_DELETED = "communicate.call-log-deleted"
 fun EntryProviderScope<Route>.dialogEntries(
     backStack: NavBackStack<Route>,
     onOpenThread: (SmsThread) -> Unit,
+    actionScope: CoroutineScope? = null,
 ) {
     entry<Route.NewMessageDialog>(metadata = DialogPage()) {
         NewMessageDialogHost(
@@ -46,13 +48,13 @@ fun EntryProviderScope<Route>.dialogEntries(
         )
     }
     entry<Route.DeleteConversationDialog>(metadata = DialogPage()) { route ->
-        DeleteConversationDialogHost(backStack, route)
+        DeleteConversationDialogHost(backStack, route, actionScope)
     }
     entry<Route.DeleteCallLogDialog>(metadata = DialogPage()) { route ->
-        DeleteCallLogDialogHost(backStack, route)
+        DeleteCallLogDialogHost(backStack, route, actionScope)
     }
     entry<Route.PollComposerDialog>(metadata = DialogPage()) { route ->
-        PollDialogHost(backStack, route)
+        PollDialogHost(backStack, route, actionScope)
     }
 }
 
@@ -60,10 +62,12 @@ fun EntryProviderScope<Route>.dialogEntries(
 private fun DeleteConversationDialogHost(
     backStack: NavBackStack<Route>,
     route: Route.DeleteConversationDialog,
+    actionScope: CoroutineScope?,
 ) {
     val context = LocalContext.current
     val deleteFailedMessage = stringResource(R.string.delete_failed)
-    val scope = rememberCoroutineScope()
+    val fallbackScope = rememberCoroutineScope()
+    val scope = actionScope ?: fallbackScope
     val registry = LocalNavResultRegistry.current
     // ConfirmDialog dismisses itself (its confirm runs onDismiss first), so
     // onConfirm only starts the delete; the stack work happens after it lands.
@@ -107,10 +111,12 @@ private fun DeleteConversationDialogHost(
 private fun DeleteCallLogDialogHost(
     backStack: NavBackStack<Route>,
     route: Route.DeleteCallLogDialog,
+    actionScope: CoroutineScope?,
 ) {
     val context = LocalContext.current
     val deleteFailedMessage = stringResource(R.string.delete_failed)
-    val scope = rememberCoroutineScope()
+    val fallbackScope = rememberCoroutineScope()
+    val scope = actionScope ?: fallbackScope
     val registry = LocalNavResultRegistry.current
     DeleteCallLogDialogContent(
         onDismiss = { backStack.pop() },
@@ -144,10 +150,12 @@ private fun DeleteCallLogDialogHost(
 private fun PollDialogHost(
     backStack: NavBackStack<Route>,
     route: Route.PollComposerDialog,
+    actionScope: CoroutineScope?,
 ) {
     val context = LocalContext.current
     val pollSendFailedMessage = stringResource(R.string.poll_send_failed)
-    val scope = rememberCoroutineScope()
+    val fallbackScope = rememberCoroutineScope()
+    val scope = actionScope ?: fallbackScope
     // PollComposerDialog dismisses itself after onCreate, so sending is
     // fire-and-forget here; failure surfaces as a message over the thread.
     PollComposerDialog(

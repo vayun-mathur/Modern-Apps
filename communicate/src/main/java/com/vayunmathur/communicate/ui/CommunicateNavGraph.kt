@@ -1,6 +1,7 @@
 package com.vayunmathur.communicate.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import com.vayunmathur.communicate.Route
 import com.vayunmathur.communicate.data.call.InAppCallRegistry
 import com.vayunmathur.communicate.data.rcs.RcsFeature
@@ -17,6 +18,9 @@ import com.vayunmathur.library.util.SiblingPage
 
 @Composable
 fun CommunicateNavGraph(backStack: NavBackStack<Route>) {
+    // Host-level scope so confirm-dialog async actions (delete thread/call log,
+    // send poll) survive the dialog popping itself off the back stack.
+    val actionScope = rememberCoroutineScope()
     MainNavigation(backStack) {
         // Opening a thread, shared by the Messages list and the NewMessage
         // dialog: a picker share (regular share target, no conversation
@@ -44,7 +48,7 @@ fun CommunicateNavGraph(backStack: NavBackStack<Route>) {
         registrationEntries(backStack)
         conversationEntries(backStack)
         callEntries(backStack)
-        dialogEntries(backStack, openThread)
+        dialogEntries(backStack, openThread, actionScope)
     }
 }
 

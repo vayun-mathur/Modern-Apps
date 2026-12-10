@@ -84,9 +84,14 @@ fun GoogleVoiceSignInScreen(onBack: () -> Unit, onSignedIn: () -> Unit) {
                             view: WebView?,
                             request: WebResourceRequest?,
                         ): WebResourceResponse? {
-                            val url = request?.url?.toString()
-                            if (url != null && url.contains("/voice/v1/voiceclient/")) {
-                                val key = request.url.getQueryParameter("key")
+                            val reqUri = request?.url
+                            val url = reqUri?.toString()
+                            val isVoiceHost = reqUri?.scheme.equals("https", ignoreCase = true) && (
+                                reqUri?.host.equals("clients6.google.com", ignoreCase = true) ||
+                                    reqUri?.host.equals("voice.google.com", ignoreCase = true)
+                                )
+                            if (isVoiceHost && url != null && url.contains("/voice/v1/voiceclient/")) {
+                                val key = reqUri.getQueryParameter("key")
                                 if (!key.isNullOrBlank()) {
                                     // NOTE: WebView methods (e.g. view.url) must only be called on the
                                     // main thread; shouldInterceptRequest runs on a background thread,
@@ -121,6 +126,10 @@ fun GoogleVoiceSignInScreen(onBack: () -> Unit, onSignedIn: () -> Unit) {
                     }
                     loadUrl("https://voice.google.com/u/0/messages")
                 }
+            },
+            onRelease = { webView ->
+                runCatching { webView.stopLoading() }
+                runCatching { webView.destroy() }
             },
         )
     }

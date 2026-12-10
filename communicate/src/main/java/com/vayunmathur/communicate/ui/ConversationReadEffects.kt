@@ -16,6 +16,7 @@ import com.vayunmathur.communicate.data.markSimThreadRead
 import com.vayunmathur.communicate.data.markWhatsAppRead
 import com.vayunmathur.communicate.data.updateGoogleVoiceThread
 import com.vayunmathur.communicate.notifications.ConversationSpace
+import kotlinx.coroutines.CancellationException
 
 /**
  * Per-line side effects for an open conversation: mark-read dispatch plus the
@@ -97,7 +98,9 @@ fun ConversationReadEffects(
         if (line == CommunicateLine.Signal) {
             sigLastReadId = try {
                 CommunicateRepository.markSignalRead(context, remoteId, address, sigLastReadId)
-            } catch (_: Throwable) {
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (_: Exception) {
                 sigLastReadId
             }
         }
@@ -115,8 +118,12 @@ fun ConversationReadEffects(
     // Clear the RCS unread badge for the open conversation (no receipt protocol in v1).
     LaunchedEffect(line, remoteId, address) {
         if (line == CommunicateLine.Rcs) {
-            runCatching {
+            try {
                 CommunicateRepository.markRcsRead(context, remoteId, address)
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (_: Exception) {
+                // Best-effort local badge clear.
             }
         }
     }

@@ -20,8 +20,10 @@ import com.vayunmathur.communicate.notifications.setCallFullScreenIntent
 import com.vayunmathur.library.util.deleteNotificationChannel
 import com.vayunmathur.library.util.ensureNotificationChannel
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
 /**
@@ -32,7 +34,7 @@ import kotlinx.coroutines.launch
  */
 class GoogleVoiceCallForegroundService : Service() {
 
-    private val scope = CoroutineScope(SupervisorJob())
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var observeJob: Job? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -191,6 +193,7 @@ class GoogleVoiceCallForegroundService : Service() {
     override fun onDestroy() {
         CallRinger.stop(RingLine.GoogleVoice)
         observeJob?.cancel()
+        scope.cancel()
         super.onDestroy()
     }
 

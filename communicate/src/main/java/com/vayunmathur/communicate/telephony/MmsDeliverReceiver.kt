@@ -43,8 +43,7 @@ class MmsDeliverReceiver : BroadcastReceiver() {
                 Log.status(TAG, "MMS push had no content-location"); return
             }
             val dir = File(context.cacheDir, "mms").apply { mkdirs() }
-            val file = File(dir, "in_${System.currentTimeMillis()}.pdu")
-            file.createNewFile()
+            val file = File.createTempFile("in_", ".pdu", dir)
             val contentUri = androidx.core.content.FileProvider.getUriForFile(
                 context, "${context.packageName}.mmsfileprovider", file,
             )
@@ -57,31 +56,73 @@ class MmsDeliverReceiver : BroadcastReceiver() {
                 setClass(context, MmsDeliverReceiver::class.java)
                 putExtra(EXTRA_FILE, file.absolutePath)
                 putExtra(EXTRA_LOCATION, location)
+                putExtra(EXTRA_CONTENT_URI, contentUri.toString())
             }
             val pi = PendingIntent.getBroadcast(
                 context, location.hashCode(), done,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
             )
             val sms = context.getSystemService(SmsManager::class.java) ?: run {
+                context.revokeUriPermission(
+                    contentUri,
+                    Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                )
+                file.delete()
                 Log.status(TAG, "no SmsManager"); return
             }
-            sms.downloadMultimediaMessage(context, location, contentUri, null, pi)
+            try {
+                sms.downloadMultimediaMessage(context, location, contentUri, null, pi)
+            } catch (t: Throwable) {
+                context.revokeUriPermission(
+                    contentUri,
+                    Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                )
+                file.delete()
+                throw t
+            }
             Log.dev(TAG, "MMS download triggered for $location")
         }.onFailure { Log.error(TAG, "handlePush failed", it) }
     }
 
     private fun handleDownloaded(context: Context, intent: Intent) {
         val path = intent.getStringExtra(EXTRA_FILE) ?: return
+        val contentUriStr = intent.getStringExtra(EXTRA_CONTENT_URI)
+        // Only operate on files inside our own cache directory to prevent path traversal.
+        val cacheRoot = runCatching { context.cacheDir.canonicalFile }.getOrNull() ?: return
+        val targetFile = runCatching { File(path).canonicalFile }.getOrNull() ?: return
+        if (!targetFile.path.startsWith(cacheRoot.path + File.separator)) {
+            Log.status(TAG, "rejecting downloaded MMS path outside cache")
+            return
+        }
         val pending = goAsync()
         Thread {
-            runCatching {
-                val bytes = File(path).readBytes()
-                val msg = MmsPduReader.parseRetrieved(bytes)
-                insertInboundMms(context, msg)
-                Log.dev(TAG, "MMS stored from=${msg.from} parts=${msg.parts.size}")
-            }.onFailure { Log.error(TAG, "handleDownloaded failed", it) }
-            runCatching { File(path).delete() }
-            pending.finish()
+            try {
+                runCatching {
+                    val bytes = targetFile.readBytes()
+                    if (bytes.isEmpty()) {
+                        Log.status(TAG, "downloaded MMS file was empty; skipping insert")
+                        return@runCatching
+                    }
+                    val msg = MmsPduReader.parseRetrieved(bytes)
+                    if (msg.from == null && msg.parts.isEmpty() && msg.subject.isNullOrBlank()) {
+                        Log.status(TAG, "downloaded MMS PDU parsed empty; skipping insert")
+                        return@runCatching
+                    }
+                    insertInboundMms(context, msg)
+                    Log.dev(TAG, "MMS stored from=${msg.from} parts=${msg.parts.size}")
+                }.onFailure { Log.error(TAG, "handleDownloaded failed", it) }
+            } finally {
+                contentUriStr?.let { uriStr ->
+                    runCatching {
+                        context.revokeUriPermission(
+                            uriStr.toUri(),
+                            Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                        )
+                    }
+                }
+                runCatching { targetFile.delete() }
+                pending.finish()
+            }
         }.start()
     }
 
@@ -176,5 +217,6 @@ class MmsDeliverReceiver : BroadcastReceiver() {
         private const val ACTION_MMS_DOWNLOADED = "com.vayunmathur.communicate.MMS_DOWNLOADED"
         private const val EXTRA_FILE = "file"
         private const val EXTRA_LOCATION = "location"
+        private const val EXTRA_CONTENT_URI = "content_uri"
     }
 }

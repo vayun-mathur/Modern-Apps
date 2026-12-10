@@ -64,6 +64,10 @@ fun SignalCaptchaWebView(
                     loadUrl(RegistrationHttpClient.CAPTCHA_URL)
                 }
             },
+            onRelease = { webView ->
+                runCatching { webView.stopLoading() }
+                runCatching { webView.destroy() }
+            },
         )
     }
 }

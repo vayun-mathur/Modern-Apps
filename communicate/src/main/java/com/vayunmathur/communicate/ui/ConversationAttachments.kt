@@ -31,10 +31,32 @@ internal fun MessageAttachment(
 ) {
     val context = LocalContext.current
     val openAttachment = {
-        ExternalIntents.launch(
-            context,
-            Intent(Intent.ACTION_VIEW, attachment.contentUri.toUri()),
-        )
+        val rawUri = attachment.contentUri.toUri()
+        val viewUri = if (rawUri.scheme.equals("file", ignoreCase = true)) {
+            val path = rawUri.path
+            if (path != null) {
+                runCatching {
+                    androidx.core.content.FileProvider.getUriForFile(
+                        context,
+                        "${context.packageName}.mmsfileprovider",
+                        java.io.File(path),
+                    )
+                }.getOrDefault(rawUri)
+            } else {
+                rawUri
+            }
+        } else {
+            rawUri
+        }
+        val intent = Intent(Intent.ACTION_VIEW).apply {
+            if (attachment.mimeType.isNotBlank() && viewUri.scheme.equals("content", ignoreCase = true)) {
+                setDataAndType(viewUri, attachment.mimeType)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            } else {
+                data = viewUri
+            }
+        }
+        ExternalIntents.launch(context, intent)
         Unit
     }
     if (attachment.mimeType.startsWith("image/")) {

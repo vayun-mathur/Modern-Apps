@@ -8,6 +8,8 @@ import com.vayunmathur.communicate.data.rcs.RcsRegistrationState
 import com.vayunmathur.communicate.data.rcs.RcsSessionManager
 import com.vayunmathur.communicate.data.rcs.RcsSipTransport
 import com.vayunmathur.communicate.data.rcs.refreshEventSubscriptions
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /**
@@ -27,12 +29,22 @@ internal fun RcsSyncService.startOutboxPump() {
     serviceScope.launch {
         // Deferred outbox pump + conference-subscription refresh (§4.3,
         // §3.1): every 5 minutes while the service lives.
-        while (RcsFeature.enabled) {
+        while (isActive && RcsFeature.enabled) {
             kotlinx.coroutines.delay(RcsSyncService.OUTBOX_POLL_MS)
-            runCatching {
+            try {
                 RcsOutbox.pumpDue(self, CommunicateRepository)
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (_: Exception) {
+                // Retry next interval.
             }
-            runCatching { RcsSessionManager.refreshEventSubscriptions() }
+            try {
+                RcsSessionManager.refreshEventSubscriptions()
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (_: Exception) {
+                // Retry next interval.
+            }
         }
     }
 }

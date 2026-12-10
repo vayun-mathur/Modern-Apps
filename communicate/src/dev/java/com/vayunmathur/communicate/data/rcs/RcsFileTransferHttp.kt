@@ -246,11 +246,15 @@ object RcsFileTransferHttp {
         val session = RcsSessionManager.sessionFor(recipient)
             ?.takeIf { it.msrpRemotePath != null } ?: return@withContext false
         val conn = rcsMsrpConnectionFor(context, session) ?: return@withContext false
-        runCatching {
-            val bytes = context.contentResolver.openInputStream(attachment.contentUri.toUri())
-                ?.use { it.readBytes() }?.takeIf { it.isNotEmpty() } ?: return@runCatching false
-            sendFileChunks(context, repository, recipient, attachment, caption, session, conn, bytes)
-        }.getOrDefault(false)
+        try {
+            runCatching {
+                val bytes = context.contentResolver.openInputStream(attachment.contentUri.toUri())
+                    ?.use { it.readBytes() }?.takeIf { it.isNotEmpty() } ?: return@runCatching false
+                sendFileChunks(context, repository, recipient, attachment, caption, session, conn, bytes)
+            }.getOrDefault(false)
+        } finally {
+            runCatching { conn.close() }
+        }
     }
 
     /** Send file bytes + descriptor over the MSRP connection. */
@@ -298,7 +302,6 @@ object RcsFileTransferHttp {
             ftUrl = "msrp:${session.callId}",
             ftMime = attachment.mimeType,
         )
-        conn.close()
         return true
     }
 
@@ -370,7 +373,7 @@ object RcsFileTransferHttp {
         return RcsFtInfo(url = url, mime = mime, fileName = name, fileSize = size)
     }
 
-    private fun buildMultipart(
+    internal fun buildMultipart(
         boundary: String,
         tid: String,
         fileName: String,
@@ -389,8 +392,10 @@ object RcsFileTransferHttp {
             "Content-Disposition: form-data; name=\"tid\"\r\nContent-Type: text/plain",
             tid.toByteArray(Charsets.UTF_8),
         )
+        val safeName = fileName.replace(Regex("[\r\n\"\\\\]"), "_")
+        val safeMime = mime.replace(Regex("[\r\n]"), "")
         part(
-            "Content-Disposition: form-data; name=\"File\"; filename=\"$fileName\"\r\nContent-Type: $mime",
+            "Content-Disposition: form-data; name=\"File\"; filename=\"$safeName\"\r\nContent-Type: $safeMime",
             bytes,
         )
         out.write("--$boundary--\r\n".toByteArray(Charsets.UTF_8))
