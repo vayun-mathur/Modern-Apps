@@ -24,6 +24,9 @@ import com.vayunmathur.maps.R
 import com.vayunmathur.maps.domain.RouteService
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.text.style.TextOverflow
 
 /**
  * "Towards X · 4 stops" for a transit step, dropping whichever half the feed
@@ -110,13 +113,17 @@ internal fun RouteOptionCard(
                 Text(
                     formatDuration(context, route.duration),
                     style = MaterialTheme.typography.headlineSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 route.arrivalTime?.let { arrival ->
                     Text(
                         " · $arrival",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(start = Spacing.sm),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false).padding(start = Spacing.sm),
                     )
                 }
             }
@@ -124,10 +131,15 @@ internal fun RouteOptionCard(
                 formatDistance(route.distanceMeters),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             if (lines.isNotEmpty()) {
                 Row(
-                    Modifier.padding(top = Spacing.sm),
+                    Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(top = Spacing.sm),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     lines.forEach { line -> LineBadge(line.nameShort ?: line.name, line.color) }

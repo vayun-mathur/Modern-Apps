@@ -80,7 +80,7 @@ class BottomSheetHeaderDirectionsSlice2Test {
                 inactiveNavigation = inactive,
             )
         }
-        rule.onNodeWithText("Add Stop to Route").performClick()
+        rule.onNodeWithText("Add stop").performClick()
         val route = selected as? SpecificFeature.Route
         assertEquals(listOf(null, cafe, place), route?.waypoints)
     }
@@ -114,7 +114,7 @@ class BottomSheetHeaderDirectionsSlice2Test {
             )
         }
         rule.onNodeWithText("Directions").assertDoesNotExist()
-        rule.onNodeWithText("Add Stop to Route").performClick()
+        rule.onNodeWithText("Add stop").performClick()
         assertEquals(listOf(place, place), (selected as? SpecificFeature.Route)?.waypoints)
     }
 

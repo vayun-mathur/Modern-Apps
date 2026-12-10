@@ -21,6 +21,7 @@ import android.location.LocationManager
 import android.os.Bundle
 import com.vayunmathur.library.log.Log
 import androidx.core.content.ContextCompat
+import com.vayunmathur.maps.R
 import com.vayunmathur.maps.data.SpecificFeature
 import com.vayunmathur.maps.domain.RouteService.TravelMode
 import kotlinx.coroutines.CoroutineScope
@@ -235,7 +236,7 @@ object NavigationSessionManager {
                 Manifest.permission.ACCESS_FINE_LOCATION
             ) != PackageManager.PERMISSION_GRANTED
         ) {
-            _state.value = NavState.Failed("Location permission not granted")
+            _state.value = NavState.Failed(appContext.getString(R.string.nav_error_no_location))
             return
         }
 
@@ -428,7 +429,7 @@ object NavigationSessionManager {
                 if (newRoute == null) {
                     Log.status(TAG, "recalc failed")
                     if (recalcAttempts >= MAX_RECALC_ATTEMPTS) {
-                        _state.value = NavState.Failed("Could not recalculate route")
+                        _state.value = NavState.Failed(appContext.getString(R.string.nav_error_recalc_failed))
                     } else {
                         offRouteSinceMs = null
                     }

@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -24,7 +26,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -87,7 +91,16 @@ fun SearchSheet(
             contentPadding = PaddingValues(horizontal = Spacing.lg),
         )
         when (state.phase) {
-            SearchPhase.Searching -> Text("Loading\u2026", Modifier.height(StatusBlockHeight))
+            SearchPhase.Searching -> Box(
+                Modifier.fillMaxWidth().height(StatusBlockHeight),
+                Alignment.Center,
+            ) {
+                Text(
+                    stringResource(R.string.loading),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             SearchPhase.Empty -> EmptyState(
                 title = stringResource(R.string.no_results_found),
                 modifier = Modifier.height(StatusBlockHeight),
@@ -123,6 +136,7 @@ private fun SearchField(
     onShowContactChooser: (List<String>) -> Unit = {},
 ) {
     val focusRequester = remember { FocusRequester() }
+    val focusManager = LocalFocusManager.current
     // The sheet exists to be typed into, so it opens with the caret already in the field.
     LaunchedEffect(autoFocus) { if (autoFocus) focusRequester.requestFocus() }
     Card(
@@ -134,7 +148,13 @@ private fun SearchField(
             TextField(
                 value = query,
                 onValueChange = { actions.setQuery(it) },
-                placeholder = { Text(stringResource(R.string.search_nearby)) },
+                placeholder = {
+                    Text(
+                        stringResource(R.string.search_nearby),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
                 modifier = Modifier.weight(1f).focusRequester(focusRequester),
                 // The card is the pill; the field inside it must contribute neither a container
                 // of its own nor the filled field's underline, or the shape reads as two.
@@ -147,6 +167,8 @@ private fun SearchField(
                     disabledIndicatorColor = Color.Transparent,
                 ),
                 singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
             )
             if (query.isEmpty()) {
                 ContactAddressButton(onAddress = { actions.pickContactAddress(it) }, onShowChooser = onShowContactChooser)
@@ -179,12 +201,14 @@ private fun ResultsList(
                 null
             }
             ListItem(
-                content = { Text(result.title) },
+                content = { Text(result.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 leadingContent = { IconLocationOn(tint = MaterialTheme.colorScheme.onSurfaceVariant) },
                 supportingContent = {
                     Text(
                         result.subtitle
-                            ?: stringResource(R.string.coordinates, result.lat.round(4), result.lon.round(4))
+                            ?: stringResource(R.string.coordinates, result.lat.round(4), result.lon.round(4)),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 },
                 // Where the place is, so two same-named rows (every "Starbucks") can be told
@@ -198,6 +222,8 @@ private fun ResultsList(
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.End,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                         result.locality?.let { locality ->
@@ -240,13 +266,15 @@ private fun RecentsList(recents: List<String>, actions: SearchActions, modifier:
                     stringResource(UiR.string.clear),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.clickable { actions.clearRecents() },
+                    modifier = Modifier
+                        .clickable { actions.clearRecents() }
+                        .padding(horizontal = Spacing.sm, vertical = Spacing.xs),
                 )
             }
         }
         items(recents, key = { it }) { recent ->
             ListItem(
-                content = { Text(recent) },
+                content = { Text(recent, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 leadingContent = { IconHistory() },
                 modifier = Modifier.clickable { actions.setQuery(recent) },
             )

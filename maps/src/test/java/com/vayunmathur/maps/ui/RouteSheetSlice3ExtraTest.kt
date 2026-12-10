@@ -86,7 +86,7 @@ class RouteSheetSlice3ExtraTest {
         // Transit tab -> still generating (null route)
         rule.onNodeWithText("Transit").performClick()
         assertEquals(RouteService.TravelMode.TRANSIT, selected)
-        rule.onNodeWithText("Generating Route…").assertIsDisplayed()
+        rule.onNodeWithText("Finding route…").assertIsDisplayed()
         rule.onRoot().captureToImage()
     }
 

@@ -3,6 +3,7 @@ import com.vayunmathur.maps.data.string
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -84,10 +85,16 @@ fun TripSheet(
         Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
             when (state) {
                 TripItineraryState.Idle -> Unit
-                TripItineraryState.Loading -> Text(
-                    stringResource(R.string.transit_departures_loading),
-                    modifier = Modifier.height(BoardStatusHeight),
-                )
+                TripItineraryState.Loading -> Box(
+                    Modifier.fillMaxWidth().height(BoardStatusHeight),
+                    Alignment.Center,
+                ) {
+                    Text(
+                        stringResource(R.string.transit_departures_loading),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 TripItineraryState.Missing -> EmptyState(
                     title = stringResource(R.string.transit_departures_none),
                     modifier = Modifier.height(BoardStatusHeight),
@@ -109,6 +116,7 @@ fun TripSheet(
                                     color = MaterialTheme.colorScheme.primary,
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false),
                                 )
                             }
                             Text(

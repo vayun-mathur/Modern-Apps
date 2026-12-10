@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.map.GeoPoint
 import com.vayunmathur.library.ui.Button
@@ -260,7 +261,11 @@ fun RouteSheet(
                             Card(shape = verticalShape(leave.size + idx, total)) {
                                 val transit = step.transitDetails
                                 ListItem({
-                                    Text(step.navInstruction.instructions)
+                                    Text(
+                                        step.navInstruction.instructions,
+                                        maxLines = 3,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
                                 }, leadingContent = {
                                     step.navInstruction.maneuver.iconContent()?.let { icon ->
                                         icon(Modifier, LocalContentColor.current)
@@ -279,6 +284,9 @@ fun RouteSheet(
                                                 transitSupportingText(t),
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.weight(1f, fill = false),
                                             )
                                         }
                                     }

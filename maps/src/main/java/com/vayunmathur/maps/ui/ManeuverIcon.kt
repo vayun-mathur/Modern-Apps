@@ -3,15 +3,15 @@ package com.vayunmathur.maps.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
-import com.vayunmathur.library.ui.Icon
 import com.vayunmathur.library.ui.IconForkLeft
 import com.vayunmathur.library.ui.IconForkRight
+import com.vayunmathur.library.ui.IconMenuBook
 import com.vayunmathur.library.ui.IconMerge
 import com.vayunmathur.library.ui.IconRampLeft
 import com.vayunmathur.library.ui.IconRampRight
 import com.vayunmathur.library.ui.IconRoundaboutLeft
 import com.vayunmathur.library.ui.IconRoundaboutRight
+import com.vayunmathur.library.ui.IconSchedule
 import com.vayunmathur.library.ui.IconStraight
 import com.vayunmathur.library.ui.IconTurnLeft
 import com.vayunmathur.library.ui.IconTurnRight
@@ -21,7 +21,6 @@ import com.vayunmathur.library.ui.IconTurnSlightLeft
 import com.vayunmathur.library.ui.IconTurnSlightRight
 import com.vayunmathur.library.ui.IconUTurn
 import com.vayunmathur.library.ui.IconUTurnRight
-import com.vayunmathur.maps.R
 import com.vayunmathur.maps.domain.RouteService.API.Maneuver
 
 /** Composable icon for a maneuver, or null when the maneuver has no icon. */
@@ -47,12 +46,8 @@ fun Maneuver.iconContent(): (@Composable (Modifier, Color) -> Unit)? {
         ManeuverGlyph.FORK_RIGHT -> { m, t -> IconForkRight(m, t) }
         ManeuverGlyph.ROUNDABOUT_LEFT -> { m, t -> IconRoundaboutLeft(m, t) }
         ManeuverGlyph.ROUNDABOUT_RIGHT -> { m, t -> IconRoundaboutRight(m, t) }
-        ManeuverGlyph.CLOCK -> { m, t ->
-            Icon(painterResource(R.drawable.outline_nest_clock_farsight_analog_24), null, m, t)
-        }
-        ManeuverGlyph.BOOK -> { m, t ->
-            Icon(painterResource(R.drawable.outline_menu_book_24), null, m, t)
-        }
+        ManeuverGlyph.CLOCK -> { m, t -> IconSchedule(m, t) }
+        ManeuverGlyph.BOOK -> { m, t -> IconMenuBook(m, t) }
     }
 }
 

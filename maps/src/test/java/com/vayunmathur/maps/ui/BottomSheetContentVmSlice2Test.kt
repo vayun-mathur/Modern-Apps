@@ -83,13 +83,13 @@ class BottomSheetContentVmSlice2Test {
 
     @Test fun `the viewmodel body says generating while a route is planned`() {
         vmContent(SpecificFeature.Route(listOf(null, place)), route = null)
-        rule.onNodeWithText("Generating Route…").assertIsDisplayed()
+        rule.onNodeWithText("Finding route…").assertIsDisplayed()
     }
 
     @Test fun `the viewmodel body renders nothing with no selection`() {
         vmContent(null)
         rule.onNodeWithText("Ferry Building").assertDoesNotExist()
-        rule.onNodeWithText("Generating Route…").assertDoesNotExist()
+        rule.onNodeWithText("Finding route…").assertDoesNotExist()
     }
 
     @Test fun `a transit stop place renders its panel with departures wiring`() {

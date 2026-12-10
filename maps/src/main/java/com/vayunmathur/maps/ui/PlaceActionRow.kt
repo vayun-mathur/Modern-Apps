@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.ExternalIntents
 import com.vayunmathur.library.ui.IconCall
@@ -74,6 +75,8 @@ internal fun PlaceActionRow(
                 Text(
                     stringResource(if (inactiveNavigation == null) R.string.directions else R.string.add_stop_to_route),
                     style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(start = 6.dp),
                 )
             }
@@ -135,6 +138,8 @@ private fun PlaceAction(
         Text(
             label,
             style = MaterialTheme.typography.labelSmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }

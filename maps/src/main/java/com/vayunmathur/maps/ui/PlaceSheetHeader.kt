@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.ExternalIntents
 import com.vayunmathur.library.ui.IconCall
@@ -243,7 +244,9 @@ private fun PlaceSheetHeaderContent(
                                         PoiSection.DETAILS -> R.string.poi_tab_details
                                         PoiSection.PHOTOS -> R.string.poi_photos_header
                                     }
-                                )
+                                ),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         },
                     )
@@ -282,7 +285,12 @@ private fun PlaceHeader(
     distanceText: String? = null,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(name, style = MaterialTheme.typography.headlineSmall)
+        Text(
+            name,
+            style = MaterialTheme.typography.headlineSmall,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
 
         val subtitle = listOfNotNull(
             poi?.category?.ifBlank { null },
@@ -290,7 +298,13 @@ private fun PlaceHeader(
             distanceText,
         ).joinToString(" \u00B7 ")
         if (subtitle.isNotBlank()) {
-            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
 
         // Rating and review count come only from the archive (`poi_attrs` keys 10/11, baked
@@ -303,6 +317,9 @@ private fun PlaceHeader(
                     stringResource(R.string.reviews_summary, it, offline.reviewCount ?: 0),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
                 )
             }
         }
@@ -316,7 +333,13 @@ private fun PlaceHeader(
                 false -> MaterialTheme.colorScheme.error
                 null -> MaterialTheme.colorScheme.onSurfaceVariant
             }
-            Text(status, style = MaterialTheme.typography.bodyMedium, color = color)
+            Text(
+                status,
+                style = MaterialTheme.typography.bodyMedium,
+                color = color,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }

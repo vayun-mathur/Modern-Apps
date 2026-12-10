@@ -1,13 +1,22 @@
 package com.vayunmathur.maps.ui.dialogs
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.IconList
@@ -61,10 +70,14 @@ internal fun AddSavedPlaceToListDialogContent(
     onCreateAndAdd: (String) -> Unit,
 ) {
     var newName by remember { mutableStateOf("") }
+    val createAndAdd = {
+        val trimmed = newName.trim()
+        if (trimmed.isNotEmpty()) onCreateAndAdd(trimmed)
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
-            Button(onClick = { onCreateAndAdd(newName) }, enabled = newName.isNotBlank()) {
+            Button(onClick = createAndAdd, enabled = newName.isNotBlank()) {
                 Text(stringResource(UiR.string.create))
             }
         },
@@ -73,7 +86,12 @@ internal fun AddSavedPlaceToListDialogContent(
         },
         title = { Text(stringResource(R.string.saved_action_add_to_list)) },
         text = {
-            Column {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 360.dp)
+                    .verticalScroll(rememberScrollState()),
+            ) {
                 lists.forEach { name ->
                     SettingsRow(title = name, leadingContent = { IconList() }, onClick = { onPick(name) })
                 }
@@ -81,6 +99,10 @@ internal fun AddSavedPlaceToListDialogContent(
                     value = newName,
                     onValueChange = { newName = it },
                     label = { Text(stringResource(R.string.saved_lists_new)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { createAndAdd() }),
                 )
             }
         },

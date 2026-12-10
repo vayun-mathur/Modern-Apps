@@ -1,6 +1,7 @@
 package com.vayunmathur.maps.ui
 import com.vayunmathur.maps.data.string
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -177,20 +178,22 @@ private fun SavedPlaceRow(
         title = place.name,
         leadingContent = { IconStar() },
         trailingContent = {
-            IconButton(onClick = { menuOpen = true }) { IconMoreVert() }
-            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(UiR.string.rename)) },
-                    onClick = { menuOpen = false; onRename() },
-                )
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.saved_action_add_to_list)) },
-                    onClick = { menuOpen = false; onAddToList() },
-                )
-                DropdownMenuItem(
-                    text = { Text(stringResource(UiR.string.remove)) },
-                    onClick = { menuOpen = false; onRemove() },
-                )
+            Box {
+                IconButton(onClick = { menuOpen = true }) { IconMoreVert() }
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(UiR.string.rename)) },
+                        onClick = { menuOpen = false; onRename() },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.saved_action_add_to_list)) },
+                        onClick = { menuOpen = false; onAddToList() },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(UiR.string.remove)) },
+                        onClick = { menuOpen = false; onRemove() },
+                    )
+                }
             }
         },
     )

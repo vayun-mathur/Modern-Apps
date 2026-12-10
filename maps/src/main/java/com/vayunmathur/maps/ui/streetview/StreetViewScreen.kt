@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.PanoramaCrop
 import com.vayunmathur.library.ui.PanoramaSphere
@@ -87,7 +88,11 @@ fun StreetViewScreen(initialPano: StreetViewPano, onClose: () -> Unit) {
                     }
                 }
             }
-            loading -> Text("Loading\u2026", color = Color.White, modifier = Modifier.align(Alignment.Center))
+            loading -> Text(
+                stringResource(R.string.loading),
+                color = Color.White,
+                modifier = Modifier.align(Alignment.Center),
+            )
             else -> Text(
                 stringResource(R.string.street_view_unavailable),
                 color = Color.White,
@@ -120,6 +125,8 @@ private fun Attribution(pano: StreetViewPano, modifier: Modifier = Modifier) {
         color = Color.White.copy(alpha = 0.7f),
         style = MaterialTheme.typography.labelSmall,
         textAlign = TextAlign.Center,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
         modifier = modifier,
     )
 }

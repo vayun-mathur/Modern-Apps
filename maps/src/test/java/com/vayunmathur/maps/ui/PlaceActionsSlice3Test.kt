@@ -152,7 +152,7 @@ class PlaceActionsSlice3Test {
                 orderDeepLink = null,
             )
         }
-        rule.onNodeWithText("Add Stop to Route").assertIsDisplayed()
+        rule.onNodeWithText("Add stop").assertIsDisplayed()
     }
 
     // --- ManeuverIcon ---

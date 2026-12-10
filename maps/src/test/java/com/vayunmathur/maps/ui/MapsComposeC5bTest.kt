@@ -266,7 +266,7 @@ class MapsComposeC5bTest {
         }
         rule.waitForIdle()
         assertTrue(
-            rule.onAllNodesWithText("Generating", substring = true).fetchSemanticsNodes().isNotEmpty(),
+            rule.onAllNodesWithText("Finding route", substring = true).fetchSemanticsNodes().isNotEmpty(),
             "generating row shown",
         )
     }
@@ -366,7 +366,7 @@ class MapsComposeC5bTest {
                 }
             }
             rule.waitForIdle()
-            rule.onNodeWithText("Get a ride", substring = true).performClick()
+            rule.onNodeWithText("Ride", substring = true).performClick()
             rule.waitForIdle()
             assertEquals(com.vayunmathur.maps.domain.RouteService.TravelMode.DRIVE, selected)
             // The booking action replaces the step list while rideshare is up.

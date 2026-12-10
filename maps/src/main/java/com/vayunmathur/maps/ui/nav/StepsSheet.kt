@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vayunmathur.library.ui.Card
@@ -56,6 +57,8 @@ fun StepsSheet(
                 stringResource(R.string.nav_steps_title),
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
             IconButton(onClose) { IconClose() }
@@ -91,12 +94,16 @@ fun StepsSheet(
                         step.navInstruction.instructions,
                         modifier = Modifier.weight(1f),
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = alpha),
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
                     )
                     Spacer(Modifier.width(12.dp))
                     Text(
                         formatDistance(step.distanceMeters),
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha),
                         fontSize = 13.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
                 HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))

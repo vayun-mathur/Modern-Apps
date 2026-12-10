@@ -3,6 +3,7 @@ import kotlinx.coroutines.delay
 import com.vayunmathur.maps.data.string
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -120,10 +121,16 @@ fun DeparturesSheet(
                 // so a board that had not been asked for yet claimed to be fetching. Idle is
                 // only reachable transiently as the sheet opens, and showing nothing for that
                 // frame is more honest than showing a spinner for a request nobody made.
-                is DeparturesState.Loading -> Text(
-                    stringResource(R.string.transit_departures_loading),
-                    modifier = Modifier.height(BoardStatusHeight),
-                )
+                is DeparturesState.Loading -> Box(
+                    Modifier.fillMaxWidth().height(BoardStatusHeight),
+                    Alignment.Center,
+                ) {
+                    Text(
+                        stringResource(R.string.transit_departures_loading),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 DeparturesState.Idle -> Unit
                 is DeparturesState.Loaded -> {
                     when {

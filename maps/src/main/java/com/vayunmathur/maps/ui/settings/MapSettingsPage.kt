@@ -20,6 +20,10 @@ import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.IconClearNight
+import com.vayunmathur.library.ui.IconDownload
+import com.vayunmathur.library.ui.IconGlobe
+import com.vayunmathur.library.ui.IconProvider
+import com.vayunmathur.library.ui.IconRefresh
 import com.vayunmathur.library.ui.IconStar
 import com.vayunmathur.library.ui.IconVolumeUp
 import com.vayunmathur.library.ui.ResetDefaultsRow
@@ -93,7 +97,7 @@ fun MapSettingsPage(backStack: NavBackStack<Route>, viewModel: MapSettingsViewMo
                     supportingText = stringResource(R.string.settings_globe_desc),
                     checked = globe,
                     onCheckedChange = { viewModel.setGlobeEnabled(it) },
-                    leadingContent = { IconStar() },
+                    leadingContent = { IconGlobe() },
                 )
             }
 
@@ -113,7 +117,7 @@ fun MapSettingsPage(backStack: NavBackStack<Route>, viewModel: MapSettingsViewMo
                     supportingText = stringResource(R.string.settings_google_services_desc),
                     checked = googleServices,
                     onCheckedChange = { viewModel.setGoogleServices(it) },
-                    leadingContent = { IconStar() },
+                    leadingContent = { IconProvider() },
                 )
                 com.vayunmathur.library.ui.SettingsRow(
                     title = stringResource(R.string.saved_places_title),
@@ -132,14 +136,14 @@ fun MapSettingsPage(backStack: NavBackStack<Route>, viewModel: MapSettingsViewMo
                     title = stringResource(R.string.settings_map_update),
                     supportingText = updateSupportingText(appliedSeq, pendingBytes, lastCheck),
                     onClick = { MapOverlayWorker.checkManual(context) },
-                    leadingContent = { IconStar() },
+                    leadingContent = { IconRefresh() },
                 )
                 SettingsSwitchRow(
                     title = stringResource(R.string.settings_map_auto_update),
                     supportingText = stringResource(R.string.settings_map_auto_update_desc),
                     checked = autoUpdate,
                     onCheckedChange = { viewModel.setMapAutoUpdate(it) },
-                    leadingContent = { IconStar() },
+                    leadingContent = { IconDownload() },
                 )
             }
 

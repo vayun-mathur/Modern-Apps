@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vayunmathur.library.ui.Card
@@ -71,7 +72,12 @@ fun ManeuverBanner(
                 Column(Modifier.weight(1f)) {
                     // The distance to the next turn is the one thing a driver reads at a
                     // glance, so it gets the emphasized headline role rather than a bold body.
-                    Text(distanceText, style = MaterialTheme.typography.headlineMediumEmphasized)
+                    Text(
+                        distanceText,
+                        style = MaterialTheme.typography.headlineMediumEmphasized,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (shield != null) {
                             RouteShield(shield)
@@ -80,6 +86,8 @@ fun ManeuverBanner(
                         Text(
                             primaryInstruction,
                             style = MaterialTheme.typography.titleMedium,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f, fill = false),
                         )
                     }
@@ -90,6 +98,8 @@ fun ManeuverBanner(
                             stringResource(R.string.then, secondary.navInstruction.instructions),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }

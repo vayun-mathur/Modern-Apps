@@ -1,11 +1,16 @@
 package com.vayunmathur.maps.ui.dialogs
 
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.OutlinedTextField
@@ -27,11 +32,15 @@ fun TextEntryDialog(
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit,
 ) {
-    var text by remember { mutableStateOf(initial) }
+    var text by remember(initial) { mutableStateOf(initial) }
+    val submit = {
+        val trimmed = text.trim()
+        if (trimmed.isNotEmpty()) onConfirm(trimmed)
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
-            Button(onClick = { onConfirm(text) }, enabled = text.isNotBlank()) {
+            Button(onClick = submit, enabled = text.isNotBlank()) {
                 Text(confirmLabel)
             }
         },
@@ -44,6 +53,10 @@ fun TextEntryDialog(
                 value = text,
                 onValueChange = { text = it },
                 label = { Text(title) },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { submit() }),
             )
         },
     )

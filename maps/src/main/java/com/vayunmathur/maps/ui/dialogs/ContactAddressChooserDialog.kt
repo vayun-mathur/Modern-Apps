@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.ListItem
@@ -67,7 +68,7 @@ internal fun ContactAddressChooserDialogContent(
             LazyColumn(Modifier.fillMaxWidth().heightIn(max = 400.dp)) {
                 items(addresses) { address ->
                     ListItem(
-                        content = { Text(address) },
+                        content = { Text(address, maxLines = 3, overflow = TextOverflow.Ellipsis) },
                         modifier = Modifier.clickable { onPick(address) },
                     )
                 }

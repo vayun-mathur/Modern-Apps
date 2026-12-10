@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.IconHome
 import com.vayunmathur.library.ui.IconWork
@@ -170,6 +171,8 @@ private fun AdminLabelHeader(name: String, wikipedia: String?, modifier: Modifie
         Text(
             name,
             style = MaterialTheme.typography.titleLarge,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
         // Only when there is an article to open. The name comes from the basemap and is always

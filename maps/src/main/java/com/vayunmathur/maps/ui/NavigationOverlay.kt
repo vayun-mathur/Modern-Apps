@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -29,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vayunmathur.library.ui.Button
@@ -230,7 +232,12 @@ private fun StatusCard(
         shape = MaterialTheme.shapes.largeIncreased,
     ) {
         Column(Modifier.padding(Spacing.lg)) {
-            Text(text, style = MaterialTheme.typography.titleMediumEmphasized)
+            Text(
+                text,
+                style = MaterialTheme.typography.titleMediumEmphasized,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
             if (showProgress) {
                 Spacer(Modifier.height(Spacing.sm))
                 LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -267,15 +274,22 @@ private fun EtaStrip(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Text(etaText, style = MaterialTheme.typography.titleLargeEmphasized)
+                Text(
+                    etaText,
+                    style = MaterialTheme.typography.titleLargeEmphasized,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 Text(
                     stringResource(R.string.min, remainingMinutes, remainingDistance),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             IconButton(onClick = onToggleSteps) { IconList() }
-            Spacer(Modifier.height(0.dp))
+            Spacer(Modifier.width(Spacing.xs))
             Button(
                 onClick = onEndTrip,
                 colors = ButtonDefaults.buttonColors(
@@ -309,9 +323,11 @@ private fun FailureCard(
             Text(
                 stringResource(R.string.nav_status_failed),
                 fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             Spacer(Modifier.height(4.dp))
-            Text(reason)
+            Text(reason, maxLines = 3, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(12.dp))
             Row(
                 Modifier.fillMaxWidth(),

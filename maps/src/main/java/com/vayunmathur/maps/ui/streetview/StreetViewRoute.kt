@@ -14,6 +14,8 @@ import androidx.compose.ui.Alignment
 import com.vayunmathur.library.ui.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import com.vayunmathur.maps.R
 import com.vayunmathur.maps.data.google.StreetViewDataSource
 import com.vayunmathur.maps.data.google.StreetViewPano
 
@@ -33,7 +35,7 @@ fun StreetViewRoute(lat: Double, lon: Double, onClose: () -> Unit) {
     when {
         pano != null -> StreetViewScreen(initialPano = pano!!, onClose = onClose)
         !resolved -> Box(Modifier.fillMaxSize().background(Color.Black)) {
-            Text("Loading\u2026", color = Color.White, modifier = Modifier.align(Alignment.Center))
+            Text(stringResource(R.string.loading), color = Color.White, modifier = Modifier.align(Alignment.Center))
         }
         else -> Unit
     }

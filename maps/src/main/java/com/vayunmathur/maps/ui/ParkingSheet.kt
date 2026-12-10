@@ -10,6 +10,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,7 +21,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
@@ -49,6 +56,7 @@ fun ParkingSheet(
     onDirections: () -> Unit,
     onNoteChange: (String) -> Unit,
 ) {
+    val focusManager = LocalFocusManager.current
     var note by remember(spot.timestamp) { mutableStateOf(spot.note ?: "") }
     val savedAt = remember(spot.timestamp) {
         java.text.DateFormat
@@ -56,8 +64,13 @@ fun ParkingSheet(
             .format(java.util.Date(spot.timestamp))
     }
 
-    ModalBottomSheet(onDismissRequest = { onNoteChange(note); onDismiss() }) {
-        Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
+    ModalBottomSheet(onDismissRequest = { onNoteChange(note.trim()); onDismiss() }) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
+        ) {
             Text(
                 stringResource(R.string.parking_title),
                 style = MaterialTheme.typography.titleLarge,
@@ -76,6 +89,13 @@ fun ParkingSheet(
                 placeholder = { Text(stringResource(R.string.parking_note_hint)) },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(
+                    onDone = {
+                        onNoteChange(note.trim())
+                        focusManager.clearFocus()
+                    },
+                ),
             )
             Spacer(Modifier.height(16.dp))
             Row(
@@ -84,15 +104,23 @@ fun ParkingSheet(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Button(
-                    onClick = { onNoteChange(note); onDirections() },
+                    onClick = { onNoteChange(note.trim()); onDirections() },
                     modifier = Modifier.weight(1f),
                 ) {
                     IconDirections(Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.directions))
+                    Text(
+                        stringResource(R.string.directions),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
                 TextButton(onClick = onClear) {
-                    Text(stringResource(UiR.string.clear))
+                    Text(
+                        stringResource(UiR.string.clear),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }

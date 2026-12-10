@@ -108,7 +108,7 @@ class BottomSheetContentSlice2Test {
             feature = SpecificFeature.Route(listOf(null, place)),
             route = null,
         )
-        rule.onNodeWithText("Generating Route…").assertIsDisplayed()
+        rule.onNodeWithText("Finding route…").assertIsDisplayed()
     }
 
     @Test

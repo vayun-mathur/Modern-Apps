@@ -22,12 +22,14 @@
     <!-- BottomSheet: Error when routing fails -->
     <string name="no_route_found">No route found</string>
     <!-- BottomSheet: Loading state while route is calculated -->
-    <string name="generating_route">Generating Route…</string>
+    <string name="generating_route">Finding route…</string>
     <string name="alternative_routes_title">Other routes</string>
+    <!-- Generic loading label -->
+    <string name="loading">Loading…</string>
     <!-- MapPage: shown while the basemap style is read and patched, before the map can draw -->
 
     <!-- SearchPage: Hint in search box for places and addresses -->
-    <string name="search_nearby">Search places &amp; addresses…</string>
+    <string name="search_nearby">Search</string>
     <!-- SearchPage: Empty state when search yields nothing in viewport -->
     <string name="no_results_found">No results found in this area</string>
     <!-- SearchPage: Helper text prompting user to type -->
@@ -74,7 +76,7 @@
     <!-- Button: Get directions. Noun/Verb. -->
     <string name="directions">Directions</string>
     <!-- Button: Add selected place as stop on route -->
-    <string name="add_stop_to_route">Add Stop to Route</string>
+    <string name="add_stop_to_route">Add stop</string>
     <!-- Place sheet action row: call the place's phone number -->
     <!-- Place sheet action row: open the place's website -->
     <string name="place_action_website">Website</string>
@@ -110,7 +112,7 @@
     <string name="street_view_peg">Drag onto the map to open Street View</string>
 
     <!-- MapPage: Placeholder for map search bar -->
-    <string name="search_placeholder">Search…</string>
+    <string name="search_placeholder">Search</string>
     <!-- MapPage: Overview mode offline prompt. %1$d=zone number -->
 
     <!-- Toast shown when no app on the device can pick a contact -->
@@ -122,7 +124,7 @@
     <!-- MainActivity: Status text while offline POI index downloads -->
     <!-- MainActivity: Status text while the offline world transit index downloads -->
     <!-- MainActivity: Status text while the offline map basemap archive downloads -->
-    <string name="downloading_basemap">Downloading Map Data…</string>
+    <string name="downloading_basemap">Downloading map data…</string>
     <!-- MainActivity: Button to request location permission -->
     <string name="grant_location_permission">Grant Location Permission</string>
 
@@ -205,7 +207,7 @@
 
     <!-- Route sheet: header of the option to book a taxi/ride for this origin→destination
          via the MA taxi app. -->
-    <string name="route_taxi_title">Get a ride</string>
+    <string name="route_taxi_title">Ride</string>
     <!-- Route sheet: button that opens the taxi app with this trip pre-filled to book a ride. -->
     <string name="route_taxi_book">Book ride</string>
     <!-- Route sheet: taxi pickup ETA shown inline, e.g. "4 min away". %1$d = minutes until
@@ -229,6 +231,10 @@
     <string name="nav_status_recalculating">Recalculating route…</string>
     <!-- Nav status: failed/stopped -->
     <string name="nav_status_failed">Navigation stopped</string>
+    <!-- Nav failure reason when location permission is missing -->
+    <string name="nav_error_no_location">Location permission required</string>
+    <!-- Nav failure reason when rerouting fails after retries -->
+    <string name="nav_error_recalc_failed">Could not recalculate route</string>
     <!-- Button: End navigation. Verb. -->
     <string name="nav_action_end">End</string>
     <!-- NavigationOverlay: title of the confirmation shown before ending a trip -->
@@ -271,21 +277,21 @@
     <!-- LayersSheet: traffic layer toggle. Noun. -->
     <string name="layer_traffic">Traffic</string>
     <!-- LayersSheet: traffic layer description. -->
-    <string name="layer_traffic_desc">Show live traffic conditions</string>
+    <string name="layer_traffic_desc">Live traffic conditions</string>
     <!-- LayersSheet: satellite imagery toggle. Noun. -->
     <string name="layer_satellite">Satellite</string>
     <!-- LayersSheet: satellite imagery description. -->
-    <string name="layer_satellite_desc">Show aerial imagery</string>
+    <string name="layer_satellite_desc">Aerial imagery</string>
     <!-- LayersSheet: safety layers toggle (speed cameras, stop signs, signals). Noun. -->
     <string name="layer_safety">Safety layers</string>
     <!-- LayersSheet: safety layers description when available. -->
-    <string name="layer_safety_desc">Show speed cameras, stop signs and signals</string>
+    <string name="layer_safety_desc">Speed cameras, stop signs, and signals</string>
     <!-- LayersSheet: safety layers description while the data isn't available yet. -->
     <string name="layer_safety_unavailable">Coming soon</string>
     <!-- LayersSheet: public-transit layer toggle. Noun. -->
     <string name="layer_transit">Transit</string>
     <!-- LayersSheet: transit layer description. Rail lines the basemap renderer draws, live vehicle pictograms and the departure board for the stop nearest a tap; stop pins are a tracked renderer gap (TransitStopsLayer is a no-op). -->
-    <string name="layer_transit_desc">Show rail lines, live vehicles and departures</string>
+    <string name="layer_transit_desc">Rail lines, live vehicles, and departures</string>
 
     <!-- Departure board: section subtitle under the stop name. Noun. -->
     <string name="transit_departures_title">Departures</string>
@@ -296,13 +302,13 @@
     <!-- Departure board: shown when no upcoming departures were found. -->
     <string name="transit_departures_none">No upcoming departures</string>
     <!-- Departure board: live fetch failed and the board shown is the last-good one. -->
-    <string name="transit_departures_stale">Live departures unavailable — showing the last board we fetched</string>
+    <string name="transit_departures_stale">Live departures unavailable — showing cached</string>
     <!-- Departure board: live fetch failed with the fetch time of the last-good board. %1$s = time, e.g. 5:04 PM -->
-    <string name="transit_departures_stale_at">Live departures unavailable — last updated %1$s</string>
+    <string name="transit_departures_stale_at">Live unavailable — updated %1$s</string>
     <!-- Departure board: live fetch failed and no last-good board exists. -->
     <string name="transit_departures_unavailable_title">Departures unavailable</string>
     <!-- Departure board: explanation for the unavailable state. -->
-    <string name="transit_departures_unavailable_message">Couldn\'t load live departures. Check your connection and try again.</string>
+    <string name="transit_departures_unavailable_message">Check your connection and try again.</string>
     <!-- Departure board: retry action for the unavailable state. -->
     <string name="transit_departures_retry">Retry</string>
     <!-- Departure board: platform/track label. %1$s = platform name e.g. "3" -->
@@ -364,11 +370,11 @@
     <!-- Settings: globe toggle title. Noun. -->
     <string name="settings_globe">Globe view</string>
     <!-- Settings: globe toggle description. -->
-    <string name="settings_globe_desc">Show the map as a 3D globe</string>
+    <string name="settings_globe_desc">Show map as a 3D globe</string>
     <!-- Google consent dialog: title. Noun phrase. -->
     <string name="google_consent_title">Enable Google services?</string>
     <!-- Google consent dialog: body explaining what enabling contacts. -->
-    <string name="google_consent_message">Place photos and hours, and Street View, come from Google. Ratings and review summaries always come from the offline map. If you keep this off, nothing is sent to Google.</string>
+    <string name="google_consent_message">Load place photos, hours, and Street View from Google.</string>
     <!-- Google consent dialog: opt-in button. Verb. -->
     <string name="google_consent_enable">Enable</string>
     <!-- Google consent dialog: opt-out button. Verb. -->
@@ -422,7 +428,7 @@
     <string name="saved_rename_title">Rename place</string>
     <!-- SavedPlacesPage: overflow action to rename a saved place. Verb. -->
     <!-- SavedPlacesPage: overflow action to add a saved place to a list. Verb phrase. -->
-    <string name="saved_action_add_to_list">Add to list…</string>
+    <string name="saved_action_add_to_list">Add to list</string>
     <!-- SavedPlacesPage: overflow action to remove a saved place. Verb. -->
     <!-- SavedPlacesPage: generic cancel button. Verb. -->
 
@@ -437,8 +443,8 @@
     <!-- Parking sheet: clears the saved parking spot. Verb. -->
 
     <!-- Android Auto (P12) car app strings. -->
-    <string name="car_voice_hint">Tap search, then speak a place or address.</string>
-    <string name="car_no_results">No results. Tap search to try again.</string>
+    <string name="car_voice_hint">Tap Search to speak a destination.</string>
+    <string name="car_no_results">No results found.</string>
     <string name="car_searching">Searching\u2026</string>
-    <string name="car_route_failed">Couldn\'t find a route there.</string>
+    <string name="car_route_failed">No route found.</string>
 </resources>

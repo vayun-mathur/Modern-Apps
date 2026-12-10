@@ -123,7 +123,7 @@ fun BoxScope.StreetViewPegman(camera: CameraState, modifier: Modifier = Modifier
         }
 
         if (resolving) {
-            Text("Loading\u2026", modifier = Modifier.align(Alignment.Center))
+            Text(stringResource(R.string.loading), modifier = Modifier.align(Alignment.Center))
         }
 
     }
