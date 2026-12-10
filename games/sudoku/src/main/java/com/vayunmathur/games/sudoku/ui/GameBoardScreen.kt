@@ -14,15 +14,17 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.games.sudoku.R
 import com.vayunmathur.games.sudoku.data.ANSWER_MODE_LIVES
@@ -77,11 +79,20 @@ fun GameBoardScreen(
     onDialogShownChange: (Boolean) -> Unit = {},
 ) {
     val game = state.game
+    val ended = game?.let { it.isWon || it.isGameOver } == true
+    var confirmGiveUp by rememberSaveable { mutableStateOf(false) }
+    val dialogShownChange by rememberUpdatedState(onDialogShownChange)
+    LaunchedEffect(ended) { if (ended) confirmGiveUp = false }
+    LaunchedEffect(confirmGiveUp) { dialogShownChange(confirmGiveUp) }
+    DisposableEffect(Unit) { onDispose { dialogShownChange(false) } }
+
     AppScaffold(
         title = if (game == null) stringResource(R.string.app_name)
         else "${game.size.displayName()} · ${game.difficulty.displayName()}",
         onNavigateBack = onExit,
         alignment = AppBarAlignment.Center,
+        isRefreshing = game == null || state.generating,
+        refreshEnabled = false,
         actions = {
             if (game != null) ClockText(elapsedSeconds)
         },
@@ -96,9 +107,6 @@ fun GameBoardScreen(
             contentAlignment = Alignment.TopCenter,
         ) {
             if (game == null) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("Loading\u2026")
-                }
                 return@BoxWithConstraints
             }
 
@@ -111,7 +119,7 @@ fun GameBoardScreen(
             val boardSize = minOf(
                 (maxWidth - SideBySideHorizontal * 2) * 0.62f,
                 maxHeight - SideBySideVertical * 2,
-            )
+            ).coerceAtLeast(0.dp)
             if (sideBySide) {
                 Row(
                     Modifier
@@ -141,7 +149,7 @@ fun GameBoardScreen(
                             rejected = state.rejectedDigit,
                         )
 
-                        ActionBar(state, actions, onExit, onDialogShownChange)
+                        ActionBar(state, actions, onExit) { confirmGiveUp = true }
                     }
                     // Height-sized square: the board is what the height allows.
                     // Capped at a share of the width so a narrow-but-short window
@@ -161,7 +169,7 @@ fun GameBoardScreen(
                         // Safety net for short-but-not-compact windows (an 800dp-tall
                         // desktop window still overflows the stacked 9x9 slightly).
                         .verticalScroll(rememberScrollState())
-                        .padding(horizontal = Spacing.md),
+                        .padding(horizontal = Spacing.md, vertical = Spacing.sm),
                     verticalArrangement = Arrangement.spacedBy(Spacing.md),
                 ) {
                     SudokuGrid(
@@ -180,7 +188,7 @@ fun GameBoardScreen(
                         rejected = state.rejectedDigit,
                     )
 
-                    ActionBar(state, actions, onExit, onDialogShownChange)
+                    ActionBar(state, actions, onExit) { confirmGiveUp = true }
                 }
             }
 
@@ -218,6 +226,21 @@ fun GameBoardScreen(
             }
         }
     }
+
+    if (confirmGiveUp && game != null && !ended) {
+        ConfirmDialog(
+            title = stringResource(R.string.confirm_give_up_title),
+            message = stringResource(R.string.confirm_give_up_message),
+            confirmLabel = stringResource(R.string.give_up),
+            dismissLabel = stringResource(UiR.string.cancel),
+            destructive = true,
+            onConfirm = {
+                actions.giveUp()
+                onExit()
+            },
+            onDismiss = { confirmGiveUp = false },
+        )
+    }
 }
 
 /** Its own restart scope, so the per-second tick recomposes this text and nothing else. */
@@ -226,6 +249,8 @@ private fun ClockText(elapsedSeconds: () -> Int) {
     Text(
         formatDuration(elapsedSeconds()),
         style = MaterialTheme.typography.titleMedium,
+        maxLines = 1,
+        softWrap = false,
         modifier = Modifier.padding(end = Spacing.lg),
     )
 }
@@ -237,6 +262,8 @@ private fun HintsUsed(hintsUsed: Int) {
             "${stringResource(R.string.hints_used)}: $hintsUsed",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -252,10 +279,12 @@ private fun StatusRow(game: SudokuGameState) {
     if (game.hintsUsed == 0 && !game.answerMode) return
     Row(
         Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        HintsUsed(game.hintsUsed)
+        Box(Modifier.weight(1f)) {
+            HintsUsed(game.hintsUsed)
+        }
         if (game.answerMode) {
             HeartsRow(remaining = game.livesRemaining, total = ANSWER_MODE_LIVES)
         }
@@ -270,7 +299,13 @@ private val ActionPadding = PaddingValues(horizontal = Spacing.xs, vertical = Sp
 private fun ActionLabel(icon: @Composable () -> Unit, label: String) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         icon()
-        Text(label, style = MaterialTheme.typography.labelSmall)
+        Text(
+            label,
+            style = MaterialTheme.typography.labelSmall,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -279,12 +314,9 @@ private fun ActionBar(
     state: SudokuUiState,
     actions: SudokuActions,
     onExit: () -> Unit,
-    onDialogShownChange: (Boolean) -> Unit,
+    onRequestGiveUpConfirm: () -> Unit,
 ) {
     val game = state.game ?: return
-    var confirmGiveUp by remember { mutableStateOf(false) }
-    val dialogShownChange by rememberUpdatedState(onDialogShownChange)
-    LaunchedEffect(confirmGiveUp) { dialogShownChange(confirmGiveUp) }
     // Won or out of lives: the board takes no more input, so erase, undo and hint go quiet too.
     // Undo in particular would otherwise restore pre-win entries under a board still marked won.
     val ended = game.isWon || game.isGameOver
@@ -300,12 +332,14 @@ private fun ActionBar(
                 FilledTonalButton(
                     onClick = { actions.toggleNotesMode() },
                     modifier = Modifier.weight(1f),
+                    enabled = !ended,
                     contentPadding = ActionPadding,
                 ) { ActionLabel({ IconEdit(Modifier.size(20.dp)) }, stringResource(R.string.notes)) }
             } else {
                 OutlinedButton(
                     onClick = { actions.toggleNotesMode() },
                     modifier = Modifier.weight(1f),
+                    enabled = !ended,
                     contentPadding = ActionPadding,
                 ) { ActionLabel({ IconEdit(Modifier.size(20.dp)) }, stringResource(R.string.notes)) }
             }
@@ -323,7 +357,7 @@ private fun ActionBar(
             ) {
                 ActionLabel(
                     { IconUndo(Modifier.size(20.dp)) },
-                    stringResource(com.vayunmathur.library.ui.R.string.undo),
+                    stringResource(UiR.string.undo),
                 )
             }
             OutlinedButton(
@@ -338,7 +372,7 @@ private fun ActionBar(
                 // A finished puzzle has nothing to lose; only confirm mid-game,
                 // when giving up records a loss.
                 if (!ended) {
-                    confirmGiveUp = true
+                    onRequestGiveUpConfirm()
                 } else {
                     actions.giveUp()
                     onExit()
@@ -346,20 +380,5 @@ private fun ActionBar(
             },
             modifier = Modifier.fillMaxWidth(),
         ) { Text(stringResource(R.string.give_up)) }
-    }
-
-    if (confirmGiveUp) {
-        ConfirmDialog(
-            title = stringResource(R.string.confirm_give_up_title),
-            message = stringResource(R.string.confirm_give_up_message),
-            confirmLabel = stringResource(R.string.give_up),
-            dismissLabel = stringResource(UiR.string.cancel),
-            destructive = true,
-            onConfirm = {
-                actions.giveUp()
-                onExit()
-            },
-            onDismiss = { confirmGiveUp = false },
-        )
     }
 }

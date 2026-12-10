@@ -18,15 +18,15 @@
     <!-- HomeScreen: Title of the answer-mode setting row. Noun phrase -->
     <string name="answer_mode">Answer mode</string>
     <!-- HomeScreen: Explanation of answer mode under its title. Sentence -->
-    <string name="answer_mode_description">Wrong digits are rejected and cost a life. Three strikes ends the puzzle.</string>
+    <string name="answer_mode_description">Wrong digits are rejected; 3 lives.</string>
     <!-- HomeScreen: Title of the highlight-mistakes setting row. Noun phrase -->
     <string name="highlight_mistakes">Highlight mistakes</string>
     <!-- HomeScreen: Explanation of highlight mistakes under its title. Sentence -->
-    <string name="highlight_mistakes_description">Wrong digits show in red as you play. Turn off for a harder game.</string>
+    <string name="highlight_mistakes_description">Show wrong digits in red.</string>
     <!-- GameOverOverlay: Title shown when answer mode runs out of lives. Declarative -->
     <string name="out_of_lives">Out of lives</string>
-    <!-- GameOverOverlay: Explains the loss and offers another try. Sentence -->
-    <string name="out_of_lives_message">Three wrong digits ended this puzzle. Try again?</string>
+    <!-- GameOverOverlay: Explains the loss. Sentence -->
+    <string name="out_of_lives_message">Three wrong digits ended this puzzle.</string>
     <!-- GameOverOverlay: Starts a fresh puzzle with the same size and difficulty. Verb phrase -->
     <string name="try_again">Try Again</string>
 
@@ -44,13 +44,12 @@
     <!-- GameBoardScreen give-up confirmation: Title asking whether to abandon the puzzle. Question -->
     <string name="confirm_give_up_title">Give up this puzzle?</string>
     <!-- GameBoardScreen give-up confirmation: Explains abandoning counts as a loss. Sentence -->
-    <string name="confirm_give_up_message">Giving up counts as a loss and ends this puzzle.</string>
+    <string name="confirm_give_up_message">This counts as a loss.</string>
     <!-- GameBoardScreen TopAppBar: Label preceding the hint counter, e.g. Hints: 2. Noun plural -->
     <string name="hints_used">Hints</string>
 
     <!-- WinOverlay: Celebratory title shown when the grid is completed. Declarative -->
     <string name="congratulations">Congratulations!</string>
-    <!-- WinOverlay: Celebratory title shown when the grid is completed. Declarative -->
     <!-- HomeScreen stat card: Label under the won-of-played ratio. Verb past participle -->
     <string name="won">won</string>
 

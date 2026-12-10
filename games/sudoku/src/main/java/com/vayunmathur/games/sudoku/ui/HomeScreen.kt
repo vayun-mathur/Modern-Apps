@@ -2,9 +2,12 @@ package com.vayunmathur.games.sudoku.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -151,11 +154,13 @@ fun HomeScreen(
             ) { Text(stringResource(UiR.string.new_game)) }
 
             Row(
-                Modifier.fillMaxWidth(),
+                Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
             ) {
                 BoardSize.entries.forEach { boardSize ->
-                    SizeStatsCard(boardSize, viewModel, Modifier.weight(1f))
+                    SizeStatsCard(boardSize, viewModel, Modifier.weight(1f).fillMaxHeight())
                 }
             }
         }
@@ -182,17 +187,23 @@ private fun SizeStatsCard(
                 size.displayName(),
                 style = MaterialTheme.typography.titleSmall,
                 textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             Text(
                 "${stats.gamesWon}/${stats.gamesPlayed}",
                 style = MaterialTheme.typography.bodyLarge,
                 textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             Text(
                 stringResource(R.string.won),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             if (stats.bestTimeSeconds < Int.MAX_VALUE) {
                 Text(
@@ -200,6 +211,8 @@ private fun SizeStatsCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }

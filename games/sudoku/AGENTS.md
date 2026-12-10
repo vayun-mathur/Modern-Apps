@@ -35,7 +35,8 @@ _Install: ./install games/sudoku (dev by default)._
 - com/vayunmathur/games/sudoku/ui/GameBoardScreen.kt
 - com/vayunmathur/games/sudoku/ui/GameScreen.kt
 - com/vayunmathur/games/sudoku/ui/HomeScreen.kt
-- com/vayunmathur/games/sudoku/ui/DisplayNames.kt
+- com/vayunmathur/games/sudoku/ui/BoardSizeDisplayName.kt
+- com/vayunmathur/games/sudoku/ui/DifficultyDisplayName.kt
 - com/vayunmathur/games/sudoku/ui/components/NumberPad.kt
 - com/vayunmathur/games/sudoku/ui/components/SudokuGrid.kt
 
