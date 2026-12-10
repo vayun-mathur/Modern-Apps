@@ -21,6 +21,7 @@
 - com/vayunmathur/library/downloadservice/InitialDownloader.kt
 - com/vayunmathur/library/downloadservice/ModelDownloadWorker.kt
 - com/vayunmathur/library/downloadservice/ModelUrls.kt
+- com/vayunmathur/library/downloadservice/ParallelDownloader.kt — 6-connection parallel HTTP `Range` downloader (`ParallelRangeDownloader` + `.part.chunks` resume bitmap + reusable `fetchRanges`) for large files ≥ 16 MiB and partial-archive byte-range batches
 
 ## Verify (this module only)
 ```

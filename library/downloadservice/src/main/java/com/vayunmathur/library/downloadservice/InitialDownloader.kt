@@ -445,14 +445,24 @@ private suspend fun downloadSpec(
 
     repeat(MAX_ATTEMPTS) { attempt ->
         try {
-            streamToPart(ds, spec, partFile)
-            if (sizeOk(partFile, spec.expectedBytes) && checksumOk(partFile, spec.sha256)) {
+            val inlineSha = if (ParallelRangeDownloader.tryParallelDownload(ds, spec, partFile)) {
+                null
+            } else {
+                streamToPart(ds, spec, partFile)
+            }
+            val hashOk = if (inlineSha != null && spec.sha256 != null) {
+                inlineSha.equals(spec.sha256, ignoreCase = true)
+            } else {
+                checksumOk(partFile, spec.sha256)
+            }
+            if (sizeOk(partFile, spec.expectedBytes) && hashOk) {
                 finalizeDownload(ds, spec, partFile, finalFile)
                 return true
             }
             // Corrupt/tampered/short copy — drop the partial and re-fetch from scratch.
             Log.status(TAG, "checksum mismatch for ${spec.fileName}; refetching")
             partFile.delete()
+            ParallelRangeDownloader.bitmapFile(partFile).delete()
             ds.removeKeys(listOf(validatorKey(spec)))
         } catch (e: CancellationException) {
             // Cooperative cancellation (worker stopped): keep the `.part` so the
@@ -503,7 +513,7 @@ private suspend fun streamToPart(
     ds: DataStoreUtils,
     spec: DownloadSpec,
     partFile: File,
-) {
+): String? {
     // fileName can name a subdirectory ("small100/encoder.ncnn.bin"). FileOutputStream does not
     // create missing parents, so without this every attempt died with ENOENT before a single byte
     // was written — which is exactly how the SMaLL-100 download hung at 0% with no error.
@@ -547,23 +557,49 @@ private suspend fun streamToPart(
                 // is nothing to stream: return so the caller finalizes it.
                 // Otherwise it can never satisfy a Range request again, so
                 // drop it and fail this attempt; the retry restarts clean.
-                if (partAlreadyComplete(conn, spec, partFile)) return
+                if (partAlreadyComplete(conn, spec, partFile)) return null
                 partFile.delete()
                 ds.removeKeys(listOf(validatorKey(spec)))
                 throw IOException("Range not satisfiable for ${spec.url}; partial discarded")
             }
             else -> throw IOException("Unexpected HTTP $code for ${spec.url}")
         }
-        responseValidator(conn)?.let { ds.setString(validatorKey(spec), it) }
+        val validator = responseValidator(conn)
+        validator?.let { ds.setString(validatorKey(spec), it) }
         // contentLengthLong is the *remaining* bytes; add the resume offset for the total.
         val remaining = conn.contentLengthLong
         val total = if (remaining >= 0) startOffset + remaining else -1L
 
+        // Unknown-size fresh transfers that turn out large on a byte-range server upgrade straight
+        // to parallel ranged connections, reusing the already-open stream for chunk 0.
+        val acceptsRanges = conn.getHeaderField("Accept-Ranges")
+            ?.contains("bytes", ignoreCase = true) == true
+        val canUpgrade = !append && startOffset == 0L && acceptsRanges
+        if (canUpgrade && total >= ParallelRangeDownloader.minParallelBytes) {
+            if (
+                ParallelRangeDownloader.upgradeInitialStreamToParallel(
+                    ds = ds,
+                    spec = spec,
+                    partFile = partFile,
+                    totalBytes = total,
+                    validator = validator,
+                    initialStream = conn.inputStream,
+                )
+            ) {
+                return null
+            }
+        }
+
         publishInitialProgress(ds, spec, total, startOffset)
 
+        val digest = if (!append && startOffset == 0L && spec.sha256 != null) {
+            MessageDigest.getInstance("SHA-256")
+        } else {
+            null
+        }
         val bytesWritten = FileOutputStream(partFile, append).use { output ->
             val written = conn.inputStream.use { input ->
-                copyStreamed(input, output, ds, spec, total, startOffset)
+                copyStreamed(input, output, ds, spec, total, startOffset, digest)
             }
             output.fd.sync()
             written
@@ -573,6 +609,7 @@ private suspend fun streamToPart(
                 "Truncated download for ${spec.url}: received $bytesWritten of $remaining bytes",
             )
         }
+        return digest?.digest()?.joinToString("") { "%02x".format(it) }
     } finally {
         conn.disconnect()
     }
@@ -620,7 +657,8 @@ private suspend fun copyStreamed(
     ds: DataStoreUtils,
     spec: DownloadSpec,
     total: Long,
-    startOffset: Long
+    startOffset: Long,
+    digest: MessageDigest? = null,
 ): Long {
     val tracker = ProgressTracker(ds, spec, total, startOffset)
     val buf = ByteArray(DOWNLOAD_BUFFER_SIZE)
@@ -630,6 +668,7 @@ private suspend fun copyStreamed(
         val n = input.read(buf)
         if (n < 0) break
         output.write(buf, 0, n)
+        digest?.update(buf, 0, n)
         written += n
         tracker.advance(n)
     }
