@@ -1,6 +1,8 @@
 package com.vayunmathur.flashcards.ui.dialogs
 
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -8,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import com.vayunmathur.flashcards.R
 import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.OutlinedTextField
@@ -23,6 +26,10 @@ import com.vayunmathur.library.ui.R as UiR
 @Composable
 fun PresetNameDialog(onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
     var name by remember { mutableStateOf("") }
+    val submit = {
+        val trimmed = name.trim()
+        if (trimmed.isNotEmpty()) onConfirm(trimmed)
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.save_preset)) },
@@ -32,11 +39,13 @@ fun PresetNameDialog(onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
                 onValueChange = { name = it },
                 label = { Text(stringResource(R.string.preset_name)) },
                 singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { submit() }),
                 modifier = Modifier.fillMaxWidth(),
             )
         },
         confirmButton = {
-            TextButton(onClick = { if (name.isNotBlank()) onConfirm(name.trim()) }) {
+            TextButton(onClick = submit, enabled = name.isNotBlank()) {
                 Text(stringResource(UiR.string.save))
             }
         },

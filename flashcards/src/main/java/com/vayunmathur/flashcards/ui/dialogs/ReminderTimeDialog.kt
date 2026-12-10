@@ -1,11 +1,17 @@
 package com.vayunmathur.flashcards.ui.dialogs
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.flashcards.R
 import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
+import com.vayunmathur.library.ui.TimePicker
 import com.vayunmathur.library.ui.rememberTimePickerState
 import com.vayunmathur.library.ui.R as UiR
 
@@ -25,7 +31,14 @@ fun ReminderTimeDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.setting_reminder_time)) },
-        text = { androidx.compose.material3.TimePicker(state = timeState) },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                TimePicker(state = timeState)
+            }
+        },
         confirmButton = {
             TextButton(onClick = { onConfirm(timeState.hour, timeState.minute) }) {
                 Text(stringResource(UiR.string.save))

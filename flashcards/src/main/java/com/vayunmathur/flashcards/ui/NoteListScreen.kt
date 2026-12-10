@@ -1,6 +1,8 @@
 package com.vayunmathur.flashcards.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -9,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -16,13 +19,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.flashcards.R
-import com.vayunmathur.flashcards.ui.NoteListActions
-import com.vayunmathur.flashcards.ui.NoteListUiState
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
-import com.vayunmathur.library.ui.ScaffoldSearch
 import com.vayunmathur.library.ui.DropdownMenu
 import com.vayunmathur.library.ui.DropdownMenuItem
 import com.vayunmathur.library.ui.EmptyState
@@ -35,6 +36,7 @@ import com.vayunmathur.library.ui.IconMoreVert
 import com.vayunmathur.library.ui.IconShare
 import com.vayunmathur.library.ui.IconUpload
 import com.vayunmathur.library.ui.IconVisibilityOff
+import com.vayunmathur.library.ui.ScaffoldSearch
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.rememberSelectionState
 import com.vayunmathur.library.ui.R as UiR
@@ -57,6 +59,9 @@ fun NoteListScreen(
     var selectedTags by remember { mutableStateOf(emptySet<String>()) }
     val selection = rememberSelectionState<Long>()
     var overflow by remember { mutableStateOf(false) }
+
+    BackHandler(enabled = selection.isActive) { selection.clear() }
+    LaunchedEffect(selection.isActive) { overflow = false }
 
     val byQuery = if (query.isBlank()) {
         state.notes
@@ -84,10 +89,16 @@ fun NoteListScreen(
         ) else null,
         title = {
             if (selection.isActive) {
-                Text(pluralStringResource(R.plurals.selected_count, selection.count, selection.count))
+                Text(
+                    pluralStringResource(R.plurals.selected_count, selection.count, selection.count),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             } else {
                 Text(
                     state.deckName,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = if (deckNameSharedKey == null) Modifier else Modifier.sharedText(deckNameSharedKey),
                 )
             }
@@ -184,7 +195,7 @@ fun NoteListScreen(
                 )
             }
             when {
-                !state.hasLoaded && state.notes.isEmpty() -> androidx.compose.foundation.layout.Box(
+                !state.hasLoaded && state.notes.isEmpty() -> Box(
                     modifier = Modifier.fillMaxSize(),
                 )
                 state.notes.isEmpty() -> EmptyState(
@@ -193,8 +204,15 @@ fun NoteListScreen(
                     icon = { IconAdd() },
                     modifier = Modifier.fillMaxSize(),
                 )
+                filtered.isEmpty() -> EmptyState(
+                    title = stringResource(R.string.no_matching_cards),
+                    modifier = Modifier.fillMaxSize(),
+                )
                 !plainList -> ReorderableNoteList(filtered, actions, selection)
-                else -> LazyColumn(Modifier.fillMaxSize()) {
+                else -> LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(bottom = if (selection.isActive) 0.dp else 88.dp),
+                ) {
                     items(filtered, key = { it.note.id }) { row ->
                         NoteRowItem(
                             row = row,

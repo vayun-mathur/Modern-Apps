@@ -1,11 +1,13 @@
 package com.vayunmathur.flashcards.ui
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -17,24 +19,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.flashcards.R
-import com.vayunmathur.flashcards.Route
-import com.vayunmathur.flashcards.data.Deck
-import com.vayunmathur.flashcards.ui.DeckListActions
-import com.vayunmathur.flashcards.ui.DeckListUiState
-import com.vayunmathur.flashcards.ui.DeckSummary
-import com.vayunmathur.flashcards.platform.FlashcardsViewModel
-import com.vayunmathur.flashcards.platform.addDeckImpl
-import com.vayunmathur.flashcards.platform.deleteDeckImpl
-import com.vayunmathur.flashcards.platform.reorderDecksImpl
-import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.FloatingActionButton
@@ -47,12 +41,9 @@ import com.vayunmathur.library.ui.ListItem
 import com.vayunmathur.library.ui.ReorderableItem
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.TextButton
-import com.vayunmathur.library.ui.TextField
+import com.vayunmathur.library.ui.animatedDp
 import com.vayunmathur.library.ui.rememberReorderableLazyListState
 import com.vayunmathur.library.ui.reorderDragHandle
-import com.vayunmathur.library.ui.animatedDp
-import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.sharedText
 import kotlin.math.roundToInt
 
@@ -106,10 +97,16 @@ fun DeckListScreen(
             )
             return@AppScaffold
         }
+        val layoutDirection = LocalLayoutDirection.current
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = paddingValues,
+            contentPadding = PaddingValues(
+                start = paddingValues.calculateStartPadding(layoutDirection),
+                top = paddingValues.calculateTopPadding(),
+                end = paddingValues.calculateEndPadding(layoutDirection),
+                bottom = paddingValues.calculateBottomPadding() + 88.dp,
+            ),
         ) {
             items(localDecks, key = { it.deck.id }) { summary ->
                 val dragging = reorderState.draggingKey == summary.deck.id
@@ -159,6 +156,8 @@ private fun DeckRow(
         headlineContent = {
             Text(
                 summary.deck.name,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.sharedText("flashcards-deck-name-${summary.deck.id}"),
             )
         },
@@ -171,15 +170,20 @@ private fun DeckRow(
                     summary.newCount,
                     summary.totalCount,
                 ),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         },
         trailingContent = {
-            Row {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 if (summary.dueCount > 0 || summary.newCount > 0) {
                     IconButton(onClick = onReview) { IconPlay() }
                 }
                 // Drag grip: not a button — the reorder modifier owns the gesture.
-                androidx.compose.foundation.layout.Box(modifier = modifier) { IconDragHandle() }
+                Box(
+                    modifier = modifier.size(48.dp),
+                    contentAlignment = Alignment.Center,
+                ) { IconDragHandle() }
             }
         },
         modifier = Modifier.combinedClickable(onClick = onOpen, onLongClick = onLongPress),

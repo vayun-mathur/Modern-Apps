@@ -375,8 +375,9 @@ internal fun FlashcardsViewModel.importApkgImpl(uri: Uri) = launchIoImpl {
     val message = withContext(Dispatchers.IO) {
         runCatching {
             repository.importApkg(context, uri)
-        }.getOrElse { it.message ?: "Import failed" }
+        }.getOrElse { it.message ?: context.getString(R.string.import_failed) }
     }
+    AppMessages.show(message)
     messageFlow.emit(message)
 }
 

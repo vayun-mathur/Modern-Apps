@@ -4,7 +4,7 @@
 
 _Install: ./install flashcards (dev by default)._
 - Gradle: :flashcards / dir: flashcards/
-- Package roots present: ui, data
+- Package roots present: ui, data, domain, platform
 - Entry files: MainActivity.kt, Route.kt
 - Deps: :library:room, :library:image, :library:xr
 - Metadata: metadata_data/flashcards.md (present)
@@ -13,9 +13,8 @@ _Install: ./install flashcards (dev by default)._
 ## Overview
 **Purpose:** Offline spaced-repetition flashcards — Anki-style notes/templates/decks with FSRS scheduling, review reminders, deck file sharing, APKG import/export. 100% offline.
 **Key features:** Note-type editor + templating (`TemplateEngine`, `HtmlConvert`), card generation, review sessions with grading, FSRS optimizer, stats/charts, TTS speaker, media store; reminders via `ReviewReminderWorker`.
-**Entry points:** `MainActivity.kt` → `ui/DeckListPage.kt` → `util/FlashcardsViewModel.kt` → `data/FlashcardsRepository.kt` → `util/Scheduler.kt` → `ui/ReviewPage.kt`.
+**Entry points:** `MainActivity.kt` → `ui/DeckListPage.kt` → `platform/FlashcardsViewModel.kt` → `data/FlashcardsRepository.kt` → `domain/Scheduler.kt` → `ui/ReviewPage.kt`.
 **Gotchas:**
-- `util/` is NOT a closed package root — don't add more files there
 - Scheduling correctness (FSRS) is the product — scheduler changes need review-log-driven tests, not just UI checks
 - APKG import/export must stay compatible with Anki's format — test round-trips, not just one direction
 - Platform backup must never ship the raw SQLCipher DB: its passphrase is wrapped by a non-exportable KeyStore key, so a restored raw copy cannot be opened. The DB travels only via `platform/AppBackupAgent` + `SqlCipherDbCodec` (plaintext in the payload, re-encrypted under the new device's passphrase, minted by `flashcardsDbConfigs` when restore runs before first launch)
@@ -30,6 +29,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 ### data/ — notes, decks, review log (Room)
 - com/vayunmathur/flashcards/data/FlashcardsDatabase.kt
 - com/vayunmathur/flashcards/data/FlashcardsRepository.kt
+- com/vayunmathur/flashcards/data/CardGenerator.kt
 - com/vayunmathur/flashcards/data/Note.kt
 - com/vayunmathur/flashcards/data/NoteType.kt
 - com/vayunmathur/flashcards/data/NoteTypeField.kt
@@ -37,43 +37,58 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/flashcards/data/CardTemplate.kt
 - com/vayunmathur/flashcards/data/Deck.kt
 - com/vayunmathur/flashcards/data/ReviewLog.kt
-### util/ — ViewModel, scheduler, import/export
-- com/vayunmathur/flashcards/util/FlashcardsViewModel.kt
-- com/vayunmathur/flashcards/util/FlashcardsViewModelHelper.kt
-- com/vayunmathur/flashcards/util/FlashcardsUiContract.kt
-- com/vayunmathur/flashcards/util/Scheduler.kt
-- com/vayunmathur/flashcards/util/FsrsOptimizer.kt
-- com/vayunmathur/flashcards/util/ReviewSession.kt
-- com/vayunmathur/flashcards/util/CardGenerator.kt
-- com/vayunmathur/flashcards/util/TemplateEngine.kt
-- com/vayunmathur/flashcards/util/HtmlConvert.kt
-- com/vayunmathur/flashcards/util/ApkgImport.kt
-- com/vayunmathur/flashcards/util/ApkgExport.kt
-- com/vayunmathur/flashcards/util/DeckIo.kt
-- com/vayunmathur/flashcards/util/MediaStore.kt
-- com/vayunmathur/flashcards/util/TtsSpeaker.kt
-- com/vayunmathur/flashcards/util/ReviewReminderWorker.kt
+### domain/ — scheduler, templating, CSV
+- com/vayunmathur/flashcards/domain/Scheduler.kt
+- com/vayunmathur/flashcards/domain/FsrsOptimizer.kt
+- com/vayunmathur/flashcards/domain/ReviewSession.kt
+- com/vayunmathur/flashcards/domain/TemplateEngine.kt
+- com/vayunmathur/flashcards/domain/HtmlConvert.kt
+- com/vayunmathur/flashcards/domain/DeckIo.kt
+### platform/ — ViewModel, APKG, media, TTS, reminders, backup
+- com/vayunmathur/flashcards/platform/FlashcardsViewModel.kt
+- com/vayunmathur/flashcards/platform/FlashcardsViewModelHelper.kt
+- com/vayunmathur/flashcards/platform/FlashcardsDeckOps.kt
+- com/vayunmathur/flashcards/platform/FlashcardsNoteOps.kt
+- com/vayunmathur/flashcards/platform/FlashcardsSettingsOps.kt
+- com/vayunmathur/flashcards/platform/ApkgImport.kt
+- com/vayunmathur/flashcards/platform/ApkgExport.kt
+- com/vayunmathur/flashcards/platform/MediaStore.kt
+- com/vayunmathur/flashcards/platform/TtsSpeaker.kt
+- com/vayunmathur/flashcards/platform/ReviewReminderWorker.kt
 - com/vayunmathur/flashcards/platform/AppBackupAgent.kt — platform backup agent: SQLCipher codec round-trip for the DB plus settings datastore and media dir; the raw encrypted DB and `secure_prefs` are excluded in `res/xml/data_extraction_rules.xml` (device transfer)
-### ui/ — decks, notes, review, stats
+### ui/ — decks, notes, review, stats, settings
+- com/vayunmathur/flashcards/ui/FlashcardsUiContract.kt
+- com/vayunmathur/flashcards/ui/NoteTypeUiContract.kt
+- com/vayunmathur/flashcards/ui/ReviewUiContract.kt
 - com/vayunmathur/flashcards/ui/DeckListPage.kt
+- com/vayunmathur/flashcards/ui/DeckListScreen.kt
 - com/vayunmathur/flashcards/ui/Navigation.kt — tab stack plus `DialogPage()` entries
 - com/vayunmathur/flashcards/ui/FlashcardsDialogEntries.kt — dialog route entries (perform the action, pop)
 - com/vayunmathur/flashcards/ui/ReviewPage.kt
+- com/vayunmathur/flashcards/ui/ReviewScreen.kt
 - com/vayunmathur/flashcards/ui/ReviewGradeButtons.kt
 - com/vayunmathur/flashcards/ui/StudyModeRow.kt
 - com/vayunmathur/flashcards/ui/NoteListPage.kt
 - com/vayunmathur/flashcards/ui/NoteListScreen.kt
 - com/vayunmathur/flashcards/ui/NoteRowItem.kt
 - com/vayunmathur/flashcards/ui/NoteEditPage.kt
+- com/vayunmathur/flashcards/ui/NoteEditScreen.kt
 - com/vayunmathur/flashcards/ui/NoteListFileHelpers.kt
 - com/vayunmathur/flashcards/ui/ReorderableNoteList.kt
 - com/vayunmathur/flashcards/ui/NoteTypeEditorPage.kt
+- com/vayunmathur/flashcards/ui/NoteTypeListScreen.kt
+- com/vayunmathur/flashcards/ui/NoteTypeEditPage.kt
+- com/vayunmathur/flashcards/ui/NoteTypeEditScreen.kt
 - com/vayunmathur/flashcards/ui/NoteTypeEditorSection.kt
 - com/vayunmathur/flashcards/ui/TagFilterRow.kt
 - com/vayunmathur/flashcards/ui/StatsPage.kt
+- com/vayunmathur/flashcards/ui/StatsScreen.kt
 - com/vayunmathur/flashcards/ui/FlashcardsCharts.kt
+- com/vayunmathur/flashcards/ui/ReviewBarChart.kt
+- com/vayunmathur/flashcards/ui/ReviewHeatmap.kt
 - com/vayunmathur/flashcards/ui/MarkdownContent.kt
 - com/vayunmathur/flashcards/ui/SettingsPage.kt
+- com/vayunmathur/flashcards/ui/SettingsScreen.kt
 ### ui/dialogs/ — stateless dialog contents for the dialog routes
 - com/vayunmathur/flashcards/ui/dialogs/AddDeckDialog.kt
 - com/vayunmathur/flashcards/ui/dialogs/DeleteDeckDialog.kt

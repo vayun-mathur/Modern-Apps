@@ -8,8 +8,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.vayunmathur.flashcards.ui.StudyMode
 import com.vayunmathur.library.ui.RadioButton
 import com.vayunmathur.library.ui.Text
 
@@ -25,6 +25,11 @@ fun ModeRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RadioButton(selected = selected == value, onClick = { onSelect(value) })
-        Text(stringResource(labelRes), modifier = Modifier.padding(start = 8.dp))
+        Text(
+            stringResource(labelRes),
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).padding(start = 8.dp),
+        )
     }
 }

@@ -62,8 +62,7 @@ object ApkgImport {
                 val newer = File(work, "collection.anki21b").exists()
                 throw ApkgFormatException(
                     if (newer) {
-                        "This .apkg uses the newer Anki format. Re-export it with " +
-                            "\"Support older Anki versions\" enabled."
+                        "Unsupported newer Anki format; export for older Anki"
                     } else {
                         "Not a valid .apkg file"
                     },

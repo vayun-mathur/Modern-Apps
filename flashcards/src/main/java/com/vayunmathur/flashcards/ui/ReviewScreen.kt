@@ -5,11 +5,12 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -27,27 +28,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.flashcards.R
-import com.vayunmathur.flashcards.Route
-import com.vayunmathur.flashcards.platform.FlashcardsViewModel
-import com.vayunmathur.flashcards.platform.startSessionImpl
-import com.vayunmathur.flashcards.platform.gradeCurrentImpl
-import com.vayunmathur.flashcards.platform.undoReviewImpl
-import com.vayunmathur.flashcards.platform.suspendCurrentCardImpl
-import com.vayunmathur.flashcards.platform.speakImpl
 import com.vayunmathur.flashcards.domain.Grade
-import com.vayunmathur.flashcards.ui.ReviewActions
-import com.vayunmathur.flashcards.ui.ReviewUiState
-import com.vayunmathur.flashcards.ui.StudyMode
-import com.vayunmathur.flashcards.ui.StudyParams
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
-import com.vayunmathur.library.ui.ButtonDefaults
 import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.HorizontalDivider
 import com.vayunmathur.library.ui.IconButton
@@ -56,11 +46,10 @@ import com.vayunmathur.library.ui.IconVisibilityOff
 import com.vayunmathur.library.ui.IconVolumeUp
 import com.vayunmathur.library.ui.LinearProgressIndicator
 import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.Motion
 import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.animatedFloat
-import com.vayunmathur.library.ui.Motion
-import com.vayunmathur.library.util.NavBackStack
 import kotlin.math.abs
 
 /**
@@ -101,6 +90,8 @@ fun ReviewScreen(
                         state.reviewCount,
                     ),
                     style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         },
@@ -165,6 +156,8 @@ fun ReviewScreen(
                     onValueChange = { typed = it },
                     label = { Text(stringResource(R.string.type_answer)) },
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { revealed = true }),
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                 )
             }

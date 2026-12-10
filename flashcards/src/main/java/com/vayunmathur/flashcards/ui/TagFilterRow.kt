@@ -8,6 +8,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.FilterChip
 import com.vayunmathur.library.ui.Text
@@ -29,7 +30,7 @@ fun TagFilterRow(
             FilterChip(
                 selected = tag in selected,
                 onClick = { onToggle(tag) },
-                label = { Text(tag) },
+                label = { Text(tag, maxLines = 1, overflow = TextOverflow.Ellipsis) },
             )
         }
     }

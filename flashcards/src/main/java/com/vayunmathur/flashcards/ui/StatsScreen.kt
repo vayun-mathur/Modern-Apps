@@ -13,33 +13,23 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.flashcards.R
-import com.vayunmathur.flashcards.Route
-import com.vayunmathur.flashcards.data.CardState
-import com.vayunmathur.flashcards.ui.DailyStat
-import com.vayunmathur.flashcards.ui.DeckOption
-import com.vayunmathur.flashcards.platform.FlashcardsViewModel
-import com.vayunmathur.flashcards.ui.StatsActions
-import com.vayunmathur.flashcards.platform.reviewLogsForImpl
-import com.vayunmathur.flashcards.ui.StatsUiState
-import com.vayunmathur.library.ui.EmptyState
-import com.vayunmathur.library.ui.FilterChip
 import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.ExpandVisibility
+import com.vayunmathur.library.ui.FilterChip
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.SecondaryTabRow
 import com.vayunmathur.library.ui.Tab
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.util.NavBackStack
 import java.time.LocalDate
 
 /** Statistics for the selected deck. ViewModel-free so previews can render it. */
@@ -56,75 +46,86 @@ fun StatsScreen(state: StatsUiState, actions: StatsActions) {
         title = stringResource(R.string.nav_stats),
         onNavigateBack = { actions.back() },
     ) { paddingValues ->
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .verticalScroll(rememberScrollState()),
-        ) {
-            ExpandVisibility(visible = state.deckOptions.size > 1) {
-                Row(
-                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    state.deckOptions.forEach { option ->
-                        FilterChip(
-                            selected = option.id == state.selectedDeckId,
-                            onClick = { actions.selectDeck(option.id) },
-                            label = { Text(option.name) },
-                        )
-                    }
-                }
-            }
-
-            SummaryRow(state)
-
-            SecondaryTabRow(selectedTabIndex = period) {
-                PeriodTab(R.string.period_week, 0, period) { period = 0 }
-                PeriodTab(R.string.period_month, 1, period) { period = 1 }
-                PeriodTab(R.string.period_year, 2, period) { period = 2 }
-            }
-
-            if (state.totalReviews == 0) {
+        if (state.totalReviews == 0) {
+            Column(Modifier.fillMaxSize().padding(paddingValues)) {
+                DeckFilterChips(state, actions)
+                SummaryRow(state)
+                PeriodTabs(period) { period = it }
                 EmptyState(
                     title = stringResource(R.string.no_reviews),
                     message = stringResource(R.string.no_reviews_hint),
-                    modifier = Modifier.fillMaxWidth().padding(top = 48.dp),
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
                 )
-            } else {
+            }
+        } else {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .padding(paddingValues)
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                DeckFilterChips(state, actions)
+                SummaryRow(state)
+                PeriodTabs(period) { period = it }
                 ReviewBarChart(
                     data = windowedData(state.daily, windowDays),
                     modifier = Modifier.fillMaxWidth().padding(16.dp),
                 )
-            }
-
-            ChartSection(stringResource(R.string.stat_heatmap)) {
-                ReviewHeatmap(
-                    days = state.heatmap,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                )
-            }
-
-            ExpandVisibility(visible = state.forecast.any { it.count > 0 }) {
-                ChartSection(stringResource(R.string.stat_forecast)) {
-                    ReviewBarChart(
-                        data = state.forecast.map {
-                            LocalDate.ofEpochDay(it.epochDay).dayOfMonth.toString() to it.count.toDouble()
-                        },
-                        modifier = Modifier.fillMaxWidth().padding(16.dp),
+                ChartSection(stringResource(R.string.stat_heatmap)) {
+                    ReviewHeatmap(
+                        days = state.heatmap,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                     )
                 }
-            }
 
-            ExpandVisibility(visible = state.retentionBuckets.any { it.second > 0f }) {
-                ChartSection(stringResource(R.string.stat_retention_by_interval)) {
-                    ReviewBarChart(
-                        data = state.retentionBuckets.map { it.first to (it.second * 100).toDouble() },
-                        modifier = Modifier.fillMaxWidth().padding(16.dp),
-                    )
+                ExpandVisibility(visible = state.forecast.any { it.count > 0 }) {
+                    ChartSection(stringResource(R.string.stat_forecast)) {
+                        ReviewBarChart(
+                            data = state.forecast.map {
+                                LocalDate.ofEpochDay(it.epochDay).dayOfMonth.toString() to it.count.toDouble()
+                            },
+                            modifier = Modifier.fillMaxWidth().padding(16.dp),
+                        )
+                    }
+                }
+
+                ExpandVisibility(visible = state.retentionBuckets.any { it.second > 0f }) {
+                    ChartSection(stringResource(R.string.stat_retention_by_interval)) {
+                        ReviewBarChart(
+                            data = state.retentionBuckets.map { it.first to (it.second * 100).toDouble() },
+                            modifier = Modifier.fillMaxWidth().padding(16.dp),
+                        )
+                    }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun DeckFilterChips(state: StatsUiState, actions: StatsActions) {
+    ExpandVisibility(visible = state.deckOptions.size > 1) {
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            state.deckOptions.forEach { option ->
+                FilterChip(
+                    selected = option.id == state.selectedDeckId,
+                    onClick = { actions.selectDeck(option.id) },
+                    label = { Text(option.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PeriodTabs(period: Int, onSelect: (Int) -> Unit) {
+    SecondaryTabRow(selectedTabIndex = period) {
+        PeriodTab(R.string.period_week, 0, period) { onSelect(0) }
+        PeriodTab(R.string.period_month, 1, period) { onSelect(1) }
+        PeriodTab(R.string.period_year, 2, period) { onSelect(2) }
     }
 }
 
@@ -133,6 +134,8 @@ private fun ChartSection(title: String, content: @Composable () -> Unit) {
     Text(
         title,
         style = MaterialTheme.typography.titleMedium,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
         modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp),
     )
     content()
@@ -163,9 +166,25 @@ private fun SummaryRow(state: StatsUiState) {
 
 @Composable
 private fun StatLine(label: String, value: String) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, style = MaterialTheme.typography.titleMedium)
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).padding(end = 8.dp),
+        )
+        Text(
+            value,
+            style = MaterialTheme.typography.titleMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -174,7 +193,7 @@ private fun PeriodTab(labelRes: Int, index: Int, selected: Int, onClick: () -> U
     Tab(
         selected = selected == index,
         onClick = onClick,
-        text = { Text(stringResource(labelRes)) },
+        text = { Text(stringResource(labelRes), maxLines = 1, overflow = TextOverflow.Ellipsis) },
     )
 }
 

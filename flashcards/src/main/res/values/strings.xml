@@ -14,7 +14,7 @@
     <!-- DeckListPage: Subtitle summarising a deck's due, new and total card counts.
          %1$d = cards due for review, %2$d = new cards, %3$d = total cards. -->
     <plurals name="deck_summary">
-        <item quantity="one">%1$d due · %2$d new · %3$d cards</item>
+        <item quantity="one">%1$d due · %2$d new · %3$d card</item>
         <item quantity="other">%1$d due · %2$d new · %3$d cards</item>
     </plurals>
     <!-- DeckListPage: Empty state when no decks exist. -->
@@ -28,7 +28,10 @@
     <string name="study">Study</string>
     <!-- CardListPage: Empty state when a deck has no cards yet. -->
     <string name="no_cards">No cards yet</string>
-    <string name="no_cards_hint">Tap + to add a card, or import a CSV</string>
+    <string name="no_cards_hint">Tap + to add or import cards</string>
+    <string name="no_matching_cards">No matching cards</string>
+    <string name="no_other_decks">No other decks</string>
+    <string name="import_failed">Import failed</string>
     <!-- CardListPage: Share sheet title when exporting a deck. -->
     <string name="share_deck">Share deck</string>
 
@@ -43,7 +46,7 @@
     <string name="deck">Deck</string>
     <!-- NoteListPage: badge showing how many cards a note generates. %1$d = count. -->
     <plurals name="card_count_badge">
-        <item quantity="one">%1$d cards</item>
+        <item quantity="one">%1$d card</item>
         <item quantity="other">%1$d cards</item>
     </plurals>
 
@@ -63,19 +66,19 @@
     <string name="note_type_cloze">Cloze</string>
     <!-- Note type list subtitle. %1$d = fields, %2$d = templates, %3$d = notes. -->
     <plurals name="note_type_summary">
-        <item quantity="one">%1$d fields · %2$d templates · %3$d notes</item>
+        <item quantity="one">%1$d fields · %2$d templates · %3$d note</item>
         <item quantity="other">%1$d fields · %2$d templates · %3$d notes</item>
     </plurals>
     <!-- Confirm before deleting a note type. %1$s = name, %2$d = affected notes. -->
     <plurals name="delete_note_type_message">
-        <item quantity="one">Delete \"%1$s\" and its %2$d notes?</item>
+        <item quantity="one">Delete \"%1$s\" and its %2$d note?</item>
         <item quantity="other">Delete \"%1$s\" and its %2$d notes?</item>
     </plurals>
 
     <!-- Settings: data section. -->
     <string name="settings_data">Data</string>
     <string name="export_collection">Export collection</string>
-    <string name="export_collection_hint">Share all decks as an Anki .apkg file</string>
+    <string name="export_collection_hint">Share all decks (.apkg)</string>
 
     <!-- ReviewPage: Button that reveals the answer side of a card. -->
     <string name="show_answer">Show answer</string>
@@ -94,7 +97,7 @@
     <!-- StatsPage -->
     <string name="all_decks">All decks</string>
     <string name="no_reviews">No reviews yet</string>
-    <string name="no_reviews_hint">Study some cards to see your history</string>
+    <string name="no_reviews_hint">Study cards to see history</string>
     <string name="period_week">Week</string>
     <string name="period_month">Month</string>
     <string name="period_year">Year</string>
@@ -104,7 +107,7 @@
     <string name="stat_mature">Mature</string>
     <!-- %1$d = number of days. -->
     <plurals name="days_value">
-        <item quantity="one">%1$d days</item>
+        <item quantity="one">%1$d day</item>
         <item quantity="other">%1$d days</item>
     </plurals>
 
@@ -147,7 +150,7 @@
     <string name="remove_tag">Remove tag</string>
     <string name="tag_name">Tag</string>
     <string name="reset_scheduling">Reset scheduling</string>
-    <string name="reset_scheduling_message">Reset these cards back to new? Their review history will be cleared.</string>
+    <string name="reset_scheduling_message">Reset cards to new and clear history?</string>
     <string name="export_csv">Export CSV</string>
 
     <!-- Custom study -->
@@ -165,7 +168,7 @@
 
     <!-- Settings additions -->
     <string name="setting_auto_play">Auto-play audio</string>
-    <string name="setting_auto_play_hint">Read the front of each card aloud</string>
+    <string name="setting_auto_play_hint">Read cards aloud</string>
 
     <!-- Note editor toolbar -->
     <string name="insert_cloze">Cloze deletion</string>
@@ -186,12 +189,12 @@
     <!-- FSRS optimizer -->
     <string name="optimize_fsrs">Optimize FSRS parameters</string>
     <plurals name="optimize_fsrs_hint">
-        <item quantity="one">Estimates better scheduling from your review history (needs at least %1$d reviews)</item>
-        <item quantity="other">Estimates better scheduling from your review history (needs at least %1$d reviews)</item>
+        <item quantity="one">Tune scheduling from history (min %1$d review)</item>
+        <item quantity="other">Tune scheduling from history (min %1$d reviews)</item>
     </plurals>
-    <string name="optimize_fsrs_too_few">Not enough reviews to optimize yet (%1$d of %2$d)</string>
+    <string name="optimize_fsrs_too_few">Not enough reviews (%1$d/%2$d)</string>
     <plurals name="optimize_fsrs_done">
-        <item quantity="one">Updated FSRS parameters from %1$d reviews</item>
-        <item quantity="other">Updated FSRS parameters from %1$d reviews</item>
+        <item quantity="one">Updated FSRS from %1$d review</item>
+        <item quantity="other">Updated FSRS from %1$d reviews</item>
     </plurals>
 </resources>

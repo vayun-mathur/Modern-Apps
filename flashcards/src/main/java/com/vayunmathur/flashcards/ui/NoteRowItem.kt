@@ -2,14 +2,18 @@ package com.vayunmathur.flashcards.ui
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import com.vayunmathur.flashcards.R
-import com.vayunmathur.flashcards.ui.NoteRow
 import com.vayunmathur.library.ui.Checkbox
 import com.vayunmathur.library.ui.IconDragHandle
 import com.vayunmathur.library.ui.ListItem
@@ -29,6 +33,7 @@ fun NoteRowItem(
 ) {
     val fields = row.note.fieldList
     val muted = row.suspended
+    val backPreview = fields.getOrNull(1).orEmpty().substringBefore('\n').take(60)
     ListItem(
         leadingContent = if (selection.isActive) {
             {
@@ -41,26 +46,48 @@ fun NoteRowItem(
             null
         },
         headlineContent = {
-            Text(parseMarkdown(row.note.sortField.substringBefore('\n').take(60), showMarkers = false))
+            Text(
+                parseMarkdown(row.note.sortField.substringBefore('\n').take(60), showMarkers = false),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         },
-        supportingContent = {
-            Text(parseMarkdown(fields.getOrNull(1).orEmpty().substringBefore('\n').take(60), showMarkers = false))
+        supportingContent = if (backPreview.isNotBlank()) {
+            {
+                Text(
+                    parseMarkdown(backPreview, showMarkers = false),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        } else {
+            null
         },
         trailingContent = {
-            Row {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 if (muted) {
                     Text(
                         stringResource(R.string.suspended_badge),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.error,
+                        maxLines = 1,
                     )
                 }
                 if (row.cardCount != 1) {
-                    Text(pluralStringResource(R.plurals.card_count_badge, row.cardCount, row.cardCount))
+                    Text(
+                        pluralStringResource(R.plurals.card_count_badge, row.cardCount, row.cardCount),
+                        maxLines = 1,
+                    )
                 }
                 if (!selection.isActive && draggable) {
                     // Drag grip: not a button — the reorder modifier owns the gesture.
-                    androidx.compose.foundation.layout.Box(modifier = modifier) { IconDragHandle() }
+                    Box(
+                        modifier = modifier.size(48.dp),
+                        contentAlignment = Alignment.Center,
+                    ) { IconDragHandle() }
                 }
             }
         },
