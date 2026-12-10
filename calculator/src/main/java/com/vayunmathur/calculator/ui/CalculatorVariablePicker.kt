@@ -64,7 +64,13 @@ internal fun VariablePickerButton(
             Expression.assignableVariableNames.forEach { name ->
                 val value = variables[name]
                 DropdownMenuItem(
-                    text = { Text(if (value != null) "$name = $value" else name) },
+                    text = {
+                        Text(
+                            if (value != null) "$name = $value" else name,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
                     onClick = {
                         actions.insertVariable(name)
                         expanded = false

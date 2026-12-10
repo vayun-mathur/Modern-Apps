@@ -1,19 +1,22 @@
 package com.vayunmathur.calculator.ui
+
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
@@ -24,6 +27,7 @@ import com.vayunmathur.library.ui.AppBarAlignment
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.DesktopMaxWidthContainer
+import com.vayunmathur.library.ui.ErrorState
 import com.vayunmathur.library.ui.ExpandVisibility
 import com.vayunmathur.library.ui.FilledTonalIconButton
 import com.vayunmathur.library.ui.IconSwapLanguages
@@ -42,87 +46,113 @@ fun UnitConverterScreen(
     state: UnitConverterUiState,
     actions: UnitConverterActions,
 ) {
+    val focusManager = LocalFocusManager.current
     AppScaffold(
         title = stringResource(R.string.units),
         alignment = AppBarAlignment.Center,
+        isRefreshing = state.isCurrencyCategory && state.currencyLoading,
+        onRefresh = if (state.isCurrencyCategory) actions::retryCurrency else null,
+        refreshEnabled = state.isCurrencyCategory,
     ) { padding ->
         val category = state.categories.getOrNull(state.selectedCategoryIndex)
+        val currencyEmpty = category != null && state.isCurrencyCategory && category.units.isEmpty()
         // Sibling tool, never list-detail: a single converter form, letterboxed
         // on expanded windows so it keeps a readable measure.
         DesktopMaxWidthContainer(Modifier.padding(padding)) {
-            Column(
-                Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState()),
-            ) {
+            Column(Modifier.fillMaxSize()) {
                 CategoryDropdown(
                     categories = state.categories,
                     selectedIndex = state.selectedCategoryIndex,
                     onSelect = actions::selectCategory,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.lg, vertical = Spacing.xs),
                 )
-                if (category != null && state.isCurrencyCategory && category.units.isEmpty()) {
-                    CurrencyStatus(
-                        loading = state.currencyLoading,
-                        error = state.currencyError,
-                        onRetry = actions::retryCurrency,
-                    )
-                }
-                ExpandVisibility(
-                    visible = category != null &&
-                        !(state.isCurrencyCategory && category.units.isEmpty()),
-                ) {
-                    if (category != null) {
-                        Column(
-                            Modifier.fillMaxWidth().padding(Spacing.lg),
-                            verticalArrangement = Arrangement.spacedBy(Spacing.md),
-                        ) {
-                            OutlinedTextField(
-                                value = state.inputText,
-                                onValueChange = actions::setConverterInput,
-                                label = { Text(stringResource(R.string.converter_value)) },
-                                singleLine = true,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                            Row(verticalAlignment = Alignment.Bottom) {
-                                LabeledUnitDropdown(
-                                    label = stringResource(R.string.converter_from),
-                                    units = category.units,
-                                    selectedToken = state.fromToken,
-                                    onSelect = actions::setFrom,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                FilledTonalIconButton(
-                                    onClick = actions::swapUnits,
-                                    modifier = Modifier.padding(horizontal = Spacing.sm),
-                                ) { IconSwapLanguages() }
-                                LabeledUnitDropdown(
-                                    label = stringResource(R.string.converter_to),
-                                    units = category.units,
-                                    selectedToken = state.toToken,
-                                    onSelect = actions::setTo,
-                                    modifier = Modifier.weight(1f),
-                                )
-                            }
-                            val toSymbol =
-                                category.units
-                                    .firstOrNull { it.token == state.toToken }
-                                    ?.symbol
-                                    .orEmpty()
-                            Card(Modifier.fillMaxWidth()) {
-                                Column(Modifier.padding(Spacing.lg)) {
-                                    Text(
-                                        stringResource(R.string.converter_result),
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        fontSize = 14.sp,
+                if (currencyEmpty) {
+                    if (state.currencyLoading) {
+                        Box(Modifier.weight(1f).fillMaxWidth())
+                    } else {
+                        ErrorState(
+                            title = state.currencyError ?: stringResource(R.string.currency_unavailable),
+                            retryLabel = stringResource(R.string.currency_retry),
+                            onRetry = actions::retryCurrency,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                } else {
+                    Column(
+                        Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState()),
+                    ) {
+                        ExpandVisibility(visible = category != null) {
+                            if (category != null) {
+                                Column(
+                                    Modifier.fillMaxWidth().padding(Spacing.lg),
+                                    verticalArrangement = Arrangement.spacedBy(Spacing.md),
+                                ) {
+                                    OutlinedTextField(
+                                        value = state.inputText,
+                                        onValueChange = actions::setConverterInput,
+                                        label = {
+                                            Text(
+                                                stringResource(R.string.converter_value),
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        },
+                                        singleLine = true,
+                                        keyboardOptions =
+                                            KeyboardOptions(
+                                                keyboardType = KeyboardType.Decimal,
+                                                imeAction = ImeAction.Done,
+                                            ),
+                                        keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
+                                        modifier = Modifier.fillMaxWidth(),
                                     )
-                                    Text(
-                                        if (state.outputText.isEmpty()) "—" else "${state.outputText} $toSymbol",
-                                        fontSize = 28.sp,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
+                                    Row(verticalAlignment = Alignment.Bottom) {
+                                        LabeledUnitDropdown(
+                                            label = stringResource(R.string.converter_from),
+                                            units = category.units,
+                                            selectedToken = state.fromToken,
+                                            onSelect = actions::setFrom,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        FilledTonalIconButton(
+                                            onClick = actions::swapUnits,
+                                            modifier = Modifier.padding(horizontal = Spacing.sm),
+                                        ) { IconSwapLanguages() }
+                                        LabeledUnitDropdown(
+                                            label = stringResource(R.string.converter_to),
+                                            units = category.units,
+                                            selectedToken = state.toToken,
+                                            onSelect = actions::setTo,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                    }
+                                    val toSymbol =
+                                        category.units
+                                            .firstOrNull { it.token == state.toToken }
+                                            ?.symbol
+                                            .orEmpty()
+                                    Card(Modifier.fillMaxWidth()) {
+                                        Column(Modifier.padding(Spacing.lg)) {
+                                            Text(
+                                                stringResource(R.string.converter_result),
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                fontSize = 14.sp,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                            val displayOutput =
+                                                if (state.outputText.isEmpty()) "—" else "${state.outputText} $toSymbol"
+                                            Text(
+                                                displayOutput,
+                                                fontSize = 28.sp,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }

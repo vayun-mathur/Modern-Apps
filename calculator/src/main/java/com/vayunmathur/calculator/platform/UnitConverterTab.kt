@@ -102,7 +102,7 @@ class UnitConverterTab(
     private fun convert(category: UnitCategory): String {
         val from = category.units.firstOrNull { it.token == converterFromToken } ?: return ""
         val to = category.units.firstOrNull { it.token == converterToToken } ?: return ""
-        val value = converterValueText.toDoubleOrNull() ?: return ""
+        val value = converterValueText.trim().toDoubleOrNull() ?: return ""
         return formatResult(to.fromBase(from.toBase(value)))
     }
 

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
@@ -36,6 +37,8 @@ internal fun LandscapeDisplay(
     state: CalculatorUiState,
     modifier: Modifier = Modifier,
 ) {
+    val inputScroll = rememberScrollState()
+    LaunchedEffect(state.input) { inputScroll.scrollTo(inputScroll.maxValue) }
     val equation =
         renderInputForDisplay(state.input)
             .ifEmpty { "0" }
@@ -57,7 +60,7 @@ internal fun LandscapeDisplay(
         }
         Text(
             equation,
-            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            modifier = Modifier.fillMaxWidth().horizontalScroll(inputScroll),
             textAlign = TextAlign.End,
             fontSize = 26.sp,
             maxLines = 1,
@@ -169,7 +172,12 @@ private fun RowScope.LandscapeKeyButton(
         if (key.isEnterKey) {
             IconReturn()
         } else {
-            Text(label, fontSize = if (label.length >= 4) 13.sp else 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                label,
+                fontSize = if (label.length >= 4) 13.sp else 18.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }

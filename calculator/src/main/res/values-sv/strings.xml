@@ -20,7 +20,6 @@
     <string name="key_datetime">Datum och tid</string>
     <string name="select_time">Välj tid</string>
     <string name="ok">OK</string>
-    <string name="currency_loading">Hämtar växelkurser…</string>
     <string name="currency_unavailable">Växelkurser är inte tillgängliga</string>
     <string name="currency_retry">Försök igen</string>
     <string name="calculator_widget_label">Kalkylator</string>

@@ -20,7 +20,6 @@
     <string name="key_datetime">Data i godzina</string>
     <string name="select_time">Wybierz czas</string>
     <string name="ok">OK</string>
-    <string name="currency_loading">Pobieranie kursów wymiany…</string>
     <string name="currency_unavailable">Kursy wymiany walut są niedostępne</string>
     <string name="currency_retry">Ponów</string>
     <string name="calculator_widget_label">Kalkulator</string>

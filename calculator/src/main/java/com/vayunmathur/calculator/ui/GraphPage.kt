@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -19,6 +20,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,10 +37,13 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vayunmathur.calculator.R
@@ -237,11 +243,10 @@ private val EditorListMaxHeight = 240.dp
 internal fun FunctionEditors(
     state: GraphUiState,
     actions: GraphActions,
+    fillListHeight: Boolean = false,
 ) {
     var expanded by rememberSaveable { mutableStateOf(true) }
-    Column(Modifier.fillMaxWidth()) {
-        // Slim control strip: add a curve, or fold the list away and hand the whole screen
-        // to the canvas.
+    Column(if (fillListHeight) Modifier.fillMaxSize() else Modifier.fillMaxWidth()) {
         Row(
             Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -251,7 +256,7 @@ internal fun FunctionEditors(
                     actions.addFunction()
                     expanded = true
                 },
-                label = { Text(stringResource(R.string.add_function)) },
+                label = { Text(stringResource(R.string.add_function), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 leadingIcon = { IconAdd() },
             )
             Spacer(Modifier.weight(1f))
@@ -260,8 +265,14 @@ internal fun FunctionEditors(
             }
         }
         if (expanded) {
+            val listMod =
+                if (fillListHeight) {
+                    Modifier.fillMaxWidth().weight(1f)
+                } else {
+                    Modifier.fillMaxWidth().heightIn(max = EditorListMaxHeight)
+                }
             LazyColumn(
-                Modifier.fillMaxWidth().heightIn(max = EditorListMaxHeight),
+                listMod,
                 contentPadding = PaddingValues(start = 4.dp, end = 4.dp, bottom = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
@@ -277,12 +288,9 @@ private fun FunctionRow(
     actions: GraphActions,
     fn: GraphFunction,
 ) {
+    val focusManager = LocalFocusManager.current
     val error = fn.text.isNotBlank() && runCatching { Expression.parse(fn.text) }.isFailure
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        // The swatch doubles as the show/hide control — filled when the curve is drawn,
-        // hollow when it isn't. Folding the two together, and moving the polar toggle up
-        // beside the field, is what gets each function down from two rows to one. The dot
-        // is small but sits in a full-size touch target.
         Box(
             Modifier
                 .size(40.dp)
@@ -306,14 +314,16 @@ private fun FunctionRow(
             checked = fn.polar,
             onCheckedChange = { actions.togglePolar(fn.id) },
             modifier = Modifier.padding(end = 6.dp),
-        ) { Text(if (fn.polar) "r=" else "y=") }
+        ) { Text(if (fn.polar) "r=" else "y=", maxLines = 1, softWrap = false) }
         OutlinedTextField(
             value = fn.text,
             onValueChange = { actions.updateFunction(fn.id, it) },
             modifier = Modifier.weight(1f),
             singleLine = true,
             isError = error,
-            placeholder = { Text(if (fn.polar) "f(θ)" else "f(x)") },
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
+            placeholder = { Text(if (fn.polar) "f(θ)" else "f(x)", maxLines = 1, overflow = TextOverflow.Ellipsis) },
         )
         IconButton({ actions.removeFunction(fn.id) }) { IconClose() }
     }

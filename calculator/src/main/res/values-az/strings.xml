@@ -20,7 +20,6 @@
     <string name="key_datetime">Tarix və vaxt</string>
     <string name="select_time">Vaxt seçin</string>
     <string name="ok">Yaxşı</string>
-    <string name="currency_loading">Valyuta məzənnələri əldə edilir…</string>
     <string name="currency_unavailable">Valyuta məzənnələri mövcud deyil</string>
     <string name="currency_retry">Təkrar cəhd edin</string>
     <string name="calculator_widget_label">Kalkulyator</string>

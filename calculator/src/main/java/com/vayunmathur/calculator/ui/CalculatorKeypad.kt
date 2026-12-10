@@ -189,8 +189,10 @@ internal fun DisplayColumn(
     modifier: Modifier = Modifier,
 ) {
     val verticalScroll = rememberScrollState()
+    val inputScroll = rememberScrollState()
     // New evaluations prepend to history; keep the current equation pinned in view.
     LaunchedEffect(state.history.size) { verticalScroll.scrollTo(verticalScroll.maxValue) }
+    LaunchedEffect(state.input) { inputScroll.scrollTo(inputScroll.maxValue) }
     Column(
         modifier.padding(horizontal = 20.dp).verticalScroll(verticalScroll),
         verticalArrangement = Arrangement.Bottom,
@@ -212,8 +214,8 @@ internal fun DisplayColumn(
             state.history.reversed().forEach { entry ->
                 HorizontalDivider()
                 HistoryRow(entry, actions)
-                HorizontalDivider()
             }
+            HorizontalDivider()
         }
         Text(
             com.vayunmathur.calculator.domain
@@ -222,7 +224,7 @@ internal fun DisplayColumn(
                 .replace("*", "×")
                 .replace("/", "÷")
                 .replace("-", "−"),
-            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            modifier = Modifier.fillMaxWidth().horizontalScroll(inputScroll),
             textAlign = TextAlign.End,
             fontSize = 38.sp,
             maxLines = 1,
@@ -240,12 +242,7 @@ internal fun DisplayColumn(
             overflow = TextOverflow.Ellipsis,
         )
         if (state.unitOptions.isNotEmpty()) {
-            // A wrapping row of filter chips rather than a ButtonGroup: the group is a
-            // single-row control whose measure policy throws IllegalArgumentException
-            // (maxWidth < minWidth) when the options overflow the available width, which
-            // crashes the app as soon as a unit-bearing result is previewed. Chips wrap
-            // to a second line instead and tolerate the narrow display column on both
-            // compact and expanded layouts.
+            // Wrapping filter chips avoid ButtonGroup's single-row overflow crash on narrow widths.
             UnitOptionsRow(state, actions)
         }
     }
@@ -297,8 +294,7 @@ private fun HistoryRow(
     }
 }
 
-/** The keypad column: extracted so the compact (stacked) and expanded (side-by-side)
- * layouts share one implementation. */
+/** Compatible output-unit selector chips for unit-bearing previews. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun UnitOptionsRow(
@@ -310,6 +306,8 @@ private fun UnitOptionsRow(
             stringResource(R.string.convert_to),
             fontSize = 12.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
         FlowRow(
             Modifier.fillMaxWidth().padding(top = 4.dp),
@@ -320,7 +318,7 @@ private fun UnitOptionsRow(
                 FilterChip(
                     selected = unit == state.selectedUnit,
                     onClick = { actions.selectOutputUnit(unit.token) },
-                    label = { Text(unit.symbol) },
+                    label = { Text(unit.symbol, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 )
             }
         }

@@ -20,7 +20,6 @@
     <string name="key_datetime">Data e ora</string>
     <string name="select_time">Seleziona orario</string>
     <string name="ok">OK</string>
-    <string name="currency_loading">Recupero dei tassi di cambio…</string>
     <string name="currency_unavailable">I tassi di cambio non sono disponibili</string>
     <string name="currency_retry">Riprova</string>
     <string name="calculator_widget_label">Calcolatrice</string>

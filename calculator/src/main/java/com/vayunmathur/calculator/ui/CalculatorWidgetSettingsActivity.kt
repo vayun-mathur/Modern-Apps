@@ -23,10 +23,8 @@ import com.vayunmathur.calculator.R
 import com.vayunmathur.calculator.widget.CalculatorGlanceWidget
 import com.vayunmathur.calculator.widget.CalculatorGlanceWidgetReceiver
 import com.vayunmathur.calculator.widget.CalculatorTransparentKey
-import com.vayunmathur.library.ui.DetailScaffold
 import com.vayunmathur.library.ui.DynamicTheme
-import com.vayunmathur.library.ui.SettingsSection
-import com.vayunmathur.library.ui.SettingsSwitchRow
+import com.vayunmathur.library.ui.SettingsPage
 import kotlinx.coroutines.launch
 
 /**
@@ -79,14 +77,14 @@ class CalculatorWidgetSettingsActivity : ComponentActivity() {
             loaded = true
         }
 
-        DetailScaffold(
+        SettingsPage(
             title = stringResource(R.string.calculator_widget_label),
             onNavigateBack = { finish() },
         ) {
-            SettingsSection {
-                SettingsSwitchRow(
+            Section {
+                Toggle(
                     title = stringResource(R.string.calculator_widget_transparent),
-                    supportingText = stringResource(R.string.calculator_widget_transparent_summary),
+                    description = stringResource(R.string.calculator_widget_transparent_summary),
                     checked = transparent,
                     enabled = loaded,
                     onCheckedChange = { value ->

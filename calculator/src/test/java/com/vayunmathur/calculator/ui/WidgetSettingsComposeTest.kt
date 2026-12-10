@@ -37,7 +37,7 @@ class WidgetSettingsComposeTest {
     @Test fun settingsScreenShowsTransparencySwitch() {
         rule.onNodeWithText("Transparent background").assertIsDisplayed()
         rule
-            .onNodeWithText("Show the wallpaper behind the keypad. The keys stay filled in so they remain readable.")
+            .onNodeWithText("Show wallpaper behind keys")
             .assertIsDisplayed()
     }
 }

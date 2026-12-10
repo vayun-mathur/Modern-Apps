@@ -33,11 +33,16 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/calculator/Route.kt + Navigation.kt
 ### ui/ — keypad, graph, converter pages
 - com/vayunmathur/calculator/ui/CalculatorPage.kt
+- com/vayunmathur/calculator/ui/CalculatorScreen.kt
 - com/vayunmathur/calculator/ui/CalculatorKeypad.kt
+- com/vayunmathur/calculator/ui/CalculatorLandscape.kt
 - com/vayunmathur/calculator/ui/CalculatorVariablePicker.kt — the `var` key + variable dropup
 - com/vayunmathur/calculator/ui/CalculatorDialogs.kt (unit-picker sheet; its absolute-time date/time pickers stay local — see the DIALOG LOCAL EXCEPTION in the file)
+- com/vayunmathur/calculator/ui/CalculatorWidgetSettingsActivity.kt — keypad widget configuration screen (`SettingsPage`)
 - com/vayunmathur/calculator/ui/GraphPage.kt
+- com/vayunmathur/calculator/ui/GraphScreen.kt
 - com/vayunmathur/calculator/ui/UnitConverterPage.kt
+- com/vayunmathur/calculator/ui/UnitConverterScreen.kt
 ### platform/ — ViewModel + UI contract (domain/ — pure engine)
 - com/vayunmathur/calculator/platform/CalculatorViewModel.kt
 - com/vayunmathur/calculator/platform/CalculatorUiContract.kt — `CalculatorUiState.variables` (name → formatted value), `CalculatorActions.insertVariable`/`evaluate`
@@ -52,13 +57,8 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/calculator/intents/EvaluateIntent.kt — `calculator_evaluate` (scalar result)
 - com/vayunmathur/calculator/intents/ConvertUnitIntent.kt — `calculator_convert_unit` (the app's one network call, live rates, only for currency pairs)
 ### widget/ — Glance widgets sharing the same logic
-- com/vayunmathur/calculator/widget/CalculatorGlanceWidget.kt
-- com/vayunmathur/calculator/widget/CalculatorGlanceWidgetReceiver.kt
-- com/vayunmathur/calculator/widget/CalculatorKeyAction.kt
-- com/vayunmathur/calculator/widget/CalculatorWidgetSettingsActivity.kt
-- com/vayunmathur/calculator/widget/UnitsGlanceWidget.kt
-- com/vayunmathur/calculator/widget/UnitsGlanceWidgetReceiver.kt
-- com/vayunmathur/calculator/widget/UnitsWidgetActions.kt
+- com/vayunmathur/calculator/widget/CalculatorGlanceWidget.kt — keypad widget, key action callback, and receiver
+- com/vayunmathur/calculator/widget/UnitsGlanceWidget.kt — unit converter widget, category actions, and receiver
 
 ## Verify (this module only)
 ```

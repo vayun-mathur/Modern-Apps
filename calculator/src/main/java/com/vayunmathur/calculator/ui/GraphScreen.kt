@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.calculator.domain.AngleMode
@@ -45,7 +43,7 @@ fun GraphScreen(
             Row(Modifier.fillMaxSize().padding(padding)) {
                 GraphCanvas(state, actions, Modifier.weight(1.4f).fillMaxSize())
                 VerticalDivider()
-                Box(Modifier.weight(1f).fillMaxSize()) { FunctionEditors(state, actions) }
+                Box(Modifier.weight(1f).fillMaxSize()) { FunctionEditors(state, actions, fillListHeight = true) }
             }
         } else {
             Column(Modifier.fillMaxSize().padding(padding)) {

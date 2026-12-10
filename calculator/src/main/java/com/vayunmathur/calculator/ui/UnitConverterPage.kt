@@ -1,6 +1,5 @@
 package com.vayunmathur.calculator.ui
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,25 +9,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.vayunmathur.calculator.R
 import com.vayunmathur.calculator.domain.UnitCategory
 import com.vayunmathur.calculator.domain.UnitDef
 import com.vayunmathur.calculator.platform.CalculatorViewModel
-import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.DropdownMenu
 import com.vayunmathur.library.ui.IconArrowDropDown
 import com.vayunmathur.library.ui.IconCheck
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.SelectableDropdownMenuItem
-import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.ui.Text
 
 /** Binds [CalculatorViewModel] to the stateless [UnitConverterScreen]. */
@@ -68,40 +62,10 @@ internal fun CategoryDropdown(
                         onSelect(index)
                         expanded = false
                     },
-                    text = { Text(cat.name) },
+                    text = { Text(cat.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     selectedLeadingIcon = { IconCheck() },
                 )
             }
-        }
-    }
-}
-
-/**
- * The Currency tab's placeholder while it has no units yet: a spinner during the fetch, or an
- * error with a retry button if it failed.
- */
-@Composable
-internal fun CurrencyStatus(
-    loading: Boolean,
-    error: String?,
-    onRetry: () -> Unit,
-) {
-    Column(
-        Modifier.fillMaxWidth().padding(Spacing.xl),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Spacing.md),
-    ) {
-        if (loading) {
-            Text(
-                stringResource(R.string.currency_loading),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        } else {
-            Text(
-                error ?: stringResource(R.string.currency_unavailable),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Button(onClick = onRetry) { Text(stringResource(R.string.currency_retry)) }
         }
     }
 }
@@ -115,7 +79,13 @@ internal fun LabeledUnitDropdown(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier) {
-        Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+        Text(
+            label,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontSize = 12.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
         UnitDropdown(units, selectedToken, onSelect, Modifier.fillMaxWidth().padding(top = 4.dp))
     }
 }
@@ -152,7 +122,7 @@ private fun UnitDropdown(
                         onSelect(unit.token)
                         expanded = false
                     },
-                    text = { Text("${unit.symbol} — ${unit.name}") },
+                    text = { Text("${unit.symbol} — ${unit.name}", maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     selectedLeadingIcon = { IconCheck() },
                 )
             }

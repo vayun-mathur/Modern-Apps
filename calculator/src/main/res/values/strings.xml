@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Calculator</string>
+    <!-- Bottom navigation label for the graph tab. -->
+    <string name="graph">Graph</string>
     <string name="add_function">Add function</string>
     <!-- Graph: accessibility label for the coloured dot that shows or hides one curve. -->
     <string name="toggle_curve_visibility">Show or hide this curve</string>
@@ -28,7 +30,6 @@
     <string name="converter_to">To</string>
     <!-- Converter: label above the converted result. -->
     <string name="converter_result">Result</string>
-    <!-- Converter: content description for the button that swaps the from and to units. -->
     <!-- Insert-unit sheet: tab holding the date/time pickers that insert absolute instants. -->
     <string name="absolute_time">Absolute time</string>
     <!-- Keypad button that opens a calendar date picker. -->
@@ -41,24 +42,22 @@
     <string name="select_time">Select time</string>
     <!-- Generic confirm button. -->
     <string name="ok">OK</string>
-    <!-- Converter: shown while live currency exchange rates are being fetched. -->
-    <string name="currency_loading">Fetching exchange rates…</string>
     <!-- Converter: shown when exchange rates could not be loaded. -->
-    <string name="currency_unavailable">Exchange rates are unavailable</string>
+    <string name="currency_unavailable">Exchange rates unavailable</string>
     <!-- Converter: button to retry fetching exchange rates after a failure. -->
     <string name="currency_retry">Retry</string>
     <!-- Home-screen widget name shown in the widget picker for the keypad widget. Noun phrase. -->
     <string name="calculator_widget_label">Calculator</string>
-    <!-- Widget picker description for the keypad widget. Full sentence. -->
-    <string name="calculator_widget_description">A working keypad on your home screen - tap the display to open Calculator</string>
+    <!-- Widget picker description for the keypad widget. -->
+    <string name="calculator_widget_description">Quick keypad on your home screen</string>
     <!-- Keypad widget setting: switch that removes the widget's own background so the wallpaper shows through. -->
     <string name="calculator_widget_transparent">Transparent background</string>
     <!-- Supporting line under the transparent background switch. -->
-    <string name="calculator_widget_transparent_summary">Show the wallpaper behind the keypad. The keys stay filled in so they remain readable.</string>
+    <string name="calculator_widget_transparent_summary">Show wallpaper behind keys</string>
     <!-- Home-screen widget name shown in the widget picker for the unit converter widget. Noun phrase. -->
     <string name="units_widget_label">Unit Converter</string>
-    <!-- Widget picker description for the unit converter widget. Full sentence. -->
-    <string name="units_widget_description">Convert between units at a glance - tap to open the converter</string>
+    <!-- Widget picker description for the unit converter widget. -->
+    <string name="units_widget_description">Quick unit conversions</string>
     <!-- Unit converter widget: accessibility label for the chevron that expands a unit category. -->
     <string name="units_widget_choose_category">Choose a unit category</string>
     <!-- History row: accessibility label for a past calculation. %1$s = expression, %2$s = result -->

@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.calculator.platform.CalculatorViewModel
 import com.vayunmathur.calculator.ui.CalculatorPage
 import com.vayunmathur.calculator.ui.GraphPage
@@ -45,9 +47,9 @@ fun Navigation(
     val current = backStack.last()
     val tabs =
         listOf(
-            BottomBarItem("Calculator", Route.Calculator) { IconCalculate() },
-            BottomBarItem("Graph", Route.Graph) { IconFunctions() },
-            BottomBarItem("Units", Route.Units) { IconRuler() },
+            BottomBarItem(stringResource(R.string.app_name), Route.Calculator) { IconCalculate() },
+            BottomBarItem(stringResource(R.string.graph), Route.Graph) { IconFunctions() },
+            BottomBarItem(stringResource(R.string.units), Route.Units) { IconRuler() },
         )
     // Wide or short windows get the rail on the left instead of the bottom bar,
     // matching TabbedPagerScaffold's expanded branch (appstore). This frees the
@@ -62,7 +64,7 @@ fun Navigation(
                         selected = current == tab.route,
                         onClick = { if (backStack.last() != tab.route) backStack.reset(tab.route) },
                         icon = tab.icon,
-                        label = { Text(tab.name) },
+                        label = { Text(tab.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     )
                 }
             }

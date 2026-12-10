@@ -20,7 +20,6 @@
     <string name="key_datetime">Kuupäev ja kellaaeg</string>
     <string name="select_time">Vali kellaaeg</string>
     <string name="ok">Sobib</string>
-    <string name="currency_loading">Laadin valuutakursse…</string>
     <string name="currency_unavailable">Valuutakursid pole saadaval</string>
     <string name="currency_retry">Proovi uuesti</string>
     <string name="calculator_widget_label">Kalkulaator</string>

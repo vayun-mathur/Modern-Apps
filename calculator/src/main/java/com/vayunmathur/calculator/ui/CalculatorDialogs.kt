@@ -1,7 +1,9 @@
 package com.vayunmathur.calculator.ui
 // DIALOG LOCAL EXCEPTION: the date/time pickers are the second step of the unit-picker bottom sheet, which is not a route; the combined date-and-time flow carries the picked date into the time step, so its intermediate state has no route/result shape yet
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -10,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DatePicker
@@ -25,6 +26,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -76,8 +78,15 @@ internal fun TimePickerModal(
     val timeState = rememberTimePickerState()
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.select_time)) },
-        text = { TimePicker(state = timeState) },
+        title = { Text(stringResource(R.string.select_time), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        text = {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                TimePicker(state = timeState)
+            }
+        },
         confirmButton = {
             TextButton(onClick = { onConfirm(timeState.hour, timeState.minute) }) {
                 Text(stringResource(R.string.ok))
@@ -159,6 +168,8 @@ internal fun UnitPickerSheet(
             stringResource(R.string.insert_unit),
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             fontSize = 20.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
         if (categories.isNotEmpty()) {
             Row(Modifier.fillMaxWidth().heightIn(min = 240.dp, max = 480.dp)) {
@@ -190,9 +201,7 @@ internal fun UnitPickerSheet(
                                     .fillMaxWidth()
                                     .verticalScroll(rememberScrollState())
                                     .padding(16.dp),
-                                horizontalArrangement =
-                                    androidx.compose.foundation.layout.Arrangement
-                                        .spacedBy(8.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 category.units.forEach { unit ->
                                     AssistChip(
@@ -200,7 +209,9 @@ internal fun UnitPickerSheet(
                                             actions.append(unit.token)
                                             onDismiss()
                                         },
-                                        label = { Text(unit.symbol) },
+                                        label = {
+                                            Text(unit.symbol, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        },
                                     )
                                 }
                             }
@@ -230,8 +241,14 @@ internal fun UnitPickerSheet(
                 onDismiss()
             }
         AbsoluteTimePicker.DtTime ->
-            TimePickerModal(onDismiss = { absPicker = AbsoluteTimePicker.None }) { hour, minute ->
+            TimePickerModal(
+                onDismiss = {
+                    dtDateMillis = null
+                    absPicker = AbsoluteTimePicker.None
+                },
+            ) { hour, minute ->
                 dtDateMillis?.let { actions.insertInstant(combineDateTimeSeconds(it, hour, minute)) }
+                dtDateMillis = null
                 onDismiss()
             }
         AbsoluteTimePicker.None -> {}
@@ -252,16 +269,20 @@ private fun AbsoluteTimePickers(
     modifier: Modifier = Modifier,
 ) {
     FlowRow(
-        modifier,
-        horizontalArrangement =
-            androidx.compose.foundation.layout.Arrangement
-                .spacedBy(8.dp),
+        modifier.verticalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        AssistChip(onClick = { onPick(AbsoluteTimePicker.Date) }, label = { Text(stringResource(R.string.key_date)) })
-        AssistChip(onClick = { onPick(AbsoluteTimePicker.Time) }, label = { Text(stringResource(R.string.key_time)) })
+        AssistChip(
+            onClick = { onPick(AbsoluteTimePicker.Date) },
+            label = { Text(stringResource(R.string.key_date), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        )
+        AssistChip(
+            onClick = { onPick(AbsoluteTimePicker.Time) },
+            label = { Text(stringResource(R.string.key_time), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        )
         AssistChip(
             onClick = { onPick(AbsoluteTimePicker.DtDate) },
-            label = { Text(stringResource(R.string.key_datetime)) },
+            label = { Text(stringResource(R.string.key_datetime), maxLines = 1, overflow = TextOverflow.Ellipsis) },
         )
     }
 }
