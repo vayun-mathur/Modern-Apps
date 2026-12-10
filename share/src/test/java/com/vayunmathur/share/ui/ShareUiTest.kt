@@ -87,4 +87,34 @@ class ShareUiTest {
         rule.onNodeWithText("Pixel", substring = true).assertIsDisplayed()
         assertTrue(true)
     }
+
+    @Test
+    fun `loading screen shows top bar without no-devices empty state`() {
+        rule.setContent { com.vayunmathur.library.ui.DynamicTheme { ShareLoadingScreen() } }
+        rule.onNodeWithText("Share").assertIsDisplayed()
+        rule.onNodeWithText("No devices found", substring = true).assertDoesNotExist()
+        rule.onNodeWithText("Scanning…").assertDoesNotExist()
+    }
+
+    @Test
+    fun `every route round-trips through serialization`() {
+        val serializer = com.vayunmathur.share.Route.serializer()
+        for (route in listOf(com.vayunmathur.share.Route.Loading, com.vayunmathur.share.Route.Share)) {
+            val encoded = kotlinx.serialization.json.Json.encodeToString(serializer, route)
+            assertEquals(route, kotlinx.serialization.json.Json.decodeFromString(serializer, encoded))
+        }
+    }
+
+    @Test
+    fun `navigation resolves loading to share send page`() {
+        val app = androidx.test.core.app.ApplicationProvider
+            .getApplicationContext<android.app.Application>()
+        val vm = com.vayunmathur.share.platform.ShareViewModel(app).apply {
+            initialDiscoveryWindowMs = 50L
+        }
+        rule.setContent { com.vayunmathur.library.ui.DynamicTheme { com.vayunmathur.share.Navigation(vm) } }
+        rule.waitUntil(timeoutMillis = 10_000) { vm.hasLoaded.value }
+        rule.onNodeWithText("Nearby devices").assertIsDisplayed()
+        vm.stopScan()
+    }
 }

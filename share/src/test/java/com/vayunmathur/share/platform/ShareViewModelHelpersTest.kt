@@ -90,4 +90,14 @@ class ShareViewModelHelpersTest {
         vm.connectToDevice(com.vayunmathur.share.platform.discovery.NearbyDevice(endpointId = "BLE1", endpointName = "Ble", source = com.vayunmathur.share.platform.discovery.DiscoverySource.Ble))
         vm.stopScan()
     }
+
+    @Test
+    fun `hasLoaded flips true after initial empty discovery window`() {
+        val vm = ShareViewModel(app).apply { initialDiscoveryWindowMs = 50L }
+        assertEquals(false, vm.hasLoaded.value)
+        vm.startScan()
+        awaitWithMainIdle("share viewmodel hasLoaded") { vm.hasLoaded.value }
+        assertTrue(vm.hasLoaded.value)
+        vm.stopScan()
+    }
 }

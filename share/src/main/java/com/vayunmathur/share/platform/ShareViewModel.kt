@@ -29,10 +29,18 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 private const val TAG = "ShareVM"
+
+/**
+ * Maximum time cold startup holds on [com.vayunmathur.share.Route.Loading] waiting for the
+ * initial nearby-device discovery pass before showing the share screen (even when empty).
+ */
+private const val INITIAL_DISCOVERY_WINDOW_MS = 1_500L
 
 /**
  * ViewModel for the Share app's **send** flow.
@@ -63,6 +71,18 @@ class ShareViewModel(
     fun setLocalName(name: String) = ShareReceiveController.setLocalName(appContext, name)
 
     // --- Send: discovery + outgoing URIs --------------------------------
+
+    internal var initialDiscoveryWindowMs: Long = INITIAL_DISCOVERY_WINDOW_MS
+
+    private val _hasLoaded = MutableStateFlow(false)
+
+    /**
+     * True once the initial nearby-device discovery window completes (even when
+     * zero devices are found) or a device/active transfer is already available,
+     * so startup holds on [com.vayunmathur.share.Route.Loading] instead of
+     * flashing "No devices found".
+     */
+    val hasLoaded: StateFlow<Boolean> = _hasLoaded.asStateFlow()
 
     private val _isScanning = MutableStateFlow(false)
     val isScanning: StateFlow<Boolean> = _isScanning.asStateFlow()
@@ -99,6 +119,7 @@ class ShareViewModel(
     private var scanNsdJob: Job? = null
     private var scanBleJob: Job? = null
     private var scanAirDropJob: Job? = null
+    private var initialLoadJob: Job? = null
     private var resolveNamesJob: Job? = null
 
     // Broad catches are deliberate: discovery flows and the transport throw
@@ -106,15 +127,19 @@ class ShareViewModel(
     // "scan/connect failed" rather than a ViewModel crash.
     @Suppress("TooGenericExceptionCaught")
     override fun startScan() {
+        if (_activeConnection.value != null) {
+            _hasLoaded.value = true
+        }
         if (_isScanning.value) return
         _isScanning.value = true
         _discoveredDevices.value = emptyList()
         nsd.clearDiscoveredDevices()
-        scanNsdJob = viewModelScope.launch {
+        val nsdJob = viewModelScope.launch {
             try {
                 // Browse _FC9F5ED42C8A._tcp for WIFI_LAN endpoints (host/port + name).
                 nsd.discover().collect { dev ->
                     _discoveredDevices.value = mergeDevice(_discoveredDevices.value, dev)
+                    _hasLoaded.value = true
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -122,11 +147,12 @@ class ShareViewModel(
                 Log.status(TAG, "NSD discover error", e)
             }
         }
-        scanBleJob = viewModelScope.launch {
+        val bleJob = viewModelScope.launch {
             try {
                 // Scan GATT 0xFEF3 for Nearby Connections BleAdvertisements.
                 ble.scan().collect { dev ->
                     _discoveredDevices.value = mergeDevice(_discoveredDevices.value, dev)
+                    _hasLoaded.value = true
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -134,16 +160,32 @@ class ShareViewModel(
                 Log.status(TAG, "BLE scan error", e)
             }
         }
-        scanAirDropJob = viewModelScope.launch {
+        val airDropJob = viewModelScope.launch {
             try {
                 // _airdrop._tcp over Mosey's AWDL link when the HAL exists, else over Wi-Fi.
                 airDrop.browse().collect { dev ->
                     _discoveredDevices.value = mergeDevice(_discoveredDevices.value, dev)
+                    _hasLoaded.value = true
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Log.status(TAG, "AirDrop browse error", e)
+            }
+        }
+        scanNsdJob = nsdJob
+        scanBleJob = bleJob
+        scanAirDropJob = airDropJob
+        if (!_hasLoaded.value) {
+            initialLoadJob?.cancel()
+            initialLoadJob = viewModelScope.launch(Dispatchers.Default) {
+                try {
+                    withTimeoutOrNull(initialDiscoveryWindowMs) {
+                        listOf(nsdJob, bleJob, airDropJob).joinAll()
+                    }
+                } finally {
+                    _hasLoaded.value = true
+                }
             }
         }
     }

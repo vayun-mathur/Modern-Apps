@@ -16,8 +16,8 @@ _Install: ./install share (dev by default)._
 - Send from the system share sheet (`SharePopupActivity` → `SharePopupSheet`); discovery over BLE + NSD mDNS
 - Encrypted TCP transport (`TcpTransport`, Rust `ShareNative` protocol core); receive with the app closed (Quick Settings tile + boot-gated controller)
 - Received files stay app-private in `ReceivedFileStore` until the user saves/shares them
-**Architecture / data-flow:** Send: share intent → popup → `ShareViewModel` → discovery managers → `ShareTransferService` → `TcpTransport`. Receive: tile/boot → `ShareReceiveController` → `PostGate` → notifier → `ShareSaveActivity`. `domain/protocol/ShareSession` models the handshake; `protocol/ShareNative` is the Rust JNI bridge.
-**Entry points + reading order:** `SharePopupActivity.kt` (send) / `platform/receive/ShareReceiveController.kt` (receive) → `Route` → `Navigation.kt` → `platform/ShareViewModel.kt` → `domain/protocol/ShareSession.kt`.
+**Architecture / data-flow:** Launcher send: `Navigation.kt` starts on `Route.Loading` (`ShareLoadingScreen`) via `rememberLoadingNavBackStack` while `ShareViewModel` runs its initial nearby-device discovery pass, then resolves in place to `Route.Share` (`ShareSendPage`) once `ShareViewModel.hasLoaded` flips true. Share-sheet send: share intent → popup (`SharePopupActivity`) → `ShareViewModel` → discovery managers → `ShareTransferService` → `TcpTransport`. Receive: tile/boot → `ShareReceiveController` → `PostGate` → notifier → `ShareSaveActivity`. `domain/protocol/ShareSession` models the handshake; `protocol/ShareNative` is the Rust JNI bridge.
+**Entry points + reading order:** `SharePopupActivity.kt` (send) / `platform/receive/ShareReceiveController.kt` (receive) → `Route` (`Loading` / `Share`) → `Navigation.kt` → `platform/ShareViewModel.kt` → `domain/protocol/ShareSession.kt`.
 
 ## Android XR (same APK on headsets)
 The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps the launcher root (`AppPermissionsGate` + `Navigation`) in `:library:xr`'s `SpatialAppHost`: on headsets with spatial UI the share UI renders in a spatial panel; everywhere else it renders directly, unchanged. The exported share targets (`SharePopupActivity`, `ShareSaveActivity`) are not wrapped and render exactly as before.
@@ -55,6 +55,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 ### protocol/ — Rust bridge
 - com/vayunmathur/share/protocol/ShareNative.kt
 ### ui/ — popup sheet + send screen
+- com/vayunmathur/share/ui/ShareLoadingScreen.kt — stateless startup loading screen for `Route.Loading` (Share top bar, scaffold refresh indicator, empty content area)
 - com/vayunmathur/share/ui/SharePopupActivity.kt — share-sheet entry
 - com/vayunmathur/share/ui/SharePopupSheet.kt
 - com/vayunmathur/share/ui/SharePopupContent.kt

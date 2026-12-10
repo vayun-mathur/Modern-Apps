@@ -80,9 +80,11 @@ class FinalPushTest {
 
     @Test
     fun `navigation and send page compose`() {
-        val vm = ShareViewModel(app)
+        val vm = ShareViewModel(app).apply { initialDiscoveryWindowMs = 50L }
         rule.setContent { Navigation(vm) }
+        rule.waitUntil(timeoutMillis = 10_000) { vm.hasLoaded.value }
         rule.onNodeWithText("Nearby devices", substring = true).assertExists()
+        vm.stopScan()
     }
 
     @Test
