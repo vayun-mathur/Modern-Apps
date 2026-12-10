@@ -6,11 +6,14 @@ import com.vayunmathur.library.network.WebSocketClient
 import com.vayunmathur.library.network.WsSession
 import com.vayunmathur.library.network.webSocket
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -154,10 +157,11 @@ object MailSocket {
         stop()
         loop = scope.launch(Dispatchers.IO) {
             val outer = this
+            val myJob = currentCoroutineContext()[Job]
             var backoff = BACKOFF_INITIAL_MS
             while (isActive) {
                 val conn = CoroutineScope(Dispatchers.IO + Job())
-                runCatching {
+                try {
                     // mail.maemail.org is a pinned first-party host → platform trust is
                     // wrong here; the app inits NetworkClient with FIRST_PARTY.
                     webSocket(WS_URL) {
@@ -178,9 +182,19 @@ object MailSocket {
                             backoff = BACKOFF_INITIAL_MS
                         }
                     }
-                }.onFailure { Log.status(TAG, "relay loop error", it) }
+                } catch (e: CancellationException) {
+                    conn.cancel()
+                    synchronized(this@MailSocket) {
+                        if (loop === myJob) clearSession()
+                    }
+                    throw e
+                } catch (e: Exception) {
+                    Log.status(TAG, "relay loop error", e)
+                }
                 conn.cancel()
-                clearSession()
+                synchronized(this@MailSocket) {
+                    if (loop === myJob) clearSession()
+                }
                 if (!isActive) break
                 delay(backoff)
                 backoff = (backoff * 2).coerceAtMost(BACKOFF_MAX_MS)
@@ -216,35 +230,44 @@ object MailSocket {
         val s = session ?: return null
         val n = nonce ?: return null
         val key = address.lowercase()
-        val deferred = CompletableDeferred<Int>()
-        pendingSubs[key] = deferred
+        val created = CompletableDeferred<Int>()
+        val existing = pendingSubs.putIfAbsent(key, created)
+        val deferred = existing ?: created
         return try {
-            s.send(subFrame(key, sign(subPayload(n, key)), armoredPublic))
+            if (existing == null) {
+                s.send(subFrame(key, sign(subPayload(n, key)), armoredPublic))
+            }
             withTimeoutOrNull(SUB_TIMEOUT_MS) { deferred.await() }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.status(TAG, "claim failed for $address", e)
             null
         } finally {
-            pendingSubs.remove(key)
+            if (existing == null) pendingSubs.remove(key, created)
         }
     }
 
     /** Publish an already-built PGP/MIME blob [from] an own address to [recipient]. False when offline. */
+    @Suppress("TooGenericExceptionCaught")
     suspend fun publish(from: String, recipient: String, raw: ByteArray, unencrypted: Boolean = false): Boolean {
         val s = session
         if (s == null) {
             lastPublishError = "no session (relay offline)"
             return false
         }
-        return runCatching {
+        return try {
             s.send(pubFrame(from, recipient, raw, unencrypted))
             lastPublishError = null
             true
-        }.onFailure {
-            lastPublishError = it.message?.takeIf { m -> m.isNotBlank() }
-                ?: it.javaClass.simpleName ?: "socket write failed"
-            Log.status(TAG, "publish failed", it)
-        }.getOrDefault(false)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            lastPublishError = e.message?.takeIf { m -> m.isNotBlank() }
+                ?: e.javaClass.simpleName ?: "socket write failed"
+            Log.status(TAG, "publish failed", e)
+            false
+        }
     }
 
     /**
@@ -263,16 +286,19 @@ object MailSocket {
     suspend fun getKey(address: String): KeyResult? {
         val s = session ?: return null
         val key = address.lowercase()
-        val deferred = CompletableDeferred<KeyResult?>()
-        pendingKeys[key] = deferred
+        val created = CompletableDeferred<KeyResult?>()
+        val existing = pendingKeys.putIfAbsent(key, created)
+        val deferred = existing ?: created
         return try {
-            s.send(getKeyFrame(address))
+            if (existing == null) s.send(getKeyFrame(address))
             withTimeoutOrNull(GETKEY_TIMEOUT_MS) { deferred.await() }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.status(TAG, "getKey failed for $address", e)
             null
         } finally {
-            pendingKeys.remove(key)
+            if (existing == null) pendingKeys.remove(key, created)
         }
     }
 
@@ -281,16 +307,19 @@ object MailSocket {
     @Suppress("TooGenericExceptionCaught")
     suspend fun fetch(id: String): ByteArray? {
         val s = session ?: return null
-        val deferred = CompletableDeferred<ByteArray?>()
-        pendingFetches[id] = deferred
+        val created = CompletableDeferred<ByteArray?>()
+        val existing = pendingFetches.putIfAbsent(id, created)
+        val deferred = existing ?: created
         return try {
-            s.send(fetchFrame(id))
+            if (existing == null) s.send(fetchFrame(id))
             withTimeoutOrNull(FETCH_TIMEOUT_MS) { deferred.await() }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.status(TAG, "fetch failed for $id", e)
             null
         } finally {
-            pendingFetches.remove(id)
+            if (existing == null) pendingFetches.remove(id, created)
         }
     }
 
@@ -305,12 +334,13 @@ object MailSocket {
         onBump: () -> Unit,
         onChallenge: suspend WsSession.(ByteArray) -> Unit,
     ) {
-        var lastInbound = System.currentTimeMillis()
+        val lastInbound = AtomicLong(System.currentTimeMillis())
         val challenge = CompletableDeferred<ByteArray>()
+        val readerClosed = CompletableDeferred<Unit>()
         conn.launch {
-            runCatching {
+            try {
                 incoming.collect { frame ->
-                    lastInbound = System.currentTimeMillis()
+                    lastInbound.set(System.currentTimeMillis())
                     if (frame is WebSocketClient.WsFrame.Binary) {
                         val bytes = frame.bytes
                         if (bytes.firstOrNull() == OP_CHALLENGE && bytes.size == 1 + NONCE_LEN) {
@@ -321,19 +351,33 @@ object MailSocket {
                     }
                     runCatching { onBump() }
                 }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.status(TAG, "socket reader closed", e)
+            } finally {
+                readerClosed.complete(Unit)
+                if (!challenge.isCompleted) challenge.cancel()
             }
         }
         try {
-            val n = withTimeoutOrNull(CHALLENGE_TIMEOUT_MS) { challenge.await() }
+            val n = try {
+                withTimeoutOrNull(CHALLENGE_TIMEOUT_MS) { challenge.await() }
+            } catch (_: CancellationException) {
+                if (!outer.isActive) throw CancellationException("relay stopped")
+                null
+            }
             if (n == null) {
                 Log.status(TAG, "no CHALLENGE from relay, reconnecting")
                 return
             }
             onChallenge(n)
-            while (outer.isActive) {
+            while (outer.isActive && !readerClosed.isCompleted) {
                 conn.launch { runCatching { ping() } }
-                delay(PING_INTERVAL_MS)
-                if (System.currentTimeMillis() - lastInbound > LIVENESS_TIMEOUT_MS) {
+                if (withTimeoutOrNull(PING_INTERVAL_MS) { readerClosed.await() } != null) {
+                    break
+                }
+                if (System.currentTimeMillis() - lastInbound.get() > LIVENESS_TIMEOUT_MS) {
                     Log.status(TAG, "socket half-open, reconnecting")
                     break
                 }
@@ -420,19 +464,20 @@ object MailSocket {
 
     /** MSG: [0x03][flags][u32 idLen][id][u16 rcptLen][rcpt][raw…]. */
     internal fun parseMsg(buf: ByteArray): InboundMsg? {
-        if (buf.size < OP_BYTES + FLAGS_BYTES + LEN32_BYTES + LEN16_BYTES) return null
+        val minOverhead = OP_BYTES + FLAGS_BYTES + LEN32_BYTES + LEN16_BYTES
+        if (buf.size < minOverhead) return null
         val flags = buf[OP_BYTES].toInt() and BYTE_MASK
         val parsed = MsgFlags(
             unencrypted = (flags and FLAG_PLAIN.toInt()) != 0,
             spam = (flags and FLAG_SPAM.toInt()) != 0,
         )
         val idLen = readU32(buf, OP_BYTES + FLAGS_BYTES)
-        if (idLen < 0 || buf.size < OP_BYTES + FLAGS_BYTES + LEN32_BYTES + idLen + LEN16_BYTES) return null
+        if (idLen < 0 || idLen > buf.size - minOverhead) return null
         val idStart = OP_BYTES + FLAGS_BYTES + LEN32_BYTES
         val id = buf.copyOfRange(idStart, idStart + idLen).toString(Charsets.UTF_8)
-        val rcptOff = OP_BYTES + FLAGS_BYTES + LEN32_BYTES + idLen
+        val rcptOff = idStart + idLen
         val rcptLen = readU16(buf, rcptOff)
-        if (buf.size < rcptOff + LEN16_BYTES + rcptLen) return null
+        if (rcptLen > buf.size - (rcptOff + LEN16_BYTES)) return null
         val rcpt = buf.copyOfRange(rcptOff + LEN16_BYTES, rcptOff + LEN16_BYTES + rcptLen).toString(Charsets.UTF_8)
         val raw = buf.copyOfRange(rcptOff + LEN16_BYTES + rcptLen, buf.size)
         return InboundMsg(id, parsed, rcpt, raw)
@@ -440,24 +485,24 @@ object MailSocket {
 
     /** SUBRESP: [0x09][status][u16 addrLen][address] → (address, status). */
     internal fun parseSubResp(buf: ByteArray): Pair<String, Int>? {
-        if (buf.size < OP_BYTES + FLAGS_BYTES + LEN16_BYTES) return null
+        val header = OP_BYTES + FLAGS_BYTES + LEN16_BYTES
+        if (buf.size < header) return null
         val status = buf[OP_BYTES].toInt() and BYTE_MASK
         val addrLen = readU16(buf, OP_BYTES + FLAGS_BYTES)
-        if (buf.size < OP_BYTES + FLAGS_BYTES + LEN16_BYTES + addrLen) return null
-        val addrStart = OP_BYTES + FLAGS_BYTES + LEN16_BYTES
-        return buf.copyOfRange(addrStart, addrStart + addrLen).toString(Charsets.UTF_8) to status
+        if (addrLen > buf.size - header) return null
+        return buf.copyOfRange(header, header + addrLen).toString(Charsets.UTF_8) to status
     }
 
     /** KEYRESP: [0x05][status][u16 addrLen][address][key…] → (address, key?). */
     internal fun parseKeyResp(buf: ByteArray): Pair<String, String?>? {
-        if (buf.size < OP_BYTES + FLAGS_BYTES + LEN16_BYTES) return null
-        val status = buf[OP_BYTES].toInt()
+        val header = OP_BYTES + FLAGS_BYTES + LEN16_BYTES
+        if (buf.size < header) return null
+        val status = buf[OP_BYTES].toInt() and BYTE_MASK
         val addrLen = readU16(buf, OP_BYTES + FLAGS_BYTES)
-        if (buf.size < OP_BYTES + FLAGS_BYTES + LEN16_BYTES + addrLen) return null
-        val addrStart = OP_BYTES + FLAGS_BYTES + LEN16_BYTES
-        val addr = buf.copyOfRange(addrStart, addrStart + addrLen).toString(Charsets.UTF_8)
-        val key = if (status == KEY_FOUND && buf.size > OP_BYTES + FLAGS_BYTES + LEN16_BYTES + addrLen) {
-            buf.copyOfRange(OP_BYTES + FLAGS_BYTES + LEN16_BYTES + addrLen, buf.size).toString(Charsets.UTF_8)
+        if (addrLen > buf.size - header) return null
+        val addr = buf.copyOfRange(header, header + addrLen).toString(Charsets.UTF_8)
+        val key = if (status == KEY_FOUND && buf.size > header + addrLen) {
+            buf.copyOfRange(header + addrLen, buf.size).toString(Charsets.UTF_8)
         } else {
             null
         }
@@ -466,14 +511,16 @@ object MailSocket {
 
     /** FETCHED: [0x07][u16 idLen][id][raw…] → (id, raw). */
     internal fun parseFetched(buf: ByteArray): Pair<String, ByteArray>? {
-        if (buf.size < OP_BYTES + LEN16_BYTES) return null
+        val header = OP_BYTES + LEN16_BYTES
+        if (buf.size < header) return null
         val idLen = readU16(buf, OP_BYTES)
-        if (buf.size < OP_BYTES + LEN16_BYTES + idLen) return null
-        val id = buf.copyOfRange(OP_BYTES + LEN16_BYTES, OP_BYTES + LEN16_BYTES + idLen).toString(Charsets.UTF_8)
-        return id to buf.copyOfRange(OP_BYTES + LEN16_BYTES + idLen, buf.size)
+        if (idLen > buf.size - header) return null
+        val id = buf.copyOfRange(header, header + idLen).toString(Charsets.UTF_8)
+        return id to buf.copyOfRange(header + idLen, buf.size)
     }
 
     internal fun putU16(dst: ByteArray, off: Int, v: Int) {
+        require(v in 0..0xFFFF) { "u16 out of range: $v" }
         dst[off] = (v shr SHIFT_8).toByte()
         dst[off + 1] = v.toByte()
     }
@@ -497,6 +544,8 @@ object KeyLookupHttp {
                 useSystemTrust = useSystemTrust,
             )
             if (r.isSuccess) r.body else null
+        } catch (e: CancellationException) {
+            throw e
         } catch (_: Exception) {
             null
         }
@@ -521,6 +570,8 @@ object KeyLookupHttp {
             )
             if (!r.isSuccess || r.bytes.isEmpty()) return null
             runCatching { com.vayunmathur.e2ee.Pgp.normalizeKey(r.bytes) }.getOrNull()
+        } catch (e: CancellationException) {
+            throw e
         } catch (_: Exception) {
             null
         }

@@ -60,4 +60,22 @@ class MainActivityIntentTest {
         assertNull(IntentState.navigationRoute)
         controller.destroy()
     }
+
+    @Test fun `mailto query parameters populate cc subject and body`() {
+        IntentState.navigationRoute = null
+        val intent = Intent(
+            Intent.ACTION_SENDTO,
+            Uri.parse("mailto:ada@example.org?subject=Hello%20World&body=Hi%20Ada&cc=bob@example.org"),
+        )
+        Robolectric.buildActivity(MainActivity::class.java, intent).create()
+        assertEquals(
+            Route.Composer(
+                to = "ada@example.org",
+                cc = "bob@example.org",
+                subject = "Hello World",
+                body = "Hi Ada",
+            ),
+            IntentState.navigationRoute,
+        )
+    }
 }

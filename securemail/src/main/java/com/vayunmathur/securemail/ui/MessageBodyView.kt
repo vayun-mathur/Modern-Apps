@@ -121,5 +121,10 @@ private fun splitQuotedText(body: String): Pair<String, String> {
 }
 
 private val URL = Regex("""https?://[^\s<>"]+|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}""")
-private val REMOTE_REF = Regex("""(?i)(src|background|srcset)\s*=\s*["']?\s*https?://|url\(\s*["']?https?://""")
+private val REMOTE_REF = Regex(
+    """(?i)(src|background|srcset|poster)\s*=\s*["']?\s*(https?:)?//""" +
+        """|<link\b[^>]*\bhref\s*=\s*["']?\s*(https?:)?//""" +
+        """|url\(\s*["']?\s*(https?:)?//""" +
+        """|@import\s+(?:url\()?\s*["']?\s*(https?:)?//""",
+)
 private val QUOTE_MARKERS = listOf("protonmail_quote", "gmail_quote", "yahoo_quoted", "moz-cite-prefix", "<blockquote")

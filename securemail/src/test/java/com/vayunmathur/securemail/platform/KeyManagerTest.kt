@@ -40,4 +40,17 @@ class KeyManagerTest {
         assertNull(manager.getOwnAddress())
         assertNull(manager.getKeyPassphrase())
     }
+
+    @Test fun `hasSealedIv recognizes s2k passphrase iv without legacy secret iv`() {
+        val manager = km()
+        val prefs = ctx.getSharedPreferences("securemail_secure_prefs", Context.MODE_PRIVATE)
+        prefs.edit().clear().commit()
+        assertEquals(false, manager.hasSealedIv(prefs))
+        prefs.edit().putString("s2k_passphrase_iv", "AAAA").commit()
+        assertEquals(true, manager.hasSealedIv(prefs))
+        prefs.edit().clear().commit()
+        prefs.edit().putString("pgp_secret_iv", "BBBB").commit()
+        assertEquals(true, manager.hasSealedIv(prefs))
+        prefs.edit().clear().commit()
+    }
 }

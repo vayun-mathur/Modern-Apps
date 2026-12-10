@@ -33,10 +33,21 @@ class OutboxRetryTest {
     private fun entry(toJson: String, from: String? = "me@maemail.org", created: Long = 1) =
         OutboxMessage(toJson = toJson, subject = "Hi", body = "Body", createdMillis = created, fromAddress = from)
 
-    @Test fun `empty outbox sends and fails nothing`() = runBlocking {
+    @Test fun `empty outbox sends and fails nothing without requiring passphrase`() = runBlocking {
         val store = FakeMailStore()
-        assertEquals(0 to 0, retry(store).retryAll())
+        var passphraseCalled = false
+        assertEquals(0 to 0, retry(store, passphrase = { passphraseCalled = true; error("must not call") }).retryAll())
+        assertEquals(false, passphraseCalled)
         assertTrue(store.outbox.noteAttemptCalls.isEmpty())
+    }
+
+    @Test fun `uppercase recipient matches lowercase cached key instead of downgrading`() = runBlocking {
+        val store = FakeMailStore()
+        store.keys.upsert(CachedKey("ada@example.org", "not a key", "FF", "Cached", 1))
+        store.outbox.insert(entry("ADA@Example.ORG"))
+        assertEquals(0 to 1, retry(store).retryAll())
+        val error = store.outbox.all().single().lastError!!
+        assertTrue(error.contains("encrypt failed"), error)
     }
 
     @Test fun `plain recipient stays queued with publish reason when offline`() = runBlocking {

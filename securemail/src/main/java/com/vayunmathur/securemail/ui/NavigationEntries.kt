@@ -127,12 +127,23 @@ entry<Route.Reader>(metadata = ListDetailPage()) { route ->
     ReaderScreen(
         state = state,
         onReply = { m ->
+            val replyTo = if (m.folder == MailFolder.SENT) {
+                m.toJson
+            } else {
+                AddressValidator.extractAddress(m.from)
+            }
+            val rawSubject = m.decryptedSubject.orEmpty()
+            val replySubject = if (rawSubject.startsWith("re:", ignoreCase = true)) {
+                rawSubject
+            } else {
+                context.getString(R.string.reply_subject_format, rawSubject)
+            }
             backStack.add(
                 Route.Composer(
-                    to = m.from,
-                    subject = context.getString(R.string.reply_subject_format, m.decryptedSubject ?: ""),
+                    to = replyTo,
+                    subject = replySubject,
                     inReplyTo = m.id,
-                    from = m.deliveredTo,
+                    from = if (m.folder == MailFolder.SENT) m.from.ifBlank { null } else m.deliveredTo,
                 ),
             )
         },
@@ -183,7 +194,7 @@ internal fun EntryProviderScope<Route>.composerEntry(viewModel: MailViewModel, b
                     bcc = bcc,
                     subject = subject,
                     body = body,
-                    inReplyTo = inReplyTo,
+                    inReplyTo = inReplyTo ?: route.inReplyTo,
                     from = viewModel.draftFrom,
                     onDone = { sent ->
                         if (sent) {
@@ -269,7 +280,15 @@ internal fun EntryProviderScope<Route>.outEntry(viewModel: MailViewModel, backSt
                 onSetRead = viewModel::setRead,
             )
         }
-        OutScreen(drafts = drafts, outbox = outbox, sent = sent, actions = actions)
+        OutScreen(
+            drafts = drafts,
+            outbox = outbox,
+            sent = sent,
+            actions = actions,
+            message = viewModel.state.message,
+            error = viewModel.state.error,
+            onConsumeMessage = viewModel::dismissMessages,
+        )
     }
 }
 

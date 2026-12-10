@@ -144,8 +144,52 @@ class MailViewModelSendDecryptTest {
         await("decrypt stores plaintext") { store.messages.storeDecryptedCalls.isNotEmpty() }
         val call = store.messages.storeDecryptedCalls.single()
         assertEquals(listOf("lock1", "Locked body", "Locked subj", ada.fingerprintHex, null), call)
-        assertEquals("ada@example.org", runBlocking { store.messages.get("lock1") }?.from)
+        val persisted = runBlocking { store.messages.get("lock1") }!!
+        assertEquals("ada@example.org", persisted.from)
+        assertEquals("Locked body", persisted.decryptedBody)
+        assertEquals("Locked subj", persisted.decryptedSubject)
+        assertEquals(ada.fingerprintHex, persisted.verifiedSigner)
         assertNull(viewModel.state.error)
+    }
+
+    @Test fun `decryptStored preserves isRead and decrypts mismatched signature as unverified`() {
+        val store = runBlocking { seededStore() }
+        val other = PgpCrypto.generateIdentity("Other <other@example.org>", "other-pass")
+        runBlocking { store.keys.upsert(CachedKey("ada@example.org", other.armoredPublic, other.fingerprintHex, "Wkd", 1)) }
+        val mime = MimeCodec.buildPlainBody("Ada <ada@example.org>", "Rotated", "Body kept", "m@x")
+        val raw = PgpCrypto.encryptSigned(mime, me.armoredPublic, ada.armoredSecret, "ada-pass")
+        runBlocking {
+            store.messages.upsert(
+                StoredMessage(
+                    id = "lock-rot", from = "", toJson = "me@maemail.org", dateMillis = 5, messageId = "lock-rot",
+                    blobBase64 = Base64.encodeToString(raw, Base64.NO_WRAP), isRead = true, deliveredTo = "me@maemail.org",
+                ),
+            )
+        }
+        val viewModel = vm(store)
+        viewModel.decryptStored("lock-rot")
+        await("decrypt mismatched signature settles") {
+            runBlocking { store.messages.get("lock-rot")?.decryptedBody != null }
+        }
+        val persisted = runBlocking { store.messages.get("lock-rot") }!!
+        assertEquals("Body kept", persisted.decryptedBody)
+        assertEquals("Ada <ada@example.org>", persisted.from)
+        assertTrue(persisted.isRead)
+        assertNull(persisted.verifiedSigner)
+        assertNull(viewModel.state.error)
+    }
+
+    @Test fun `send deduplicates case differing recipients`() {
+        val store = runBlocking { seededStore() }
+        val viewModel = vm(store)
+        var done: Boolean? = null
+        viewModel.send(
+            to = listOf("Bob@Example.ORG"), cc = listOf("bob@example.org"),
+            subject = "Dedup", body = "Once",
+        ) { done = it }
+        await("dedup send settles") { done != null }
+        assertEquals(true, done)
+        assertEquals(1, runBlocking { store.outbox.all() }.size)
     }
 
     @Test fun `decryptStored accepts an armored envelope from an uncached sender`() {
@@ -187,11 +231,30 @@ class MailViewModelSendDecryptTest {
         runBlocking { config.clear() }
     }
 
-    @Test fun `forgetIdentity clears identities and resets state`() {
+    @Test fun `forgetIdentity clears identities messages outbox keys and resets state`() {
         val store = runBlocking { seededStore() }
+        runBlocking {
+            store.messages.upsert(
+                StoredMessage(
+                    id = "m1", from = "ada@example.org", toJson = "me@maemail.org", dateMillis = 1,
+                    messageId = "m1", blobBase64 = "", decryptedBody = "secret", decryptedSubject = "s",
+                ),
+            )
+            store.keys.upsert(CachedKey("ada@example.org", ada.armoredPublic, ada.fingerprintHex, "Wkd", 1))
+            store.outbox.insert(
+                com.vayunmathur.securemail.data.OutboxMessage(
+                    toJson = "ada@example.org", subject = "s", body = "b", createdMillis = 1,
+                ),
+            )
+        }
         val viewModel = vm(store)
         viewModel.forgetIdentity()
-        await("identities forgotten") { runBlocking { store.identities.count() } == 0 }
+        await("identities forgotten") {
+            runBlocking {
+                store.identities.count() == 0 && store.messages.snapshot().isEmpty() &&
+                    store.outbox.all().isEmpty() && store.keys.byAddress.isEmpty()
+            }
+        }
         assertEquals("", viewModel.state.address)
         assertFalse(viewModel.state.onboarded)
     }

@@ -66,6 +66,11 @@ class FakeMessageDao : MessageDao {
         publish()
     }
 
+    override suspend fun updateFrom(id: String, from: String) {
+        byId[id]?.let { byId[id] = it.copy(from = from) }
+        publish()
+    }
+
     override suspend fun emptyTrash() {
         byId.values.removeAll { it.folder == MailFolder.TRASH }
         publish()
@@ -90,6 +95,11 @@ class FakeMessageDao : MessageDao {
         ids.forEach { byId.remove(it) }
         publish()
     }
+
+    override suspend fun deleteAllMessages() {
+        byId.clear()
+        publish()
+    }
 }
 
 /** In-memory [KeyDao]. */
@@ -98,6 +108,10 @@ class FakeKeyDao : KeyDao {
     override suspend fun get(address: String): CachedKey? = byAddress[address]
     override suspend fun upsert(key: CachedKey) {
         byAddress[key.address] = key
+    }
+
+    override suspend fun deleteAll() {
+        byAddress.clear()
     }
 }
 
@@ -139,6 +153,11 @@ class FakeOutboxDao : OutboxDao {
         entries[rowId]?.let {
             entries[rowId] = it.copy(lastError = error, attemptCount = it.attemptCount + 1)
         }
+        publish()
+    }
+
+    override suspend fun deleteAll() {
+        entries.clear()
         publish()
     }
 }

@@ -52,12 +52,20 @@ fun MessageDetailsDialog(
             Text(date, style = MaterialTheme.typography.labelSmall, modifier = Modifier.align(Alignment.End))
             MessageDetailRow(
                 stringResource(R.string.from_label),
-                if (sent) ownAddress else message.from.ifBlank { stringResource(R.string.encrypted_sender_parenthesized) },
+                if (sent) {
+                    message.from.ifBlank { ownAddress }
+                } else {
+                    message.from.ifBlank { stringResource(R.string.encrypted_sender_parenthesized) }
+                },
                 MaterialTheme.colorScheme.primaryContainer,
             )
             MessageDetailRow(
                 stringResource(R.string.to_label),
-                if (sent) message.toJson.ifBlank { stringResource(R.string.unknown_parenthesized) } else ownAddress,
+                if (sent) {
+                    message.toJson.ifBlank { stringResource(R.string.unknown_parenthesized) }
+                } else {
+                    message.deliveredTo?.takeIf { it.isNotBlank() } ?: ownAddress
+                },
                 MaterialTheme.colorScheme.surfaceVariant,
             )
             if (message.verifiedSigner != null) {

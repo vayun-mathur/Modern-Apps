@@ -30,6 +30,7 @@ import com.vayunmathur.securemail.network.MailSocket
 import com.vayunmathur.securemail.platform.crypto.KeyManager
 import com.vayunmathur.securemail.service.MailSocketService
 import java.util.UUID
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
@@ -187,9 +188,11 @@ class MailViewModel(
      * Returns the S2K passphrase, loading it from Keystore-wrapped storage
      * on first use. Must be called on Dispatchers.IO (Keystore I/O).
      */
-    fun emptyTrash() = io {
-        repo.messageDao().emptyTrash()
-        state = state.copy(message = "Trash emptied.")
+    fun emptyTrash() {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) { repo.messageDao().emptyTrash() }
+            state = state.copy(message = "Trash emptied.")
+        }
     }
 
     /** Test seam: defaults to the Keystore-sealed passphrase. */
@@ -273,7 +276,7 @@ class MailViewModel(
                     config.setIdentity(address, created.publicArmor, created.fingerprintHex)
                     passphraseCache = passphrase
                     address
-                }
+                }.onFailure { if (it is CancellationException) throw it }
             }
             state = outcome.fold(
                 onSuccess = {
@@ -302,6 +305,7 @@ class MailViewModel(
         viewModelScope.launch {
             val outcome = withContext(Dispatchers.IO) {
                 runCatching { aliases.createRandom(requirePassphrase(), label) }
+                    .onFailure { if (it is CancellationException) throw it }
             }
             state = outcome.fold(
                 onSuccess = { state.copy(busy = false, message = "Alias $it created.") },
@@ -368,7 +372,7 @@ class MailViewModel(
             val armor = withContext(Dispatchers.IO) {
                 runCatching {
                     config.settings.first().publicArmor.ifBlank { null }
-                }.getOrNull()
+                }.onFailure { if (it is CancellationException) throw it }.getOrNull()
             }
             state = state.copy(exportArmor = armor, error = if (armor != null) null else "Unlock first.")
         }
@@ -376,10 +380,18 @@ class MailViewModel(
 
     fun forgetIdentity() {
         viewModelScope.launch {
+            passphraseCache = null
+            clearDraft()
             MailSocket.stop()
-            keyManager.clear()
-            config.clear()
-            withContext(Dispatchers.IO) { repo.identityDao().deleteAll() }
+            runCatching { MailSocketService.stop(getApplication()) }
+            withContext(Dispatchers.IO) {
+                keyManager.clear()
+                config.clear()
+                repo.identityDao().deleteAll()
+                repo.messageDao().deleteAllMessages()
+                repo.outboxDao().deleteAll()
+                repo.keyDao().deleteAll()
+            }
             state = MailUiState()
         }
     }
@@ -391,7 +403,7 @@ class MailViewModel(
     /** Decrypts one stored message in memory; never writes plaintext to the server. */
     fun decryptStored(id: String) {
         viewModelScope.launch {
-            withContext(Dispatchers.IO) {
+            val failure = withContext(Dispatchers.IO) {
                 runCatching {
                     val stored = repo.messageDao().get(id) ?: return@runCatching
                     if (stored.decryptedBody != null || stored.unencrypted) return@runCatching
@@ -406,19 +418,23 @@ class MailViewModel(
                         pgpBytes, ownSecret, passphrase,
                     ).toString(Charsets.UTF_8)
                     val (_, _, from) = MimeCodec.parseMime(provisional)
+                    val senderAddr = AddressValidator.extractAddress(from)
                     // Same two-step as arrival: resolve sender key post-decrypt,
-                    // re-verify for the badge.
-                    val (mime, verified) = if (from.isNotBlank()) {
-                        val senderKey = SenderKeys.resolve(from, repo)
+                    // re-verify for the badge. A mismatched/rotated signature stays
+                    // unverified (verified = null) rather than hiding the plaintext.
+                    val (mime, verified) = if (senderAddr.isNotEmpty()) {
+                        val senderKey = SenderKeys.resolve(senderAddr, repo)
                         if (senderKey != null) {
-                            val checked = PgpCrypto.decryptVerify(
-                                pgpBytes,
-                                ownSecret,
-                                passphrase,
-                                senderKey,
-                            )
-                            checked.payload.toString(Charsets.UTF_8) to
-                                checked.signerFingerprintHex.ifBlank { null }
+                            runCatching {
+                                val checked = PgpCrypto.decryptVerify(
+                                    pgpBytes,
+                                    ownSecret,
+                                    passphrase,
+                                    senderKey,
+                                )
+                                checked.payload.toString(Charsets.UTF_8) to
+                                    checked.signerFingerprintHex.ifBlank { null }
+                            }.getOrDefault(provisional to null)
                         } else {
                             provisional to null
                         }
@@ -432,12 +448,13 @@ class MailViewModel(
                         html = html,
                     )
                     if (resolvedFrom.isNotBlank()) {
-                        repo.messageDao().upsert(stored.copy(from = resolvedFrom))
+                        repo.messageDao().updateFrom(id, resolvedFrom)
                     }
-                }.onFailure {
-                    state = state.copy(error = "Could not decrypt this message.")
-                    Log.status(TAG, "decryptStored failed", it)
-                }
+                }.onFailure { if (it is CancellationException) throw it }.exceptionOrNull()
+            }
+            if (failure != null) {
+                state = state.copy(error = "Could not decrypt this message.")
+                Log.status(TAG, "decryptStored failed", failure)
             }
         }
     }
@@ -467,29 +484,31 @@ class MailViewModel(
                 // Own-domain directory over the live socket (the server also
                 // serves this same key over WKD, so external clients agree).
                 if (AddressValidator.isOwnDomain(clean)) {
-                    val socketHit = runCatching { MailSocket.getKey(clean) }.getOrNull()
-                    if (socketHit?.armoredPublic != null) {
-                        cacheKey(clean, socketHit.armoredPublic, KeyLookupPolicy.KeySource.OwnDirectory)
+                    val socketHit = runCatching { MailSocket.getKey(clean) }
+                        .onFailure { if (it is CancellationException) throw it }.getOrNull()
+                    val armor = socketHit?.armoredPublic
+                    val fp = armor?.let { runCatching { PgpCrypto.fingerprintHex(it) }.getOrNull() }
+                    if (armor != null && fp != null) {
+                        cacheKey(clean, armor, fp, KeyLookupPolicy.KeySource.OwnDirectory)
                         return@map KeyLookupPolicy.RecipientTrust(
                             address = clean,
                             hasKey = true,
                             source = KeyLookupPolicy.KeySource.OwnDirectory,
-                            fingerprintHex = runCatching {
-                                PgpCrypto.fingerprintHex(socketHit.armoredPublic)
-                            }.getOrNull(),
+                            fingerprintHex = fp,
                         )
                     }
                 }
                 // External: WKD advanced then direct, over HTTPS with system trust.
                 for (url in KeyLookupPolicy.wkdUrls(clean)) {
                     val wkd = KeyLookupHttp.fetchWkdKey(url)
-                    if (wkd != null) {
-                        cacheKey(clean, wkd, KeyLookupPolicy.KeySource.Wkd)
+                    val fp = wkd?.let { runCatching { PgpCrypto.fingerprintHex(it) }.getOrNull() }
+                    if (wkd != null && fp != null) {
+                        cacheKey(clean, wkd, fp, KeyLookupPolicy.KeySource.Wkd)
                         return@map KeyLookupPolicy.RecipientTrust(
                             address = clean,
                             hasKey = true,
                             source = KeyLookupPolicy.KeySource.Wkd,
-                            fingerprintHex = runCatching { PgpCrypto.fingerprintHex(wkd) }.getOrNull(),
+                            fingerprintHex = fp,
                         )
                     }
                 }
@@ -497,8 +516,12 @@ class MailViewModel(
             }
         }
 
-    private suspend fun cacheKey(address: String, armor: String, source: KeyLookupPolicy.KeySource) {
-        val fingerprint = runCatching { PgpCrypto.fingerprintHex(armor) }.getOrNull() ?: return
+    private suspend fun cacheKey(
+        address: String,
+        armor: String,
+        fingerprint: String,
+        source: KeyLookupPolicy.KeySource,
+    ) {
         repo.keyDao().upsert(
             CachedKey(
                 address = address,
@@ -530,7 +553,7 @@ class MailViewModel(
         from: String? = null,
         onDone: (sent: Boolean) -> Unit = {},
     ) {
-        val allTo = (to + cc + bcc).distinct()
+        val allTo = (to + cc + bcc).map { it.trim().lowercase() }.filter { it.isNotEmpty() }.distinct()
         state = state.copy(busy = true, error = null)
         viewModelScope.launch {
             val outcome = withContext(Dispatchers.IO) {
@@ -579,7 +602,7 @@ class MailViewModel(
                     // Any keyless recipient got plaintext, so the copy is flagged unencrypted.
                     storeSent(sender.address, allTo, subject, body, unencrypted = plainTo.isNotEmpty())
                     if (queued > 0) "Queued $queued message(s) — retry from Outbox when online." else "Sent."
-                }
+                }.onFailure { if (it is CancellationException) throw it }
             }
             state = outcome.fold(
                 onSuccess = { msg ->
@@ -662,19 +685,28 @@ class MailViewModel(
      */
     fun retryOutbox() {
         viewModelScope.launch {
-            withContext(Dispatchers.IO) {
-                if (!MailSocket.connected) {
-                    state = state.copy(error = "Relay offline — kept in outbox.")
-                    return@withContext
-                }
-                val (sent, failed) = OutboxRetry(repo, ::requirePassphrase) { senderIdentity(it) }
-                    .retryAll()
-                state = when {
-                    failed > 0 -> state.copy(error = "$failed message(s) still queued.")
-                    sent > 0 -> state.copy(message = "Sent $sent message(s).")
-                    else -> state.copy(message = "Outbox is empty.")
-                }
+            if (!MailSocket.connected) {
+                state = state.copy(error = "Relay offline — kept in outbox.")
+                return@launch
             }
+            val outcome = withContext(Dispatchers.IO) {
+                runCatching {
+                    OutboxRetry(repo, ::requirePassphrase) { senderIdentity(it) }.retryAll()
+                }.onFailure { if (it is CancellationException) throw it }
+            }
+            state = outcome.fold(
+                onSuccess = { (sent, failed) ->
+                    when {
+                        failed > 0 -> state.copy(error = "$failed message(s) still queued.")
+                        sent > 0 -> state.copy(message = "Sent $sent message(s).")
+                        else -> state.copy(message = "Outbox is empty.")
+                    }
+                },
+                onFailure = {
+                    Log.status(TAG, "retryOutbox failed", it)
+                    state.copy(error = it.toStateError())
+                },
+            )
         }
     }
 

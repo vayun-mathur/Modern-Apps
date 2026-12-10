@@ -14,11 +14,13 @@ object MimeCodec {
      * in `From:` so recipients resolve the right (per-alias) key to verify.
      */
     fun buildPlainBody(from: String, subject: String, body: String, messageId: String): ByteArray {
+        val safeFrom = from.replace(Regex("[\\r\\n]"), "").trim()
         val safeSubject = subject.replace(Regex("[\\r\\n]"), " ")
+        val safeMessageId = messageId.replace(Regex("[\\r\\n<>]"), "").trim()
         return (
-            "From: $from\r\n" +
+            "From: $safeFrom\r\n" +
                 "Subject: $safeSubject\r\n" +
-                "Message-ID: <$messageId>\r\n" +
+                "Message-ID: <$safeMessageId>\r\n" +
                 "MIME-Version: 1.0\r\n" +
                 "Content-Type: text/plain; charset=utf-8; protected-headers=\"v1\"\r\n" +
                 "Content-Transfer-Encoding: 8bit\r\n" +
@@ -66,21 +68,31 @@ object MimeCodec {
      */
     fun extractPgpPayloadB64(envelope: ByteArray): String? {
         return try {
-            val text = envelope.toString(Charsets.UTF_8)
-            if (!text.contains("application/pgp-encrypted")) return null
-            val armorStart = text.indexOf(ARMOR_BEGIN)
-            if (armorStart >= 0) return dearmorBody(text.substring(armorStart))
-            // Legacy bare-base64 part: body follows the octet-stream headers and
-            // runs to the next MIME boundary line (any boundary, not just ours).
-            val octetIdx = text.indexOf("application/octet-stream")
-            if (octetIdx < 0) return null
-            val bodyStart = text.indexOf("\r\n\r\n", octetIdx).takeIf { it >= 0 }
-                ?: text.indexOf("\n\n", octetIdx).takeIf { it >= 0 }
-                ?: return null
-            val b64 = text.substring(bodyStart).lineSequence()
+            val (headers, body) = splitEntity(envelope.toString(Charsets.UTF_8))
+            val contentType = headers["content-type"].orEmpty()
+            val mediaType = contentType.substringBefore(';').trim().lowercase()
+            if (mediaType != "multipart/encrypted") return null
+            val protocol = param(contentType, "protocol")?.lowercase()
+            if (protocol != "application/pgp-encrypted") return null
+            val boundary = param(contentType, "boundary")?.takeIf { it.isNotEmpty() } ?: return null
+            val parts = multipartParts(body, boundary)
+            // RFC 3156 §4: exactly two parts — control (application/pgp-encrypted)
+            // followed by data (application/octet-stream). Rejecting outer wrappers
+            // prevents unsigned MIME parts from wrapping an encrypted payload.
+            if (parts.size != 2) return null
+            val (controlHeaders, _) = splitEntity(parts[0])
+            val controlType = controlHeaders["content-type"].orEmpty().substringBefore(';').trim().lowercase()
+            if (controlType != "application/pgp-encrypted") return null
+            val (dataHeaders, dataBody) = splitEntity(parts[1])
+            val dataType = dataHeaders["content-type"].orEmpty().substringBefore(';').trim().lowercase()
+            if (dataType != "application/octet-stream") return null
+            val armorStart = dataBody.indexOf(ARMOR_BEGIN)
+            if (armorStart >= 0) return dearmorBody(dataBody.substring(armorStart))
+            // Legacy bare-base64 part from older SecureMail blobs.
+            val b64 = dataBody.lineSequence()
                 .map { it.trim() }
                 .dropWhile { it.isEmpty() }
-                .takeWhile { !it.startsWith("--") }
+                .takeWhile { it.isNotEmpty() && !it.startsWith("--") }
                 .joinToString("")
             b64.ifEmpty { null }
         } catch (_: Exception) {
@@ -95,18 +107,24 @@ object MimeCodec {
      */
     private fun dearmorBody(armored: String): String? {
         val lines = armored.lineSequence().map { it.trim() }.drop(1).toList()
-        val bodyStart = if (lines.firstOrNull()?.contains(": ") == true) {
-            lines.indexOfFirst { it.isEmpty() }.takeIf { it >= 0 }?.plus(1) ?: return null
+        val endIdx = lines.indexOfFirst { it == ARMOR_END }
+        if (endIdx < 0) return null
+        val contentLines = lines.subList(0, endIdx)
+        val firstNonEmpty = contentLines.indexOfFirst { it.isNotEmpty() }.takeIf { it >= 0 } ?: return null
+        val bodyStart = if (contentLines[firstNonEmpty].contains(':')) {
+            contentLines.indexOfFirst { it.isEmpty() }.takeIf { it > firstNonEmpty }?.plus(1) ?: return null
         } else {
-            lines.indexOfFirst { it.isNotEmpty() }.takeIf { it >= 0 } ?: return null
+            firstNonEmpty
         }
-        val b64 = lines.drop(bodyStart)
-            .takeWhile { !it.startsWith("=") && !it.startsWith("-----") }
+        val b64 = contentLines.drop(bodyStart)
+            .dropWhile { it.isEmpty() }
+            .takeWhile { it.isNotEmpty() && !it.startsWith("=") && !it.startsWith("-----") }
             .joinToString("")
         return b64.ifEmpty { null }
     }
 
     private const val ARMOR_BEGIN = "-----BEGIN PGP MESSAGE-----"
+    private const val ARMOR_END = "-----END PGP MESSAGE-----"
 
     /**
      * A parsed message. [body] is always plain text (previews, quoting, and the
@@ -162,8 +180,10 @@ object MimeCodec {
         return headers to body
     }
 
-    /** Decoded text of the first part of [wanted] type, searching multipart trees depth-first. */
+    /** Decoded text of the first inline part of [wanted] type, searching multipart trees depth-first. */
     private fun findPart(headers: Map<String, String>, body: String, wanted: String): String? {
+        val disposition = headers["content-disposition"].orEmpty().substringBefore(';').trim().lowercase()
+        if (disposition == "attachment") return null
         val type = headers["content-type"].orEmpty()
         val mediaType = type.substringBefore(';').trim().lowercase().ifEmpty { "text/plain" }
         if (mediaType.startsWith("multipart/")) {
@@ -198,10 +218,33 @@ object MimeCodec {
         return parts
     }
 
-    private fun param(headerValue: String, key: String): String? =
-        headerValue.split(';').drop(1).map { it.trim() }
-            .firstOrNull { it.lowercase().startsWith("$key=") }
-            ?.substringAfter('=')?.trim()?.trim('"')
+    private fun param(headerValue: String, key: String): String? {
+        val segments = splitParamsOutsideQuotes(headerValue).drop(1)
+        for (segment in segments) {
+            val eq = segment.indexOf('=')
+            if (eq <= 0) continue
+            val name = segment.substring(0, eq).trim().lowercase()
+            if (name == key.lowercase()) {
+                return segment.substring(eq + 1).trim().removeSurrounding("\"")
+            }
+        }
+        return null
+    }
+
+    private fun splitParamsOutsideQuotes(value: String): List<String> {
+        val out = mutableListOf<String>()
+        val cur = StringBuilder()
+        var inQuotes = false
+        for (c in value) {
+            when {
+                c == '"' -> { inQuotes = !inQuotes; cur.append(c) }
+                c == ';' && !inQuotes -> { out += cur.toString(); cur.setLength(0) }
+                else -> cur.append(c)
+            }
+        }
+        out += cur.toString()
+        return out
+    }
 
     private fun charsetOf(name: String?): java.nio.charset.Charset =
         runCatching { java.nio.charset.Charset.forName(name ?: "UTF-8") }.getOrDefault(Charsets.UTF_8)
@@ -254,7 +297,12 @@ object MimeCodec {
         .replace("&nbsp;", " ").replace("&lt;", "<").replace("&gt;", ">")
         .replace("&quot;", "\"").replace("&#39;", "'").replace("&apos;", "'")
         .replace(Regex("&#(\\d+);")) { m ->
-            m.groupValues[1].toIntOrNull()?.let { String(Character.toChars(it)) } ?: m.value
+            val cp = m.groupValues[1].toIntOrNull()
+            if (cp != null && Character.isValidCodePoint(cp)) String(Character.toChars(cp)) else m.value
+        }
+        .replace(Regex("(?i)&#x([0-9a-f]+);")) { m ->
+            val cp = m.groupValues[1].toIntOrNull(16)
+            if (cp != null && Character.isValidCodePoint(cp)) String(Character.toChars(cp)) else m.value
         }
         .replace("&amp;", "&")
         .replace(Regex("[ \\t]+\n"), "\n")

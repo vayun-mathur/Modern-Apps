@@ -6,6 +6,7 @@ import com.vayunmathur.securemail.data.MailStore
 import com.vayunmathur.securemail.network.MailSocket
 import com.vayunmathur.securemail.domain.mail.MimeCodec
 import com.vayunmathur.securemail.domain.pgp.PgpCrypto
+import kotlinx.coroutines.CancellationException
 
 /** The plain MIME body for an outbound message. */
 internal fun buildMimeBody(from: String, subject: String, body: String): ByteArray =
@@ -32,6 +33,7 @@ internal class OutboxRetry(
     /** Retries every queued entry; returns (sent, failed) counts. */
     suspend fun retryAll(): Pair<Int, Int> {
         val pending = repo.outboxDao().all()
+        if (pending.isEmpty()) return 0 to 0
         var sent = 0
         var failed = 0
         val ownPassphrase = requirePassphrase()
@@ -54,10 +56,10 @@ internal class OutboxRetry(
         ownPassphrase: String,
     ): Boolean {
         var reason = "relay publish failed"
-        val ok = runCatching {
+        val ok = try {
             val sender = senderIdentity(entry.fromAddress)
             val ownSecret = sender.secretArmor
-            val to = entry.toJson.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+            val to = entry.toJson.split(",").map { it.trim().lowercase() }.filter { it.isNotEmpty() }.distinct()
             val mime = buildMimeBody(sender.address, entry.subject, entry.body)
             var entryOk = true
             for (address in to) {
@@ -66,13 +68,16 @@ internal class OutboxRetry(
                 }
             }
             entryOk
-        }.onFailure {
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
             if (reason == "relay publish failed") {
                 reason = "outbox error: " +
-                    (it.message?.takeIf { m -> m.isNotBlank() } ?: it.javaClass.simpleName)
+                    (e.message?.takeIf { m -> m.isNotBlank() } ?: e.javaClass.simpleName)
             }
-            Log.status(TAG, "outbox entry failed", it)
-        }.getOrDefault(false)
+            Log.status(TAG, "outbox entry failed", e)
+            false
+        }
         if (!ok) repo.outboxDao().noteAttempt(entry.rowId, reason)
         return ok
     }
@@ -88,7 +93,8 @@ internal class OutboxRetry(
         ownPassphrase: String,
         setReason: (String) -> Unit,
     ): Boolean {
-        val cached = repo.keyDao().get(address)
+        val clean = address.trim().lowercase()
+        val cached = repo.keyDao().get(clean)
         return if (cached != null) {
             val raw = try {
                 PgpCrypto.encryptSigned(
@@ -104,14 +110,14 @@ internal class OutboxRetry(
             }
             if (raw == null) {
                 false
-            } else if (MailSocket.publish(sender.address, address, buildEncryptedBody(raw))) {
+            } else if (MailSocket.publish(sender.address, clean, buildEncryptedBody(raw))) {
                 true
             } else {
                 setReason("publish failed: " + (MailSocket.lastPublishError ?: "socket write failed"))
                 false
             }
         } else {
-            if (MailSocket.publish(sender.address, address, mime, unencrypted = true)) {
+            if (MailSocket.publish(sender.address, clean, mime, unencrypted = true)) {
                 true
             } else {
                 setReason("publish failed: " + (MailSocket.lastPublishError ?: "socket write failed"))

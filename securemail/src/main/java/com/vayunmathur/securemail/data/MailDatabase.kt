@@ -159,6 +159,9 @@ interface MessageDao {
     )
     suspend fun storeDecrypted(id: String, body: String, subject: String, verified: String?, html: String?)
 
+    @Query("UPDATE StoredMessage SET `from` = :from WHERE id = :id")
+    suspend fun updateFrom(id: String, from: String)
+
     /** Permanently deletes everything in Trash (local only). */
     @Query("DELETE FROM StoredMessage WHERE folder = 'TRASH'")
     suspend fun emptyTrash()
@@ -174,6 +177,9 @@ interface MessageDao {
 
     @Query("DELETE FROM StoredMessage WHERE id IN (:ids)")
     suspend fun deleteAll(ids: List<String>)
+
+    @Query("DELETE FROM StoredMessage")
+    suspend fun deleteAllMessages()
 }
 
 /** Contract for key dao. */
@@ -184,6 +190,9 @@ interface KeyDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(key: CachedKey)
+
+    @Query("DELETE FROM CachedKey")
+    suspend fun deleteAll()
 }
 
 /** Contract for outbox dao. */
@@ -206,6 +215,9 @@ interface OutboxDao {
 
     @Query("UPDATE OutboxMessage SET lastError = :error, attemptCount = attemptCount + 1 WHERE rowId = :rowId")
     suspend fun noteAttempt(rowId: Long, error: String)
+
+    @Query("DELETE FROM OutboxMessage")
+    suspend fun deleteAll()
 }
 
 /** Contract for identity dao. */

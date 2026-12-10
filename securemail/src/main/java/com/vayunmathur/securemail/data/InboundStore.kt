@@ -2,10 +2,12 @@ package com.vayunmathur.securemail.data
 
 import android.content.Context
 import android.util.Base64
+import com.vayunmathur.securemail.domain.mail.AddressValidator
 import com.vayunmathur.securemail.domain.mail.MimeCodec
 import com.vayunmathur.securemail.domain.pgp.PgpCrypto
 import com.vayunmathur.securemail.network.MailSocket
 import com.vayunmathur.securemail.platform.crypto.KeyManager
+import kotlinx.coroutines.CancellationException
 
 /**
  * Single choke point for inbound socket frames (relay MSG + SMTP-ingested
@@ -26,27 +28,29 @@ object InboundStore {
         passphrase: String?,
         senderKeyResolver: suspend (String) -> String?,
     ): StoredMessage? {
-        return if (passphrase != null && identity != null) {
-            runCatching {
-                val pgpB64 = MimeCodec.extractPgpPayloadB64(raw)
-                val pgpBytes = if (pgpB64 != null) {
-                    Base64.decode(pgpB64, Base64.DEFAULT)
-                } else {
-                    raw
-                }
-                // Sender address is inside the encrypted payload — decrypt
-                // first (verifier empty = no check yet), then resolve the
-                // sender key and re-verify for the badge. Two-step because
-                // the verifier key is only known after decryption.
-                val provisional = PgpCrypto.decrypt(
-                    pgpBytes,
-                    identity.secretArmor,
-                    passphrase,
-                ).toString(Charsets.UTF_8)
-                val (_, _, claimedFrom) = MimeCodec.parseMime(provisional)
-                val (mime, verified) = if (claimedFrom.isNotBlank()) {
-                    val senderKey = senderKeyResolver(claimedFrom)
-                    if (senderKey != null) {
+        if (passphrase == null || identity == null) return null
+        return try {
+            val pgpB64 = MimeCodec.extractPgpPayloadB64(raw)
+            val pgpBytes = if (pgpB64 != null) {
+                Base64.decode(pgpB64, Base64.DEFAULT)
+            } else {
+                raw
+            }
+            // Sender address is inside the encrypted payload — decrypt
+            // first (verifier empty = no check yet), then resolve the
+            // sender key and re-verify for the badge. Two-step because
+            // the verifier key is only known after decryption.
+            val provisional = PgpCrypto.decrypt(
+                pgpBytes,
+                identity.secretArmor,
+                passphrase,
+            ).toString(Charsets.UTF_8)
+            val (_, _, claimedFrom) = MimeCodec.parseMime(provisional)
+            val senderAddr = AddressValidator.extractAddress(claimedFrom)
+            val (mime, verified) = if (senderAddr.isNotEmpty()) {
+                val senderKey = senderKeyResolver(senderAddr)
+                if (senderKey != null) {
+                    runCatching {
                         val checked = PgpCrypto.decryptVerify(
                             pgpBytes,
                             identity.secretArmor,
@@ -55,30 +59,32 @@ object InboundStore {
                         )
                         checked.payload.toString(Charsets.UTF_8) to
                             checked.signerFingerprintHex.ifBlank { null }
-                    } else {
-                        provisional to null
-                    }
+                    }.getOrDefault(provisional to null)
                 } else {
                     provisional to null
                 }
-                val (subject, body, from, html) = MimeCodec.parseMime(mime)
-                StoredMessage(
-                    id = msg.id,
-                    from = from,
-                    toJson = deliveredTo,
-                    dateMillis = System.currentTimeMillis(),
-                    messageId = msg.id,
-                    blobBase64 = Base64.encodeToString(raw, Base64.NO_WRAP),
-                    decryptedBody = body,
-                    decryptedSubject = subject,
-                    verifiedSigner = verified,
-                    unencrypted = false,
-                    folder = folder,
-                    decryptedHtml = html,
-                    deliveredTo = deliveredTo,
-                )
-            }.getOrNull()
-        } else {
+            } else {
+                provisional to null
+            }
+            val (subject, body, from, html) = MimeCodec.parseMime(mime)
+            StoredMessage(
+                id = msg.id,
+                from = from,
+                toJson = deliveredTo,
+                dateMillis = System.currentTimeMillis(),
+                messageId = msg.id,
+                blobBase64 = Base64.encodeToString(raw, Base64.NO_WRAP),
+                decryptedBody = body,
+                decryptedSubject = subject,
+                verifiedSigner = verified,
+                unencrypted = false,
+                folder = folder,
+                decryptedHtml = html,
+                deliveredTo = deliveredTo,
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
             null
         }
     }
@@ -108,6 +114,12 @@ object InboundStore {
         passphraseProvider: () -> String?,
         senderKeyResolver: suspend (String) -> String?,
     ) {
+        val existing = repo.messageDao().get(msg.id)
+        if (existing != null && (existing.decryptedBody != null || existing.unencrypted)) {
+            // Re-delivery of an already stored/decrypted message: preserve user's
+            // read state, folder (e.g. Trash), and original arrival timestamp.
+            return
+        }
         val deliveredTo = msg.deliveredTo.ifBlank { identity?.address.orEmpty() }
         val folder = if (msg.flags.spam) MailFolder.SPAM else MailFolder.INBOX
         val raw = msg.raw
@@ -118,13 +130,14 @@ object InboundStore {
                     id = msg.id,
                     from = from,
                     toJson = deliveredTo,
-                    dateMillis = System.currentTimeMillis(),
+                    dateMillis = existing?.dateMillis ?: System.currentTimeMillis(),
                     messageId = msg.id,
                     blobBase64 = "",
                     decryptedBody = body,
                     decryptedSubject = subject,
                     unencrypted = true,
-                    folder = folder,
+                    isRead = existing?.isRead ?: false,
+                    folder = existing?.folder ?: folder,
                     decryptedHtml = html,
                     deliveredTo = deliveredTo,
                 ),
@@ -133,6 +146,18 @@ object InboundStore {
         }
         val passphrase = runCatching { passphraseProvider() }.getOrNull()
         val stored = storeEncrypted(msg, deliveredTo, folder, raw, identity, passphrase, senderKeyResolver)
+        if (existing != null) {
+            if (stored != null) {
+                repo.messageDao().upsert(
+                    stored.copy(
+                        isRead = existing.isRead,
+                        folder = existing.folder,
+                        dateMillis = existing.dateMillis,
+                    ),
+                )
+            }
+            return
+        }
         repo.messageDao().upsert(
             stored ?: StoredMessage(
                 id = msg.id,

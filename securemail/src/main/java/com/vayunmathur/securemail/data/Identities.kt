@@ -72,7 +72,8 @@ object Identities {
     /** Signs a relay SUB challenge payload with [address]'s key; null when unavailable. */
     suspend fun sign(context: Context, address: String, payload: ByteArray): ByteArray? {
         val app = context.applicationContext
-        val identity = MailRepository.get(app).identityDao().get(address) ?: return null
+        ensureMigrated(app)
+        val identity = MailRepository.get(app).identityDao().get(address.trim().lowercase()) ?: return null
         val passphrase = KeyManager(app).getKeyPassphrase() ?: return null
         return sign(identity, passphrase, payload)
     }

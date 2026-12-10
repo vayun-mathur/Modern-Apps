@@ -62,8 +62,12 @@ fun OutScreen(
     outbox: List<OutboxMessage>,
     sent: List<StoredMessagePreview>,
     actions: OutActions,
+    message: String? = null,
+    error: String? = null,
+    onConsumeMessage: () -> Unit = {},
 ) {
     val messenger = rememberMessenger()
+    ConsumeMessage(message, messenger, onConsumeMessage)
     val undoLabel = stringResource(UiR.string.undo)
     val draftDeleted = stringResource(R.string.out_draft_deleted)
     val movedToTrash = pluralStringResource(R.plurals.moved_to_trash, 1, 1)
@@ -78,6 +82,16 @@ fun OutScreen(
         floatingActionButton = { FloatingActionButton(onClick = actions.onCompose) { IconAdd() } },
     ) { padding ->
         LazyColumn(Modifier.padding(padding).fillMaxSize()) {
+            error?.let { err ->
+                item(key = "out-error") {
+                    Text(
+                        err,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    )
+                }
+            }
             section(draftsTitle, drafts.isEmpty(), noDrafts)
             itemsIndexed(drafts, key = { _, row -> "d-${row.id}" }) { i, row ->
                 val draft = DraftsController.decode(row)

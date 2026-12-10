@@ -91,4 +91,11 @@ class SenderKeysTest {
         assertEquals(own.armoredPublic, ownHit)
         assertEquals("Wkd", ownStore.keys.byAddress["own@maemail.org"]?.source)
     }
+
+    @Test fun `display name address extracts addr spec before lookup`() = runBlocking {
+        val store = FakeMailStore()
+        store.keys.upsert(CachedKey("ada@example.org", ada.armoredPublic, ada.fingerprintHex, "Wkd", 1))
+        val hit = SenderKeys.resolve("Ada Lovelace <Ada@Example.ORG>", store, { null }, { null })
+        assertEquals(ada.armoredPublic, hit)
+    }
 }

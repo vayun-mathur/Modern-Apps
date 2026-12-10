@@ -29,6 +29,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
@@ -114,15 +115,21 @@ fun ComposeScreen(
     // Draft autosave: debounce subject/body edits and persist the draft
     // (mirrors email's 800ms autosave) so process death doesn't lose work.
     // The first emission is the initial composition, which needs no save.
+    val currentTo = rememberUpdatedState(draftTo)
+    val currentCc = rememberUpdatedState(draftCc)
+    val currentBcc = rememberUpdatedState(draftBcc)
+    val currentFrom = rememberUpdatedState(draftFrom)
     LaunchedEffect(Unit) {
         var isInitial = true
-        snapshotFlow { subject to body }
+        snapshotFlow {
+            listOf(subject, body, currentTo.value, currentCc.value, currentBcc.value, currentFrom.value)
+        }
             .debounce(800)
-            .collect { (s, b) ->
+            .collect {
                 if (isInitial) {
                     isInitial = false
                 } else {
-                    onAutosave(s, b)
+                    onAutosave(subject, body)
                 }
             }
     }

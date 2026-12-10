@@ -37,11 +37,48 @@ class KeyManager(context: Context) : DatabaseHelper(context) {
     private val tokenKey = "relay_address_token"
     private val addressKey = "own_address"
 
-    fun hasIdentity(): Boolean = isKeyGenerated()
+    fun hasIdentity(): Boolean {
+        val hasAlias = hasKeyStoreAlias()
+        if (!hasAlias) return false
+        val prefs = context.getSharedPreferences(sharedPrefsName, Context.MODE_PRIVATE)
+        if (hasSealedIv(prefs)) return true
+        // Key exists in KeyStore but neither sealed IV exists in prefs — clean up orphaned key.
+        deleteKeyStoreEntry()
+        return false
+    }
+
+    internal fun hasSealedIv(prefs: android.content.SharedPreferences): Boolean =
+        prefs.contains(ivKey) || prefs.contains(s2kIvKey)
+
+    private fun hasKeyStoreAlias(): Boolean = try {
+        val keyStore = java.security.KeyStore.getInstance("AndroidKeyStore")
+        keyStore.load(null)
+        keyStore.containsAlias(keyStoreAlias)
+    } catch (_: Exception) {
+        false
+    }
+
+    private fun deleteKeyStoreEntry() {
+        try {
+            val keyStore = java.security.KeyStore.getInstance("AndroidKeyStore")
+            keyStore.load(null)
+            keyStore.deleteEntry(keyStoreAlias)
+        } catch (_: Exception) {
+            // Best-effort orphan cleanup.
+        }
+    }
 
     /** Persists the passphrase-wrapped armored secret ring. */
     fun storeSecretArmor(armoredSecret: String) {
-        storePassphrase(Base64.encodeToString(armoredSecret.toByteArray(Charsets.UTF_8), Base64.NO_WRAP))
+        if (!hasKeyStoreAlias()) generateKey()
+        val cipher = getCipherForEncryption()
+        val encoded = Base64.encodeToString(armoredSecret.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+        val encrypted = cipher.doFinal(encoded.toByteArray(Charsets.UTF_8))
+        val prefs = context.getSharedPreferences(sharedPrefsName, Context.MODE_PRIVATE)
+        prefs.edit {
+            putString(passphraseKey, Base64.encodeToString(encrypted, Base64.NO_WRAP))
+            putString(ivKey, Base64.encodeToString(cipher.iv, Base64.NO_WRAP))
+        }
     }
 
     /** Returns the armored secret ring. Call only after the biometric gate. */
@@ -53,7 +90,7 @@ class KeyManager(context: Context) : DatabaseHelper(context) {
      * from the secret ring so either can be rotated independently).
      */
     fun storeKeyPassphrase(passphrase: String) {
-        if (!isKeyGenerated()) generateKey()
+        if (!hasKeyStoreAlias()) generateKey()
         val cipher = getCipherForEncryption()
         val encrypted = cipher.doFinal(passphrase.toByteArray(Charsets.UTF_8))
         val prefs = context.getSharedPreferences(sharedPrefsName, Context.MODE_PRIVATE)

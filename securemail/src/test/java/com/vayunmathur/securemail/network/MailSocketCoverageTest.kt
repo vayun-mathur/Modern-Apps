@@ -32,6 +32,9 @@ class MailSocketCoverageTest {
         // idLen = -1 (0xFFFFFFFF)
         val negative = byteArrayOf(MailSocket.OP_MSG, 0, -1, -1, -1, -1, 0, 0)
         assertNull(MailSocket.parseMsg(negative))
+        // idLen = Int.MAX_VALUE - 2 (0x7FFFFFFD) must not overflow arithmetic check
+        val overflow = byteArrayOf(MailSocket.OP_MSG, 0, 0x7F, -1, -1, -3, 0, 0)
+        assertNull(MailSocket.parseMsg(overflow))
         // idLen claims 10 bytes, frame carries 2
         val truncatedId = byteArrayOf(MailSocket.OP_MSG, 0, 0, 0, 0, 10, 'a'.code.toByte(), 'b'.code.toByte(), 0, 1, 'x'.code.toByte())
         assertNull(MailSocket.parseMsg(truncatedId))

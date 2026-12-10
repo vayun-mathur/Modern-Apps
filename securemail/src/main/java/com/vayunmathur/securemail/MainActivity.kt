@@ -14,6 +14,7 @@ import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.ui.MaFragmentActivity
 import com.vayunmathur.library.wearlink.conduit.OpenOnPhoneContract
 import com.vayunmathur.library.xr.ui.SpatialAppHost
+import com.vayunmathur.securemail.domain.mail.AddressValidator
 import com.vayunmathur.securemail.platform.MailViewModel
 import com.vayunmathur.securemail.service.MailSocketService
 
@@ -64,12 +65,12 @@ class MainActivity : MaFragmentActivity() {
     override fun Content() {
         if (routedToWear) return
         val route = IntentState.navigationRoute
-        val unlocked = !viewModel.state.locked
+        val ready = viewModel.state.onboarded && !viewModel.state.locked
         // XR: spatial panel on headsets, direct render everywhere else.
         SpatialAppHost {
             Navigation(
                 viewModel,
-                initialRoute = if (unlocked) route else null,
+                initialRoute = if (ready) route else null,
                 onConsumeInitialRoute = { IntentState.navigationRoute = null },
             )
         }
@@ -87,19 +88,35 @@ class MainActivity : MaFragmentActivity() {
             IntentState.navigationRoute = Route.Reader(wearOpenId)
             return
         }
-        val shared = intent.getStringExtra(android.content.Intent.EXTRA_TEXT)
-        val to = if (intent.action == android.content.Intent.ACTION_SENDTO) {
-            intent.data?.schemeSpecificPart ?: ""
-        } else {
-            ""
-        }
         if (intent.action == android.content.Intent.ACTION_SEND ||
             intent.action == android.content.Intent.ACTION_SENDTO
         ) {
+            val mailto = if (intent.action == android.content.Intent.ACTION_SENDTO &&
+                intent.data?.scheme.equals("mailto", ignoreCase = true)
+            ) {
+                AddressValidator.parseMailto(intent.data.toString())
+            } else {
+                AddressValidator.MailtoParts()
+            }
+            val extraTo = intent.getStringArrayExtra(android.content.Intent.EXTRA_EMAIL)
+                ?.joinToString(", ").orEmpty()
+            val extraCc = intent.getStringArrayExtra(android.content.Intent.EXTRA_CC)
+                ?.joinToString(", ").orEmpty()
+            val extraBcc = intent.getStringArrayExtra(android.content.Intent.EXTRA_BCC)
+                ?.joinToString(", ").orEmpty()
+            val to = listOf(mailto.to, extraTo).filter { it.isNotBlank() }.joinToString(", ")
+            val cc = listOf(mailto.cc, extraCc).filter { it.isNotBlank() }.joinToString(", ")
+            val bcc = listOf(mailto.bcc, extraBcc).filter { it.isNotBlank() }.joinToString(", ")
+            val subject = intent.getStringExtra(android.content.Intent.EXTRA_SUBJECT)
+                ?.takeIf { it.isNotBlank() } ?: mailto.subject
+            val body = intent.getStringExtra(android.content.Intent.EXTRA_TEXT)
+                ?.takeIf { it.isNotBlank() } ?: mailto.body
             IntentState.navigationRoute = Route.Composer(
                 to = to,
-                subject = intent.getStringExtra(android.content.Intent.EXTRA_SUBJECT) ?: "",
-                body = shared ?: "",
+                cc = cc,
+                bcc = bcc,
+                subject = subject,
+                body = body,
             )
         }
     }

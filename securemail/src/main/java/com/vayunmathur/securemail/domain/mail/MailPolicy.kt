@@ -35,6 +35,67 @@ object AddressValidator {
     /** Splits a comma/semicolon recipient line into trimmed non-empty addresses. */
     fun parseRecipients(line: String): List<String> =
         line.split(',', ';', '\n').map { it.trim() }.filter { it.isNotEmpty() }
+
+    /**
+     * Extracts the bare lowercase addr-spec from an RFC 5322 mailbox string
+     * such as `"Alice Smith <Alice@Proton.me>"` → `"alice@proton.me"`.
+     * Bare addresses pass through trimmed and lowercased.
+     */
+    fun extractAddress(raw: String): String {
+        val trimmed = raw.trim()
+        val lt = trimmed.lastIndexOf('<')
+        val gt = if (lt >= 0) trimmed.indexOf('>', lt + 1) else -1
+        val candidate = if (lt >= 0 && gt > lt + 1) trimmed.substring(lt + 1, gt) else trimmed
+        return candidate.trim().lowercase()
+    }
+
+    /** Parsed RFC 6068 `mailto:` URI components. */
+    data class MailtoParts(
+        val to: String = "",
+        val cc: String = "",
+        val bcc: String = "",
+        val subject: String = "",
+        val body: String = "",
+    )
+
+    /** Parses an RFC 6068 `mailto:` URI into decoded recipient/subject/body fields. */
+    fun parseMailto(uri: String): MailtoParts {
+        val rest = uri.removePrefix("mailto:").removePrefix("MAILTO:")
+        val qIdx = rest.indexOf('?')
+        val pathPart = if (qIdx >= 0) rest.substring(0, qIdx) else rest
+        val queryPart = if (qIdx >= 0) rest.substring(qIdx + 1) else ""
+        val toList = mutableListOf<String>()
+        val ccList = mutableListOf<String>()
+        val bccList = mutableListOf<String>()
+        var subject = ""
+        var body = ""
+        fun decode(s: String): String = runCatching {
+            java.net.URLDecoder.decode(s.replace("+", "%2B"), "UTF-8")
+        }.getOrDefault(s)
+        decode(pathPart).let { p -> toList += parseRecipients(p) }
+        if (queryPart.isNotEmpty()) {
+            for (pair in queryPart.split('&')) {
+                if (pair.isEmpty()) continue
+                val eq = pair.indexOf('=')
+                val k = decode(if (eq >= 0) pair.substring(0, eq) else pair).lowercase()
+                val v = if (eq >= 0) decode(pair.substring(eq + 1)) else ""
+                when (k) {
+                    "to" -> toList += parseRecipients(v)
+                    "cc" -> ccList += parseRecipients(v)
+                    "bcc" -> bccList += parseRecipients(v)
+                    "subject" -> subject = v
+                    "body" -> body = v
+                }
+            }
+        }
+        return MailtoParts(
+            to = toList.distinct().joinToString(", "),
+            cc = ccList.distinct().joinToString(", "),
+            bcc = bccList.distinct().joinToString(", "),
+            subject = subject,
+            body = body,
+        )
+    }
 }
 
 /**

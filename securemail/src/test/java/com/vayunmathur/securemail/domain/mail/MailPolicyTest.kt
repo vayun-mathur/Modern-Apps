@@ -40,6 +40,25 @@ class AddressValidatorTest {
         assertFalse(AddressValidator.isValidAddress("alice"))
         assertFalse(AddressValidator.isValidAddress("alice@"))
     }
+
+    @Test
+    fun extractAddressHandlesDisplayNamesAndBareAddresses() {
+        assertEquals("alice@proton.me", AddressValidator.extractAddress("Alice Smith <Alice@Proton.me>"))
+        assertEquals("bob@example.org", AddressValidator.extractAddress("<BOB@example.org>"))
+        assertEquals("carol@maemail.org", AddressValidator.extractAddress("  Carol@MAEMAIL.ORG "))
+    }
+
+    @Test
+    fun parseMailtoDecodesRecipientsAndQueryParams() {
+        val parsed = AddressValidator.parseMailto(
+            "mailto:ada@example.org?subject=Hello%20World&body=Hi%20Ada%2B1&cc=bob@example.org&bcc=carol@example.org",
+        )
+        assertEquals("ada@example.org", parsed.to)
+        assertEquals("bob@example.org", parsed.cc)
+        assertEquals("carol@example.org", parsed.bcc)
+        assertEquals("Hello World", parsed.subject)
+        assertEquals("Hi Ada+1", parsed.body)
+    }
 }
 
 class KeyLookupPolicyTest {

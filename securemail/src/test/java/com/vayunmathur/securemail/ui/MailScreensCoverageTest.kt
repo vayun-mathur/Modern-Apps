@@ -372,6 +372,12 @@ class MailScreensCoverageTest {
         rule.onAllNodes(hasText("Remote content blocked")).assertCountEquals(0)
     }
 
+    @Test fun `message body view html detects protocol relative remote content`() {
+        val html = "<p>Hi</p><img src=\"//tracker.example.org/pixel.gif\">"
+        rule.setContent { MessageBodyView(msg("h-proto", "S", body = null, html = html)) }
+        rule.onNodeWithText("Remote content blocked").assertExists()
+    }
+
     @Test fun `message body view html quoted sections start hidden`() {
         val html = "<p>Main part</p><div class=\"gmail_quote\">quoted part</div>"
         rule.setContent { MessageBodyView(msg("hq", "S", body = null, html = html)) }

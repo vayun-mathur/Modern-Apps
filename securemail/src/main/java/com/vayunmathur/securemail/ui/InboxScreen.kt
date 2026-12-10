@@ -106,7 +106,7 @@ fun InboxScreen(
 
     fun trashOrDelete(ids: List<String>) {
         if (inTrash) {
-            actions.onRequestDeleteForever(ids, ids.size == messages.size)
+            actions.onRequestDeleteForever(ids, false)
         } else {
             actions.onTrash(ids)
             messenger.show(

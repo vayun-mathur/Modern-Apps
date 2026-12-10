@@ -137,4 +137,59 @@ class MimeCodecTest {
         val envelope = MimeCodec.buildEncryptedEnvelope(armored)
         assertEquals("AAEC", MimeCodec.extractPgpPayloadB64(envelope))
     }
+
+    @Test
+    fun invalidNumericHtmlEntitiesDoNotCrashAndHexEntitiesDecode() {
+        val text = MimeCodec.htmlToText("<p>bad: &#9999999; &#2147483647; hex: &#x2603;</p>")
+        assertEquals("bad: &#9999999; &#2147483647; hex: \u2603", text)
+    }
+
+    @Test
+    fun extractPgpPayloadRejectsUnsignedOuterWrapperAndPlainTextSpoof() {
+        val wrapped = (
+            "Content-Type: multipart/mixed; boundary=\"outer\"\r\n\r\n" +
+                "--outer\r\nContent-Type: text/plain\r\n\r\nSpoofed unsigned header\r\n" +
+                "--outer\r\nContent-Type: application/pgp-encrypted\r\n\r\n" +
+                "-----BEGIN PGP MESSAGE-----\r\n\r\nAAEC\r\n-----END PGP MESSAGE-----\r\n" +
+                "--outer--\r\n"
+            ).toByteArray()
+        assertNull(MimeCodec.extractPgpPayloadB64(wrapped))
+
+        val plainSpoof = (
+            "Content-Type: text/plain\r\n\r\n" +
+                "application/pgp-encrypted\r\n" +
+                "-----BEGIN PGP MESSAGE-----\r\n\r\nAAEC\r\n-----END PGP MESSAGE-----\r\n"
+            ).toByteArray()
+        assertNull(MimeCodec.extractPgpPayloadB64(plainSpoof))
+
+        val caseInsensitiveAndSemicolonBoundary = (
+            "Content-Type: Multipart/Encrypted; boundary=\"b;1\"; protocol=\"Application/PGP-Encrypted\"\r\n\r\n" +
+                "--b;1\r\nContent-Type: Application/PGP-Encrypted\r\n\r\nVersion: 1\r\n" +
+                "--b;1\r\nContent-Type: Application/Octet-Stream\r\n\r\n" +
+                "-----BEGIN PGP MESSAGE-----\r\n\r\nAAEC\r\n-----END PGP MESSAGE-----\r\n" +
+                "--b;1--\r\n"
+            ).toByteArray()
+        assertEquals("AAEC", MimeCodec.extractPgpPayloadB64(caseInsensitiveAndSemicolonBoundary))
+    }
+
+    @Test
+    fun buildPlainBodySanitizesFromAndMessageIdNewlines() {
+        val raw = MimeCodec.buildPlainBody("a@maemail.org\r\nBcc: evil@x.org", "Subj", "Body", "id\r\nX-Inject: 1")
+        val text = raw.toString(Charsets.UTF_8)
+        assertEquals(false, text.contains("\r\nBcc:"))
+        assertEquals(false, text.contains("\r\nX-Inject:"))
+    }
+
+    @Test
+    fun parseMimeSkipsHtmlAttachmentPart() {
+        val parsed = MimeCodec.parseMime(
+            "Subject: Report\r\n" +
+                "Content-Type: multipart/mixed; boundary=\"m1\"\r\n\r\n" +
+                "--m1\r\nContent-Type: text/plain\r\n\r\nSee attached.\r\n" +
+                "--m1\r\nContent-Type: text/html\r\nContent-Disposition: attachment; filename=\"a.html\"\r\n\r\n<p>Attachment</p>\r\n" +
+                "--m1--\r\n",
+        )
+        assertEquals("See attached.", parsed.body)
+        assertNull(parsed.html)
+    }
 }

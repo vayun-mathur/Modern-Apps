@@ -132,4 +132,50 @@ class InboundStoreTest {
         assertNull(locked.decryptedBody)
         assertEquals(Base64.encodeToString(byteArrayOf(1, 2, 3, 4), Base64.NO_WRAP), locked.blobBase64)
     }
+
+    @Test fun `display name from header extracts bare address for verification`() {
+        val store = FakeMailStore()
+        val raw = PgpCrypto.encryptSigned(
+            MimeCodec.buildPlainBody("Ada Lovelace <Ada@Example.ORG>", "Display", "Body", "m@x"),
+            me.armoredPublic, ada.armoredSecret, "ada-pass",
+        )
+        val seen = mutableListOf<String>()
+        store(store, msg("e8", raw), resolver = { seen += it; ada.armoredPublic })
+        assertEquals(listOf("ada@example.org"), seen)
+        val saved = store.messages.snapshot().single()
+        assertEquals(ada.fingerprintHex, saved.verifiedSigner)
+        assertEquals("Body", saved.decryptedBody?.trim())
+    }
+
+    @Test fun `mismatched sender key decrypts as unverified instead of locking message`() {
+        val store = FakeMailStore()
+        val wrongKey = PgpCrypto.generateIdentity("Other <other@example.org>", "other-pass")
+        val raw = PgpCrypto.encryptSigned(
+            MimeCodec.buildPlainBody("ada@example.org", "Rotated", "Still readable", "m@x"),
+            me.armoredPublic, ada.armoredSecret, "ada-pass",
+        )
+        store(store, msg("e9", raw), resolver = { wrongKey.armoredPublic })
+        val saved = store.messages.snapshot().single()
+        assertEquals("Still readable", saved.decryptedBody?.trim())
+        assertNull(saved.verifiedSigner)
+    }
+
+    @Test fun `redelivered message preserves read state folder and timestamp`() {
+        val store = FakeMailStore()
+        val raw = MimeCodec.buildPlainBody("ada@example.org", "Dup", "First", "m@x")
+        runBlocking {
+            store.messages.upsert(
+                StoredMessage(
+                    id = "dup1", from = "ada@example.org", toJson = "me@maemail.org", dateMillis = 12345L,
+                    messageId = "dup1", blobBase64 = "", decryptedBody = "First", decryptedSubject = "Dup",
+                    unencrypted = true, isRead = true, folder = MailFolder.TRASH, deliveredTo = "me@maemail.org",
+                ),
+            )
+        }
+        store(store, msg("dup1", raw, plain = true))
+        val saved = store.messages.snapshot().single()
+        assertEquals(true, saved.isRead)
+        assertEquals(MailFolder.TRASH, saved.folder)
+        assertEquals(12345L, saved.dateMillis)
+    }
 }

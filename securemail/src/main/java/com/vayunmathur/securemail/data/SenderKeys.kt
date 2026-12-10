@@ -6,6 +6,7 @@ import com.vayunmathur.securemail.domain.mail.KeyLookupPolicy
 import com.vayunmathur.securemail.domain.pgp.PgpCrypto
 import com.vayunmathur.securemail.network.KeyLookupHttp
 import com.vayunmathur.securemail.network.MailSocket
+import kotlinx.coroutines.CancellationException
 
 /**
  * Sender public-key resolution shared by the receive path ([InboundStore])
@@ -33,11 +34,17 @@ object SenderKeys {
         ownDirectory: suspend (String) -> MailSocket.KeyResult? = { MailSocket.getKey(it) },
         wkdFetch: suspend (String) -> String? = { KeyLookupHttp.fetchWkdKey(it) },
     ): String? {
-        val clean = address.trim().lowercase()
+        val clean = AddressValidator.extractAddress(address)
         if (clean.isEmpty()) return null
         repo.keyDao().get(clean)?.let { return it.armoredPublic }
         if (AddressValidator.isOwnDomain(clean)) {
-            val hit = runCatching { ownDirectory(clean) }.getOrNull()
+            val hit = try {
+                ownDirectory(clean)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
             if (hit?.armoredPublic != null) {
                 cacheKey(repo, clean, hit.armoredPublic, "OwnDirectory")
                 return hit.armoredPublic
