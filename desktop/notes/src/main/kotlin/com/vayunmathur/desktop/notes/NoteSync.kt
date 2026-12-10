@@ -33,17 +33,28 @@ interface BlobStore {
 class FileBlobStore(dataDir: File, vaultId: String) : BlobStore {
     private val dir = File(File(dataDir, "blobs"), vaultId).apply { mkdirs() }
 
+    private fun safeFile(name: String): File? =
+        if (isSafeBlobName(name)) File(dir, name) else null
+
     override fun read(name: String): ByteArray? {
-        val f = File(dir, name)
+        val f = safeFile(name) ?: return null
         return if (f.isFile) runCatching { f.readBytes() }.getOrNull() else null
     }
 
     override fun write(name: String, bytes: ByteArray) {
-        runCatching { File(dir, name).writeBytes(bytes) }
+        val f = safeFile(name) ?: return
+        runCatching { f.writeBytes(bytes) }
     }
 
     override fun delete(name: String) {
-        runCatching { File(dir, name).delete() }
+        val f = safeFile(name) ?: return
+        runCatching { f.delete() }
+    }
+
+    companion object {
+        internal fun isSafeBlobName(name: String): Boolean =
+            name.isNotBlank() && name != "." && name != ".." &&
+                '/' !in name && '\\' !in name && '\u0000' !in name
     }
 }
 
@@ -94,9 +105,9 @@ class NoteSync(
         val todosOk = syncChannel(TodoKind, todos, TodoKind.channel(vaultId), vaultKey, now)
         val blobs = syncBlobs(vaultId, vaultKey, notes)
         return SyncResult(
-            notes = ChannelResult(notesOk, notes.listLocal().size),
-            todos = ChannelResult(todosOk, todos.listLocal().size),
-            todosViewCount = todos.todosAsNotes().size,
+            notes = ChannelResult(notesOk, if (notesOk) runCatching { notes.listLocal().size }.getOrDefault(0) else 0),
+            todos = ChannelResult(todosOk, if (todosOk) runCatching { todos.listLocal().size }.getOrDefault(0) else 0),
+            todosViewCount = if (todosOk) runCatching { todos.todosAsNotes().size }.getOrDefault(0) else 0,
             blobs = blobs,
         )
     }
@@ -109,17 +120,8 @@ class NoteSync(
         now: Long,
     ): Boolean {
         val pulled = transport.pullRecords(channel, key, 0) ?: return false
-        if (pulled.fullyUndecryptable) return false
-        // Fold to FULL state: last envelope per sync id wins (append-only
-        // log). Without this, a superseded envelope (e.g. a live row followed
-        // by its tombstone) reaches the merge as a duplicate id and the
-        // tombstone is adopted under a fresh id instead of reconciling.
-        val folded = LinkedHashMap<String, String>()
-        for (raw in pulled.items) {
-            val entity = store.parseRemote(raw) ?: continue
-            folded[kind.syncId(entity)] = raw
-        }
-        val remote = folded.values.mapNotNull { store.parseRemote(it) }
+        if (pulled.undecryptable > 0) return false
+        val remote = pulled.items.mapNotNull { store.parseRemote(it) }
         return SyncDriver.drive(
             kind = kind,
             store = store,
@@ -142,14 +144,14 @@ class NoteSync(
         val channel = blobChannel(vaultId)
         val pulled = transport.pullRecords(channel, vaultKey, 0)
             ?: return BlobResult(ok = false, pulled = 0, pushed = 0, deleted = 0)
-        if (pulled.fullyUndecryptable) {
+        if (pulled.undecryptable > 0) {
             return BlobResult(ok = false, pulled = 0, pushed = 0, deleted = 0)
         }
         // Fold to latest envelope per name (LWW by updatedAt).
         val remoteByName = LinkedHashMap<String, BlobEnvelope>()
         for (raw in pulled.items) {
             val env = decodeBlob(raw) ?: continue
-            if (env.name.isBlank()) continue
+            if (!FileBlobStore.isSafeBlobName(env.name)) continue
             val prev = remoteByName[env.name]
             if (prev == null || env.updatedAt >= prev.updatedAt) remoteByName[env.name] = env
         }
@@ -164,15 +166,18 @@ class NoteSync(
                 continue
             }
             val bytes = runCatching { Base64.decode(env.bytesB64) }.getOrNull() ?: continue
+            val digest = sha256Hex(bytes)
+            if (env.sha256.isNotBlank() && digest != env.sha256) continue
             val local = store.read(name)
-            if (local == null || sha256Hex(local) != env.sha256) {
+            if (local == null || sha256Hex(local) != digest) {
                 store.write(name, bytes)
                 pulledCount++
             }
         }
         // Push images local notes reference but the relay has never seen.
-        val referenced = notes.listLocal()
+        val referenced = runCatching { notes.listLocal() }.getOrDefault(emptyList())
             .flatMap { NoteKind.imageNames(it.blocksJson) }
+            .filter { FileBlobStore.isSafeBlobName(it) }
             .distinct()
         var pushedCount = 0
         val out = mutableListOf<String>()

@@ -62,9 +62,9 @@ class EdsSync(
             TodoKind, todos, TodoKind.channel(vaultId), vaultKey, now,
         )
         return SyncResult(
-            calendar = ChannelResult(calendarOk, calendar.listLocal().size),
-            contacts = ChannelResult(contactsOk, contacts.listLocal().size),
-            todos = ChannelResult(todosOk, todos.listLocal().size),
+            calendar = ChannelResult(calendarOk, if (calendarOk) runCatching { calendar.listLocal().size }.getOrDefault(0) else 0),
+            contacts = ChannelResult(contactsOk, if (contactsOk) runCatching { contacts.listLocal().size }.getOrDefault(0) else 0),
+            todos = ChannelResult(todosOk, if (todosOk) runCatching { todos.listLocal().size }.getOrDefault(0) else 0),
         )
     }
 
@@ -76,17 +76,8 @@ class EdsSync(
         now: Long,
     ): Boolean {
         val pulled = transport.pullRecords(channel, key, 0) ?: return false
-        if (pulled.fullyUndecryptable) return false
-        // Fold to FULL state: last envelope per sync id wins (append-only
-        // log). Without this, a superseded envelope (e.g. a live row followed
-        // by its tombstone) reaches the merge as a duplicate id and the
-        // tombstone is adopted under a fresh id instead of reconciling.
-        val folded = LinkedHashMap<String, String>()
-        for (raw in pulled.items) {
-            val entity = store.parseRemote(raw) ?: continue
-            folded[kind.syncId(entity)] = raw
-        }
-        val remote = folded.values.mapNotNull { store.parseRemote(it) }
+        if (pulled.undecryptable > 0) return false
+        val remote = pulled.items.mapNotNull { store.parseRemote(it) }
         return SyncDriver.drive(
             kind = kind,
             store = store,

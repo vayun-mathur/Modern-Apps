@@ -7,6 +7,7 @@ import com.vayunmathur.everysync.core.sync.LocalReadException
 import com.vayunmathur.everysync.core.sync.RelaySnapshot
 import com.vayunmathur.everysync.core.sync.RelayStore
 import com.vayunmathur.everysync.core.sync.adapters.NoteKind
+import com.vayunmathur.desktop.notes.systemsinks.FileStoreIo
 import java.io.File
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -169,7 +170,10 @@ class NoteVault(
 
     private fun loadLocked() {
         val file = storeFile
-        if (!file.isFile) return
+        if (!file.isFile) {
+            rows.clear()
+            return
+        }
         try {
             val decoded = json.decodeFromString<List<RemoteNote>>(file.readText())
             rows.clear()
@@ -184,39 +188,15 @@ class NoteVault(
     }
 
     private fun saveLocked() {
-        dataDir.mkdirs()
-        storeFile.writeText(json.encodeToString(rows.values.toList()))
+        FileStoreIo.writeTextAtomic(storeFile, json.encodeToString(rows.values.toList()))
     }
 
     private fun loadSnapshotsLocked() {
-        val file = snapshotFile
-        if (!file.isFile) return
         snapshots.clear()
-        for (line in file.readLines()) {
-            val parts = line.split("\t")
-            if (parts.size != 7) continue
-            snapshots[parts[0]] = RelaySnapshot(
-                syncId = parts[0],
-                kind = parts[1],
-                contentHash = parts[2],
-                localUpdatedAt = parts[3].toLongOrNull() ?: 0L,
-                remoteModified = parts[4].toLongOrNull() ?: 0L,
-                lastSyncedAt = parts[5].toLongOrNull() ?: 0L,
-                deleted = parts[6] == "1",
-            )
-        }
+        snapshots.putAll(FileStoreIo.loadSnapshots(snapshotFile))
     }
 
     private fun saveSnapshotsLocked() {
-        dataDir.mkdirs()
-        snapshotFile.writeText(
-            snapshots.values.joinToString("\n") {
-                listOf(
-                    it.syncId, it.kind, it.contentHash,
-                    it.localUpdatedAt.toString(), it.remoteModified.toString(),
-                    it.lastSyncedAt.toString(), if (it.deleted) "1" else "0",
-                ).joinToString("\t")
-            },
-        )
+        FileStoreIo.saveSnapshots(snapshotFile, snapshots)
     }
 }

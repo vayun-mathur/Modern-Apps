@@ -2,6 +2,9 @@ package com.vayunmathur.desktop.notes.systemsinks
 
 import com.vayunmathur.everysync.core.sync.RelaySnapshot
 import java.io.File
+import java.nio.file.AtomicMoveNotSupportedException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 
 /**
  * Shared file persistence for the desktop system-sink providers (Linux EDS
@@ -16,6 +19,27 @@ import java.io.File
  * the merge's delete-vs-absence bookkeeping.
  */
 internal object FileStoreIo {
+
+    fun writeTextAtomic(file: File, text: String) {
+        val dir = file.parentFile ?: File(".")
+        dir.mkdirs()
+        val tmp = File.createTempFile("es-", ".tmp", dir)
+        try {
+            tmp.writeText(text)
+            try {
+                Files.move(
+                    tmp.toPath(),
+                    file.toPath(),
+                    StandardCopyOption.ATOMIC_MOVE,
+                    StandardCopyOption.REPLACE_EXISTING,
+                )
+            } catch (_: AtomicMoveNotSupportedException) {
+                Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING)
+            }
+        } finally {
+            if (tmp.exists()) tmp.delete()
+        }
+    }
 
     fun loadSnapshots(file: File): LinkedHashMap<String, RelaySnapshot> {
         val out = LinkedHashMap<String, RelaySnapshot>()
@@ -37,8 +61,8 @@ internal object FileStoreIo {
     }
 
     fun saveSnapshots(file: File, snapshots: Map<String, RelaySnapshot>) {
-        file.parentFile?.mkdirs()
-        file.writeText(
+        writeTextAtomic(
+            file,
             snapshots.values.joinToString("\n") {
                 listOf(
                     it.syncId, it.kind, it.contentHash,

@@ -184,7 +184,10 @@ class EdsCalendarSink(
 
     private fun loadLocked() {
         val file = storeFile
-        if (!file.isFile) return
+        if (!file.isFile) {
+            rows.clear()
+            return
+        }
         try {
             val decoded = json.decodeFromString<List<RemoteEvent>>(file.readText())
             rows.clear()
@@ -199,7 +202,6 @@ class EdsCalendarSink(
     }
 
     private fun saveLocked() {
-        dataDir.mkdirs()
-        storeFile.writeText(json.encodeToString(rows.values.toList()))
+        FileStoreIo.writeTextAtomic(storeFile, json.encodeToString(rows.values.toList()))
     }
 }

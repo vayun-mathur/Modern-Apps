@@ -189,7 +189,10 @@ class EdsTodoSink(
 
     private fun loadLocked() {
         val file = storeFile
-        if (!file.isFile) return
+        if (!file.isFile) {
+            rows.clear()
+            return
+        }
         try {
             val decoded = json.decodeFromString<List<RemoteTodo>>(file.readText())
             rows.clear()
@@ -204,7 +207,6 @@ class EdsTodoSink(
     }
 
     private fun saveLocked() {
-        dataDir.mkdirs()
-        storeFile.writeText(json.encodeToString(rows.values.toList()))
+        FileStoreIo.writeTextAtomic(storeFile, json.encodeToString(rows.values.toList()))
     }
 }

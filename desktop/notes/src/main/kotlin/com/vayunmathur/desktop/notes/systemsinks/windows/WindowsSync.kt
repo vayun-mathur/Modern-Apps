@@ -52,8 +52,8 @@ class WindowsSync(
             ContactKind, contacts, recordChannel("contacts", vaultId), vaultKey, now,
         )
         return SyncResult(
-            calendar = ChannelResult(calendarOk, calendar.listLocal().size),
-            contacts = ChannelResult(contactsOk, contacts.listLocal().size),
+            calendar = ChannelResult(calendarOk, if (calendarOk) runCatching { calendar.listLocal().size }.getOrDefault(0) else 0),
+            contacts = ChannelResult(contactsOk, if (contactsOk) runCatching { contacts.listLocal().size }.getOrDefault(0) else 0),
         )
     }
 
@@ -65,16 +65,8 @@ class WindowsSync(
         now: Long,
     ): Boolean {
         val pulled = transport.pullRecords(channel, key, 0) ?: return false
-        if (pulled.fullyUndecryptable) return false
-        // Fold to FULL state: last envelope per sync id wins (append-only
-        // log) — see EdsSync.syncChannel for why the raw log must not reach
-        // the merge unfolded.
-        val folded = LinkedHashMap<String, String>()
-        for (raw in pulled.items) {
-            val entity = store.parseRemote(raw) ?: continue
-            folded[kind.syncId(entity)] = raw
-        }
-        val remote = folded.values.mapNotNull { store.parseRemote(it) }
+        if (pulled.undecryptable > 0) return false
+        val remote = pulled.items.mapNotNull { store.parseRemote(it) }
         return SyncDriver.drive(
             kind = kind,
             store = store,

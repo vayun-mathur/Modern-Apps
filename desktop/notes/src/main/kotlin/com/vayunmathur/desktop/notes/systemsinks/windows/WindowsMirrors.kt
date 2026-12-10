@@ -178,7 +178,10 @@ class WindowsCalendarMirror(
 
     private fun loadLocked() {
         val file = storeFile
-        if (!file.isFile) return
+        if (!file.isFile) {
+            rows.clear()
+            return
+        }
         try {
             val decoded = json.decodeFromString<List<RemoteEvent>>(file.readText())
             rows.clear()
@@ -193,8 +196,7 @@ class WindowsCalendarMirror(
     }
 
     private fun saveLocked() {
-        dataDir.mkdirs()
-        storeFile.writeText(json.encodeToString(rows.values.toList()))
+        FileStoreIo.writeTextAtomic(storeFile, json.encodeToString(rows.values.toList()))
     }
 }
 
@@ -312,7 +314,10 @@ class WindowsContactsMirror(
 
     private fun loadLocked() {
         val file = storeFile
-        if (!file.isFile) return
+        if (!file.isFile) {
+            rows.clear()
+            return
+        }
         try {
             val decoded = json.decodeFromString<List<RemoteContact>>(file.readText())
             rows.clear()
@@ -327,7 +332,6 @@ class WindowsContactsMirror(
     }
 
     private fun saveLocked() {
-        dataDir.mkdirs()
-        storeFile.writeText(json.encodeToString(rows.values.toList()))
+        FileStoreIo.writeTextAtomic(storeFile, json.encodeToString(rows.values.toList()))
     }
 }
