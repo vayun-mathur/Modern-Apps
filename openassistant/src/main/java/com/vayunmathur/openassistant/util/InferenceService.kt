@@ -566,7 +566,7 @@ class InferenceService : Service() {
             store.upsert(
                 DbMessage(
                     conversationId = conversationId,
-                    text = "That message could not be sent: missing address, line or body.",
+                    text = "Message could not be sent: missing details.",
                     role = "assistant",
                     timestamp = Clock.System.now().toEpochMilliseconds(),
                 ),
@@ -736,10 +736,7 @@ class InferenceService : Service() {
             }
             ChatResult.TooLong -> store.updateMessage(
                 aiMsgId,
-                getString(
-                    R.string.error_prefix,
-                    "the message is too long for the model's context",
-                ),
+                getString(R.string.error_prefix, "Message is too long"),
             )
             ChatResult.Unavailable -> {
                 messageDao.deleteById(aiMsgId)

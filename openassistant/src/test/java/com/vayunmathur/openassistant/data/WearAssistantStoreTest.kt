@@ -44,7 +44,7 @@ class WearAssistantStoreTest {
         store.setLinkState(WearLinkState.Unavailable)
         assertFalse(store.linkConnected)
         assertEquals(
-            WearQueryState.Failed("Phone not reachable. Check that your phone is nearby and awake."),
+            WearQueryState.Failed("Phone not reachable"),
             store.queryState.value,
         )
     }

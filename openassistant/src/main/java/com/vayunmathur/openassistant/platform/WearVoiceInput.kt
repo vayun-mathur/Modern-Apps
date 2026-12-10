@@ -155,16 +155,16 @@ class WearVoiceInput(
 
     private fun messageFor(error: Int): String =
         when (error) {
-            SpeechRecognizer.ERROR_AUDIO -> "Microphone error. Please try again."
-            SpeechRecognizer.ERROR_CLIENT -> "Speech recognition stopped. Tap the mic and try again."
-            SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Microphone permission is needed to ask by voice."
+            SpeechRecognizer.ERROR_AUDIO -> "Microphone error"
+            SpeechRecognizer.ERROR_CLIENT -> "Recognition stopped"
+            SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Microphone permission required"
             SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT ->
-                "Speech recognition needs a connection right now and none is available."
+                "Speech recognition offline"
             SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT ->
-                "No speech recognized. Tap the mic and try again."
-            SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "The recognizer is busy. Wait a moment and try again."
-            SpeechRecognizer.ERROR_SERVER -> "Speech recognition is unavailable on this watch."
-            else -> "Speech recognition failed. Tap the mic and try again."
+                "No speech heard"
+            SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "Recognizer busy"
+            SpeechRecognizer.ERROR_SERVER -> "Speech recognition unavailable"
+            else -> "Speech recognition failed"
         }
 
     private companion object {

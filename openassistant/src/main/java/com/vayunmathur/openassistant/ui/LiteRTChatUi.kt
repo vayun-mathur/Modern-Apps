@@ -5,7 +5,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import com.vayunmathur.library.ui.DrawerValue
@@ -14,10 +14,10 @@ import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.ModalDrawerSheet
 import com.vayunmathur.library.ui.ModalNavigationDrawer
 import com.vayunmathur.library.ui.NavigationDrawerItem
-import com.vayunmathur.library.ui.SnackbarHostState
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.currentWindowAdaptiveInfo
 import com.vayunmathur.library.ui.rememberDrawerState
+import com.vayunmathur.library.ui.rememberMessenger
 import com.vayunmathur.library.ui.rememberPermissionRequest
 import com.vayunmathur.library.ui.NavigationSuiteScaffold
 import com.vayunmathur.library.ui.NavigationSuiteType
@@ -30,16 +30,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.openassistant.R
 import com.vayunmathur.openassistant.Route
 import com.vayunmathur.openassistant.platform.AssistantViewModel
-import com.vayunmathur.openassistant.ui.ChatActions
-import com.vayunmathur.openassistant.ui.ChatUiState
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.util.NavBackStack
 import androidx.window.core.layout.WindowSizeClass.Companion.WIDTH_DP_EXPANDED_LOWER_BOUND
@@ -63,17 +59,15 @@ fun LiteRTChatUi(
     val activeConversation by assistantViewModel.conversationByIdState(conversationId)
     val filteredMessages by assistantViewModel.messagesFor(conversationId).collectAsState(initial = emptyList())
     val isRecording by assistantViewModel.isRecording.collectAsState()
-    val recordedAudioPath by assistantViewModel.recordedAudioPath.collectAsState()
     val surfaces by assistantViewModel.a2ui.surfaces.collectAsState()
     LaunchedEffect(filteredMessages) { assistantViewModel.a2ui.sync(filteredMessages) }
 
-    val context = LocalContext.current
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
-    val snackbarHostState = remember { SnackbarHostState() }
+    val messenger = rememberMessenger()
 
-    var inputText by remember { mutableStateOf("") }
-    val selectedImageUris = remember { mutableStateListOf<Uri>() }
+    var inputText by remember(conversationId) { mutableStateOf("") }
+    val selectedImageUris = remember(conversationId) { mutableStateListOf<Uri>() }
     // One copy job per picked Uri, in pick order. The Uri (and its thumbnail
     // and the enabled Send button) lands synchronously, but the file the
     // model can read only exists once copyUriToFile finishes — so Send must
@@ -81,16 +75,16 @@ fun LiteRTChatUi(
     // separately filled file list at Send time could capture zero files
     // for a photo that is visibly attached, and the message then reached
     // the model text-only (#929).
-    val selectedImageCopies = remember { mutableStateListOf<Deferred<File?>>() }
+    val selectedImageCopies = remember(conversationId) { mutableStateListOf<Deferred<File?>>() }
 
     val recordAudioPermission = rememberPermissionRequest(Manifest.permission.RECORD_AUDIO) { isGranted ->
         if (isGranted) {
             assistantViewModel.startRecording()
             if (!assistantViewModel.isRecording.value && assistantViewModel.recordedAudioPath.value == null) {
-                scope.launch {
-                    snackbarHostState.showSnackbar(resources.getString(R.string.mic_error_format, ""))
-                }
+                messenger.show(resources.getString(R.string.mic_error))
             }
+        } else {
+            messenger.show(resources.getString(R.string.mic_permission_denied))
         }
     }
 
@@ -112,7 +106,7 @@ fun LiteRTChatUi(
     val drawerState = rememberDrawerState(DrawerValue.Closed)
 
     LaunchedEffect(allConversations) {
-        if(allConversations.isEmpty()) {
+        if (allConversations.isEmpty()) {
             drawerState.close()
         }
     }
@@ -150,12 +144,13 @@ fun LiteRTChatUi(
         }
 
         override fun send() {
+            val textToSend = inputText.trim()
+            if (textToSend.isEmpty() && selectedImageCopies.isEmpty() && !isRecording) return
             val newConv = resources.getString(R.string.new_conversation)
             // Snapshot and clear composer state synchronously on tap so a double-tap
             // cannot dispatch duplicate messages, and run persistence + inference in
             // viewModelScope so navigating away from ConversationPage(0) never cancels it.
             val pendingImageCopies = selectedImageCopies.toList()
-            val textToSend = inputText
             inputText = ""
             selectedImageCopies.clear()
             selectedImageUris.clear()
@@ -172,29 +167,59 @@ fun LiteRTChatUi(
     }
 
     NavigationSuiteScaffold(layoutType = navType, navigationSuiteItems = {
-        allConversations.forEach { item(it.id == conversationId, { backStack.reset(Route.ConversationPage(it.id)) }, {}, label = { Text(it.title, Modifier.fillMaxWidth()) }, badge = {
-            IconButton({
-                assistantViewModel.deleteConversation(it)
-                if (it.id == conversationId) backStack.reset(Route.ConversationPage(0))
-            }) {
-                IconDelete()
-            }
-        }) }
+        allConversations.forEach {
+            item(
+                selected = it.id == conversationId,
+                onClick = { backStack.reset(Route.ConversationPage(it.id)) },
+                icon = {},
+                label = {
+                    Text(
+                        it.title,
+                        Modifier.fillMaxWidth(),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+                badge = {
+                    IconButton({
+                        assistantViewModel.deleteConversation(it)
+                        if (it.id == conversationId) backStack.reset(Route.ConversationPage(0))
+                    }) {
+                        IconDelete()
+                    }
+                },
+            )
+        }
     }) {
         ModalNavigationDrawer({
             ModalDrawerSheet {
-                Column(Modifier.verticalScroll(rememberScrollState())) {
-                    allConversations.forEach { NavigationDrawerItem({ Text(it.title) }, it.id == conversationId, {
-                        scope.launch { drawerState.close() }
-                        backStack.reset(Route.ConversationPage(it.id))
-                    }, Modifier.fillMaxWidth(), icon = {}, badge = {
-                        IconButton({
-                            assistantViewModel.deleteConversation(it)
-                            if (it.id == conversationId) backStack.reset(Route.ConversationPage(0))
-                        }, Modifier.offset(x = 15.dp)) {
-                            IconDelete()
-                        }
-                    }) }
+                Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical = 8.dp)) {
+                    allConversations.forEach {
+                        NavigationDrawerItem(
+                            label = {
+                                Text(
+                                    it.title,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            },
+                            selected = it.id == conversationId,
+                            onClick = {
+                                scope.launch { drawerState.close() }
+                                backStack.reset(Route.ConversationPage(it.id))
+                            },
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                            icon = {},
+                            badge = {
+                                IconButton({
+                                    assistantViewModel.deleteConversation(it)
+                                    if (it.id == conversationId) backStack.reset(Route.ConversationPage(0))
+                                }) {
+                                    IconDelete()
+                                }
+                            },
+                        )
+                    }
                 }
             }
         }, drawerState = drawerState) {
@@ -210,7 +235,6 @@ fun LiteRTChatUi(
                     showNewChatButton = conversationId != 0L,
                 ),
                 actions = actions,
-                snackbarHostState = snackbarHostState,
             )
         }
     }

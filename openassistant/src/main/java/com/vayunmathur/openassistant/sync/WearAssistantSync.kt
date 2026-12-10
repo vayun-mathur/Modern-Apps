@@ -127,7 +127,7 @@ class WearAssistantSync private constructor(
                         val reply = data?.getString("text_result").orEmpty()
                         if (reply.isBlank()) {
                             cont.resumeWith(
-                                Result.success(InferenceAnswer(error = "The assistant returned an empty reply.")),
+                                Result.success(InferenceAnswer(error = "Empty reply")),
                             )
                         } else {
                             cont.resumeWith(Result.success(InferenceAnswer(text = reply)))
@@ -150,13 +150,13 @@ class WearAssistantSync private constructor(
             } catch (e: SecurityException) {
                 if (cont.isActive) {
                     cont.resumeWith(
-                        Result.success(InferenceAnswer(error = "Failed to start the assistant: ${e.message}")),
+                        Result.success(InferenceAnswer(error = "Couldn't start assistant")),
                     )
                 }
             } catch (e: IllegalStateException) {
                 if (cont.isActive) {
                     cont.resumeWith(
-                        Result.success(InferenceAnswer(error = "Failed to start the assistant: ${e.message}")),
+                        Result.success(InferenceAnswer(error = "Couldn't start assistant")),
                     )
                 }
             }

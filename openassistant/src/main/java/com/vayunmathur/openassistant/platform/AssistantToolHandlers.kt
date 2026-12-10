@@ -383,7 +383,7 @@ internal fun assistantToolHandlers(
             if (!result.success && result.error == "GOOGLE_VOICE_REQUIRES_ACTIVITY") {
                 renderUiStash.value = A2uiTemplates.resultCard(
                     "Open in Communicate",
-                    listOf("Google Voice messages are sent from the Communicate app."),
+                    listOf("Send Google Voice messages in Communicate."),
                     actionLabel = "Open conversation",
                     actionName = "open.conversation",
                     actionContext = mapOf(

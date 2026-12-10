@@ -5,7 +5,6 @@
     <string name="perm_desc_inference">Permet à d\'autres applications d\'accéder au service d\'inférence IA intégré à l\'appareil afin d\'extraire des données structurées.</string>
     <string name="message_placeholder">Message…</string>
     <string name="new_conversation">Nouvelle conversation</string>
-    <string name="mic_error_format">Erreur de micro : <xliff:g id="error" example="Permission denied">%1$s</xliff:g></string>
     <string name="error_request_expired">La requête a expiré dans la file d\'attente</string>
     <string name="error_ai_json_schema_mismatch">L\'IA n\'a pas réussi à renvoyer un JSON valide correspondant au schéma.</string>
     <string name="processing_ai_inference">Traitement de l\'inférence IA…</string>

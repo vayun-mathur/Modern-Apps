@@ -119,7 +119,7 @@ fun reduceWearQuery(
                 is WearQueryEvent.PartialReceived -> WearQueryState.Listening(event.text)
                 is WearQueryEvent.FinalReceived ->
                     if (event.text.isBlank()) {
-                        WearQueryState.Failed("No speech recognized. Tap the mic and try again.")
+                        WearQueryState.Failed("No speech heard")
                     } else {
                         WearQueryState.Thinking(event.text)
                     }
@@ -133,7 +133,7 @@ fun reduceWearQuery(
             when (event) {
                 is WearQueryEvent.AnswerReceived ->
                     if (event.text.isBlank()) {
-                        WearQueryState.Failed("The assistant returned an empty reply. Please try again.")
+                        WearQueryState.Failed("Empty reply")
                     } else {
                         WearQueryState.Speaking(state.query, event.text)
                     }

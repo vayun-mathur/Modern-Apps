@@ -8,28 +8,34 @@
     <string name="message_placeholder">Message&#8230;</string>
     <!-- ChatBubble: label for user message that contains audio. Noun phrase, two words, Title Case -->
     <string name="voice_message">Voice Message</string>
-    <!-- ChatScreen: Snackbar error when microphone permission granted but recorder fails to start. %1$s = underlying error message -->
-    <string name="mic_error_format">Mic error: <xliff:g id="error" example="Permission denied">%1$s</xliff:g></string>
+    <!-- ChatScreen: Snackbar error when microphone fails to start -->
+    <string name="mic_error">Couldn\'t start recording</string>
+    <!-- ChatScreen: Snackbar message when microphone permission is denied -->
+    <string name="mic_permission_denied">Microphone permission required</string>
     <!-- ChatScreen: TopAppBar title when no active conversation, also default title for newly created conversation -->
     <string name="new_conversation">New Conversation</string>
+    <!-- ChatScreen: Empty state prompt in a fresh conversation -->
+    <string name="chat_empty_prompt">Ask anything</string>
+    <!-- ChatBubble: Snackbar confirmation after copying message text -->
+    <string name="copied">Copied</string>
     <!-- AndroidManifest: Permission description shown in system Settings > Apps > Permissions for custom inference permission -->
-    <string name="perm_desc_inference">Allows other apps to access the on-device AI inference service for extracting structured data.</string>
+    <string name="perm_desc_inference">Allows other apps to use on-device AI inference.</string>
     <!-- Notification channel name for foreground AI inference service. Noun phrase -->
     <string name="inference_service">Inference Service</string>
     <!-- Foreground notification content while AI is working. Shown in notification shade -->
-    <string name="processing_ai_inference">Processing AI inference…</string>
+    <string name="processing_ai_inference">Processing AI inference&#8230;</string>
     <!-- Chat error: prefix for AI failure inserted as assistant message. %1$s = error detail, keep "Error:" prefix -->
     <string name="error_prefix">Error: <xliff:g id="error" example="Timeout">%1$s</xliff:g></string>
     <!-- InferenceService: Error returned via ResultReceiver when intent request has waited >45s in queue and is dropped -->
     <string name="error_request_expired">Request expired in queue</string>
     <!-- InferenceService: Error when intent inference exceeds timeout inside runIntentInferenceLoop -->
-    <string name="error_inference_timeout">Inference timed out. Please try again.</string>
+    <string name="error_inference_timeout">Inference timed out.</string>
     <!-- InferenceService: Terminal message replacing the typing placeholder when a chat turn ends with no text -->
-    <string name="error_empty_reply">The assistant returned an empty reply. Please try again.</string>
+    <string name="error_empty_reply">Empty reply.</string>
     <!-- InferenceService: Generic fallback when AI engine throws unexpected exception -->
     <string name="error_ai_engine_failed">AI engine failed</string>
     <!-- InferenceService: Validation failure when LLM output is not valid JSON matching expected schema after retries -->
-    <string name="error_ai_json_schema_mismatch">AI failed to return valid JSON matching the schema.</string>
+    <string name="error_ai_json_schema_mismatch">Invalid JSON response.</string>
 
     <!-- Screen title for settings. Noun -->
     <string name="settings_title">Settings</string>
@@ -46,7 +52,7 @@
     <!-- Wear: idle hint while the phone is reachable. The watch takes voice only -->
     <string name="wear_tap_to_talk">Tap the mic and ask</string>
     <!-- Wear: idle state when the Watch conduit app is missing on the watch -->
-    <string name="wear_watch_app_missing">Watch app not installed on this watch</string>
+    <string name="wear_watch_app_missing">Watch app not installed</string>
     <!-- Wear: idle state when the paired phone cannot be reached -->
     <string name="wear_phone_unreachable">Phone not reachable</string>
     <!-- Wear: recognizer is live with no partial transcript yet -->

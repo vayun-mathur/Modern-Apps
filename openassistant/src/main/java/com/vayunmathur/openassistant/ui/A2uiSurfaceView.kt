@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -20,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.image.ImageRequest
 import com.vayunmathur.library.image.compose.AsyncImage
@@ -129,8 +131,12 @@ private class SurfaceRenderer(
             "Column", "List" -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Children(props["children"], dataPath, depth)
             }
-            "Row" -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Children(props["children"], dataPath, depth)
+            "Row" -> Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RowChildren(props["children"], dataPath, depth)
             }
             "Card" -> Card(Modifier.fillMaxWidth()) {
                 Box(Modifier.padding(16.dp)) {
@@ -140,9 +146,13 @@ private class SurfaceRenderer(
             "Button" -> {
                 val onClick = { dispatch(id, dataPath, props["action"]) }
                 if (props["primary"] == true) {
-                    Button(onClick, enabled = enabled) { Text(str("label")) }
+                    Button(onClick, enabled = enabled) {
+                        Text(str("label"), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                 } else {
-                    OutlinedButton(onClick, enabled = enabled) { Text(str("label")) }
+                    OutlinedButton(onClick, enabled = enabled) {
+                        Text(str("label"), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                 }
             }
             "TextField" -> {
@@ -167,7 +177,11 @@ private class SurfaceRenderer(
                         val optionId = map["id"]?.toString().orEmpty()
                         val optionTitle = (map["label"] ?: map["title"] ?: map["name"] ?: optionId).toString()
                         val optionCaption = map["caption"]?.toString().orEmpty()
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
                             RadioButton(
                                 selected = optionId == selected,
                                 onClick = {
@@ -188,10 +202,15 @@ private class SurfaceRenderer(
                                     contentScale = ContentScale.Crop,
                                 )
                             }
-                            Column {
-                                Text(optionTitle)
+                            Column(Modifier.weight(1f)) {
+                                Text(optionTitle, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 if (optionCaption.isNotEmpty()) {
-                                    Text(optionCaption, style = MaterialTheme.typography.bodySmall)
+                                    Text(
+                                        optionCaption,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
                                 }
                             }
                         }
@@ -215,7 +234,14 @@ private class SurfaceRenderer(
                     props["action"]?.let { dispatch(id, dataPath, actionWith(it, "value", stored)) }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    props["label"]?.let { Text(str("label")) }
+                    props["label"]?.let {
+                        Text(
+                            str("label"),
+                            modifier = Modifier.weight(1f, fill = false),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                     OutlinedButton({ step(-1.0) }, enabled = enabled && current > min) { Text("-") }
                     Text(formatNumber(current))
                     OutlinedButton({ step(1.0) }, enabled = enabled && current < max) { Text("+") }
@@ -227,7 +253,7 @@ private class SurfaceRenderer(
                     onCheckedChange = { checked -> if (enabled) boundPath(dataPath, props["value"])?.let { data.update(it, checked) } },
                     enabled = enabled,
                 )
-                Text(str("label"))
+                Text(str("label"), modifier = Modifier.weight(1f, fill = false))
             }
             "Image" -> AsyncImage(
                 ImageRequest.Builder(LocalContext.current).data(str("url")).build(),
@@ -237,6 +263,32 @@ private class SurfaceRenderer(
             )
             "Divider" -> HorizontalDivider()
         }
+    }
+
+    /** Row children: give flexible text/column content weight so trailing buttons and steppers stay visible. */
+    @Composable
+    fun RowScope.RowChildren(children: Any?, dataPath: A2uiDataPath, depth: Int) {
+        when (children) {
+            is List<*> -> {
+                val ids = children.mapNotNull { it as? String }
+                val hasFixedSibling = ids.size > 1 && ids.any {
+                    registry.components[it]?.type !in FLEXIBLE_ROW_TYPES
+                }
+                ids.forEach { childId ->
+                    val type = registry.components[childId]?.type
+                    if (hasFixedSibling && type in FLEXIBLE_ROW_TYPES) {
+                        Box(Modifier.weight(1f)) { Node(childId, dataPath, depth + 1) }
+                    } else {
+                        Node(childId, dataPath, depth + 1)
+                    }
+                }
+            }
+            else -> Children(children, dataPath, depth)
+        }
+    }
+
+    private companion object {
+        val FLEXIBLE_ROW_TYPES = setOf("Column", "Text", "TextField")
     }
 
     /** A static id list, or a `{componentId, path}` template repeated per item of a data list. */

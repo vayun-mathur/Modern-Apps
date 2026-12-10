@@ -3,7 +3,6 @@
     <string name="recording">جارٍ التسجيل…</string>
     <string name="message_placeholder">رسالة…</string>
     <string name="voice_message">رسالة صوتية</string>
-    <string name="mic_error_format">خطأ في الميكروفون: <xliff:g id="error" example="Permission denied">%1$s</xliff:g></string>
     <string name="new_conversation">محادثة جديدة</string>
     <string name="error_prefix">خطأ: <xliff:g id="error" example="Timeout">%1$s</xliff:g></string>
     <string name="error_request_expired">انتهت صلاحية الطلب في قائمة الانتظار</string>

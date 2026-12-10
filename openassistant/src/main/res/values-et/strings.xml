@@ -3,7 +3,6 @@
     <string name="recording">Salvestan…</string>
     <string name="message_placeholder">Sõnum…</string>
     <string name="voice_message">Häälsõnum</string>
-    <string name="mic_error_format">Mikrofoni viga: <xliff:g id="error" example="Õigused on puudu">%1$s</xliff:g></string>
     <string name="new_conversation">Uus vestlus</string>
     <string name="perm_desc_inference">Võimaldab teistel rakendustel kasutada seadmes asuvat tehisintellekti järeldusteenust struktureeritud andmete väljastamiseks.</string>
     <string name="error_prefix">Viga: <xliff:g id="error" example="Aegumine">%1$s</xliff:g></string>

@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
@@ -41,6 +42,7 @@ import com.vayunmathur.library.ui.LocalTextStyle
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.rememberMessenger
 import com.vayunmathur.library.util.parseMarkdown
 import com.vayunmathur.openassistant.R
 import com.vayunmathur.openassistant.data.Message
@@ -58,6 +60,8 @@ fun ChatBubble(message: Message, surface: A2uiCoreSurfaceModel? = null, a2uiEnab
     val isTool = message.role == "tool"
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
+    val messenger = rememberMessenger()
+    val copiedText = stringResource(R.string.copied)
     Column(Modifier.fillMaxWidth(), horizontalAlignment = if (isUser) Alignment.End else Alignment.Start) {
         if (isUser) {
             Surface(color = MaterialTheme.colorScheme.primary, shape = RoundedCornerShape(20.dp, 20.dp, 4.dp, 20.dp), modifier = Modifier.widthIn(max = 300.dp)) {
@@ -75,7 +79,15 @@ fun ChatBubble(message: Message, surface: A2uiCoreSurfaceModel? = null, a2uiEnab
                     }
                     if (message.hasAudio) Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         IconMic(tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(16.dp))
-                        Text(stringResource(R.string.voice_message), Modifier.padding(start = 8.dp), color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Normal, fontSize = 14.sp)
+                        Text(
+                            stringResource(R.string.voice_message),
+                            Modifier.padding(start = 8.dp),
+                            color = MaterialTheme.colorScheme.onPrimary,
+                            fontWeight = FontWeight.Normal,
+                            fontSize = 14.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                     if (message.text.isNotBlank()) Text(message.text, Modifier.padding(8.dp, 4.dp), color = MaterialTheme.colorScheme.onPrimary, fontSize = 15.sp)
                 }
@@ -98,6 +110,7 @@ fun ChatBubble(message: Message, surface: A2uiCoreSurfaceModel? = null, a2uiEnab
                         Spacer(Modifier.width(12.dp))
                         Text(
                             cleanText,
+                            modifier = Modifier.weight(1f),
                             color = MaterialTheme.colorScheme.onSecondaryContainer,
                             style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 20.sp)
                         )
@@ -125,7 +138,7 @@ fun ChatBubble(message: Message, surface: A2uiCoreSurfaceModel? = null, a2uiEnab
                             },
                             modifier = Modifier.align(Alignment.End)
                         ) {
-                            Text(label)
+                            Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
@@ -133,7 +146,7 @@ fun ChatBubble(message: Message, surface: A2uiCoreSurfaceModel? = null, a2uiEnab
         } else if (message.text.isNotBlank()) {
             Text(
                 parseMarkdown(message.text, showMarkers = false),
-                Modifier.padding(vertical = 4.dp, horizontal = 0.dp).padding(end = 100.dp),
+                Modifier.widthIn(max = 600.dp).padding(vertical = 4.dp),
                 style = LocalTextStyle.current.copy(fontSize = 16.sp, lineHeight = 22.sp)
             )
         }
@@ -142,8 +155,11 @@ fun ChatBubble(message: Message, surface: A2uiCoreSurfaceModel? = null, a2uiEnab
         }
         if (message.text.isNotBlank() && !isTool) {
             IconButton(
-                onClick = { scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("message", message.text))) } },
-                modifier = Modifier.size(32.dp).padding(top = 4.dp)
+                onClick = {
+                    scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("message", message.text))) }
+                    messenger.show(copiedText)
+                },
+                modifier = Modifier.padding(top = 4.dp).size(40.dp)
             ) {
                 IconCopy(tint = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f))
             }

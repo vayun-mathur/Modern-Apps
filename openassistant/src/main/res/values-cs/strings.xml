@@ -3,7 +3,6 @@
     <string name="recording">Nahrávám…</string>
     <string name="message_placeholder">Zpráva…</string>
     <string name="voice_message">Hlasová zpráva</string>
-    <string name="mic_error_format">Chyba mikrofonu: <xliff:g id="error" example="Přístup zakázán">%1$s</xliff:g></string>
     <string name="new_conversation">Nová konverzace</string>
     <string name="error_prefix">Chyba: <xliff:g id="error" example="Timeout">%1$s</xliff:g></string>
     <string name="perm_desc_inference">Umožňuje ostatním aplikacím přístup k inferenční službě AI na zařízení pro extrakci strukturovaných dat.</string>

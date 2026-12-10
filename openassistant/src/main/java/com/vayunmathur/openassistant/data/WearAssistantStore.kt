@@ -40,7 +40,7 @@ class WearAssistantStore {
             // never arrive on this session, so fail honestly instead of
             // waiting forever.
             pendingQueryId = null
-            dispatch(WearQueryEvent.AnswerFailed("Phone not reachable. Check that your phone is nearby and awake."))
+            dispatch(WearQueryEvent.AnswerFailed("Phone not reachable"))
         }
     }
 

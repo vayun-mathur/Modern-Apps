@@ -24,7 +24,7 @@ class WearQueryStateTest {
     fun blankFinalTranscriptFailsHonestly() {
         val state = reduceWearQuery(WearQueryState.Listening("…"), WearQueryEvent.FinalReceived("  "))
         assertEquals(
-            WearQueryState.Failed("No speech recognized. Tap the mic and try again."),
+            WearQueryState.Failed("No speech heard"),
             state,
         )
     }
@@ -59,7 +59,7 @@ class WearQueryStateTest {
             reduceWearQuery(WearQueryState.Thinking("hi"), WearQueryEvent.AnswerFailed("Inference timed out.")),
         )
         assertEquals(
-            WearQueryState.Failed("The assistant returned an empty reply. Please try again."),
+            WearQueryState.Failed("Empty reply"),
             reduceWearQuery(WearQueryState.Thinking("hi"), WearQueryEvent.AnswerReceived(" ")),
         )
     }

@@ -66,6 +66,6 @@ fun ModelLoadFailure.describe(directory: String): String = when (this) {
     is ModelLoadFailure.Incomplete ->
         "Model files incomplete in $directory (bytes on disk/expected): ${files.joinToString()}"
     is ModelLoadFailure.FailedToLoad ->
-        "Model files are all present in $directory but failed to load: " +
-            (reason ?: "the runtime gave no reason (see the log)")
+        "Model files present in $directory, failed to load: " +
+            (reason ?: "no reason given")
 }

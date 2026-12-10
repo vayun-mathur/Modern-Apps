@@ -76,7 +76,7 @@ class WearVoiceOutput(
                     override fun onError(utteranceId: String?) {
                         if (utteranceId == null || utteranceId != activeUtteranceId) return
                         activeUtteranceId = null
-                        callbacks.onError("Speech output failed. The answer is on screen.")
+                        callbacks.onError("Couldn't speak answer")
                     }
 
                     override fun onError(
@@ -85,7 +85,7 @@ class WearVoiceOutput(
                     ) {
                         if (utteranceId == null || utteranceId != activeUtteranceId) return
                         activeUtteranceId = null
-                        callbacks.onError("Speech output failed. The answer is on screen.")
+                        callbacks.onError("Couldn't speak answer")
                     }
                 },
             )

@@ -362,7 +362,7 @@ object A2uiTemplates {
         val allLines = lines + listOf(
             "Subtotal ${formatCents(subtotalCents)}",
             "Tip ${formatCents(tipCents)}",
-            "Total ${formatCents(totalCents)} (final total confirmed in FoodDelivery)",
+            "Total ${formatCents(totalCents)} (est.)",
         )
         val lineIds = allLines.indices.map { "line$it" }
         val components = buildJsonArray {
@@ -480,10 +480,11 @@ object A2uiTemplates {
     /** Shop cart card: every store's lines and per-store totals. */
     fun shopCart(stores: List<Pair<String, List<String>>>, totalItems: Int): String {
         val lines = stores.flatMap { (store, storeLines) -> listOf(store) + storeLines }
+        val itemWord = if (totalItems == 1) "item" else "items"
         return cartCard(
-            title = "Shop cart ($totalItems items)",
+            title = "Shop cart ($totalItems $itemWord)",
             lines = lines,
-            totalLine = if (lines.isEmpty()) "Cart is empty" else "$totalItems item(s) in cart",
+            totalLine = if (lines.isEmpty()) "Cart is empty" else "$totalItems $itemWord in cart",
             dataExtra = emptyMap(),
         )
     }
@@ -508,7 +509,7 @@ object A2uiTemplates {
             lines.forEachIndexed { i, line -> add(text("line$i", line, "body")) }
             add(
                 actionButton(
-                    "btnCheckout", "Open $storeName checkout in Shop", "handoff.shop_checkout",
+                    "btnCheckout", "Checkout in Shop", "handoff.shop_checkout",
                     mapOf("deepLink" to s(checkoutDeepLink), "shopDomain" to s(shopDomain)),
                     primary = true,
                 ),

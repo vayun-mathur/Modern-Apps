@@ -116,10 +116,7 @@ internal class WearInferenceRunner(
                                 job.trySendResult(
                                     RESULT_ERROR_CODE,
                                     Bundle().apply {
-                                        putString(
-                                            "error",
-                                            "The assistant was stopped before it could answer.",
-                                        )
+                                        putString("error", "Request cancelled")
                                     },
                                 )
                             spoken.isBlank() ->
@@ -138,13 +135,13 @@ internal class WearInferenceRunner(
                         job.trySendResult(
                             RESULT_ERROR_CODE,
                             Bundle().apply {
-                                putString("error", "That needs confirmation on your phone: ${result.summary}")
+                                putString("error", "Confirm on phone: ${result.summary}")
                             },
                         )
                     ChatResult.TooLong ->
                         job.trySendResult(
                             RESULT_ERROR_CODE,
-                            Bundle().apply { putString("error", "That question is too long to answer here.") },
+                            Bundle().apply { putString("error", "Question too long") },
                         )
                     ChatResult.Unavailable ->
                         job.trySendResult(

@@ -179,6 +179,7 @@ class ChatUiComposeTest {
             DynamicTheme { ChatScreen(state = ChatUiState(), actions = ChatActions.Noop) }
         }
         composeRule.onNodeWithText("New Conversation").assertIsDisplayed()
+        composeRule.onNodeWithText("Ask anything").assertIsDisplayed()
     }
 
     @Test fun settingsScreenEmptyMemoriesAndPrompt() {
@@ -194,7 +195,7 @@ class ChatUiComposeTest {
             }
         }
         composeRule.onNodeWithText("Settings").assertIsDisplayed()
-        assertEquals(2, composeRule.onAllNodesWithText("System Prompt").fetchSemanticsNodes().size)
+        composeRule.onNodeWithText("System Prompt").assertIsDisplayed()
         assertEquals(null, prompt)
     }
 

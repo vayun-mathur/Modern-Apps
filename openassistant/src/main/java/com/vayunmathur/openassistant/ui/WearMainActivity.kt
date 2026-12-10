@@ -50,7 +50,7 @@ class WearMainActivity : WearShellActivity<WearRoute, WearAssistantStore>(WearRo
                 startListeningWhenPermitted?.invoke()
             } else {
                 WearAssistantStore.get().dispatch(
-                    WearQueryEvent.PermissionDenied("Microphone permission is needed to ask by voice."),
+                    WearQueryEvent.PermissionDenied("Microphone permission required"),
                 )
             }
             startListeningWhenPermitted = null
@@ -94,9 +94,7 @@ class WearMainActivity : WearShellActivity<WearRoute, WearAssistantStore>(WearRo
                                 val sent = WearLinkBridge.sendQuery(context, id, thinking.query)
                                 if (!sent) {
                                     store.dispatch(
-                                        WearQueryEvent.SendFailed(
-                                            "Phone not reachable. Check that your phone is nearby and awake.",
-                                        ),
+                                        WearQueryEvent.SendFailed("Phone not reachable"),
                                     )
                                 }
                             }
@@ -107,7 +105,7 @@ class WearMainActivity : WearShellActivity<WearRoute, WearAssistantStore>(WearRo
 
                         override fun onUnavailable() =
                             store.dispatch(
-                                WearQueryEvent.RecognitionFailed("Speech recognition is unavailable on this watch."),
+                                WearQueryEvent.RecognitionFailed("Speech recognition unavailable"),
                             )
                     },
                 )
@@ -131,7 +129,7 @@ class WearMainActivity : WearShellActivity<WearRoute, WearAssistantStore>(WearRo
             val speaking = queryState as? WearQueryState.Speaking ?: return@LaunchedEffect
             if (!voiceOutput.speak(speaking.answer)) {
                 store.dispatch(
-                    WearQueryEvent.SpeechFailed("Text-to-speech is unavailable on this watch."),
+                    WearQueryEvent.SpeechFailed("Text-to-speech unavailable"),
                 )
             }
         }
@@ -141,7 +139,7 @@ class WearMainActivity : WearShellActivity<WearRoute, WearAssistantStore>(WearRo
             if (store.queryState.value is WearQueryState.Listening) {
                 if (!voiceInput.isAvailable()) {
                     store.dispatch(
-                        WearQueryEvent.RecognitionFailed("Speech recognition is unavailable on this watch."),
+                        WearQueryEvent.RecognitionFailed("Speech recognition unavailable"),
                     )
                 } else {
                     voiceInput.start()

@@ -1,17 +1,20 @@
 package com.vayunmathur.openassistant.ui
 
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material.Button
 import androidx.wear.compose.material.ButtonDefaults
@@ -43,34 +46,40 @@ fun WearAssistantScreen(
     onStopSpeakingTap: () -> Unit,
 ) {
     val speaking = state is WearQueryState.Speaking
-    Box(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp),
-        contentAlignment = Alignment.Center,
+    val busy = state is WearQueryState.Listening || state is WearQueryState.Thinking
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            text = statusText(state, linkState),
+            style = MaterialTheme.typography.body2,
+            textAlign = TextAlign.Center,
+            maxLines = 4,
+            overflow = TextOverflow.Ellipsis,
+        )
+        captionText(state)?.let { caption ->
+            Spacer(Modifier.height(6.dp))
             Text(
-                text = statusText(state, linkState),
-                style = MaterialTheme.typography.body2,
+                text = caption,
+                style = MaterialTheme.typography.caption2,
                 textAlign = TextAlign.Center,
-                maxLines = 4,
+                maxLines = 6,
+                overflow = TextOverflow.Ellipsis,
             )
-            captionText(state)?.let { caption ->
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    text = caption,
-                    style = MaterialTheme.typography.caption2,
-                    textAlign = TextAlign.Center,
-                    maxLines = 4,
-                )
-            }
-            Spacer(Modifier.height(14.dp))
-            Button(
-                onClick = if (speaking) onStopSpeakingTap else onMicTap,
-                colors = ButtonDefaults.primaryButtonColors(),
-                modifier = Modifier.size(72.dp),
-            ) {
-                if (speaking) IconStop() else IconMic()
-            }
+        }
+        Spacer(Modifier.height(14.dp))
+        Button(
+            onClick = if (speaking) onStopSpeakingTap else onMicTap,
+            enabled = !busy,
+            colors = ButtonDefaults.primaryButtonColors(),
+            modifier = Modifier.size(72.dp),
+        ) {
+            if (speaking) IconStop() else IconMic()
         }
     }
 }

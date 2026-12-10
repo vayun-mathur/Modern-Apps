@@ -3,7 +3,6 @@
     <string name="recording">Inspelning …</string>
     <string name="message_placeholder">Meddelande …</string>
     <string name="voice_message">Röstmeddelande</string>
-    <string name="mic_error_format">Mikrofonfel: <xliff:g id="error" example="Permission denied">%1$s</xliff:g></string>
     <string name="new_conversation">Ny konversation</string>
     <string name="perm_desc_inference">Tillåter andra appar att få åtkomst till AI-inferenstjänsten på enheten för att extrahera strukturerade data.</string>
     <string name="inference_service">Inferenstjänst</string>
