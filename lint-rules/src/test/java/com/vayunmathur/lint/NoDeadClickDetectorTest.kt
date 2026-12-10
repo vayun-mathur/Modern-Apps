@@ -218,6 +218,65 @@ class NoDeadClickDetectorTest : LintDetectorTest() {
         )).testModes(TestMode.DEFAULT).run().expectClean()
     }
 
+    @Test
+    fun disabledClickableModifierOnListItemIsClean() {
+        lint().files(UI_STUBS, COMPOSABLE_STUB, MODIFIER_STUB, FOUNDATION_STUB, kotlin(
+            "src/main/java/com/vayunmathur/example/ui/Screen.kt",
+            """
+            package com.vayunmathur.example.ui
+            import androidx.compose.foundation.clickable
+            import androidx.compose.runtime.Composable
+            import com.vayunmathur.library.ui.ListItem
+            import com.vayunmathur.library.ui.Text
+            @Composable fun Screen() {
+                ListItem(
+                    headlineContent = { Text("Row") },
+                    modifier = androidx.compose.ui.Modifier.clickable(enabled = false) {},
+                )
+            }
+            """.trimIndent(),
+        )).testModes(TestMode.DEFAULT).run().expectClean()
+    }
+
+    @Test
+    fun chainedClickableModifierOnListItemReportedOnce() {
+        lint().files(UI_STUBS, COMPOSABLE_STUB, MODIFIER_STUB, FOUNDATION_STUB, kotlin(
+            "src/main/java/com/vayunmathur/example/ui/Screen.kt",
+            """
+            package com.vayunmathur.example.ui
+            import androidx.compose.foundation.clickable
+            import androidx.compose.runtime.Composable
+            import com.vayunmathur.library.ui.ListItem
+            import com.vayunmathur.library.ui.Text
+            @Composable fun Screen() {
+                ListItem(
+                    headlineContent = { Text("Row") },
+                    modifier = androidx.compose.ui.Modifier.clickable {}.then(androidx.compose.ui.Modifier),
+                )
+            }
+            """.trimIndent(),
+        )).testModes(TestMode.DEFAULT).run().expectErrorCount(1)
+    }
+
+    @Test
+    fun buttonDeadOnClickAndNestedDeadClickableBothReportedOnce() {
+        lint().files(UI_STUBS, COMPOSABLE_STUB, MODIFIER_STUB, FOUNDATION_STUB, kotlin(
+            "src/main/java/com/vayunmathur/example/ui/Screen.kt",
+            """
+            package com.vayunmathur.example.ui
+            import androidx.compose.foundation.clickable
+            import androidx.compose.runtime.Composable
+            import com.vayunmathur.library.ui.Box
+            import com.vayunmathur.library.ui.Button
+            @Composable fun Screen() {
+                Button(onClick = {}) {
+                    Box(modifier = androidx.compose.ui.Modifier.clickable {})
+                }
+            }
+            """.trimIndent(),
+        )).testModes(TestMode.DEFAULT).run().expectErrorCount(2)
+    }
+
     companion object {
         private val MODIFIER_STUB: TestFile = kotlin(
             "src/androidx/compose/ui/Modifier.kt",

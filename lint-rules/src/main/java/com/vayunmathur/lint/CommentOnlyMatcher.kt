@@ -2,8 +2,8 @@ package com.vayunmathur.lint
 
 import com.intellij.openapi.util.TextRange
 import com.intellij.psi.PsiComment
+import com.intellij.psi.PsiFile
 import com.intellij.psi.PsiRecursiveElementVisitor
-import org.jetbrains.kotlin.psi.KtFile
 
 /**
  * Shared comment-only matching for marker-based detectors.
@@ -22,7 +22,7 @@ object CommentOnlyMatcher {
     /**
      * All comment elements in [file] in source order.
      */
-    fun commentsIn(file: KtFile): List<PsiComment> {
+    fun commentsIn(file: PsiFile): List<PsiComment> {
         val out = mutableListOf<PsiComment>()
         file.accept(
             object : PsiRecursiveElementVisitor() {
@@ -39,11 +39,11 @@ object CommentOnlyMatcher {
      * Text ranges of every comment in [file], for offset-in-comment checks
      * (e.g. skipping `androidx.room.` matches that live in KDoc).
      */
-    fun commentRangesIn(file: KtFile): List<TextRange> =
+    fun commentRangesIn(file: PsiFile): List<TextRange> =
         commentsIn(file).map { it.textRange }
 
     /** True if any comment in [file] contains [marker] verbatim. */
-    fun containsMarkerInComments(file: KtFile, marker: String): Boolean =
+    fun containsMarkerInComments(file: PsiFile, marker: String): Boolean =
         commentsIn(file).any { it.text.contains(marker) }
 
     /** True if [offset] falls inside any of [ranges]. */

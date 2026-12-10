@@ -121,7 +121,10 @@ class CommentedOutCodeDetector : Detector(), SourceCodeScanner {
         prev: PsiComment,
         next: PsiComment,
     ): Boolean {
-        val between = source.substring(prev.textRange.endOffset, next.textRange.startOffset)
+        val start = prev.textRange.endOffset
+        val end = next.textRange.startOffset
+        if (start > end || end > source.length) return false
+        val between = source.substring(start, end)
         return ADJACENT_LINE.matches(between)
     }
 

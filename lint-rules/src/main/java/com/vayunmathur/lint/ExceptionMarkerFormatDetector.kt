@@ -177,7 +177,8 @@ class ExceptionMarkerFormatDetector : Detector(), SourceCodeScanner {
                         "`// SCREENSHOT COVERAGE EXCEPTION: <Leaf>: <reason>`.")
                 return
             }
-            val rest = text.substring(text.indexOf(SCREENSHOT_PREFIX) + SCREENSHOT_PREFIX.length)
+            val rawRest = text.substring(text.indexOf(SCREENSHOT_PREFIX) + SCREENSHOT_PREFIX.length)
+            val rest = if (text.startsWith("/*")) rawRest.removeSuffix("*/") else rawRest
             val leaf = rest.substringBefore(':').trim()
             val reason = rest.substringAfter(':', "").trim()
             if (leaf.isEmpty() || reason.isEmpty()) {
@@ -260,6 +261,7 @@ class ExceptionMarkerFormatDetector : Detector(), SourceCodeScanner {
      */
     private fun reasonAfter(text: String, prefix: String): String {
         var rest = text.substring(text.indexOf(prefix) + prefix.length)
+        if (text.startsWith("/*")) rest = rest.removeSuffix("*/")
         if (rest.startsWith(":")) rest = rest.substring(1)
         return rest.trim()
     }
@@ -277,7 +279,10 @@ class ExceptionMarkerFormatDetector : Detector(), SourceCodeScanner {
         if (reason.isNotBlank()) return true
         val next = comments.getOrNull(index + 1) ?: return false
         if (!next.text.startsWith("//")) return false
-        val between = source.substring(comments[index].textRange.endOffset, next.textRange.startOffset)
+        val start = comments[index].textRange.endOffset
+        val end = next.textRange.startOffset
+        if (start > end || end > source.length) return false
+        val between = source.substring(start, end)
         if (!ADJACENT_LINE.matches(between)) return false
         val body = next.text.removePrefix("//").trim()
         return body.isNotBlank() && !body.contains("EXCEPTION")

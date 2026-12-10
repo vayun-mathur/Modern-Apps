@@ -15,6 +15,7 @@ import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.psi.KtClass
 import org.jetbrains.kotlin.psi.KtClassOrObject
 import org.jetbrains.kotlin.psi.KtFile
+import org.jetbrains.kotlin.psi.KtObjectDeclaration
 import org.jetbrains.uast.UElement
 import org.jetbrains.uast.UFile
 import java.io.File
@@ -60,6 +61,12 @@ class RouteScreenshotCoverageDetector : Detector(), SourceCodeScanner {
     private val exemptions = mutableSetOf<String>()
     private var routePackage: String? = null
 
+    override fun beforeCheckProject(context: Context) {
+        leaves.clear()
+        exemptions.clear()
+        routePackage = null
+    }
+
     override fun getApplicableUastTypes(): List<Class<out UElement>> =
         listOf(UFile::class.java)
 
@@ -80,6 +87,7 @@ class RouteScreenshotCoverageDetector : Detector(), SourceCodeScanner {
                         routePackage = packageName
                         route.declarations
                             .filterIsInstance<KtClassOrObject>()
+                            .filterNot { it is KtObjectDeclaration && it.isCompanion() }
                             .forEach { collectLeaves(it, emptyList(), context.file) }
                     }
             }
@@ -96,7 +104,9 @@ class RouteScreenshotCoverageDetector : Detector(), SourceCodeScanner {
 
     private fun collectLeaves(node: KtClassOrObject, path: List<String>, file: File) {
         val name = node.name ?: return
-        val children = node.declarations.filterIsInstance<KtClassOrObject>()
+        val children = node.declarations
+            .filterIsInstance<KtClassOrObject>()
+            .filterNot { it is KtObjectDeclaration && it.isCompanion() }
         if (children.isEmpty()) {
             leaves += Leaf(
                 name = (path + name).joinToString("."),
@@ -110,29 +120,37 @@ class RouteScreenshotCoverageDetector : Detector(), SourceCodeScanner {
     }
 
     override fun afterCheckProject(context: Context) {
-        if (leaves.isEmpty()) return
-        val leafNames = leaves.map { it.name }.toSet()
-        for (leaf in exemptions - leafNames) {
-            context.report(
-                ISSUE,
-                Location.create(leaves.first().file),
-                "Screenshot coverage exemption names no such route: `$leaf`. " +
-                    "Remove the `// SCREENSHOT COVERAGE EXCEPTION: $leaf: …` marker or fix the route name.",
-            )
-        }
-        val captures = capturesByRoute(context.project.dir, leafNames.map(::routeKey).toSet())
-        for (leaf in leaves) {
-            if (leaf.name in exemptions) continue
-            val key = routeKey(leaf.name)
-            if (captures[key].isNullOrEmpty()) {
+        try {
+            if (leaves.isEmpty()) return
+            val leafNames = leaves.map { it.name }.toSet()
+            for (leaf in exemptions - leafNames) {
                 context.report(
                     ISSUE,
-                    Location.create(leaf.file, leaf.file.readText(), leaf.startOffset, leaf.endOffset),
-                    "Route `${leaf.name}` has no screenshot capture. Add a `@Preview` named " +
-                        "`\"<n>-$key\"` (group = its form-factor bucket) under `src/screenshotTest`, " +
-                        "or exempt it in Route.kt with `// SCREENSHOT COVERAGE EXCEPTION: ${leaf.name}: <reason>`.",
+                    Location.create(leaves.first().file),
+                    "Screenshot coverage exemption names no such route: `$leaf`. " +
+                        "Remove the `// SCREENSHOT COVERAGE EXCEPTION: $leaf: …` marker or fix the route name.",
                 )
             }
+            val captures = capturesByRoute(context.project.dir, leafNames.map(::routeKey).toSet())
+            val sourceByFile = mutableMapOf<File, String>()
+            for (leaf in leaves) {
+                if (leaf.name in exemptions) continue
+                val key = routeKey(leaf.name)
+                if (captures[key].isNullOrEmpty()) {
+                    val fileText = sourceByFile.getOrPut(leaf.file) { leaf.file.readText() }
+                    context.report(
+                        ISSUE,
+                        Location.create(leaf.file, fileText, leaf.startOffset, leaf.endOffset),
+                        "Route `${leaf.name}` has no screenshot capture. Add a `@Preview` named " +
+                            "`\"<n>-$key\"` (group = its form-factor bucket) under `src/screenshotTest`, " +
+                            "or exempt it in Route.kt with `// SCREENSHOT COVERAGE EXCEPTION: ${leaf.name}: <reason>`.",
+                    )
+                }
+            }
+        } finally {
+            leaves.clear()
+            exemptions.clear()
+            routePackage = null
         }
     }
 
@@ -158,13 +176,11 @@ class RouteScreenshotCoverageDetector : Detector(), SourceCodeScanner {
         internal fun capturesByRoute(projectDir: File, routeKeys: Set<String>): Map<String, List<String>> {
             val dir = File(projectDir, "src/screenshotTest")
             if (!dir.isDirectory) return emptyMap()
-            val nameArg = Regex("""@Preview\(name\s*=\s*"([^"]+)"""")
             val byRoute = mutableMapOf<String, MutableList<String>>()
             dir.walkTopDown()
                 .filter { it.isFile && it.extension == "kt" }
                 .forEach { file ->
-                    nameArg.findAll(file.readText()).forEach { match ->
-                        val previewName = match.groupValues[1]
+                    for (previewName in extractPreviewNames(file.readText())) {
                         val named = previewName.replace(Regex("""^\d+-"""), "")
                         val route = routeKeys
                             .filter { key -> named == key || named.startsWith("$key-") }
@@ -173,6 +189,82 @@ class RouteScreenshotCoverageDetector : Detector(), SourceCodeScanner {
                     }
                 }
             return byRoute
+        }
+
+        /**
+         * Extracts `name = "..."` from every `@Preview(...)` annotation in [source],
+         * regardless of parameter order or multi-line formatting, ignoring comments.
+         */
+        internal fun extractPreviewNames(source: String): List<String> {
+            val names = mutableListOf<String>()
+            val previewStart = Regex("""@Preview\s*\(""")
+            val nameParam = Regex("""\bname\s*=\s*"([^"]+)"""")
+            // Strip comments only (keeping string literals intact) so commented-out
+            // @Preview annotations do not count as coverage.
+            val uncommented = stripCommentsOnly(source)
+            for (match in previewStart.findAll(uncommented)) {
+                val argsStart = match.range.last + 1
+                var depth = 1
+                var i = argsStart
+                var inString = false
+                while (i < uncommented.length && depth > 0) {
+                    val c = uncommented[i]
+                    when {
+                        inString && c == '\\' -> i++
+                        c == '"' -> inString = !inString
+                        !inString && c == '(' -> depth++
+                        !inString && c == ')' -> depth--
+                    }
+                    i++
+                }
+                val argsEnd = if (depth == 0) i - 1 else uncommented.length
+                val argsText = uncommented.substring(argsStart, argsEnd)
+                nameParam.find(argsText)?.let { names += it.groupValues[1] }
+            }
+            return names
+        }
+
+        private fun stripCommentsOnly(text: String): String {
+            val out = StringBuilder(text.length)
+            var i = 0
+            while (i < text.length) {
+                val c = text[i]
+                val next = text.getOrNull(i + 1)
+                when {
+                    c == '/' && next == '/' -> {
+                        while (i < text.length && text[i] != '\n') { out.append(' '); i++ }
+                    }
+                    c == '/' && next == '*' -> {
+                        var depth = 1
+                        out.append("  "); i += 2
+                        while (i < text.length && depth > 0) {
+                            when {
+                                text[i] == '/' && text.getOrNull(i + 1) == '*' -> { depth++; out.append("  "); i += 2 }
+                                text[i] == '*' && text.getOrNull(i + 1) == '/' -> { depth--; out.append("  "); i += 2 }
+                                else -> { out.append(if (text[i] == '\n') '\n' else ' '); i++ }
+                            }
+                        }
+                    }
+                    c == '"' && text.startsWith("\"\"\"", i) -> {
+                        out.append("\"\"\""); i += 3
+                        while (i < text.length && !text.startsWith("\"\"\"", i)) { out.append(text[i]); i++ }
+                        if (i < text.length) {
+                            out.append("\"\"\""); i += 3
+                            while (i < text.length && text[i] == '"') { out.append('"'); i++ }
+                        }
+                    }
+                    c == '"' || c == '\'' -> {
+                        out.append(c); i++
+                        while (i < text.length && text[i] != c && text[i] != '\n') {
+                            if (text[i] == '\\' && i + 1 < text.length) { out.append(text[i]); out.append(text[i + 1]); i += 2 }
+                            else { out.append(text[i]); i++ }
+                        }
+                        if (i < text.length && text[i] == c) { out.append(c); i++ }
+                    }
+                    else -> { out.append(c); i++ }
+                }
+            }
+            return out.toString()
         }
 
         val ISSUE: Issue = Issue.create(

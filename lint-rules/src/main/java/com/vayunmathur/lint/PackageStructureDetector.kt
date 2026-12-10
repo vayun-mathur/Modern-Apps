@@ -9,6 +9,8 @@ import com.android.tools.lint.detector.api.JavaContext
 import com.android.tools.lint.detector.api.Scope
 import com.android.tools.lint.detector.api.Severity
 import com.android.tools.lint.detector.api.SourceCodeScanner
+import com.intellij.psi.PsiFile
+import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.psi.KtClass
 import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtNamedFunction
@@ -164,12 +166,8 @@ class PackageStructureDetector : Detector(), SourceCodeScanner {
         )
 
         fun isJniException(node: UFile): Boolean {
-            val ktFile = node.sourcePsi as? KtFile
-            if (ktFile != null && CommentOnlyMatcher.containsMarkerInComments(ktFile, JNI_MARKER)) return true
-            // Fall back to raw text for non-Kotlin sources, where the marker is
-            // still a comment but there is no KtFile to walk.
-            val text = if (ktFile == null) node.sourcePsi?.text else null
-            if (text != null && text.contains(JNI_MARKER)) return true
+            val psiFile = node.sourcePsi as? PsiFile
+            if (psiFile != null && CommentOnlyMatcher.containsMarkerInComments(psiFile, JNI_MARKER)) return true
             val pkg = node.packageName
             return node.classes.any { clazz ->
                 val name = clazz.name ?: return@any false
@@ -261,10 +259,11 @@ class PackageStructureDetector : Detector(), SourceCodeScanner {
             // (e.g. `MaWidgetReceiver<PhotoGlanceWidget>(...)`, whose entry
             // text also carries `widgetClass = PhotoGlanceWidget::class`).
             // A bare `GlanceAppWidgetReceiver` subclass also counts.
+            val widgetNameRegex = widgetName?.let { Regex("""\b${Regex.escape(it)}\b""") }
             val hasOwnReceiver = receiverClasses.any { clazz ->
                 clazz.superTypeListEntries.any { entry ->
                     val text = entry.text
-                    (widgetName != null && text.contains(widgetName)) ||
+                    (widgetNameRegex != null && widgetNameRegex.containsMatchIn(text)) ||
                         text.contains(Regex("""\bGlanceAppWidgetReceiver\s*\("""))
                 }
             }
@@ -418,8 +417,8 @@ class PackageStructureDetector : Detector(), SourceCodeScanner {
                     return "Route.kt must contain only `sealed interface Route : NavKey`; found `class $name` instead. " +
                         "Route belongs in Route.kt. See plan §3.3."
                 }
-                val isSealed = sole.text.contains("sealed")
-                val isInterface = sole.text.contains("interface")
+                val isSealed = sole.hasModifier(KtTokens.SEALED_KEYWORD)
+                val isInterface = sole.isInterface()
                 val hasNavKey = sole.superTypeListEntries.any { it.text.contains("NavKey") }
                 if (!isSealed || !isInterface) {
                     return "Route.kt must contain `sealed interface Route : NavKey` (+ nested routes); " +
@@ -549,7 +548,7 @@ class PackageStructureDetector : Detector(), SourceCodeScanner {
         private fun KtNamedFunction.isTopLevel(): Boolean = parent is KtFile
 
         private fun KtNamedFunction.isComposable(): Boolean =
-            annotationEntries.any { it.shortName?.asString() == "Composable" || it.text.contains("Composable") }
+            annotationEntries.any { it.shortName?.asString() == "Composable" }
 
         private fun ktName(decl: org.jetbrains.kotlin.psi.KtDeclaration): String? = when (decl) {
             is KtClass -> decl.name

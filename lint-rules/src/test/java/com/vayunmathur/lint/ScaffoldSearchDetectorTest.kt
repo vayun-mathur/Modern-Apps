@@ -211,6 +211,21 @@ class ScaffoldSearchDetectorTest : LintDetectorTest() {
         )).run().expectClean()
     }
 
+    @Test
+    fun searchTextFieldWithEscapedQuotesIsFlagged() {
+        lint().files(UI_STUBS, COMPOSABLE_STUB, LAYOUT_STUB, kotlin(
+            """
+            package com.vayunmathur.example.ui
+            import androidx.compose.runtime.Composable
+            import com.vayunmathur.library.ui.OutlinedTextField
+            import com.vayunmathur.library.ui.Text
+            @Composable fun Screen(q: String) {
+                OutlinedTextField(value = q, onValueChange = {}, label = { Text("Enter \"search\" query") })
+            }
+            """.trimIndent(),
+        )).run().expectErrorCount(1)
+    }
+
     companion object {
         private val COMPOSABLE_STUB: TestFile = kotlin(
             "src/androidx/compose/runtime/Composable.kt",

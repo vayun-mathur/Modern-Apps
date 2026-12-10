@@ -37,7 +37,7 @@ class WindowInsetsInReusableComponentDetector : Detector(), SourceCodeScanner {
     override fun visitMethodCall(context: JavaContext, node: UCallExpression, method: PsiMethod) {
         if (!context.evaluator.isMemberInClass(method, WINDOW_INSETS_CLASS)) return
         val packageName = context.uastFile?.packageName ?: return
-        if (!packageName.startsWith(REUSABLE_PACKAGE)) return
+        if (packageName != REUSABLE_PACKAGE && !packageName.startsWith("$REUSABLE_PACKAGE.")) return
         val name = node.methodName ?: return
         context.report(
             ISSUE,

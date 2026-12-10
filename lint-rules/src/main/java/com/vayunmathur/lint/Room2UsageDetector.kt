@@ -10,7 +10,7 @@ import com.android.tools.lint.detector.api.Location
 import com.android.tools.lint.detector.api.Scope
 import com.android.tools.lint.detector.api.Severity
 import com.android.tools.lint.detector.api.SourceCodeScanner
-import org.jetbrains.kotlin.psi.KtFile
+import com.intellij.psi.PsiFile
 import org.jetbrains.uast.UElement
 import org.jetbrains.uast.UFile
 
@@ -45,8 +45,8 @@ class Room2UsageDetector : Detector(), SourceCodeScanner {
                 val file = context.file ?: return
                 // Skip matches inside comments/KDoc: a doc comment explaining the
                 // Room 2 -> Room 3 migration must not break the build.
-                val ktFile = node.sourcePsi as? KtFile
-                val commentRanges = ktFile?.let { CommentOnlyMatcher.commentRangesIn(it) }.orEmpty()
+                val psiFile = node.sourcePsi as? PsiFile
+                val commentRanges = psiFile?.let { CommentOnlyMatcher.commentRangesIn(it) }.orEmpty()
 
                 var from = source.indexOf(ROOM2_PREFIX)
                 while (from >= 0) {

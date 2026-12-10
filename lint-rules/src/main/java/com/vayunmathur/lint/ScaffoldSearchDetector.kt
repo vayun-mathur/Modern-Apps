@@ -75,7 +75,8 @@ class ScaffoldSearchDetector : Detector(), SourceCodeScanner {
     private fun isSearchCall(context: JavaContext, node: UCallExpression, method: PsiMethod): Boolean {
         val name = method.name
         val containing = method.containingClass?.qualifiedName ?: return false
-        val inScope = containing.startsWith(LIBRARY_PREFIX) || containing.startsWith(MATERIAL3_PREFIX)
+        val inScope = isPackageOrChild(containing, LIBRARY_PREFIX) ||
+            isPackageOrChild(containing, MATERIAL3_PREFIX)
         if (!inScope) return false
         if (name in DIRECT_SEARCH_CALLS) return true
         if (name in TEXT_FIELD_CALLS) return looksLikeSearch(node)
@@ -89,7 +90,7 @@ class ScaffoldSearchDetector : Detector(), SourceCodeScanner {
      */
     private fun looksLikeSearch(node: UCallExpression): Boolean {
         val source = node.asSourceString()
-        if (source.contains(ICON_SEARCH)) return true
+        if (ICON_SEARCH.containsMatchIn(source)) return true
         if (SEARCH_RESOURCE.containsMatchIn(source)) return true
         return STRING_LITERAL.findAll(source).any { SEARCH_WORD.containsMatchIn(it.groupValues[1]) }
     }
@@ -98,7 +99,7 @@ class ScaffoldSearchDetector : Detector(), SourceCodeScanner {
         private const val APP_PACKAGE_PREFIX = "com.vayunmathur."
         private const val LIBRARY_PREFIX = "com.vayunmathur.library"
         private const val MATERIAL3_PREFIX = "androidx.compose.material3"
-        private const val ICON_SEARCH = "IconSearch"
+        private val ICON_SEARCH = Regex("""\bIconSearch\b""")
 
         const val EXCEPTION_MARKER = "// SCAFFOLD SEARCH EXCEPTION:"
 
@@ -122,10 +123,13 @@ class ScaffoldSearchDetector : Detector(), SourceCodeScanner {
         private val SEARCH_WORD = Regex("""\bsearch""", RegexOption.IGNORE_CASE)
         private val SEARCH_RESOURCE =
             Regex("""\.\s*string\s*\.\s*(?:[A-Za-z0-9]+_)*search""", RegexOption.IGNORE_CASE)
-        private val STRING_LITERAL = Regex("\"([^\"]*)\"")
+        private val STRING_LITERAL = Regex("\"((?:[^\"\\\\]|\\\\.)*)\"")
+
+        private fun isPackageOrChild(name: String, prefix: String): Boolean =
+            name == prefix || name.startsWith("$prefix.")
 
         private fun isLibraryPackage(packageName: String): Boolean =
-            packageName == LIBRARY_PREFIX || packageName.startsWith("$LIBRARY_PREFIX.")
+            isPackageOrChild(packageName, LIBRARY_PREFIX)
 
         val ISSUE: Issue = Issue.create(
             id = "ScaffoldSearch",

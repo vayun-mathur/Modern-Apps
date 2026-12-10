@@ -51,7 +51,7 @@ class DirectComposeAnimationDetector : Detector(), SourceCodeScanner {
         return object : UElementHandler() {
             override fun visitImportStatement(node: UImportStatement) {
                 val reference = node.importReference?.asSourceString() ?: return
-                val banned = bannedSymbolIn(reference) ?: return
+                val banned = bannedSymbolIn(reference, node.isOnDemand) ?: return
                 context.report(
                     ISSUE,
                     node,
@@ -131,10 +131,20 @@ class DirectComposeAnimationDetector : Detector(), SourceCodeScanner {
                 packageName.startsWith("$LAUNCHER_PREFIX.")
 
         /** The banned symbol this import refers to, or null if the import is fine. */
-        private fun bannedSymbolIn(reference: String): String? {
-            if (!reference.startsWith(ANIMATION_PACKAGE)) return null
-            // A star import pulls the whole declarative surface in with it.
-            if (reference == "$ANIMATION_PACKAGE.*") return "$ANIMATION_PACKAGE.*"
+        internal fun bannedSymbolIn(reference: String, isOnDemand: Boolean = false): String? {
+            // In Kotlin UAST, `import foo.bar.*` sets `isOnDemand = true` with
+            // `importReference = "foo.bar"` (no trailing `.*`). Handle both forms
+            // so star imports of `androidx.compose.animation` and `.core` are caught.
+            if (isOnDemand) {
+                if (reference == ANIMATION_PACKAGE || reference == "$ANIMATION_PACKAGE.core") {
+                    return "$reference.*"
+                }
+                return null
+            }
+            if (!reference.startsWith("$ANIMATION_PACKAGE.")) return null
+            if (reference == "$ANIMATION_PACKAGE.*" || reference == "$ANIMATION_PACKAGE.core.*") {
+                return reference
+            }
             val symbol = reference.substringAfterLast('.')
             return BANNED_SYMBOLS.firstOrNull { it == symbol }?.let { "$ANIMATION_PACKAGE...$it" }
         }

@@ -80,8 +80,10 @@ class ScaffoldLoadingDetector : Detector(), SourceCodeScanner {
 
     private fun isLoadingCall(method: PsiMethod): Boolean {
         val containing = method.containingClass?.qualifiedName ?: return false
-        return containing.startsWith(LIBRARY_PREFIX) ||
-            containing.startsWith(MATERIAL3_PREFIX)
+        return containing == LIBRARY_PREFIX ||
+            containing.startsWith("$LIBRARY_PREFIX.") ||
+            containing == MATERIAL3_PREFIX ||
+            containing.startsWith("$MATERIAL3_PREFIX.")
     }
 
     companion object {

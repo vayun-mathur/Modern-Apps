@@ -186,6 +186,92 @@ class FixtureDeterminismDetectorTest : LintDetectorTest() {
             """.trimIndent(),
         )).testModes(TestMode.DEFAULT).run().expectClean()
     }
+
+    @Test
+    fun repeatedLintRunsInSameJvmStillReportViolation() {
+        val file = kotlin(
+            "src/test/java/com/vayunmathur/example/RepeatTest.kt",
+            """
+            package com.vayunmathur.example
+            class RepeatTest {
+                val stamped = System.currentTimeMillis()
+            }
+            """.trimIndent(),
+        )
+        lint().files(file).testModes(TestMode.DEFAULT).run().expectErrorCount(1)
+        lint().files(file).testModes(TestMode.DEFAULT).run().expectErrorCount(1)
+    }
+
+    @Test
+    fun exceptionMarkerInStringLiteralDoesNotOptOut() {
+        lint().files(kotlin(
+            "src/test/java/com/vayunmathur/example/StringMarkerTest.kt",
+            """
+            package com.vayunmathur.example
+            class StringMarkerTest {
+                val fake = "// FIXTURE RELATIVE-TIME EXCEPTION: inside string"
+                val stamped = System.currentTimeMillis()
+            }
+            """.trimIndent(),
+        )).testModes(TestMode.DEFAULT).run().expectErrorCount(1)
+    }
+
+    @Test
+    fun javaUtilRandomIsFlaggedAndCustomRandomDefaultIsClean() {
+        lint().files(kotlin(
+            "src/test/java/com/vayunmathur/example/RandomVariantsTest.kt",
+            """
+            package com.vayunmathur.example
+            object MyRandom { val Default = 1 }
+            class RandomVariantsTest {
+                val bad = java.util.Random()
+                val ok = MyRandom.Default
+            }
+            """.trimIndent(),
+        )).testModes(TestMode.DEFAULT).run().expectErrorCount(1)
+    }
+
+    @Test
+    fun nestedBlockCommentAndRawStringWithTrailingQuotesAreStripped() {
+        lint().files(kotlin(
+            "src/test/java/com/vayunmathur/example/CommentStripTest.kt",
+            """
+            package com.vayunmathur.example
+            /* outer /* inner */ Clock.System.now() still commented */
+            class CommentStripTest {
+                val raw = ${"\"\"\""}hello"${"\"\"\""}
+                val ok = 42
+            }
+            """.trimIndent(),
+        )).testModes(TestMode.DEFAULT).run().expectClean()
+    }
+
+    @Test
+    fun multipleMatchesOnSingleLineAreBothFlagged() {
+        lint().files(kotlin(
+            "src/test/java/com/vayunmathur/example/MultiHitTest.kt",
+            """
+            package com.vayunmathur.example
+            import java.util.UUID
+            class MultiHitTest {
+                val pair = Pair(UUID.randomUUID(), UUID.randomUUID())
+            }
+            """.trimIndent(),
+        )).testModes(TestMode.DEFAULT).run().expectErrorCount(2)
+    }
+
+    @Test
+    fun crlfLineEndingsReportAccurateLocation() {
+        val crlf = "package com.vayunmathur.example\r\n" +
+            "class CrlfTest {\r\n" +
+            "    val a = 1\r\n" +
+            "    val stamped = System.currentTimeMillis()\r\n" +
+            "}\r\n"
+        lint().files(kotlin(
+            "src/test/java/com/vayunmathur/example/CrlfTest.kt",
+            crlf,
+        )).testModes(TestMode.DEFAULT).run().expectErrorCount(1)
+    }
 }
 
 @RunWith(JUnit4::class)

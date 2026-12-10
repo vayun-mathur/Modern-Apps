@@ -1,5 +1,6 @@
 package com.vayunmathur.lint
 
+import com.android.tools.lint.client.api.LintDriver
 import com.android.tools.lint.client.api.UElementHandler
 import com.android.tools.lint.detector.api.Category
 import com.android.tools.lint.detector.api.Context
@@ -14,6 +15,9 @@ import com.android.tools.lint.detector.api.SourceCodeScanner
 import org.jetbrains.uast.UElement
 import org.jetbrains.uast.UFile
 import java.io.File
+import java.util.Collections
+import java.util.WeakHashMap
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Fixture data must be deterministic: no relative-to-now timestamps and no
@@ -82,12 +86,21 @@ class FixtureDeterminismDetector : Detector(), SourceCodeScanner {
 
     private fun scanFile(context: Context, file: File, screenshot: Boolean) {
         val raw = file.readText()
-        if (raw.contains(EXCEPTION_MARKER)) return
+        if (hasExceptionMarkerInComments(raw)) return
         val cleaned = stripCommentsAndStrings(raw)
-        var offset = 0
-        for (line in cleaned.lineSequence()) {
-            checkLine(context, file, raw, line, offset, screenshot)
-            offset += line.length + 1
+        var lineStart = 0
+        while (lineStart <= cleaned.length) {
+            val nl = cleaned.indexOf('\n', lineStart)
+            val lineEnd = if (nl < 0) cleaned.length else nl
+            val lineWithoutCr =
+                if (lineEnd > lineStart && cleaned[lineEnd - 1] == '\r') {
+                    cleaned.substring(lineStart, lineEnd - 1)
+                } else {
+                    cleaned.substring(lineStart, lineEnd)
+                }
+            checkLine(context, file, raw, lineWithoutCr, lineStart, screenshot)
+            if (nl < 0) break
+            lineStart = nl + 1
         }
     }
 
@@ -101,20 +114,22 @@ class FixtureDeterminismDetector : Detector(), SourceCodeScanner {
     ) {
         if (line.isBlank()) return
         if (!screenshot && isTimeControlIdiom(line)) return
+        val reported = reportedSetFor(context.driver)
         for ((label, pattern) in BANNED) {
-            val match = pattern.find(line) ?: continue
-            val start = lineStart + match.range.first
-            if (!reported.add("${file.absolutePath}:$start:$label")) continue
-            context.report(
-                ISSUE,
-                Location.create(file, raw, start, start + match.value.length),
-                "Non-deterministic fixture: `$label` reads the wall clock / unseeded " +
-                    "randomness, so this fixture changes on every run. Replace it with a " +
-                    "named fixed constant (a fixed `Instant`/epoch-millis/date, a seeded " +
-                    "`Random(seed)`, or a fixed UUID). Code that must seed relative to the " +
-                    "system-under-test's real clock opts out per file with " +
-                    "`$EXCEPTION_MARKER <reason>`.",
-            )
+            for (match in pattern.findAll(line)) {
+                val start = lineStart + match.range.first
+                if (!reported.add("${file.absolutePath}:$start:$label")) continue
+                context.report(
+                    ISSUE,
+                    Location.create(file, raw, start, start + match.value.length),
+                    "Non-deterministic fixture: `$label` reads the wall clock / unseeded " +
+                        "randomness, so this fixture changes on every run. Replace it with a " +
+                        "named fixed constant (a fixed `Instant`/epoch-millis/date, a seeded " +
+                        "`Random(seed)`, or a fixed UUID). Code that must seed relative to the " +
+                        "system-under-test's real clock opts out per file with " +
+                        "`$EXCEPTION_MARKER <reason>`.",
+                )
+            }
         }
     }
 
@@ -122,12 +137,20 @@ class FixtureDeterminismDetector : Detector(), SourceCodeScanner {
         const val EXCEPTION_MARKER = "// FIXTURE RELATIVE-TIME EXCEPTION:"
 
         /**
-         * (file, start, label) already reported. Lint instantiates a detector
-         * per scope (and per dependency project under checkDependencies), so
-         * the dedup set must live on the companion to suppress per-scope
-         * duplicate reports of the same hit within one lint JVM.
+         * Per-LintDriver dedup set of `(file, start, label)` already reported.
+         * Lint instantiates a detector per scope (and per dependency project
+         * under `checkDependencies`), so sharing by [LintDriver] suppresses
+         * duplicate reports within one lint invocation while resetting cleanly
+         * across runs in the same Gradle daemon and staying thread-safe under
+         * parallel workers.
          */
-        private val reported = mutableSetOf<String>()
+        private val reportedByDriver =
+            Collections.synchronizedMap(WeakHashMap<LintDriver, MutableSet<String>>())
+
+        private fun reportedSetFor(driver: LintDriver): MutableSet<String> =
+            synchronized(reportedByDriver) {
+                reportedByDriver.getOrPut(driver) { ConcurrentHashMap.newKeySet() }
+            }
 
         private val SOURCE_SETS = listOf("src/test", "src/screenshotTest")
         private const val SHOT_MARKER = "screenshotTest"
@@ -140,7 +163,9 @@ class FixtureDeterminismDetector : Detector(), SourceCodeScanner {
             "Instant.now()" to Regex("""(?<!\w)Instant\s*\.\s*now\s*\("""),
             "System.currentTimeMillis()" to Regex("""System\s*\.\s*currentTimeMillis\s*\("""),
             "UUID.randomUUID()" to Regex("""UUID\s*\.\s*randomUUID\s*\("""),
-            "Random() unseeded" to Regex("""(?<![\w.])Random\s*\(\s*\)|Random\s*\.\s*Default"""),
+            "Random() unseeded" to Regex(
+                """(?:(?<!\w)(?:java\s*\.\s*util|kotlin\s*\.\s*random)\s*\.\s*|(?<![\w.]))Random\s*\(\s*\)|(?<!\w)Random\s*\.\s*Default\b"""
+            ),
         )
 
         private val DEADLINE_WORDS = listOf("deadline", "pumpmainuntil", "await", "until(")
@@ -177,9 +202,61 @@ class FixtureDeterminismDetector : Detector(), SourceCodeScanner {
         }
 
         /**
-         * Blank out `//`/`/* */` comments and string/char literals (including
-         * raw `"""` strings), preserving length and newlines so offsets in
-         * the cleaned text still map onto the raw file.
+         * True only when [EXCEPTION_MARKER] appears inside an actual `//` or
+         * `/* */` comment — a string literal containing the marker never opts
+         * the file out.
+         */
+        internal fun hasExceptionMarkerInComments(text: String): Boolean {
+            if (!text.contains(EXCEPTION_MARKER)) return false
+            var i = 0
+            while (i < text.length) {
+                val c = text[i]
+                val next = text.getOrNull(i + 1)
+                when {
+                    c == '/' && next == '/' -> {
+                        val start = i
+                        while (i < text.length && text[i] != '\n') i++
+                        if (text.substring(start, i).contains(EXCEPTION_MARKER)) return true
+                    }
+                    c == '/' && next == '*' -> {
+                        val start = i
+                        var depth = 1
+                        i += 2
+                        while (i < text.length && depth > 0) {
+                            when {
+                                text[i] == '/' && text.getOrNull(i + 1) == '*' -> { depth++; i += 2 }
+                                text[i] == '*' && text.getOrNull(i + 1) == '/' -> { depth--; i += 2 }
+                                else -> i++
+                            }
+                        }
+                        if (text.substring(start, i).contains(EXCEPTION_MARKER)) return true
+                    }
+                    c == '"' && text.startsWith("\"\"\"", i) -> {
+                        i += 3
+                        while (i < text.length && !text.startsWith("\"\"\"", i)) i++
+                        if (i < text.length) {
+                            i += 3
+                            while (i < text.length && text[i] == '"') i++
+                        }
+                    }
+                    c == '"' || c == '\'' -> {
+                        i++
+                        while (i < text.length && text[i] != c && text[i] != '\n') {
+                            i += if (text[i] == '\\' && i + 1 < text.length) 2 else 1
+                        }
+                        if (i < text.length && text[i] == c) i++
+                    }
+                    else -> i++
+                }
+            }
+            return false
+        }
+
+        /**
+         * Blank out `//`/`/* */` comments (including Kotlin nested block
+         * comments) and string/char literals (including raw `"""` strings),
+         * preserving exact character length and newlines so offsets in the
+         * cleaned text still map onto the raw file.
          */
         internal fun stripCommentsAndStrings(text: String): String {
             val out = StringBuilder(text.length)
@@ -189,25 +266,47 @@ class FixtureDeterminismDetector : Detector(), SourceCodeScanner {
                 val next = text.getOrNull(i + 1)
                 when {
                     c == '/' && next == '/' -> {
-                        while (i < text.length && text[i] != '\n') { out.append(' '); i++ }
+                        while (i < text.length && text[i] != '\n') {
+                            out.append(if (text[i] == '\r') '\r' else ' ')
+                            i++
+                        }
                     }
                     c == '/' && next == '*' -> {
+                        var depth = 1
                         out.append("  "); i += 2
-                        while (i < text.length && !(text[i] == '*' && text.getOrNull(i + 1) == '/')) {
-                            out.append(if (text[i] == '\n') '\n' else ' '); i++
+                        while (i < text.length && depth > 0) {
+                            when {
+                                text[i] == '/' && text.getOrNull(i + 1) == '*' -> {
+                                    depth++
+                                    out.append("  "); i += 2
+                                }
+                                text[i] == '*' && text.getOrNull(i + 1) == '/' -> {
+                                    depth--
+                                    out.append("  "); i += 2
+                                }
+                                else -> {
+                                    out.append(if (text[i] == '\n' || text[i] == '\r') text[i] else ' ')
+                                    i++
+                                }
+                            }
                         }
-                        if (i < text.length) { out.append("  "); i += 2 }
                     }
                     c == '"' && text.startsWith("\"\"\"", i) -> {
                         out.append("   "); i += 3
                         while (i < text.length && !text.startsWith("\"\"\"", i)) {
-                            out.append(if (text[i] == '\n') '\n' else ' '); i++
+                            out.append(if (text[i] == '\n' || text[i] == '\r') text[i] else ' ')
+                            i++
                         }
-                        if (i < text.length) { out.append("   "); i += 3 }
+                        if (i < text.length) {
+                            out.append("   "); i += 3
+                            while (i < text.length && text[i] == '"') {
+                                out.append(' '); i++
+                            }
+                        }
                     }
                     c == '"' || c == '\'' -> {
                         out.append(' '); i++
-                        while (i < text.length && text[i] != c && text[i] != '\n') {
+                        while (i < text.length && text[i] != c && text[i] != '\n' && text[i] != '\r') {
                             if (text[i] == '\\' && i + 1 < text.length) { out.append("  "); i += 2 }
                             else { out.append(' '); i++ }
                         }

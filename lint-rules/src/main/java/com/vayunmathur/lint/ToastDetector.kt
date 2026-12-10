@@ -8,8 +8,8 @@ import com.android.tools.lint.detector.api.JavaContext
 import com.android.tools.lint.detector.api.Scope
 import com.android.tools.lint.detector.api.Severity
 import com.android.tools.lint.detector.api.SourceCodeScanner
+import com.intellij.psi.PsiFile
 import com.intellij.psi.PsiMethod
-import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.uast.UCallExpression
 
 /**
@@ -41,8 +41,8 @@ class ToastDetector : Detector(), SourceCodeScanner {
 
         // Documented per-file opt-out, matching the repo's other escape hatches.
         // Comment-only: a marker inside a string literal must not opt the file out.
-        val ktFile = context.uastFile?.sourcePsi as? KtFile
-        if (ktFile != null && CommentOnlyMatcher.containsMarkerInComments(ktFile, EXCEPTION_MARKER)) return
+        val psiFile = context.uastFile?.sourcePsi as? PsiFile
+        if (psiFile != null && CommentOnlyMatcher.containsMarkerInComments(psiFile, EXCEPTION_MARKER)) return
 
         context.report(
             ISSUE,

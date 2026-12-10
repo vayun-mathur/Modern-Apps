@@ -127,6 +127,83 @@ class RouteScreenshotCoverageDetectorTest : LintDetectorTest() {
         ).testModes(TestMode.DEFAULT).run().expectClean()
     }
 
+    @Test
+    fun companionObjectOnRouteAndLeafIsIgnored() {
+        lint().files(
+            NAVKEY_STUB, PREVIEW_STUBS, COMPOSABLE_STUB, PREVIEWTEST_STUB,
+            kotlin(
+                "src/main/java/com/vayunmathur/example/Route.kt",
+                """
+                package com.vayunmathur.example
+                import com.vayunmathur.library.util.NavKey
+                sealed interface Route : NavKey {
+                    data class Detail(val id: Long) : Route {
+                        companion object {
+                            const val NEW_ID = -1L
+                        }
+                    }
+                    companion object {
+                        const val SCHEMA = 1
+                    }
+                }
+                """.trimIndent(),
+            ),
+            previews("1-detail"),
+        ).testModes(TestMode.DEFAULT).run().expectClean()
+    }
+
+    @Test
+    fun previewWithGroupBeforeNameAndMultilineIsRecognized() {
+        lint().files(
+            NAVKEY_STUB, PREVIEW_STUBS, COMPOSABLE_STUB, PREVIEWTEST_STUB,
+            routeFile(),
+            kotlin(
+                "src/screenshotTest/kotlin/com/vayunmathur/example/ui/MetadataPreviews.kt",
+                """
+                package com.vayunmathur.example.ui
+                import androidx.compose.runtime.Composable
+                import androidx.compose.ui.tooling.preview.Preview
+                import com.android.tools.screenshot.PreviewTest
+                class MetadataPreviews {
+                    @PreviewTest
+                    @Preview(group = "phone", name = "1-feed")
+                    @Composable fun Preview1Feed() {}
+
+                    @PreviewTest
+                    @Preview(
+                        group = "phone",
+                        name = "2-story",
+                    )
+                    @Composable fun Preview2Story() {}
+                }
+                """.trimIndent(),
+            ),
+        ).testModes(TestMode.DEFAULT).run().expectClean()
+    }
+
+    @Test
+    fun commentedOutPreviewDoesNotCountAsCoverage() {
+        lint().files(
+            NAVKEY_STUB, PREVIEW_STUBS, COMPOSABLE_STUB, PREVIEWTEST_STUB,
+            routeFile(),
+            kotlin(
+                "src/screenshotTest/kotlin/com/vayunmathur/example/ui/MetadataPreviews.kt",
+                """
+                package com.vayunmathur.example.ui
+                import androidx.compose.runtime.Composable
+                import androidx.compose.ui.tooling.preview.Preview
+                import com.android.tools.screenshot.PreviewTest
+                class MetadataPreviews {
+                    @PreviewTest
+                    @Preview(name = "1-feed", group = "phone")
+                    @Composable fun Preview1Feed() {}
+                    // @Preview(name = "2-story", group = "phone")
+                }
+                """.trimIndent(),
+            ),
+        ).testModes(TestMode.DEFAULT).run().expectErrorCount(1)
+    }
+
     private fun routeFile(): TestFile = kotlin(
         "src/main/java/com/vayunmathur/example/Route.kt",
         """

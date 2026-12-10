@@ -14,7 +14,6 @@ import org.jetbrains.uast.UCallExpression
 import org.jetbrains.uast.UExpression
 import org.jetbrains.uast.ULambdaExpression
 import org.jetbrains.uast.ULiteralExpression
-import org.jetbrains.uast.getParentOfType
 
 /**
  * No dead clicks: a clickable widget whose click handler does nothing.
@@ -70,23 +69,13 @@ class NoDeadClickDetector : Detector(), SourceCodeScanner {
         if (ktFile != null && CommentOnlyMatcher.containsMarkerInComments(ktFile, EXCEPTION_MARKER)) return
 
         if (name in CLICKABLE_CALLS) {
-            checkClickable(context, node, method, enclosingWidgetName(node) ?: name)
+            if (!isWidgetContainer(method)) return
+            checkClickable(context, node, method, enclosingModifierWidgetName(node) ?: name)
             return
         }
         if (name !in WIDGET_CALLS) return
         if (!isWidgetContainer(method)) return
         if (hasDisabledFalse(node, method)) return
-
-        // A clickable in this widget's own modifier (the list-row shape).
-        var flagged = false
-        for (arg in node.valueArguments) {
-            val click = findNestedClickable(arg) ?: continue
-            if (isDeadClickable(click, null)) {
-                report(context, click, name)
-                flagged = true
-            }
-        }
-        if (flagged) return
 
         val onClick = argumentFor(node, method, "onClick") ?: return
         if (isEmptyLambda(onClick)) {
@@ -96,10 +85,6 @@ class NoDeadClickDetector : Detector(), SourceCodeScanner {
 
     private fun checkClickable(context: JavaContext, node: UCallExpression, method: PsiMethod, widgetName: String) {
         if (!isDeadClickable(node, method)) return
-        // Widget calls check their own modifier's clickable (above); do not
-        // double-report the same lambda from both visits.
-        val parentCall = node.getParentOfType<UCallExpression>(strict = true)
-        if (parentCall != null && parentCall.methodName in WIDGET_CALLS) return
         report(context, node, widgetName)
     }
 
@@ -118,7 +103,7 @@ class NoDeadClickDetector : Detector(), SourceCodeScanner {
 
     /** True for an empty/comment-only `onClick` with no working `onLongClick` and not disabled. */
     private fun isDeadClickable(node: UCallExpression, method: PsiMethod?): Boolean {
-        if (method != null && hasDisabledFalse(node, method)) return false
+        if (hasDisabledFalse(node, method)) return false
         val onLongClick = method?.let { argumentFor(node, it, "onLongClick") } ?: argumentByName(node, "onLongClick")
         if (onLongClick != null && !isEmptyLambda(onLongClick) && !isNullLiteral(onLongClick)) return false
         val onClick = (method?.let { argumentFor(node, it, "onClick") } ?: argumentByName(node, "onClick"))
@@ -128,35 +113,26 @@ class NoDeadClickDetector : Detector(), SourceCodeScanner {
         return isEmptyLambda(onClick)
     }
 
-    /** The nearest enclosing widget call's name, for the message (list-row modifier shape). */
-    private fun enclosingWidgetName(node: UCallExpression): String? {
-        var parent = node.getParentOfType<UCallExpression>(strict = true)
-        while (parent != null) {
-            val n = parent.methodName
-            if (n in WIDGET_CALLS) return n
-            parent = parent.getParentOfType<UCallExpression>(strict = true)
+    /**
+     * The nearest enclosing widget call when [node] sits in that widget's
+     * modifier expression (the list-row modifier shape). Stops at any enclosing
+     * lambda so a `Box(Modifier.clickable {})` inside a widget's `content`
+     * lambda is not misattributed to the outer widget.
+     */
+    private fun enclosingModifierWidgetName(node: UCallExpression): String? {
+        var current = node.uastParent
+        while (current != null && current !is ULambdaExpression) {
+            if (current is UCallExpression) {
+                val n = current.methodName
+                if (n in WIDGET_CALLS) return n
+            }
+            current = current.uastParent
         }
         return null
     }
 
-    private fun findNestedClickable(expr: UExpression): UCallExpression? {
-        if (expr is UCallExpression && expr.methodName in CLICKABLE_CALLS) return expr
-        // Modifier chains are nested calls (`.clickable{}.then(…)` etc.):
-        // walk the UAST subtree for the first clickable call.
-        var found: UCallExpression? = null
-        expr.accept(object : org.jetbrains.uast.visitor.AbstractUastVisitor() {
-            override fun visitCallExpression(node: UCallExpression): Boolean {
-                if (found == null && node !== expr && node.methodName in CLICKABLE_CALLS) {
-                    found = node
-                }
-                return super.visitCallExpression(node)
-            }
-        })
-        return found
-    }
-
-    private fun hasDisabledFalse(node: UCallExpression, method: PsiMethod): Boolean {
-        val enabled = argumentFor(node, method, "enabled") ?: return false
+    private fun hasDisabledFalse(node: UCallExpression, method: PsiMethod?): Boolean {
+        val enabled = method?.let { argumentFor(node, it, "enabled") } ?: argumentByName(node, "enabled") ?: return false
         return enabled is ULiteralExpression && enabled.value == false
     }
 

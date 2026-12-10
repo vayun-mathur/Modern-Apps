@@ -37,7 +37,7 @@ class DirectBuildDatabaseDetector : Detector(), SourceCodeScanner {
 
         // The library itself (RoomRepository + the helpers) is allowed to call them.
         val callSitePackage = node.getContainingUFile()?.packageName.orEmpty()
-        if (callSitePackage == LIBRARY_ROOM_PACKAGE || callSitePackage.startsWith("$LIBRARY_PACKAGE.")) {
+        if (callSitePackage == LIBRARY_PACKAGE || callSitePackage.startsWith("$LIBRARY_PACKAGE.")) {
             return
         }
 
