@@ -17,6 +17,8 @@ import org.signal.libsignal.protocol.state.KyberPreKeyStore
  */
 class RoomKyberPreKeyStore(private val db: SignalDatabase) : KyberPreKeyStore {
 
+    private val replayLock = Any()
+
     override fun loadKyberPreKey(kyberPreKeyId: Int): KyberPreKeyRecord {
         val stored = runBlocking { db.e2eKyberPreKeyDao().get(kyberPreKeyId) }
             ?: throw InvalidKeyIdException("no kyber pre-key $kyberPreKeyId")
@@ -52,29 +54,33 @@ class RoomKyberPreKeyStore(private val db: SignalDatabase) : KyberPreKeyStore {
      * rejected instead of establishing a second session off the same key material.
      */
     override fun markKyberPreKeyUsed(kyberPreKeyId: Int, signedPreKeyId: Int, baseKey: ECPublicKey) {
-        val stored = runBlocking { db.e2eKyberPreKeyDao().get(kyberPreKeyId) } ?: return
-        if (!stored.lastResort) {
-            runBlocking {
-                db.e2eKyberPreKeyDao().delete(kyberPreKeyId)
-                db.e2eKyberUsedBaseKeyDao().deleteForKyberPreKey(kyberPreKeyId)
+        synchronized(replayLock) {
+            val stored = runBlocking { db.e2eKyberPreKeyDao().get(kyberPreKeyId) } ?: return
+            if (!stored.lastResort) {
+                runBlocking {
+                    db.e2eKyberPreKeyDao().delete(kyberPreKeyId)
+                    db.e2eKyberUsedBaseKeyDao().deleteForKyberPreKey(kyberPreKeyId)
+                }
+                return
             }
-            return
-        }
-        val baseKeyB64 = Base64.encodeToString(baseKey.serialize(), Base64.NO_WRAP)
-        val seen = runBlocking { db.e2eKyberUsedBaseKeyDao().exists(kyberPreKeyId, signedPreKeyId, baseKeyB64) }
-        if (seen) {
-            throw ReusedBaseKeyException(
-                "kyber pre-key $kyberPreKeyId already used with signed pre-key $signedPreKeyId and this base key",
-            )
-        }
-        runBlocking {
-            db.e2eKyberUsedBaseKeyDao().insert(
-                SignalE2EKyberUsedBaseKey(
-                    kyberPreKeyId = kyberPreKeyId,
-                    signedPreKeyId = signedPreKeyId,
-                    baseKeyB64 = baseKeyB64,
-                ),
-            )
+            val baseKeyB64 = Base64.encodeToString(baseKey.serialize(), Base64.NO_WRAP)
+            val seen = runBlocking {
+                db.e2eKyberUsedBaseKeyDao().exists(kyberPreKeyId, signedPreKeyId, baseKeyB64)
+            }
+            if (seen) {
+                throw ReusedBaseKeyException(
+                    "kyber pre-key $kyberPreKeyId already used with signed pre-key $signedPreKeyId and this base key",
+                )
+            }
+            runBlocking {
+                db.e2eKyberUsedBaseKeyDao().insert(
+                    SignalE2EKyberUsedBaseKey(
+                        kyberPreKeyId = kyberPreKeyId,
+                        signedPreKeyId = signedPreKeyId,
+                        baseKeyB64 = baseKeyB64,
+                    ),
+                )
+            }
         }
     }
 }

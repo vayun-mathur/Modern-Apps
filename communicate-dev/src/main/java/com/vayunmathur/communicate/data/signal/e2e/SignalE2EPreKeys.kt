@@ -57,8 +57,7 @@ internal fun SignalE2E.seedStoredSignedPreKey(id: Int): Boolean {
             Log.status(SignalE2E.TAG, "could not derive public half for signed pre-key $id; rotating")
             return false
         }
-        // ECPublicKey.serialize() is 0x05-prefixed (33B) while publicFromPrivate returns the raw
-        // 32B point; compare the trailing point bytes so the two serializations line up.
+        // Compare the trailing 32B point bytes so 33B (0x05-prefixed) and 32B raw serializations align.
         if (!derivedPublic.takeLast(X25519_POINT_LEN).toByteArray()
                 .contentEquals(pub.takeLast(X25519_POINT_LEN).toByteArray())) {
             // The server serves the public half; without the matching private half every inbound
@@ -69,7 +68,7 @@ internal fun SignalE2E.seedStoredSignedPreKey(id: Int): Boolean {
             return false
         }
         val identityOk = signature.isNotEmpty() &&
-            ECPublicKey(ownIdentityPublicKey).verifySignature(pub, signature)
+            protocolStore.identityKeyPair.publicKey.publicKey.verifySignature(pub, signature)
         if (!identityOk) {
             Log.status(
                 SignalE2E.TAG,

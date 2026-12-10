@@ -327,6 +327,17 @@ class Y1WaE2eSyncTest {
         // Device-scoped addressing: distribution from a :3 device is a distinct sender key slot.
         bob.processSenderKeyDistribution(GROUP, "15550001:3@s.whatsapp.net", skdm)
         assertFailsWith<IllegalStateException> { bob.decryptGroup("999@g.us", ALICE.wid, cipher) }
+
+        // Atomic encryptGroupWithDistribution produces matching SKDM + ciphertext for fresh joiners.
+        val dbD = newDb(); val dave = WhatsAppE2E(dbD, authFor(205, 245, "15550004@s.whatsapp.net", 8))
+        val (atomicSkdm, atomicCipher) = alice.encryptGroupWithDistribution(
+            GROUP,
+            WhatsAppProtocol.padMessage(proto.toByteArray()),
+        )
+        dave.processSenderKeyDistribution(GROUP, ALICE.wid, atomicSkdm)
+        val atomicPlain = dave.decryptGroup(GROUP, ALICE.wid, atomicCipher)
+        assertEquals("group hello", WhatsAppE2EProto.Message.parseFrom(WhatsAppProtocol.unpadMessage(atomicPlain)).conversation)
+        dbC.close(); dbD.close()
     }
 
     // ---------- Sync: app-state keys / versions / records ----------

@@ -66,7 +66,11 @@ class SignalIdentitySignalPass3Test {
         SignalClient.pendingIdentityChanges.clear()
         // Alice establishes a session with Bob so his identity is on record.
         val upload = e2eB.ensureLocalPreKeys()
-        val signed = upload.signedPreKey!!
+        val signed = upload.signedPreKey ?: SignalE2E.PreKeyUpload.KeyEntity(
+            id = authB.signedPreKeyId,
+            publicKey = android.util.Base64.decode(authB.signedPreKeyPublic, android.util.Base64.NO_WRAP),
+            signature = android.util.Base64.decode(authB.signedPreKeySignature, android.util.Base64.NO_WRAP),
+        )
         val kyber = upload.lastResortKyber!!
         e2eA.processPreKeyBundle(
             bobAci, 1,

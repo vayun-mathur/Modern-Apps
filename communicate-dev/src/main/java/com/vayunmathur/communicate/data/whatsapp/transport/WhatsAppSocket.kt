@@ -71,9 +71,9 @@ class WhatsAppSocket(
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    private var socket: Socket? = null
-    private var input: InputStream? = null
-    private var output: OutputStream? = null
+    @Volatile private var socket: Socket? = null
+    @Volatile private var input: InputStream? = null
+    @Volatile private var output: OutputStream? = null
 
     @Volatile private var isConnected = false
     @Volatile private var isHandshakeComplete = false
@@ -95,7 +95,7 @@ class WhatsAppSocket(
     }
 
     private var noiseHandshake: WhatsAppProtocol.NoiseHandshake? = null
-    private var noiseSocket: NoiseSocket? = null
+    @Volatile private var noiseSocket: NoiseSocket? = null
     private var ephemeralPrivateKey: ByteArray? = null
     private var readJob: Job? = null
     private var keepaliveJob: Job? = null
@@ -130,10 +130,9 @@ class WhatsAppSocket(
         scope.launch { closeInternal("client disconnect") }
     }
 
-    private suspend fun closeInternal(reason: String) {
+    private fun closeInternal(reason: String) {
         isConnected = false
         isHandshakeComplete = false
-        readJob?.cancel()
         keepaliveJob?.cancel()
         try { socket?.close() } catch (_: Exception) {}
         socket = null; input = null; output = null
@@ -141,7 +140,8 @@ class WhatsAppSocket(
         recvBuffer = ByteArray(0)
         noiseHandshake = null
         noiseSocket = null
-        _connectionState.emit(ConnectionState.Disconnected(reason))
+        _connectionState.tryEmit(ConnectionState.Disconnected(reason))
+        readJob?.cancel()
     }
 
     // ---------------------------------------------------------------------------- handshake
@@ -283,16 +283,14 @@ class WhatsAppSocket(
      * frames can coalesce, so the stream is reassembled like whatsmeow framesocket.go.
      */
     private suspend fun ingestBytes(chunk: ByteArray) {
-        var data = chunk
+        recvBuffer = if (recvBuffer.isEmpty()) chunk else recvBuffer + chunk
         if (!serverHeaderReceived) {
+            if (recvBuffer.size < WhatsAppProtocol.WA_CONN_HEADER.size) return
             serverHeaderReceived = true
-            if (data.size >= WhatsAppProtocol.WA_CONN_HEADER.size &&
-                data[0] == 'W'.code.toByte() && data[1] == 'A'.code.toByte()
-            ) {
-                data = data.copyOfRange(WhatsAppProtocol.WA_CONN_HEADER.size, data.size)
+            if (recvBuffer[0] == 'W'.code.toByte() && recvBuffer[1] == 'A'.code.toByte()) {
+                recvBuffer = recvBuffer.copyOfRange(WhatsAppProtocol.WA_CONN_HEADER.size, recvBuffer.size)
             }
         }
-        recvBuffer = if (recvBuffer.isEmpty()) data else recvBuffer + data
 
         while (recvBuffer.size >= WhatsAppProtocol.FRAME_LENGTH_SIZE) {
             val length = ((recvBuffer[0].toInt() and BYTE_MASK) shl SHIFT_BYTE2) or
@@ -315,6 +313,8 @@ class WhatsAppSocket(
                 noiseSocket?.let { s ->
                     try {
                         _messages.emit(s.decrypt(frame))
+                    } catch (expected: kotlinx.coroutines.CancellationException) {
+                        throw expected
                     } catch (expected: Exception) {
                         Log.error(TAG, "frame decrypt failed", expected)
                     }
@@ -396,6 +396,7 @@ class WhatsAppSocket(
         }
 
         fun encrypt(plaintext: ByteArray): ByteArray {
+            check(writeCounter != UInt.MAX_VALUE) { "Noise write nonce exhausted" }
             val cipher = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding")
             cipher.init(
                 javax.crypto.Cipher.ENCRYPT_MODE,
@@ -407,6 +408,7 @@ class WhatsAppSocket(
         }
 
         fun decrypt(ciphertext: ByteArray): ByteArray {
+            check(readCounter != UInt.MAX_VALUE) { "Noise read nonce exhausted" }
             val cipher = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding")
             cipher.init(
                 javax.crypto.Cipher.DECRYPT_MODE,

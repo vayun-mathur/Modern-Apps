@@ -119,3 +119,72 @@ fn removed_member_can_no_longer_decrypt() -> Result<(), String> {
     assert!(group::decrypt(&store_bob_joined, &bob_gid, &enc.payload).is_err());
     Ok(())
 }
+
+#[test]
+fn remaining_member_merges_framed_add_and_remove_commits() -> Result<(), String> {
+    let (store_bob, bob_id) = bob_parts()?;
+    let carol = keys::generate_identity("+15550003333").map_err(|e| e.to_string())?;
+    let carol_id = keys::serialize_identity(&carol);
+    let alice = alice_id()?;
+
+    let (store_bob, bob_kp) =
+        group::build_key_package(&store_bob, &bob_id).map_err(|e| e.to_string())?;
+    let (store_carol, carol_kp) =
+        group::build_key_package(&[], &carol_id).map_err(|e| e.to_string())?;
+
+    // Alice creates group and adds Bob.
+    let created = group::create_group(&[], &alice).map_err(|e| e.to_string())?;
+    let added_bob = group::add_members(&created.storage, &alice, &created.group_id, &[bob_kp])
+        .map_err(|e| e.to_string())?;
+    assert_eq!(payload_kind(&added_bob.commit), PayloadKind::Message);
+    let (store_bob, bob_gid) =
+        group::join_group(&store_bob, &added_bob.welcome).map_err(|e| e.to_string())?;
+
+    // Alice adds Carol; Bob merges the framed add-commit to advance epochs.
+    let added_carol =
+        group::add_members(&added_bob.storage, &alice, &created.group_id, &[carol_kp])
+            .map_err(|e| e.to_string())?;
+    assert_eq!(payload_kind(&added_carol.commit), PayloadKind::Message);
+    let merged_add =
+        group::decrypt(&store_bob, &bob_gid, &added_carol.commit).map_err(|e| e.to_string())?;
+    assert!(!merged_add.is_application);
+    let (store_carol, carol_gid) =
+        group::join_group(&store_carol, &added_carol.welcome).map_err(|e| e.to_string())?;
+
+    // Alice removes Carol (leaf 2); Bob merges the framed removal commit and keeps reading.
+    let (store_alice_after, remove_commit) =
+        group::remove_members(&added_carol.storage, &alice, &created.group_id, &[2])
+            .map_err(|e| e.to_string())?;
+    assert_eq!(payload_kind(&remove_commit), PayloadKind::Message);
+    let merged_remove =
+        group::decrypt(&merged_add.storage, &bob_gid, &remove_commit).map_err(|e| e.to_string())?;
+    assert!(!merged_remove.is_application);
+
+    let enc = group::encrypt(&store_alice_after, &alice, &created.group_id, b"post-remove")
+        .map_err(|e| e.to_string())?;
+    let dec_bob = group::decrypt(&merged_remove.storage, &bob_gid, &enc.payload)
+        .map_err(|e| e.to_string())?;
+    assert!(dec_bob.is_application);
+    assert_eq!(dec_bob.plaintext, b"post-remove");
+    assert!(group::decrypt(&store_carol, &carol_gid, &enc.payload).is_err());
+    Ok(())
+}
+
+#[test]
+fn identity_and_snapshot_reject_mismatched_keypair_and_trailing_bytes() -> Result<(), String> {
+    let mut state = keys::generate_identity("+15550004444").map_err(|e| e.to_string())?;
+    let mut serialized = keys::serialize_identity(&state);
+    serialized.push(0xAA);
+    assert!(keys::parse_identity(&serialized).is_err());
+
+    if let Some(first) = state.sign_public.get_mut(0) {
+        *first ^= 0xFF;
+    }
+    let bad_pair = keys::serialize_identity(&state);
+    assert!(keys::parse_identity(&bad_pair).is_err());
+
+    let mut snap = SnapshotProvider::fresh().snapshot();
+    snap.push(0x42);
+    assert!(SnapshotProvider::restore(&snap).is_err());
+    Ok(())
+}

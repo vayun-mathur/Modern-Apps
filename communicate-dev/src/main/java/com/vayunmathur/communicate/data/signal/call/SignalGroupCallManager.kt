@@ -46,8 +46,8 @@ class SignalGroupCallManager(
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    private var groupCall: GroupCall? = null
-    private var groupId: ByteArray? = null
+    @Volatile private var groupCall: GroupCall? = null
+    @Volatile private var groupId: ByteArray? = null
 
     val localVideoSink = SwappableVideoSink()
 
@@ -102,10 +102,12 @@ class SignalGroupCallManager(
     fun leave() {
         val call = groupCall ?: return
         try {
-            call.leave()
-            call.disconnect()
-        } catch (expected: Throwable) {
-            Log.status(TAG, "could not leave the group call", expected)
+            runCatching { call.leave() }.onFailure {
+                Log.status(TAG, "could not leave the group call", it)
+            }
+            runCatching { call.disconnect() }.onFailure {
+                Log.status(TAG, "could not disconnect the group call", it)
+            }
         } finally {
             groupCall = null
             groupId = null

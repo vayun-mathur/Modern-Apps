@@ -48,6 +48,7 @@ object RcsKeyDirectory {
                 body = body,
             )
             runCatching { RcsSipTransport.sendSipMessage(startLine, headers, content) }
+                .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
                 .getOrDefault(false)
         }
 

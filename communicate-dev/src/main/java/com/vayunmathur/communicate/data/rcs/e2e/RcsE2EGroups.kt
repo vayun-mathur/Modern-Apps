@@ -19,7 +19,16 @@ fun RcsE2E.pruneMembers(csv: String, droppedIdx: Set<Int>): String =
     parseMembers(csv).filterValues { it !in droppedIdx }
         .entries.joinToString(",") { "${it.key}=${it.value}" }
 
-internal fun ByteArray.hex(): String = joinToString("") { "%02x".format(it) }
+internal fun ByteArray.hex(): String = joinToString("") { "%02x".format(java.util.Locale.US, it) }
+
+internal fun String.hexToBytesOrNull(): ByteArray? {
+    if (isEmpty() || length % 2 != 0) return null
+    return try {
+        chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+    } catch (_: NumberFormatException) {
+        null
+    }
+}
 
 fun RcsE2E.commitLockFor(conversationId: String): kotlinx.coroutines.sync.Mutex =
     commitLocks.getOrPut(conversationId) { kotlinx.coroutines.sync.Mutex() }

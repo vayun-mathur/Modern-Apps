@@ -101,6 +101,9 @@ internal suspend fun SignalClient.ensureLocalPreKeys() {
     }
     var upload = try {
         e.ensureLocalPreKeys()
+    } catch (expected: kotlinx.coroutines.CancellationException) {
+        preKeysPrepared.set(false)
+        throw expected
     } catch (expected: Throwable) {
         preKeysPrepared.set(false)
         Log.status(TAG, "could not prepare local pre-keys", expected)
@@ -151,8 +154,10 @@ private suspend fun SignalClient.signedPreKeyMatchesServer(e: SignalE2E): Boolea
     }
     val signedMatches = e.hasSignedPreKeyMatching(ours.bundle.signedPreKeyId, ours.bundle.signedPreKeyPublic)
     // The identity key is the other half of what a sender binds to; a mismatch here breaks every
-    // inbound message and cannot be repaired by rotating pre-keys.
-    val identityMatches = ours.bundle.identityKey.contentEquals(e.ownIdentityPublicKey)
+    // inbound message and cannot be repaired by rotating pre-keys. The server returns the 33-byte
+    // serialized form (0x05||32B); compare against ownIdentityPublicKeySerialized (with raw fallback).
+    val identityMatches = ours.bundle.identityKey.contentEquals(e.ownIdentityPublicKeySerialized) ||
+        ours.bundle.identityKey.contentEquals(e.ownIdentityPublicKey)
     Log.status(
         TAG,
         "own bundle check: signedPreKeyId=${ours.bundle.signedPreKeyId} signedMatches=$signedMatches " +
@@ -186,6 +191,8 @@ internal suspend fun SignalClient.runContactDiscovery(ctx: Context): Boolean {
                 (result.transportError?.let { " ($it)" } ?: ""),
         )
         result.transportError == null
+    } catch (expected: kotlinx.coroutines.CancellationException) {
+        throw expected
     } catch (expected: Throwable) {
         Log.status(TAG, "contact discovery failed", expected)
         false

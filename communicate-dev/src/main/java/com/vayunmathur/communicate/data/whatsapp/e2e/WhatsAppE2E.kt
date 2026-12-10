@@ -33,6 +33,7 @@ class WhatsAppE2E(
 
     private val ownUser: String = auth.wid.substringBefore("@").substringBefore(":").substringBefore(".")
     private val ownDeviceId: Int = auth.deviceId
+    private val storeLock = Any()
 
     // -----------------------------------------------------------------------
     // JID parsing — matches whatsmeow JID.SignalAddress: name=user, deviceId=device
@@ -52,7 +53,7 @@ class WhatsAppE2E(
         return runBlocking { db.e2eSessionDao().exists(name, dev) }
     }
 
-    fun deleteSession(jid: String) {
+    fun deleteSession(jid: String) = synchronized(storeLock) {
         val (name, dev) = parseJid(jid)
         runBlocking { db.e2eSessionDao().delete(name, dev) }
     }
@@ -62,7 +63,7 @@ class WhatsAppE2E(
     /** An encrypted 1:1 message: wire type (pkmsg/msg) and ciphertext. */
     data class EncResult(val type: String, val data: ByteArray)
 
-    fun encryptDM(jid: String, paddedPlaintext: ByteArray): EncResult {
+    fun encryptDM(jid: String, paddedPlaintext: ByteArray): EncResult = synchronized(storeLock) {
         val (name, dev) = parseJid(jid)
         val entity = runBlocking { db.e2eSessionDao().get(name, dev) }
             ?: throw IllegalStateException("No session for $jid")
@@ -70,12 +71,12 @@ class WhatsAppE2E(
         runBlocking {
             db.e2eSessionDao().insert(WhatsAppE2ESession(name, dev, result.newSession))
         }
-        return EncResult(if (result.isPreKey) "pkmsg" else "msg", result.body)
+        EncResult(if (result.isPreKey) "pkmsg" else "msg", result.body)
     }
 
-    fun decryptDM(jid: String, isPreKey: Boolean, ciphertext: ByteArray): ByteArray {
+    fun decryptDM(jid: String, isPreKey: Boolean, ciphertext: ByteArray): ByteArray = synchronized(storeLock) {
         val (name, dev) = parseJid(jid)
-        return if (isPreKey) {
+        if (isPreKey) {
             // Inbound pkmsg: X3DH bob side + first message.
             val preKeyId = parsePreKeyIdFromMessage(ciphertext)
             val oneTimePriv: ByteArray? = if (preKeyId != null) {
@@ -128,7 +129,7 @@ class WhatsAppE2E(
         val identityKey: ByteArray, // 32
     )
 
-    fun processPreKeyBundle(jid: String, bundle: ParsedPreKeyBundle) {
+    fun processPreKeyBundle(jid: String, bundle: ParsedPreKeyBundle) = synchronized(storeLock) {
         val (name, dev) = parseJid(jid)
         val sessionBytes = RustWhatsAppCrypto.processPreKeyBundle(
             localIdentityPrivate = ownIdentityPrivate,
@@ -149,7 +150,7 @@ class WhatsAppE2E(
 
     // -- Group (sender key) ---------------------------------------------------
 
-    fun createSenderKeyDistribution(groupJid: String): ByteArray {
+    fun createSenderKeyDistribution(groupJid: String): ByteArray = synchronized(storeLock) {
         // Always mint a new sender key (matches GroupSessionBuilder.create overwriting).
         val created = RustWhatsAppCrypto.createSenderKeySplit()
         runBlocking {
@@ -157,21 +158,38 @@ class WhatsAppE2E(
                 WhatsAppE2ESenderKey(ownUser, ownDeviceId, groupJid, created.state)
             )
         }
-        return created.skdm
+        created.skdm
     }
 
-    fun processSenderKeyDistribution(groupJid: String, senderJid: String, skdmBytes: ByteArray) {
-        val (sName, sDev) = parseJid(senderJid)
-        val stateBytes = RustWhatsAppCrypto.processSenderKey(skdmBytes)
-            ?: throw IllegalStateException("processSenderKey returned null")
-        runBlocking {
-            db.e2eSenderKeyDao().insert(
-                WhatsAppE2ESenderKey(sName, sDev, groupJid, stateBytes)
-            )
+    /**
+     * Atomically mint a sender key for [groupJid] and encrypt [paddedPlaintext] under that exact
+     * key so the returned `(skdm, ciphertext)` pair always shares the same key id and chain.
+     */
+    fun encryptGroupWithDistribution(groupJid: String, paddedPlaintext: ByteArray): Pair<ByteArray, ByteArray> =
+        synchronized(storeLock) {
+            val created = RustWhatsAppCrypto.createSenderKeySplit()
+            val encrypted = RustWhatsAppCrypto.encryptGroupSplit(created.state, paddedPlaintext)
+            runBlocking {
+                db.e2eSenderKeyDao().insert(
+                    WhatsAppE2ESenderKey(ownUser, ownDeviceId, groupJid, encrypted.newState),
+                )
+            }
+            created.skdm to encrypted.data
         }
-    }
 
-    fun encryptGroup(groupJid: String, paddedPlaintext: ByteArray): ByteArray {
+    fun processSenderKeyDistribution(groupJid: String, senderJid: String, skdmBytes: ByteArray) =
+        synchronized(storeLock) {
+            val (sName, sDev) = parseJid(senderJid)
+            val stateBytes = RustWhatsAppCrypto.processSenderKey(skdmBytes)
+                ?: throw IllegalStateException("processSenderKey returned null")
+            runBlocking {
+                db.e2eSenderKeyDao().insert(
+                    WhatsAppE2ESenderKey(sName, sDev, groupJid, stateBytes)
+                )
+            }
+        }
+
+    fun encryptGroup(groupJid: String, paddedPlaintext: ByteArray): ByteArray = synchronized(storeLock) {
         var stateEntity = runBlocking { db.e2eSenderKeyDao().get(ownUser, ownDeviceId, groupJid) }
         if (stateEntity == null) {
             // No sender key yet — create one (first group message).
@@ -190,10 +208,10 @@ class WhatsAppE2E(
                 WhatsAppE2ESenderKey(ownUser, ownDeviceId, groupJid, encrypted.newState)
             )
         }
-        return encrypted.data
+        encrypted.data
     }
 
-    fun decryptGroup(groupJid: String, senderJid: String, ciphertext: ByteArray): ByteArray {
+    fun decryptGroup(groupJid: String, senderJid: String, ciphertext: ByteArray): ByteArray = synchronized(storeLock) {
         val (sName, sDev) = parseJid(senderJid)
         val entity = runBlocking { db.e2eSenderKeyDao().get(sName, sDev, groupJid) }
             ?: throw IllegalStateException("No sender key for $senderJid in $groupJid")
@@ -203,7 +221,7 @@ class WhatsAppE2E(
                 WhatsAppE2ESenderKey(sName, sDev, groupJid, decrypted.newState)
             )
         }
-        return decrypted.data
+        decrypted.data
     }
 
     // -- Prekey seeding & upload ---------------------------------------------
@@ -219,7 +237,7 @@ class WhatsAppE2E(
 
     private data class LocalPreKey(val id: Int, val publicKey: ByteArray)
 
-    private fun generatePreKeys(count: Int): List<LocalPreKey> {
+    private fun generatePreKeys(count: Int): List<LocalPreKey> = synchronized(storeLock) {
         val maxId = runBlocking { db.e2ePreKeyDao().getMaxId() }
         val entities = ArrayList<WhatsAppE2EPreKey>(count)
         val locals = ArrayList<LocalPreKey>(count)
@@ -232,7 +250,7 @@ class WhatsAppE2E(
             locals.add(LocalPreKey(id, kp.publicKey))
         }
         runBlocking { db.e2ePreKeyDao().insertAll(entities) }
-        return locals
+        locals
     }
 
     fun buildPreKeyUploadContent(initialUpload: Boolean): List<WhatsAppProtocol.Node> {
@@ -416,45 +434,38 @@ class WhatsAppE2E(
 
         private data class FieldKey(val number: Int, val wireType: Int, val nextPos: Int)
 
-        /** Read a varint field key; null when truncated. */
+        /** Read a varint field key; null when truncated or overflowing. */
         private fun readFieldKey(data: ByteArray, pos: Int): FieldKey? {
-            var keyVal = 0L
-            var shift = 0
-            var idx = pos
-            var b: Int
-            do {
-                if (idx >= data.size) return null
-                b = data[idx].toInt() and BYTE_MASK
-                keyVal = keyVal or ((b and VARINT_MASK).toLong() shl shift)
-                shift += VARINT_BITS
-                idx++
-            } while (b and VARINT_CONT != 0)
-            return FieldKey((keyVal shr FIELD_SHIFT).toInt(), (keyVal and WIRE_TYPE_MASK.toLong()).toInt(), idx)
+            val (keyVal, idx) = readVarint(data, pos)
+            val key = keyVal ?: return null
+            return FieldKey((key ushr FIELD_SHIFT).toInt(), (key and WIRE_TYPE_MASK.toLong()).toInt(), idx)
         }
 
-        /** Read a varint value; null value when truncated. Returns (value, nextPos). */
+        /** Read a varint value; null value when truncated or overflowing. Returns (value, nextPos). */
         private fun readVarint(data: ByteArray, pos: Int): Pair<Long?, Int> {
             var v = 0L
             var shift = 0
             var p = pos
-            while (p < data.size) {
+            while (p < data.size && shift < Long.SIZE_BITS) {
                 val b = data[p].toInt() and BYTE_MASK
                 v = v or ((b and VARINT_MASK).toLong() shl shift)
                 p++
-                if (b and VARINT_CONT == 0) break
+                if (b and VARINT_CONT == 0) return v to p
                 shift += VARINT_BITS
             }
-            return (if (p > pos) v else null) to p
+            return null to pos
         }
 
-        /** Skip one field payload; null when truncated/unsupported. */
-        private fun skipField(data: ByteArray, pos: Int, wireType: Int): Int? {
-            if (wireType != 2) return null // only length-delimited expected here
-            val (len, after) = readVarint(data, pos)
-            val length = len ?: return null
-            val end = after + length.toInt()
-            if (end > data.size) return null
-            return end
+        /** Skip one field payload; null when truncated/unsupported/overflowing. */
+        private fun skipField(data: ByteArray, pos: Int, wireType: Int): Int? = when (wireType) {
+            1 -> if (data.size - pos >= 8) pos + 8 else null
+            5 -> if (data.size - pos >= 4) pos + 4 else null
+            2 -> {
+                val (len, after) = readVarint(data, pos)
+                val length = len ?: return null
+                if (length < 0L || length > (data.size - after).toLong()) null else after + length.toInt()
+            }
+            else -> null
         }
 
         /**

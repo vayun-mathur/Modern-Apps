@@ -210,7 +210,7 @@ internal class BinaryDecoder(private val data: ByteArray) {
     private var index = 0
 
     private fun checkEOS(length: Int) {
-        if (index + length > data.size) throw IllegalStateException("End of stream")
+        if (length < 0 || length > data.size - index) throw IllegalStateException("End of stream")
     }
 
     private fun readByte(): Int {
@@ -500,11 +500,11 @@ private fun WhatsAppProtocol.unpack(data: ByteArray): ByteArray {
     }
 }
 
-/** Zlib-inflate a flagged frame payload. */
+/** Zlib-inflate a flagged frame payload (bounded to prevent zip-bomb OOM). */
 private fun inflatePayload(payload: ByteArray): ByteArray {
     val inflater = java.util.zip.Inflater()
     inflater.setInput(payload)
-    val out = java.io.ByteArrayOutputStream(payload.size * 2)
+    val out = java.io.ByteArrayOutputStream(minOf(payload.size * 2, WhatsAppProtocol.FRAME_MAX_SIZE))
     val buf = ByteArray(8192)
     try {
         while (!inflater.finished()) {
@@ -512,6 +512,9 @@ private fun inflatePayload(payload: ByteArray): ByteArray {
             if (n == 0) {
                 if (inflater.finished() || inflater.needsDictionary()) break
                 if (inflater.needsInput()) throw IllegalStateException("zlib needs more input")
+            }
+            if (out.size() + n > WhatsAppProtocol.FRAME_MAX_SIZE) {
+                throw IllegalStateException("Inflated frame exceeds max size")
             }
             out.write(buf, 0, n)
         }

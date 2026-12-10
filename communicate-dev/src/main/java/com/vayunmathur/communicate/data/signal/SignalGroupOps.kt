@@ -124,6 +124,21 @@ suspend fun SignalClient.updateGroupParticipants(
         Log.status(TAG, "the server rejected the membership change for $conversationId")
         return false
     }
+    if (action == "add") {
+        val merged = buildSet {
+            existing.participants.split(",").forEach { entry ->
+                entry.trim().takeIf { it.isNotEmpty() }?.let { add(it) }
+            }
+            participantIds.forEach { pid ->
+                pid.trim().takeIf { it.isNotEmpty() }?.let { add(it) }
+            }
+        }
+        try {
+            db?.conversationDao()?.upsert(
+                existing.copy(participants = merged.joinToString(","), groupRevision = revision),
+            )
+        } catch (_: Exception) {}
+    }
     for (pid in participantIds) {
         if (action == "add") eventsMutable.emit(SignalEvent.ParticipantAdded(
             conversationId = conversationId,

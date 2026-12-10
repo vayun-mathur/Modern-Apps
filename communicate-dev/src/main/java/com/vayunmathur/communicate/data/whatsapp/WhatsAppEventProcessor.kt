@@ -31,6 +31,8 @@ class WhatsAppEventProcessor(private val db: WhatsAppDatabase) {
             events.collect { event ->
                 try {
                     handle(event)
+                } catch (expected: kotlinx.coroutines.CancellationException) {
+                    throw expected
                 } catch (expected: Throwable) {
                     Log.error(TAG, "failed to process ${event::class.simpleName}", expected)
                 }

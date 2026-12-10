@@ -57,7 +57,7 @@ object RcsMsrpFraming {
         failureReport: Boolean = true,
         successReport: Boolean = false,
     ): List<OutChunk> {
-        if (payload.isEmpty()) return emptyList()
+        if (payload.isEmpty() || chunkSize <= 0) return emptyList()
         val total = payload.size
         val out = mutableListOf<OutChunk>()
         var offset = 0

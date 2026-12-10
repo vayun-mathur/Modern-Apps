@@ -40,6 +40,7 @@ class SignalCamera(
     private var observer: CapturerObserver? = null
     private var surfaceHelper: SurfaceTextureHelper? = null
     private var screenCapturer: VideoCapturer? = null
+    private var screenSurfaceHelper: SurfaceTextureHelper? = null
 
     /** True whenever the device has a usable camera, matching what the offer expects to negotiate. */
     override fun hasCapturer(): Boolean = capturer != null
@@ -106,6 +107,7 @@ class SignalCamera(
                 },
             )
             val helper = SurfaceTextureHelper.create("SignalScreenThread", eglBase.eglBaseContext)
+            screenSurfaceHelper = helper
             capturer.initialize(helper, appContext, observer)
             val metrics = appContext.resources.displayMetrics
             capturer.startCapture(metrics.widthPixels, metrics.heightPixels, SCREEN_FPS)
@@ -114,21 +116,29 @@ class SignalCamera(
             true
         } catch (expected: Throwable) {
             Log.status(TAG, "could not start screen capture", expected)
+            runCatching { screenSurfaceHelper?.dispose() }
+            screenSurfaceHelper = null
             screenCapturer = null
             false
         }
     }
 
     private fun stopScreenShare(): Boolean {
-        val capturer = screenCapturer ?: return true
+        val capturer = screenCapturer
+        val helper = screenSurfaceHelper
+        if (capturer == null && helper == null) return true
         return try {
-            capturer.stopCapture()
-            capturer.dispose()
+            capturer?.stopCapture()
+            capturer?.dispose()
+            helper?.dispose()
             screenCapturer = null
+            screenSurfaceHelper = null
             true
         } catch (expected: Throwable) {
             Log.status(TAG, "could not stop screen capture", expected)
+            runCatching { helper?.dispose() }
             screenCapturer = null
+            screenSurfaceHelper = null
             false
         }
     }

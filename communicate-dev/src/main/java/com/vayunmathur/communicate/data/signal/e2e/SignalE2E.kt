@@ -329,16 +329,34 @@ class SignalE2E(
         )
     }
 
-    fun sealedSenderDecrypt(
+    /** Result of opening a sealed-sender envelope: padded plaintext plus the authenticated sender. */
+    data class SealedDecryptResult(
+        val paddedMessage: ByteArray,
+        val senderUuid: String,
+        val senderDeviceId: Int,
+    )
+
+    fun sealedSenderDecryptResult(
         ciphertext: ByteArray,
         trustRoots: List<ECPublicKey>,
-        timestampMs: Long = System.currentTimeMillis()): ByteArray {
+        timestampMs: Long = System.currentTimeMillis(),
+    ): SealedDecryptResult {
         val validator = CertificateValidator(trustRoots)
         val localUuid = try { UUID.fromString(ownAci) } catch (_: Exception) { UUID.randomUUID() }
         val cipher = SealedSessionCipher(protocolStore, localUuid, null, ownDeviceId)
         val result = cipher.decrypt(validator, ciphertext, timestampMs)
-        return result.paddedMessage
+        return SealedDecryptResult(
+            paddedMessage = result.paddedMessage,
+            senderUuid = result.senderUuid.orEmpty(),
+            senderDeviceId = result.deviceId,
+        )
     }
+
+    fun sealedSenderDecrypt(
+        ciphertext: ByteArray,
+        trustRoots: List<ECPublicKey>,
+        timestampMs: Long = System.currentTimeMillis(),
+    ): ByteArray = sealedSenderDecryptResult(ciphertext, trustRoots, timestampMs).paddedMessage
 
     /**
      * What needs registering with the server after [ensureLocalPreKeys].

@@ -125,6 +125,9 @@ fn decode_snapshot(bytes: &[u8]) -> Result<HashMap<Vec<u8>, Vec<u8>>, StoreError
         let v = take_bytes(&mut cur, v_len).ok_or(StoreError::InvalidSnapshot("short value"))?;
         let _ = map.insert(k, v);
     }
+    if !cur.is_empty() {
+        return Err(StoreError::InvalidSnapshot("trailing bytes"));
+    }
     Ok(map)
 }
 

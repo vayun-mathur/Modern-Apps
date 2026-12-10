@@ -161,8 +161,9 @@ pub fn add_members(
         .add_members(&provider, &signer, &key_packages)
         .map_err(|e| GroupError::Mls(format!("{e:?}")))?;
     group.merge_pending_commit(&provider).map_err(|e| GroupError::Mls(format!("{e:?}")))?;
-    let commit =
+    let commit_tls =
         commit_out.tls_serialize_detached().map_err(|e| GroupError::Mls(format!("{e:?}")))?;
+    let commit = frame_message(&commit_tls);
     let welcome_msg =
         welcome_out.tls_serialize_detached().map_err(|e| GroupError::Mls(format!("{e:?}")))?;
     let tree_tls = group
@@ -225,8 +226,9 @@ pub fn remove_members(
         .remove_members(&provider, &signer, &indices)
         .map_err(|e| GroupError::Mls(format!("{e:?}")))?;
     group.merge_pending_commit(&provider).map_err(|e| GroupError::Mls(format!("{e:?}")))?;
-    let commit =
+    let commit_tls =
         commit_out.tls_serialize_detached().map_err(|e| GroupError::Mls(format!("{e:?}")))?;
+    let commit = frame_message(&commit_tls);
     Ok((provider.snapshot(), commit))
 }
 
@@ -246,15 +248,13 @@ pub fn encrypt(
         .create_message(&provider, &signer, plaintext)
         .map_err(|e| GroupError::Mls(format!("{e:?}")))?;
     let tls = out.tls_serialize_detached().map_err(|e| GroupError::Mls(format!("{e:?}")))?;
-    let mut payload = Vec::with_capacity(8 + tls.len());
-    payload.extend_from_slice(MESSAGE_MAGIC);
-    payload.extend_from_slice(&tls);
+    let payload = frame_message(&tls);
     Ok(Encrypted { storage: provider.snapshot(), payload })
 }
 
 /// Decrypt a [`MESSAGE_MAGIC`]-framed payload for [`group_id`].
 ///
-/// Commits and proposals are merged into group state automatically
+/// Commits and proposals are merged/stored into group state automatically
 /// (closed-loop peers are trusted); application messages yield plaintext.
 pub fn decrypt(
     storage_bytes: &[u8],
@@ -273,11 +273,18 @@ pub fn decrypt(
         .map_err(|e| GroupError::Mls(format!("{e:?}")))?;
     let (plaintext, is_application) = match processed.into_content() {
         ProcessedMessageContent::ApplicationMessage(app) => (app.into_bytes(), true),
-        ProcessedMessageContent::ProposalMessage(_) => {
-            // Standalone proposal: the committer sweeps it; nothing to show.
+        ProcessedMessageContent::ProposalMessage(proposal) => {
+            group
+                .store_pending_proposal(provider.storage(), *proposal)
+                .map_err(|e| GroupError::Mls(format!("{e:?}")))?;
             (Vec::new(), false)
         }
-        ProcessedMessageContent::ExternalJoinProposalMessage(_) => (Vec::new(), false),
+        ProcessedMessageContent::ExternalJoinProposalMessage(proposal) => {
+            group
+                .store_pending_proposal(provider.storage(), *proposal)
+                .map_err(|e| GroupError::Mls(format!("{e:?}")))?;
+            (Vec::new(), false)
+        }
         ProcessedMessageContent::StagedCommitMessage(staged) => {
             group
                 .merge_staged_commit(&provider, *staged)
@@ -313,6 +320,13 @@ fn split_welcome(framed: &[u8]) -> Result<(Vec<u8>, Vec<u8>), GroupError> {
         return Err(GroupError::InvalidInput("trailing bytes"));
     }
     Ok((welcome, tree))
+}
+
+fn frame_message(tls: &[u8]) -> Vec<u8> {
+    let mut payload = Vec::with_capacity(MESSAGE_MAGIC.len() + tls.len());
+    payload.extend_from_slice(MESSAGE_MAGIC);
+    payload.extend_from_slice(tls);
+    payload
 }
 
 fn strip_message(framed: &[u8]) -> Result<Vec<u8>, GroupError> {

@@ -71,7 +71,6 @@ dependencies {
 }
 
 val protoSrcDir = layout.projectDirectory.dir("src/main/proto")
-val protoGenDir = layout.buildDirectory.dir("generated/source/proto/java")
 
 // Custom task class so we can inject ExecOperations cleanly (the
 // configuration cache rejects capturing the Project at execution time).
@@ -110,26 +109,16 @@ abstract class GenerateProtoTask @Inject constructor(
     }
 }
 
-val generateProto = tasks.register<GenerateProtoTask>("generateProto") {
-    protocBinary.set(layout.file(protocConfig.elements.map { it.single().asFile }))
-    protoSourceDir.set(protoSrcDir)
-    outputDir.set(protoGenDir)
-}
-
-// Make Kotlin/Java/KSP compilation wait on protoc. KSP runs ahead of
-// compileKotlin so it has to be in this list too.
-tasks.matching {
-    it.name.startsWith("compile") &&
-        (it.name.endsWith("Kotlin") || it.name.endsWith("JavaWithJavac")) ||
-    it.name.startsWith("ksp")
-}.configureEach {
-    dependsOn(generateProto)
-}
-
 androidComponents {
     onVariants { variant ->
-        // Wire proto gen sources + Rust JNI libs into each variant.
-        variant.sources.java?.addStaticSourceDirectory(protoGenDir.get().asFile.absolutePath)
+        // Register per-variant generated proto sources so AGP tracks them as
+        // generated (skipped by Android Lint) and wires compile/KSP task deps.
+        val variantCap = variant.name.replaceFirstChar { it.uppercase(Locale.US) }
+        val genProto = tasks.register<GenerateProtoTask>("generate${variantCap}Proto") {
+            protocBinary.set(layout.file(protocConfig.elements.map { it.single().asFile }))
+            protoSourceDir.set(protoSrcDir)
+        }
+        variant.sources.java?.addGeneratedSourceDirectory(genProto, GenerateProtoTask::outputDir)
         val rustDir = layout.buildDirectory.dir("rustJniLibs").get().asFile.absolutePath
         variant.sources.jniLibs?.addStaticSourceDirectory(rustDir)
     }

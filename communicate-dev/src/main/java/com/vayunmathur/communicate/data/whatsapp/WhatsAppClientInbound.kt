@@ -27,6 +27,8 @@ fun WhatsAppClient.handleIncomingMessage(data: ByteArray) {
             if (handleControlStanza(node)) return@launch
             if (node.tag != "message") return@launch
             handleChatMessage(node)
+        } catch (expected: kotlinx.coroutines.CancellationException) {
+            throw expected
         } catch (expected: Exception) {
             Log.error(TAG, "Failed to handle incoming message", expected)
         }

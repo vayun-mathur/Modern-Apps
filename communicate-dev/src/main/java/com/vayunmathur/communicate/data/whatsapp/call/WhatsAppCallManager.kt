@@ -87,8 +87,9 @@ object WhatsAppCallManager {
             runCatching {
                 val key = WhatsAppCallCrypto.generateCallKey()
                 callKey = key
-                val s = newSession(ctx, video).also { it.initialize() }
+                val s = newSession(ctx, video)
                 session = s
+                s.initialize()
                 val sdp = s.createOffer()
                 val encs = b.encryptCallKey(jid, WhatsAppProtocol.padMessage(key))
                 if (encs.isEmpty()) { fail(callId, "no_devices"); return@launch }
@@ -260,9 +261,10 @@ object WhatsAppCallManager {
     }
 
     private fun endCall(callId: String, reason: String) {
+        val prev = _state.value
         val duration = if (callStartMs > 0) (System.currentTimeMillis() - callStartMs) / 1000 else 0L
         cleanup()
-        _state.value = WhatsAppCallState(phase = WhatsAppCallPhase.Ended, callId = callId)
+        _state.value = prev.copy(phase = WhatsAppCallPhase.Ended, callId = callId.ifEmpty { prev.callId })
         bridge?.emit(
             com.vayunmathur.communicate.data.whatsapp.WhatsAppEvent.CallEnded(
                 callId = callId, reason = reason, durationSeconds = duration,

@@ -133,7 +133,7 @@ struct KyberReplayState {
     base_keys_seen: HashMap<(i32, i32), HashSet<Vec<u8>>>,
 }
 fn replay() -> std::sync::MutexGuard<'static, Option<KyberReplayState>> {
-    KYBER_REPLAY.lock().unwrap()
+    KYBER_REPLAY.lock().unwrap_or_else(|e| e.into_inner())
 }
 
 /// Returns true on success, false if replay detected. Mirrors

@@ -253,13 +253,12 @@ internal suspend fun WhatsAppClient.buildEncryptedGroupMessageNode(
     val crypto = ensureE2E(auth) ?: return null
     val contentPadded = WhatsAppProtocol.padMessage(msg.toByteArray())
 
-    val skmsgCiphertext = try {
-        crypto.encryptGroup(groupJid, contentPadded)
+    val (skdmBytes, skmsgCiphertext) = try {
+        crypto.encryptGroupWithDistribution(groupJid, contentPadded)
     } catch (expected: Exception) {
         Log.error(TAG, "Group sender-key encrypt failed for $groupJid", expected)
         return null
     }
-    val skdmBytes = crypto.createSenderKeyDistribution(groupJid)
     val skdmPlaintext = WhatsAppProtocol.padMessage(
         WhatsAppProtocol.senderKeyDistributionPlaintext(groupJid, skdmBytes)
     )

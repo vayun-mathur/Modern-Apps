@@ -84,8 +84,13 @@ object Crypt15Decryptor {
                 val plaintextGz = cipher.doFinal(crypt15, cipherStart, crypt15.size - cipherStart)
                 // GCM authenticated → this is the right key. Now gunzip.
                 val out = File.createTempFile("msgstore_", ".db", cacheDir)
-                GZIPInputStream(ByteArrayInputStream(plaintextGz)).use { gz ->
-                    out.outputStream().use { gz.copyTo(it) }
+                try {
+                    GZIPInputStream(ByteArrayInputStream(plaintextGz)).use { gz ->
+                        out.outputStream().use { gz.copyTo(it) }
+                    }
+                } catch (expected: Throwable) {
+                    runCatching { out.delete() }
+                    throw expected
                 }
                 Log.status("Crypt15", "decrypted via: $label")
                 return out
@@ -108,9 +113,12 @@ object Crypt15Decryptor {
     private fun parseHeader(data: ByteArray): Pair<ByteArray, Int> {
         var pos = 0
         val (headerLen, after) = readVarint(data, pos)
+            ?: throw DecryptException("truncated header length")
         pos = after
+        if (headerLen < 0L || headerLen > (data.size - pos).toLong()) {
+            throw DecryptException("header length exceeds file")
+        }
         val headerEnd = pos + headerLen.toInt()
-        if (headerEnd > data.size) throw DecryptException("header length exceeds file")
 
         val iv = findSixteenByteField(data, pos, headerEnd)
             ?: throw DecryptException("could not locate 16-byte IV in header")
@@ -121,43 +129,50 @@ object Crypt15Decryptor {
     private fun findSixteenByteField(data: ByteArray, start: Int, end: Int): ByteArray? {
         var p = start
         while (p < end) {
-            val (tag, afterTag) = readVarint(data, p)
+            val (tag, afterTag) = readVarint(data, p, end) ?: return null
             p = afterTag
             when ((tag and WIRE_TYPE_MASK).toInt()) {
                 WIRE_VARINT -> { // varint
-                    p = readVarint(data, p).second
+                    p = readVarint(data, p, end)?.second ?: return null
                 }
                 WIRE_LENGTH_DELIMITED -> { // length-delimited
-                    val (len, afterLen) = readVarint(data, p)
+                    val (len, afterLen) = readVarint(data, p, end) ?: return null
                     p = afterLen
+                    if (len < 0L || len > (end - p).toLong()) return null
                     val l = len.toInt()
-                    if (l == IV_SIZE && p + IV_SIZE <= end) return data.copyOfRange(p, p + IV_SIZE)
+                    if (l == IV_SIZE) return data.copyOfRange(p, p + IV_SIZE)
                     // Recurse into nested messages to find a nested C15_IV.
-                    if (p + l <= end) {
+                    if (l > 0) {
                         findSixteenByteField(data, p, p + l)?.let { return it }
                     }
                     p += l
                 }
-                WIRE_FIXED32 -> p += FIXED32_SIZE // fixed32
-                WIRE_FIXED64 -> p += FIXED64_SIZE // fixed64
+                WIRE_FIXED32 -> {
+                    if (end - p < FIXED32_SIZE) return null
+                    p += FIXED32_SIZE
+                }
+                WIRE_FIXED64 -> {
+                    if (end - p < FIXED64_SIZE) return null
+                    p += FIXED64_SIZE
+                }
                 else -> return null
             }
         }
         return null
     }
 
-    private fun readVarint(data: ByteArray, start: Int): Pair<Long, Int> {
+    private fun readVarint(data: ByteArray, start: Int, limit: Int = data.size): Pair<Long, Int>? {
         var result = 0L
         var shift = 0
         var p = start
-        while (p < data.size) {
+        while (p < limit && shift < Long.SIZE_BITS) {
             val b = data[p].toInt() and BYTE_MASK
             result = result or ((b and VARINT_MASK).toLong() shl shift)
             p++
-            if (b and VARINT_CONT == 0) break
+            if (b and VARINT_CONT == 0) return result to p
             shift += VARINT_BITS
         }
-        return result to p
+        return null
     }
 
     private fun hmacSha256(key: ByteArray, msg: ByteArray): ByteArray {

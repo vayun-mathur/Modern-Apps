@@ -73,7 +73,7 @@ object RcsMsrp {
          * Thread-safe (single-writer lock). Acks are completed by the reader
          * loop ([pendingAcks]) — never read here, the stream is single-reader.
          */
-        private val writeLock = Any()
+        internal val writeLock = Any()
 
         suspend fun sendCpim(payload: ByteArray, contentType: String = "message/cpim"): Boolean {
             if (closed || payload.isEmpty()) return false
@@ -189,6 +189,9 @@ object RcsMsrp {
 
         fun close() {
             closed = true
+            val waiters = pendingAcks.values.toList()
+            pendingAcks.clear()
+            waiters.forEach { it.complete(false) }
             runCatching { socket.close() }
             readerScope.cancel()
         }
@@ -340,7 +343,7 @@ object RcsMsrp {
         } else if (method.equals("REPORT", ignoreCase = true)) {
             handleReportFrame(conn, input, headers, txid)
         } else if (method.equals("AUTH", ignoreCase = true)) {
-            handleAuthFrame(socket, input, headers, txid)
+            handleAuthFrame(conn, socket, input, headers, txid)
         } else {
             handleResponseFrame(conn, input, line, txid)
         }
@@ -399,17 +402,21 @@ object RcsMsrp {
         // Keepalive empty SEND (§2.5): ack quietly, no delivery.
         val range = headers["byte-range"]
         if (range == RcsMsrpFraming.KEEPALIVE_RANGE) {
-            sendResponse(socket, txid, STATUS_OK, "OK", headers["from-path"].orEmpty())
+            sendResponse(conn, socket, txid, STATUS_OK, "OK", headers["from-path"].orEmpty())
             return
         }
         // Auto-200 the peer SEND (RFC 4975 §7.1: To-Path echoes
         // the sender's From-Path, From-Path is our path).
         val peerFrom = headers["from-path"].orEmpty()
-        sendResponse(socket, txid, STATUS_OK, "OK", peerFrom)
+        sendResponse(conn, socket, txid, STATUS_OK, "OK", peerFrom)
         val msgId = headers["message-id"].orEmpty()
         val contentType = headers["content-type"] ?: "message/cpim"
         if (msgId.isNotEmpty() && bodyBytes != null) {
             val buf = reassembly.getOrPut(msgId) { ByteArrayOutputStream2() }
+            if (buf.currentSize + bodyBytes.size > MAX_BODY_BYTES) {
+                reassembly.remove(msgId)
+                return
+            }
             buf.write(bodyBytes)
             // Single-chunk fast path: Byte-Range 1-N/N delivers now.
             if (range == null || isCompleteRange(range)) {
@@ -447,6 +454,7 @@ object RcsMsrp {
 
     /** MSRP auth is not negotiated on this line (§2.3): explicit 501, never silent. */
     private fun handleAuthFrame(
+        conn: MsrpConnection,
         socket: java.net.Socket,
         input: java.io.BufferedReader,
         headers: Map<String, String>,
@@ -454,7 +462,7 @@ object RcsMsrp {
     ) {
         consumeToEndMarker(input, txid)
         val peerFrom = headers["from-path"].orEmpty()
-        sendAuthNotImplemented(socket, txid, peerFrom)
+        sendAuthNotImplemented(conn, socket, txid, peerFrom)
     }
 
     /** Responses to our SENDs: complete the chunk ack future (§2.2). */
@@ -497,11 +505,20 @@ object RcsMsrp {
     private fun readToEndMarker(input: java.io.BufferedReader, txid: String): ByteArray? {
         return runCatching {
             val sb = StringBuilder()
+            var exceeded = false
             while (true) {
                 val line = input.readLine()
                 if (line == null || line.startsWith("-------$txid")) break
-                sb.append(line).append("\r\n")
+                if (!exceeded) {
+                    if (sb.length + line.length + 2 > MAX_BODY_BYTES) {
+                        exceeded = true
+                        sb.clear()
+                    } else {
+                        sb.append(line).append("\r\n")
+                    }
+                }
             }
+            if (exceeded) return@runCatching null
             // The CRLF immediately before the end-marker is framing, not
             // body: drop exactly one so delivered bytes match what was sent.
             if (sb.endsWith("\r\n")) sb.setLength(sb.length - 2)
@@ -510,6 +527,7 @@ object RcsMsrp {
     }
 
     private fun sendResponse(
+        conn: MsrpConnection,
         socket: java.net.Socket,
         txid: String,
         code: Int,
@@ -517,21 +535,30 @@ object RcsMsrp {
         toPath: String = "",
     ) {
         runCatching {
-            val out = socket.getOutputStream()
-            out.write("MSRP $txid $code $reason\r\n".toByteArray(Charsets.UTF_8))
-            if (toPath.isNotBlank()) out.write("To-Path: $toPath\r\n".toByteArray(Charsets.UTF_8))
-            out.write("\r\n".toByteArray(Charsets.UTF_8))
-            out.write("-------$txid\$\r\n".toByteArray(Charsets.UTF_8))
-            out.flush()
+            synchronized(conn.writeLock) {
+                val out = socket.getOutputStream()
+                out.write("MSRP $txid $code $reason\r\n".toByteArray(Charsets.UTF_8))
+                if (toPath.isNotBlank()) out.write("To-Path: $toPath\r\n".toByteArray(Charsets.UTF_8))
+                out.write("\r\n".toByteArray(Charsets.UTF_8))
+                out.write("-------$txid\$\r\n".toByteArray(Charsets.UTF_8))
+                out.flush()
+            }
         }
     }
 
     /** 501 to an MSRP AUTH attempt (§2.3: auth is never negotiated here). */
-    private fun sendAuthNotImplemented(socket: java.net.Socket, txid: String, toPath: String) {
+    private fun sendAuthNotImplemented(
+        conn: MsrpConnection,
+        socket: java.net.Socket,
+        txid: String,
+        toPath: String,
+    ) {
         runCatching {
-            val out = socket.getOutputStream()
-            out.write(RcsMsrpFraming.buildErrorResponse(toPath, txid, STATUS_NOT_IMPLEMENTED, "Not Implemented"))
-            out.flush()
+            synchronized(conn.writeLock) {
+                val out = socket.getOutputStream()
+                out.write(RcsMsrpFraming.buildErrorResponse(toPath, txid, STATUS_NOT_IMPLEMENTED, "Not Implemented"))
+                out.flush()
+            }
         }
         Log.status(TAG, "Rejected MSRP AUTH with 501 (tx=$txid)")
     }
@@ -540,6 +567,7 @@ object RcsMsrp {
     private class ByteArrayOutputStream2 {
         private var buf = ByteArray(1024)
         private var size = 0
+        val currentSize: Int get() = size
 
         fun write(bytes: ByteArray) {
             ensure(bytes.size)
@@ -550,10 +578,12 @@ object RcsMsrp {
         fun toBytes(): ByteArray = buf.copyOf(size)
 
         private fun ensure(extra: Int) {
-            if (size + extra <= buf.size) return
-            var next = buf.size * 2
-            while (next < size + extra) next *= 2
-            buf = buf.copyOf(next)
+            val needed = size.toLong() + extra.toLong()
+            if (needed <= buf.size) return
+            require(needed <= MAX_BODY_BYTES) { "MSRP body exceeds $MAX_BODY_BYTES bytes" }
+            var next = buf.size.toLong() * 2L
+            while (next < needed) next *= 2L
+            buf = buf.copyOf(minOf(next, MAX_BODY_BYTES.toLong()).toInt())
         }
     }
 

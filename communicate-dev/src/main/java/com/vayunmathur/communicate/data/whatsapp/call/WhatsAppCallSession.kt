@@ -82,11 +82,16 @@ open class WhatsAppCallSession(protected val appContext: Context) {
             override fun onRemoveStream(p0: MediaStream?) {}
             override fun onDataChannel(p0: org.webrtc.DataChannel?) {}
             override fun onRenegotiationNeeded() {}
-            override fun onAddTrack(p0: RtpReceiver?, p1: Array<out MediaStream>?) {}
+            override fun onAddTrack(receiver: RtpReceiver?, streams: Array<out MediaStream>?) {
+                onRemoteTrack(receiver)
+            }
         })
         addLocalAudio(f)
         onPeerConnectionCreated(f)
     }
+
+    /** Hook for subclasses (video) to bind remote tracks when WebRTC negotiates them. */
+    protected open fun onRemoteTrack(receiver: RtpReceiver?) {}
 
     /** Hook for subclasses (video) to add extra local tracks after the audio track. */
     protected open fun onPeerConnectionCreated(f: PeerConnectionFactory) {}
@@ -115,7 +120,7 @@ open class WhatsAppCallSession(protected val appContext: Context) {
         val pc = peerConnection ?: error("no peer connection")
         val offer = pc.createOfferSuspend(offerConstraints())
         pc.setLocalDescriptionSuspend(offer)
-        iceComplete.await()
+        kotlinx.coroutines.withTimeoutOrNull(ICE_GATHER_TIMEOUT_MS) { iceComplete.await() }
         return pc.localDescription?.description ?: offer.description
     }
 
@@ -132,8 +137,12 @@ open class WhatsAppCallSession(protected val appContext: Context) {
         pc.setRemoteDescriptionSuspend(SessionDescription(SessionDescription.Type.OFFER, remoteOfferSdp))
         val answer = pc.createAnswerSuspend(offerConstraints())
         pc.setLocalDescriptionSuspend(answer)
-        iceComplete.await()
+        kotlinx.coroutines.withTimeoutOrNull(ICE_GATHER_TIMEOUT_MS) { iceComplete.await() }
         return pc.localDescription?.description ?: answer.description
+    }
+
+    private companion object {
+        private const val ICE_GATHER_TIMEOUT_MS = 10_000L
     }
 
     /** Add a remote ICE candidate (candidate line "candidate:..."). sdpMid/index default to audio m0. */
@@ -152,6 +161,7 @@ open class WhatsAppCallSession(protected val appContext: Context) {
     }
 
     open fun close() {
+        iceComplete.cancel()
         runCatching { peerConnection?.dispose() }
         runCatching { audioSource?.dispose() }
         runCatching { factory?.dispose() }

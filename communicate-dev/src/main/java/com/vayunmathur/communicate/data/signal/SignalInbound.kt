@@ -84,51 +84,59 @@ private suspend fun SignalClient.processEnvelope(wsMessage: WebSocketMessage): B
 
 /** Decrypt, validate, and dispatch an envelope with content. */
 private suspend fun SignalClient.processDecryptedEnvelope(env: SignalProtocol.SignalEnvelope): Boolean {
-    val paddedPlaintext = decryptEnvelope(env) ?: return true
+    val opened = decryptEnvelope(env) ?: return true
+    val effectiveEnv = if (opened.sourceAci.isNotEmpty() && env.sourceAci.isEmpty()) {
+        env.copy(sourceAci = opened.sourceAci, sourceDevice = opened.sourceDevice)
+    } else {
+        env
+    }
     // Signal pads the plaintext before encrypting, for every envelope type.
-    val plaintext = SignalProtocol.stripMessagePadding(paddedPlaintext)
+    val plaintext = SignalProtocol.stripMessagePadding(opened.paddedPlaintext)
 
     val content = SignalProtocol.parseContent(plaintext)
     if (content == null) {
-        Log.status(TAG, "parseContent failed for ${env.sourceAci}")
+        Log.status(TAG, "parseContent failed for ${effectiveEnv.sourceAci}")
         return true
     }
-    if (env.type == SignalServiceProtos.Envelope.Type.PLAINTEXT_CONTENT &&
+    if (effectiveEnv.type == SignalServiceProtos.Envelope.Type.PLAINTEXT_CONTENT &&
         !SignalProtocol.isValidPlaintextContent(content)
     ) {
-        Log.status(TAG, "dropping PLAINTEXT_CONTENT carrying more than a DecryptionErrorMessage from ${env.sourceAci}")
+        Log.status(
+            TAG,
+            "dropping PLAINTEXT_CONTENT carrying more than a DecryptionErrorMessage from ${effectiveEnv.sourceAci}",
+        )
         return true
     }
     val parsed = SignalProtocol.classifyContent(content)
-    captureSenderKeys(env, parsed, content)
+    captureSenderKeys(effectiveEnv, parsed, content)
     val masterKeyFromData = masterKeyFrom(parsed)
     // A verified PNI signature merges the sender's ACI with the PNI we knew them by, which is what
     // keeps their reply in the conversation we sent to instead of opening a second one.
     if (content.hasPniSignatureMessage()) {
-        linkPniToAci(env.sourceAci, content.pniSignatureMessage)
+        linkPniToAci(effectiveEnv.sourceAci, content.pniSignatureMessage)
     }
     val conversationId = if (masterKeyFromData != null) {
-        SignalProtocol.toConversationId(env.sourceAci, masterKeyFromData)
+        SignalProtocol.toConversationId(effectiveEnv.sourceAci, masterKeyFromData)
     } else {
         // Anchored on the contact rather than the raw service id, so ACI- and PNI-addressed traffic
         // share one thread.
-        conversationIdFor(env.sourceAci)
+        conversationIdFor(effectiveEnv.sourceAci)
     }
-    val senderDisplayName = displayNameFor(env.sourceAci)
-    val senderAci = env.sourceAci
+    val senderDisplayName = displayNameFor(effectiveEnv.sourceAci)
+    val senderAci = effectiveEnv.sourceAci
     // Remember the group's identity so a reply can be sent. Without this the conversation is created with
     // no master key or members and every reply is refused or silently dropped.
     if (masterKeyFromData != null) {
-        rememberInboundGroup(conversationId, masterKeyFromData, env.sourceAci)
+        rememberInboundGroup(conversationId, masterKeyFromData, effectiveEnv.sourceAci)
     }
-    val senderDevice = env.sourceDevice
-    val serverGuid = env.serverGuid ?: SignalProtocol.generateMessageId()
-    val timestamp = env.timestamp
+    val senderDevice = effectiveEnv.sourceDevice
+    val serverGuid = effectiveEnv.serverGuid ?: SignalProtocol.generateMessageId()
+    val timestamp = effectiveEnv.timestamp
 
     dispatchParsedContent(
         parsed,
         InboundDispatch(
-            env,
+            effectiveEnv,
             conversationId,
             senderAci,
             senderDevice,
@@ -317,12 +325,18 @@ private suspend fun SignalClient.emitServerReceipt(env: SignalProtocol.SignalEnv
         isDelivery = true))
 }
 
+private class DecryptedEnvelope(
+    val paddedPlaintext: ByteArray,
+    val sourceAci: String,
+    val sourceDevice: Int,
+)
+
 /**
  * Decrypt the envelope content; null when queued (no store) or acked (decrypt failure).
  * A failure must never fall back to the raw envelope bytes: those are attacker
  * controlled, so treating them as a Content would let anyone forge a message from any ACI.
  */
-private suspend fun SignalClient.decryptEnvelope(env: SignalProtocol.SignalEnvelope): ByteArray? {
+private suspend fun SignalClient.decryptEnvelope(env: SignalProtocol.SignalEnvelope): DecryptedEnvelope? {
     val e = e2e
     if (e == null) {
         // Defensive: start() refuses to connect without a store, so this should be unreachable.
@@ -339,17 +353,34 @@ private suspend fun SignalClient.decryptEnvelope(env: SignalProtocol.SignalEnvel
                 "destination=${env.destinationAci} ourAci=${authData?.aci} ourPni=${authData?.pni}",
         )
         when (env.type) {
-            SignalServiceProtos.Envelope.Type.UNIDENTIFIED_SENDER ->
-                e.sealedSenderDecrypt(env.content, unidentifiedSenderTrustRoots(), env.serverTimestamp)
+            SignalServiceProtos.Envelope.Type.UNIDENTIFIED_SENDER -> {
+                val res = e.sealedSenderDecryptResult(
+                    env.content,
+                    unidentifiedSenderTrustRoots(),
+                    env.serverTimestamp,
+                )
+                DecryptedEnvelope(res.paddedMessage, res.senderUuid, res.senderDeviceId)
+            }
             SignalServiceProtos.Envelope.Type.PREKEY_MESSAGE ->
-                e.decryptDM(env.sourceAci, env.sourceDevice, true, env.content)
+                DecryptedEnvelope(
+                    e.decryptDM(env.sourceAci, env.sourceDevice, true, env.content),
+                    env.sourceAci,
+                    env.sourceDevice,
+                )
             SignalServiceProtos.Envelope.Type.DOUBLE_RATCHET ->
-                e.decryptDM(env.sourceAci, env.sourceDevice, false, env.content)
+                DecryptedEnvelope(
+                    e.decryptDM(env.sourceAci, env.sourceDevice, false, env.content),
+                    env.sourceAci,
+                    env.sourceDevice,
+                )
             // The one unencrypted envelope type, and it may only carry a DecryptionErrorMessage
             // (enforced after parsing, below).
-            SignalServiceProtos.Envelope.Type.PLAINTEXT_CONTENT -> env.content
+            SignalServiceProtos.Envelope.Type.PLAINTEXT_CONTENT ->
+                DecryptedEnvelope(env.content, env.sourceAci, env.sourceDevice)
             else -> throw IllegalArgumentException("unknown envelope type ${env.type}")
         }
+    } catch (expected: kotlinx.coroutines.CancellationException) {
+        throw expected
     } catch (expected: Throwable) {
         Log.status(TAG, "decrypt failed for ${env.sourceAci}:${env.sourceDevice}", expected)
         emitDecryptionError(env, expected.message)

@@ -60,7 +60,7 @@ object RcsMsrpListen {
         /** True when the session negotiated TLS (accept must handshake). */
         val secure: Boolean,
         /** Peer's SDP fingerprint when known (verified at accept). */
-        var peerFingerprint: String? = null,
+        @Volatile var peerFingerprint: String? = null,
     )
 
     private val pendingPaths = java.util.concurrent.ConcurrentHashMap<String, PendingListen>()
@@ -202,30 +202,51 @@ object RcsMsrpListen {
                 routeTls(socket, raw, firstByte, onAccepted)
                 return
             }
-            val input = java.io.SequenceInputStream(
+            val replayed = java.io.SequenceInputStream(
                 java.io.ByteArrayInputStream(byteArrayOf(firstByte.toByte())),
                 raw,
-            ).bufferedReader(Charsets.UTF_8)
-            routePlain(socket, input, onAccepted)
+            )
+            routePlain(socket, replayed, onAccepted)
         }.onFailure {
             Log.status(TAG, "Accept routing failed", it)
             runCatching { socket.close() }
         }
     }
 
+    /**
+     * Read one CRLF/LF-terminated header line directly from [stream] without
+     * over-reading past the newline. Using a `BufferedReader` here would
+     * pre-fetch the first SEND's body bytes into its private buffer and lose
+     * them when the raw socket is handed over to `RcsMsrp.wrapAccepted`.
+     */
+    private fun readHeaderLine(stream: java.io.InputStream): String? {
+        val out = java.io.ByteArrayOutputStream()
+        var sawAny = false
+        while (out.size() < MAX_HEADER_LINE_BYTES) {
+            val b = runCatching { stream.read() }.getOrElse { return null }
+            if (b < 0) return if (sawAny) out.toString(Charsets.UTF_8.name()) else null
+            sawAny = true
+            if (b == '\n'.code) break
+            if (b != '\r'.code) out.write(b)
+        }
+        return out.toString(Charsets.UTF_8.name())
+    }
+
+    private const val MAX_HEADER_LINE_BYTES = 4096
+
     /** Plaintext branch: peek the first SEND head, match To-Path, hand over. */
     private fun routePlain(
         socket: java.net.Socket,
-        input: java.io.BufferedReader,
+        stream: java.io.InputStream,
         onAccepted: (String, java.net.Socket, AcceptedHead) -> Unit,
     ) {
         // Peek the first MSRP request head (bounded: 32 lines max).
         val headLines = mutableListOf<String>()
-        var line = runCatching { input.readLine() }.getOrNull()
+        var line = readHeaderLine(stream)
         var guard = 0
         while (line != null && line.isNotEmpty() && guard++ < HEAD_GUARD) {
             headLines.add(line)
-            line = runCatching { input.readLine() }.getOrNull()
+            line = readHeaderLine(stream)
         }
         if (line == null && headLines.isEmpty()) {
             runCatching { socket.close() }
@@ -241,17 +262,22 @@ object RcsMsrpListen {
         }
         val toPath = headLines.firstOrNull { it.startsWith("To-Path:", ignoreCase = true) }
             ?.substringAfter(":")?.trim()
-        val pending = toPath?.let { pendingPaths.remove(it) }
-        if (pending == null) {
+        val peek = toPath?.let { pendingPaths[it] }
+        if (peek == null) {
             send481(socket, first, toPath)
             runCatching { socket.close() }
             Log.status(TAG, "Rejected inbound MSRP for unknown path $toPath")
             return
         }
-        if (pending.secure) {
-            // Peer skipped TLS on a secure path — reject, don't downgrade
-            // silently (downgrade negotiation belongs in SDP, not here).
+        if (peek.secure) {
+            // Peer skipped TLS on a secure path — reject without consuming the
+            // pending path so a stray plaintext probe cannot DoS the session.
             Log.status(TAG, "Rejected plaintext SEND on secure path $toPath")
+            runCatching { socket.close() }
+            return
+        }
+        val pending = pendingPaths.remove(toPath) ?: run {
+            send481(socket, first, toPath)
             runCatching { socket.close() }
             return
         }
@@ -297,14 +323,15 @@ object RcsMsrpListen {
             Log.status(TAG, "TLS accept failed")
             return
         }
-        // Handshake done — now read the first SEND head from TLS plaintext.
-        val input = ssl.getInputStream().bufferedReader(Charsets.UTF_8)
+        // Handshake done — now read the first SEND head from TLS plaintext
+        // byte-by-byte so the body stays intact on the live stream.
+        val tlsStream = ssl.getInputStream()
         val headLines = mutableListOf<String>()
-        var line = runCatching { input.readLine() }.getOrNull()
+        var line = readHeaderLine(tlsStream)
         var guard = 0
         while (line != null && line.isNotEmpty() && guard++ < HEAD_GUARD) {
             headLines.add(line)
-            line = runCatching { input.readLine() }.getOrNull()
+            line = readHeaderLine(tlsStream)
         }
         val first = headLines.firstOrNull()
         if (first == null || !first.startsWith("MSRP ")) {
@@ -313,20 +340,25 @@ object RcsMsrpListen {
         }
         val toPath = headLines.firstOrNull { it.startsWith("To-Path:", ignoreCase = true) }
             ?.substringAfter(":")?.trim()
-        val pending = toPath?.let { pendingPaths.remove(it) }
-        if (pending == null) {
+        val peek = toPath?.let { pendingPaths[it] }
+        if (peek == null) {
             send481(ssl, first, toPath)
             runCatching { ssl.close() }
             Log.status(TAG, "Rejected inbound MSRP-TLS for unknown path $toPath")
             return
         }
-        if (!pending.secure) {
+        if (!peek.secure) {
             // Peer did TLS on a plaintext path: accept the media anyway (TLS
             // is strictly stronger; the SDP answer just didn't advertise it).
             Log.status(TAG, "Peer used TLS on plaintext path $toPath — accepting")
         }
-        if (!RcsMsrpTls.verifyServerSide(ssl, pending.peerFingerprint)) {
-            Log.status(TAG, "TLS peer fingerprint mismatch for ${pending.conversationId}")
+        if (!RcsMsrpTls.verifyServerSide(ssl, peek.peerFingerprint)) {
+            Log.status(TAG, "TLS peer fingerprint mismatch for ${peek.conversationId}")
+            runCatching { ssl.close() }
+            return
+        }
+        val pending = pendingPaths.remove(toPath) ?: run {
+            send481(ssl, first, toPath)
             runCatching { ssl.close() }
             return
         }

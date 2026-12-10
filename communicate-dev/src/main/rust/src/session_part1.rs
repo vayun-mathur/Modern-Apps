@@ -4,6 +4,9 @@ pub fn encrypt(state: &mut SessionState, plaintext: &[u8]) -> Result<Encrypted> 
         .as_ref()
         .ok_or(CryptoError("session has no sending chain"))?
         .clone();
+    if chain.index == u32::MAX {
+        return Err(CryptoError("sender chain counter overflow"));
+    }
     let keys = chain.message_keys();
     state.sender_chain = Some(chain.next());
 
@@ -80,6 +83,9 @@ fn decrypt_inner<R: rand_core::Rng + rand_core::CryptoRng>(
     let current = state.receiver_chains[chain_idx].chain_key.index;
     if msg.counter < current {
         return Err(CryptoError("duplicate or out-of-order message"));
+    }
+    if msg.counter == u32::MAX {
+        return Err(CryptoError("message counter overflow"));
     }
     if (msg.counter - current) as usize > MAX_MESSAGE_KEYS {
         return Err(CryptoError("message counter jumps too far ahead"));

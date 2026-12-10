@@ -149,11 +149,24 @@ object RcsImsNetwork {
                 val local = lastLocalIp?.let { runCatching { InetAddress.getByName(it) }.getOrNull() }
                 Log.status(TAG, "IMS socket to $host:$port via ${ims} local=$local")
                 val socket = if (local != null) {
-                    factory.createSocket(host, port, local, 0)
+                    val s = factory.createSocket()
+                    try {
+                        s.bind(InetSocketAddress(local, 0))
+                        s.connect(InetSocketAddress(host, port), connectTimeoutMs)
+                        s
+                    } catch (e: Throwable) {
+                        runCatching { s.close() }
+                        throw e
+                    }
                 } else {
                     val s = factory.createSocket()
-                    s.connect(java.net.InetSocketAddress(host, port), connectTimeoutMs)
-                    s
+                    try {
+                        s.connect(InetSocketAddress(host, port), connectTimeoutMs)
+                        s
+                    } catch (e: Throwable) {
+                        runCatching { s.close() }
+                        throw e
+                    }
                 }
                 socket.soTimeout = 0
                 socket
@@ -221,7 +234,10 @@ object RcsImsNetwork {
                 runCatching { server.close() }
                 return null
             }
-            val ip = localIp.hostAddress ?: return null
+            val ip = localIp.hostAddress ?: run {
+                runCatching { server.close() }
+                return null
+            }
             ListenSocket(server = server, localIp = ip, localPort = port)
         }.getOrElse {
             Log.status(TAG, "IMS listen bind failed", it)
@@ -235,8 +251,11 @@ object RcsImsNetwork {
         val localIp: String,
         val localPort: Int,
     ) {
-        /** `msrp://ip:port/<session>;tcp` path for `a=path`. */
-        fun msrpPath(sessionId: String): String = "msrp://$localIp:$localPort/$sessionId;tcp"
+        /** `msrp://ip:port/<session>;tcp` path for `a=path` (IPv6 bracketed per RFC 3986). */
+        fun msrpPath(sessionId: String): String {
+            val host = if (localIp.contains(':') && !localIp.startsWith("[")) "[$localIp]" else localIp
+            return "msrp://$host:$localPort/$sessionId;tcp"
+        }
 
         fun close() = runCatching { server.close() }
     }

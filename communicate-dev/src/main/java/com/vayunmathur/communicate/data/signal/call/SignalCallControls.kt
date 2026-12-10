@@ -30,7 +30,7 @@ fun SignalCallManager.setScreenShareEnabled(enabled: Boolean, permission: androi
     if (enabled && !started) return false
     screenSharing = enabled && started
     return withManager("setVideoEnable(screenShare)") {
-        it.setVideoEnable(true, screenSharing)
+        it.setVideoEnable(screenSharing, screenSharing)
     }
 }
 

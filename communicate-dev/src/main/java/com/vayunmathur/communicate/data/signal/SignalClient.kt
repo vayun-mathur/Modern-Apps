@@ -158,7 +158,9 @@ object SignalClient {
         authData = auth
         try {
             db = SignalDatabase.getDatabase(context.applicationContext)
-            if (auth != null) e2e = SignalE2E(db!!, auth)
+            if (auth != null) {
+                e2e = SignalE2E(db!!, auth) { peerAci, newKey -> reportIdentityChange(peerAci, newKey) }
+            }
         } catch (expected: Throwable) {
             Log.status(TAG, "db/e2e init failed", expected)
         }

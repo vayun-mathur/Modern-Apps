@@ -80,7 +80,7 @@ class SignalSocket(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     @Volatile private var isConnected = false
-    private var session: WsSession? = null
+    @Volatile private var session: WsSession? = null
     private var keepaliveJob: Job? = null
     private var reconnectJob: Job? = null
 
@@ -153,6 +153,8 @@ class SignalSocket(
                         } + " host=$host")
                     doConnectOnce()
                     attempt = 0
+                } catch (expected: kotlinx.coroutines.CancellationException) {
+                    throw expected
                 } catch (expected: Exception) {
                     val reason = expected.message ?: expected.javaClass.simpleName
                     Log.status(TAG, "connect failed: $reason")
@@ -230,11 +232,12 @@ class SignalSocket(
     fun disconnect() {
         reconnectJob?.cancel()
         reconnectJob = null
+        isConnected = false
+        failAllPending()
         scope.launch {
             stopKeepalive()
             try { session?.close() } catch (_: Exception) {}
             session = null
-            isConnected = false
             _connectionState.emit(ConnectionState.Disconnected("client disconnect"))
         }
     }
@@ -245,6 +248,8 @@ class SignalSocket(
         return try {
             s.send(data)
             true
+        } catch (expected: kotlinx.coroutines.CancellationException) {
+            throw expected
         } catch (expected: Exception) {
             Log.error(TAG, "send failed", expected)
             false
@@ -314,6 +319,8 @@ class SignalSocket(
         return try {
             s.send(text.toByteArray(Charsets.UTF_8))
             true
+        } catch (expected: kotlinx.coroutines.CancellationException) {
+            throw expected
         } catch (expected: Exception) {
             Log.error(TAG, "sendText failed", expected)
             false

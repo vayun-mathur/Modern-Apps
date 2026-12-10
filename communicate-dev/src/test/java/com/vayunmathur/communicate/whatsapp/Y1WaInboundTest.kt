@@ -309,7 +309,7 @@ class Y1WaInboundTest {
         feed(receipt(null)); feed(receipt("read", "m2")); feed(receipt("read-self", "m3"))
         feed(receipt("read", "m4", listOf("m5", "m6"))); feed(receipt("played", "m7"))
         feed(WhatsAppProtocol.Node(tag = "receipt", attrs = mapOf("type" to "read")))
-        await("receipts") { events.filterIsInstance<WhatsAppEvent.ReadReceipt>().size >= 5 }
+        await("receipts") { events.filterIsInstance<WhatsAppEvent.ReadReceipt>().size >= 6 }
         val r = events.filterIsInstance<WhatsAppEvent.ReadReceipt>()
         assertTrue(r.first { it.messageId == "m1" }.isDelivery)
         assertFalse(r.first { it.messageId == "m2" }.isDelivery)

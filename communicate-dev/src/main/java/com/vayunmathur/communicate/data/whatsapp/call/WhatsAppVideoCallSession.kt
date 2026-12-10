@@ -85,6 +85,12 @@ class WhatsAppVideoCallSession(context: Context) : WhatsAppCallSession(context) 
         return null
     }
 
+    override fun onRemoteTrack(receiver: org.webrtc.RtpReceiver?) {
+        val track = receiver?.track() as? VideoTrack ?: return
+        remoteVideoTrack = track
+        remoteRenderer?.let { track.addSink(it) }
+    }
+
     override fun close() {
         runCatching { videoCapturer?.stopCapture() }
         runCatching { videoCapturer?.dispose() }
@@ -97,6 +103,8 @@ class WhatsAppVideoCallSession(context: Context) : WhatsAppCallSession(context) 
         localVideoTrack = null
         remoteVideoTrack = null
         surfaceHelper = null
+        localRenderer = null
+        remoteRenderer = null
         super.close()
     }
 }

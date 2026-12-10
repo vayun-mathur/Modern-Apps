@@ -55,10 +55,12 @@ class SignalEventProcessor(private val db: SignalDatabase) {
             events.collect { event ->
                 try {
                     handle(event)
+                } catch (expected: kotlinx.coroutines.CancellationException) {
+                    throw expected
                 } catch (expected: Throwable) {
                     Log.error(TAG, "failed to process ${event::class.simpleName}", expected)
                 } finally {
-                    _handledEvents.emit(event)
+                    _handledEvents.tryEmit(event)
                 }
             }
         }

@@ -220,6 +220,30 @@ pub extern "system" fn Java_com_vayunmathur_communicate_data_signal_e2e_RustSign
 }
 
 #[no_mangle]
+pub extern "system" fn Java_com_vayunmathur_communicate_data_signal_e2e_RustSignalCrypto_publicFromPrivate<
+    'local,
+>(
+    mut env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    private: JByteArray<'local>,
+) -> jbyteArray {
+    env.with_env(|env| -> jni::errors::Result<jbyteArray> {
+        match catch_unwind(AssertUnwindSafe(|| public_from_private_inner(&mut *env, private))) {
+            Ok(v) => Ok(v),
+            Err(_) => {
+                env.exception_clear();
+                let _ = env.throw_new(
+                    jni_str!("java/lang/RuntimeException"),
+                    jni_str!("Native panic in RustSignalCrypto.publicFromPrivate"),
+                );
+                Ok(std::ptr::null_mut())
+            }
+        }
+    })
+    .resolve::<jni::errors::LogErrorAndDefault>()
+}
+
+#[no_mangle]
 pub extern "system" fn Java_com_vayunmathur_communicate_data_signal_e2e_RustSignalCrypto_markKyberPreKeyUsed<'local>(
     mut env: EnvUnowned<'local>,
     _class: JClass<'local>,

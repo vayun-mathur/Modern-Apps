@@ -78,10 +78,16 @@ class SignalSlice2E2ETest {
         dbB.close()
     }
 
+    private fun signedFromAuth(auth: SignalAuthData) = SignalE2E.PreKeyUpload.KeyEntity(
+        id = auth.signedPreKeyId,
+        publicKey = android.util.Base64.decode(auth.signedPreKeyPublic, android.util.Base64.NO_WRAP),
+        signature = android.util.Base64.decode(auth.signedPreKeySignature, android.util.Base64.NO_WRAP),
+    )
+
     /** Bob's upload payload converted to the bundle Alice consumes. */
     private fun bobBundleForAlice(): SignalE2E.ParsedPreKeyBundle {
         val upload = e2eB.ensureLocalPreKeys()
-        val signed = upload.signedPreKey ?: error("no signed prekey")
+        val signed = upload.signedPreKey ?: signedFromAuth(authB)
         val kyber = upload.lastResortKyber ?: error("no kyber prekey")
         return bundleFromUpload(authB, signed, kyber, upload.oneTimeEcPreKeys.firstOrNull())
     }
@@ -89,7 +95,7 @@ class SignalSlice2E2ETest {
     /** Alice's upload payload converted to the bundle Bob consumes. */
     private fun aliceBundleForBob(): SignalE2E.ParsedPreKeyBundle {
         val upload = e2eA.ensureLocalPreKeys()
-        val signed = upload.signedPreKey ?: error("no signed prekey")
+        val signed = upload.signedPreKey ?: signedFromAuth(authA)
         val kyber = upload.lastResortKyber ?: error("no kyber prekey")
         return bundleFromUpload(authA, signed, kyber, upload.oneTimeEcPreKeys.firstOrNull())
     }
@@ -115,18 +121,16 @@ class SignalSlice2E2ETest {
     @Test
     fun ensureLocalPreKeys_seedsSignedKyberAndOneTime() {
         val upload = e2eA.ensureLocalPreKeys()
-        // The scaffold's stored signed key rotates (its public half cannot be
-        // re-derived on JVM — the Rust publicFromPrivate helper only has a
-        // whatsapp JNI entry, not a signal one), so the rotation is reported
-        // for registration alongside the fresh Kyber + one-time keys.
-        assertNotNull(upload.signedPreKey)
+        // Valid stored signed pre-key material is seeded into the protocol store
+        // directly (no rotation upload needed), alongside fresh Kyber + one-time keys.
+        assertNull(upload.signedPreKey)
+        assertTrue(e2eA.hasSignedPreKeyMatching(authA.signedPreKeyId, signedFromAuth(authA).publicKey))
         assertNotNull(upload.lastResortKyber)
         assertTrue(upload.oneTimeEcPreKeys.isNotEmpty())
         assertEquals(false, upload.isEmpty)
-        // The rotated key is now stored: a second call reports it as present,
-        // so only the always-regenerated one-time batch could reappear — and
-        // the floor is already met, leaving nothing to upload.
+        // A second call finds everything already seeded and reports nothing to upload.
         val again = e2eA.ensureLocalPreKeys()
+        assertNull(again.signedPreKey)
         assertTrue(again.oneTimeEcPreKeys.isEmpty())
         assertNull(again.lastResortKyber)
     }
@@ -287,7 +291,7 @@ class SignalSlice2E2ETest {
     @Test
     fun signedPreKeyMatching_detectsMatchAndMismatch() {
         val upload = e2eA.ensureLocalPreKeys()
-        val signed = upload.signedPreKey ?: error("no signed key")
+        val signed = upload.signedPreKey ?: signedFromAuth(authA)
         assertTrue(e2eA.hasSignedPreKeyMatching(signed.id, signed.publicKey))
         assertFalse(e2eA.hasSignedPreKeyMatching(signed.id, ByteArray(33) { 9 }))
         assertTrue(e2eA.hasSignedPreKeyMatching(9999, null))
@@ -304,25 +308,22 @@ class SignalSlice2E2ETest {
 
     @Test
     fun ensureSignedPreKey_paths() {
-        // Fresh store: rotates (id 1 -> 2) and returns an upload (stored scaffold
-        // material cannot be re-derived on JVM, see above).
-        val fresh = e2eA.ensureSignedPreKey()
+        // Valid scaffold material seeds directly into the store without rotating.
+        assertNull(e2eA.ensureSignedPreKey())
+        assertTrue(e2eA.hasSignedPreKeyMatching(authA.signedPreKeyId, signedFromAuth(authA).publicKey))
+
+        // Corrupted/missing stored private key forces rotation (id 1 -> 2).
+        val corrupted = SignalE2E(dbB, authA.copy(signedPreKeyPrivate = ""))
+        val fresh = corrupted.ensureSignedPreKey()
         assertNotNull(fresh)
-        // The rotation id derives from auth, which the caller persists only after
-        // uploading — so re-running with unchanged auth re-reports the same id
-        // rather than going quiet.
-        val again = e2eA.ensureSignedPreKey()
+        assertEquals(authA.signedPreKeyId + 1, fresh.id)
+        // Re-running with unchanged corrupted auth re-reports the rotated id until persisted.
+        val again = corrupted.ensureSignedPreKey()
         assertNotNull(again)
-        assertEquals(fresh.id, again!!.id)
-        // Once the rotated id is persisted back into auth (as registration does
-        // after uploading), the stored key is found and nothing is reported.
-        val synced = SignalE2E(dbA, authA.copy(signedPreKeyId = fresh.id))
+        assertEquals(fresh.id, again.id)
+        // Once the rotated id is persisted back into auth, the stored key is found and nothing is reported.
+        val synced = SignalE2E(dbB, authA.copy(signedPreKeyId = fresh.id, signedPreKeyPrivate = ""))
         assertNull(synced.ensureSignedPreKey())
-        // A scaffold whose stored id is unknown to the store rotates to id+1.
-        val other = SignalE2E(dbB, authA.copy(signedPreKeyId = fresh.id))
-        val rotated = other.ensureSignedPreKey()
-        assertNotNull(rotated)
-        assertEquals(fresh.id + 1, rotated!!.id)
     }
 
     @Test

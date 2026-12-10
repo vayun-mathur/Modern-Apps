@@ -191,6 +191,7 @@ object RcsDirectSip {
                 val requestLine = "MESSAGE ${target.first} SIP/2.0"
                 val wire = "$requestLine\r\n$rebuilt\r\n".toByteArray(Charsets.UTF_8) + body
                 pendingSends[branch] = { ok -> if (cont.isActive) cont.resume(ok) }
+                cont.invokeOnCancellation { pendingSends.remove(branch) }
                 runCatching {
                     synchronized(s) {
                         val out = s.getOutputStream()
@@ -202,7 +203,7 @@ object RcsDirectSip {
                     if (cont.isActive) cont.resume(false)
                 }
             }
-        }.getOrDefault(false)
+        }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.getOrDefault(false)
     }
 
     // -- internals --
@@ -292,8 +293,10 @@ object RcsDirectSip {
                     return@suspendCancellableCoroutine
                 }
                 // Tag the continuation for the reader loop to complete.
-                pendingTransactions[method + "@" + System.identityHashCode(wire)] =
-                    { resp: SipResponse -> if (cont.isActive) cont.resume(resp) }
+                val key = method + "@" + System.identityHashCode(wire)
+                pendingTransactions[key] =
+                    { resp: SipResponse? -> if (cont.isActive) cont.resume(resp) }
+                cont.invokeOnCancellation { pendingTransactions.remove(key) }
                 runCatching {
                     synchronized(s) {
                         val out = s.getOutputStream()
@@ -301,12 +304,13 @@ object RcsDirectSip {
                         out.flush()
                     }
                 }.onFailure {
+                    pendingTransactions.remove(key)
                     if (cont.isActive) cont.resume(null)
                 }
             }
         }
 
-    private val pendingTransactions = ConcurrentHashMap<String, (SipResponse) -> Unit>()
+    private val pendingTransactions = ConcurrentHashMap<String, (SipResponse?) -> Unit>()
 
     private fun buildRegister(
         identity: String,
@@ -449,6 +453,12 @@ object RcsDirectSip {
                 Log.status(TAG, "Direct SIP read loop ended unexpectedly")
                 running = false
             }
+            val sends = pendingSends.values.toList()
+            pendingSends.clear()
+            sends.forEach { runCatching { it(false) } }
+            val txns = pendingTransactions.values.toList()
+            pendingTransactions.clear()
+            txns.forEach { runCatching { it(null) } }
         }
     }
 
@@ -481,15 +491,21 @@ object RcsDirectSip {
         if (first.startsWith("SIP/2.0")) {
             val resp = parseResponse(headLines.joinToString("\r\n"))
             if (resp != null) {
-                // Complete any parked transaction + pending MESSAGE acks.
+                // Complete any parked MESSAGE ack first; only fall through to
+                // parked control transactions (REGISTER) when this response did
+                // not belong to a MESSAGE send.
                 val branch = resp.branch
-                if (branch.isNotBlank()) {
-                    pendingSends.remove(branch)?.invoke(resp.statusCode in SIP_SUCCESS)
-                }
-                // Wake the oldest parked transact (FIFO fallback).
-                pendingTransactions.entries.firstOrNull()?.let { (k, cb) ->
-                    pendingTransactions.remove(k)
-                    cb(resp)
+                val matchedSend = if (branch.isNotBlank()) pendingSends.remove(branch) else null
+                if (matchedSend != null) {
+                    matchedSend(resp.statusCode in SIP_SUCCESS)
+                } else {
+                    // Wake a parked transact (preferring matching CSeq method).
+                    val entry = pendingTransactions.entries.firstOrNull { (k, _) ->
+                        resp.cseqMethod.isNotBlank() && k.startsWith("${resp.cseqMethod}@", ignoreCase = true)
+                    } ?: pendingTransactions.entries.firstOrNull()
+                    entry?.let { (k, cb) ->
+                        if (pendingTransactions.remove(k) != null) cb(resp)
+                    }
                 }
             }
         } else if (first.startsWith("MESSAGE ")) {

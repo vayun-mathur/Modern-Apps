@@ -97,7 +97,7 @@ object RcsE2E {
 
     private fun formatSafetyNumber(bytes: ByteArray): String {
         val digest = java.security.MessageDigest.getInstance("SHA-256").digest(bytes)
-        return digest.joinToString("") { "%02d".format(it.toInt() and BYTE_MASK) }
+        return digest.joinToString("") { "%02d".format(java.util.Locale.US, it.toInt() and BYTE_MASK) }
             .chunked(SAFETY_GROUP).joinToString(" ")
     }
 
@@ -186,7 +186,7 @@ object RcsE2E {
                     RcsMlsIdentity(e164 = e164, identity = identity, updatedAt = System.currentTimeMillis()),
                 )
                 identity
-            }.getOrNull()
+            }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.getOrNull()
         }
 
     /**
@@ -197,28 +197,31 @@ object RcsE2E {
         withContext(Dispatchers.IO) {
             if (!RcsFeature.enabled || !RustMlsCrypto.isAvailable) return@withContext null
             val identity = identityFor(context, e164) ?: return@withContext null
-            val db = RcsDatabase.getDatabase(context)
-            val group = db.mlsGroupDao().getByConversation(e2eThreadFor(e164))
-            val storage = group?.storage ?: ByteArray(0)
-            runCatching {
-                val out = RustMlsCrypto.buildKeyPackage(storage, identity) ?: return@runCatching null
-                val storageOut = out.getOrNull(0) ?: ByteArray(0)
-                val kp = out.getOrNull(1) ?: return@runCatching null
-                if (group != null) {
-                    db.mlsGroupDao().upsert(group.copy(storage = storageOut, updatedAt = System.currentTimeMillis()))
-                } else {
-                    // No group yet: stash the snapshot under the 1:1 pseudo-group row.
-                    db.mlsGroupDao().upsert(
-                        RcsMlsGroup(
-                            groupIdHex = "pending:$e164",
-                            conversationId = e2eThreadFor(e164),
-                            storage = storageOut,
-                            updatedAt = System.currentTimeMillis(),
-                        ),
-                    )
-                }
-                kp
-            }.getOrNull()
+            val threadId = e2eThreadFor(e164)
+            commitLockFor(threadId).withLock {
+                val db = RcsDatabase.getDatabase(context)
+                val group = db.mlsGroupDao().getByConversation(threadId)
+                val storage = group?.storage ?: ByteArray(0)
+                runCatching {
+                    val out = RustMlsCrypto.buildKeyPackage(storage, identity) ?: return@runCatching null
+                    val storageOut = out.getOrNull(0) ?: ByteArray(0)
+                    val kp = out.getOrNull(1) ?: return@runCatching null
+                    if (group != null) {
+                        db.mlsGroupDao().upsert(group.copy(storage = storageOut, updatedAt = System.currentTimeMillis()))
+                    } else {
+                        // No group yet: stash the snapshot under the 1:1 pseudo-group row.
+                        db.mlsGroupDao().upsert(
+                            RcsMlsGroup(
+                                groupIdHex = "pending:$e164",
+                                conversationId = threadId,
+                                storage = storageOut,
+                                updatedAt = System.currentTimeMillis(),
+                            ),
+                        )
+                    }
+                    kp
+                }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.getOrNull()
+            }
         }
 
     /**
@@ -245,7 +248,7 @@ object RcsE2E {
             val db = RcsDatabase.getDatabase(context)
             val group = db.mlsGroupDao().getByConversation(conversationId) ?: return@withLock false
             if (group.groupIdHex.startsWith("pending:")) return@withLock false
-            val groupId = group.groupIdHex.chunked(HEX_PAIR).map { it.toInt(HEX_RADIX).toByte() }.toByteArray()
+            val groupId = group.groupIdHex.hexToBytesOrNull() ?: return@withLock false
             val csv = leafIndices.distinct().sorted().joinToString(",")
                 .toByteArray(Charsets.US_ASCII)
             val out = runCatching {
@@ -331,27 +334,29 @@ object RcsE2E {
     ): Pair<ByteArray, ByteArray>? = withContext(Dispatchers.IO) {
         if (!RcsFeature.enabled || !RustMlsCrypto.isAvailable || peerKeyPackages.isEmpty()) return@withContext null
         val identity = identityFor(context, e164) ?: return@withContext null
-        val db = RcsDatabase.getDatabase(context)
-        runCatching {
-            var storage = db.mlsGroupDao().getByConversation(conversationId)?.storage ?: ByteArray(0)
-            val created = RustMlsCrypto.createGroup(storage, identity) ?: return@runCatching null
-            storage = created.getOrNull(0) ?: storage
-            val groupId = created.getOrNull(1) ?: return@runCatching null
-            val added = RustMlsCrypto.addMembers(storage, identity, groupId, peerKeyPackages.toTypedArray())
-                ?: return@runCatching null
-            val storageOut = added.getOrNull(0) ?: storage
-            val commit = added.getOrNull(1) ?: return@runCatching null
-            val welcome = added.getOrNull(2) ?: return@runCatching null
-            db.mlsGroupDao().upsert(
-                RcsMlsGroup(
-                    groupIdHex = groupId.hex(),
-                    conversationId = conversationId,
-                    storage = storageOut,
-                    updatedAt = System.currentTimeMillis(),
-                ),
-            )
-            commit to welcome
-        }.getOrNull()
+        commitLockFor(conversationId).withLock {
+            val db = RcsDatabase.getDatabase(context)
+            runCatching {
+                var storage = db.mlsGroupDao().getByConversation(conversationId)?.storage ?: ByteArray(0)
+                val created = RustMlsCrypto.createGroup(storage, identity) ?: return@runCatching null
+                storage = created.getOrNull(0) ?: storage
+                val groupId = created.getOrNull(1) ?: return@runCatching null
+                val added = RustMlsCrypto.addMembers(storage, identity, groupId, peerKeyPackages.toTypedArray())
+                    ?: return@runCatching null
+                val storageOut = added.getOrNull(0) ?: storage
+                val commit = added.getOrNull(1) ?: return@runCatching null
+                val welcome = added.getOrNull(2) ?: return@runCatching null
+                db.mlsGroupDao().upsert(
+                    RcsMlsGroup(
+                        groupIdHex = groupId.hex(),
+                        conversationId = conversationId,
+                        storage = storageOut,
+                        updatedAt = System.currentTimeMillis(),
+                    ),
+                )
+                commit to welcome
+            }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.getOrNull()
+        }
     }
 
     /**
@@ -364,28 +369,41 @@ object RcsE2E {
         welcome: ByteArray,
     ): ByteArray? = withContext(Dispatchers.IO) {
         if (!RcsFeature.enabled || !RustMlsCrypto.isAvailable) return@withContext null
-        val db = RcsDatabase.getDatabase(context)
-        // The Welcome's key-package private key lives in the pending
-        // snapshot freshKeyPackage stashed under our own 1:1 thread, not
-        // under the (new) conversation's row: without it the native join
-        // has no key material and always fails for a first group.
-        val storage = db.mlsGroupDao().getByConversation(conversationId)?.storage
-            ?: db.mlsGroupDao().getPending()?.storage
-            ?: ByteArray(0)
-        runCatching {
-            val out = RustMlsCrypto.joinGroup(storage, welcome) ?: return@runCatching null
-            val storageOut = out.getOrNull(0) ?: storage
-            val groupId = out.getOrNull(1) ?: return@runCatching null
-            db.mlsGroupDao().upsert(
-                RcsMlsGroup(
-                    groupIdHex = groupId.hex(),
-                    conversationId = conversationId,
-                    storage = storageOut,
-                    updatedAt = System.currentTimeMillis(),
-                ),
-            )
-            groupId
-        }.getOrNull()
+        commitLockFor(conversationId).withLock {
+            val db = RcsDatabase.getDatabase(context)
+            // The Welcome's key-package private key lives in the pending
+            // snapshot freshKeyPackage stashed under our own 1:1 thread, not
+            // under the (new) conversation's row; if a row already exists for
+            // this conversation (re-invite after rotation), try it first and
+            // fall back to the pending snapshot so rotated key packages work.
+            val existingStorage = db.mlsGroupDao().getByConversation(conversationId)?.storage
+            val pendingStorage = db.mlsGroupDao().getPending()?.storage
+            val candidates = buildList {
+                if (existingStorage != null) add(existingStorage)
+                if (pendingStorage != null && (existingStorage == null || !pendingStorage.contentEquals(existingStorage))) {
+                    add(pendingStorage)
+                }
+                if (isEmpty()) add(ByteArray(0))
+            }
+            for (storage in candidates) {
+                val joined = runCatching {
+                    val out = RustMlsCrypto.joinGroup(storage, welcome) ?: return@runCatching null
+                    val storageOut = out.getOrNull(0) ?: storage
+                    val groupId = out.getOrNull(1) ?: return@runCatching null
+                    db.mlsGroupDao().upsert(
+                        RcsMlsGroup(
+                            groupIdHex = groupId.hex(),
+                            conversationId = conversationId,
+                            storage = storageOut,
+                            updatedAt = System.currentTimeMillis(),
+                        ),
+                    )
+                    groupId
+                }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.getOrNull()
+                if (joined != null) return@withLock joined
+            }
+            null
+        }
     }
 
     /**
@@ -400,18 +418,20 @@ object RcsE2E {
     ): ByteArray? = withContext(Dispatchers.IO) {
         if (!RcsFeature.enabled || !RustMlsCrypto.isAvailable) return@withContext null
         val identity = identityFor(context, e164) ?: return@withContext null
-        val db = RcsDatabase.getDatabase(context)
-        val group = db.mlsGroupDao().getByConversation(conversationId) ?: return@withContext null
-        if (group.groupIdHex.startsWith("pending:")) return@withContext null
-        runCatching {
-            val groupId = group.groupIdHex.chunked(HEX_PAIR).map { it.toInt(HEX_RADIX).toByte() }.toByteArray()
-            val out = RustMlsCrypto.encrypt(group.storage, identity, groupId, plaintext)
-                ?: return@runCatching null
-            val storageOut = out.getOrNull(0) ?: group.storage
-            val payload = out.getOrNull(1) ?: return@runCatching null
-            db.mlsGroupDao().upsert(group.copy(storage = storageOut, updatedAt = System.currentTimeMillis()))
-            payload
-        }.getOrNull()
+        commitLockFor(conversationId).withLock {
+            val db = RcsDatabase.getDatabase(context)
+            val group = db.mlsGroupDao().getByConversation(conversationId) ?: return@withLock null
+            if (group.groupIdHex.startsWith("pending:")) return@withLock null
+            val groupId = group.groupIdHex.hexToBytesOrNull() ?: return@withLock null
+            runCatching {
+                val out = RustMlsCrypto.encrypt(group.storage, identity, groupId, plaintext)
+                    ?: return@runCatching null
+                val storageOut = out.getOrNull(0) ?: group.storage
+                val payload = out.getOrNull(1) ?: return@runCatching null
+                db.mlsGroupDao().upsert(group.copy(storage = storageOut, updatedAt = System.currentTimeMillis()))
+                payload
+            }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.getOrNull()
+        }
     }
 
     /**
@@ -425,19 +445,21 @@ object RcsE2E {
         payload: ByteArray,
     ): Pair<ByteArray, Boolean>? = withContext(Dispatchers.IO) {
         if (!RcsFeature.enabled || !RustMlsCrypto.isAvailable) return@withContext null
-        val db = RcsDatabase.getDatabase(context)
-        val group = db.mlsGroupDao().getByConversation(conversationId) ?: return@withContext null
-        if (group.groupIdHex.startsWith("pending:")) return@withContext null
-        runCatching {
-            val groupId = group.groupIdHex.chunked(HEX_PAIR).map { it.toInt(HEX_RADIX).toByte() }.toByteArray()
-            val out = RustMlsCrypto.decrypt(group.storage, groupId, payload)
-                ?: return@runCatching null
-            val storageOut = out.getOrNull(0) ?: group.storage
-            val isApp = (out.getOrNull(1)?.firstOrNull() ?: 0) == 1.toByte()
-            val plaintext = out.getOrNull(2) ?: ByteArray(0)
-            db.mlsGroupDao().upsert(group.copy(storage = storageOut, updatedAt = System.currentTimeMillis()))
-            plaintext to isApp
-        }.getOrNull()
+        commitLockFor(conversationId).withLock {
+            val db = RcsDatabase.getDatabase(context)
+            val group = db.mlsGroupDao().getByConversation(conversationId) ?: return@withLock null
+            if (group.groupIdHex.startsWith("pending:")) return@withLock null
+            val groupId = group.groupIdHex.hexToBytesOrNull() ?: return@withLock null
+            runCatching {
+                val out = RustMlsCrypto.decrypt(group.storage, groupId, payload)
+                    ?: return@runCatching null
+                val storageOut = out.getOrNull(0) ?: group.storage
+                val isApp = (out.getOrNull(1)?.firstOrNull() ?: 0) == 1.toByte()
+                val plaintext = out.getOrNull(2) ?: ByteArray(0)
+                db.mlsGroupDao().upsert(group.copy(storage = storageOut, updatedAt = System.currentTimeMillis()))
+                plaintext to isApp
+            }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.getOrNull()
+        }
     }
 
     /**
@@ -525,7 +547,7 @@ object RcsE2E {
             val group = RcsDatabase.getDatabase(context).mlsGroupDao().getByConversation(conversationId)
                 ?: return@withContext null
             if (group.groupIdHex.startsWith("pending:")) return@withContext null
-            group.groupIdHex.chunked(HEX_PAIR).map { it.toInt(HEX_RADIX).toByte() }.toByteArray()
+            group.groupIdHex.hexToBytesOrNull()
         }
 
     /**

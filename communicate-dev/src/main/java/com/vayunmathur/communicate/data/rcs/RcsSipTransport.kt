@@ -190,6 +190,7 @@ object RcsSipTransport {
                 connection = null
                 configVersion = -1L
                 lastConfig = null
+                failAllPendingSends()
                 if (_state.value is RcsRegistrationState.Available) {
                     _state.value = RcsRegistrationState.Unavailable(RcsUnavailableReason.ServiceUnavailable)
                 }
@@ -275,6 +276,13 @@ object RcsSipTransport {
         connection = null
         configVersion = -1L
         activeSubId = SubscriptionManager.INVALID_SUBSCRIPTION_ID
+        failAllPendingSends()
+    }
+
+    private fun failAllPendingSends() {
+        val pending = pendingSends.values.toList()
+        pendingSends.clear()
+        pending.forEach { runCatching { it.callback(false) } }
     }
 
     /**
@@ -374,12 +382,13 @@ object RcsSipTransport {
                     headers = headerSection,
                     body = body,
                 )
+                cont.invokeOnCancellation { pendingSends.remove(branch) }
                 runCatching { c.sendMessage(message, version) }.onFailure {
                     pendingSends.remove(branch)
                     if (cont.isActive) cont.resume(false)
                 }
             }
-        }.getOrDefault(false)
+        }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.getOrDefault(false)
     }
 
     /**
@@ -547,14 +556,15 @@ object RcsSipTransport {
                     t.startsWith("Authorization:", ignoreCase = true) ||
                     t.startsWith("Proxy-Authorization:", ignoreCase = true))
             }.joinToString("\r\n")
-        val viaHost = pending.headers.lineSequence()
+        val viaMatch = pending.headers.lineSequence()
             .firstOrNull { it.trim().startsWith("Via:", ignoreCase = true) }
-            ?.substringAfter("SIP/2.0/TCP")?.substringBefore(";")?.trim()
-            ?.takeIf { it.isNotEmpty() } ?: "local"
+            ?.let { Regex("SIP/2\\.0/(\\S+)\\s+([^;\\s]+)", RegexOption.IGNORE_CASE).find(it) }
+        val viaTransport = viaMatch?.groupValues?.getOrNull(1)?.uppercase() ?: "TCP"
+        val viaHost = viaMatch?.groupValues?.getOrNull(2)?.takeIf { it.isNotEmpty() } ?: "local"
         val rebuilt = buildString {
             append(baseHeaders)
             if (baseHeaders.isNotEmpty()) append("\r\n")
-            append("Via: SIP/2.0/TCP $viaHost;branch=$newBranch\r\n")
+            append("Via: SIP/2.0/$viaTransport $viaHost;branch=$newBranch\r\n")
             append(if (proxy) "Proxy-Authorization: $authValue\r\n" else "Authorization: $authValue\r\n")
         }
         return DigestAuthRequest(rebuilt, newBranch, proxy)

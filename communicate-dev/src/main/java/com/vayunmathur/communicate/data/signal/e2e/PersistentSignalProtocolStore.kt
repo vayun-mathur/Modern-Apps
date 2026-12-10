@@ -35,20 +35,28 @@ import java.util.UUID
  * libsignal's store interfaces are synchronous, so the DAO calls are wrapped in [runBlocking]. The
  * callers are already off the main thread (send/receive both run on Dispatchers.IO).
  */
-class PersistentSignalProtocolStore(
+class PersistentSignalProtocolStore private constructor(
     private val db: SignalDatabase,
     private val identityKeyPair: IdentityKeyPair,
     private val registrationId: Int,
-    /**
-     * Invoked when a peer presents an identity key that differs from the one recorded. Called from
-     * libsignal's synchronous crypto path, so it must not block.
-     */
-    private val onIdentityChanged: (SignalProtocolAddress, IdentityKey) -> Unit = { _, _ -> },
-) : SignalProtocolStore, KyberPreKeyStore by RoomKyberPreKeyStore(db) {
+    private val onIdentityChanged: (SignalProtocolAddress, IdentityKey) -> Unit,
+    private val kyberStore: RoomKyberPreKeyStore,
+) : SignalProtocolStore, KyberPreKeyStore by kyberStore {
+
+    constructor(
+        db: SignalDatabase,
+        identityKeyPair: IdentityKeyPair,
+        registrationId: Int,
+        /**
+         * Invoked when a peer presents an identity key that differs from the one recorded. Called from
+         * libsignal's synchronous crypto path, so it must not block.
+         */
+        onIdentityChanged: (SignalProtocolAddress, IdentityKey) -> Unit = { _, _ -> },
+    ) : this(db, identityKeyPair, registrationId, onIdentityChanged, RoomKyberPreKeyStore(db))
 
     /** Last-resort key storage (not part of the libsignal interface). */
     fun storeKyberPreKey(kyberPreKeyId: Int, record: KyberPreKeyRecord, lastResort: Boolean) {
-        RoomKyberPreKeyStore(db).storeKyberPreKey(kyberPreKeyId, record, lastResort)
+        kyberStore.storeKyberPreKey(kyberPreKeyId, record, lastResort)
     }
 
     // -- IdentityKeyStore --

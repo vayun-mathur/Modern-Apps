@@ -87,7 +87,7 @@ impl SenderKeyState {
 
     pub fn deserialize(data: &[u8]) -> Result<SenderKeyState> {
         let need = |p: usize, n: usize| -> Result<()> {
-            if p + n > data.len() {
+            if p.checked_add(n).is_none_or(|end| end > data.len()) {
                 Err(CryptoError("truncated sender key record"))
             } else {
                 Ok(())
@@ -142,6 +142,9 @@ impl SenderKeyState {
             ck.copy_from_slice(&data[p..p + 32]);
             p += 32;
             skipped.push((it, iv, ck));
+        }
+        if p != data.len() {
+            return Err(CryptoError("trailing bytes in sender key record"));
         }
         Ok(SenderKeyState {
             key_id,
@@ -206,6 +209,9 @@ pub fn encrypt<R: rand_core::Rng + rand_core::CryptoRng>(
 ) -> Result<Vec<u8>> {
     let signing_private =
         state.signing_private.ok_or(CryptoError("no signing key for this sender key"))?;
+    if state.chain.iteration == u32::MAX {
+        return Err(CryptoError("sender key iteration overflow"));
+    }
     let mk = state.chain.message_key();
     state.chain = state.chain.next();
 
@@ -245,6 +251,9 @@ fn decrypt_inner(state: &mut SenderKeyState, ciphertext: &[u8]) -> Result<Vec<u8
     let current = state.chain.iteration;
     if msg.iteration < current {
         return Err(CryptoError("duplicate or out-of-order group message"));
+    }
+    if msg.iteration == u32::MAX {
+        return Err(CryptoError("group message iteration overflow"));
     }
     if (msg.iteration - current) as usize > MAX_MESSAGE_KEYS {
         return Err(CryptoError("group message iteration jumps too far ahead"));

@@ -105,8 +105,19 @@ pub fn parse_identity(bytes: &[u8]) -> Result<IdentityState, KeysError> {
     let id_bytes = take_bytes(&mut cur, id_len).ok_or(KeysError::InvalidInput("short id"))?;
     let identity =
         String::from_utf8(id_bytes).map_err(|_| KeysError::InvalidInput("bad identity utf8"))?;
+    if !cur.is_empty() {
+        return Err(KeysError::InvalidInput("trailing bytes"));
+    }
     if sign_private.len() != 32 || sign_public.len() != 32 || identity.trim().is_empty() {
         return Err(KeysError::InvalidInput("bad key lengths"));
+    }
+    let priv_arr: [u8; 32] = sign_private
+        .as_slice()
+        .try_into()
+        .map_err(|_| KeysError::InvalidInput("bad key lengths"))?;
+    let expected_pub = SigningKey::from_bytes(&priv_arr).verifying_key();
+    if expected_pub.as_bytes().as_slice() != sign_public.as_slice() {
+        return Err(KeysError::InvalidInput("mismatched keypair"));
     }
     Ok(IdentityState { identity, sign_private, sign_public })
 }

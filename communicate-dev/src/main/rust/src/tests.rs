@@ -232,3 +232,28 @@ fn crypto_hkdf_and_sign_verify_edges() {
     assert_eq!(crypto::parse_public(&public).expect("parse bare"), public);
     assert!(crypto::parse_public(&[0u8; 5]).is_err());
 }
+
+#[test]
+fn pb_reader_rejects_length_overflow_and_varint_overflow() {
+    // Field 1, wire type 2 (0x0a), length = u64::MAX (10-byte max varint).
+    let huge_len = [0x0a, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x01];
+    let mut r = crate::wire::PbReader::new(&huge_len);
+    assert!(r.next_field().is_err());
+
+    // 10th varint byte with overflow bits (> 1) must be rejected.
+    let bad_varint = [0x08, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x02];
+    let mut r2 = crate::wire::PbReader::new(&bad_varint);
+    assert!(r2.next_field().is_err());
+}
+
+#[test]
+fn sender_key_rejects_trailing_bytes_and_u32_max_overflow() {
+    let mut rng = crate::OsRng::default();
+    let (mut state, _) = group::create(&mut rng);
+    let mut serialized = state.serialize();
+    serialized.push(0x99);
+    assert!(group::SenderKeyState::deserialize(&serialized).is_err());
+
+    state.chain.iteration = u32::MAX;
+    assert!(group::encrypt(&mut rng, &mut state, b"boom").is_err());
+}

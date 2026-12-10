@@ -31,6 +31,7 @@ object SignalProtocol {
     private const val PADDING_ZERO = 0x00.toByte()
     private const val UUID_SIZE = 16
     private const val UUID_PREFIXED_SIZE = 17
+    private const val SERVICE_ID_TYPE_PNI: Byte = 0x01
     private const val LONG_BYTES = 8
     private const val BYTE_MASK = 0xFFL
     private const val BYTE_BITS = 8
@@ -282,7 +283,12 @@ object SignalProtocol {
     internal fun bytesToAciString(bytes: ByteArray): String {
         if (bytes.size == UUID_SIZE) return bytesToUuidString(bytes)
         if (bytes.size == UUID_PREFIXED_SIZE) {
-            return bytesToUuidString(bytes.copyOfRange(1, UUID_PREFIXED_SIZE))
+            val uuid = bytesToUuidString(bytes.copyOfRange(1, UUID_PREFIXED_SIZE))
+            return if (bytes[0] == SERVICE_ID_TYPE_PNI && uuid.isNotEmpty()) {
+                "${SignalClient.PNI_PREFIX}$uuid"
+            } else {
+                uuid
+            }
         }
         return try {
             String(bytes, Charsets.UTF_8)

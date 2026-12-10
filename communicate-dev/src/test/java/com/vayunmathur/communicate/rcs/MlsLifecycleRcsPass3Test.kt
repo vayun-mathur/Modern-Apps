@@ -119,14 +119,12 @@ class MlsLifecycleRcsPass3Test {
         assertEquals(1.toByte(), decrypted[1].firstOrNull())
         assertEquals("direct hello", decrypted[2].toString(Charsets.UTF_8))
 
-        // Removing leaf 1 (B) yields a commit; afterwards B cannot read new
-        // ciphertext, whether or not its crate accepts merging the removal
-        // commit (a removed member is outside the new epoch either way).
+        // Removing leaf 1 (B) yields a MESSAGE_MAGIC-framed commit; afterwards B
+        // cannot read new ciphertext, whether or not B merges the removal commit.
         val removed = RustMlsCrypto.removeMembers(aStorage, aId, groupId, "1".toByteArray(Charsets.US_ASCII))
         assertNotNull(removed)
+        assertEquals(1, RustMlsCrypto.payloadKind(removed[1]))
         aStorage = removed[0]
-        // The raw commit lacks the message framing, so the crate may throw
-        // here rather than return null; RcsE2E.decryptFor runCatches this.
         val merged = runCatching { RustMlsCrypto.decrypt(bStorageNow, groupId, removed[1]) }.getOrNull()
         if (merged != null) {
             assertEquals(0.toByte(), merged[1].firstOrNull())

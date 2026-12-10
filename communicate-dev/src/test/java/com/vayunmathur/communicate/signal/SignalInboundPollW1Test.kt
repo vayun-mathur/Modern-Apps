@@ -80,7 +80,11 @@ class SignalInboundPollW1Test {
 
     private fun bobBundleForAlice(): SignalE2E.ParsedPreKeyBundle {
         val upload = bob.ensureLocalPreKeys()
-        val signed = upload.signedPreKey ?: error("no signed prekey")
+        val signed = upload.signedPreKey ?: SignalE2E.PreKeyUpload.KeyEntity(
+            id = authB.signedPreKeyId,
+            publicKey = android.util.Base64.decode(authB.signedPreKeyPublic, android.util.Base64.NO_WRAP),
+            signature = android.util.Base64.decode(authB.signedPreKeySignature, android.util.Base64.NO_WRAP),
+        )
         val kyber = upload.lastResortKyber ?: error("no kyber prekey")
         return SignalE2E.ParsedPreKeyBundle(
             registrationId = authB.effectiveAciRegId(),

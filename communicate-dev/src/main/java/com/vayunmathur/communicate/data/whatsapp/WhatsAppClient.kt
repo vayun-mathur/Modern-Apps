@@ -99,6 +99,8 @@ object WhatsAppClient {
     var suppressReconnect = false
     var db: WhatsAppDatabase? = null
     private var e2e: WhatsAppE2E? = null
+    private var e2eAuth: WhatsAppAuthData? = null
+    private val e2eLock = Any()
     private var backfillJob: Job? = null
     private var qrJob: Job? = null
     private var qrRotateJob: Job? = null
@@ -224,8 +226,11 @@ object WhatsAppClient {
         reconnectAttempts = 0
         suppressReconnect = true
         unregisterNetworkMonitor()
-        webSocket?.disconnect()
-        webSocket = null
+        teardownSocket()
+        synchronized(e2eLock) {
+            e2e = null
+            e2eAuth = null
+        }
         nameCache.clear()
         knownGroups.clear()
         // NOTE: credentials are intentionally NOT cleared here — that would wipe the registration
@@ -253,6 +258,8 @@ object WhatsAppClient {
         scope.launch {
             try {
                 connect(auth)
+            } catch (expected: kotlinx.coroutines.CancellationException) {
+                throw expected
             } catch (expected: Exception) {
                 Log.error(TAG, "forceResync connect failed", expected)
                 scheduleReconnect()
@@ -279,6 +286,8 @@ object WhatsAppClient {
             val auth = authData ?: return@launch
             try {
                 connect(auth)
+            } catch (expected: kotlinx.coroutines.CancellationException) {
+                throw expected
             } catch (expected: Exception) {
                 Log.error(TAG, "Reconnection failed", expected)
                 scheduleReconnect()
@@ -305,6 +314,8 @@ object WhatsAppClient {
                     val auth = authData ?: return@launch
                     try {
                         connect(auth)
+                    } catch (expected: kotlinx.coroutines.CancellationException) {
+                        throw expected
                     } catch (expected: Exception) {
                         Log.error(TAG, "reconnect on network-available failed", expected)
                         scheduleReconnect()
@@ -353,13 +364,16 @@ object WhatsAppClient {
 
     fun ensureE2E(auth: WhatsAppAuthData): WhatsAppE2E? {
         val database = db ?: return null
-        var inst = e2e
-        if (inst == null) {
-            inst = WhatsAppE2E(database, auth)
-            inst.ensureSignedPreKeyStored()
-            e2e = inst
+        return synchronized(e2eLock) {
+            var inst = e2e
+            if (inst == null || e2eAuth != auth) {
+                inst = WhatsAppE2E(database, auth)
+                inst.ensureSignedPreKeyStored()
+                e2e = inst
+                e2eAuth = auth
+            }
+            inst
         }
-        return inst
     }
 
     /**
@@ -576,6 +590,9 @@ object WhatsAppClient {
     private fun teardownSocket() {
         socketCollectorJobs.forEach { it.cancel() }
         socketCollectorJobs.clear()
+        val pending = pendingIqs.values.toList()
+        pendingIqs.clear()
+        pending.forEach { it.cancel() }
         webSocket?.disconnect()
         webSocket = null
     }

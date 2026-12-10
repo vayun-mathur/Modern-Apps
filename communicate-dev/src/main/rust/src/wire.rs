@@ -96,6 +96,9 @@ impl<'a> PbReader<'a> {
             }
             let b = self.data[self.pos];
             self.pos += 1;
+            if shift == 63 && (b & 0x7e) != 0 {
+                return Err(CryptoError("varint overflow"));
+            }
             out |= ((b & 0x7f) as u64) << shift;
             if b & 0x80 == 0 {
                 return Ok(out);
@@ -115,26 +118,33 @@ impl<'a> PbReader<'a> {
         match key & 7 {
             0 => Ok(Some((field, PbValue::Varint(self.varint()?)))),
             2 => {
-                let len = self.varint()? as usize;
-                if self.pos + len > self.data.len() {
+                let len = usize::try_from(self.varint()?)
+                    .map_err(|_| CryptoError("length-delimited field too large"))?;
+                let end = self
+                    .pos
+                    .checked_add(len)
+                    .ok_or(CryptoError("truncated length-delimited field"))?;
+                if end > self.data.len() {
                     return Err(CryptoError("truncated length-delimited field"));
                 }
-                let slice = &self.data[self.pos..self.pos + len];
-                self.pos += len;
+                let slice = &self.data[self.pos..end];
+                self.pos = end;
                 Ok(Some((field, PbValue::Bytes(slice))))
             }
             1 => {
-                if self.pos + 8 > self.data.len() {
+                let end = self.pos.checked_add(8).ok_or(CryptoError("truncated 64-bit field"))?;
+                if end > self.data.len() {
                     return Err(CryptoError("truncated 64-bit field"));
                 }
-                self.pos += 8;
+                self.pos = end;
                 Ok(Some((field, PbValue::Varint(0))))
             }
             5 => {
-                if self.pos + 4 > self.data.len() {
+                let end = self.pos.checked_add(4).ok_or(CryptoError("truncated 32-bit field"))?;
+                if end > self.data.len() {
                     return Err(CryptoError("truncated 32-bit field"));
                 }
-                self.pos += 4;
+                self.pos = end;
                 Ok(Some((field, PbValue::Varint(0))))
             }
             _ => Err(CryptoError("unsupported protobuf wire type")),

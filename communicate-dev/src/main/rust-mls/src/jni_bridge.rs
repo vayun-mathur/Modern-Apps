@@ -149,6 +149,9 @@ pub extern "system" fn Java_com_vayunmathur_communicate_data_rcs_e2e_RustMlsCryp
             Some(b) => b,
             None => return Ok(fail(&mut *env, "group_id null".to_string())),
         };
+        if key_packages.is_null() {
+            return Ok(fail(&mut *env, "key_packages null".to_string()));
+        }
         let len = key_packages.len(&*env).unwrap_or(0);
         let mut kps = Vec::with_capacity(len);
         for i in 0..len {
@@ -283,10 +286,21 @@ pub extern "system" fn Java_com_vayunmathur_communicate_data_rcs_e2e_RustMlsCryp
             None => return Ok(fail(&mut *env, "group_id null".to_string())),
         };
         let csv = bytes_in(&mut *env, &indices_csv).unwrap_or_default();
-        let indices: Vec<u32> = String::from_utf8_lossy(&csv)
-            .split(',')
-            .filter_map(|t| t.trim().parse().ok())
-            .collect();
+        let csv_str = match std::str::from_utf8(&csv) {
+            Ok(s) => s,
+            Err(_) => return Ok(fail(&mut *env, "invalid indices utf8".to_string())),
+        };
+        let mut indices = Vec::new();
+        for token in csv_str.split(',') {
+            let trimmed = token.trim();
+            if trimmed.is_empty() {
+                continue;
+            }
+            match trimmed.parse::<u32>() {
+                Ok(idx) => indices.push(idx),
+                Err(_) => return Ok(fail(&mut *env, "invalid leaf index".to_string())),
+            }
+        }
         Ok(match group::remove_members(&s, &id, &gid, &indices) {
             Ok((storage_out, commit)) => arrays_out(&mut *env, &[&storage_out, &commit]),
             Err(e) => fail(&mut *env, e.to_string()),

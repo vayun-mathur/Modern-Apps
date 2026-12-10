@@ -34,18 +34,17 @@ object RcsSipResponse {
         return runCatching {
             val startLine = message.getStartLine().trim()
             if (!startLine.startsWith("SIP/2.0", ignoreCase = true)) return null
-            val statusCode = startLine.substringAfter("SIP/2.0").trim()
-                .substringBefore(" ").trim().toIntOrNull() ?: return null
-            val reason = startLine.substringAfter("SIP/2.0").trim()
-                .substringAfter(" ").trim()
+            val afterVersion = startLine.substringAfter("SIP/2.0", "").trim()
+            val statusCode = afterVersion.substringBefore(" ").trim().toIntOrNull() ?: return null
+            val reason = afterVersion.substringAfter(" ", "").trim()
             val headers = message.getHeaderSection()
             val branch = headers.lineSequence()
                 .firstOrNull { it.trim().startsWith("Via:", ignoreCase = true) }
-                ?.substringAfter("branch=")?.substringBefore(";")?.trim()
+                ?.substringAfter("branch=", "")?.substringBefore(";")?.trim()
                 ?.takeIf { it.isNotEmpty() } ?: return null
             val callId = headers.lineSequence()
                 .firstOrNull { it.trim().startsWith("Call-ID:", ignoreCase = true) }
-                ?.substringAfter(":")?.trim()?.takeIf { it.isNotEmpty() }
+                ?.substringAfter(":", "")?.trim()?.takeIf { it.isNotEmpty() }
                 ?: return null
             fun tagOf(name: String): String? = headers.lineSequence()
                 .firstOrNull { it.trim().startsWith(name, ignoreCase = true) }
@@ -53,9 +52,9 @@ object RcsSipResponse {
                 ?.takeIf { it.isNotEmpty() }
             val cseqLine = headers.lineSequence()
                 .firstOrNull { it.trim().startsWith("CSeq:", ignoreCase = true) }
-                ?.substringAfter(":")?.trim().orEmpty()
+                ?.substringAfter(":", "")?.trim().orEmpty()
             val cseqNumber = cseqLine.substringBefore(" ").trim().toLongOrNull()
-            val cseqMethod = cseqLine.substringAfter(" ").trim()
+            val cseqMethod = cseqLine.substringAfter(" ", "").trim()
             Parsed(
                 statusCode = statusCode,
                 reason = reason,

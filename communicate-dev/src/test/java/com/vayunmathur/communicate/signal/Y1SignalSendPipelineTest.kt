@@ -352,7 +352,11 @@ class Y1SignalSendPipelineTest {
         val bob = SignalE2E(dbBob, authB)
         // Alice consumes Bob's real bundle, so she holds a genuine session.
         val upload = bob.ensureLocalPreKeys()
-        val signed = upload.signedPreKey ?: error("no signed")
+        val signed = upload.signedPreKey ?: SignalE2E.PreKeyUpload.KeyEntity(
+            id = authB.signedPreKeyId,
+            publicKey = android.util.Base64.decode(authB.signedPreKeyPublic, android.util.Base64.NO_WRAP),
+            signature = android.util.Base64.decode(authB.signedPreKeySignature, android.util.Base64.NO_WRAP),
+        )
         val kyber = upload.lastResortKyber ?: error("no kyber")
         alice.processPreKeyBundle(
             bobAci, 1,

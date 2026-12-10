@@ -97,10 +97,16 @@ class Y3SignalServerApiTest {
         val authB = SignalRegistrationKeys.generate("+14155550000").authScaffold.copy(aci = bobAci)
         return Triple(authA, authB, SignalE2E(db(), authA) to SignalE2E(db(), authB))
     }
+    private fun signedFromAuth(auth: SignalAuthData) = SignalE2E.PreKeyUpload.KeyEntity(
+        id = auth.signedPreKeyId,
+        publicKey = android.util.Base64.decode(auth.signedPreKeyPublic, android.util.Base64.NO_WRAP),
+        signature = android.util.Base64.decode(auth.signedPreKeySignature, android.util.Base64.NO_WRAP),
+    )
+
     /** Bob's real pre-key material as the JSON SignalKeysApi.parse expects. */
     private fun bobBundleJson(authB: SignalAuthData, bob: SignalE2E, deviceId: Int = 1): String {
         val up = bob.ensureLocalPreKeys()
-        val signed = up.signedPreKey ?: error("signed")
+        val signed = up.signedPreKey ?: signedFromAuth(authB)
         val kyber = up.lastResortKyber ?: error("kyber")
         val one = up.oneTimeEcPreKeys.firstOrNull()
         val identity = android.util.Base64.decode(authB.effectiveAciPublic(), android.util.Base64.NO_WRAP)
@@ -240,18 +246,19 @@ class Y3SignalServerApiTest {
     @Test fun keys_uploadPreKeys_putsUnpaddedJsonAndHandlesRejection() = runTest {
         val (_, authB, pair) = aliceBob(); val bob = pair.second
         val up = bob.ensureLocalPreKeys()
+        val signed = up.signedPreKey ?: signedFromAuth(authB)
         var status = 200
         val srv = server { Resp(status, "{}") }; SignalKeysApi.chatBaseForTest = srv.base
-        assertTrue(SignalKeysApi.uploadPreKeys(up.signedPreKey, up.lastResortKyber, up.oneTimeEcPreKeys, "hdr", null))
+        assertTrue(SignalKeysApi.uploadPreKeys(signed, up.lastResortKyber, up.oneTimeEcPreKeys, "hdr", null))
         val req = srv.requests.single()
         assertEquals("PUT", req.method); assertEquals("/v2/keys", req.path); assertTrue(req.query!!.contains("identity=aci"))
         val json = org.json.JSONObject(req.body.decodeToString())
-        assertEquals(up.signedPreKey!!.id, json.getJSONObject("signedPreKey").getInt("keyId"))
+        assertEquals(signed.id, json.getJSONObject("signedPreKey").getInt("keyId"))
         assertFalse(json.getJSONObject("signedPreKey").getString("publicKey").contains("="))
         assertEquals(up.lastResortKyber!!.id, json.getJSONObject("pqLastResortPreKey").getInt("keyId"))
         assertEquals(up.oneTimeEcPreKeys.size, json.getJSONArray("preKeys").length())
         assertEquals(authB.deviceId, 1) // scaffold sanity, not wire
-        status = 403; assertFalse(SignalKeysApi.uploadPreKeys(up.signedPreKey, null, emptyList(), "hdr", null))
+        status = 403; assertFalse(SignalKeysApi.uploadPreKeys(signed, null, emptyList(), "hdr", null))
     }
 
     // ---------- SignalCdsi / Attachment / Calling ----------

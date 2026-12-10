@@ -99,6 +99,7 @@ object RcsMsrpTls {
 
     @Volatile
     private var cached: Identity? = null
+    private val identityLock = Any()
 
     /**
      * Load-or-generate our TLS identity. Suspends on Dispatchers.IO (key
@@ -108,24 +109,27 @@ object RcsMsrpTls {
     suspend fun ensureIdentity(context: Context): Identity? = withContext(Dispatchers.IO) {
         if (!RcsFeature.enabled) return@withContext null
         cached?.let { return@withContext it }
-        runCatching {
-            val dir = File(context.filesDir, IDENTITY_DIR).apply { mkdirs() }
-            val certFile = File(dir, CERT_FILE)
-            val keyFile = File(dir, KEY_FILE)
-            if (certFile.exists() && keyFile.exists()) {
-                loadIdentity(certFile.readBytes(), keyFile.readBytes())?.let {
-                    cached = it
-                    return@runCatching it
+        synchronized(identityLock) {
+            cached?.let { return@synchronized it }
+            runCatching {
+                val dir = File(context.filesDir, IDENTITY_DIR).apply { mkdirs() }
+                val certFile = File(dir, CERT_FILE)
+                val keyFile = File(dir, KEY_FILE)
+                if (certFile.exists() && keyFile.exists()) {
+                    loadIdentity(certFile.readBytes(), keyFile.readBytes())?.let {
+                        cached = it
+                        return@runCatching it
+                    }
                 }
+                val fresh = generateIdentity() ?: return@runCatching null
+                certFile.writeBytes(fresh.certDer)
+                keyFile.writeBytes(fresh.privateKey.encoded)
+                cached = fresh
+                fresh
+            }.getOrElse {
+                Log.status(TAG, "TLS identity unavailable", it)
+                null
             }
-            val fresh = generateIdentity() ?: return@runCatching null
-            certFile.writeBytes(fresh.certDer)
-            keyFile.writeBytes(fresh.privateKey.encoded)
-            cached = fresh
-            fresh
-        }.getOrElse {
-            Log.status(TAG, "TLS identity unavailable", it)
-            null
         }
     }
 
@@ -153,8 +157,9 @@ object RcsMsrpTls {
         runCatching {
             val ssl = clientContext(identity).socketFactory
                 .createSocket(tcp, host, port, true) as SSLSocket
-            ssl.soTimeout = 0
+            ssl.soTimeout = connectTimeoutMs
             ssl.startHandshake()
+            ssl.soTimeout = 0
             val peerCert = ssl.session.peerCertificates
                 .firstOrNull() as? X509Certificate
                 ?: throw javax.net.ssl.SSLPeerUnverifiedException("No peer cert")
@@ -232,7 +237,7 @@ object RcsMsrpTls {
     /** RFC 4572 fingerprint: uppercase colon-hex SHA-256 of the DER cert. */
     fun fingerprintOf(certDer: ByteArray): String {
         val digest = MessageDigest.getInstance("SHA-256").digest(certDer)
-        return digest.joinToString(":") { "%02X".format(it) }
+        return digest.joinToString(":") { "%02X".format(java.util.Locale.US, it) }
     }
 
     private fun loadIdentity(certDer: ByteArray, keyPkcs8: ByteArray): Identity? {
@@ -321,7 +326,7 @@ object RcsMsrpTls {
         )
         val serial = ByteArray(SERIAL_BYTES).also {
             SecureRandom().nextBytes(it)
-            it[0] = (it[0].toInt() and VARINT_MASK).toByte()
+            it[0] = ((it[0].toInt() and VARINT_MASK) or 0x01).toByte()
         }
         val tbs = Der.sequence(
             // TBSCertificate order (RFC 5280 §4.1.2): version [0] EXPLICIT,
@@ -377,6 +382,7 @@ object RcsMsrpTls {
             val cal = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"))
             cal.timeInMillis = ms
             val str = "%02d%02d%02d%02d%02d%02dZ".format(
+                java.util.Locale.US,
                 cal.get(java.util.Calendar.YEAR) % YEAR_CENTURY,
                 cal.get(java.util.Calendar.MONTH) + 1,
                 cal.get(java.util.Calendar.DAY_OF_MONTH),

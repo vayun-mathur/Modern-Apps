@@ -275,15 +275,22 @@ class Y3SignalPipelineServerTest {
             """"signedPreKey":{"keyId":${signed.id},"publicKey":"${b64u(signed.publicKey)}","signature":"${b64u(signed.signature!!)}"},""" +
             """"pqPreKey":{"keyId":${kyber.id},"publicKey":"${b64u(kyber.publicKey)}","signature":"${b64u(kyber.signature!!)}"}$oneJson}]}"""
     }
+    private fun signedFromAuth(auth: SignalAuthData) = SignalE2E.PreKeyUpload.KeyEntity(
+        id = auth.signedPreKeyId,
+        publicKey = android.util.Base64.decode(auth.signedPreKeyPublic, android.util.Base64.NO_WRAP),
+        signature = android.util.Base64.decode(auth.signedPreKeySignature, android.util.Base64.NO_WRAP),
+    )
+
     private var bobSigned: SignalE2E.PreKeyUpload.KeyEntity? = null
     private var bobKyber: SignalE2E.PreKeyUpload.KeyEntity? = null
     private var bobOne: SignalE2E.PreKeyUpload.KeyEntity? = null
     private fun bobBundleJson(deviceIds: List<Int> = listOf(1)): String {
         val up = bob.ensureLocalPreKeys()
-        // First ensure rotates signed + generates kyber/one-time; later
+        // First ensure seeds signed + generates kyber/one-time; later
         // ensures report nothing new, so cache the first batch.
         if (bobSigned == null) {
-            bobSigned = up.signedPreKey; bobKyber = up.lastResortKyber; bobOne = up.oneTimeEcPreKeys.firstOrNull()
+            bobSigned = up.signedPreKey ?: signedFromAuth(authB)
+            bobKyber = up.lastResortKyber; bobOne = up.oneTimeEcPreKeys.firstOrNull()
         }
         val signed = bobSigned ?: error("bob signed")
         val kyber = bobKyber ?: error("bob kyber")
@@ -412,6 +419,8 @@ class Y3SignalPipelineServerTest {
             if (req.method == "PUT" && req.path == "/v2/keys") { putBody = req.body.decodeToString(); HResp(200, "{}") } else HResp(404, "{}")
         }
         SignalKeysApi.chatBaseForTest = srv.base
+        // Missing stored private material forces a signed pre-key rotation upload too.
+        SignalClient.e2e = SignalE2E(db, authA.copy(signedPreKeyPrivate = ""))
         SignalClient.clientEnsureLocalPreKeys()
         assertTrue(SignalClient.preKeysPrepared.get())
         val json = org.json.JSONObject(assertNotNull(putBody))
@@ -423,9 +432,9 @@ class Y3SignalPipelineServerTest {
 
     @Test fun ensureLocalPreKeys_signedMatchSkipsUploadMismatchRotatesAndUploads() = runTest {
         val first = alice.ensureLocalPreKeys()
-        val signed = first.signedPreKey ?: error("rotated signed")
+        val signed = first.signedPreKey ?: signedFromAuth(authA)
         val kyber = first.lastResortKyber ?: error("kyber")
-        fun ownJson(signedPublic: ByteArray): String = bundleJson(1, alice.ownIdentityPublicKey,
+        fun ownJson(signedPublic: ByteArray): String = bundleJson(1, alice.ownIdentityPublicKeySerialized,
             authA.effectiveAciRegId(),
             SignalE2E.PreKeyUpload.KeyEntity(signed.id, signedPublic, signed.signature),
             kyber, null)
@@ -449,7 +458,7 @@ class Y3SignalPipelineServerTest {
         assertTrue(alice2.hasSignedPreKeyMatching(signed.id, signed.publicKey))
         // Mismatched server copy (Bob's signed public under Alice's id): rotate + PUT.
         val bobUp = bob.ensureLocalPreKeys()
-        served = ownJson((bobUp.signedPreKey ?: signed).publicKey)
+        served = ownJson((bobUp.signedPreKey ?: signedFromAuth(authB)).publicKey)
         srv.requests.clear(); SignalClient.preKeysPrepared.set(false); SignalClient.clientEnsureLocalPreKeys()
         val put = srv.requests.single { it.method == "PUT" }
         val putJson = org.json.JSONObject(put.body.decodeToString())
@@ -668,7 +677,7 @@ class Y3SignalPipelineServerTest {
         // parses as a SignalMessage (so a retry receipt can be built for it)
         // but Alice's decrypt must reject it.
         val aliceUp2 = alice.ensureLocalPreKeys()
-        val aSigned2 = aliceUp2.signedPreKey ?: error("alice signed")
+        val aSigned2 = aliceUp2.signedPreKey ?: signedFromAuth(authA)
         bob.processPreKeyBundle(selfAci, 1, SignalE2E.ParsedPreKeyBundle(
             registrationId = authA.effectiveAciRegId(),
             preKeyId = aliceUp2.oneTimeEcPreKeys.firstOrNull()?.id,
@@ -708,7 +717,7 @@ class Y3SignalPipelineServerTest {
             SignalClient.establishSession(alice, bobAci)
         })
         val aliceUp = alice.ensureLocalPreKeys()
-        val aSigned = aliceUp.signedPreKey ?: error("alice signed")
+        val aSigned = aliceUp.signedPreKey ?: signedFromAuth(authA)
         // Bob consumes Alice's bundle directly (his side of the session).
         bob.processPreKeyBundle(selfAci, 1, SignalE2E.ParsedPreKeyBundle(
             registrationId = authA.effectiveAciRegId(),

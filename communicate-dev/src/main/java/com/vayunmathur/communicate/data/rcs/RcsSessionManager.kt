@@ -80,8 +80,12 @@ object RcsSessionManager {
                 listenPath = listenPath, tlsFingerprint = tlsFingerprint,
             )
         val ok = RcsSipTransport.sendSipMessage(startLine, headers, content)
-        if (!ok) return null
+        if (!ok) {
+            RcsMsrpListen.dropPending(conversationId)
+            return null
+        }
         val dialogId = "$callId:$localTag"
+        val advertisedLocalPath = if (secureOffer) listenPath?.withScheme("msrps") else listenPath
         transactions[branch] = dialogId
         sessionsMutable.value = sessionsMutable.value + (conversationId to RcsSession(
             dialogId = dialogId,
@@ -90,6 +94,7 @@ object RcsSessionManager {
             remoteTag = "",
             remoteUri = remoteTelUri,
             conversationId = conversationId,
+            msrpLocalPath = advertisedLocalPath,
             msrpSecure = secureOffer,
         ))
         return dialogId
@@ -117,8 +122,13 @@ object RcsSessionManager {
                 listenPath, tlsFingerprint,
             )
         val ok = RcsSipTransport.sendSipMessage(startLine, headers, content)
-        if (!ok) return null
+        if (!ok) {
+            RcsMsrpListen.dropPending(conversationId)
+            return null
+        }
         val dialogId = "$callId:$localTag"
+        val secureOffer = tlsFingerprint != null
+        val advertisedLocalPath = if (secureOffer) listenPath?.withScheme("msrps") else listenPath
         transactions[branch] = dialogId
         sessionsMutable.value = sessionsMutable.value + (conversationId to RcsSession(
             dialogId = dialogId,
@@ -127,8 +137,9 @@ object RcsSessionManager {
             remoteTag = "",
             remoteUri = focusUri,
             conversationId = conversationId,
+            msrpLocalPath = advertisedLocalPath,
             isGroup = true,
-            msrpSecure = tlsFingerprint != null,
+            msrpSecure = secureOffer,
         ))
         return dialogId
     }
@@ -427,10 +438,12 @@ object RcsSessionManager {
         // offer carried a listen path and the answer kept any path
         // (actpass negotiation leaves the direction to the answerer).
         val peerActive = setup == MsrpSetup.ACTIVE
+        val hasLocalMsrpPath = established.msrpLocalPath?.let { path ->
+            path.startsWith("msrp://", ignoreCase = true) || path.startsWith("msrps://", ignoreCase = true)
+        } == true
         val usable = remotePath != null && (
             !peerActive ||
-                established.msrpLocalPath?.contains("msrp://") == true &&
-                RcsMsrpListen.isListening()
+                (hasLocalMsrpPath && RcsMsrpListen.isListening())
             )
         Log.status(TAG, "Session established ${session.dialogId} setup=$setup usable=$usable")
         if (!usable) {
@@ -444,7 +457,7 @@ object RcsSessionManager {
                 (sessionsMutable.value[key] ?: established).copy(remoteTag = remoteTag),
             )
             RcsSipTransport.sendSipMessage(ackLine, ackHeaders, ByteArray(0))
-        }.getOrDefault(false)
+        }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.getOrDefault(false)
         sessionsMutable.value = sessionsMutable.value + (key to
             ((sessionsMutable.value[key] ?: established).copy(confirmed = true)))
         if (!acked) Log.status(TAG, "ACK not accepted for $callId (dialog unconfirmed at SIP layer)")
@@ -466,7 +479,7 @@ object RcsSessionManager {
         }
         pendingOffersMutable.remove(callId)
         answerFingerprintsMutable.remove(callId)
-        transactions.entries.removeIf { it.value.endsWith(callId) }
+        transactions.entries.removeIf { it.value.startsWith("$callId:") }
         RcsSipTransport.cleanupSession(callId)
     }
 
@@ -504,7 +517,13 @@ object RcsSessionManager {
             "INVITE" -> onInviteRequest(callId, fromUri, body, fromTag, toUri)
             "BYE" -> {
                 val entry = sessionsMutable.value.entries.firstOrNull { it.value.callId == callId }
-                if (entry != null) sessionsMutable.value = sessionsMutable.value - entry.key
+                if (entry != null) {
+                    sessionsMutable.value = sessionsMutable.value - entry.key
+                    RcsMsrpListen.dropPending(entry.key)
+                    transactions.entries.removeIf { it.value == entry.value.dialogId }
+                }
+                pendingOffersMutable.remove(callId)
+                answerFingerprintsMutable.remove(callId)
                 null
             }
             "ACK" -> {
