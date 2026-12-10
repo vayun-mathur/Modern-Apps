@@ -140,6 +140,13 @@ fun ConfirmationScreen(
                 ) { Text(stringResource(R.string.refresh_status)) }
             }
 
+            if (com.vayunmathur.travel.domain.Pkpass.isEligible(trip)) {
+                OutlinedButton(
+                    onClick = { actions.addToWallet() },
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(stringResource(R.string.add_to_wallet)) }
+            }
+
             Button(onClick = { actions.done() }, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(UiR.string.done))
             }

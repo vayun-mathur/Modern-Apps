@@ -54,8 +54,22 @@ fun ConfirmationPage(
         paying = cardPayment.present(ready.clientSecret, ready.publishableKey)
     }
 
-    val actions = remember(viewModel, backStack, trip, checkout) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val messenger = com.vayunmathur.library.ui.rememberMessenger()
+    val walletOpened = androidx.compose.ui.res.stringResource(com.vayunmathur.travel.R.string.wallet_pass_opened)
+    val walletShared = androidx.compose.ui.res.stringResource(com.vayunmathur.travel.R.string.wallet_pass_shared)
+    val walletFailed = androidx.compose.ui.res.stringResource(com.vayunmathur.travel.R.string.wallet_pass_failed)
+    val actions = remember(viewModel, backStack, trip, checkout, context) {
         object : ConfirmationActions {
+            override fun addToWallet() {
+                val current = trip ?: return
+                when (com.vayunmathur.travel.platform.exportWalletPass(context, current)) {
+                    com.vayunmathur.travel.platform.WalletPassResult.OPENED -> messenger.show(walletOpened)
+                    com.vayunmathur.travel.platform.WalletPassResult.SHARED -> messenger.show(walletShared)
+                    else -> messenger.show(walletFailed)
+                }
+            }
+
             override fun completePayment() {
                 val current = trip ?: return
                 val fresh = (checkout as? CheckoutState.Ready)?.checkout
