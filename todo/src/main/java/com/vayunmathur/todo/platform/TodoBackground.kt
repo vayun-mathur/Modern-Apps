@@ -32,6 +32,7 @@ object TodoBackground {
         val reminderAt: Long?,
         val done: Boolean,
         val dueAt: Long?,
+        val dueAllDay: Boolean,
         val recurrence: String?,
     )
 
@@ -45,7 +46,7 @@ object TodoBackground {
             repo.todos
                 .map { todos ->
                     todos.filter { it.reminderAt != null }
-                        .map { ReminderKey(it.syncId, it.reminderAt, it.done, it.dueAt, it.recurrence) }
+                        .map { ReminderKey(it.syncId, it.reminderAt, it.done, it.dueAt, it.dueAllDay, it.recurrence) }
                 }
                 .distinctUntilChanged()
                 .debounce(SETTLE_MS)
@@ -74,6 +75,8 @@ object TodoBackground {
     private suspend fun refreshWidgets(context: Context) {
         try {
             TodayWidget().updateAll(context)
+        } catch (ce: kotlinx.coroutines.CancellationException) {
+            throw ce
         } catch (e: Exception) {
             Log.error(TAG, "widget refresh failed", e)
         }

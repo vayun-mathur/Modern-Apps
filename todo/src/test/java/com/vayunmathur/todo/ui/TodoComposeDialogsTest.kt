@@ -153,6 +153,25 @@ class TodoComposeDialogsTest {
         rule.onNodeWithText("Done").performClick()
         assertTrue(result is Recurrence.Weekly)
     }
+
+    @Test fun recurrenceSheetCustomMonthlyTurnsOffLastDay() {
+        var result: Recurrence? = null
+        rule.setContent {
+            DynamicTheme {
+                RecurrenceSheet(
+                    current = Recurrence.Monthly(1, Recurrence.LAST_DAY),
+                    onSet = { result = it },
+                    onDismiss = {},
+                )
+            }
+        }
+        rule.onNodeWithText("Custom…").performClick()
+        rule.onNodeWithText("On the last day").assertIsDisplayed()
+        // Toggle the Switch next to "On the last day" off and save.
+        rule.onNode(androidx.compose.ui.test.isToggleable()).performClick()
+        rule.onNodeWithText("Done").performClick()
+        assertEquals(Recurrence.Monthly(1, null), result)
+    }
     @Test fun reminderSheetNoReminderAndOffsets() {
         var result: Long? = 123L; var set = false
         val todo = Todo(title = "t", dueAt = day(1), dueAllDay = true)

@@ -20,8 +20,12 @@ class ReminderReceiver : BroadcastReceiver() {
         repo.appScope.launch {
             try {
                 when (intent.action) {
-                    ReminderScheduler.ACTION_REMINDER ->
-                        remind(app, repo, intent.getStringExtra(ReminderScheduler.EXTRA_SYNC_ID))
+                    ReminderScheduler.ACTION_REMINDER -> remind(
+                        app,
+                        repo,
+                        intent.getStringExtra(ReminderScheduler.EXTRA_SYNC_ID),
+                        intent.getLongExtra(ReminderScheduler.EXTRA_FIRE_AT, 0L),
+                    )
                     DigestScheduler.ACTION_DIGEST -> digest(app, repo)
                 }
             } finally {
@@ -30,7 +34,7 @@ class ReminderReceiver : BroadcastReceiver() {
         }
     }
 
-    private suspend fun remind(context: Context, repo: TodoRepository, syncId: String?) {
+    private suspend fun remind(context: Context, repo: TodoRepository, syncId: String?, scheduledAt: Long) {
         val todo = syncId?.let { repo.getBySyncId(it) } ?: return
         val at = todo.reminderAt ?: return
         // A reminder that moved later since this alarm was set is re-armed by reconcile.
@@ -39,19 +43,25 @@ class ReminderReceiver : BroadcastReceiver() {
         val channelName = todo.listSyncId?.let { repo.getListBySyncId(it)?.name }
             ?: context.getString(com.vayunmathur.todo.R.string.view_inbox)
         ReminderNotifications.postReminder(context, todo, channelName)
-        // Nothing in the data changed, so arm a repeating task's next occurrence here.
-        if (todo.recurrence != null) ReminderScheduler.reconcile(context, repo.getAll(), maxOf(now, at) + 1)
+        // Nothing in the data changed, so arm only this repeating task's next occurrence
+        // without cancelling co-scheduled alarms for other tasks at the same instant.
+        if (todo.recurrence != null) {
+            ReminderScheduler.rearmOne(context, todo, maxOf(now, at, scheduledAt) + 1)
+        }
     }
 
     private suspend fun digest(context: Context, repo: TodoRepository) {
         val settings = TodoSettings(context)
+        if (!settings.digestEnabledNow()) return
         val now = System.currentTimeMillis()
         val zone = TimeZone.currentSystemDefault()
         val counts = TodoQuery.digestCounts(repo.getAll(), repo.getLists(), now, zone)
         if (counts.today + counts.overdue > 0) {
             ReminderNotifications.postDigest(context, counts.today, counts.overdue)
         }
-        DigestScheduler.schedule(context, settings.digestEnabledNow(), settings.digestMinutesNow(), now + 1)
+        // Advance past EARLY_SLACK_MS so an alarm delivered slightly early does not
+        // re-arm for the same day seconds later.
+        DigestScheduler.schedule(context, settings.digestEnabledNow(), settings.digestMinutesNow(), now + EARLY_SLACK_MS)
     }
 
     private companion object {

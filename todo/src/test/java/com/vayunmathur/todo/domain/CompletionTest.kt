@@ -125,4 +125,51 @@ class CompletionTest {
         assertFalse(todo.done)
         assertEquals(null, todo.completedAt)
     }
+
+    @Test
+    fun `all-day reminder and start keep local wall-clock time across DST transitions`() {
+        // Spring forward in America/Los_Angeles: 2026-03-08 (23-hour day).
+        val springTask = Todo(
+            dueAt = day(2026, 3, 7),
+            dueAllDay = true,
+            startAt = day(2026, 3, 6),
+            reminderAt = at(2026, 3, 7, 9),
+            recurrence = "FREQ=DAILY",
+        )
+        val springNext = Completion.complete(springTask, now = at(2026, 3, 7, 10), zone = zone)
+        assertEquals(day(2026, 3, 8), springNext.dueAt)
+        assertEquals(day(2026, 3, 7), springNext.startAt)
+        assertEquals(at(2026, 3, 8, 9), springNext.reminderAt)
+        // Advancing off the DST day itself keeps startAt at local midnight too (not 23:00 previous day).
+        val afterSpring = Completion.complete(springNext, now = at(2026, 3, 8, 10), zone = zone)
+        assertEquals(day(2026, 3, 9), afterSpring.dueAt)
+        assertEquals(day(2026, 3, 8), afterSpring.startAt)
+        assertEquals(at(2026, 3, 9, 9), afterSpring.reminderAt)
+
+        // Fall back in America/Los_Angeles: 2026-11-01 (25-hour day).
+        val fallTask = Todo(
+            dueAt = day(2026, 10, 31),
+            dueAllDay = true,
+            startAt = day(2026, 10, 30),
+            reminderAt = at(2026, 10, 31, 9),
+            recurrence = "FREQ=DAILY",
+        )
+        val fallNext = Completion.complete(fallTask, now = at(2026, 10, 31, 10), zone = zone)
+        assertEquals(day(2026, 11, 1), fallNext.dueAt)
+        assertEquals(day(2026, 10, 31), fallNext.startAt)
+        assertEquals(at(2026, 11, 1, 9), fallNext.reminderAt)
+    }
+
+    @Test
+    fun `timed task with day-before reminder keeps wall-clock time across DST fall-back`() {
+        val todo = Todo(
+            dueAt = at(2026, 10, 31, 9),
+            dueAllDay = false,
+            reminderAt = at(2026, 10, 30, 9),
+            recurrence = "FREQ=DAILY",
+        )
+        val next = Completion.complete(todo, now = at(2026, 10, 31, 10), zone = zone)
+        assertEquals(at(2026, 11, 1, 9), next.dueAt)
+        assertEquals(at(2026, 10, 31, 9), next.reminderAt)
+    }
 }

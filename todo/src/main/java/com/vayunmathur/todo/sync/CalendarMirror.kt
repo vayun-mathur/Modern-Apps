@@ -40,6 +40,7 @@ object CalendarMirror {
 
     // Broad catch: the calendar provider throws undocumented runtime exceptions, and a mirror
     // failure must never break the app.
+    @Synchronized
     @Suppress("TooGenericExceptionCaught")
     fun reconcile(context: Context, enabled: Boolean, todos: List<Todo>) {
         if (!hasPermission(context)) return
@@ -60,13 +61,24 @@ object CalendarMirror {
 
     private fun write(context: Context, calendarId: Long, wanted: List<Todo>) {
         val existing = mutableMapOf<String, Pair<Long, String?>>()
+        val duplicates = mutableListOf<Long>()
         context.contentResolver.query(
             asSync(Events.CONTENT_URI),
             arrayOf(Events._ID, Events._SYNC_ID, Events.SYNC_DATA1),
             "${Events.CALENDAR_ID} = ?",
             arrayOf(calendarId.toString()),
             null,
-        )?.use { c -> while (c.moveToNext()) c.getString(1)?.let { existing[it] = c.getLong(0) to c.getString(2) } }
+        )?.use { c ->
+            while (c.moveToNext()) {
+                val id = c.getLong(0)
+                val syncId = c.getString(1) ?: continue
+                if (syncId in existing) {
+                    duplicates += id
+                } else {
+                    existing[syncId] = id to c.getString(2)
+                }
+            }
+        }
 
         val ops = ArrayList<ContentProviderOperation>()
         val zone = TimeZone.currentSystemDefault()
@@ -81,6 +93,7 @@ object CalendarMirror {
                     .withValues(values).build()
             }
         }
+        duplicates.forEach { id -> ops += ContentProviderOperation.newDelete(eventUri(id)).build() }
         existing.values.forEach { (id, _) ->
             ops += ContentProviderOperation.newDelete(eventUri(id)).build()
         }

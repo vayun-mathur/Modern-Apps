@@ -364,4 +364,29 @@ class WearTodoApplyTest {
             sync.resolvePagesToPublish(),
         )
     }
+
+    @Test fun quickAddInTaggedViewDeduplicatesTagAndCatalogMatchesDeferredPageCounts() = runTest {
+        assertTrue(
+            sync.applyWearOp(
+                WearTodoOp(
+                    WearTodoOpKind.QUICK_ADD,
+                    opId = "qa-tag",
+                    syncId = "tag-dedup",
+                    text = "Buy paper #Work",
+                    pageKey = "tag:work",
+                ),
+                now,
+                zone,
+            ),
+        )
+        assertEquals(listOf("work"), repo.getBySyncId("tag-dedup")!!.tags)
+
+        // A deferred tagged task (startAt > now) is hidden in the tag view page, so catalog count matches.
+        repo.upsert(Todo(syncId = "deferred-tag", title = "Later", tags = listOf("work"), startAt = now + 86_400_000L))
+        val catalog = sync.buildCatalog(now)
+        val tagEntry = catalog.views.single { it.key == "tag:work" }
+        val page = sync.buildPage(com.vayunmathur.library.wearlink.todo.WearTodoPageRequest("tag:work", 0), now)
+        assertEquals(1, tagEntry.openCount)
+        assertEquals(page.totalCount, tagEntry.totalCount)
+    }
 }

@@ -153,8 +153,17 @@ class TodoViewModel(
 
     fun export(uri: android.net.Uri, format: ExportFormat, onDone: () -> Unit) {
         viewModelScope.launch(io) {
-            transfer.export(uri, format)
-            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { onDone() }
+            val ok = try {
+                transfer.export(uri, format)
+                true
+            } catch (e: java.io.IOException) {
+                com.vayunmathur.library.log.Log.error("TodoViewModel", "export failed", e)
+                false
+            } catch (e: SecurityException) {
+                com.vayunmathur.library.log.Log.error("TodoViewModel", "export permission denied", e)
+                false
+            }
+            if (ok) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { onDone() }
         }
     }
 
@@ -238,14 +247,18 @@ class TodoViewModel(
     fun move(todos: List<Todo>, listSyncId: String?) =
         upsertAll(todos.map { it.copy(listSyncId = listSyncId, section = null) })
 
-    fun reschedule(todos: List<Todo>, dueAt: Long?) =
-        upsertAll(todos.map {
-            it.copy(
-                dueAt = dueAt,
-                dueAllDay = true,
-                reminderAt = Reminders.shifted(it.reminderAt, it.dueAt, dueAt),
-            )
-        })
+    fun reschedule(todos: List<Todo>, dueAt: Long?) {
+        val zone = TimeZone.currentSystemDefault()
+        upsertAll(
+            todos.map {
+                it.copy(
+                    dueAt = dueAt,
+                    dueAllDay = true,
+                    reminderAt = Reminders.shifted(it.reminderAt, it.dueAt, dueAt, zone, it.dueAllDay),
+                )
+            },
+        )
+    }
 
     fun setPriority(todos: List<Todo>, priority: Int) = upsertAll(todos.map { it.copy(priority = priority) })
 

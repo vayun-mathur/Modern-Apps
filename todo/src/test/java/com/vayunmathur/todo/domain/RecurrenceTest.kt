@@ -183,6 +183,13 @@ class RecurrenceTest {
         assertEquals(d(2026, 3, 31), Recurrence.Monthly(1, Recurrence.LAST_DAY).firstOnOrAfter(today))
         assertEquals(d(2026, 3, 31), Recurrence.Monthly(1, Recurrence.LAST_DAY).firstOnOrAfter(d(2026, 3, 31)))
     }
+
+    @Test
+    fun `parse preserves anchor day from mirror-style monthly clamp rules`() {
+        assertEquals(Recurrence.Monthly(1, 31), Recurrence.parse("FREQ=MONTHLY;BYMONTHDAY=31,-1"))
+        assertEquals(Recurrence.Monthly(1, 30), Recurrence.parse("FREQ=MONTHLY;BYMONTHDAY=30,-1;BYSETPOS=1"))
+        assertEquals(Recurrence.Monthly(2, 29), Recurrence.parse("FREQ=MONTHLY;INTERVAL=2;BYMONTHDAY=29,-1;BYSETPOS=1"))
+    }
 }
 
 /**

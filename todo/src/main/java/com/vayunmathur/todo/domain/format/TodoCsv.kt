@@ -83,9 +83,10 @@ object TodoCsv {
 
     /** Splits CSV into rows of fields, honouring quoted commas, quotes and newlines. */
     internal fun readRows(text: String): List<List<String>> {
+        val clean = text.removePrefix("\uFEFF")
         val reader = RowReader()
         var i = 0
-        while (i < text.length) i += reader.step(text[i], text.getOrNull(i + 1))
+        while (i < clean.length) i += reader.step(clean[i], clean.getOrNull(i + 1))
         return reader.finish()
     }
 

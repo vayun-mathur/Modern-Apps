@@ -12,8 +12,11 @@ class CompleteTodoIntent : AssistantIntent<CompleteTodoData, Boolean>(
 ) {
     override suspend fun performCalculation(input: CompleteTodoData): Boolean {
         val repo = TodoRepository.get(this)
+        val title = input.title.trim()
         val todo = input.id.takeIf { it.isNotBlank() }?.let { repo.getBySyncId(it) }?.takeIf { !it.deleted }
-            ?: repo.getAll().firstOrNull { !it.done && it.title.equals(input.title.trim(), ignoreCase = true) }
+            ?: title.takeIf { it.isNotEmpty() }?.let { q ->
+                repo.getAll().firstOrNull { !it.done && it.title.equals(q, ignoreCase = true) }
+            }
             ?: return false
         if (!todo.done) repo.setDone(todo, true)
         return true

@@ -22,17 +22,17 @@ object VTodo {
     private val ICAL_PRIORITY = mapOf(1 to 1, 2 to 3, 3 to 5, 4 to 7)
     private const val ICAL_LOWEST = 9
 
-    fun export(source: ExportSource): String {
+    fun export(source: ExportSource, zone: TimeZone = TimeZone.currentSystemDefault()): String {
         val out = StringBuilder()
         out.line("BEGIN:VCALENDAR")
         out.line("VERSION:2.0")
         out.line("PRODID:$PRODID")
-        source.todos.filter { !it.deleted }.forEach { t -> vtodo(out, t, source) }
+        source.todos.filter { !it.deleted }.forEach { t -> vtodo(out, t, source, zone) }
         out.line("END:VCALENDAR")
         return out.toString()
     }
 
-    private fun vtodo(out: StringBuilder, t: Todo, source: ExportSource) {
+    private fun vtodo(out: StringBuilder, t: Todo, source: ExportSource, zone: TimeZone) {
         out.line("BEGIN:VTODO")
         out.line("UID:${t.syncId}$UID_HOST")
         out.line("DTSTAMP:${utc(t.updatedAt)}")
@@ -40,7 +40,6 @@ object VTodo {
         out.line("LAST-MODIFIED:${utc(t.updatedAt)}")
         out.line("SUMMARY:${escape(t.title)}")
         if (t.notes.isNotBlank()) out.line("DESCRIPTION:${escape(t.notes)}")
-        val zone = TimeZone.currentSystemDefault()
         t.dueAt?.let { due ->
             if (t.dueAllDay) out.line("DUE;VALUE=DATE:${localDate(due, zone)}") else out.line("DUE:${utc(due)}")
         }
@@ -58,23 +57,44 @@ object VTodo {
     }
 
     fun parse(text: String, zone: TimeZone): List<ImportedTask> {
-        val lines = unfold(text)
+        val lines = unfold(text.removePrefix("\uFEFF"))
         val tasks = mutableListOf<ImportedTask>()
-        var props: MutableMap<String, Pair<Map<String, String>, String>>? = null
+        var props: MutableMap<String, MutableList<Pair<Map<String, String>, String>>>? = null
+        var subDepth = 0
         for (line in lines) {
             when {
-                line.equals("BEGIN:VTODO", true) -> props = mutableMapOf()
-                line.equals("END:VTODO", true) -> props?.let { tasks += toTask(it, zone) }.also { props = null }
-                props != null -> parseProperty(line)?.let { (name, params, value) -> props!![name] = params to value }
+                line.equals("BEGIN:VTODO", true) -> {
+                    props = mutableMapOf()
+                    subDepth = 0
+                }
+                line.equals("END:VTODO", true) -> {
+                    props?.let { tasks += toTask(it, zone) }
+                    props = null
+                    subDepth = 0
+                }
+                props != null && line.startsWith("BEGIN:", ignoreCase = true) -> subDepth++
+                props != null && line.startsWith("END:", ignoreCase = true) -> subDepth = (subDepth - 1).coerceAtLeast(0)
+                props != null && subDepth == 0 -> parseProperty(line)?.let { (name, params, value) ->
+                    props.getOrPut(name) { mutableListOf() }.add(params to value)
+                }
             }
         }
         return tasks
     }
 
-    private fun toTask(p: Map<String, Pair<Map<String, String>, String>>, zone: TimeZone): ImportedTask {
-        fun v(name: String) = p[name]?.second
-        fun at(name: String) = p[name]?.let { (params, value) -> parseDateTime(value, params, zone) }
+    private fun toTask(p: Map<String, List<Pair<Map<String, String>, String>>>, zone: TimeZone): ImportedTask {
+        fun v(name: String) = p[name]?.lastOrNull()?.second
+        fun at(name: String) = p[name]?.lastOrNull()?.let { (params, value) -> parseDateTime(value, params, zone) }
         val due = at("DUE")
+        val tags = p["CATEGORIES"].orEmpty()
+            .flatMap { (_, raw) -> splitUnescapedCommas(raw) }
+            .map { unescape(it).trim() }
+            .filter { it.isNotEmpty() }
+        val parentRef = p["RELATED-TO"].orEmpty()
+            .firstOrNull { (params, _) ->
+                val rel = params["RELTYPE"]
+                rel == null || rel.equals("PARENT", ignoreCase = true)
+            }?.second?.substringBefore(UID_HOST)
         return ImportedTask(
             title = unescape(v("SUMMARY").orEmpty()),
             notes = unescape(v("DESCRIPTION").orEmpty()),
@@ -84,13 +104,13 @@ object VTodo {
             priority = fromIcalPriority(v("PRIORITY")?.toIntOrNull() ?: 0),
             listName = v("X-TODO-LIST")?.let { unescape(it) },
             section = v("X-TODO-SECTION")?.let { unescape(it) },
-            tags = v("CATEGORIES")?.split(',')?.map { unescape(it).trim() }?.filter { it.isNotEmpty() }.orEmpty(),
+            tags = tags,
             recurrence = v("X-TODO-RECURRENCE") ?: v("RRULE"),
             startAt = at("DTSTART")?.first,
             createdAt = at("CREATED")?.first,
             completedAt = at("COMPLETED")?.first,
             ref = v("UID")?.substringBefore(UID_HOST),
-            parentRef = v("RELATED-TO")?.substringBefore(UID_HOST),
+            parentRef = parentRef,
         )
     }
 
@@ -126,12 +146,57 @@ object VTodo {
     }.getOrNull()
 
     private fun parseProperty(line: String): Triple<String, Map<String, String>, String>? {
-        val colon = line.indexOf(':').takeIf { it > 0 } ?: return null
-        val head = line.substring(0, colon).split(';')
+        val colon = findUnquoted(line, ':').takeIf { it > 0 } ?: return null
+        val head = splitUnquoted(line.substring(0, colon), ';')
         val params = head.drop(1).mapNotNull { kv ->
-            kv.split('=', limit = 2).takeIf { it.size == 2 }?.let { it[0].uppercase() to it[1] }
+            kv.split('=', limit = 2).takeIf { it.size == 2 }
+                ?.let { it[0].uppercase() to it[1].removeSurrounding("\"") }
         }.toMap()
         return Triple(head[0].uppercase(), params, line.substring(colon + 1))
+    }
+
+    private fun findUnquoted(s: String, target: Char): Int {
+        var inQuotes = false
+        for (i in s.indices) {
+            val c = s[i]
+            if (c == '"') inQuotes = !inQuotes else if (c == target && !inQuotes) return i
+        }
+        return -1
+    }
+
+    private fun splitUnquoted(s: String, sep: Char): List<String> {
+        val parts = mutableListOf<String>()
+        var start = 0
+        var inQuotes = false
+        for (i in s.indices) {
+            val c = s[i]
+            if (c == '"') {
+                inQuotes = !inQuotes
+            } else if (c == sep && !inQuotes) {
+                parts += s.substring(start, i)
+                start = i + 1
+            }
+        }
+        parts += s.substring(start)
+        return parts
+    }
+
+    private fun splitUnescapedCommas(s: String): List<String> {
+        val parts = mutableListOf<String>()
+        var start = 0
+        var escaped = false
+        for (i in s.indices) {
+            when {
+                escaped -> escaped = false
+                s[i] == '\\' -> escaped = true
+                s[i] == ',' -> {
+                    parts += s.substring(start, i)
+                    start = i + 1
+                }
+            }
+        }
+        parts += s.substring(start)
+        return parts
     }
 
     private fun unfold(text: String): List<String> {
@@ -170,7 +235,13 @@ object VTodo {
         return i.coerceAtLeast(1)
     }
 
-    private fun escape(s: String) = s.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace("\n", "\\n")
+    private fun escape(s: String) = s
+        .replace("\r\n", "\n")
+        .replace("\r", "\n")
+        .replace("\\", "\\\\")
+        .replace(";", "\\;")
+        .replace(",", "\\,")
+        .replace("\n", "\\n")
     /**
      * Single left-to-right pass. Chained replaces are wrong here: once `\\` unescapes to `\`,
      * a following `n` (or `,`, `;`) would read as a new escape, so a literal backslash-n

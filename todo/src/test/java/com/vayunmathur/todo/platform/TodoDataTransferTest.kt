@@ -223,4 +223,28 @@ class TodoDataTransferTest {
         val read = transfer.read(uri)
         assertEquals(listOf("Round trip task"), read.map { it.title })
     }
+
+    @Test fun readDetectsQuotedCsvHeaderAndImportRegistersSectionsAndGuardsCycles() = runTest {
+        val transfer = TodoDataTransfer(context, repo)
+        val quotedCsv = "\"Title\",\"List\",\"Section\"\r\n\"Quoted task\",\"Projects\",\"Backlog\"\r\n"
+        val parsed = transfer.read(inputUri("quoted.csv", quotedCsv.toByteArray()))
+        assertEquals(1, parsed.size)
+        assertEquals("Quoted task", parsed.single().title)
+        assertEquals("Projects", parsed.single().listName)
+        assertEquals("Backlog", parsed.single().section)
+
+        transfer.import(
+            listOf(
+                ImportedTask(title = "Sec task", listName = "Projects", section = "Backlog", ref = "dup"),
+                ImportedTask(title = "Self parent", ref = "self", parentRef = "self"),
+                ImportedTask(title = "Dup ref second", ref = "dup"),
+            ),
+        )
+        val projects = repo.getLists().single { it.name == "Projects" }
+        assertEquals(listOf("Backlog"), projects.sections)
+        val self = repo.getAll().single { it.title == "Self parent" }
+        assertNull(self.parentSyncId)
+        val allSyncIds = repo.getAll().map { it.syncId }
+        assertEquals(allSyncIds.size, allSyncIds.toSet().size)
+    }
 }

@@ -227,6 +227,19 @@ class TodoRepositoryTest {
         assertNotNull(repo.getBySyncId("kept"))
     }
 
+    @Test fun maintainDoesNotRewriteWhenTopLevelAndSubtasksShareInitialPosition() = runTest {
+        val stamp = 5_000L
+        db.todoDao().upsertRaw(Todo(syncId = "p", title = "Parent", position = 1024.0, updatedAt = stamp))
+        db.todoDao().upsertRaw(
+            Todo(syncId = "s", title = "Sub", parentSyncId = "p", position = 1024.0, updatedAt = stamp),
+        )
+        repo.maintain(now = 10_000L)
+        assertEquals(stamp, repo.getBySyncId("p")!!.updatedAt)
+        assertEquals(stamp, repo.getBySyncId("s")!!.updatedAt)
+        assertEquals(1024.0, repo.getBySyncId("p")!!.position)
+        assertEquals(1024.0, repo.getBySyncId("s")!!.position)
+    }
+
     @Test fun inTransactionRollsThroughRepositoryWrites() = runTest {
         val count = repo.inTransaction {
             repo.upsert(Todo(syncId = "t1", title = "One"))

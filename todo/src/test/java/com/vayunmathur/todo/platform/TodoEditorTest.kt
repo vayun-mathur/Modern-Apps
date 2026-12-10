@@ -297,4 +297,29 @@ class TodoEditorTest {
         await("state follows store") { editor.state.value?.title == "From elsewhere" }
         editor.close()
     }
+
+    @Test fun closeWithDirtyEditDoesNotResurrectExternallyDeletedTask() = runBlocking {
+        repo.upsert(Todo(syncId = "ext-del", title = "Original"))
+        val stored = repo.getBySyncId("ext-del")!!
+        val editor = editorFor(id = stored.id)
+        await("load") { editor.state.value?.title == "Original" }
+        editor.update { it.copy(title = "Edited right before delete") }
+        // External delete (e.g. DeleteTodoDialog) tombstones the row before editor closes.
+        repo.tombstone(stored)
+        editor.close()
+        Thread.sleep(500)
+        assertTrue(repo.getBySyncId("ext-del")!!.deleted)
+    }
+
+    @Test fun flushAndRunSavesNewTaskAndReportsAssignedId() = runBlocking {
+        val editor = editorFor(newSyncId = "flush-new")
+        await("template") { editor.state.value != null }
+        editor.update { it.copy(title = "Flush me") }
+        var savedId: Long? = null
+        editor.flushAndRun { savedId = it }
+        await("flush callback") { savedId != null }
+        assertTrue(savedId!! > 0L)
+        assertEquals(savedId, repo.getBySyncId("flush-new")!!.id)
+        editor.close()
+    }
 }

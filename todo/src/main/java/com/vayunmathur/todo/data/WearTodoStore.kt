@@ -127,12 +127,14 @@ class WearTodoStore internal constructor(
             val key = pageKey(page.pageKey, page.offset)
             val existing = _pages.value[key]
             if (existing != null && page.generatedAtMillis < existing.generatedAtMillis) return
-            // A fresh offset-0 slice invalidates older higher-offset slices for the same
-            // view so shifted rows cannot duplicate across slices; also drop any slice
-            // whose offset now lies at or past totalCount.
+            // A newer offset-0 slice invalidates older higher-offset slices for the same
+            // view so shifted rows cannot duplicate across slices; duplicate replays with
+            // the same generatedAtMillis keep cached higher slices intact. Also drop any
+            // slice whose offset now lies at or past totalCount.
+            val newerOffsetZero = page.offset == 0 && (existing == null || page.generatedAtMillis > existing.generatedAtMillis)
             val pruned = _pages.value.filterValues { slice ->
                 if (slice.pageKey != page.pageKey) return@filterValues true
-                if (page.offset == 0 && slice.offset > 0) return@filterValues false
+                if (newerOffsetZero && slice.offset > 0) return@filterValues false
                 if (slice.offset > 0 && slice.offset >= page.totalCount) return@filterValues false
                 true
             } + (key to page)
@@ -236,10 +238,37 @@ class WearTodoStore internal constructor(
         val pendingJson: String
         synchronized(lock) {
             // One pending op per (kind, task): a newer local action supersedes the
-            // older one. QUICK_ADDs are exempt (opId-keyed, each is a new task).
-            val updated = _pendingOps.value.filter {
-                op.kind == WearTodoOpKind.QUICK_ADD || it.kind != op.kind || it.syncId != op.syncId
-            } + op
+            // older one, merging partial EDIT fields so consecutive offline edits
+            // don't drop earlier fields, and coalescing SNOOZE_HOUR/SNOOZE_TOMORROW.
+            // QUICK_ADDs are exempt (opId-keyed, each is a new task).
+            val priorEdit = if (op.kind == WearTodoOpKind.EDIT) {
+                _pendingOps.value.lastOrNull { it.kind == WearTodoOpKind.EDIT && it.syncId == op.syncId }
+            } else {
+                null
+            }
+            val effective = if (priorEdit != null) {
+                op.copy(
+                    title = op.title ?: priorEdit.title,
+                    dueAt = when {
+                        op.clearDue -> null
+                        op.dueAt != null -> op.dueAt
+                        else -> priorEdit.dueAt
+                    },
+                    clearDue = when {
+                        op.clearDue -> true
+                        op.dueAt != null -> false
+                        else -> priorEdit.clearDue
+                    },
+                    priority = op.priority ?: priorEdit.priority,
+                )
+            } else {
+                op
+            }
+            val updated = _pendingOps.value.filter { existing ->
+                effective.kind == WearTodoOpKind.QUICK_ADD ||
+                    existing.syncId != effective.syncId ||
+                    !supersedes(effective.kind, existing.kind)
+            } + effective
             _pendingOps.value = updated
             pendingJson = WearTodoProtocol.json.encodeToString(updated)
         }
@@ -247,6 +276,12 @@ class WearTodoStore internal constructor(
         onTileUpdate()
         onPendingQueued()
     }
+
+    private fun supersedes(incoming: WearTodoOpKind, existing: WearTodoOpKind): Boolean =
+        incoming == existing || (incoming.isSnooze() && existing.isSnooze())
+
+    private fun WearTodoOpKind.isSnooze(): Boolean =
+        this == WearTodoOpKind.SNOOZE_HOUR || this == WearTodoOpKind.SNOOZE_TOMORROW
 
     private fun prunePendingLocked(filter: (List<WearTodoOp>) -> List<WearTodoOp>): String? {
         val current = _pendingOps.value

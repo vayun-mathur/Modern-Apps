@@ -159,7 +159,7 @@ class RelayTodoProvider : ContentProvider() {
     override fun insert(uri: Uri, values: ContentValues?): Uri? {
         val v = values ?: return null
         return guarded("insert", uri, null) { repo ->
-            handleUpsert(repo, uri, v)?.let { Uri.withAppendedPath(uri, it) }
+            repo.inTransaction { handleUpsert(repo, uri, v) }?.let { Uri.withAppendedPath(uri, it) }
         }
     }
 
@@ -175,7 +175,9 @@ class RelayTodoProvider : ContentProvider() {
         selectionArgs: Array<out String>?,
     ): Int {
         val v = values ?: return 0
-        return guarded("update", uri, 0) { repo -> if (handleUpsert(repo, uri, v) != null) 1 else 0 }
+        return guarded("update", uri, 0) { repo ->
+            if (repo.inTransaction { handleUpsert(repo, uri, v) } != null) 1 else 0
+        }
     }
 
     override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?): Int =

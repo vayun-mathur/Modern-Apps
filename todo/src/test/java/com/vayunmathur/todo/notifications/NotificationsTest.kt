@@ -83,4 +83,24 @@ class NotificationsTest {
         val pi = android.app.PendingIntent.getBroadcast(context, 1, Intent(context, ReminderReceiver::class.java), android.app.PendingIntent.FLAG_IMMUTABLE)
         alarms.arm(System.currentTimeMillis() + 100000, pi)
     }
+
+    @Test fun rearmOneKeepsCoScheduledRemindersIntact() {
+        val base = System.currentTimeMillis() + 3_600_000L
+        val repeating = Todo(
+            syncId = "rep1",
+            title = "Daily",
+            dueAt = base,
+            dueAllDay = false,
+            reminderAt = base,
+            recurrence = "FREQ=DAILY",
+        )
+        val oneTime = Todo(syncId = "one1", title = "One-time", reminderAt = base)
+        ReminderScheduler.reconcile(context, listOf(repeating, oneTime), now = base - 10_000L)
+        val prefs = context.getSharedPreferences("todo_reminders", Context.MODE_PRIVATE)
+        assertEquals(setOf("rep1", "one1"), prefs.getStringSet("scheduled", emptySet()))
+
+        // Re-arming only the repeating task after its fire instant must NOT drop one1.
+        ReminderScheduler.rearmOne(context, repeating, after = base + 1)
+        assertEquals(setOf("rep1", "one1"), prefs.getStringSet("scheduled", emptySet()))
+    }
 }

@@ -131,4 +131,15 @@ class QuickAddParserTest {
         assertEquals(listOf("#shop", "tomorrow"), r.tokens.map { text.substring(it.range) })
         assertEquals(listOf(QuickAddParser.Kind.TAG, QuickAddParser.Kind.DATE), r.tokens.map { it.kind })
     }
+
+    @Test
+    fun `overflowing relative dates and huge recurrence intervals do not crash`() {
+        val hugeDate = parse("Win in 999999999 years")
+        assertNull(hugeDate.dueAt)
+        assertEquals("Win in 999999999 years", hugeDate.title)
+        assertNull(parse("Task in 0 days").dueAt)
+        assertNull(parse("Task in -5 days").dueAt)
+        assertEquals(Recurrence.Daily(999), parse("Task every 50000 days").recurrence)
+        assertEquals(Recurrence.AfterCompletion(999), parse("Task every! 500 weeks").recurrence)
+    }
 }

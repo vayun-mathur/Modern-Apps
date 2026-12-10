@@ -8,6 +8,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -45,7 +46,7 @@ fun SubtaskList(subtasks: List<Todo>, canAdd: Boolean, actions: TodoActions, mod
                 modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
             )
         }
-        subtasks.forEach { sub -> SubtaskRow(sub, actions) }
+        subtasks.forEach { sub -> key(sub.syncId) { SubtaskRow(sub, actions) } }
         var text by remember { mutableStateOf("") }
         val add = {
             actions.addSubtask(text)
@@ -70,7 +71,7 @@ fun SubtaskList(subtasks: List<Todo>, canAdd: Boolean, actions: TodoActions, mod
 
 @Composable
 private fun SubtaskRow(sub: Todo, actions: TodoActions) {
-    var text by remember(sub.syncId) { mutableStateOf(sub.title) }
+    var text by remember(sub.syncId, sub.title) { mutableStateOf(sub.title) }
     val commit = { if (text != sub.title) actions.updateSubtask(sub.copy(title = text)) }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Checkbox(checked = sub.done, onCheckedChange = { actions.toggleSubtask(sub) })

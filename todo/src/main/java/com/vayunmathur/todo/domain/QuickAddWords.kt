@@ -72,12 +72,18 @@ internal object RecurrenceWords {
         state.consume(Kind.RECURRENCE, from, count)
     }
 
-    private fun unitRecurrence(unit: DateTimeUnit, n: Int, afterCompletion: Boolean): Recurrence = when (unit) {
-        DateTimeUnit.DAY -> if (afterCompletion) Recurrence.AfterCompletion(n) else Recurrence.Daily(n)
-        DateTimeUnit.WEEK ->
-            if (afterCompletion) Recurrence.AfterCompletion(n * DAYS_PER_WEEK) else Recurrence.Weekly(n)
-        DateTimeUnit.MONTH -> Recurrence.Monthly(n)
-        else -> Recurrence.Yearly(n)
+    private fun unitRecurrence(unit: DateTimeUnit, n: Int, afterCompletion: Boolean): Recurrence {
+        val clamped = n.coerceIn(1, MAX_INTERVAL)
+        return when (unit) {
+            DateTimeUnit.DAY -> if (afterCompletion) Recurrence.AfterCompletion(clamped) else Recurrence.Daily(clamped)
+            DateTimeUnit.WEEK -> if (afterCompletion) {
+                Recurrence.AfterCompletion((clamped.toLong() * DAYS_PER_WEEK).coerceAtMost(MAX_INTERVAL.toLong()).toInt())
+            } else {
+                Recurrence.Weekly(clamped)
+            }
+            DateTimeUnit.MONTH -> Recurrence.Monthly(clamped)
+            else -> Recurrence.Yearly(clamped)
+        }
     }
 
     private fun ordinalDay(word: String): Int? {
@@ -132,6 +138,7 @@ internal object RecurrenceWords {
 
     private const val DAYS_PER_WEEK = 7
     private const val MAX_DAY = 31
+    private const val MAX_INTERVAL = 999
 }
 
 /** "tomorrow", "next friday", "in 3 days", "jan 5", "2026-03-05", "3/5", … */
@@ -208,10 +215,11 @@ internal object DateWords {
     private fun relative(state: State, i: Int): Pair<LocalDate, Int>? {
         val n = when (val w = state.text(i + 1)) {
             "a", "an", "one" -> 1
-            else -> w?.toIntOrNull()
+            else -> w?.toIntOrNull()?.takeIf { it > 0 }
         } ?: return null
         val unit = state.text(i + 2)?.let { UNIT[it] } ?: return null
-        return state.today.plus(n, unit) to 3
+        val target = runCatching { state.today.plus(n, unit) }.getOrNull() ?: return null
+        return target to 3
     }
 
     private fun absolute(state: State, i: Int): Pair<LocalDate, Int>? {

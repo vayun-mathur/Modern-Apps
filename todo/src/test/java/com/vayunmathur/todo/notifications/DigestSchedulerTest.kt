@@ -26,4 +26,10 @@ class DigestSchedulerTest {
         // DST starts 2026-03-08 in New York.
         assertEquals(at(8, 8, 15), DigestScheduler.nextTrigger(8 * 60 + 15, now = at(7, 9), zone = zone))
     }
+
+    @Test
+    fun `clamps out-of-range minutes without throwing`() {
+        assertEquals(at(5, 0, 0), DigestScheduler.nextTrigger(-10L, now = at(4, 8), zone = zone))
+        assertEquals(at(4, 23, 59), DigestScheduler.nextTrigger(2_000L, now = at(4, 8), zone = zone))
+    }
 }

@@ -106,6 +106,26 @@ class ReceiversAndBackgroundTest {
         assertEquals(123L, stored.reminderAt)
     }
 
+    @Test fun reminderActionSnoozeIgnoresDoneAndDeletedTasks() = runBlocking {
+        repo.upsert(Todo(syncId = "done-snz", title = "Done", done = true, completedAt = 10L, reminderAt = 100L))
+        repo.upsert(Todo(syncId = "del-snz", title = "Deleted", deleted = true, reminderAt = 200L))
+        deliver(
+            ReminderActionReceiver::class.java,
+            Intent(ReminderActionReceiver.ACTION_SNOOZE)
+                .putExtra(ReminderScheduler.EXTRA_SYNC_ID, "done-snz")
+                .putExtra(ReminderActionReceiver.EXTRA_SNOOZE, ReminderActionReceiver.SNOOZE_HOUR),
+        )
+        deliver(
+            ReminderActionReceiver::class.java,
+            Intent(ReminderActionReceiver.ACTION_SNOOZE)
+                .putExtra(ReminderScheduler.EXTRA_SYNC_ID, "del-snz")
+                .putExtra(ReminderActionReceiver.EXTRA_SNOOZE, ReminderActionReceiver.SNOOZE_HOUR),
+        )
+        Thread.sleep(300)
+        assertEquals(100L, repo.getBySyncId("done-snz")!!.reminderAt)
+        assertEquals(200L, repo.getBySyncId("del-snz")!!.reminderAt)
+    }
+
     // --- BootReceiver + TodoBackground ---
 
     @Test fun bootReceiverRearmsRemindersAndIgnoresOtherActions() = runBlocking {

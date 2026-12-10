@@ -135,6 +135,16 @@ class ReminderReceiverCalendarTest {
         assertTrue(shadowNotifications().allNotifications.isEmpty())
     }
 
+    @Test fun digestStaysSilentWhenDisabled() = runBlocking {
+        val settings = TodoSettings(context)
+        settings.setDigestEnabled(false)
+        repo.upsert(Todo(syncId = "today-off", title = "Due today", dueAt = System.currentTimeMillis()))
+        deliver(Intent(DigestScheduler.ACTION_DIGEST))
+        Thread.sleep(400)
+        shadowOf(android.os.Looper.getMainLooper()).idle()
+        assertTrue(shadowNotifications().allNotifications.isEmpty())
+    }
+
     // --- CalendarMirror permission / provider-absent paths ---
 
     @Test fun calendarMirrorWithoutPermissionIsNoOpEvenWithDueTasks() {

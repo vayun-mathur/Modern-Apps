@@ -220,7 +220,17 @@ internal fun WearTodoTaskContent(
                 )
             }
         }
-        wearOpenOnPhoneItem(onClick = { scope.launch { WearLinkBridge.get(context).sendMessage("/todo/open-on-phone", ByteArray(0)) } }, icon = { IconMobileArrowRight(tint = LocalContentColor.current) })
+        wearOpenOnPhoneItem(
+            onClick = {
+                scope.launch {
+                    WearLinkBridge.get(context).sendMessage(
+                        "/todo/open-on-phone",
+                        (task?.syncId ?: "").encodeToByteArray(),
+                    )
+                }
+            },
+            icon = { IconMobileArrowRight(tint = LocalContentColor.current) },
+        )
         if (task != null) {
             wearDeleteItem(label = "Delete task", onClick = { onConfirmDelete(task.syncId) }, icon = { IconDelete(tint = LocalContentColor.current) })
         }

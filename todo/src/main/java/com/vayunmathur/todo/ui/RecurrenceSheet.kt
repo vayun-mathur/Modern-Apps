@@ -133,15 +133,21 @@ private fun CustomRecurrence(current: Recurrence?, onSet: (Recurrence) -> Unit) 
             onSet(
                 when {
                     fromCompletion && unit == Unit4.DAYS -> Recurrence.AfterCompletion(n)
-                    fromCompletion && unit == Unit4.WEEKS -> Recurrence.AfterCompletion(n * DAYS_PER_WEEK)
+                    fromCompletion && unit == Unit4.WEEKS ->
+                        Recurrence.AfterCompletion((n * DAYS_PER_WEEK).coerceAtMost(MAX_INTERVAL))
                     unit == Unit4.DAYS -> Recurrence.Daily(n)
                     unit == Unit4.WEEKS -> Recurrence.Weekly(n, days)
                     // Preserve an explicit anchor day (e.g. 31, pinned when a
                     // clamped monthly task rolled forward): this form has no
                     // day picker, so re-saving must not drop it back to null.
+                    // When the user turns off "Last day of month", clear LAST_DAY.
                     unit == Unit4.MONTHS -> Recurrence.Monthly(
                         n,
-                        if (lastDay) Recurrence.LAST_DAY else (current as? Recurrence.Monthly)?.dayOfMonth,
+                        if (lastDay) {
+                            Recurrence.LAST_DAY
+                        } else {
+                            (current as? Recurrence.Monthly)?.dayOfMonth?.takeIf { it != Recurrence.LAST_DAY }
+                        },
                     )
                     // Likewise preserve a pinned yearly anchor (Feb 29): this
                     // form has no month/day picker, so re-saving must not drop it.

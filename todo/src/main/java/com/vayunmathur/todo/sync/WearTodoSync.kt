@@ -139,8 +139,12 @@ class WearTodoSync private constructor(context: Context) {
                         return
                     }
                     scope.launch {
-                        val changed = runCatching { applyWearOp(op) }.getOrElse {
-                            Log.status(TAG, "wear op ${op.kind} failed: ${it.message}")
+                        val changed = try {
+                            applyWearOp(op)
+                        } catch (ce: kotlinx.coroutines.CancellationException) {
+                            throw ce
+                        } catch (t: Throwable) {
+                            Log.status(TAG, "wear op ${op.kind} failed: ${t.message}")
                             return@launch
                         }
                         if (changed || op.opId.isNotBlank()) refreshPublished()
@@ -267,9 +271,13 @@ class WearTodoSync private constructor(context: Context) {
         return catalogSent
     }
 
-    private suspend fun defaultViewKey(): String = runCatching {
+    private suspend fun defaultViewKey(): String = try {
         com.vayunmathur.todo.data.TodoSettings(appContext).defaultView.first().key
-    }.getOrDefault(TodoView.Today.key)
+    } catch (ce: kotlinx.coroutines.CancellationException) {
+        throw ce
+    } catch (_: Throwable) {
+        TodoView.Today.key
+    }
 
     /** Build the view catalog (smart views, lists, tags — the phone drawer) and publish it. */
     suspend fun publishCatalog(): Boolean {
@@ -319,16 +327,14 @@ class WearTodoSync private constructor(context: Context) {
             )
         }
         for (tag in TodoQuery.allTags(todos)) {
+            val view = TodoView.Tagged(tag)
+            val model = TodoQuery.build(TodoQuery.Input(todos, lists, view, now = now, zone = zone))
             views += WearTodoViewEntry(
-                key = TodoView.Tagged(tag).key,
+                key = view.key,
                 title = tag,
                 kind = "TAG",
-                openCount = todos.count {
-                    !it.done && it.parentSyncId == null && it.tags.any { t -> t.equals(tag, true) }
-                },
-                totalCount = todos.count {
-                    it.parentSyncId == null && it.tags.any { t -> t.equals(tag, true) }
-                },
+                openCount = model.openCount,
+                totalCount = model.openCount + model.completed.size,
             )
         }
         return buildWearCatalog(views, now, defaultViewKey(), ackedOpIds = ackedOpIdsSnapshot())
@@ -502,7 +508,7 @@ class WearTodoSync private constructor(context: Context) {
                         title = op.title?.trim()?.take(WearTodoProtocol.MAX_TITLE_CHARS)
                             ?.takeIf { it.isNotEmpty() } ?: todo.title,
                         dueAt = newDueAt,
-                        reminderAt = Reminders.shifted(todo.reminderAt, todo.dueAt, newDueAt),
+                        reminderAt = Reminders.shifted(todo.reminderAt, todo.dueAt, newDueAt, zone, todo.dueAllDay),
                         dueAllDay = if (dueUpdated) true else todo.dueAllDay,
                         priority = op.priority?.coerceIn(Todo.PRIORITY_NONE, Todo.PRIORITY_MAX)
                             ?: todo.priority,
@@ -555,7 +561,8 @@ class WearTodoSync private constructor(context: Context) {
                     },
                 dueAllDay = if (parsed.dueAt != null) parsed.dueAllDay else true,
                 recurrence = parsed.recurrence?.serialize(),
-                tags = (view as? TodoView.Tagged)?.let { listOf(it.tag) }.orEmpty() + parsed.tags,
+                tags = ((view as? TodoView.Tagged)?.let { listOf(it.tag) }.orEmpty() + parsed.tags)
+                    .distinctBy { it.lowercase() },
                 priority = when {
                     parsed.priority != 0 -> parsed.priority
                     view == TodoView.Priority -> 1

@@ -126,14 +126,19 @@ class TodoRepository private constructor(
 
     // --- Housekeeping ---
 
-    /** On launch: drop stale unsynced tombstones and repair colliding positions. */
-    suspend fun maintain(now: Long = System.currentTimeMillis()) {
+    /** On launch: drop stale unsynced tombstones and repair colliding positions per ordering space. */
+    suspend fun maintain(now: Long = System.currentTimeMillis()) = inTransaction {
         dao.deleteUnsyncedTombstones(TombstonePolicy.cutoff(now))
-        val ordered = dao.getAll().sortedWith(compareBy({ it.position }, { it.createdAt }))
-        if (Positions.needsRenormalize(ordered.map { it.position })) {
-            val keys = Positions.renormalized(ordered.size)
-            dao.upsertAll(ordered.mapIndexed { i, t -> t.withPosition(keys[i]) })
+        val byParent = dao.getAll().groupBy { it.parentSyncId }
+        val toUpdate = mutableListOf<Todo>()
+        for ((_, group) in byParent) {
+            val ordered = group.sortedWith(compareBy({ it.position }, { it.createdAt }))
+            if (Positions.needsRenormalize(ordered.map { it.position })) {
+                val keys = Positions.renormalized(ordered.size)
+                ordered.forEachIndexed { i, t -> toUpdate += t.withPosition(keys[i]) }
+            }
         }
+        if (toUpdate.isNotEmpty()) dao.upsertAll(toUpdate)
     }
 
     /** Holds the process-wide TodoRepository singleton. */

@@ -22,6 +22,19 @@ class IntentRouterTest {
         IntentRouter.consume()
         assertNull(IntentRouter.pending.value)
     }
+
+    @Test fun wearOpenOnPhoneEntityIdOpensTask() {
+        IntentRouter.consume()
+        IntentRouter.handle(
+            Intent().putExtra(com.vayunmathur.library.wearlink.conduit.OpenOnPhoneContract.EXTRA_ENTITY_ID, "wear-task-1"),
+        )
+        assertEquals(IntentRouter.Request.OpenTask("wear-task-1"), IntentRouter.pending.value)
+        IntentRouter.consume()
+        IntentRouter.handle(
+            Intent().putExtra(com.vayunmathur.library.wearlink.conduit.OpenOnPhoneContract.EXTRA_ENTITY_ID, "  "),
+        )
+        assertNull(IntentRouter.pending.value)
+    }
     @Test fun openViewExtra() {
         IntentRouter.handle(Intent().putExtra(IntentRouter.EXTRA_VIEW, "today"))
         assertEquals(IntentRouter.Request.OpenView("today"), IntentRouter.pending.value)

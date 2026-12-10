@@ -161,13 +161,13 @@ class CompleteTaskAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         val syncId = parameters[SYNC_ID] ?: return
         val repo = TodoRepository.get(context)
-        val todo: Todo = repo.getBySyncId(syncId) ?: return
-        if (!todo.done) {
+        val todo: Todo? = repo.getBySyncId(syncId)
+        if (todo != null && !todo.done && !todo.deleted) {
             repo.setDone(todo, true)
-            // Refresh directly: TodoBackground may not be alive in this
-            // (widget-host) process, so don't rely on its data-change flow.
-            TodayWidget().updateAll(context)
         }
+        // Refresh directly: TodoBackground may not be alive in this
+        // (widget-host) process, and stale done/deleted rows must also clear.
+        TodayWidget().updateAll(context)
     }
 
     /** Action parameter key carrying the sync id of the task to complete from the widget. */

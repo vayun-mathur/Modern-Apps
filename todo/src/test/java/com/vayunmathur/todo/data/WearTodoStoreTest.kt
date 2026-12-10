@@ -272,4 +272,31 @@ class WearTodoStoreTest {
         completeQuickAddNavigation(fromHome = false, pageKey = "inbox", navigate = stack::navigate)
         assertEquals(listOf(WearRoute.Home, WearRoute.Page("inbox")), stack.entries)
     }
+
+    @Test
+    fun `consecutive offline edits merge fields, snoozes coalesce, and duplicate offset-0 keeps higher slices`() = runTest {
+        val store = newStore()
+        val due = DueDates.startOfDay(LocalDate(2026, 1, 20), TimeZone.UTC)
+        store.edit(syncId = "t1", title = "Renamed", dueAt = due, clearDue = false, priority = 0, pageKey = "today")
+        store.edit(syncId = "t1", title = null, dueAt = null, clearDue = false, priority = 2, pageKey = "today")
+        val merged = store.pendingOps.value.single()
+        assertEquals("Renamed", merged.title)
+        assertEquals(due, merged.dueAt)
+        assertFalse(merged.clearDue)
+        assertEquals(2, merged.priority)
+
+        // Snooze hour then snooze tomorrow coalesces to a single snooze op.
+        store.snooze("t2", tomorrow = false, pageKey = "today")
+        store.snooze("t2", tomorrow = true, pageKey = "today")
+        val snoozes = store.pendingOps.value.filter { it.syncId == "t2" }
+        assertEquals(1, snoozes.size)
+        assertEquals(WearTodoOpKind.SNOOZE_TOMORROW, snoozes.single().kind)
+
+        // Duplicate offset-0 replay with the same generatedAtMillis preserves cached offset-20 slice.
+        store.setPage(WearTodoPage(pageKey = "all", generatedAtMillis = 1_000L, offset = 0, totalCount = 25))
+        store.setPage(WearTodoPage(pageKey = "all", generatedAtMillis = 1_000L, offset = 20, totalCount = 25))
+        store.setPage(WearTodoPage(pageKey = "all", generatedAtMillis = 1_000L, offset = 0, totalCount = 25))
+        assertEquals(listOf(0, 20), store.pagesFor("all").map { it.offset })
+        store.awaitPersisted()
+    }
 }

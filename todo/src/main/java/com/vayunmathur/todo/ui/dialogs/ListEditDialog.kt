@@ -42,12 +42,12 @@ import com.vayunmathur.library.ui.R as UiR
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ListEditDialog(list: TodoList?, onSave: (TodoList) -> Unit, onDelete: ((TodoList) -> Unit)?, onDismiss: () -> Unit) {
-    val base = list ?: TodoList()
-    var name by remember { mutableStateOf(base.name) }
-    var color by remember { mutableStateOf(base.color) }
-    var icon by remember { mutableStateOf(base.icon) }
-    var sections by remember { mutableStateOf(base.sections) }
-    var newSection by remember { mutableStateOf("") }
+    val base = remember(list?.syncId) { list ?: TodoList() }
+    var name by remember(list?.syncId) { mutableStateOf(base.name) }
+    var color by remember(list?.syncId) { mutableStateOf(base.color) }
+    var icon by remember(list?.syncId) { mutableStateOf(base.icon) }
+    var sections by remember(list?.syncId) { mutableStateOf(base.sections) }
+    var newSection by remember(list?.syncId) { mutableStateOf("") }
 
     AlertDialog(
         onDismissRequest = onDismiss,

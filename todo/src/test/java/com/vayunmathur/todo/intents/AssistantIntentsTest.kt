@@ -193,8 +193,11 @@ class AssistantIntentsTest {
     }
 
     @Test fun completeMissingReturnsFalse() = runBlocking {
+        repo.upsert(Todo(syncId = "untitled", title = ""))
         assertFalse(CompleteTodoIntent().performCalculation(CompleteTodoData(id = "nope", title = "Nope")))
+        assertFalse(CompleteTodoIntent().performCalculation(CompleteTodoData(id = "nope", title = "")))
         assertFalse(CompleteTodoIntent().performCalculation(CompleteTodoData()))
+        assertFalse(repo.getBySyncId("untitled")!!.done)
     }
 
     @Test fun completeBlankIdFallsThroughToTitle() = runBlocking {
@@ -243,13 +246,16 @@ class AssistantIntentsTest {
     @Test fun completeTaskActionCompletesAndIgnoresMissingOrDone() = runBlocking {
         repo.upsert(Todo(syncId = "w1", title = "Widget task"))
         repo.upsert(Todo(syncId = "w2", title = "Already done", done = true, completedAt = 1L))
+        repo.upsert(Todo(syncId = "w3", title = "Deleted", deleted = true))
         val action = CompleteTaskAction()
         action.onAction(context, AppWidgetId(13), actionParametersOf(CompleteTaskAction.SYNC_ID to "w1"))
         assertTrue(repo.getBySyncId("w1")!!.done)
         action.onAction(context, AppWidgetId(13), actionParametersOf(CompleteTaskAction.SYNC_ID to "w2"))
+        action.onAction(context, AppWidgetId(13), actionParametersOf(CompleteTaskAction.SYNC_ID to "w3"))
         action.onAction(context, AppWidgetId(13), actionParametersOf(CompleteTaskAction.SYNC_ID to "missing"))
         // No SYNC_ID parameter at all: returns without touching anything.
         action.onAction(context, AppWidgetId(13), actionParametersOf())
         assertEquals(1, repo.getAll().count { it.done && it.syncId == "w2" })
+        assertFalse(repo.getBySyncId("w3")!!.done)
     }
 }

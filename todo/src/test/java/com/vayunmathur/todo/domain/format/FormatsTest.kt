@@ -132,4 +132,63 @@ class FormatsTest {
         assertEquals(DueDates.at(LocalDate(2026, 3, 5), LocalTime(9, 0), zone), t.dueAt)
         assertEquals(false, t.dueAllDay)
     }
+
+    @Test
+    fun `icalendar ignores nested VALARM properties, respects quoted params, RELTYPE, and escaped categories`() {
+        val ics = """
+            BEGIN:VCALENDAR
+            BEGIN:VTODO
+            UID:task-1
+            SUMMARY:Real title
+            DESCRIPTION:Real notes
+            DUE;TZID="America/Los_Angeles":20260305T090000
+            CATEGORIES:home\,yard,urgent
+            CATEGORIES:work
+            RELATED-TO;RELTYPE=PARENT:parent-1
+            RELATED-TO;RELTYPE=CHILD:child-1
+            BEGIN:VALARM
+            ACTION:DISPLAY
+            SUMMARY:Alarm summary that must not overwrite
+            DESCRIPTION:Alarm body that must not overwrite
+            TRIGGER:-PT15M
+            END:VALARM
+            END:VTODO
+            BEGIN:VTODO
+            UID:task-2
+            SUMMARY:Sibling only
+            DUE;TZID="UTC+01:00":20260305T100000
+            RELATED-TO;RELTYPE=SIBLING:sib-1
+            END:VTODO
+            END:VCALENDAR
+        """.trimIndent()
+        val parsed = VTodo.parse("\uFEFF$ics", zone)
+        assertEquals(2, parsed.size)
+        val t1 = parsed[0]
+        assertEquals("Real title", t1.title)
+        assertEquals("Real notes", t1.notes)
+        assertEquals(DueDates.at(LocalDate(2026, 3, 5), LocalTime(9, 0), zone), t1.dueAt)
+        assertEquals(listOf("home,yard", "urgent", "work"), t1.tags)
+        assertEquals("parent-1", t1.parentRef)
+
+        val t2 = parsed[1]
+        assertEquals("Sibling only", t2.title)
+        assertEquals(null, t2.parentRef)
+        assertEquals(DueDates.at(LocalDate(2026, 3, 5), LocalTime(10, 0), TimeZone.of("UTC+01:00")), t2.dueAt)
+    }
+
+    @Test
+    fun `icalendar normalizes CRLF in notes and csv and todotxt handle BOM and huge recurrence`() {
+        val crlfTodo = Todo(syncId = "c1", title = "CRLF", notes = "a\r\nb\rc", createdAt = day(3, 1))
+        val exported = VTodo.export(ExportSource(listOf(crlfTodo), emptyList()), zone)
+        assertTrue("\r\r" !in exported)
+        val back = VTodo.parse(exported, zone).single()
+        assertEquals("a\nb\nc", back.notes)
+
+        val bomCsv = "\uFEFFTitle,Notes\r\nFrom BOM,hello\r\n"
+        assertEquals("From BOM", TodoCsv.parse(bomCsv, zone).single().title)
+
+        val bomTxt = TodoTxt.parse("\uFEFFx 2026-03-01 Done rec:500000000w", zone).single()
+        assertTrue(bomTxt.done)
+        assertEquals(Recurrence.AfterCompletion(999), Recurrence.parse(bomTxt.recurrence))
+    }
 }

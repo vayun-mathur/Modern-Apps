@@ -84,6 +84,7 @@ fun TodoDetailScreen(state: TodoUiState, actions: TodoActions) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.move_to)) },
                     leadingIcon = { IconMove() },
+                    enabled = todo.id != 0L || todo.title.isNotBlank(),
                     onClick = {
                         menu = false
                         actions.openMoveToList()

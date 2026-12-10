@@ -184,7 +184,10 @@ sealed interface Recurrence {
             return when (parts["FREQ"]?.uppercase()) {
                 "DAILY" -> if (parts[X_FROM].equals("COMPLETION", true)) AfterCompletion(interval) else Daily(interval)
                 "WEEKLY" -> Weekly(interval, parseDays(parts["BYDAY"]))
-                "MONTHLY" -> Monthly(interval, parseMonthDay(parts["BYMONTHDAY"]))
+                "MONTHLY" -> Monthly(
+                    interval,
+                    parseMonthDay(parts["BYMONTHDAY"]?.substringBefore(',')),
+                )
                 "YEARLY" -> {
                     val anchorMonth = parts["BYMONTH"]?.toIntOrNull()
                         ?.let { n -> Month.entries.firstOrNull { it.number == n } }

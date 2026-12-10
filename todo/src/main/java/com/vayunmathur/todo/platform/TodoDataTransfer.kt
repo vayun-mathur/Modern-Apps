@@ -27,7 +27,7 @@ class TodoDataTransfer(private val context: Context, private val repo: TodoRepos
         val text = when (format) {
             ExportFormat.TODO_TXT -> TodoTxt.export(source, zone)
             ExportFormat.CSV -> TodoCsv.export(source, zone)
-            ExportFormat.ICALENDAR -> VTodo.export(source)
+            ExportFormat.ICALENDAR -> VTodo.export(source, zone)
         }
         context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(text.toByteArray(Charsets.UTF_8)) }
     }
@@ -37,9 +37,10 @@ class TodoDataTransfer(private val context: Context, private val repo: TodoRepos
         val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: ByteArray(0)
         val text = bytes.toString(Charsets.UTF_8).removePrefix("\uFEFF")
         val zone = TimeZone.currentSystemDefault()
+        val firstLine = text.lineSequence().firstOrNull().orEmpty().trimStart()
         return when {
             text.contains("BEGIN:VCALENDAR", ignoreCase = true) -> VTodo.parse(text, zone)
-            text.lineSequence().firstOrNull().orEmpty().startsWith("Title,", true) -> TodoCsv.parse(text, zone)
+            firstLine.startsWith("Title,", true) || firstLine.startsWith("\"Title\",", true) -> TodoCsv.parse(text, zone)
             else -> TodoTxt.parse(text, zone)
         }.filter { it.title.isNotBlank() }
     }
@@ -47,18 +48,37 @@ class TodoDataTransfer(private val context: Context, private val repo: TodoRepos
     /** Inserts [tasks] with fresh identities, creating missing lists by name. Returns the count. */
     suspend fun import(tasks: List<ImportedTask>): Int = repo.inTransaction {
         val lists = repo.getLists().associateBy { it.name.lowercase() }.toMutableMap()
-        val idsByRef = tasks.mapNotNull { it.ref }.associateWith { newSyncId() }
+        val idsByRef = mutableMapOf<String, String>()
+        val assignedSyncIds = tasks.map { task ->
+            val syncId = newSyncId()
+            if (task.ref != null && task.ref !in idsByRef) idsByRef[task.ref] = syncId
+            syncId
+        }
         var position = repo.nextPosition()
         val now = System.currentTimeMillis()
-        for (task in tasks) {
+        tasks.forEachIndexed { index, task ->
             val listSyncId = task.listName?.let { name ->
-                lists.getOrPut(name.lowercase()) {
-                    TodoList(name = name, position = repo.nextListPosition()).also { repo.upsertList(it) }
-                }.syncId
+                val key = name.lowercase()
+                var list = lists[key]
+                val section = task.section?.takeIf { it.isNotBlank() }
+                if (list == null) {
+                    val sections = listOfNotNull(section)
+                    val created = TodoList(name = name, position = repo.nextListPosition(), sections = sections)
+                    val id = repo.upsertList(created)
+                    list = created.copy(id = id)
+                    lists[key] = list
+                } else if (section != null && section !in list.sections) {
+                    val updated = list.copy(sections = list.sections + section)
+                    repo.upsertList(updated)
+                    list = updated
+                    lists[key] = list
+                }
+                list.syncId
             }
+            val parentSyncId = task.parentRef?.takeIf { it != task.ref }?.let { idsByRef[it] }
             repo.upsert(
                 Todo(
-                    syncId = task.ref?.let { idsByRef[it] } ?: newSyncId(),
+                    syncId = assignedSyncIds[index],
                     title = task.title,
                     notes = task.notes,
                     done = task.done,
@@ -72,7 +92,7 @@ class TodoDataTransfer(private val context: Context, private val repo: TodoRepos
                     startAt = task.startAt,
                     createdAt = task.createdAt ?: now,
                     completedAt = task.completedAt ?: if (task.done) now else null,
-                    parentSyncId = task.parentRef?.let { idsByRef[it] },
+                    parentSyncId = parentSyncId,
                     position = position,
                 ),
             )

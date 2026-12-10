@@ -20,10 +20,12 @@ import kotlinx.datetime.TimeZone
 object ReminderScheduler {
     const val ACTION_REMINDER = "com.vayunmathur.todo.action.REMINDER"
     const val EXTRA_SYNC_ID = "sync_id"
+    const val EXTRA_FIRE_AT = "fire_at"
 
     private const val PREFS = "todo_reminders"
     private const val KEY_SCHEDULED = "scheduled"
 
+    @Synchronized
     fun reconcile(context: Context, todos: List<Todo>, now: Long = System.currentTimeMillis()) {
         val alarms = context.getSystemService(AlarmManager::class.java) ?: return
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -36,17 +38,38 @@ object ReminderScheduler {
         prefs.edit { putStringSet(KEY_SCHEDULED, wanted) }
     }
 
+    /**
+     * Re-arms a single task's next reminder occurrence (e.g. a repeating task that just fired)
+     * without cancelling co-scheduled alarms for other tasks firing at the same instant.
+     */
+    @Synchronized
+    fun rearmOne(context: Context, todo: Todo, after: Long) {
+        val alarms = context.getSystemService(AlarmManager::class.java) ?: return
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val previous = prefs.getStringSet(KEY_SCHEDULED, emptySet()).orEmpty().toMutableSet()
+        val next = Reminders.nextFire(todo, after, TimeZone.currentSystemDefault())
+        if (next != null) {
+            schedule(context, alarms, todo.syncId, next)
+            previous.add(todo.syncId)
+        } else {
+            alarms.cancel(intent(context, todo.syncId))
+            previous.remove(todo.syncId)
+        }
+        prefs.edit { putStringSet(KEY_SCHEDULED, previous) }
+    }
+
     private fun schedule(context: Context, alarms: AlarmManager, syncId: String, at: Long) =
-        alarms.arm(at, intent(context, syncId))
+        alarms.arm(at, intent(context, syncId, at))
 
     /** The data URI keeps each task's PendingIntent distinct. */
-    private fun intent(context: Context, syncId: String): PendingIntent = PendingIntent.getBroadcast(
+    private fun intent(context: Context, syncId: String, fireAt: Long = 0L): PendingIntent = PendingIntent.getBroadcast(
         context,
         syncId.hashCode(),
         Intent(context, ReminderReceiver::class.java)
             .setAction(ACTION_REMINDER)
             .setData("todo://reminder/$syncId".toUri())
-            .putExtra(EXTRA_SYNC_ID, syncId),
+            .putExtra(EXTRA_SYNC_ID, syncId)
+            .putExtra(EXTRA_FIRE_AT, fireAt),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 }

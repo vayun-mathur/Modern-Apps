@@ -1,6 +1,7 @@
 package com.vayunmathur.todo.platform
 
 import android.content.Intent
+import com.vayunmathur.library.wearlink.conduit.OpenOnPhoneContract
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -36,7 +37,10 @@ object IntentRouter {
     }
 
     private fun parse(intent: Intent): Request? {
-        intent.getStringExtra(EXTRA_OPEN_TASK)?.let { return Request.OpenTask(it) }
+        intent.getStringExtra(EXTRA_OPEN_TASK)?.takeIf { it.isNotBlank() }?.let { return Request.OpenTask(it) }
+        intent.getStringExtra(OpenOnPhoneContract.EXTRA_ENTITY_ID)
+            ?.takeIf { it.isNotBlank() }
+            ?.let { return Request.OpenTask(it) }
         intent.getStringExtra(EXTRA_VIEW)?.let { return Request.OpenView(it) }
         return when (intent.action) {
             ACTION_QUICK_ADD -> Request.QuickAdd(intent.getStringExtra(Intent.EXTRA_TEXT).orEmpty())

@@ -21,10 +21,10 @@ class ReminderActionReceiver : BroadcastReceiver() {
         repo.appScope.launch {
             try {
                 ReminderNotifications.cancel(app, syncId)
-                val todo = repo.getBySyncId(syncId) ?: return@launch
+                val todo = repo.getBySyncId(syncId)?.takeIf { !it.deleted } ?: return@launch
                 when (intent.action) {
-                    ACTION_COMPLETE -> repo.setDone(todo, true)
-                    ACTION_SNOOZE -> {
+                    ACTION_COMPLETE -> if (!todo.done) repo.setDone(todo, true)
+                    ACTION_SNOOZE -> if (!todo.done) {
                         val until = snoozeUntil(intent.getIntExtra(EXTRA_SNOOZE, SNOOZE_HOUR))
                         repo.upsert(todo.copy(reminderAt = until))
                     }

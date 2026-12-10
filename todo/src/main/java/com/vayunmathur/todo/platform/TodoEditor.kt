@@ -69,8 +69,16 @@ class TodoEditor internal constructor(
 
     fun update(transform: (Todo) -> Todo) {
         if (finished) return
-        val current = _state.value ?: return
-        _state.value = transform(current)
+        var applied = false
+        _state.update { current ->
+            if (current == null) {
+                null
+            } else {
+                applied = true
+                transform(current)
+            }
+        }
+        if (!applied) return
         dirty = true
         saveJob?.cancel()
         saveJob = scope.launch {
@@ -81,15 +89,15 @@ class TodoEditor internal constructor(
 
     /** Completing a repeating task rolls it forward and reopens its subtasks. */
     fun setDone(done: Boolean) {
-        val before = _state.value ?: return
         val now = System.currentTimeMillis()
-        val after = if (done) {
-            Completion.complete(before, now, TimeZone.currentSystemDefault())
-        } else {
-            Completion.uncomplete(before)
+        val zone = TimeZone.currentSystemDefault()
+        var rolledSyncId: String? = null
+        update { current ->
+            val after = if (done) Completion.complete(current, now, zone) else Completion.uncomplete(current)
+            if (Completion.rolledForward(current, after)) rolledSyncId = current.syncId
+            after
         }
-        update { after }
-        if (Completion.rolledForward(before, after)) scope.launch { repository.reopenSubtasks(before.syncId) }
+        rolledSyncId?.let { syncId -> scope.launch { repository.reopenSubtasks(syncId) } }
     }
 
     /** Saves first so a brand-new parent exists before its first subtask. */
@@ -112,6 +120,17 @@ class TodoEditor internal constructor(
         }
     }
 
+    /** Flushes pending edits and invokes [onSaved] on Main with the persisted row id (if saved). */
+    fun flushAndRun(onSaved: (Long) -> Unit) {
+        scope.launch {
+            saveNow()
+            val id = _state.value?.id ?: 0L
+            if (id != 0L) {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { onSaved(id) }
+            }
+        }
+    }
+
     private suspend fun saveNow() {
         saveJob?.cancel()
         save()
@@ -121,6 +140,11 @@ class TodoEditor internal constructor(
         if (!dirty) return@withLock
         val value = _state.value ?: return@withLock
         if (value.id == 0L && value.title.isBlank()) return@withLock
+        // Never resurrect a task that was deleted externally (e.g. via DeleteTodoDialog or sync).
+        if (value.id != 0L && repository.getBySyncId(value.syncId)?.deleted == true) {
+            dirty = false
+            return@withLock
+        }
         dirty = false
         val newId = repository.upsert(value)
         if (value.id == 0L) {
@@ -149,8 +173,10 @@ class TodoEditor internal constructor(
         observeJob.cancel()
         scope.launch {
             save()
-            val value = _state.value ?: return@launch
-            if (createdHere && value.id != 0L && value.title.isBlank()) repository.tombstone(value)
+            mutex.withLock {
+                val value = _state.value ?: return@withLock
+                if (createdHere && value.id != 0L && value.title.isBlank()) repository.tombstone(value)
+            }
         }
     }
 

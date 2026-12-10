@@ -79,8 +79,11 @@ fun TodoListScreen(
     val title = viewTitle(state.view, state.lists)
     val listNames = remember(state.lists) { state.lists.map { QuickAddParser.ListName(it.syncId, it.name) } }
 
-    fun withUndo(message: String, before: List<Todo>) =
+    fun withUndoDelete(message: String, before: List<Todo>) =
         messenger.show(message, undo) { actions.restore(before) }
+
+    fun withUndoUpdate(message: String, before: List<Todo>) =
+        messenger.show(message, undo) { actions.upsertAll(before) }
 
     val handlers = TodoListRowHandlers(
         onToggle = { row ->
@@ -88,12 +91,15 @@ fun TodoListScreen(
             if (!row.todo.done) {
                 haptics.confirm()
                 val next = rolledDueDate(row.todo)
-                withUndo(next?.let { resources.getString(R.string.task_rolled, it) } ?: completedMsg, listOf(row.todo))
+                withUndoUpdate(
+                    next?.let { resources.getString(R.string.task_rolled, it) } ?: completedMsg,
+                    listOf(row.todo),
+                )
             }
         },
         onDelete = { row ->
             actions.delete(listOf(row.todo))
-            withUndo(deletedMsg, listOf(row.todo))
+            withUndoDelete(deletedMsg, listOf(row.todo))
         },
         onClick = { row ->
             if (selected.isEmpty()) actions.openTodo(row.todo.id) else selected = selected.toggle(row.todo.id)
@@ -112,12 +118,15 @@ fun TodoListScreen(
         override fun selectAll() { selected = openRows.map { it.todo.id }.toSet() }
         override fun complete() {
             actions.complete(selectedTodos)
-            withUndo(completedMsg, selectedTodos)
+            withUndoUpdate(completedMsg, selectedTodos)
             selected = emptySet()
         }
         override fun delete() {
             actions.delete(selectedTodos)
-            withUndo(resources.getQuantityString(R.plurals.tasks_deleted, selectedTodos.size, selectedTodos.size), selectedTodos)
+            withUndoDelete(
+                resources.getQuantityString(R.plurals.tasks_deleted, selectedTodos.size, selectedTodos.size),
+                selectedTodos,
+            )
             selected = emptySet()
         }
         override fun move(listSyncId: String?) {
@@ -222,7 +231,7 @@ fun TodoListScreen(
                     onClear = {
                         val done = model.completed.map { it.todo }
                         actions.delete(done)
-                        withUndo(resources.getQuantityString(R.plurals.tasks_deleted, done.size, done.size), done)
+                        withUndoDelete(resources.getQuantityString(R.plurals.tasks_deleted, done.size, done.size), done)
                     },
                 )
             }

@@ -19,6 +19,7 @@ import com.vayunmathur.todo.ui.dialogs.TodoDatePickerDialog
 import com.vayunmathur.todo.data.Todo
 import com.vayunmathur.todo.domain.DueDates
 import com.vayunmathur.todo.domain.Recurrence
+import com.vayunmathur.todo.domain.Reminders
 import com.vayunmathur.todo.platform.TodoActions
 import com.vayunmathur.todo.platform.TodoUiState
 import kotlinx.datetime.TimeZone
@@ -36,8 +37,15 @@ internal fun EditorSheetHost(sheet: EditorSheet, state: TodoUiState, actions: To
     when (sheet) {
         EditorSheet.DUE -> DueDateSheet(todo.dueAt, todo.dueAllDay, repeating, onSet = { due, allDay ->
             set { t ->
-                val shift = if (t.dueAt != null && due != null) due - t.dueAt else null
-                t.copy(dueAt = due, dueAllDay = allDay, reminderAt = shift?.let { s -> t.reminderAt?.plus(s) } ?: t.reminderAt)
+                val zone = TimeZone.currentSystemDefault()
+                val shiftedReminder = Reminders.shifted(
+                    reminderAt = t.reminderAt,
+                    oldDueAt = t.dueAt,
+                    newDueAt = due,
+                    zone = zone,
+                    allDay = t.dueAllDay && allDay,
+                )
+                t.copy(dueAt = due, dueAllDay = allDay, reminderAt = shiftedReminder)
             }
         }, onDismiss = onDismiss)
         EditorSheet.REPEAT -> RecurrenceSheet(Recurrence.parse(todo.recurrence), onSet = { r ->

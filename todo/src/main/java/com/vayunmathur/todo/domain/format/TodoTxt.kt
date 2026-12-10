@@ -56,7 +56,7 @@ object TodoTxt {
     }
 
     fun parse(text: String, zone: TimeZone): List<ImportedTask> =
-        text.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.map { parseLine(it, zone) }.toList()
+        text.removePrefix("\uFEFF").lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.map { parseLine(it, zone) }.toList()
 
     private fun parseLine(line: String, zone: TimeZone): ImportedTask {
         val words = line.split(Regex("\\s+")).toMutableList()
@@ -131,10 +131,11 @@ object TodoTxt {
         val (strict, n, unit) = REC.find(value)?.destructured ?: return null
         // REC allows unbounded digits in an imported file; a count that does
         // not fit an Int is not a recurrence, not a NumberFormatException.
-        val count = n.toIntOrNull()?.coerceAtLeast(1) ?: return null
+        val count = n.toIntOrNull()?.coerceIn(1, MAX_REC_INTERVAL) ?: return null
         val r = when {
             strict.isEmpty() && unit == "d" -> Recurrence.AfterCompletion(count)
-            strict.isEmpty() && unit == "w" -> Recurrence.AfterCompletion(count * DAYS_PER_WEEK)
+            strict.isEmpty() && unit == "w" ->
+                Recurrence.AfterCompletion((count.toLong() * DAYS_PER_WEEK).coerceAtMost(MAX_REC_INTERVAL.toLong()).toInt())
             unit == "d" -> Recurrence.Daily(count)
             unit == "w" -> Recurrence.Weekly(count)
             unit == "m" -> Recurrence.Monthly(count)
@@ -142,6 +143,8 @@ object TodoTxt {
         }
         return r.serialize()
     }
+
+    private const val MAX_REC_INTERVAL = 999
 
     // The DATE regex only checks digit shape, so an imported file can carry
     // e.g. 2026-13-45 or 2026-02-30: LocalDate.parse throws on those. An

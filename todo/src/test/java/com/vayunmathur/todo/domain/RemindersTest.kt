@@ -97,4 +97,37 @@ class RemindersTest {
         assertNull(Reminders.nextFire(base.copy(done = true), now = at(9, 0), zone = zone))
         assertNull(Reminders.nextFire(base.copy(recurrence = "FREQ=DAILY;X-FROM=COMPLETION"), now = at(10, 9), zone = zone))
     }
+
+    @Test
+    fun `timed DAY_1, shifted all-day, and repeating all-day nextFire keep wall-clock time across DST`() {
+        val la = TimeZone.of("America/Los_Angeles")
+        fun laAt(m: Int, d: Int, h: Int) = DueDates.at(LocalDate(2026, m, d), LocalTime(h, 0), la)
+        fun laDay(m: Int, d: Int) = DueDates.startOfDay(LocalDate(2026, m, d), la)
+
+        // Timed DAY_1 across spring-forward (2026-03-08) stays at 9:00 on 2026-03-07.
+        assertEquals(laAt(3, 7, 9), Reminders.at(laAt(3, 8, 9), false, Reminders.Offset.DAY_1, la))
+
+        // Shifting an all-day task across fall-back (2026-11-01) keeps 9:00 local time.
+        assertEquals(
+            laAt(11, 1, 9),
+            Reminders.shifted(laAt(10, 31, 9), laDay(10, 31), laDay(11, 1), la, allDay = true),
+        )
+
+        // Unchecked all-day daily task across spring-forward (2026-03-08) and fall-back (2026-11-01).
+        val springTodo = Todo(
+            dueAt = laDay(3, 7),
+            dueAllDay = true,
+            reminderAt = laAt(3, 7, 9),
+            recurrence = "FREQ=DAILY",
+        )
+        assertEquals(laAt(3, 8, 9), Reminders.nextFire(springTodo, now = laAt(3, 7, 10), zone = la))
+
+        val fallTodo = Todo(
+            dueAt = laDay(10, 31),
+            dueAllDay = true,
+            reminderAt = laAt(10, 31, 9),
+            recurrence = "FREQ=DAILY",
+        )
+        assertEquals(laAt(11, 1, 9), Reminders.nextFire(fallTodo, now = laAt(10, 31, 10), zone = la))
+    }
 }
