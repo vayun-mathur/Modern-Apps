@@ -1,5 +1,6 @@
 package com.vayunmathur.youpipe.platform
 import android.content.Intent
+import android.os.SystemClock
 import androidx.annotation.OptIn
 import androidx.core.net.toUri
 import androidx.media3.common.AudioAttributes
@@ -39,10 +40,19 @@ class PlaybackService : MediaSessionService() {
 
     private var mediaSession: MediaSession? = null
 
-    // The live playhead for SABR session pacing, read by each SABR source's pump thread.
-    // @Volatile: written on main, read off-thread by every SABR pump. A plain var lets a
-    // pump thread cache a stale null forever, which used to surface as playhead=0 and meter
-    // the session to death.
+    // Lock-free playhead snapshot updated on ExoPlayer's main looper and read off-thread
+    // by SABR pump threads. Reading ExoPlayer.currentPosition off the application thread
+    // throws IllegalStateException, so the pump interpolates from this volatile anchor.
+    private data class PlayheadAnchor(
+        val positionMs: Long,
+        val realtimeMs: Long,
+        val isPlaying: Boolean,
+        val speed: Float,
+    )
+
+    @Volatile
+    private var playheadAnchor: PlayheadAnchor? = null
+
     @Volatile
     private var servicePlayer: ExoPlayer? = null
 
@@ -255,13 +265,19 @@ class PlaybackService : MediaSessionService() {
 
         // Kept nullable (never coalesced to 0) so a missing player falls back to
         // segment-tracked progress in SabrNgSession instead of shadowing it with 0.
+        // Interpolates from the main-thread anchor so the SABR pump thread never touches
+        // ExoPlayer off its application looper.
         val sabrPlayheadMsProvider: () -> Long? = {
-            try {
-                val position = servicePlayer?.currentPosition
-                if (position == null || position == C.TIME_UNSET) null
-                else position.coerceAtLeast(0L)
-            } catch (_: Exception) {
+            val anchor = playheadAnchor
+            if (anchor == null || servicePlayer == null) {
                 null
+            } else {
+                val elapsed = if (anchor.isPlaying) {
+                    ((SystemClock.elapsedRealtime() - anchor.realtimeMs).coerceAtLeast(0L) * anchor.speed).toLong()
+                } else {
+                    0L
+                }
+                (anchor.positionMs + elapsed).coerceAtLeast(0L)
             }
         }
 
@@ -289,6 +305,24 @@ class PlaybackService : MediaSessionService() {
             .setAudioAttributes(audioAttributes, true)
             .setHandleAudioBecomingNoisy(true)
             .build()
+        fun refreshAnchor(p: Player) {
+            val pos = p.currentPosition
+            playheadAnchor = if (pos == C.TIME_UNSET) {
+                null
+            } else {
+                PlayheadAnchor(
+                    positionMs = pos.coerceAtLeast(0L),
+                    realtimeMs = SystemClock.elapsedRealtime(),
+                    isPlaying = p.isPlaying,
+                    speed = p.playbackParameters.speed.takeIf { it > 0f } ?: 1f,
+                )
+            }
+        }
+        player.addListener(object : Player.Listener {
+            override fun onEvents(player: Player, events: Player.Events) {
+                refreshAnchor(player)
+            }
+        })
         servicePlayer = player
 
         val callback = object : MediaSession.Callback {
@@ -336,6 +370,8 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        playheadAnchor = null
+        servicePlayer = null
         mediaSession?.run {
             player.stop()
             player.release()

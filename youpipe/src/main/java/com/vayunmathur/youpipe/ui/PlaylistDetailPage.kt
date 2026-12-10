@@ -175,8 +175,12 @@ fun PlaylistDetailPage(
                         youPipeViewModel = youPipeViewModel,
                         videoInfo = item.videoItem,
                         showAuthor = true,
-                        modifier = Modifier.animateItem(),
-                        onClick = { backStack.add(Route.VideoPage(item.videoItem.videoID)) },
+                        modifier = Modifier.animateItem().combinedClickable(
+                            onClick = { backStack.add(Route.VideoPage(item.videoItem.videoID)) },
+                            onLongClick = { selectedIds.add(item.id) },
+                        ),
+                        onClick = null,
+                        backupOnClick = false,
                         // No shared-element key: the compact list composes the same videos
                         // and one key needs one origin (see VideoRow's titleSharedKey note).
                         vertical = true,

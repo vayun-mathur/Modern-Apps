@@ -60,9 +60,9 @@ fun SubscriptionVideosPage(
 
     // Map the raw feed to render-ready rows only when an input actually changes,
     // rather than on every recomposition.
-    val rows = remember(videos, clickbaitEnabled, clickbaitCache, clickbaitHide, progressById) {
+    val rows = remember(videos, clickbaitEnabled, clickbaitCache, deArrowThumbs, clickbaitHide, progressById) {
         videos.filterNot { video ->
-            clickbaitHide && youPipeViewModel.isClickbaitTitleLikely(video.name)
+            clickbaitEnabled && clickbaitHide && youPipeViewModel.isClickbaitTitleLikely(video.name)
         }.map { video ->
             val clickbait = if (clickbaitEnabled) clickbaitCache[video.videoID] else null
             val watched = progressById[video.videoID] ?: 0L

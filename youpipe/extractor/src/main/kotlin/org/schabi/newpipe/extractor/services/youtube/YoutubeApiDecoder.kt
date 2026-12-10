@@ -2,6 +2,7 @@ package org.schabi.newpipe.extractor.services.youtube
 
 import java.io.IOException
 import java.net.URLEncoder
+import java.util.concurrent.ConcurrentHashMap
 import javax.annotation.Nonnull
 import javax.annotation.Nullable
 import kotlinx.serialization.json.JsonArray
@@ -31,7 +32,7 @@ object YoutubeApiDecoder {
 
     @JvmStatic
     @Nonnull
-    private val DECODE_CACHE: MutableMap<String, String> = HashMap()
+    private val DECODE_CACHE: MutableMap<String, String> = ConcurrentHashMap()
 
     @Nullable
     @Volatile

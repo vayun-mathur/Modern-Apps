@@ -272,8 +272,14 @@ object CastPlayback {
             null
         } catch (e: CastException) {
             newClient.close()
+            audio = null
             _state.value = State.Idle
             e
+        } catch (t: Throwable) {
+            newClient.close()
+            audio = null
+            _state.value = State.Idle
+            throw t
         }
     }
 

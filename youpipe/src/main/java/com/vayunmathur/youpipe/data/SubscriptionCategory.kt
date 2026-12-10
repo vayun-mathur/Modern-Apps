@@ -48,7 +48,8 @@ interface SubscriptionCategoryDao {
 
     @Transaction
     suspend fun replaceCategory(originalCategoryName: String?, categoryName: String, map: List<Long>) {
-        if(originalCategoryName != null) deleteCategory(originalCategoryName)
-        upsertAll(map.map { id -> SubscriptionCategory(id, categoryName) })
+        if (originalCategoryName != null) deleteCategory(originalCategoryName)
+        if (categoryName != originalCategoryName) deleteCategory(categoryName)
+        upsertAll(map.distinct().map { id -> SubscriptionCategory(id, categoryName) })
     }
 }

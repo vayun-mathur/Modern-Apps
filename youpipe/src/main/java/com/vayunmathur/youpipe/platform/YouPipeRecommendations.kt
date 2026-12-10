@@ -8,10 +8,13 @@ import com.vayunmathur.youpipe.data.KeywordPreference
 import com.vayunmathur.youpipe.data.RecommendationPreferences
 import com.vayunmathur.youpipe.data.Subscription
 import com.vayunmathur.youpipe.ui.VideoInfo
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import org.schabi.newpipe.extractor.ServiceList
 import org.schabi.newpipe.extractor.channel.ChannelInfoItem
@@ -47,7 +50,9 @@ private const val REFRESH_NOISE = 0.15
 private const val QUERY_TRIGRAM_KEYWORDS = 3
 
 fun YouPipeViewModel.loadRecommendations() {
-    viewModelScope.launch(Dispatchers.IO) {
+    recommendationsJob?.cancel()
+    recommendationsJob = viewModelScope.launch(Dispatchers.IO) {
+        val thisJob = currentCoroutineContext().job
         recommendationsLoadingMutable.value = true
         try {
             // Read directly from the DAOs so a cold Search screen (with no active
@@ -104,14 +109,19 @@ fun YouPipeViewModel.loadRecommendations() {
             recordImpressions(ranked, now)
             scoreClickbaitForVideos(ranked.map { it.video })
             fetchDeArrowThumbnailsForVideos(ranked.map { it.video.videoID })
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: java.io.IOException) {
             Log.error(TAG, "Recommendation error", e)
         } catch (e: IllegalStateException) {
             Log.error(TAG, "Recommendation error", e)
         } catch (e: org.schabi.newpipe.extractor.exceptions.ExtractionException) {
             Log.error(TAG, "Recommendation error", e)
+        } finally {
+            if (recommendationsJob === thisJob) {
+                recommendationsLoadingMutable.value = false
+            }
         }
-        recommendationsLoadingMutable.value = false
     }
 }
 
@@ -122,6 +132,8 @@ internal suspend fun YouPipeViewModel.recordImpressions(ranked: List<RankedVideo
                 rv.video.videoID, rv.video.author.lowercase(), rv.source.name, now,
             )
         }
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: IllegalStateException) {
         Log.error(TAG, "Impression record error", e)
     } catch (e: android.database.sqlite.SQLiteException) {
@@ -192,6 +204,8 @@ internal suspend fun YouPipeViewModel.loadRelatedCandidates(
             sourceTitles[item.sourceVideoID],
         )
     }
+} catch (e: CancellationException) {
+    throw e
 } catch (e: IllegalStateException) {
     Log.error(TAG, "Related candidates error", e); emptyList()
 } catch (e: android.database.sqlite.SQLiteException) {
@@ -209,6 +223,8 @@ internal suspend fun YouPipeViewModel.candidatesOrEmpty(
     block: suspend () -> List<Candidate>,
 ): List<Candidate> = try {
     block()
+} catch (e: CancellationException) {
+    throw e
 } catch (e: org.schabi.newpipe.extractor.exceptions.ExtractionException) {
     Log.error(TAG, "$label candidates error", e); emptyList()
 } catch (e: java.io.IOException) {

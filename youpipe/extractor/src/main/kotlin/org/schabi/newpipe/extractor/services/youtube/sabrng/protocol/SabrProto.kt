@@ -27,9 +27,13 @@ object SabrProto {
             when (wireType) {
                 WIRE_VARINT -> fields.add(Field.varint(number, cursor.readVarint()))
                 WIRE_FIXED64 -> fields.add(Field.bytes(number, wireType, cursor.readBytes(8)))
-                WIRE_LENGTH_DELIMITED -> fields.add(
-                    Field.bytes(number, wireType, cursor.readBytes(cursor.readVarint().toInt()))
-                )
+                WIRE_LENGTH_DELIMITED -> {
+                    val len = cursor.readVarint()
+                    if (len < 0L || len > Int.MAX_VALUE) {
+                        throw SabrProtocolException("Invalid protobuf length: $len")
+                    }
+                    fields.add(Field.bytes(number, wireType, cursor.readBytes(len.toInt())))
+                }
                 WIRE_FIXED32 -> fields.add(Field.bytes(number, wireType, cursor.readBytes(4)))
                 else -> throw SabrProtocolException("Unsupported protobuf wire type: $wireType")
             }
@@ -248,7 +252,7 @@ object SabrProto {
 
         @Throws(SabrProtocolException::class)
         fun readBytes(length: Int): ByteArray {
-            if (length < 0 || offset + length > data.size) {
+            if (length < 0 || length > data.size - offset) {
                 throw SabrProtocolException("Unexpected EOF while reading $length bytes")
             }
             val result = ByteArray(length)

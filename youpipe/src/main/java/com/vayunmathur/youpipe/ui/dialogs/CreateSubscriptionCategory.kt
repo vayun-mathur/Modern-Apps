@@ -136,7 +136,7 @@ internal fun CreateSubscriptionCategoryDialogContent(
                     { onSubmit(categoryName, selectedIds.toList()) },
                     Modifier.fillMaxWidth().padding(top = 8.dp),
                     enabled = categoryName.isNotBlank() && selectedIds.isNotEmpty() &&
-                        (editingId != null || categoryName !in categoryNames),
+                        (categoryName == editingId || categoryName !in categoryNames),
                 ) {
                     if (editingId == null) {
                         Text(stringResource(UiR.string.create))

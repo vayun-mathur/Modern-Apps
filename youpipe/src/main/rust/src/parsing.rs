@@ -89,7 +89,7 @@ pub fn parse_duration(input: &str) -> Option<i64> {
     for part in cleaned.split(':') {
         // Empty segments appear in malformed labels; treat as zero rather than bailing.
         let value: i64 = if part.is_empty() { 0 } else { part.parse().ok()? };
-        seconds = seconds * 60 + value;
+        seconds = seconds.checked_mul(60)?.checked_add(value)?;
     }
     Some(seconds)
 }
@@ -112,15 +112,13 @@ pub fn parse_view_count(input: &str) -> i64 {
 /// `-1` when there is no number, matching upstream's unknown sentinel.
 pub fn parse_abbreviated_count(input: &str) -> i64 {
     let trimmed = input.trim();
-    let numeric: String = trimmed
-        .chars()
-        .take_while(|c| c.is_ascii_digit() || *c == '.' || *c == ',')
-        .filter(|c| *c != ',')
-        .collect();
+    let prefix_len =
+        trimmed.bytes().take_while(|b| b.is_ascii_digit() || *b == b'.' || *b == b',').count();
+    let numeric: String = trimmed[..prefix_len].chars().filter(|c| *c != ',').collect();
     let Ok(base) = numeric.parse::<f64>() else {
         return -1;
     };
-    let multiplier = match trimmed[numeric.len()..].trim_start().chars().next() {
+    let multiplier = match trimmed[prefix_len..].trim_start().chars().next() {
         Some('K') | Some('k') => 1_000.0,
         Some('M') | Some('m') => 1_000_000.0,
         Some('B') | Some('b') => 1_000_000_000.0,
@@ -225,5 +223,12 @@ mod tests {
             channel_url_from_navigation_endpoint(&ep_id).as_deref(),
             Some("https://www.youtube.com/channel/UC123")
         );
+    }
+
+    #[test]
+    fn abbreviated_counts_handle_commas_before_suffix() {
+        assert_eq!(parse_abbreviated_count("1,234K subscribers"), 1_234_000);
+        assert_eq!(parse_abbreviated_count("1,000M views"), 1_000_000_000);
+        assert_eq!(parse_duration("999999999999:99:99:99:99:99"), None);
     }
 }

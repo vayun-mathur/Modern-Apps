@@ -234,7 +234,7 @@ object UmpReader {
 
         @Throws(SabrProtocolException::class)
         fun readBytes(length: Int): ByteArray {
-            if (length < 0 || offset + length > data.size) {
+            if (length < 0 || length > data.size - offset) {
                 throw SabrProtocolException("Unexpected EOF while reading UMP part data")
             }
             val result = ByteArray(length)

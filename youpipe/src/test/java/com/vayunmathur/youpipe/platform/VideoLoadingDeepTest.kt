@@ -18,6 +18,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.Shadows
@@ -140,5 +142,44 @@ class VideoLoadingDeepTest {
         runCatching { vm.resolveWatchUrl() }
         vm.setSearchQuery("plain search terms"); assertNull(vm.resolveWatchUrl())
         vm.setSearchQuery(""); assertNull(vm.resolveWatchUrl())
+    }
+
+    @Test fun segmentActionsFlow_updatesSingleCategoryAndMasterToggle() {
+        val actionsFlow = segmentActionsFlow(app)
+        val initial = runBlocking { actionsFlow.first() }
+        assertEquals(com.vayunmathur.youpipe.domain.SegmentAction.SKIP, initial["sponsor"])
+
+        vm.setSegmentAction("sponsor", com.vayunmathur.youpipe.domain.SegmentAction.OFF)
+        await { runBlocking { actionsFlow.first() }["sponsor"] == com.vayunmathur.youpipe.domain.SegmentAction.OFF }
+
+        vm.setAiSponsorEnabled(false)
+        await {
+            val enabled = com.vayunmathur.library.util.DataStoreUtils.getInstance(app)
+                .getBoolean("ai_sponsor_enabled", true)
+            !enabled
+        }
+        val enabledNow = runBlocking {
+            combine(
+                com.vayunmathur.library.util.DataStoreUtils.getInstance(app).booleanFlow("ai_sponsor_enabled", true),
+                actionsFlow,
+            ) { enabled, actions ->
+                enabled && actions.values.any { it != com.vayunmathur.youpipe.domain.SegmentAction.OFF }
+            }.first()
+        }
+        assertEquals(false, enabledNow)
+        vm.setAiSponsorEnabled(true)
+        vm.setSegmentAction("sponsor", com.vayunmathur.youpipe.domain.SegmentAction.SKIP)
+    }
+
+    @Test fun deleteDownloadedVideo_removesFilesFromDisk() {
+        val dir = java.io.File(app.cacheDir, "dl-del-test").apply { mkdirs() }
+        val videoFile = java.io.File(dir, "77.mp4").apply { writeText("v") }
+        val audioFile = java.io.File(dir, "77.m4a").apply { writeText("a") }
+        val item = dv().copy(filePath = videoFile.absolutePath, audioPath = audioFile.absolutePath)
+        runBlocking { repo.historyStore.upsertDownloadedVideo(item) }
+        vm.deleteDownloadedVideo(item)
+        await { !videoFile.exists() && !audioFile.exists() }
+        assertTrue(!videoFile.exists() && !audioFile.exists())
+        dir.deleteRecursively()
     }
 }

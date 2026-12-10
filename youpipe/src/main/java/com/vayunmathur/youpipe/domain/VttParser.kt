@@ -11,7 +11,7 @@ package com.vayunmathur.youpipe.domain
 object VttParser {
 
     private val timingLine = Regex(
-        """(\d{1,2}):(\d{2}):(\d{2})\.(\d{3})\s+-->\s+(\d{1,2}):(\d{2}):(\d{2})\.(\d{3})"""
+        """(?:(\d+):)?(\d{2}):(\d{2})\.(\d{3})\s+-->\s+(?:(\d+):)?(\d{2}):(\d{2})\.(\d{3})"""
     )
     private val tag = Regex("""<[^>]+>""")
 
@@ -27,8 +27,8 @@ object VttParser {
                 continue
             }
             val groups = match.groupValues
-            val startMs = toMs(groups[1], groups[2], groups[3], groups[4])
-            val endMs = toMs(groups[5], groups[6], groups[7], groups[8])
+            val startMs = toMs(groups[1].ifEmpty { "0" }, groups[2], groups[3], groups[4])
+            val endMs = toMs(groups[5].ifEmpty { "0" }, groups[6], groups[7], groups[8])
             index++
             val textLines = mutableListOf<String>()
             while (index < lines.size && lines[index].isNotBlank()) {

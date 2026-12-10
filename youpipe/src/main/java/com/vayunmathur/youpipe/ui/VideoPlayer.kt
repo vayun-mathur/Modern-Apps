@@ -122,16 +122,21 @@ fun VideoPlayer(
                     },
                     onPress = {
                         if (isLocked) return@detectTapGestures
+                        var boosted = false
                         val job = scope.launch {
                             delay(viewConfiguration.longPressTimeoutMillis)
+                            boosted = true
                             controller?.setPlaybackSpeed(2f)
                         }
                         try {
                             awaitRelease()
                         } finally {
                             job.cancel()
-                            // Restore the user's chosen tempo/pitch, not a hardcoded 1x.
-                            controller?.playbackParameters = PlaybackParameters(playbackSpeed, playbackPitch)
+                            if (boosted) {
+                                // Restore the user's live chosen tempo/pitch, not a stale snapshot or 1x.
+                                val liveSpeed = CastPlayback.transport.value.speed
+                                controller?.playbackParameters = PlaybackParameters(liveSpeed, playbackPitch)
+                            }
                         }
                     }
                 )

@@ -62,7 +62,7 @@ fun DownloadedVideosPage(backStack: NavBackStack<Route>, youPipeViewModel: YouPi
     val isSelectionMode = selectedIds.isNotEmpty() || selectedActiveIds.isNotEmpty()
 
     val context = androidx.compose.ui.platform.LocalContext.current
-    if (isExpandedWidth() && !isSelectionMode) {
+    if (isExpandedWidth() && !isSelectionMode && activeDownloads.isEmpty()) {
         // Desktop: completed downloads fill the window with an adaptive grid instead
         // of stretching one column across it. Active downloads and selection mode
         // keep the compact list below.
@@ -70,6 +70,7 @@ fun DownloadedVideosPage(backStack: NavBackStack<Route>, youPipeViewModel: YouPi
             backStack = backStack,
             youPipeViewModel = youPipeViewModel,
             downloads = downloads,
+            onStartSelection = { id -> selectedIds = setOf(id) },
         )
         return
     }
@@ -205,6 +206,7 @@ private fun DownloadedGrid(
     backStack: NavBackStack<Route>,
     youPipeViewModel: YouPipeViewModel,
     downloads: List<com.vayunmathur.youpipe.data.DownloadedVideo>,
+    onStartSelection: (Long) -> Unit,
 ) {
     com.vayunmathur.library.ui.AppScaffold(
         topBar = {
@@ -228,8 +230,7 @@ private fun DownloadedGrid(
                     showAuthor = true,
                     modifier = Modifier.combinedClickable(
                         onClick = { backStack.add(Route.VideoPage(downloadItem.id)) },
-                        // Long-press is a no-op here: multiselect lives in the compact list.
-                        onLongClick = {},
+                        onLongClick = { onStartSelection(downloadItem.id) },
                     ),
                     onClick = null,
                     backupOnClick = false,

@@ -203,7 +203,7 @@ object SabrWebmSegmentIndexParser {
 
     @Throws(SabrProtocolException::class)
     private fun readUnsignedInteger(data: ByteArray, offset: Int, length: Int): Long {
-        if (length <= 0 || length > 8 || offset < 0 || offset + length > data.size) {
+        if (length <= 0 || length > 8 || offset < 0 || length > data.size - offset) {
             throw SabrProtocolException("Invalid WebM unsigned integer length")
         }
         var value = 0L

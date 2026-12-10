@@ -427,9 +427,14 @@ fn parse_comment_view_model(root: &Value, view_model: &Value) -> Option<Comment>
         text: entity.obj("properties").obj("content").str_or("content", "").to_string(),
         author_name: author.str("displayName").map(str::to_string),
         author_url: author.str("channelId").map(linkhandler::channel_url),
-        author_thumbnails: thumbnails_from_array(
-            author.obj("avatarThumbnailUrl").arr("thumbnails"),
-        ),
+        author_thumbnails: match author.str("avatarThumbnailUrl").filter(|u| !u.is_empty()) {
+            Some(url) => vec![crate::model::Thumbnail {
+                url: crate::parsing::fix_thumbnail_url(url),
+                width: 0,
+                height: 0,
+            }],
+            None => thumbnails_from_array(author.obj("avatarThumbnailUrl").arr("thumbnails")),
+        },
         author_verified: author.bool("isVerified"),
         like_count: entity
             .obj("toolbar")

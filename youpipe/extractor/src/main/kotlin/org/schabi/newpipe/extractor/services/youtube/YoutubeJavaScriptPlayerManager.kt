@@ -32,6 +32,7 @@ object YoutubeJavaScriptPlayerManager {
     private const val USER_AGENT = "PipePipe/4.9.0"
     private const val PLAYER_METADATA_TTL_MILLIS = 24L * 60L * 60L * 1000L
 
+    @Volatile
     private var playerMetadata: PlayerMetadata? = null
 
     /**
@@ -109,9 +110,14 @@ object YoutubeJavaScriptPlayerManager {
             metadata.playerId, obfuscatedThrottlingParameter
         )
 
-        return streamingUrl.replace(
-            obfuscatedThrottlingParameter, deobfuscatedThrottlingParameter
-        )
+        val matcher = THROTTLING_PARAM_PATTERN.matcher(streamingUrl)
+        return if (matcher.find()) {
+            streamingUrl.substring(0, matcher.start(1)) +
+                deobfuscatedThrottlingParameter +
+                streamingUrl.substring(matcher.end(1))
+        } else {
+            streamingUrl
+        }
     }
 
     /**

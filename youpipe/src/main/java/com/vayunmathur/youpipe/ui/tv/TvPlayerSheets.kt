@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -18,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -55,15 +57,15 @@ internal fun TvChapterSheet(
 ) {
     val transport by CastPlayback.transport.collectAsState()
     TvOptionSheet(title = stringResource(R.string.chapter), onDismiss = onDismiss, modifier = modifier) {
-        items(segments, key = { it.time }) { chapter ->
-            val index = segments.indexOf(chapter)
+        itemsIndexed(segments, key = { index, chapter -> "${chapter.time}-$index" }) { index, chapter ->
             val isCurrent = transport.positionMs >= chapter.time &&
                 (segments.getOrNull(index + 1)?.time?.let { transport.positionMs < it } ?: true)
+            val previewUrl = chapter.previewURL
             TvListRow(
                 headline = chapter.title,
                 supporting = DateUtils.formatElapsedTime(chapter.time.toLong() / MS_PER_SECOND),
-                leading = if (!chapter.previewURL.isNullOrEmpty()) {
-                    { TvChapterPreview(url = chapter.previewURL!!, time = chapter.time) }
+                leading = if (!previewUrl.isNullOrEmpty()) {
+                    { TvChapterPreview(url = previewUrl) }
                 } else {
                     null
                 },
@@ -80,12 +82,11 @@ internal fun TvChapterSheet(
 }
 
 @Composable
-private fun TvChapterPreview(url: String, time: Int) {
+private fun TvChapterPreview(url: String) {
     val context = LocalContext.current
     AsyncImage(
         model = ImageRequest.Builder(context)
             .data(url)
-            .memoryCacheKey("chapter-$time")
             .build(),
         contentDescription = null,
         contentScale = ContentScale.Crop,
@@ -231,6 +232,7 @@ internal fun TvOptionSheet(
                     TvButton(
                         text = stringResource(UiR.string.close),
                         onClick = onDismiss,
+                        modifier = Modifier.focusRequester(focusRequester),
                     )
                 },
             )

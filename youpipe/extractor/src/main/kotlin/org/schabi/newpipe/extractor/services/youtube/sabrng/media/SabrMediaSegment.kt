@@ -251,6 +251,9 @@ class SabrMediaSegment private constructor(
                     position += read
                     return read
                 }
+                if (read < 0 && state.isComplete()) {
+                    return -1
+                }
             }
         }
 

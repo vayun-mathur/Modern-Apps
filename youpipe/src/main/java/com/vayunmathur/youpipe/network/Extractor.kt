@@ -3,6 +3,7 @@ import androidx.core.net.toUri
 import androidx.core.text.HtmlCompat
 import com.vayunmathur.youpipe.ui.ChannelInfo
 import com.vayunmathur.youpipe.ui.VideoInfo
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.coroutineScope
 import org.schabi.newpipe.extractor.ServiceList
 import org.schabi.newpipe.extractor.stream.ContentAvailability
@@ -94,7 +95,7 @@ suspend fun getVideoInfo(videoId: Long): VideoInfo? = coroutineScope {
         ex.getLength(),
         ex.getViewCount(),
         uploadDate.instant.toKotlinInstant(),
-        ex.getThumbnails().first().url,
+        ex.getThumbnails().firstOrNull()?.url.orEmpty(),
         ex.getUploaderName().decodeHtml()
     )
 }
@@ -206,6 +207,8 @@ suspend fun getDeArrowBranding(videoId: Long): DeArrowBranding? {
             ?.let { runCatching { deArrowBrandingFromShard(it, idString) }.getOrNull() }
             ?: com.vayunmathur.library.network.NetworkClient
                 .getJson<DeArrowBranding>("$DEARROW_MIRROR/api/branding?videoID=$idString")
+    } catch (e: CancellationException) {
+        throw e
     } catch (_: Exception) {
         // Best-effort enrichment: thumbnails are optional, playback works without them.
         null

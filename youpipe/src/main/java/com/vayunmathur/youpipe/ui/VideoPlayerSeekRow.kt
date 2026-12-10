@@ -95,13 +95,15 @@ internal fun VideoPlayerSeekRow(
                     if (duration > 0) {
                         Canvas(modifier = Modifier.fillMaxWidth().height(4.dp).padding(horizontal = 20.dp)) {
                             sponsorSegments.forEach { segment ->
-                                val startX = (segment.start.toFloat() / duration) * size.width
-                                val endX = (segment.end.toFloat() / duration) * size.width
-                                drawRect(
-                                    color = Color.Yellow.copy(alpha = 0.7f),
-                                    topLeft = Offset(startX, 0f),
-                                    size = Size(endX - startX, size.height)
-                                )
+                                val startX = ((segment.start.toFloat() / duration) * size.width).coerceIn(0f, size.width)
+                                val endX = ((segment.end.toFloat() / duration) * size.width).coerceIn(0f, size.width)
+                                if (endX > startX) {
+                                    drawRect(
+                                        color = Color.Yellow.copy(alpha = 0.7f),
+                                        topLeft = Offset(startX, 0f),
+                                        size = Size(endX - startX, size.height)
+                                    )
+                                }
                             }
                         }
                     }

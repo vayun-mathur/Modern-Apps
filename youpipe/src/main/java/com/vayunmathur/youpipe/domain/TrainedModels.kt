@@ -207,9 +207,11 @@ class TrainedModels private constructor(
                 val version = buffer.short.toInt()
                 require(version == 2 || version == 3)
                 val categoryCount = buffer.short.toInt()
+                require(categoryCount in 0..256)
                 val segments = mutableMapOf<String, CategoryModel>()
                 repeat(categoryCount) {
-                    val nameLength = buffer.get().toInt()
+                    val nameLength = buffer.get().toInt() and 0xFF
+                    require(nameLength in 1..buffer.remaining())
                     val nameBytes = ByteArray(nameLength)
                     buffer.get(nameBytes)
                     val buckets: Int
@@ -224,6 +226,7 @@ class TrainedModels private constructor(
                         bias = buffer.float
                         threshold = buffer.float
                     }
+                    require(buckets in 1..(buffer.remaining() / Float.SIZE_BYTES))
                     val weights = FloatArray(buckets) { buffer.float }
                     segments[nameBytes.decodeToString()] =
                         CategoryModel(
@@ -246,6 +249,7 @@ class TrainedModels private constructor(
                     clickbaitBias = buffer.float
                     clickbaitThreshold = buffer.float
                 }
+                require(clickbaitBuckets in 1..(buffer.remaining() / Float.SIZE_BYTES))
                 val clickbait =
                     CategoryModel(
                         clickbaitBias,
@@ -253,6 +257,7 @@ class TrainedModels private constructor(
                         FloatArray(clickbaitBuckets) { buffer.float },
                         clickbaitBuckets,
                     )
+                require(buffer.remaining() >= (TITLE_WEIGHT_COUNT + clickbaitBuckets).toLong() * Float.SIZE_BYTES)
                 val titleWeights = FloatArray(TITLE_WEIGHT_COUNT) { buffer.float }
                 val keyphrase = FloatArray(clickbaitBuckets) { buffer.float }
                 TrainedModels(segments, clickbait, titleWeights, keyphrase, clickbaitBuckets)

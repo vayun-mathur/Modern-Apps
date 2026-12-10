@@ -188,17 +188,20 @@ internal fun rememberVideoPlayerPlaybackState(
         if (!unhookPitch) playbackPitch = playbackSpeed
     }
 
-    // **Seeded once, then written back one way only.** Following the stored value would mean an echo of
-    // an earlier write arriving mid-drag and snapping the slider out from under the thumb, because
-    // DataStore answers asynchronously and this cannot tell an echo from a fresh value. `drop(1)` is
-    // what waits for storage rather than for the flow's own 1x placeholder; if nothing is stored it
-    // never arrives and 1x stands, which is the right answer anyway.
+    // **Seeded once, then written back one way only.** Guarding with `lastSyncedSpeed` ensures the
+    // initial 1x placeholder never overwrites a persisted speed in DataStore before hydration lands,
+    // and avoids echoing a just-hydrated value back into storage.
+    var lastSyncedSpeed by remember { mutableFloatStateOf(CastPlayback.transport.value.speed) }
     LaunchedEffect(Unit) {
         val stored = ypvm.playbackSpeed.drop(1).first()
+        lastSyncedSpeed = stored
         CastPlayback.update { it.copy(speed = stored) }
     }
     LaunchedEffect(playbackSpeed) {
-        ypvm.setPlaybackSpeed(playbackSpeed)
+        if (playbackSpeed != lastSyncedSpeed) {
+            lastSyncedSpeed = playbackSpeed
+            ypvm.setPlaybackSpeed(playbackSpeed)
+        }
     }
 
     val selectedSubtitleState = remember { mutableStateOf<SubtitleTrack?>(null) }

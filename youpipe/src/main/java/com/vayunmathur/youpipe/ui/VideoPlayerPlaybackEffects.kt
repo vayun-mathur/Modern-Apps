@@ -11,6 +11,7 @@ import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.MutableLongState
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -150,8 +151,11 @@ internal fun VideoPlayerTransportObserver(
                 }.build())
             }
             override fun onVideoSizeChanged(videoSize: VideoSize) {
-                if (videoSize.width == 0 || videoSize.height == 0) return
-                aspectRatio = videoSize.width.toFloat() / videoSize.height.toFloat() * videoSize.pixelWidthHeightRatio
+                if (videoSize.width <= 0 || videoSize.height <= 0) return
+                val computed = videoSize.width.toFloat() / videoSize.height.toFloat() * videoSize.pixelWidthHeightRatio
+                if (computed.isFinite() && computed > 0f) {
+                    aspectRatio = computed
+                }
             }
             override fun onCues(cueGroup: CueGroup) {
                 Log.dev("YouPipeSubs", "onCues called with ${cueGroup.cues.size} cues")
@@ -173,6 +177,10 @@ internal fun VideoPlayerTransportObserver(
     }
 }
 
+/** Converts ExoPlayer's millisecond duration to [VideoInfo]'s seconds unit, falling back when unknown. */
+internal fun historyDurationSeconds(playerDurationMs: Long, fallbackDurationSec: Long): Long =
+    if (playerDurationMs > 0L) playerDurationMs / 1000L else fallbackDurationSec.coerceAtLeast(0L)
+
 /** The 300 ms poll loop: transport position, sponsor-block skips and periodic history writes. */
 @Composable
 internal fun VideoPlayerPositionLoop(
@@ -183,6 +191,10 @@ internal fun VideoPlayerPositionLoop(
 ) {
     var historyPosition by historyPositionState
     var historyDuration by historyDurationState
+    val latestVideoInfo by rememberUpdatedState(videoInfo)
+    val latestSponsorEnabled by rememberUpdatedState(sponsorBlockEnabled)
+    val latestSponsorSegments by rememberUpdatedState(sponsorSegments)
+    val latestSegmentActions by rememberUpdatedState(segmentActions)
     val skippedMessage = stringResource(R.string.ai_skipped_segment)
     val segmentMessage = stringResource(R.string.ai_segment_notice)
     LaunchedEffect(controller, isDragging) {
@@ -192,8 +204,8 @@ internal fun VideoPlayerPositionLoop(
         while (true) {
             if (!isDragging) {
                 var position = player.currentPosition.coerceAtLeast(0L)
-                if (sponsorBlockEnabled) {
-                    val hit = SponsorSegmentDetector.actionAt(position, sponsorSegments, segmentActions)
+                if (latestSponsorEnabled) {
+                    val hit = SponsorSegmentDetector.actionAt(position, latestSponsorSegments, latestSegmentActions)
                     if (hit != null && hit.second == SegmentAction.SKIP) {
                         player.seekTo(hit.first.end)
                         position = hit.first.end
@@ -208,11 +220,11 @@ internal fun VideoPlayerPositionLoop(
                     it.copy(positionMs = position, bufferedMs = player.bufferedPosition.coerceAtLeast(0L))
                 }
                 historyPosition = position
-                historyDuration = player.duration.coerceAtLeast(0L)
+                historyDuration = historyDurationSeconds(player.duration, latestVideoInfo.duration)
                 if (player.isPlaying) {
                     val now = System.currentTimeMillis()
                     if (now - lastHistoryUpsert >= HISTORY_UPSERT_INTERVAL_MS) {
-                        ypvm.upsertHistoryVideo(HistoryVideo.fromVideoData(videoInfo.copy(duration = historyDuration), position))
+                        ypvm.upsertHistoryVideo(HistoryVideo.fromVideoData(latestVideoInfo.copy(duration = historyDuration), position))
                         lastHistoryUpsert = now
                     }
                 }
@@ -230,11 +242,13 @@ internal fun VideoPlayerHistoryPersist(
     historyPositionState: MutableLongState,
     historyDurationState: MutableLongState,
 ) {
+    val latestVideoInfo by rememberUpdatedState(videoInfo)
     DisposableEffect(videoInfo.videoID) {
         onDispose {
+            val durationSec = historyDurationState.longValue.takeIf { it > 0L } ?: latestVideoInfo.duration
             ypvm.upsertHistoryVideo(
                 HistoryVideo.fromVideoData(
-                    videoInfo.copy(duration = historyDurationState.longValue),
+                    latestVideoInfo.copy(duration = durationSec),
                     historyPositionState.longValue,
                 ),
             )
@@ -259,6 +273,9 @@ internal fun VideoPlayerSubtitleEffect(
             } else {
                 setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
                 setPreferredTextLanguage(sub.languageTag)
+                setPreferredTextRoleFlags(
+                    if (sub.autoGenerated) C.ROLE_FLAG_DESCRIBES_MUSIC_AND_SOUND else C.ROLE_FLAG_CAPTION
+                )
             }
         }.build()
     }

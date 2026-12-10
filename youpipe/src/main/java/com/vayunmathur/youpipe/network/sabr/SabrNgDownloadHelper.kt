@@ -107,6 +107,9 @@ internal object SabrNgDownloadHelper {
             for (sequence in 1..timeline.getEndSequence()) {
                 val segment = session.getMediaSegment(itag, sequence, SEGMENT_TIMEOUT_MS)
                     ?: throw IOException("Missing SABR segment itag=$itag seq=$sequence")
+                // Advance the session playhead as segments are consumed so downloads longer
+                // than PREFETCH_AHEAD_MS (60s) do not stall the pump's prefetch window.
+                session.updatePlayheadForSegment(itag, sequence)
                 segment.openStream().use { it.copyTo(out) }
                 onSegment()
             }

@@ -14,6 +14,7 @@ import com.vayunmathur.youpipe.ui.VideoStream
 import com.vayunmathur.youpipe.ui.fromHTML
 import com.vayunmathur.youpipe.ui.getAudioCodecName
 import com.vayunmathur.youpipe.ui.getVideoCodecName
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -48,9 +49,20 @@ fun YouPipeViewModel.loadVideo(videoID: Long, downloadedVideo: DownloadedVideo?)
         suspend fun loadSafely() {
             try {
                 loadVideoContent(videoID, downloadedVideo, url)
-                loadComments(youtubeService, url)
+            } catch (e: CancellationException) {
+                throw e
             } catch (error: Exception) {
                 handleVideoLoadFailure(downloadedVideo, error)
+                return
+            }
+            // Comments are optional: a failure here (disabled comments, network hiccup)
+            // must not mark an already-loaded playable video as errored.
+            try {
+                loadComments(youtubeService, url)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (error: Exception) {
+                Log.status(TAG, "Could not load comments", error)
             }
         }
         loadSafely()
@@ -112,19 +124,21 @@ private fun buildVideoData(
     // Live/upcoming videos may carry no upload date (extractor returns null);
     // fall back to now rather than failing a load that extracted fine.
     ex.getUploadDate()?.instant?.toKotlinInstant() ?: Clock.System.now(),
-    ex.getThumbnails().first().url,
+    ex.getThumbnails().firstOrNull()?.url.orEmpty(),
     ex.getUploaderName().decodeHtml(),
     channelURLtoID(ex.getUploaderUrl()),
-    ex.getUploaderAvatars().first().url,
+    ex.getUploaderAvatars().firstOrNull()?.url.orEmpty(),
     ex.getDescription().getContent().fromHTML()
 )
 
 private suspend fun YouPipeViewModel.loadRelatedVideos(
     ex: org.schabi.newpipe.extractor.stream.StreamExtractor,
-): List<VideoInfo> = runCatching {
+): List<VideoInfo> = try {
     ex.getRelatedItems()?.getItems()?.filterIsInstance<StreamInfoItem>()
         ?.mapNotNull { it.toVideoInfo() } ?: emptyList()
-}.getOrElse { error: Throwable ->
+} catch (e: CancellationException) {
+    throw e
+} catch (error: Throwable) {
     Log.status("YouPipeViewModel", "Could not get related videos", error)
     emptyList()
 }

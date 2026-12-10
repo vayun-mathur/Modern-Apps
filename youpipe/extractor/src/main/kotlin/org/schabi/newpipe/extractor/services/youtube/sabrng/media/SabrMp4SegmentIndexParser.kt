@@ -43,10 +43,11 @@ object SabrMp4SegmentIndexParser {
         val boxSize = readUint32(initData, sidxOffset)
         val boxEnd = checkedBoxEnd(sidxOffset, boxSize, rangeEnd)
         var cursor = sidxOffset + 8
+        checkBoxAvailable(cursor, 12, boxEnd)
         val version = initData[cursor].toInt() and 0xff
-        cursor += 4 // reference_ID
+        cursor += 4 // version + flags
 
-        cursor += 4
+        cursor += 4 // reference_ID
         val timescale = readUint32(initData, cursor)
         cursor += 4
         if (timescale <= 0) {
@@ -56,10 +57,12 @@ object SabrMp4SegmentIndexParser {
         val earliestPresentationTime: Long
         when (version) {
             0 -> {
+                checkBoxAvailable(cursor, 12, boxEnd)
                 earliestPresentationTime = readUint32(initData, cursor)
                 cursor += 8 // earliest_presentation_time + first_offset
             }
             1 -> {
+                checkBoxAvailable(cursor, 20, boxEnd)
                 earliestPresentationTime = readUint64(initData, cursor)
                 cursor += 16 // earliest_presentation_time + first_offset
             }
@@ -147,8 +150,15 @@ object SabrMp4SegmentIndexParser {
 
     @Throws(SabrProtocolException::class)
     private fun checkAvailable(data: ByteArray, offset: Int, length: Int) {
-        if (offset < 0 || offset + length > data.size) {
+        if (offset < 0 || length < 0 || length > data.size - offset) {
             throw SabrProtocolException("Unexpected EOF while reading MP4 SIDX")
+        }
+    }
+
+    @Throws(SabrProtocolException::class)
+    private fun checkBoxAvailable(cursor: Int, length: Int, boxEnd: Int) {
+        if (cursor < 0 || length < 0 || length > boxEnd - cursor) {
+            throw SabrProtocolException("Truncated MP4 SIDX header")
         }
     }
 

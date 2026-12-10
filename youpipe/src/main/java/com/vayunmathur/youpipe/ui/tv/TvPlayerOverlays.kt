@@ -15,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.MutableLongState
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -65,7 +66,7 @@ internal fun BoxScope.TvPlayerOverlays(
     )
     TvPlayerTransportLayer(transportArgs)
     val sheetArgs = TvPlayerSheetArgs(
-        segments, controller, videoStreams, currentVideoStream, onVideoStream, languageEntries,
+        ypvm, segments, controller, videoStreams, currentVideoStream, onVideoStream, languageEntries,
         language, onLanguage, subtitles, selectedSubtitle, onSubtitle, transport.speed, sheetState,
     )
     TvPlayerSheets(sheetArgs)
@@ -159,6 +160,7 @@ private fun TvPlayerTransportLayer(args: TvPlayerTransportArgs) {
 }
 
 private data class TvPlayerSheetArgs(
+    val ypvm: YouPipeViewModel,
     val segments: List<VideoChapter>,
     val controller: MediaController?,
     val videoStreams: List<VideoStream>,
@@ -209,6 +211,7 @@ private fun TvPlayerSheets(args: TvPlayerSheetArgs) {
             current = args.speed,
             onSelect = { speed ->
                 CastPlayback.update { it.copy(speed = speed) }
+                args.ypvm.setPlaybackSpeed(speed)
                 args.sheets.onShowSpeed(false)
             },
             onDismiss = { args.sheets.onShowSpeed(false) },
@@ -255,11 +258,13 @@ private fun TvPlayerHistoryPersistEffect(
     lastPositionState: MutableLongState,
     lastDurationState: MutableLongState,
 ) {
+    val latestVideoInfo by rememberUpdatedState(videoInfo)
     DisposableEffect(videoInfo.videoID) {
         onDispose {
+            val durationSec = lastDurationState.longValue.takeIf { it > 0L } ?: latestVideoInfo.duration
             ypvm.upsertHistoryVideo(
                 com.vayunmathur.youpipe.data.HistoryVideo.fromVideoData(
-                    videoInfo.copy(duration = lastDurationState.longValue),
+                    latestVideoInfo.copy(duration = durationSec),
                     lastPositionState.longValue,
                 ),
             )
@@ -278,20 +283,20 @@ private data class TvPlayerPollArgs(
 
 @Composable
 private fun TvPlayerPollEffect(controller: MediaController?, args: TvPlayerPollArgs) {
+    val latestArgs by rememberUpdatedState(args)
     androidx.compose.runtime.LaunchedEffect(controller) {
         val player = controller ?: return@LaunchedEffect
         var lastHistoryUpsert = 0L
         while (true) {
+            val cur = latestArgs
             var position = player.currentPosition.coerceAtLeast(0L)
-            if (args.sponsorBlockEnabled) {
-                val current = args.segments.find { position in it.start until it.end }
+            if (cur.sponsorBlockEnabled) {
+                val current = cur.segments.find { position in it.start until it.end }
                 if (current != null) {
                     player.seekTo(current.end)
                     position = current.end
                 }
             }
-            // A TV scrub preview freezes the loop's write so the bar does not fight the D-pad,
-            // the same guard the phone's `dragging` provides against its own seek bar.
             if (TvDpadInput.scrubPreviewMs == null) {
                 CastPlayback.update {
                     it.copy(
@@ -300,14 +305,15 @@ private fun TvPlayerPollEffect(controller: MediaController?, args: TvPlayerPollA
                     )
                 }
             }
-            args.lastPositionState.longValue = position
-            args.lastDurationState.longValue = player.duration.coerceAtLeast(0L)
+            cur.lastPositionState.longValue = position
+            cur.lastDurationState.longValue =
+                com.vayunmathur.youpipe.ui.historyDurationSeconds(player.duration, cur.videoInfo.duration)
             if (player.isPlaying) {
                 val now = System.currentTimeMillis()
                 if (now - lastHistoryUpsert >= TV_HISTORY_UPSERT_INTERVAL_MS) {
-                    args.ypvm.upsertHistoryVideo(
+                    cur.ypvm.upsertHistoryVideo(
                         com.vayunmathur.youpipe.data.HistoryVideo.fromVideoData(
-                            args.videoInfo.copy(duration = args.lastDurationState.longValue),
+                            cur.videoInfo.copy(duration = cur.lastDurationState.longValue),
                             position,
                         ),
                     )

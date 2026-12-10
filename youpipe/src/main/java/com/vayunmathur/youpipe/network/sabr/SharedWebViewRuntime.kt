@@ -322,14 +322,26 @@ class SharedWebViewRuntime private constructor(context: Context) {
                         TAG,
                         "renderer gone crashed=${detail.didCrash()} attempt=${attempt.number}"
                     )
-                    ready = false
-                    if (webView === view) webView = null
-                    retryOrFail(
-                        attempt,
-                        IllegalStateException(
-                            "WebView renderer process gone (didCrash=${detail.didCrash()})"
+                    val wasReady: Boolean
+                    synchronized(initLock) {
+                        wasReady = ready
+                        ready = false
+                        if (webView === view) {
+                            webView = null
+                            initLatch = null
+                            initError = null
+                        }
+                    }
+                    if (wasReady) {
+                        destroyWebView(view)
+                    } else {
+                        retryOrFail(
+                            attempt,
+                            IllegalStateException(
+                                "WebView renderer process gone (didCrash=${detail.didCrash()})"
+                            )
                         )
-                    )
+                    }
                     return true
                 }
 
@@ -501,17 +513,17 @@ class SharedWebViewRuntime private constructor(context: Context) {
 
         @JavascriptInterface
         fun onSabrLocalDomJsInitializationError(sessionId: String?, error: String?) {
-            sabrLocalDomCallbacks[sessionId]?.onJsInitializationError(error ?: "")
+            sessionId?.let { sabrLocalDomCallbacks[it] }?.onJsInitializationError(error ?: "")
         }
 
         @JavascriptInterface
         fun onSabrLocalDomRunBotguardResult(sessionId: String?, botguardResponse: String?) {
-            sabrLocalDomCallbacks[sessionId]?.onRunBotguardResult(botguardResponse ?: "")
+            sessionId?.let { sabrLocalDomCallbacks[it] }?.onRunBotguardResult(botguardResponse ?: "")
         }
 
         @JavascriptInterface
         fun onSabrLocalDomMinterReady(sessionId: String?) {
-            sabrLocalDomCallbacks[sessionId]?.onMinterReady()
+            sessionId?.let { sabrLocalDomCallbacks[it] }?.onMinterReady()
         }
 
         @JavascriptInterface
@@ -520,7 +532,7 @@ class SharedWebViewRuntime private constructor(context: Context) {
             identifier: String?,
             poTokenU8: String?
         ) {
-            sabrLocalDomCallbacks[sessionId]
+            sessionId?.let { sabrLocalDomCallbacks[it] }
                 ?.onObtainPoTokenResult(identifier ?: "", poTokenU8 ?: "")
         }
 
@@ -530,7 +542,7 @@ class SharedWebViewRuntime private constructor(context: Context) {
             identifier: String?,
             error: String?
         ) {
-            sabrLocalDomCallbacks[sessionId]
+            sessionId?.let { sabrLocalDomCallbacks[it] }
                 ?.onObtainPoTokenError(identifier ?: "", error ?: "")
         }
     }

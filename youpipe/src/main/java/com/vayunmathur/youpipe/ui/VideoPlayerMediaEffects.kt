@@ -36,8 +36,9 @@ internal fun VideoPlayerMediaItemEffect(
     timeWatched: Long,
     startedState: MutableState<Boolean>,
 ) {
-    // 3. Updated LaunchedEffect to pass audio URI through Metadata Extras
-    LaunchedEffect(controller, currentVideoStream, currentAudioStream, videoInfo.name, videoInfo.author, subtitles) {
+    // Key on videoID rather than title/author so AI honest-title arrival or original-title
+    // toggles do not tear down and re-prepare an active ExoPlayer/SABR session.
+    LaunchedEffect(controller, videoInfo.videoID, currentVideoStream, currentAudioStream, subtitles) {
         val player = controller ?: return@LaunchedEffect
 
         val metadataBuilder = MediaMetadata.Builder()

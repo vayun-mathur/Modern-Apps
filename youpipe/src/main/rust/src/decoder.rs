@@ -119,7 +119,12 @@ pub fn decode(http: &dyn HttpClient, player_id: &str, param: Param, value: &str)
         return Ok(hit);
     }
 
-    let url = format!("{API_BASE}?player={player_id}&{}={}", param.key(), url_encode(value));
+    let url = format!(
+        "{API_BASE}?player={}&{}={}",
+        url_encode(player_id),
+        param.key(),
+        url_encode(value)
+    );
     let response = http.execute(Request::get(url).header("User-Agent", USER_AGENT))?;
     let parsed: Value =
         serde_json::from_slice(&response.body).map_err(|e| Error::Parse(e.to_string()))?;
@@ -152,7 +157,40 @@ pub fn deobfuscate_throttling(http: &dyn HttpClient, player_id: &str, url: &str)
         return Ok(url.to_string());
     };
     let decoded = decode(http, player_id, Param::Throttling, &obfuscated)?;
-    Ok(url.replace(&obfuscated, &decoded))
+    Ok(replace_query_param(url, "n", &decoded))
+}
+
+/// Replaces only the value of query parameter `key` without touching other URL segments.
+fn replace_query_param(url: &str, key: &str, new_value: &str) -> String {
+    let Some((base, rest)) = url.split_once('?') else {
+        return url.to_string();
+    };
+    let (query, fragment) = match rest.split_once('#') {
+        Some((q, f)) => (q, Some(f)),
+        None => (rest, None),
+    };
+    let mut out = String::with_capacity(url.len() + new_value.len());
+    out.push_str(base);
+    out.push('?');
+    for (i, pair) in query.split('&').enumerate() {
+        if i > 0 {
+            out.push('&');
+        }
+        if let Some((k, _)) = pair.split_once('=') {
+            if k == key {
+                out.push_str(k);
+                out.push('=');
+                out.push_str(new_value);
+                continue;
+            }
+        }
+        out.push_str(pair);
+    }
+    if let Some(frag) = fragment {
+        out.push('#');
+        out.push_str(frag);
+    }
+    out
 }
 
 /// Value of the `n` query parameter, if present.
@@ -161,14 +199,14 @@ fn throttling_param(url: &str) -> Option<String> {
     if !url.contains("&n=") && !url.contains("?n=") {
         return None;
     }
-    let query = url.split_once('?')?.1;
+    let query = url.split_once('?')?.1.split('#').next()?;
     query.split('&').find_map(|pair| {
         let (k, v) = pair.split_once('=')?;
         (k == "n" && !v.is_empty()).then(|| v.to_string())
     })
 }
 
-fn url_encode(value: &str) -> String {
+pub(crate) fn url_encode(value: &str) -> String {
     let mut out = String::with_capacity(value.len());
     for byte in value.bytes() {
         match byte {
@@ -247,5 +285,17 @@ mod tests {
     fn url_encoding_escapes_reserved_characters() {
         assert_eq!(url_encode("a+b/c=d"), "a%2Bb%2Fc%3Dd");
         assert_eq!(url_encode("plain-Value_1.0~"), "plain-Value_1.0~");
+    }
+
+    #[test]
+    fn deobfuscate_throttling_only_replaces_n_parameter() {
+        clear_caches();
+        let stub =
+            Stub(r#"{"type":"result","responses":[{"type":"result","data":{"ABC":"XYZ"}}]}"#);
+        let url = "https://example.com/ABC/videoplayback?id=ABC&n=ABC&sig=ABC";
+        assert_eq!(
+            deobfuscate_throttling(&stub, "p", url).unwrap(),
+            "https://example.com/ABC/videoplayback?id=ABC&n=XYZ&sig=ABC"
+        );
     }
 }

@@ -36,7 +36,7 @@ class SubscriptionFetchTask(context: Context, params: WorkerParameters) :
         } catch (e: CancellationException) {
             Log.dev("SubscriptionFetchTask", "Task cancelled")
             throw e
-        } catch (e: java.net.UnknownHostException) {
+        } catch (e: java.io.IOException) {
             Log.error("SubscriptionFetchTask", "Offline during fetch, retrying", e)
             Result.retry()
         } catch (e: IllegalStateException) {

@@ -155,28 +155,29 @@ class DownloadWorker(context: Context, params: WorkerParameters) :
     ) = coroutineScope {
         val videoWeight = if (input.audioUrl != null) PROGRESS_VIDEO_WEIGHT else 1.0
 
-        // Simplified progress reporting for parallel:
+        // Simplified progress reporting for parallel (synchronized to avoid 32-bit Double tearing):
+        val progressLock = Any()
         var videoP = 0.0
         var audioP = 0.0
 
         val vJob = async(Dispatchers.IO) {
             downloadFileChunked(input.videoUrl, videoFile) { p ->
-                videoP = p
-                DownloadManager.updateProgress(
-                    input.videoID,
+                val combined = synchronized(progressLock) {
+                    videoP = p
                     (videoP * videoWeight) + (audioP * (1.0 - videoWeight))
-                )
+                }
+                DownloadManager.updateProgress(input.videoID, combined)
             }
         }
 
         val aJob = input.audioUrl?.let { url ->
             async(Dispatchers.IO) {
                 downloadFileChunked(url, audioFile!!) { p ->
-                    audioP = p
-                    DownloadManager.updateProgress(
-                        input.videoID,
+                    val combined = synchronized(progressLock) {
+                        audioP = p
                         (videoP * videoWeight) + (audioP * (1.0 - videoWeight))
-                    )
+                    }
+                    DownloadManager.updateProgress(input.videoID, combined)
                 }
             }
         }
@@ -230,6 +231,10 @@ class DownloadWorker(context: Context, params: WorkerParameters) :
                 ) { p -> DownloadManager.updateProgress(input.videoID, p) }
             }
 
+            if (isStopped) {
+                if (outputFile.exists()) outputFile.delete()
+                return Result.failure()
+            }
             val download =
                 DownloadedVideo(
                     id = input.videoID,
@@ -240,11 +245,10 @@ class DownloadWorker(context: Context, params: WorkerParameters) :
                 )
             input.repository.historyStore.upsertDownloadedVideo(download)
             Result.success()
-        } catch (e: java.io.IOException) {
-            Log.error("DownloadWorker", "SABR download failed for ${input.videoID}", e)
+        } catch (e: CancellationException) {
             if (outputFile.exists()) outputFile.delete()
-            Result.failure()
-        } catch (e: org.schabi.newpipe.extractor.exceptions.ExtractionException) {
+            throw e
+        } catch (e: Throwable) {
             Log.error("DownloadWorker", "SABR download failed for ${input.videoID}", e)
             if (outputFile.exists()) outputFile.delete()
             Result.failure()
@@ -258,8 +262,8 @@ class DownloadWorker(context: Context, params: WorkerParameters) :
     private suspend fun downloadFileChunked(url: String, file: File, onProgress: (Double) -> Unit) =
         coroutineScope {
             val totalBytes = resolveContentLength(url)
-            if (totalBytes <= 0) {
-                // Fallback to simple download if size unknown
+            if (totalBytes < CHUNK_COUNT) {
+                // Fallback to simple download if size unknown or smaller than CHUNK_COUNT
                 downloadFileSimple(url, file, onProgress)
                 return@coroutineScope
             }
@@ -347,10 +351,16 @@ class DownloadWorker(context: Context, params: WorkerParameters) :
         client.stream(
             url,
             headers = mapOf("Range" to "bytes=$start-$end")
-        ) { stream, _ ->
-            // Null stream = non-streamable status (error body, 416 on the range,
-            // ...). Returning silently here used to count the chunk as done.
-            if (stream == null) throw java.io.IOException("Range request failed for bytes=$start-$end")
+        ) { stream, response ->
+            // Null stream = non-streamable status (error body, 416 on the range, ...).
+            // HTTP 200 means the server ignored Range and sent the entire file; refuse
+            // writing it at a non-zero offset so chunks cannot overlap and corrupt the file.
+            if (stream == null || response.status != HTTP_PARTIAL_CONTENT) {
+                throw java.io.IOException(
+                    "Range request failed for bytes=$start-$end (status=${response.status})"
+                )
+            }
+            val expectedLength = end - start + 1
             // RandomAccessFile.write is unbuffered —
             // wrap it via FileChannel so the 64KB
             // socket reads are coalesced into 256KB
@@ -362,7 +372,7 @@ class DownloadWorker(context: Context, params: WorkerParameters) :
                     Channels.newOutputStream(raf.channel),
                     WRITE_BUFFER_SIZE,
                 ).use { out ->
-                    copyChunkStream(stream, out, downloadedBytes)
+                    copyChunkStream(stream, out, expectedLength, downloadedBytes)
                 }
             }
         }
@@ -371,15 +381,19 @@ class DownloadWorker(context: Context, params: WorkerParameters) :
     private suspend fun copyChunkStream(
         stream: NetworkDataStream,
         out: BufferedOutputStream,
+        expectedLength: Long,
         downloadedBytes: AtomicLong,
     ) {
         val buffer = ByteArray(READ_BUFFER_SIZE)
-        while (!stream.isClosedForRead) {
+        var written = 0L
+        while (!stream.isClosedForRead && written < expectedLength) {
             if (isStopped) return
             val bytesRead = stream.read(buffer)
             if (bytesRead == -1) break
-            out.write(buffer, 0, bytesRead)
-            downloadedBytes.addAndGet(bytesRead.toLong())
+            val toWrite = minOf(bytesRead.toLong(), expectedLength - written).toInt()
+            out.write(buffer, 0, toWrite)
+            written += toWrite
+            downloadedBytes.addAndGet(toWrite.toLong())
         }
         out.flush()
     }
@@ -429,6 +443,7 @@ class DownloadWorker(context: Context, params: WorkerParameters) :
     /** Shared constants and helpers for DownloadWorker. */
     companion object {
         private const val CHUNK_COUNT = 4
+        private const val HTTP_PARTIAL_CONTENT = 206
         private const val PROGRESS_VIDEO_WEIGHT = 0.5
         /**
          * Socket-read buffer. 64KB matches NewPipe's downloader and is large

@@ -5,6 +5,7 @@ import com.vayunmathur.library.network.NetworkClient
 import com.vayunmathur.youpipe.domain.TranscriptCue
 import com.vayunmathur.youpipe.domain.VttParser
 import com.vayunmathur.youpipe.ui.SubtitleTrack
+import kotlinx.coroutines.CancellationException
 
 /**
  * Fetches a video's timed captions for on-device analysis. The extractor
@@ -36,6 +37,8 @@ object TranscriptFetcher {
                 return null
             }
             VttParser.parse(response.body).takeIf { it.isNotEmpty() }
+        } catch (e: CancellationException) {
+            throw e
         } catch (error: Exception) {
             Log.status(TAG, "Caption fetch failed", error)
             null

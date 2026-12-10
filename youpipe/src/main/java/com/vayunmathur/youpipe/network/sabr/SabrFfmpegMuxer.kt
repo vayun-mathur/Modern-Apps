@@ -35,6 +35,8 @@ internal object SabrFfmpegMuxer {
         validateMuxInputs(videoInput, audioInput, output)
 
         var muxer: MediaMuxer? = null
+        var muxerStarted = false
+        var muxerStopped = false
         var videoExtractor: MediaExtractor? = null
         var audioExtractor: MediaExtractor? = null
 
@@ -55,6 +57,7 @@ internal object SabrFfmpegMuxer {
             val audioMuxerTrackIndex = tracks.audioMuxerIndex
 
             mMuxer.start()
+            muxerStarted = true
 
             videoTrack?.let { vExtractor.selectTrack(it.extractorIndex) }
             audioTrack?.let { aExtractor.selectTrack(it.extractorIndex) }
@@ -62,6 +65,10 @@ internal object SabrFfmpegMuxer {
                 vExtractor, aExtractor, mMuxer, videoTrack, audioTrack,
                 videoMuxerTrackIndex, audioMuxerTrackIndex,
             )
+
+            // Finalize MP4 moov atom inside try so stop() errors fail cleanly and remove corrupt output.
+            mMuxer.stop()
+            muxerStopped = true
 
             Log.dev(TAG, "mux successful -> ${output.absolutePath} size=${output.length()}")
         } catch (e: java.io.IOException) {
@@ -74,7 +81,9 @@ internal object SabrFfmpegMuxer {
             runCatching { videoExtractor?.release() }
             runCatching { audioExtractor?.release() }
             muxer?.let { m ->
-                runCatching { m.stop() }
+                if (muxerStarted && !muxerStopped) {
+                    runCatching { m.stop() }
+                }
                 runCatching { m.release() }
             }
         }
@@ -227,6 +236,10 @@ internal object SabrFfmpegMuxer {
         buffer: ByteBuffer,
     ): PumpResult {
         var active = buffer
+        val expectedSize = extractor.sampleSize
+        if (expectedSize > active.capacity() && expectedSize <= Int.MAX_VALUE) {
+            active = ByteBuffer.allocate(expectedSize.toInt())
+        }
         active.clear()
         var sampleSize = extractor.readSampleData(active, 0)
         if (sampleSize < 0) return PumpResult(active, exhausted = true)

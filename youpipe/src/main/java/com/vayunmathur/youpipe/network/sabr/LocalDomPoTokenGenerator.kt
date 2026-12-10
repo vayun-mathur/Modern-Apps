@@ -26,7 +26,8 @@ internal class LocalDomPoTokenGenerator private constructor(
     private val runtime = SharedWebViewRuntime.get(appContext)
     private val sessionId = runtime.registerSabrLocalDomCallbacks(Callbacks())
     private val tokenWaiters = mutableMapOf<String, TokenWaiter>()
-    private lateinit var expirationInstant: Instant
+    @Volatile
+    private var expirationInstant: Instant? = null
     @Volatile
     private var closed = false
 
@@ -123,7 +124,8 @@ internal class LocalDomPoTokenGenerator private constructor(
         SabrProtocolException("Local DOM PO token generation returned no token")
 
     fun isExpired(): Boolean {
-        return !::expirationInstant.isInitialized || Instant.now().isAfter(expirationInstant)
+        val expires = expirationInstant ?: return true
+        return Instant.now().isAfter(expires)
     }
 
     override fun close() {

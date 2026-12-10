@@ -116,7 +116,7 @@ pub fn stream_id(url: &str) -> Option<String> {
     let (host, segments, params) = split_url(url)?;
 
     // youtu.be/<id>
-    if host.ends_with("youtu.be") {
+    if host == "youtu.be" || host.ends_with(".youtu.be") {
         return segments.first().filter(|s| is_video_id(s)).cloned();
     }
 
@@ -223,6 +223,7 @@ mod tests {
     fn rejects_non_video_urls() {
         assert_eq!(stream_id("https://www.youtube.com/feed/subscriptions"), None);
         assert_eq!(stream_id("https://www.youtube.com/watch?v=tooshort"), None);
+        assert_eq!(stream_id("https://notyoutu.be/dQw4w9WgXcQ"), None);
     }
 
     #[test]

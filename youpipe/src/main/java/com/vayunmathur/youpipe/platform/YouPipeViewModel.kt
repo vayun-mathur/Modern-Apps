@@ -50,6 +50,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -270,7 +271,11 @@ class YouPipeViewModel(
     }
 
     fun deleteDownloadedVideo(item: DownloadedVideo) {
-        viewModelScope.launch(Dispatchers.IO) { repository.historyStore.deleteDownloadedVideo(item) }
+        viewModelScope.launch(Dispatchers.IO) {
+            repository.historyStore.deleteDownloadedVideo(item)
+            runCatching { java.io.File(item.filePath).delete() }
+            item.audioPath?.let { path -> runCatching { java.io.File(path).delete() } }
+        }
     }
 
     // ===================== Playlists =====================
@@ -312,6 +317,7 @@ class YouPipeViewModel(
 
     // In-VM TTL cache for Trending so repeated Search-screen visits don't refetch.
     internal var trendingCache: Pair<Instant, List<VideoInfo>>? = null
+    internal var recommendationsJob: Job? = null
 
     // Recommendation engine lives in YouPipeRecommendations.kt as extensions.
 
@@ -351,6 +357,7 @@ class YouPipeViewModel(
 
     fun performSearch() {
         val q = _searchQuery.value
+        suggestionJob?.cancel()
         searchJob?.cancel()
         searchJob = viewModelScope.launch(Dispatchers.IO) {
             try {
@@ -403,8 +410,10 @@ class YouPipeViewModel(
                 val preferences = repository.recommendationStore.getRecommendationPreferences()
                 val hidePaid = (preferences ?: RecommendationPreferences()).hidePaid
                 val channelVideos = mutableListOf<VideoInfo>()
+                val seenVideoIds = HashSet<Long>()
                 getChannelVideos(info.channelID).forEach { video ->
                     if (hidePaid && video.isPaid) return@forEach
+                    if (!seenVideoIds.add(video.videoID)) return@forEach
                     channelVideos.add(video)
                     _channelState.update { it.copy(videos = it.videos + video) }
                 }
@@ -692,23 +701,21 @@ class YouPipeViewModel(
 /** Stream-mapping helpers live in YouPipeVideoLoading.kt. */
 
 /** Per-category segment actions backed by `ai_action_<category>` keys, defaulting per [defaultSegmentActions]. */
-internal fun segmentActionsFlow(application: Application): Flow<Map<String, SegmentAction>> =
-    combine(
+internal fun segmentActionsFlow(application: Application): Flow<Map<String, SegmentAction>> {
+    val ds = DataStoreUtils.getInstance(application)
+    val defaults = defaultSegmentActions()
+    return combine(
         com.vayunmathur.youpipe.domain.AiCategories.ALL.map { category ->
-            DataStoreUtils.getInstance(application).stringFlow("ai_action_$category")
+            val fallback = defaults[category] ?: SegmentAction.OFF
+            ds.stringFlow("ai_action_$category")
                 .map { raw -> category to parseSegmentAction(raw.ifBlank { null }) }
+                .onStart {
+                    val existing = ds.getString("ai_action_$category")?.ifBlank { null }
+                    emit(category to if (existing == null) fallback else parseSegmentAction(existing))
+                }
         }
-    ) { pairs ->
-        val defaults = defaultSegmentActions()
-        pairs.toMap().mapValues { (category, action) ->
-            // A stored "off" parses to OFF; an unset key must fall back to the category default.
-            if (DataStoreUtils.getInstance(application).getString("ai_action_$category") == null) {
-                defaults[category] ?: SegmentAction.OFF
-            } else {
-                action
-            }
-        }
-    }
+    ) { pairs -> pairs.toMap() }
+}
 
 /** Builds a NewPipe [Localization] for the given language [code]; blank falls back to the device locale. */
 fun youtubeLocalization(code: String): Localization =

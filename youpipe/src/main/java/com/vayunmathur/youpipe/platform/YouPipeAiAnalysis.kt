@@ -19,6 +19,7 @@ import com.vayunmathur.youpipe.network.trustedThumbnailUrl
 import com.vayunmathur.youpipe.ui.SubtitleTrack
 import com.vayunmathur.youpipe.ui.VideoChapter
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -40,13 +41,16 @@ import kotlinx.coroutines.launch
 
 internal val aiLabelCacheByVm = java.util.WeakHashMap<YouPipeViewModel, AiLabelCache>()
 internal val aiModelsByVm = java.util.WeakHashMap<YouPipeViewModel, TrainedModels?>()
+private val aiCacheLock = Any()
 
 internal fun YouPipeViewModel.aiLabelCache(): AiLabelCache =
-    aiLabelCacheByVm.getOrPut(this) { AiLabelCache(getApplication()) }
+    synchronized(aiCacheLock) { aiLabelCacheByVm.getOrPut(this) { AiLabelCache(getApplication()) } }
 
 /** The bundled trained models, loaded once per ViewModel; null when the asset is unusable. */
 fun YouPipeViewModel.aiModels(): TrainedModels? {
-    if (aiModelsByVm.containsKey(this)) return aiModelsByVm[this]
+    synchronized(aiCacheLock) {
+        if (aiModelsByVm.containsKey(this)) return aiModelsByVm[this]
+    }
     val models = try {
         getApplication<Application>().assets.open("youpipe_ai.bin").use { stream ->
             TrainedModels.parse(stream.readBytes())
@@ -54,8 +58,12 @@ fun YouPipeViewModel.aiModels(): TrainedModels? {
     } catch (_: Exception) {
         null
     }
-    aiModelsByVm[this] = models
-    return models
+    synchronized(aiCacheLock) {
+        if (!aiModelsByVm.containsKey(this)) {
+            aiModelsByVm[this] = models
+        }
+        return aiModelsByVm[this]
+    }
 }
 
 /** Launches (or reuses) the AI analysis for [videoID]; safe to call on every video load. */
@@ -66,9 +74,11 @@ fun YouPipeViewModel.launchAiAnalysis(
     durationSeconds: Long,
     title: String,
 ) {
-    viewModelScope.launch(Dispatchers.Default) {
+    sponsorJob?.cancel()
+    sponsorJob = viewModelScope.launch(Dispatchers.Default) {
         val models = aiModels()
         val cached = aiLabelCache().read(videoID)
+        ensureActive()
         if (cached != null) {
             videoStateMutable.update {
                 it.copy(
@@ -91,6 +101,7 @@ fun YouPipeViewModel.launchAiAnalysis(
         } else {
             null
         }
+        ensureActive()
         val chapterPairs = chapters.map { it.time to it.title }
         val chapterPreviews = chapters.map { it.time to it.previewURL }
         val labels = if (cues != null) {
@@ -126,6 +137,7 @@ fun YouPipeViewModel.launchAiAnalysis(
             )
         }
         aiLabelCache().write(videoID, labels)
+        ensureActive()
         videoStateMutable.update {
             it.copy(
                 sponsorSegments = labels.segments,

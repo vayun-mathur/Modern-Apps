@@ -119,7 +119,7 @@ internal fun TvPlayer(
         controller, videoStreamState.current, audioState.current, videoInfo, subtitles, startPositionMs,
     )
     TvPlayerMediaItemEffect(mediaArgs, startedState)
-    TvPlayerTransportObserverEffect(controller) { cues = it }
+    TvPlayerTransportObserverEffect(controller, playbackErrorMessage) { cues = it }
     TvPlayerPositionLoop(ypvm, videoInfo, controller)
     TvPlayerTrackAndSpeedEffects(controller, selectedSubtitle, transport.speed)
     val sheets = TvPlayerSheetState(

@@ -9,6 +9,7 @@ import com.vayunmathur.youpipe.R
 import com.vayunmathur.youpipe.data.HistoryVideo
 import com.vayunmathur.youpipe.data.Subscription
 import com.vayunmathur.youpipe.ui.VideoInfo
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.serialization.decodeFromString
@@ -33,12 +34,19 @@ fun YouPipeViewModel.importYouTubeTakeout(uri: Uri) {
         importProgressMutable.value = 0f
         try {
             importTakeoutZip(ctx, uri)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: java.io.IOException) {
             Log.error(TAG, "Error importing YouTube Takeout", e)
         } catch (e: IllegalStateException) {
             Log.error(TAG, "Error importing YouTube Takeout", e)
+        } catch (e: IllegalArgumentException) {
+            Log.error(TAG, "Error importing YouTube Takeout", e)
+        } catch (e: SecurityException) {
+            Log.error(TAG, "Error importing YouTube Takeout", e)
+        } finally {
+            isImportingMutable.value = false
         }
-        isImportingMutable.value = false
         setupHourlyTask(ctx)
     }
 }
@@ -205,7 +213,9 @@ fun YouPipeViewModel.restoreSubscriptions(uri: Uri) {
     viewModelScope.launch(Dispatchers.IO) {
         isImportingMutable.value = true
         try {
-            val json = (ctx.contentResolver.openInputStream(uri) ?: throw java.io.IOException("Provider returned no stream")).bufferedReader().readText()
+            val stream = ctx.contentResolver.openInputStream(uri)
+                ?: throw java.io.IOException("Provider returned no stream")
+            val json = stream.bufferedReader().use { it.readText() }
             val subs = decodeSubscriptionBackup(json)
             if (subs == null) {
                 // #565: files shaped like {"version":1,"salt":"..."} are an encrypted/salted
@@ -217,14 +227,20 @@ fun YouPipeViewModel.restoreSubscriptions(uri: Uri) {
                 repository.subscriptionStore.clearAllSubscriptions()
                 repository.subscriptionStore.upsertSubscriptions(subs)
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: java.io.IOException) {
             Log.error(TAG, "Error restoring subscriptions", e)
             AppMessages.show(ctx.getString(R.string.restore_unsupported_format))
         } catch (e: IllegalArgumentException) {
             Log.error(TAG, "Error restoring subscriptions", e)
             AppMessages.show(ctx.getString(R.string.restore_unsupported_format))
+        } catch (e: SecurityException) {
+            Log.error(TAG, "Error restoring subscriptions", e)
+            AppMessages.show(ctx.getString(R.string.restore_unsupported_format))
+        } finally {
+            isImportingMutable.value = false
         }
-        isImportingMutable.value = false
         setupHourlyTask(ctx)
     }
 }
@@ -247,7 +263,9 @@ fun YouPipeViewModel.importNewPipe(uri: Uri) {
         isImportingMutable.value = true
         importProgressMutable.value = 0f
         try {
-            val jsonString = (ctx.contentResolver.openInputStream(uri) ?: throw java.io.IOException("Provider returned no stream")).bufferedReader().readText()
+            val stream = ctx.contentResolver.openInputStream(uri)
+                ?: throw java.io.IOException("Provider returned no stream")
+            val jsonString = stream.bufferedReader().use { it.readText() }
             val json = Json.parseToJsonElement(jsonString).jsonObject
             val subsArray = json["subscriptions"]?.jsonArray
             if (subsArray != null) {
@@ -259,6 +277,8 @@ fun YouPipeViewModel.importNewPipe(uri: Uri) {
                         if (!url.startsWith("http")) url = "https://$url"
                         val channelInfo = getChannelInfoFromURL(url)
                         subs.add(channelInfo.toSubscription())
+                    } catch (e: CancellationException) {
+                        throw e
                     } catch (e: org.schabi.newpipe.extractor.exceptions.ExtractionException) {
                         Log.error(TAG, "Error importing channel", e)
                     } catch (e: java.io.IOException) {
@@ -266,15 +286,23 @@ fun YouPipeViewModel.importNewPipe(uri: Uri) {
                     }
                     importProgressMutable.value = (index + 1).toFloat() / total
                 }
-                repository.subscriptionStore.clearAllSubscriptions()
-                repository.subscriptionStore.upsertSubscriptions(subs)
+                // Do not wipe existing subscriptions if every remote lookup failed (e.g. offline).
+                if (subs.isNotEmpty() || subsArray.isEmpty()) {
+                    repository.subscriptionStore.clearAllSubscriptions()
+                    repository.subscriptionStore.upsertSubscriptions(subs)
+                }
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: java.io.IOException) {
             Log.error(TAG, "Error importing NewPipe subscriptions", e)
         } catch (e: IllegalArgumentException) {
             Log.error(TAG, "Error importing NewPipe subscriptions", e)
+        } catch (e: SecurityException) {
+            Log.error(TAG, "Error importing NewPipe subscriptions", e)
+        } finally {
+            isImportingMutable.value = false
         }
-        isImportingMutable.value = false
         setupHourlyTask(ctx)
     }
 }

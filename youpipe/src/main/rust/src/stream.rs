@@ -271,7 +271,8 @@ fn build_url(http: &dyn HttpClient, player_id: &str, format: &Value) -> Result<O
             .map(|(_, v)| v.clone())
             .unwrap_or_else(|| "signature".to_string());
         let signature = decoder::decode(http, player_id, Param::Signature, &s)?;
-        format!("{url}&{sp}={signature}")
+        let sep = if url.contains('?') { '&' } else { '?' };
+        format!("{url}{sep}{}={}", decoder::url_encode(&sp), decoder::url_encode(&signature))
     };
 
     // Without a decoded `n` YouTube throttles hard or returns 403.

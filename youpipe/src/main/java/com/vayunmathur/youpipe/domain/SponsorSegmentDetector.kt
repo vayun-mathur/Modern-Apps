@@ -329,8 +329,11 @@ object SponsorSegmentDetector {
         segments: List<AiSegment>,
         actions: Map<String, SegmentAction>,
     ): Pair<AiSegment, SegmentAction>? {
-        val segment = segments.firstOrNull { positionMs in it.startMs until it.endMs } ?: return null
+        val segment = segments.firstOrNull {
+            positionMs in it.startMs until it.endMs &&
+                (actions[it.category] ?: SegmentAction.OFF) != SegmentAction.OFF
+        } ?: return null
         val action = actions[segment.category] ?: SegmentAction.OFF
-        return if (action == SegmentAction.OFF) null else segment to action
+        return segment to action
     }
 }

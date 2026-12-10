@@ -51,6 +51,9 @@ class SabrNgSession(
     private var running = false
 
     @Volatile
+    private var stopped = false
+
+    @Volatile
     private var terminal: IOException? = null
 
     private var pumpThread: Thread? = null
@@ -78,6 +81,7 @@ class SabrNgSession(
         if (running) {
             return
         }
+        stopped = false
         running = true
         val thread = Thread({ pumpLoop() }, "SabrNgSession-${spec.videoId}")
         thread.isDaemon = true
@@ -87,6 +91,7 @@ class SabrNgSession(
 
     @Synchronized
     fun stop() {
+        stopped = true
         running = false
         pumpThread?.interrupt()
         pumpThread = null
@@ -95,6 +100,9 @@ class SabrNgSession(
             segment.delete()
         }
         mediaCache.clear()
+        for (segment in initCache.values) {
+            segment.delete()
+        }
         initCache.clear()
     }
 
@@ -175,6 +183,9 @@ class SabrNgSession(
             while (true) {
                 mediaCache[key]?.let { return it }
                 terminal?.let { throw it }
+                if (stopped) {
+                    return null
+                }
                 val remaining = deadline - System.currentTimeMillis()
                 if (remaining <= 0) {
                     return null
@@ -255,13 +266,25 @@ class SabrNgSession(
     }
 
     private fun onSegment(segment: SabrMediaSegment) {
+        if (stopped) {
+            segment.delete()
+            return
+        }
         val header = segment.getHeader()
         val itag = header.getItag()
         if (header.isInitSegment()) {
-            initCache[itag] = segment
+            val prev = initCache.put(itag, segment)
+            if (prev != null && prev !== segment) prev.delete()
         } else {
-            mediaCache[key(itag, header.getSequenceNumber())] = segment
+            val prev = mediaCache.put(key(itag, header.getSequenceNumber()), segment)
+            if (prev != null && prev !== segment) prev.delete()
             advanceBufferedThrough(itag)
+        }
+        if (stopped) {
+            mediaCache.values.forEach { it.delete() }
+            mediaCache.clear()
+            initCache.values.forEach { it.delete() }
+            initCache.clear()
         }
         synchronized(lock) { lock.notifyAll() }
     }

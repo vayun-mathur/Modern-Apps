@@ -125,6 +125,8 @@ class SabrNgDashMediaSource(
             buildError = e
         } catch (e: IllegalStateException) {
             buildError = IOException("Failed to open SABR media source for $videoId", e)
+        } catch (e: IllegalArgumentException) {
+            buildError = IOException("Failed to open SABR media source for $videoId", e)
         } catch (e: org.schabi.newpipe.extractor.exceptions.ExtractionException) {
             buildError = IOException("Failed to open SABR media source for $videoId", e)
         }

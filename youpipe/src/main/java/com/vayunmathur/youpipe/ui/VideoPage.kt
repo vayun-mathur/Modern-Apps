@@ -178,17 +178,23 @@ fun VideoPage(
     }
 
     val view = LocalView.current
-    LaunchedEffect(isFullscreen) {
-        val window = (view.context as Activity).window
-        val controller = WindowCompat.getInsetsController(window, view)
-
-        if (isFullscreen) {
-            // Hide both status bar and navigation bar
-            controller.hide(WindowInsetsCompat.Type.systemBars())
-            // Make it so they only reappear with a swipe and don't resize the layout
-            controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        } else {
-            controller.show(WindowInsetsCompat.Type.systemBars())
+    DisposableEffect(isFullscreen) {
+        val window = runCatching { view.context.findActivity().window }.getOrNull()
+        val controller = window?.let { WindowCompat.getInsetsController(it, view) }
+        if (controller != null) {
+            if (isFullscreen) {
+                // Hide both status bar and navigation bar
+                controller.hide(WindowInsetsCompat.Type.systemBars())
+                // Make it so they only reappear with a swipe and don't resize the layout
+                controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            } else {
+                controller.show(WindowInsetsCompat.Type.systemBars())
+            }
+        }
+        onDispose {
+            if (isFullscreen) {
+                controller?.show(WindowInsetsCompat.Type.systemBars())
+            }
         }
     }
 
