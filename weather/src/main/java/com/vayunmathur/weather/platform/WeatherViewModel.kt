@@ -70,7 +70,6 @@ class WeatherViewModel(
         viewModelScope.launch { prefs.setBackgroundRefresh(enabled) }
     }
 
-    val wearSyncState = com.vayunmathur.weather.sync.WearWeatherSync.get(application).state
     val savedLocations: StateFlow<List<SavedLocation>?> = repository.locations
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
