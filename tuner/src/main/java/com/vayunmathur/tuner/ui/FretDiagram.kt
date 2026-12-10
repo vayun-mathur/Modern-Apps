@@ -3,6 +3,7 @@ package com.vayunmathur.tuner.ui
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -47,6 +48,7 @@ fun FretDiagram(
 
     Canvas(
         modifier
+            .widthIn(max = MAX_DIAGRAM_WIDTH)
             .fillMaxWidth()
             .height(180.dp)
             .semantics { contentDescription = description },
@@ -140,3 +142,4 @@ fun FretDiagram(
 }
 
 private const val VISIBLE_FRETS = 5
+private val MAX_DIAGRAM_WIDTH = 320.dp

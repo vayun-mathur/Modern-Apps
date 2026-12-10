@@ -5,6 +5,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.tuner.R
 import com.vayunmathur.tuner.data.AnalysisRange
@@ -20,6 +21,7 @@ import com.vayunmathur.tuner.domain.ChordReading
 import com.vayunmathur.tuner.domain.ChordTier
 import com.vayunmathur.tuner.domain.DetectedNote
 import com.vayunmathur.tuner.domain.Voicing
+import com.vayunmathur.tuner.platform.CaptureFailure
 import com.vayunmathur.tuner.platform.ChordUiState
 import com.vayunmathur.tuner.platform.TunerUiState
 import kotlin.test.Test
@@ -95,11 +97,10 @@ class TunerChordDiagramTest {
     }
 
     @Test
-    fun uncertainChordShowsConfidenceCaveat() {
+    fun uncertainChordShowsLowConfidence() {
         val s = chordState(guitar, ChordLabel.Chord(ChordName(0, ChordQuality.MAJOR)), ChordPresentation.UNCERTAIN)
         composeRule.setContent { ChordScreen(s) {} }
         composeRule.onNodeWithText(str(R.string.confidence_low)).assertIsDisplayed()
-        composeRule.onNodeWithText(str(R.string.confidence_note)).assertIsDisplayed()
     }
 
     @Test
@@ -113,13 +114,53 @@ class TunerChordDiagramTest {
     }
 
     @Test
-    fun ambiguousChordOffersAlternateSwitch() {
+    fun ambiguousChordTogglesHeadlineAndAlternate() {
         val label = ChordLabel.Ambiguous(ChordName(9, ChordQuality.MINOR_SEVENTH), ChordName(0, ChordQuality.SIXTH))
         val s = chordState(guitar, label, ChordPresentation.AMBIGUOUS)
         composeRule.setContent { ChordScreen(s) {} }
-        composeRule.onNodeWithText(str(R.string.chord_ambiguous_note)).assertIsDisplayed()
-        composeRule.onNodeWithText(str(R.string.chord_show_other, chordText(label.secondary)), substring = true)
-            .assertIsDisplayed()
+        composeRule.onNodeWithText("Am7").assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.chord_alternate, "C6")).assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.chord_show_other, "C6")).performClick()
+        composeRule.onNodeWithText("C6").assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.chord_alternate, "Am7")).assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.chord_show_other, "Am7")).assertIsDisplayed()
+    }
+
+    @Test
+    fun ambiguousChordHidesShapeToggleOnPiano() {
+        val label = ChordLabel.Ambiguous(ChordName(9, ChordQuality.MINOR_SEVENTH), ChordName(0, ChordQuality.SIXTH))
+        val s = chordState(piano, label, ChordPresentation.AMBIGUOUS)
+        composeRule.setContent { ChordScreen(s) {} }
+        composeRule.onNodeWithText("Am7").assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.chord_alternate, "C6")).assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.chord_show_other, "C6")).assertDoesNotExist()
+    }
+
+    @Test
+    fun chordScreenFailureShowsCaptureUnavailable() {
+        val s = TunerUiState(
+            instrument = guitar,
+            instruments = listOf(guitar, piano),
+            failure = CaptureFailure.UNAVAILABLE,
+        )
+        composeRule.setContent { ChordScreen(s) {} }
+        composeRule.onNodeWithText(str(R.string.capture_unavailable)).assertIsDisplayed()
+    }
+
+    @Test
+    fun multipleVoicingsShowPageCounter() {
+        val v1 = Voicing(listOf(-1, 3, 2, 0, 1, 0), null, 3, listOf(48, 52, 55, 60, 64), 1.0, true)
+        val v2 = Voicing(listOf(-1, 3, 5, 5, 5, 3), 3, 4, listOf(48, 55, 60, 64, 67), 2.0, false)
+        val s = TunerUiState(
+            instrument = guitar,
+            instruments = listOf(guitar, piano),
+            chord = ChordUiState(
+                reading = reading(ChordLabel.Chord(ChordName(0, ChordQuality.MAJOR)), ChordPresentation.CONFIDENT),
+                voicings = listOf(v1, v2),
+            ),
+        )
+        composeRule.setContent { ChordScreen(s) {} }
+        composeRule.onNodeWithText(str(R.string.shape_page, 1, 2)).performScrollTo().assertIsDisplayed()
     }
 
     @Test

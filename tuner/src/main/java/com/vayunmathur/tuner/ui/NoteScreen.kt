@@ -11,6 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.MaterialTheme
@@ -38,72 +39,81 @@ fun NoteScreen(state: TunerUiState) {
         // Single-pane instrument readout; letterboxed on expanded windows so the
         // meter and status keep a readable measure on desktop.
         DesktopMaxWidthContainer(Modifier.padding(padding)) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(Spacing.lg)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(Spacing.lg),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            val readout = state.note.readout
-            Text(
-                text = readout?.let { "${it.letter}${it.octave}" } ?: EMPTY_NOTE,
-                style = MaterialTheme.typography.displayLarge,
-                color = if (readout == null || readout.stale) {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                } else {
-                    MaterialTheme.colorScheme.onSurface
-                },
-            )
-
-            TuningMeter(
-                cents = readout?.cents,
-                band = readout?.band ?: TuningBand.OUT,
-                stale = readout?.stale == true,
-            )
-
-            if (readout == null) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(Spacing.lg),
+                verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                val readout = state.note.readout
                 Text(
-                    text = stringResource(
-                        when {
-                            state.failure != null -> R.string.capture_unavailable
-                            state.listening -> R.string.listening
-                            else -> R.string.not_listening
+                    text = readout?.let { "${it.letter}${it.octave}" } ?: EMPTY_NOTE,
+                    style = MaterialTheme.typography.displayLarge,
+                    color = if (readout == null || readout.stale) {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+
+                TuningMeter(
+                    cents = readout?.cents,
+                    band = readout?.band ?: TuningBand.OUT,
+                    stale = readout?.stale == true,
+                )
+
+                if (readout == null) {
+                    Text(
+                        text = stringResource(
+                            when {
+                                state.failure != null -> R.string.capture_unavailable
+                                state.listening -> R.string.listening
+                                else -> R.string.not_listening
+                            },
+                        ),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = if (state.failure != null) {
+                            MaterialTheme.colorScheme.error
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
                         },
-                    ),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = if (state.failure != null) {
-                        MaterialTheme.colorScheme.error
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                    textAlign = TextAlign.Center,
-                )
-            } else {
-                Text(
-                    text = when {
-                        readout.stale -> stringResource(R.string.reading_held)
-                        readout.band == TuningBand.IN_TUNE -> stringResource(R.string.in_tune)
-                        else -> stringResource(R.string.cents_value, formatSigned(readout.cents))
-                    },
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = if (readout.stale) {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    } else {
-                        when (readout.band) {
-                            TuningBand.IN_TUNE -> MaterialTheme.colorScheme.primary
-                            TuningBand.CLOSE -> MaterialTheme.colorScheme.tertiary
-                            TuningBand.OUT -> MaterialTheme.colorScheme.error
-                        }
-                    },
-                )
-                Text(
-                    text = stringResource(R.string.frequency_value, formatHz(readout.frequencyHz)),
-                    style = MaterialTheme.typography.bodyLarge,
-                )
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                } else {
+                    Text(
+                        text = when {
+                            readout.stale -> stringResource(R.string.reading_held)
+                            readout.band == TuningBand.IN_TUNE -> stringResource(R.string.in_tune)
+                            else -> stringResource(R.string.cents_value, formatSigned(readout.cents))
+                        },
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = if (readout.stale) {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        } else {
+                            when (readout.band) {
+                                TuningBand.IN_TUNE -> MaterialTheme.colorScheme.primary
+                                TuningBand.CLOSE -> MaterialTheme.colorScheme.tertiary
+                                TuningBand.OUT -> MaterialTheme.colorScheme.error
+                            }
+                        },
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = stringResource(R.string.frequency_value, formatHz(readout.frequencyHz)),
+                        style = MaterialTheme.typography.bodyLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
-        }
         }
     }
 }

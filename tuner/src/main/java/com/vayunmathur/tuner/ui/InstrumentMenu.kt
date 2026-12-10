@@ -8,8 +8,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.library.ui.DropdownMenu
-import com.vayunmathur.library.ui.DropdownMenuItem
+import com.vayunmathur.library.ui.IconArrowDropDown
+import com.vayunmathur.library.ui.IconCheck
+import com.vayunmathur.library.ui.SelectableDropdownMenuItem
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.tuner.R
@@ -24,12 +27,25 @@ fun InstrumentMenu(state: TunerUiState, onSelect: (String) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     Box {
         TextButton(onClick = { expanded = true }) {
-            Text(stringResource(instrumentLabel(state.instrument.familyId)))
+            Text(
+                text = stringResource(instrumentLabel(state.instrument.familyId)),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            IconArrowDropDown()
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             state.instruments.forEach { instrument ->
-                DropdownMenuItem(
-                    text = { Text(stringResource(instrumentLabel(instrument.familyId))) },
+                SelectableDropdownMenuItem(
+                    selected = instrument.id == state.instrument.id,
+                    selectedLeadingIcon = { IconCheck() },
+                    text = {
+                        Text(
+                            text = stringResource(instrumentLabel(instrument.familyId)),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
                     onClick = {
                         onSelect(instrument.id)
                         expanded = false

@@ -110,9 +110,9 @@ class TunerScreensTest {
         val uke = guitar.copy(id = "ukulele", familyId = "ukulele")
         val s = TunerUiState(instrument = guitar, instruments = listOf(guitar, uke))
         composeRule.setContent { InstrumentMenu(s) { selected = it } }
-        // Menu button shows current family label; opening lists both.
-        assertEquals(null, selected)
-        assertTrue(true)
+        composeRule.onNodeWithText(str(R.string.instrument_guitar)).performClick()
+        composeRule.onNodeWithText(str(R.string.instrument_ukulele)).performClick()
+        assertEquals("ukulele", selected)
     }
 
     @Test

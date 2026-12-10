@@ -13,9 +13,6 @@
     <string name="not_listening">Not listening</string>
     <!-- Title of the screen asking for microphone access. -->
     <string name="permission_title">Microphone access needed</string>
-    <!-- Explains why the app needs the microphone. -->
-    <!-- Button that opens the system microphone permission prompt. -->
-    <!-- Button that opens this app\'s page in system settings, after a permanent denial. -->
     <!-- Shown when the microphone exists but could not be opened. -->
     <string name="capture_unavailable">The microphone could not be opened</string>
 
@@ -27,24 +24,18 @@
     <string name="in_tune">In tune</string>
     <!-- Shown instead of the live verdict when the last measured reading is being held after
          detection stopped: it is the last thing heard, not a measurement of what is sounding now. -->
-    <string name="reading_held">Held — last heard, not live</string>
-    <!-- Title of the instrument chooser. -->
+    <string name="reading_held">Held — last heard</string>
     <!-- Instrument family names. These are the only names that need a code change to add. -->
     <string name="instrument_guitar">Guitar</string>
     <string name="instrument_ukulele">Ukulele</string>
     <string name="instrument_piano">Piano</string>
 
-    <!-- Shown on the Chord tab, which is not built yet. -->
-    <!-- Explains what the Chord tab will do once it exists. -->
-    <!-- Explains why two chord names are shown at once. Some chords are literally the same
-         notes, so only the bass note tells them apart. -->
-    <string name="chord_ambiguous_note">These are the same notes either way. Only the bass note tells them apart, and it was not clear enough to decide.</string>
     <!-- Button that switches the diagrams to the other reading. %1$s is a chord name, e.g. "C6". -->
     <string name="chord_show_other">Show shapes for %1$s</string>
     <!-- Marks the shape the app recommends out of the alternatives in the pager. -->
     <string name="shape_recommended">Recommended</string>
-    <!-- Spells out that a chord diagram is a suggestion rather than a record of what was played. -->
-    <string name="shapes_caveat">The app cannot hear which part of the neck you used, so this is one valid shape, not the one you played.</string>
+    <!-- Current page indicator for the chord shape pager. %1$d is 1-based page, %2$d is total. -->
+    <string name="shape_page">%1$d / %2$d</string>
     <!-- Prompt on the chord tab before anything has been played. -->
     <string name="chord_prompt">Play a chord</string>
     <!-- Heading over the list of notes the app actually heard. This is a measurement. -->
@@ -53,7 +44,7 @@
          which position on the neck was fingered, so a diagram is only a suggestion. -->
     <string name="shapes_heading">One way to play this</string>
     <!-- Shown when no playable shape exists for the detected chord on this instrument. -->
-    <string name="shapes_none">No shape for this chord on this instrument</string>
+    <string name="shapes_none">No shapes for this instrument</string>
     <!-- Labels an open-position chord shape. -->
     <string name="position_open">Open position</string>
     <!-- Labels a shape further up the neck. %1$d is a fret number. -->
@@ -66,12 +57,10 @@
     <string name="confidence_low">Low confidence</string>
     <!-- Warns that the reading is still settling, so the bass note is not yet trustworthy. -->
     <string name="confidence_settling">Still settling</string>
-    <!-- Explains why some chord names carry a warning. -->
-    <string name="confidence_note">Sevenths, sixths, suspended, diminished and augmented chords are harder to tell apart than triads. The notes above are what was measured.</string>
     <!-- Content description for the piano diagram. -->
-    <string name="piano_description">Piano keyboard with the detected notes highlighted</string>
+    <string name="piano_description">Piano keyboard with detected notes</string>
     <!-- Content description for a chord diagram. -->
-    <string name="diagram_description">Chord diagram showing where to place your fingers</string>
+    <string name="diagram_description">Chord diagram</string>
 
     <!-- Interval names, used when exactly two notes are sounding. -->
     <string name="interval_unison">Unison</string>

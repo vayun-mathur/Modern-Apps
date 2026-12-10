@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.DesktopMaxWidthContainer
@@ -52,125 +53,131 @@ fun ChordScreen(state: TunerUiState, onSelectInstrument: (String) -> Unit) {
     ) { padding ->
         // Single-pane instrument readout; letterboxed on expanded windows.
         DesktopMaxWidthContainer(Modifier.padding(padding)) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(Spacing.lg)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(Spacing.lg),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            val reading = state.chord.reading
-            val label = reading?.label ?: ChordLabel.Silent
-            val presentation = reading?.presentation ?: ChordPresentation.LISTENING
-
-            // Which reading of an ambiguous chord the diagrams below belong to. Local, because
-            // it is a way of looking at one frame, not a change to what was detected.
-            var showSecondary by remember(label) { mutableStateOf(false) }
-            val ambiguous = label as? ChordLabel.Ambiguous
-            val chosen: ChordName? = when {
-                ambiguous != null -> if (showSecondary) ambiguous.secondary else ambiguous.primary
-                label is ChordLabel.Chord -> label.name
-                else -> null
-            }
-
-            Text(
-                text = headlineText(label, presentation),
-                style = MaterialTheme.typography.displaySmall,
-                textAlign = TextAlign.Center,
-                color = if (presentation == ChordPresentation.CONFIDENT) {
-                    MaterialTheme.colorScheme.onSurface
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
-            )
-
-            if (ambiguous != null) {
-                Text(
-                    text = stringResource(
-                        R.string.chord_alternate,
-                        chordText(if (showSecondary) ambiguous.primary else ambiguous.secondary),
-                    ),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    text = stringResource(R.string.chord_ambiguous_note),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
-                TextButton(onClick = { showSecondary = !showSecondary }) {
-                    Text(
-                        stringResource(
-                            R.string.chord_show_other,
-                            chordText(if (showSecondary) ambiguous.primary else ambiguous.secondary),
-                        ),
-                    )
-                }
-            }
-
-            if (presentation == ChordPresentation.UNCERTAIN) {
-                Text(
-                    text = stringResource(R.string.confidence_low),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.tertiary,
-                )
-                Text(
-                    text = stringResource(R.string.confidence_note),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
-            }
-
-            if (reading != null && reading.tier == ChordTier.PROVISIONAL &&
-                presentation != ChordPresentation.LISTENING
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(Spacing.lg),
+                verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text(
-                    text = stringResource(R.string.confidence_settling),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.tertiary,
-                )
-            }
+                val reading = state.chord.reading
+                val label = reading?.label ?: ChordLabel.Silent
+                val presentation = reading?.presentation ?: ChordPresentation.LISTENING
 
-            // The note list and the keyboard are the measurement, so they survive every state
-            // above "listening" - including the ones where the name is withheld.
-            if (reading != null && reading.notes.isNotEmpty()) {
-                Card(Modifier.fillMaxWidth()) {
-                    Column(
-                        Modifier.fillMaxWidth().padding(Spacing.lg),
-                        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Text(
-                            text = stringResource(R.string.notes_detected),
-                            style = MaterialTheme.typography.titleSmall,
-                        )
-                        Text(
-                            text = reading.notes.joinToString(SEPARATOR) { spell(it.midi).toString() },
-                            style = MaterialTheme.typography.headlineSmall,
-                            textAlign = TextAlign.Center,
-                        )
-                        // The keyboard belongs to keyboard instruments only. A fretted
-                        // instrument's diagram is the chord box below, which needs a name.
-                        if (state.instrument.kind == InstrumentKind.KEYBOARD) {
-                            PianoKeyboard(reading.notes.map { it.midi })
+                // Which reading of an ambiguous chord the diagrams below belong to. Local, because
+                // it is a way of looking at one frame, not a change to what was detected.
+                var showSecondary by remember(label) { mutableStateOf(false) }
+                val ambiguous = label as? ChordLabel.Ambiguous
+                val chosen: ChordName? = when {
+                    ambiguous != null -> if (showSecondary) ambiguous.secondary else ambiguous.primary
+                    label is ChordLabel.Chord -> label.name
+                    else -> null
+                }
+
+                val headline = when {
+                    reading == null && state.failure != null -> stringResource(R.string.capture_unavailable)
+                    reading == null && !state.listening -> stringResource(R.string.not_listening)
+                    else -> headlineText(label, presentation, showSecondary)
+                }
+                val headlineColor = when {
+                    reading == null && state.failure != null -> MaterialTheme.colorScheme.error
+                    presentation == ChordPresentation.CONFIDENT -> MaterialTheme.colorScheme.onSurface
+                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                }
+
+                Text(
+                    text = headline,
+                    style = MaterialTheme.typography.displaySmall,
+                    textAlign = TextAlign.Center,
+                    color = headlineColor,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+
+                if (ambiguous != null) {
+                    val other = chordText(if (showSecondary) ambiguous.primary else ambiguous.secondary)
+                    Text(
+                        text = stringResource(R.string.chord_alternate, other),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (state.instrument.kind == InstrumentKind.FRETTED) {
+                        TextButton(onClick = { showSecondary = !showSecondary }) {
+                            Text(
+                                text = stringResource(R.string.chord_show_other, other),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                         }
                     }
                 }
-            }
 
-            // A diagram is a claim about a *named* chord, so it never appears without one.
-            if (state.instrument.kind == InstrumentKind.FRETTED && chosen != null) {
-                val voicings = if (showSecondary) {
-                    state.chord.alternateVoicings
-                } else {
-                    state.chord.voicings
+                if (presentation == ChordPresentation.UNCERTAIN) {
+                    Text(
+                        text = stringResource(R.string.confidence_low),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.tertiary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
-                Shapes(state, voicings, chosen)
+
+                if (reading != null && reading.tier == ChordTier.PROVISIONAL &&
+                    presentation != ChordPresentation.LISTENING
+                ) {
+                    Text(
+                        text = stringResource(R.string.confidence_settling),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.tertiary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+
+                // The note list and the keyboard are the measurement, so they survive every state
+                // above "listening" - including the ones where the name is withheld.
+                if (reading != null && reading.notes.isNotEmpty()) {
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(
+                            Modifier.fillMaxWidth().padding(Spacing.lg),
+                            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Text(
+                                text = stringResource(R.string.notes_detected),
+                                style = MaterialTheme.typography.titleSmall,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = reading.notes.joinToString(SEPARATOR) { spell(it.midi).toString() },
+                                style = MaterialTheme.typography.headlineSmall,
+                                textAlign = TextAlign.Center,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            // The keyboard belongs to keyboard instruments only. A fretted
+                            // instrument's diagram is the chord box below, which needs a name.
+                            if (state.instrument.kind == InstrumentKind.KEYBOARD) {
+                                PianoKeyboard(reading.notes.map { it.midi })
+                            }
+                        }
+                    }
+                }
+
+                // A diagram is a claim about a *named* chord, so it never appears without one.
+                if (state.instrument.kind == InstrumentKind.FRETTED && chosen != null) {
+                    val voicings = if (showSecondary) {
+                        state.chord.alternateVoicings
+                    } else {
+                        state.chord.voicings
+                    }
+                    Shapes(state, voicings, chosen)
+                }
             }
-        }
         }
     }
 }
@@ -180,29 +187,31 @@ private fun Shapes(state: TunerUiState, voicings: List<Voicing>, chord: ChordNam
     Text(
         text = stringResource(R.string.shapes_heading),
         style = MaterialTheme.typography.titleSmall,
-    )
-    Text(
-        text = stringResource(R.string.shapes_caveat),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
     )
     if (voicings.isEmpty()) {
         Text(
             text = stringResource(R.string.shapes_none),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
         )
         return
     }
-    // Rebuilt when the chord changes so the pager never opens on a stale page, and opened at
-    // the recommended shape rather than at the lowest one.
-    key(chord) {
+    // Rebuilt when the instrument or chord changes so the pager never opens on a stale page,
+    // and opened at the recommended shape rather than at the lowest one.
+    key(state.instrument.id, chord) {
         val primary = voicings.indexOfFirst { it.isPrimary }.coerceAtLeast(0)
         val pagerState = rememberPagerState(initialPage = primary, pageCount = { voicings.size })
-        HorizontalPager(state = pagerState) { page ->
+        HorizontalPager(state = pagerState, modifier = Modifier.fillMaxWidth()) { page ->
             val voicing = voicings[page]
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
                 FretDiagram(state.instrument, voicing)
                 Text(
                     text = if (voicing.position == 0) {
@@ -211,26 +220,43 @@ private fun Shapes(state: TunerUiState, voicings: List<Voicing>, chord: ChordNam
                         stringResource(R.string.position_fret, voicing.position)
                     },
                     style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 if (voicing.isPrimary) {
                     Text(
                         text = stringResource(R.string.shape_recommended),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
+        }
+        if (voicings.size > 1) {
+            Text(
+                text = stringResource(R.string.shape_page, pagerState.currentPage + 1, voicings.size),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
 
 @Composable
-private fun headlineText(label: ChordLabel, presentation: ChordPresentation): String = when {
+private fun headlineText(
+    label: ChordLabel,
+    presentation: ChordPresentation,
+    showSecondary: Boolean = false,
+): String = when {
     presentation == ChordPresentation.LISTENING -> stringResource(R.string.chord_prompt)
     presentation == ChordPresentation.NOTES_ONLY -> stringResource(R.string.chord_unsure)
     label is ChordLabel.SingleNote -> spell(label.midi).toString()
     label is ChordLabel.Interval -> stringResource(intervalLabel(label.semitones))
-    label is ChordLabel.Ambiguous -> chordText(label.primary)
+    label is ChordLabel.Ambiguous -> chordText(if (showSecondary) label.secondary else label.primary)
     label is ChordLabel.Chord -> chordText(label.name)
     else -> stringResource(R.string.chord_unsure)
 }
