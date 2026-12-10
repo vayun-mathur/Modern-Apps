@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.games.nonogram.R
 import com.vayunmathur.games.nonogram.data.GameMode
@@ -35,6 +38,7 @@ import com.vayunmathur.library.ui.AppBarAlignment
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.ConfirmDialog
+import com.vayunmathur.library.ui.ErrorState
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedButton
@@ -54,15 +58,16 @@ import com.vayunmathur.library.ui.isExpandedWidth
 /** Caps the board on tablets, where a full-width grid would give absurdly large cells. */
 private val BoardMaxWidth = 460.dp
 
-/** Width of the hearts-and-controls panel beside the board on expanded windows. */
+/** Bounds the hearts-and-controls panel beside the board on wide and landscape windows. */
+private val NonogramSidePanelMinWidth = 200.dp
 private val NonogramSidePanelWidth = 280.dp
+private const val SIDE_PANEL_FRACTION = 0.36f
 
 /**
  * Chooses what a plain tap does.
  *
  * Two segments rather than a single switch, because filling and crossing are peers: neither is the off
- * state of the other. The active one is filled in so the current mode is obvious at a glance, since
- * getting it wrong in fill mode costs a heart.
+ * state of the other.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -77,7 +82,13 @@ private fun MarkModeToggle(mode: MarkMode, onSelect: (MarkMode) -> Unit) {
                 shape = SegmentedButtonDefaults.itemShape(index, options.size),
                 onClick = { onSelect(value) },
                 selected = mode == value,
-            ) { Text(stringResource(label)) }
+            ) {
+                Text(
+                    stringResource(label),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }
@@ -95,6 +106,7 @@ fun NonogramGameScreen(
     onOpenGameCenter: () -> Unit,
 ) {
     val daily = state.mode == GameMode.DAILY
+    val isLoading = state.generating || (state.game == null && !state.generationFailed)
     AppScaffold(
         title = {
             GameModeChooser(
@@ -125,55 +137,36 @@ fun NonogramGameScreen(
                 onOpenSettings = onOpenSettings,
             )
         },
+        isRefreshing = isLoading,
+        refreshEnabled = false,
     ) { padding ->
         BoxWithConstraints(
             Modifier
                 .fillMaxSize()
                 .padding(padding),
         ) {
-            // Wide windows put the hearts and controls beside the board instead of
-            // stretching the grid across the window; the board itself never splits.
-            // Short landscape windows split too: stacking board over controls cannot
-            // fit in ~360dp of height, and pushed Next level off-screen. Compact
-            // height alone must not trigger the split — a short portrait window
-            // (portrait split-screen, the 320x470dp test window) would halve an
-            // already narrow width and squeeze the board into a sliver, so the
-            // compact-height branch also requires landscape aspect (the wordmaker
-            // gate: isCompactHeight() && maxWidth > maxHeight). Portrait phones
-            // keep the stacked layout below, unchanged.
+            // Wide windows and compact-height landscape windows put controls beside the board.
+            // Short portrait windows stay stacked so a narrow width is never halved.
             val sidePanel = isExpandedWidth() || (isCompactHeight() && maxWidth > maxHeight)
+            val sidePanelWidth = (maxWidth * SIDE_PANEL_FRACTION)
+                .coerceIn(NonogramSidePanelMinWidth, NonogramSidePanelWidth)
             Column(
                 Modifier
                     .fillMaxSize()
-                    .padding(horizontal = Spacing.md),
+                    .padding(horizontal = Spacing.md, vertical = Spacing.sm),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(Spacing.md),
             ) {
-                if (daily) {
-                    DailyStreakText(state.dailyStreak)
-                }
-
                 val game = state.game
                 when {
-                    state.generationFailed -> Column(
-                        Modifier.fillMaxWidth(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(Spacing.md),
-                    ) {
-                        Text(
-                            stringResource(R.string.generation_failed),
-                            color = MaterialTheme.colorScheme.error,
-                            textAlign = TextAlign.Center,
-                        )
-                        Button(onClick = { actions.retryGeneration() }) {
-                            Text(stringResource(R.string.try_again))
-                        }
-                    }
+                    state.generationFailed -> ErrorState(
+                        title = stringResource(R.string.generation_failed),
+                        retryLabel = stringResource(R.string.try_again),
+                        onRetry = { actions.retryGeneration() },
+                        modifier = Modifier.weight(1f),
+                    )
 
-                    game == null -> Box(
-                        Modifier.fillMaxWidth().padding(Spacing.xxl),
-                        contentAlignment = Alignment.Center,
-                    ) { Text("Loading\u2026") }
+                    game == null -> Box(Modifier.weight(1f).fillMaxWidth())
 
                     sidePanel -> {
                         Row(
@@ -196,10 +189,8 @@ fun NonogramGameScreen(
                             }
                             Column(
                                 Modifier
-                                    .width(NonogramSidePanelWidth)
+                                    .width(sidePanelWidth)
                                     .fillMaxHeight()
-                                    // A last resort for very short windows or huge fonts:
-                                    // the controls scroll rather than clip.
                                     .verticalScroll(rememberScrollState()),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(
@@ -207,6 +198,9 @@ fun NonogramGameScreen(
                                     Alignment.CenterVertically,
                                 ),
                             ) {
+                                if (daily) {
+                                    DailyStreakText(state.dailyStreak)
+                                }
                                 HeartsRow(remaining = game.hearts, total = STARTING_HEARTS)
                                 NonogramControls(
                                     game = game,
@@ -218,6 +212,9 @@ fun NonogramGameScreen(
                     }
 
                     else -> {
+                        if (daily) {
+                            DailyStreakText(state.dailyStreak)
+                        }
                         HeartsRow(remaining = game.hearts, total = STARTING_HEARTS)
 
                         // The board takes whatever height the hearts and controls leave and
@@ -254,6 +251,7 @@ fun NonogramGameScreen(
  * Shared by the stacked phone layout and the expanded side panel so the two
  * never drift apart; emits items directly into the caller's column.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun NonogramControls(
     game: NonogramGameState,
@@ -261,13 +259,9 @@ private fun NonogramControls(
     actions: NonogramGameActions,
 ) {
     val daily = state.mode == GameMode.DAILY
-    var confirmRestart by remember { mutableStateOf(false) }
+    var confirmRestart by remember(game.puzzle, game.mode, game.level) { mutableStateOf(false) }
     // Restart clears every mark, so only ask when there is something to lose:
-    // an untouched board restarts into itself. Auto-crosses don't count: they
-    // are re-derived from the fills, so a line completed by fills is already
-    // progress through those fills, and the only auto-crosses a board with no
-    // fills can carry come from zero-clue lines — which a restart re-derives
-    // identically on the fresh board.
+    // auto-crosses don't count because zero-clue lines re-derive them identically.
     val hasProgress = game.filled.isNotEmpty() || game.crossed.isNotEmpty() ||
         game.revealedBlanks.isNotEmpty()
     when {
@@ -276,6 +270,7 @@ private fun NonogramControls(
                 stringResource(R.string.solved),
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.primary,
+                textAlign = TextAlign.Center,
             )
             if (daily) {
                 Text(
@@ -289,7 +284,13 @@ private fun NonogramControls(
                     onClick = { actions.nextLevel() },
                     enabled = !state.generating,
                     modifier = Modifier.fillMaxWidth(),
-                ) { Text(stringResource(UiR.string.next_level)) }
+                ) {
+                    Text(
+                        stringResource(UiR.string.next_level),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
 
@@ -298,23 +299,26 @@ private fun NonogramControls(
                 stringResource(R.string.out_of_hearts),
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.error,
+                textAlign = TextAlign.Center,
             )
             Button(
                 onClick = { actions.restartLevel() },
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text(stringResource(R.string.try_again)) }
+            ) {
+                Text(
+                    stringResource(R.string.try_again),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
 
         else -> {
             MarkModeToggle(state.markMode, actions::setMarkMode)
-            // Fresh means the player has placed nothing of their own; the
-            // auto-crosses a zero-clue line starts with (see hasProgress)
-            // must not hide the how-to-play hint on an untouched board.
-            if (game.filled.isEmpty() && game.crossed.isEmpty() &&
-                game.revealedBlanks.isEmpty()
-            ) {
+            // Fresh means the player has placed nothing of their own; auto-crosses on
+            // zero-clue lines must not hide the gesture hint on an untouched board.
+            if (!hasProgress) {
                 Text(
-                    // Follows the toggle: in Cross mode a tap crosses and a long press fills.
                     stringResource(
                         if (state.markMode == MarkMode.CROSS) R.string.how_to_play_cross
                         else R.string.how_to_play_fill
@@ -324,19 +328,29 @@ private fun NonogramControls(
                     textAlign = TextAlign.Center,
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                // Undo reverts the last stroke's marks; spent hearts and revealed mistakes stay.
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+            ) {
                 OutlinedButton(onClick = { actions.undo() }, enabled = state.canUndo) {
-                    Text(stringResource(UiR.string.undo))
+                    Text(
+                        stringResource(UiR.string.undo),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
                 OutlinedButton(onClick = { if (hasProgress) confirmRestart = true else actions.restartLevel() }) {
-                    Text(stringResource(UiR.string.restart))
+                    Text(
+                        stringResource(UiR.string.restart),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }
     }
 
-    if (confirmRestart) {
+    if (confirmRestart && !game.isOver && hasProgress) {
         ConfirmDialog(
             title = stringResource(R.string.confirm_restart_title),
             message = stringResource(R.string.confirm_restart_message),

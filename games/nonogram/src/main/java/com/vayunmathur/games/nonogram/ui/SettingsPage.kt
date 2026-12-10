@@ -5,14 +5,9 @@ import android.os.Build
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.res.stringResource
 import com.vayunmathur.games.nonogram.platform.NonogramViewModel
 import com.vayunmathur.games.nonogram.platform.SettingsActions
 import com.vayunmathur.games.nonogram.platform.SettingsUiState
-import com.vayunmathur.library.ui.DailyReminderSettingsSection
-import com.vayunmathur.library.ui.DetailScaffold
-import com.vayunmathur.library.ui.ExperimentalMaterial3Api
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.rememberPermissionRequest
 
 /** Binds [NonogramViewModel] to the stateless [SettingsScreen]. */
@@ -49,22 +44,4 @@ fun SettingsPage(viewModel: NonogramViewModel, onBack: () -> Unit) {
         },
         onBack = onBack,
     )
-}
-
-/** The settings screen, ViewModel-free so a preview can render it. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun SettingsScreen(state: SettingsUiState, actions: SettingsActions, onBack: () -> Unit) {
-    DetailScaffold(
-        title = stringResource(UiR.string.settings),
-        onNavigateBack = onBack,
-    ) {
-        DailyReminderSettingsSection(
-            enabled = state.reminderEnabled,
-            hour = state.reminderHour,
-            minute = state.reminderMinute,
-            onEnabledChange = { actions.setReminderEnabled(it) },
-            onTimeChange = { hour, minute -> actions.setReminderTime(hour, minute) },
-        )
-    }
 }

@@ -167,6 +167,7 @@ class NonogramViewModelTest {
                 blocking { vm.dataStore.setMarkMode(vm.dataStore.markMode.first()) }
                 pumpUntil(desc) { cond(vm.uiState.value) }
             } catch (e: Throwable) {
+                firstTimeout.addSuppressed(e)
                 throw AssertionError("timed out: $desc; last state=${vm.uiState.value}", firstTimeout)
             }
         }

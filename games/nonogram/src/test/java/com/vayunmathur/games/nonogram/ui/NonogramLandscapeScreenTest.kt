@@ -55,4 +55,22 @@ class NonogramLandscapeScreenTest {
         val toggle = rule.onNodeWithText(ctx.getString(R.string.mode_fill)).fetchSemanticsNode().boundsInRoot
         assertTrue(toggle.left >= lastCell.right, "mode toggle should be in the side panel")
     }
+
+    @Test fun landscapeDailyPlacesStreakInSidePanel() {
+        val g = solved15().copy(filled = emptySet(), mode = GameMode.DAILY)
+        rule.setContent {
+            NonogramGameScreen(
+                NonogramUiState(game = g, mode = GameMode.DAILY, dailyStreak = 4),
+                NonogramScreensTest.Recording(),
+                {},
+                {},
+            )
+        }
+        val lastCell = rule.onNodeWithContentDescription(ctx.getString(R.string.cd_cell_position, 15, 15))
+            .fetchSemanticsNode().boundsInRoot
+        val streak = rule.onNodeWithText(
+            ctx.resources.getQuantityString(UiR.plurals.game_daily_streak, 4, 4)
+        ).fetchSemanticsNode().boundsInRoot
+        assertTrue(streak.left >= lastCell.right, "daily streak should sit in the side panel")
+    }
 }

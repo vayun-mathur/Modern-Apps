@@ -96,6 +96,7 @@ internal data class GridViewport(
      * left by, and never edits a cell that is scrolled out of view.
      */
     fun cellAt(x: Float, y: Float): Int {
+        if (sidePx <= EDGE_EPSILON) return 0
         val inside = sidePx - EDGE_EPSILON
         val contentX = (x.coerceIn(0f, inside) - zoom.offsetX * sidePx) / zoom.scale
         val contentY = (y.coerceIn(0f, inside) - zoom.offsetY * sidePx) / zoom.scale

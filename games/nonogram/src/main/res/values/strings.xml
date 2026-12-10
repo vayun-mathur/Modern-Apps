@@ -11,18 +11,17 @@
     <!-- NonogramGameScreen TopAppBar: Current level in the progression. %1$d = level number, e.g. 12 -->
     <string name="level_title">Level <xliff:g id="level" example="12">%1$d</xliff:g></string>
     <!-- NonogramGameScreen restart confirmation: Title asking whether to clear the board's marks. Question -->
-    <string name="confirm_restart_title">Restart this puzzle?</string>
+    <string name="confirm_restart_title">Restart puzzle?</string>
     <!-- NonogramGameScreen restart confirmation: Explains every mark is cleared. Sentence -->
-    <string name="confirm_restart_message">All your marks on this puzzle will be cleared.</string>
-    <!-- NonogramGameScreen: Shown after finishing the daily, since there is only one per day. Sentence -->
-    <string name="daily_come_back_tomorrow">Solved! Come back tomorrow for a new puzzle.</string>
+    <string name="confirm_restart_message">Clears all marks on this board.</string>
+    <!-- NonogramGameScreen: Shown under Solved! after finishing the daily, since there is only one per day. Sentence -->
+    <string name="daily_come_back_tomorrow">Come back tomorrow for a new puzzle.</string>
     <!-- NonogramGameScreen: Celebratory line shown when a level is completed. Declarative -->
     <string name="solved">Solved!</string>
-    <!-- NonogramGameScreen: Shown after clearing the daily, since there is only one per day. Sentence -->
     <!-- NonogramGameScreen: Hint under a fresh board in Fill mode, explaining the gestures. Imperative sentence -->
-    <string name="how_to_play_fill">Tap or drag to fill, long press to cross out</string>
+    <string name="how_to_play_fill">Tap or drag to fill; hold to cross</string>
     <!-- NonogramGameScreen: Hint under a fresh board in Cross mode, explaining the gestures. Imperative sentence -->
-    <string name="how_to_play_cross">Tap or drag to cross out, long press to fill</string>
+    <string name="how_to_play_cross">Tap or drag to cross; hold to fill</string>
     <!-- MarkModeToggle: Tap places part of the picture. Verb, imperative -->
     <string name="mode_fill">Fill</string>
     <!-- MarkModeToggle: Tap crosses a cell off as empty. Verb, imperative -->
@@ -30,8 +29,8 @@
     <!-- NonogramGameScreen: Shown when the last heart is spent. Declarative, sympathetic -->
     <string name="out_of_hearts">Out of hearts!</string>
 
-    <!-- NonogramGameScreen: Shown when no fair puzzle could be generated for this level. Sentence -->
-    <string name="generation_failed">Could not build a puzzle for this level.</string>
+    <!-- NonogramGameScreen: Shown when no fair puzzle could be generated. Sentence -->
+    <string name="generation_failed">Couldn\'t generate a puzzle.</string>
     <!-- NonogramGameScreen: Retries generation after a failure, and the level after running out of hearts. Verb -->
     <string name="try_again">Try Again</string>
 

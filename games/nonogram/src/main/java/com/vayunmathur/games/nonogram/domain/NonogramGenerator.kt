@@ -41,6 +41,7 @@ fun nonogramDifficultyForLevel(level: Int): NonogramDifficulty =
         else -> NonogramDifficulty.HARD
     }
 
+/** Generates deterministic, solver-verified nonogram puzzles and computes puzzle metrics. */
 object NonogramGenerator {
     /** Metrics of [puzzle]'s intended picture, for difficulty assertions and tuning. */
     fun metrics(puzzle: NonogramPuzzle): NonogramMetrics {

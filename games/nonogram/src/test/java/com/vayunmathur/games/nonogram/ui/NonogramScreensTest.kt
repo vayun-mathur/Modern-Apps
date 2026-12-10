@@ -231,6 +231,23 @@ class NonogramScreensTest {
         assertEquals(1, a.restarts)
     }
 
+    @Test fun restartDialogResetsWhenBoardChanges() {
+        val a = Recording()
+        var state by androidx.compose.runtime.mutableStateOf(
+            NonogramUiState(game = game(filled = setOf(1)), level = 2)
+        )
+        rule.setContent { NonogramGameScreen(state, a, {}, {}) }
+        rule.onNodeWithText(str(UiR.string.restart)).performSemanticsAction(SemanticsActions.OnClick)
+        rule.onNodeWithText(str(R.string.confirm_restart_title)).assertExists()
+        // Switching to daily (or a different board) must close any open restart confirmation.
+        state = NonogramUiState(
+            game = game(filled = setOf(1), mode = GameMode.DAILY),
+            mode = GameMode.DAILY,
+            level = 2,
+        )
+        rule.onNodeWithText(str(R.string.confirm_restart_title)).assertDoesNotExist()
+    }
+
     @Test fun wonCasualShowsNextLevel() {
         val a = Recording()
         rule.setContent { NonogramGameScreen(NonogramUiState(game = game(filled = answer()), level = 2), a, {}, {}) }
@@ -249,6 +266,7 @@ class NonogramScreensTest {
     @Test fun wonDailyShowsComeBack() {
         val a = Recording()
         rule.setContent { NonogramGameScreen(NonogramUiState(game = game(filled = answer(), mode = GameMode.DAILY), mode = GameMode.DAILY, dailyStreak = 3), a, {}, {}) }
+        rule.onNodeWithText(str(R.string.solved)).assertExists()
         rule.onNodeWithText(str(R.string.daily_come_back_tomorrow)).assertExists()
     }
 

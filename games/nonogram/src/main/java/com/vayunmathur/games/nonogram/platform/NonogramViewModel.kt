@@ -157,7 +157,17 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
                 NonogramGenerator.DEFAULT_ROUNDS +
                     session.attempt * NonogramGenerator.RETRY_EXTRA_ROUNDS
                 ).coerceAtMost(MAX_GENERATION_ROUNDS)
-            cached ?: NonogramGenerator.generateSeeded(size, seed, rounds, if (daily) NonogramDifficulty.STANDARD else nonogramDifficultyForLevel(session.level)) { coroutineContext.isActive }
+            val difficulty = if (daily) {
+                NonogramDifficulty.STANDARD
+            } else {
+                nonogramDifficultyForLevel(session.level)
+            }
+            cached ?: NonogramGenerator.generateSeeded(
+                size,
+                seed,
+                rounds,
+                difficulty,
+            ) { coroutineContext.isActive }
         }
 
         if (puzzle == null) {
@@ -375,12 +385,11 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
         // only mark sat on the cell the reveal settled), so one press always
         // lands on a stroke that still takes something back.
         var next: NonogramGameState? = null
-        while (true) {
+        while (next == null) {
             val before = undoStack.removeLastOrNull() ?: break
             val restored = NonogramMoves.undo(game, before)
             if (restored != game) {
                 next = restored
-                break
             }
         }
         if (next == null) {

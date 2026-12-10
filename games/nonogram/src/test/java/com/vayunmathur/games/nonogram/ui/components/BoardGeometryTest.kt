@@ -79,4 +79,9 @@ class BoardGeometryTest {
         val big = BoardZoom(4f, -3f, -3f).clamped(2f)
         assertEquals(2f, big.scale); assertTrue(big.offsetX >= -1f && big.offsetY >= -1f)
     }
+
+    @Test fun zeroSizeViewportDoesNotCrash() {
+        assertEquals(0, viewport(side = 0f).cellAt(0f, 0f))
+        assertEquals(0, viewport(side = -1f).cellAt(10f, 10f))
+    }
 }

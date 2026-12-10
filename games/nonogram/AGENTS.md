@@ -41,6 +41,7 @@ _Install: ./install games/nonogram (dev by default)._
 - com/vayunmathur/games/nonogram/ui/NonogramGameScreen.kt
 - com/vayunmathur/games/nonogram/ui/NonogramGamePage.kt
 - com/vayunmathur/games/nonogram/ui/SettingsPage.kt
+- com/vayunmathur/games/nonogram/ui/SettingsScreen.kt
 - com/vayunmathur/games/nonogram/ui/components/NonogramBoard.kt
 
 ## Verify (this module only)
