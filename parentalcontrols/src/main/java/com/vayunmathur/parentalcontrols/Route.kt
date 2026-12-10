@@ -8,6 +8,10 @@ import kotlinx.serialization.Serializable
 /** Navigation destinations for Parental Controls. */
 sealed interface Route : NavKey {
     @Serializable
+    /** Startup loading destination shown until initial supervision rules and apps load. */
+    data object Loading : Route
+
+    @Serializable
     /** The top-level parental-controls page from Settings. Read-only without the PIN. */
     data object Dashboard : Route
 

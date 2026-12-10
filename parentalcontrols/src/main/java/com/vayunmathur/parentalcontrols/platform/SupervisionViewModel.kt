@@ -12,10 +12,9 @@ import com.vayunmathur.parentalcontrols.data.SchoolTimeSchedule
 import com.vayunmathur.parentalcontrols.data.SupervisionRules
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import android.os.Build
@@ -55,40 +54,61 @@ class SupervisionViewModel(app: Application) : AndroidViewModel(app) {
     private fun enforcementAvailable(): Boolean = SupervisionAvailability.isAvailable(getApplication())
     private val installed = MutableStateFlow<List<Pair<String, String>>?>(null)
     private val controlsEnabled = MutableStateFlow(SupervisionMaster.isEnabled(app))
+    private val _state = MutableStateFlow(SupervisionUiState())
+    private val _hasLoaded = MutableStateFlow(false)
 
-    val state: StateFlow<SupervisionUiState> = combine(
-        rules.schedule,
-        rules.downtimeSchedule,
-        rules.schoolTimeSchedule,
-        rules.dailyLimitMinutes,
-        rules.allRules,
-        installed,
-        controlsEnabled,
-    ) { flows ->
-        @Suppress("UNCHECKED_CAST")
-        val schedule = flows[0] as BedtimeSchedule
-        val downtime = flows[1] as DowntimeSchedule
-        val schoolTime = flows[2] as SchoolTimeSchedule
-        val dailyLimit = flows[3] as Int?
-        val ruleList = flows[4] as List<AppRule>
-        @Suppress("UNCHECKED_CAST")
-        val apps = flows[5] as List<Pair<String, String>>?
-        val enabled = flows[6] as Boolean
-        val byPackage = ruleList.associateBy { it.packageName }
-        SupervisionUiState(
-            controlsEnabled = enabled,
-            schedule = schedule,
-            downtime = downtime,
-            schoolTime = schoolTime,
-            dailyLimitMinutes = dailyLimit,
-            apps = apps.orEmpty().map { (pkg, label) -> SupervisableApp(pkg, label, byPackage[pkg]) },
-            loading = apps == null,
-            enforcementAvailable = enforcementAvailable(),
-        )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), SupervisionUiState())
+    val state: StateFlow<SupervisionUiState> = _state.asStateFlow()
+
+    /**
+     * Flips true once initial Room supervision rules and the launchable-app query
+     * have both emitted, even when no rules or apps are present.
+     */
+    val hasLoaded: StateFlow<Boolean> = _hasLoaded.asStateFlow()
 
     init {
         viewModelScope.launch { installed.value = loadLaunchableApps() }
+        viewModelScope.launch {
+            combine(
+                rules.schedule,
+                rules.downtimeSchedule,
+                rules.schoolTimeSchedule,
+                rules.dailyLimitMinutes,
+                rules.allRules,
+                installed,
+                controlsEnabled,
+            ) { flows ->
+                @Suppress("UNCHECKED_CAST")
+                val schedule = flows[0] as BedtimeSchedule
+                val downtime = flows[1] as DowntimeSchedule
+                val schoolTime = flows[2] as SchoolTimeSchedule
+                val dailyLimit = flows[3] as Int?
+                @Suppress("UNCHECKED_CAST")
+                val ruleList = flows[4] as List<AppRule>
+                @Suppress("UNCHECKED_CAST")
+                val apps = flows[5] as List<Pair<String, String>>?
+                val enabled = flows[6] as Boolean
+                val byPackage = ruleList.associateBy { it.packageName }
+                SupervisionUiState(
+                    controlsEnabled = enabled,
+                    schedule = schedule,
+                    downtime = downtime,
+                    schoolTime = schoolTime,
+                    dailyLimitMinutes = dailyLimit,
+                    apps = apps.orEmpty().map { (pkg, label) -> SupervisableApp(pkg, label, byPackage[pkg]) },
+                    loading = apps == null,
+                    enforcementAvailable = enforcementAvailable(),
+                )
+            }.collect { next ->
+                _state.value = next
+                if (!next.loading && !_hasLoaded.value) {
+                    _hasLoaded.value = true
+                }
+            }
+        }
+    }
+
+    internal fun setHasLoadedForTest(loaded: Boolean) {
+        _hasLoaded.value = loaded
     }
 
     /** Flips the device-wide master switch and reconciles the whole device to match. */
@@ -228,8 +248,4 @@ class SupervisionViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun ApplicationInfo.label(pm: PackageManager): String =
         runCatching { pm.getApplicationLabel(this).toString() }.getOrDefault(packageName)
-
-    private companion object {
-        const val STOP_TIMEOUT_MS = 5_000L
-    }
 }

@@ -1,16 +1,20 @@
 package com.vayunmathur.parentalcontrols
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vayunmathur.library.util.LoadingPage
 import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.parentalcontrols.data.ParentPin
 import com.vayunmathur.parentalcontrols.domain.PinGateTarget
 import com.vayunmathur.parentalcontrols.platform.SupervisionViewModel
 import com.vayunmathur.parentalcontrols.ui.ExternalRouteEffect
+import com.vayunmathur.parentalcontrols.ui.ParentalControlsLoadingScreen
 import com.vayunmathur.parentalcontrols.ui.RechallengeEffect
 import com.vayunmathur.parentalcontrols.ui.dashboardEntry
 import com.vayunmathur.parentalcontrols.ui.gatedEntries
@@ -41,9 +45,10 @@ fun Navigation(
     val context = LocalContext.current
     val pin = remember(context) { ParentPin.get(context) }
     val scope = rememberCoroutineScope()
+    val hasLoaded by viewModel.hasLoaded.collectAsStateWithLifecycle()
 
     val initialTarget = PinGateTarget.forRoute(initialRoute)
-    val backStack = rememberInitialBackStack(initialRoute, initialTarget, pin.isSet())
+    val backStack = rememberInitialBackStack(initialRoute, initialTarget, pin.isSet(), hasLoaded)
 
     // Non-screen continuations for the gate/setup destinations: what a passed
     // gate applies (the pending master-switch value) and which gate a finished
@@ -57,10 +62,13 @@ fun Navigation(
         LocalLifecycleOwner.current, pinVerified, backgroundedAfterContent, backStack,
     )
     ExternalRouteEffect(
-        externalRoute, backStack, pin, pinVerified, pendingAfterSetup, onExternalRouteConsumed,
+        externalRoute, hasLoaded, backStack, pin, pinVerified, pendingAfterSetup, onExternalRouteConsumed,
     )
 
     MainNavigation(backStack) {
+        entry<Route.Loading>(metadata = LoadingPage()) {
+            ParentalControlsLoadingScreen()
+        }
         dashboardEntry(viewModel, pin, backStack, pinVerified, pendingControls, pendingAfterSetup)
         gatedEntries(viewModel, pinVerified, backStack)
         pinSetupEntry(pin, pinVerified, scope, backStack, pendingAfterSetup, onFinish)

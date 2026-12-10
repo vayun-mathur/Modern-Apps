@@ -13,7 +13,7 @@ _Install: ./install parentalcontrols (dev by default)._
 ## Overview
 **Purpose:** On-device parental controls over Android's supervision APIs — screen-time/bedtime/app-limits, web filters, install restrictions, all PIN-gated (`data/ParentPin`). No account, nothing uploaded.
 **Key features:** `platform/SupervisionMaster` + `SupervisionPolicies`/`Apis`/`Caller` enforce `data/` rules + `domain/TimeWindow`; `platform/Enforcer` + `AppLimits` + `BedtimeScheduler` apply limits; `service/` supervision messengers bridge the system.
-**Entry points:** `MainActivity.kt` → `Navigation.kt` (`Route.Dashboard/DailyLimit/AppLimits/Bedtime/Downtime/SchoolTime/WebFilters/PinSetup/PinGate`) → `platform/SupervisionViewModel.kt`; `ui/SetupActivity.kt` hands off to the host's PinSetup route then the platform setup flow → `platform/SupervisionMaster.kt` → `data/Rules.kt`.
+**Entry points:** `MainActivity.kt` → `Navigation.kt` (`rememberLoadingNavBackStack` with `LoadingPage()` rendering `ui/ParentalControlsLoadingScreen.kt` until `SupervisionViewModel.hasLoaded` emits, then `Route.Dashboard`; plus `DailyLimit/AppLimits/Bedtime/Downtime/SchoolTime/WebFilters/PinSetup/PinGate`) → `platform/SupervisionViewModel.kt`; `ui/SetupActivity.kt` hands off to the host's PinSetup route then the platform setup flow → `platform/SupervisionMaster.kt` → `data/Rules.kt`.
 **Gotchas:**
 - Enforcement is system-mediated (supervision APIs) — sideloaded builds can't enforce; PIN loss locks parents out by design, no backdoor
 - Screenshot tests are off (`screenshotTest: no`) — verify lock/PIN flows on device
@@ -49,6 +49,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/parentalcontrols/MainActivity.kt
 - com/vayunmathur/parentalcontrols/Route.kt
 - com/vayunmathur/parentalcontrols/Navigation.kt
+- com/vayunmathur/parentalcontrols/ui/ParentalControlsLoadingScreen.kt — stateless startup loading screen for `Route.Loading` (dashboard top app bar, scaffold refresh indicator, clean empty body)
 - com/vayunmathur/parentalcontrols/ui/DashboardScreen.kt
 - com/vayunmathur/parentalcontrols/ui/SetupActivity.kt
 - com/vayunmathur/parentalcontrols/ui/PinSetupScreen.kt

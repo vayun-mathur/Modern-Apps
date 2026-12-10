@@ -70,7 +70,7 @@ class RouteAndUsageAccessTest {
     @Test fun everyRouteRoundTripsThroughItsSerializer() {
         val json = Json
         val routes: List<Route> = listOf(
-            Route.Dashboard, Route.DailyLimit, Route.AppLimits, Route.Bedtime,
+            Route.Loading, Route.Dashboard, Route.DailyLimit, Route.AppLimits, Route.Bedtime,
             Route.Downtime, Route.SchoolTime, Route.WebFilters, Route.PinSetup,
         ) + PinGateTarget.entries.map { Route.PinGate(it) }
         for (route in routes) {
@@ -88,6 +88,7 @@ class RouteAndUsageAccessTest {
                 assertEquals(target, PinGateTarget.forRoute(editor), "$target must guard its own editor")
             }
         }
+        assertNull(PinGateTarget.forRoute(Route.Loading))
         assertNull(PinGateTarget.forRoute(Route.Dashboard))
         assertNull(PinGateTarget.forRoute(Route.PinSetup))
         assertNull(PinGateTarget.forRoute(Route.PinGate(PinGateTarget.Bedtime)))
@@ -233,6 +234,7 @@ class RouteAndUsageAccessTest {
         try {
             val vm = SupervisionViewModel(app)
             rule.setContent { Navigation(vm, initialRoute = Route.Dashboard) }
+            rule.waitUntil(timeoutMillis = 8000) { vm.hasLoaded.value }
             rule.onNode(hasScrollAction()).performScrollToNode(hasText("Manage your PIN"))
             rule.onNodeWithText("Manage your PIN").performClick()
             rule.onNodeWithText("PIN").performTextInput("1234")
@@ -253,6 +255,7 @@ class RouteAndUsageAccessTest {
         try {
             val vm = SupervisionViewModel(app)
             rule.setContent { Navigation(vm, initialRoute = Route.Dashboard) }
+            rule.waitUntil(timeoutMillis = 8000) { vm.hasLoaded.value }
             rule.waitForIdle()
             // No PIN yet: toggling the master switch must not lose the desired
             // value across PIN setup. Regression: the no-PIN branch passed a
@@ -327,8 +330,32 @@ class RouteAndUsageAccessTest {
         ParentPin.get(app).clear()
         val vm = SupervisionViewModel(app)
         rule.setContent { Navigation(vm, initialRoute = Route.Dashboard) }
+        rule.waitUntil(timeoutMillis = 8000) { vm.hasLoaded.value }
         rule.waitForIdle()
         // Dashboard renders read-only without any PIN flow.
         assertFalse(ParentPin.get(app).isSet())
+    }
+
+    @Test fun navigationShowsLoadingUntilSupervisionViewModelLoads() {
+        ParentPin.get(app).clear()
+        val vm = SupervisionViewModel(app)
+        val deadline = System.currentTimeMillis() + 8_000
+        while (!vm.hasLoaded.value && System.currentTimeMillis() < deadline) {
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            Thread.sleep(20)
+        }
+        assertTrue(vm.hasLoaded.value)
+        vm.setHasLoadedForTest(false)
+        rule.setContent { Navigation(vm, initialRoute = Route.Dashboard) }
+        rule.waitForIdle()
+        rule.onNodeWithText("Parental controls").assertIsDisplayed()
+        rule.onNodeWithText("Controls for this phone").assertDoesNotExist()
+        rule.onNodeWithText("No app limits").assertDoesNotExist()
+        vm.setHasLoadedForTest(true)
+        rule.waitUntil(timeoutMillis = 8000) {
+            runCatching { rule.onNodeWithText("Controls for this phone").assertIsDisplayed(); true }
+                .getOrDefault(false)
+        }
+        rule.onNodeWithText("No app limits").assertIsDisplayed()
     }
 }

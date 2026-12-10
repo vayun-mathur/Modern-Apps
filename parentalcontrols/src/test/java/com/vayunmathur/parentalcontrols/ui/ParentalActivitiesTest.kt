@@ -54,6 +54,7 @@ class ParentalActivitiesTest {
         ).set("1234")
         ActivityScenario.launch(com.vayunmathur.parentalcontrols.MainActivity::class.java).use { scenario ->
             composeRule.onNodeWithText("Parental controls").assertIsDisplayed()
+            waitForText("Controls for this phone")
             composeRule.onNodeWithText("Controls for this phone").assertIsDisplayed()
             composeRule.onNodeWithText("Daily limit").performClick()
             composeRule.onNodeWithText("Parent PIN").assertIsDisplayed()

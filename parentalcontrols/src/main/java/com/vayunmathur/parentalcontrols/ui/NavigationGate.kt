@@ -8,33 +8,67 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
 import com.vayunmathur.library.util.NavBackStack
-import com.vayunmathur.library.util.rememberNavBackStack
+import com.vayunmathur.library.util.rememberLoadingNavBackStack
 import com.vayunmathur.parentalcontrols.Route
 import com.vayunmathur.parentalcontrols.data.ParentPin
 import com.vayunmathur.parentalcontrols.domain.PinGateTarget
 
-/** The stack a cold start lands on: a gated route starts at its gate (or setup). */
+/**
+ * The stack a cold start lands on: a gated route starts at its gate (or setup),
+ * while the dashboard root starts on [Route.Loading] until [hasLoaded] emits.
+ */
 @Composable
 internal fun rememberInitialBackStack(
     initialRoute: Route,
     initialTarget: PinGateTarget?,
     pinIsSet: Boolean,
-): NavBackStack<Route> = when {
-    initialTarget != null && pinIsSet ->
-        rememberNavBackStack<Route>(Route.PinGate(initialTarget))
-    initialTarget != null ->
-        rememberNavBackStack<Route>(Route.PinSetup)
-    initialRoute == Route.PinSetup && pinIsSet ->
-        // PIN setup with a PIN already set is a PIN *change*: it must pass
-        // the ManagePin gate first, never land straight on the setup form
-        // (an explicit PIN-setup intent to the exported host would otherwise
-        // overwrite the verifier with no old-PIN check).
-        rememberNavBackStack<Route>(Route.Dashboard, Route.PinGate(PinGateTarget.ManagePin))
-    initialRoute == Route.PinSetup ->
-        rememberNavBackStack<Route>(Route.Dashboard, Route.PinSetup)
-    initialRoute == Route.Dashboard ->
-        rememberNavBackStack<Route>(Route.Dashboard)
-    else -> rememberNavBackStack<Route>(Route.Dashboard, initialRoute)
+    hasLoaded: Boolean,
+): NavBackStack<Route> {
+    val rootTarget: Route
+    val extra: List<Route>
+    val startReady: Boolean
+    when {
+        initialTarget != null && pinIsSet -> {
+            rootTarget = Route.PinGate(initialTarget)
+            extra = emptyList()
+            startReady = true
+        }
+        initialTarget != null -> {
+            rootTarget = Route.PinSetup
+            extra = emptyList()
+            startReady = true
+        }
+        initialRoute == Route.PinSetup && pinIsSet -> {
+            // PIN setup with a PIN already set is a PIN *change*: it must pass
+            // the ManagePin gate first, never land straight on the setup form
+            // (an explicit PIN-setup intent to the exported host would otherwise
+            // overwrite the verifier with no old-PIN check).
+            rootTarget = Route.Dashboard
+            extra = listOf(Route.PinGate(PinGateTarget.ManagePin))
+            startReady = hasLoaded
+        }
+        initialRoute == Route.PinSetup -> {
+            rootTarget = Route.Dashboard
+            extra = listOf(Route.PinSetup)
+            startReady = hasLoaded
+        }
+        initialRoute == Route.Dashboard || initialRoute == Route.Loading -> {
+            rootTarget = Route.Dashboard
+            extra = emptyList()
+            startReady = hasLoaded
+        }
+        else -> {
+            rootTarget = Route.Dashboard
+            extra = listOf(initialRoute)
+            startReady = hasLoaded
+        }
+    }
+    return rememberLoadingNavBackStack(
+        loading = Route.Loading,
+        ready = startReady,
+        target = { rootTarget },
+        extra = extra,
+    )
 }
 
 /**
@@ -77,6 +111,7 @@ internal fun RechallengeEffect(
 @Composable
 internal fun ExternalRouteEffect(
     externalRoute: Route?,
+    hasLoaded: Boolean,
     backStack: NavBackStack<Route>,
     pin: ParentPin,
     pinVerified: MutableState<Boolean>,
@@ -86,7 +121,9 @@ internal fun ExternalRouteEffect(
     LaunchedEffect(externalRoute) {
         val route = externalRoute ?: return@LaunchedEffect
         when {
-            route == Route.Dashboard -> backStack.reset(Route.Dashboard)
+            route == Route.Loading -> Unit
+            route == Route.Dashboard ->
+                backStack.reset(if (hasLoaded) Route.Dashboard else Route.Loading)
             PinGateTarget.forRoute(route) != null ->
                 requestGated(backStack, pin, pinVerified, pendingAfterSetup, PinGateTarget.forRoute(route)!!)
             route == Route.PinSetup ->

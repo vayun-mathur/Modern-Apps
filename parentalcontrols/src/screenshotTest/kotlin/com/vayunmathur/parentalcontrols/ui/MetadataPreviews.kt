@@ -257,4 +257,13 @@ class MetadataPreviews {
             DailyLimitPickerDialog(onPick = {}, onDismiss = {})
         }
     }
+
+    @PreviewTest
+    @Preview(name = "12-loading", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview12Loading() {
+        DynamicTheme(darkTheme = true) {
+            ParentalControlsLoadingScreen()
+        }
+    }
 }
