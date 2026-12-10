@@ -50,7 +50,7 @@ fun SettingsRadioRow(
     ) {
         RadioButton(selected = selected, onClick = null, enabled = enabled)
         Spacer(Modifier.width(12.dp))
-        Column {
+        Column(modifier = Modifier.weight(1f)) {
             Text(label, style = MaterialTheme.typography.bodyMedium)
             if (supportingText != null) {
                 Text(

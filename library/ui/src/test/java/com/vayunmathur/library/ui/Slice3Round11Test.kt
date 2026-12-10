@@ -157,7 +157,7 @@ class Slice3Round11Test {
         assertWallShows(
             "Location, Background location, Bluetooth, Nearby Wi-Fi, Local network, " +
                 "Notifications, Photos and videos",
-            "Current position, Position while the app is closed, Nearby Bluetooth devices, " +
+            "Current position, Location in the background, Nearby Bluetooth devices, " +
                 "Nearby Wi-Fi devices, Devices on the local network, Alerts and updates, " +
                 "Images, video, and their locations",
         )

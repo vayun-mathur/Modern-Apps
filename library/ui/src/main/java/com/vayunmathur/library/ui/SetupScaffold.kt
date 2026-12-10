@@ -16,6 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.NavKey
@@ -170,12 +171,12 @@ private fun SetupFooter(primary: SetupAction?, secondary: SetupAction?) {
     ) {
         if (secondary != null) {
             TextButton(onClick = secondary.onClick, enabled = secondary.enabled) {
-                Text(secondary.label)
+                Text(secondary.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         if (primary != null) {
             Button(onClick = primary.onClick, enabled = primary.enabled) {
-                Text(primary.label)
+                Text(primary.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }

@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 
 /**
  * A compact top-bar picker: the current value abbreviated as [label] with a drop arrow, opening a
@@ -52,7 +53,14 @@ internal fun DropdownTrigger(
     Box(modifier) {
         TextButton(onClick = { onExpandedChange(true) }) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(label, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                Text(
+                    label,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
                 IconArrowDropDown(tint = MaterialTheme.colorScheme.primary)
             }
         }

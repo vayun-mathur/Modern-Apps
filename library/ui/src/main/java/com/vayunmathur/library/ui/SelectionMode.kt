@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.text.style.TextOverflow
 
 /**
  * Multi-select state for a list screen.
@@ -70,7 +71,7 @@ fun <T> SelectionTopAppBar(
 ) {
     BackHandler(enabled = state.isActive) { state.clear() }
     TopAppBar(
-        title = { Text(countLabel(state.count)) },
+        title = { Text(countLabel(state.count), maxLines = 1, overflow = TextOverflow.Ellipsis) },
         navigationIcon = { IconNavigation({ state.clear() }) },
         actions = actions,
     )

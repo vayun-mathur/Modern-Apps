@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.NavKey
@@ -98,9 +99,16 @@ fun AppScaffold(
     search: ScaffoldSearch? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) = AppScaffold(
-    title = { Text(title, modifier = Modifier.semantics { heading() }) },
+    title = {
+        Text(
+            title,
+            maxLines = if (size == AppBarSize.Small) 1 else 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.semantics { heading() },
+        )
+    },
     modifier = modifier,
-    subtitle = subtitle?.let { text -> { Text(text) } },
+    subtitle = subtitle?.let { text -> { Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis) } },
     onNavigateBack = onNavigateBack,
     onClose = onClose,
     navigationIcon = navigationIcon,

@@ -53,7 +53,7 @@ fun LevelPickerBox(
                 onClick = { onLevelChange(levelIndex - 1) },
                 enabled = levelIndex > 0,
             ) { IconBack() }
-            Text(text = "${levelIndex + 1}", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Text(text = "${levelIndex + 1}", fontSize = 24.sp, fontWeight = FontWeight.Bold, maxLines = 1)
             IconButton(
                 onClick = { onLevelChange(levelIndex + 1) },
                 enabled = levelIndex < maxLevelIndex,
@@ -66,6 +66,8 @@ fun LevelPickerBox(
                 color = MaterialTheme.colorScheme.primary,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }

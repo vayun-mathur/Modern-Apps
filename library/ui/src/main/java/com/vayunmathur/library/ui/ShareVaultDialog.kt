@@ -1,6 +1,7 @@
 package com.vayunmathur.library.ui
 
 import android.content.ClipData
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,6 +10,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,8 +25,8 @@ import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.R as UiR
 import kotlinx.coroutines.launch
@@ -78,8 +82,13 @@ fun ShareVaultDialog(
         modifier = modifier,
         title = { Text(stringResource(UiR.string.share_vault_title)) },
         text = {
-            Column {
-                Text(vaultTitle, style = MaterialTheme.typography.titleMedium)
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                Text(
+                    vaultTitle,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 Spacer(Modifier.height(8.dp))
                 ShareVaultMembersList(members, deviceId)
                 if (!isOwner) {
@@ -105,21 +114,31 @@ fun ShareVaultDialog(
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         Text(
                             stringResource(UiR.string.share_vault_role),
                             style = MaterialTheme.typography.bodySmall,
                         )
-                        Spacer(Modifier.width(8.dp))
                         Box {
                             TextButton(onClick = { roleMenu = true }) {
-                                Text(role.ifEmpty { stringResource(UiR.string.share_vault_role_editor) })
+                                Text(
+                                    role.ifEmpty { stringResource(UiR.string.share_vault_role_editor) },
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
                             }
                             DropdownMenu(expanded = roleMenu, onDismissRequest = { roleMenu = false }) {
                                 roles.forEach { option ->
                                     DropdownMenuItem(
                                         text = { Text(option) },
-                                        onClick = { role = option; roleMenu = false },
+                                        onClick = {
+                                            role = option
+                                            roleMenu = false
+                                        },
                                     )
                                 }
                             }
@@ -128,7 +147,13 @@ fun ShareVaultDialog(
                         Button(
                             enabled = recipient.isNotBlank() && role.isNotBlank(),
                             onClick = { onSendInvite(recipient.trim(), role) },
-                        ) { Text(stringResource(UiR.string.share_vault_send_invite)) }
+                        ) {
+                            Text(
+                                stringResource(UiR.string.share_vault_send_invite),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
                     Spacer(Modifier.height(4.dp))
                     SafetyCodeRow(
@@ -167,7 +192,11 @@ private fun ShareLinkRow(shareLink: String, onShareLink: () -> Unit) {
         OutlinedButton(onClick = onShareLink, modifier = Modifier.weight(1f)) {
             IconShare()
             Spacer(Modifier.width(4.dp))
-            Text(stringResource(UiR.string.share_vault_link))
+            Text(
+                stringResource(UiR.string.share_vault_link),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
         Spacer(Modifier.width(8.dp))
         TextButton(
@@ -183,6 +212,8 @@ private fun ShareLinkRow(shareLink: String, onShareLink: () -> Unit) {
         shareLink,
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
     )
 }
 
@@ -197,10 +228,17 @@ private fun ShareVaultMembersList(members: List<VaultMember>, deviceId: String) 
                 Text(
                     member.name.ifBlank { member.id } +
                         if (member.id == deviceId) " (${stringResource(UiR.string.share_vault_you)})" else "",
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             },
             trailingContent = {
-                Text(member.role, style = MaterialTheme.typography.bodySmall)
+                Text(
+                    member.role,
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             },
         )
     }
@@ -218,18 +256,35 @@ private fun ShareVaultRequestsList(
     Text(stringResource(UiR.string.share_vault_requests), style = MaterialTheme.typography.labelMedium)
     requests.forEach { request ->
         Card(Modifier.fillMaxWidth()) {
-            Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 Text(
                     request.name.ifBlank { request.requesterId },
                     style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
-                OutlinedButton(onClick = { onDeny(request.requesterId) }) {
-                    Text(stringResource(UiR.string.share_vault_deny))
-                }
-                Spacer(Modifier.width(8.dp))
-                Button(onClick = { onApprove(request.requesterId) }) {
-                    Text(stringResource(UiR.string.share_vault_approve))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    OutlinedButton(onClick = { onDeny(request.requesterId) }) {
+                        Text(
+                            stringResource(UiR.string.share_vault_deny),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Button(onClick = { onApprove(request.requesterId) }) {
+                        Text(
+                            stringResource(UiR.string.share_vault_approve),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
         }
@@ -267,6 +322,8 @@ private fun DeviceIdRow(deviceId: String, onCopy: () -> Unit) {
         Text(
             deviceId.ifEmpty { "…" },
             style = MaterialTheme.typography.bodySmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
         IconButton(onClick = onCopy) { IconCopy() }

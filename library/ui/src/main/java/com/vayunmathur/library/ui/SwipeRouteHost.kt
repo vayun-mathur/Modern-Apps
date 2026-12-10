@@ -13,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.library.util.LocalHostOwnsBottomInsets
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.NavKey
@@ -99,7 +100,7 @@ fun <T : NavKey> SwipeRouteHost(
                             Tab(
                                 selected = tab.route == current,
                                 onClick = { backStack.navigateToSibling(routes, tab.route) },
-                                text = { Text(tab.label) },
+                                text = { Text(tab.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                                 icon = tab.icon,
                             )
                         }

@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.R
 
@@ -52,6 +53,8 @@ fun CompassCalibrationHint(accuracy: Int, modifier: Modifier = Modifier) {
                 text = stringResource(R.string.compass_calibrate_figure_8),
                 modifier = Modifier.padding(start = Spacing.sm),
                 style = MaterialTheme.typography.labelMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }

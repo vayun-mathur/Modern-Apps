@@ -3,8 +3,11 @@ package com.vayunmathur.library.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -88,6 +91,7 @@ fun SettingsPage(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(horizontal = 16.dp, vertical = 8.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(
@@ -430,6 +434,7 @@ class SettingsScope {
     }
 
     /** A colour choice: one swatch per option, the selected one ringed. */
+    @OptIn(ExperimentalLayoutApi::class)
     @Composable
     fun ColorChoice(
         title: String,
@@ -448,7 +453,11 @@ class SettingsScope {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Row(modifier = Modifier.padding(top = 8.dp)) {
+            FlowRow(
+                modifier = Modifier.padding(top = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 options.forEach { color ->
                     val ring = if (color == selected) {
                         Modifier.border(2.dp, MaterialTheme.colorScheme.primary, CircleShape)
@@ -457,7 +466,6 @@ class SettingsScope {
                     }
                     Box(
                         modifier = Modifier
-                            .padding(end = 8.dp)
                             .size(36.dp)
                             .then(ring)
                             .clip(CircleShape)

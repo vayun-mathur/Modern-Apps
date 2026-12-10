@@ -27,12 +27,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.vayunmathur.library.util.AchievementsManager
 import androidx.compose.ui.res.stringResource
-import com.vayunmathur.library.ui.R
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.vayunmathur.library.util.AchievementsManager
 
 @Composable
 fun GameCenterScreen(
@@ -45,7 +44,13 @@ fun GameCenterScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.title_game_center)) },
+                title = {
+                    Text(
+                        stringResource(R.string.title_game_center),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
                 navigationIcon = {
                     IconNavigation(onBack)
                 },

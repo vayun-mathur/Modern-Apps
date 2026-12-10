@@ -57,7 +57,7 @@ class ErrorStateErrorIdTest {
         }
         rule.onNodeWithText("Broken").assertIsDisplayed()
         // Friendly (offline/IO) wording, not the raw exception text.
-        rule.onAllNodes(hasText("offline", substring = true)).fetchSemanticsNodes()
+        rule.onAllNodes(hasText("offline", substring = true, ignoreCase = true)).fetchSemanticsNodes()
             .also { assertTrue(it.isNotEmpty(), "expected friendly offline message") }
         assertEquals(
             1,

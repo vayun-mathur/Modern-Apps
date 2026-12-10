@@ -4,13 +4,13 @@
     <!-- Shared library: UI – BackupButtons: AlertDialog title when importing KDBX backup, shown after SAF OpenDocument picker if password needed -->
     <string name="backup_dialog_title_import">Import Password</string>
     <!-- Shared library: UI – BackupButtons: Prompt above password TextField asking user to enter master password for KDBX file -->
-    <string name="backup_password_prompt">Enter a master password for the KDBX file:</string>
+    <string name="backup_password_prompt">Enter backup password</string>
     <!-- Shared library: UI – BackupButtons: Toast shown when KDBX backup export succeeds. Short success feedback -->
-    <string name="backup_export_success">Backup exported successfully</string>
+    <string name="backup_export_success">Backup exported</string>
     <!-- Shared library: UI – BackupButtons: Toast when export fails. %1$s = raw exception message, do not translate placeholder content -->
     <string name="backup_export_failed_format">Backup export failed: <xliff:g id="error" example="permission denied">%1$s</xliff:g></string>
     <!-- Shared library: UI – BackupButtons: Toast when import succeeds, shown just before the app relaunches itself so the restored files take effect. Long duration -->
-    <string name="backup_import_success">Backup imported successfully. Restarting the app…</string>
+    <string name="backup_import_success">Backup imported. Restarting…</string>
     <!-- Shared library: UI – BackupButtons: Toast when import fails. %1$s = raw exception message, do not translate placeholder content -->
     <string name="backup_import_failed_format">Backup import failed: <xliff:g id="error" example="invalid file">%1$s</xliff:g></string>
     <!-- Shared library: UI – TimePickerDialog: Dialog title for time picker, shown in top of picker. Noun phrase, keep short -->
@@ -20,7 +20,7 @@
     <!-- Shared library: UI – GameCenterScreen: TopAppBar title for achievement game center screen -->
     <string name="title_game_center">Game Center</string>
     <!-- Shared library: UI – GameCenterScreen: Placeholder description for locked secret achievement, encourages playing more to reveal -->
-    <string name="achievement_secret_description">Keep playing to reveal this achievement</string>
+    <string name="achievement_secret_description">Keep playing to reveal</string>
     <!-- Shared library: UI – GameCenterScreen: Badge/status label under progress bar when achievement is unlocked. Shows completion state -->
     <string name="achievement_completed">Completed!</string>
     <!-- Shared library: UI – OdfMarkdownEditor: Paragraph style dropdown option for normal/body text in bottom bar style selector -->
@@ -93,9 +93,9 @@
     <!-- SettingsPage import/export section heading. Noun. -->
     <string name="settings_backup">Backup</string>
     <!-- SettingsPage import/export section description. Full sentence. -->
-    <string name="settings_backup_description">Export or import this app\'s data as a backup file.</string>
+    <string name="settings_backup_description">Export or import app data.</string>
     <!-- Shared across every app. ResetDefaultsRow confirmation body: every setting goes back to its default. -->
-    <string name="reset_defaults_message">All settings will go back to their defaults.</string>
+    <string name="reset_defaults_message">Restore all default settings?</string>
     <!-- Shared across every app. Apply pending changes. Verb, keep short. -->
     <string name="apply">Apply</string>
     <!-- Shared across every app. Next step or item. Keep short. -->
@@ -152,13 +152,13 @@
     <!-- Settings row: toggle for the opt-in daily reminder. Label -->
     <string name="setting_daily_reminder">Daily puzzle reminder</string>
     <!-- Settings row subtitle explaining when the reminder fires. Sentence -->
-    <string name="setting_daily_reminder_hint">Notify me if I haven\'t played today\'s puzzle</string>
+    <string name="setting_daily_reminder_hint">Remind if you haven\'t played today</string>
     <!-- Settings row: opens a time picker for the reminder. Label -->
     <string name="setting_daily_reminder_time">Reminder time</string>
     <!-- Shared library: UI – CompassCalibrationBanner: Emphasized title line shown when the magnetometer reports low accuracy -->
     <string name="compass_low_accuracy_title">Low compass accuracy</string>
     <!-- Shared library: UI - CompassCalibrationBanner: Instruction line telling the user how to recalibrate the compass -->
-    <string name="compass_calibrate_figure_8">Move phone in a figure 8 to calibrate</string>
+    <string name="compass_calibrate_figure_8">Move in a figure 8 to calibrate</string>
     <!-- Shared library: UI - RingtonePicker: label for a ringtone setting left at the system default sound -->
     <string name="ringtone_default">Default</string>
     <!-- Shared library: UI - RingtonePicker: the system default sound, named. %1$s = the word for "Default", %2$s = the sound's name, e.g. Marimba -->
@@ -174,13 +174,13 @@
     <!-- Shared library: UI – ShareVaultDialog: suffix marking this device in the member list. Pronoun -->
     <string name="share_vault_you">you</string>
     <!-- Shared library: UI – ShareVaultDialog: note shown to non-owners. Full sentence -->
-    <string name="share_vault_viewer_note">You have access. Only the owner can change sharing.</string>
+    <string name="share_vault_viewer_note">Only the owner can change sharing.</string>
     <!-- Shared library: UI – ShareVaultDialog: share-sheet button that sends the invite link. Noun phrase -->
     <string name="share_vault_link">Share link</string>
     <!-- Shared library: UI – ShareVaultDialog: snackbar after copying the share link. Short confirmation -->
     <string name="share_vault_link_copied">Share link copied</string>
     <!-- Shared library: UI – ShareVaultDialog: instruction above the device-id field. Full sentence -->
-    <string name="share_vault_add_by_device">Add someone by device ID. They approve out-of-band, then request access with the link.</string>
+    <string name="share_vault_add_by_device">Invite by device ID.</string>
     <!-- Shared library: UI – ShareVaultDialog: label for the recipient device-id field. Noun phrase -->
     <string name="share_vault_recipient">Recipient device ID</string>
     <!-- Shared library: UI – ShareVaultDialog: label before the role dropdown. Noun -->
@@ -200,7 +200,7 @@
     <!-- Shared library: UI – ShareVaultDialog: label while the safety code computes. Verb, progressive -->
     <string name="share_vault_computing">Computing…</string>
     <!-- Shared library: UI – ShareVaultDialog: instruction under the safety code. Full sentence -->
-    <string name="share_vault_code_hint">Compare with the recipient out-of-band before inviting.</string>
+    <string name="share_vault_code_hint">Verify this code with the recipient.</string>
     <!-- Shared library: UI – ShareVaultDialog: label above this device's id. Noun phrase -->
     <string name="share_vault_your_device">Your device ID</string>
     <!-- Shared library: UI – ShareVaultDialog: snackbar after copying the device id. Short confirmation -->
@@ -260,7 +260,7 @@
     <!-- Shared library: UI – AppPermissionsGate: headline for a background-location runtime row. Noun phrase -->
     <string name="permission_name_background_location">Background location</string>
     <!-- Shared library: UI – AppPermissionsGate: purpose for a background-location runtime row. Noun phrase -->
-    <string name="permission_purpose_background_location">Position while the app is closed</string>
+    <string name="permission_purpose_background_location">Location in the background</string>
     <!-- Shared library: UI – AppPermissionsGate: headline for a Bluetooth runtime row. Noun -->
     <string name="permission_name_bluetooth">Bluetooth</string>
     <!-- Shared library: UI – AppPermissionsGate: purpose for a Bluetooth runtime row. Noun phrase -->
@@ -320,11 +320,11 @@
     <!-- Shared library: UI – AppPermissionsGate: purpose for the exact-alarms row. Noun phrase -->
     <string name="permission_purpose_exact_alarms">Reminders at precise times</string>
     <!-- Shared library: UI – AppPermissionsGate: rationale under the exact-alarms card -->
-    <string name="permission_exact_alarms_rationale">Exact alarms are needed for reminders that must fire at a precise time. Open settings to allow them.</string>
+    <string name="permission_exact_alarms_rationale">Allow exact alarms in settings for timed reminders.</string>
     <!-- Shared library: UI – AppPermissionsGate: headline for the all-files-access row. Noun phrase -->
     <string name="permission_name_all_files">All files</string>
     <!-- Shared library: UI – AppPermissionsGate: purpose for the all-files-access row. Noun phrase -->
-    <string name="permission_purpose_all_files">Files outside the media collections</string>
+    <string name="permission_purpose_all_files">All device files</string>
     <!-- Shared library: UI – AppPermissionsGate: headline for the notification-listener row. Noun phrase -->
     <string name="permission_name_notification_listener">Notification access</string>
     <!-- Shared library: UI – AppPermissionsGate: purpose for the notification-listener row. Noun phrase -->
@@ -346,23 +346,23 @@
     <!-- Shared library: UI – AppPermissionsGate: purpose for the Health Connect row. Verb phrase -->
     <string name="permission_purpose_health_connect">Read and write health records</string>
     <!-- Shared library: UI - FriendlyError: no usable connection / IO failure. Full sentence -->
-    <string name="friendly_error_offline">You\'re offline or the connection failed. Check your connection and try again.</string>
+    <string name="friendly_error_offline">Offline or connection failed.</string>
     <!-- Shared library: UI - FriendlyError: request exceeded its deadline. Full sentence -->
-    <string name="friendly_error_timeout">The request timed out. Try again.</string>
+    <string name="friendly_error_timeout">Request timed out.</string>
     <!-- Shared library: UI - FriendlyError: HTTP 401/403. Full sentence -->
-    <string name="friendly_error_http_auth">Sign-in is required, or access to this is not allowed.</string>
+    <string name="friendly_error_http_auth">Sign-in required or access denied.</string>
     <!-- Shared library: UI - FriendlyError: HTTP 404. Full sentence -->
-    <string name="friendly_error_http_not_found">The requested content was not found.</string>
+    <string name="friendly_error_http_not_found">Content not found.</string>
     <!-- Shared library: UI - FriendlyError: HTTP 429. Full sentence -->
-    <string name="friendly_error_http_rate_limited">Too many requests. Wait a moment and try again.</string>
+    <string name="friendly_error_http_rate_limited">Too many requests; try again shortly.</string>
     <!-- Shared library: UI - FriendlyError: HTTP 5xx. Full sentence -->
-    <string name="friendly_error_http_server">The server had a problem. Try again later.</string>
+    <string name="friendly_error_http_server">Server error; try again later.</string>
     <!-- Shared library: UI - FriendlyError: any other HTTP status. %1$d = status code only, never exception text -->
-    <string name="friendly_error_http_code">The request failed (HTTP <xliff:g id="code" example="400">%1$d</xliff:g>).</string>
+    <string name="friendly_error_http_code">Request failed (HTTP <xliff:g id="code" example="400">%1$d</xliff:g>).</string>
     <!-- Shared library: UI - FriendlyError: response could not be parsed/decoded. Full sentence -->
-    <string name="friendly_error_parse">The response could not be read. It may be damaged or in an unexpected format.</string>
+    <string name="friendly_error_parse">Invalid or unreadable response.</string>
     <!-- Shared library: UI - FriendlyError: fallback for every other failure. Full sentence -->
-    <string name="friendly_error_generic">Something went wrong. Try again.</string>
+    <string name="friendly_error_generic">Something went wrong.</string>
     <!-- Shared library: UI - StateScreens/ErrorState: small correlation id under a throwable-backed error, quoted in user reports to find the log line. %1$s = 8-char hex id from Log.errorWithId, e.g. 3f9a1c07 -->
     <string name="error_id_format">Error ID: <xliff:g id="error_id" example="3f9a1c07">%1$s</xliff:g></string>
 </resources>

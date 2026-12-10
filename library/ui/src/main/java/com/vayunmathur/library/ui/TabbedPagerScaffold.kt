@@ -24,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.library.util.BottomNavBar
 import com.vayunmathur.library.util.BottomNavBarItem
 import com.vayunmathur.library.util.LocalHostOwnsBottomInsets
@@ -155,7 +156,9 @@ fun TabbedPagerScaffold(
                                         selected = pagerState.currentPage == index,
                                         onClick = { select(index) },
                                         icon = tab.icon ?: {},
-                                        label = { Text(tab.label) },
+                                        label = {
+                                            Text(tab.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        },
                                     )
                                 }
                             }
@@ -227,7 +230,7 @@ fun TabbedPagerScaffold(
                             Tab(
                                 selected = pagerState.currentPage == index,
                                 onClick = { select(index) },
-                                text = { Text(tab.label) },
+                                text = { Text(tab.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                                 icon = tab.icon,
                             )
                         }
@@ -321,7 +324,7 @@ fun <T : NavKey> TabbedPagerScaffold(
                                 selected = tab.route == current,
                                 onClick = { select(tab) },
                                 icon = tab.icon ?: {},
-                                label = { Text(tab.label) },
+                                label = { Text(tab.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                             )
                         }
                     }

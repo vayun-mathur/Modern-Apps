@@ -36,7 +36,7 @@ fun CompassCalibrationBanner(accuracy: Int, modifier: Modifier = Modifier) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconCompass(modifier = Modifier.size(28.dp))
-            Column(modifier = Modifier.padding(start = 16.dp)) {
+            Column(modifier = Modifier.weight(1f).padding(start = 16.dp)) {
                 Text(
                     text = stringResource(R.string.compass_low_accuracy_title),
                     style = MaterialTheme.typography.titleSmall,

@@ -52,6 +52,7 @@ fun <T> GameModeChooser(
                 style = textStyle,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
             )
             IconArrowDropDown()
         }

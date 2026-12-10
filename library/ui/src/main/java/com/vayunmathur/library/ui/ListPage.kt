@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.NavKey
@@ -177,7 +178,7 @@ internal fun <T : DatabaseItem, Route : NavKey> ListPageContent(
                             padding = PaddingValues(0.dp)
                         )
                     } else {
-                        Text(title)
+                        Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 },
                 actions = {

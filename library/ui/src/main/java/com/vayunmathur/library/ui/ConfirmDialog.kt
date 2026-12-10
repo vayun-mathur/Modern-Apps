@@ -1,5 +1,8 @@
 package com.vayunmathur.library.ui
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -63,7 +66,13 @@ fun ConfirmDialog(
         onDismissRequest = onDismiss,
         modifier = Modifier.semantics { paneTitle = title },
         title = { Text(title) },
-        text = message?.let { { Text(it) } },
+        text = message?.let {
+            {
+                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                    Text(it)
+                }
+            }
+        },
         confirmButton = {
             TextButton(
                 onClick = {
