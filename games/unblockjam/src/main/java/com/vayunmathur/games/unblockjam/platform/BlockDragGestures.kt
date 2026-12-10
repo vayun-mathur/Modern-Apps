@@ -254,6 +254,7 @@ fun Modifier.blockDragGestures(
         var maxOffset = 0f
         val cellWidthPx = cellSize.width.toPx()
         val cellHeightPx = cellSize.height.toPx()
+        if (cellWidthPx <= 0f || cellHeightPx <= 0f) return@pointerInput
 
         var dragging = false
 

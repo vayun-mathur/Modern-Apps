@@ -204,8 +204,8 @@ class UnblockJamViewModel(
         packIndex: Int,
         levelIndex: Int,
     ) {
-        if (isPlaying(packIndex, levelIndex)) return
         val levelData = levelsFor(packIndex)?.getOrNull(levelIndex) ?: return
+        if (isPlaying(packIndex, levelIndex, levelData.id)) return
         val saved = inProgress.load(levelData)
         _uiState.value =
             UnblockJamUiState(
@@ -216,14 +216,21 @@ class UnblockJamViewModel(
             )
     }
 
-    /** Whether ([packIndex], [levelIndex]) is already on screen and still being played. */
+    /**
+     * Whether ([packIndex], [levelIndex]) is already on screen with the same board [levelId]
+     * and still being played. Checking [levelId] ensures a midnight daily rollover replaces
+     * yesterday's board rather than reusing its pruned id.
+     */
     private fun isPlaying(
         packIndex: Int,
         levelIndex: Int,
+        levelId: String,
     ): Boolean {
         val current = _uiState.value
-        val sameLevel = current.packIndex == packIndex && current.levelIndex == levelIndex
-        return sameLevel && current.currentLevelData != null && !current.isLevelWon
+        val sameLevel = current.packIndex == packIndex &&
+            current.levelIndex == levelIndex &&
+            current.currentLevelData?.id == levelId
+        return sameLevel && !current.isLevelWon
     }
 
     /** Writes the board on screen to [inProgress], or forgets it once it is back at the start. */
@@ -244,6 +251,7 @@ class UnblockJamViewModel(
 
     override fun onBlockMoved(newLevelData: LevelData) {
         val s = _uiState.value
+        if (s.isLevelWon) return
         val current = s.currentLevelData ?: return
         // A drag builds its result board when the finger goes down, so the board it reports can
         // predate another move committed while it was in flight (a second finger's drag, a
@@ -262,7 +270,6 @@ class UnblockJamViewModel(
             saveProgress()
             return
         }
-        if (s.isLevelWon) return
 
         if (incoming.lastMovedBlockIndex != current.lastMovedBlockIndex) {
             _uiState.update {
@@ -303,6 +310,7 @@ class UnblockJamViewModel(
         if (reportedBlock.position == currentBlock.position) {
             return current.copy(lastMovedBlockIndex = index)
         }
+        if (currentBlock.fixed) return null
         val merged = current.blocks.toMutableList()
         merged[index] = currentBlock.copy(position = reportedBlock.position)
         val others = current.blocks.filterIndexed { i, _ -> i != index }
@@ -310,11 +318,12 @@ class UnblockJamViewModel(
         // The destination being free is not enough for a multi-cell slide:
         // every cell swept on the way there must be free on the board as it
         // stands, or the block teleports through whatever a move committed
-        // in the meantime placed in its path.
-        val stepX = (reportedBlock.position.x - currentBlock.position.x).coerceIn(-1, 1)
-        val stepY = (reportedBlock.position.y - currentBlock.position.y).coerceIn(-1, 1)
+        // in the meantime placed in its path. Compute per-step deltas from
+        // `swept` so even a non-axis-aligned report terminates cleanly.
         var swept = currentBlock
         while (swept.position != reportedBlock.position) {
+            val stepX = (reportedBlock.position.x - swept.position.x).coerceIn(-1, 1)
+            val stepY = (reportedBlock.position.y - swept.position.y).coerceIn(-1, 1)
             swept = swept.copy(
                 position = swept.position.copy(
                     x = swept.position.x + stepX,
@@ -379,7 +388,7 @@ class UnblockJamViewModel(
                 (0 until DailyLevelGenerator.LEVELS_PER_DAY)
                     .all { refreshed.containsKey(DailyLevelGenerator.levelId(day, it)) }
             if (dayComplete) {
-                val streak = dailyStore.recordDayCompleted(day)
+                val streak = withContext(Dispatchers.IO) { dailyStore.recordDayCompleted(day) }
                 achievementsManager.onProgressUpdated("daily_streak_7", streak.best.toInt())
                 achievementsManager.onProgressUpdated("daily_streak_30", streak.best.toInt())
                 DailyStreakReporter.report(getApplication(), "unblockjam", streak, day)
