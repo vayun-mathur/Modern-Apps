@@ -49,7 +49,7 @@
     <string name="your_findfamily_id">Sinu Pere asukoha rakenduse tunnus (FindFamily ID)</string>
     <string name="contact_findfamily_id">Kontakti Pere asukoha rakenduse tunnus (FindFamily ID)</string>
     <string name="missing_features_explanation">Pere asukoha rakendus (FindFamily) eeldab, et võrgupõhine asukohatuvastus ja geokodeerimine toimib korralikult. Jätkamiseks palun kontrolli, et nad on lülitatud sisse.</string>
-    <string name="today">täna</string>
+
     <string name="yesterday">eile</string>
     <string name="notification_channel_battery_name">Akukohased hoiatused</string>
     <string name="notification_channel_battery_desc">Hoiatus, kui pere liikme nutiseadme aku hakkab tühjaks saama</string>
@@ -97,7 +97,7 @@
     <string name="uwb_status_peer_disconnected">Teine seade on kaotsis. Proovi lähemale liikuda.</string>
     <string name="uwb_status_unsupported">Otsi lähedalt (UWB) pole selles seadmes toetatud.</string>
     <string name="uwb_status_failed">Lähikonnast otsimine (UWB) ei toiminud.</string>
-    <string name="share_your_location">Jaga oma asukohta selle isikuga</string>
+
     <string name="permission_upgrade_dialog_dismiss">Mitte praegu</string>
     <string name="permission_upgrade_dialog_confirm">Luba täpse asukoha kasutamist</string>
     <string name="permission_upgrade_dialog_message">Pere asukoha rakendus (FindFamily) vajab sinu asukoha näitamiseks täpse asukoha tuvastamist. Palun luba seadistustes vastavad õigused.</string>
@@ -140,11 +140,11 @@
     <string name="notification_channel_departure_name"><xliff:g id="person_name" example="Kadri">%1$s</xliff:g> · Lahkumised</string>
     <string name="notification_channel_departure_desc">Teavita, kui <xliff:g id="person_name" example="Kadri">%1$s</xliff:g> lahkub asukohast</string>
     <string name="sharing_tile_label">Pere asukoha jagamine</string>
-    <string name="sharing_paused_note">Jagamine on kõigi jaoks peatatud Kiirseadistuste paanist</string>
+
     <string name="user_card_network_sighting">Mööduv telefon nägi seda <xliff:g id="last_seen" example="2 tundi tagasi">%1$s</xliff:g>\nKusagil hinnangulises asukohas <xliff:g id="location_name" example="Kodu">%2$s</xliff:g></string>
-    <string name="map_menu_content_description">Lisavalikud</string>
+
     <string name="find_nearby_content_description">Otsi lähedusest</string>
-    <string name="delete_person_content_description">Eemalda isik</string>
+
     <string name="delete_place_content_description">Kustuta lisatud asukoht</string>
     <string name="notification_channel_noshow_name"><xliff:g id="person_name" example="Kadri">%1$s</xliff:g> · Teateid ei kuvata</string>
     <string name="notification_channel_noshow_desc">Teaded, kui <xliff:g id="person_name" example="Kadri">%1$s</xliff:g> ei saabu eeldatud kohta</string>

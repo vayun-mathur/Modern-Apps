@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
@@ -82,7 +83,13 @@ internal fun WearPeopleContent(
             item {
                 Chip(
                     onClick = onRequestLocationPermission,
-                    label = { Text(stringResource(R.string.wear_allow_location), maxLines = 1) },
+                    label = {
+                        Text(
+                            stringResource(R.string.wear_allow_location),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
                     colors = ChipDefaults.primaryChipColors(),
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
                 )
@@ -145,10 +152,11 @@ internal fun WearPeopleContent(
                         Text(
                             if (person.isSelf) "${person.name} (${stringResource(R.string.wear_you)})" else person.name,
                             maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     },
                     secondaryLabel = {
-                        Text(secondary, maxLines = 2)
+                        Text(secondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     },
                     colors = ChipDefaults.secondaryChipColors(),
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
@@ -179,6 +187,8 @@ internal fun WearPeopleContent(
                     },
                     style = MaterialTheme.typography.body2,
                     textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp),
                 )
             }
@@ -247,7 +257,7 @@ internal fun WearPeopleContent(
         item {
             Chip(
                 onClick = onOpenMap,
-                label = { Text(stringResource(R.string.wear_map), maxLines = 1) },
+                label = { Text(stringResource(R.string.wear_map), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 colors = ChipDefaults.primaryChipColors(),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
             )
@@ -259,7 +269,7 @@ internal fun WearPeopleContent(
                         note = if (onStopSharing()) requestedText else noPhoneText
                     }
                 },
-                label = { Text(stringResource(R.string.wear_stop_sharing), maxLines = 1) },
+                label = { Text(stringResource(R.string.wear_stop_sharing), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 colors = ChipDefaults.secondaryChipColors(),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
             )

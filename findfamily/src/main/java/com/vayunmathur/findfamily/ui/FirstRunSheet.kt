@@ -5,11 +5,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.findfamily.R
 import com.vayunmathur.findfamily.Route
@@ -95,7 +98,9 @@ internal fun FirstRunSheetContent(
             // Bottom is the panel's single owned inset: navigation-bar
             // clearance + 16.dp design (see sheetBottomPadding in
             // FamilyListSheet.kt). The sheet itself pads nothing inside.
-            Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = sheetBottomPadding(16.dp)),
+            Modifier
+                .verticalScroll(rememberScrollState())
+                .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = sheetBottomPadding(16.dp)),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             when (stage) {
@@ -112,11 +117,11 @@ internal fun FirstRunSheetContent(
                         OutlinedButton(
                             onLater,
                             Modifier.weight(1f),
-                        ) { Text(stringResource(R.string.first_run_later)) }
+                        ) { Text(stringResource(R.string.first_run_later), maxLines = 1, overflow = TextOverflow.Ellipsis) }
                         Button(
                             onAddPerson,
                             Modifier.weight(1f),
-                        ) { Text(stringResource(R.string.first_run_add_family)) }
+                        ) { Text(stringResource(R.string.first_run_add_family), maxLines = 1, overflow = TextOverflow.Ellipsis) }
                     }
                 }
                 FirstRunStage.EnableLocationSharing -> {
@@ -132,11 +137,11 @@ internal fun FirstRunSheetContent(
                         OutlinedButton(
                             onLater,
                             Modifier.weight(1f),
-                        ) { Text(stringResource(R.string.first_run_later)) }
+                        ) { Text(stringResource(R.string.first_run_later), maxLines = 1, overflow = TextOverflow.Ellipsis) }
                         Button(
                             onEnableLocation,
                             Modifier.weight(1f),
-                        ) { Text(stringResource(R.string.first_run_allow_location)) }
+                        ) { Text(stringResource(R.string.first_run_allow_location), maxLines = 1, overflow = TextOverflow.Ellipsis) }
                     }
                 }
                 FirstRunStage.Done -> {
@@ -150,7 +155,7 @@ internal fun FirstRunSheetContent(
                     Button(
                         onDone,
                         Modifier.fillMaxWidth(),
-                    ) { Text(stringResource(R.string.first_run_done_action)) }
+                    ) { Text(stringResource(R.string.first_run_done_action), maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 }
             }
         }

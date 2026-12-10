@@ -40,7 +40,7 @@
         <item quantity="other">Sedan <xliff:g id="minutes" example="5">%1$d</xliff:g> minuter</item>
     </plurals>
     <string name="since_time_date">Sedan <xliff:g id="time" example="3:45 PM">%1$s</xliff:g> <xliff:g id="date" example="today">%2$s</xliff:g></string>
-    <string name="today">i dag</string>
+
     <string name="yesterday">i går</string>
     <string name="user_card_status">Uppdaterad <xliff:g id="last_updated" example="5 minutes ago">%1$s</xliff:g>\nVid <xliff:g id="location_name" example="Home">%2$s</xliff:g>\n<xliff:g id="since_text" example="Since today">%3$s</xliff:g></string>
     <string name="battery_percentage"><xliff:g id="battery_level" example="85">%1$d</xliff:g>%%</string>
@@ -70,7 +70,7 @@
         <item quantity="one">om <xliff:g id="days" example="3">%1$d</xliff:g> dagar</item>
         <item quantity="other">om <xliff:g id="days" example="3">%1$d</xliff:g> dagar</item>
     </plurals>
-    <string name="share_your_location">Dela din plats med den här personen</string>
+
     <string name="change_connected_contact">Ändra ansluten kontakt</string>
     <string name="disable_after">Inaktivera efter</string>
     <string name="enable_after">Aktivera efter</string>
@@ -140,11 +140,11 @@
     <string name="tile_subtitle_off">Av</string>
     <string name="tile_subtitle_no_permission">Tryck för att konfigurera</string>
     <string name="sharing_tile_label">Find Family-delning</string>
-    <string name="sharing_paused_note">Delning är pausad för alla från snabbinställningsrutan</string>
+
     <string name="user_card_network_sighting">Sedd av en passerande telefon <xliff:g id="last_seen" example="2 hours ago">%1$s</xliff:g>\nNågonstans nära <xliff:g id="location_name" example="Home">%2$s</xliff:g> (ungefärligt)</string>
-    <string name="map_menu_content_description">Fler alternativ</string>
+
     <string name="find_nearby_content_description">Hitta i närheten</string>
-    <string name="delete_person_content_description">Ta bort person</string>
+
     <string name="delete_place_content_description">Ta bort sparad plats</string>
     <string name="notification_channel_noshow_name"><xliff:g id="person_name" example="Alice">%1$s</xliff:g> · Varningar vid utebliven ankomst</string>
     <string name="notification_channel_noshow_desc">Aviseringar när <xliff:g id="person_name" example="Alice">%1$s</xliff:g> inte kommer till en förväntad plats</string>

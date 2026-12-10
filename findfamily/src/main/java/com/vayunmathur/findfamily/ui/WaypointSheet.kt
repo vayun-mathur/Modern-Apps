@@ -5,13 +5,18 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.findfamily.R
 import com.vayunmathur.findfamily.Route
@@ -19,6 +24,7 @@ import com.vayunmathur.findfamily.platform.FindFamilyViewModel
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.OutlinedTextField
+import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.rememberMessenger
 import com.vayunmathur.library.util.NavBackStack
@@ -93,29 +99,41 @@ internal fun WaypointSheetContent(
     onSave: () -> Unit,
     onDelete: () -> Unit,
 ) {
+    val validRange = range.toDoubleOrNull()?.let { it.isFinite() && it > 0.0 } == true
+    val canSave = name.isNotBlank() && validRange
     Column(
         // Bottom is the panel's single owned inset: navigation-bar
         // clearance + 16.dp design (see sheetBottomPadding in
         // FamilyListSheet.kt). The sheet itself pads nothing inside.
-        Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = sheetBottomPadding(16.dp)),
+        Modifier
+            .verticalScroll(rememberScrollState())
+            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = sheetBottomPadding(16.dp)),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
             OutlinedTextField(
                 name,
                 onNameChange,
                 Modifier.fillMaxWidth(),
+                label = { Text(stringResource(UiR.string.name)) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 isError = name.isBlank(),
                 supportingText = if (name.isBlank()) {
                     { Text(stringResource(R.string.waypoint_name_blank_error)) }
                 } else null,
             )
-            val validRange = range.toDoubleOrNull()?.let { it.isFinite() && it > 0.0 } == true
             OutlinedTextField(
                 range,
                 onRangeChange,
                 Modifier.fillMaxWidth(),
+                label = { Text(stringResource(R.string.waypoint_range_label)) },
                 suffix = { Text(stringResource(R.string.waypoint_range_suffix)) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Decimal,
+                    imeAction = ImeAction.Done,
+                ),
+                keyboardActions = KeyboardActions(onDone = { if (canSave) onSave() }),
                 isError = !validRange,
                 supportingText = if (!validRange) {
                     { Text(stringResource(R.string.waypoint_range_error)) }
@@ -128,17 +146,18 @@ internal fun WaypointSheetContent(
                 OutlinedButton(
                     onCancel,
                     Modifier.weight(1f),
-                ) { Text(stringResource(android.R.string.cancel)) }
+                ) { Text(stringResource(android.R.string.cancel), maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 Button(
                     onSave,
                     Modifier.weight(1f),
-                ) { Text(stringResource(android.R.string.ok)) }
+                    enabled = canSave,
+                ) { Text(stringResource(android.R.string.ok), maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
             if (showDelete) {
                 OutlinedButton(
                     onDelete,
                     Modifier.fillMaxWidth(),
-                ) { Text(stringResource(R.string.delete_place_content_description)) }
+                ) { Text(stringResource(R.string.delete_place_content_description), maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
     }
 }

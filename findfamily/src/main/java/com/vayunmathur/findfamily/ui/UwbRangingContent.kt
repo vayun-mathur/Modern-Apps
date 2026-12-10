@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,9 +56,10 @@ fun UwbRangingContent(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .verticalScroll(rememberScrollState())
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceEvenly
+            verticalArrangement = Arrangement.Center,
         ) {
             if (showStart) {
                 StartBlock(onStart = onStart)
@@ -100,7 +103,6 @@ fun UwbRangingContent(
 private fun StartBlock(onStart: () -> Unit) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.Center,
     ) {
         Text(
@@ -126,7 +128,6 @@ private fun StartBlock(onStart: () -> Unit) {
 private fun StatusBlock(main: String, sub: String? = null, progress: Boolean) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.Center
     ) {
         if (progress) {
@@ -156,8 +157,7 @@ private fun RangingBody(sample: RangingSample) {
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceEvenly,
-        modifier = Modifier.fillMaxSize()
+        verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
         // Distance readout
         Text(

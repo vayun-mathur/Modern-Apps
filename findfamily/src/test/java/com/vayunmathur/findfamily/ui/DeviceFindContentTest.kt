@@ -24,6 +24,6 @@ class DeviceFindContentTest {
     @Test
     fun unavailableStatesHonestMessage() {
         rule.setContent { DeviceFindContent(DeviceUwbState.Unavailable, onBack = {}) }
-        rule.onNodeWithText("UWB is not available", substring = true).assertIsDisplayed()
+        rule.onNodeWithText("UWB unavailable", substring = true).assertIsDisplayed()
     }
 }

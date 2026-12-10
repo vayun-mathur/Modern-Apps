@@ -76,8 +76,8 @@ class MapPageState(
      * true.
      */
     fun saveCurrentWaypoint(waypointId: Long): Boolean {
-        val name = _waypointName.value
-        val range = _waypointRange.value.toDoubleOrNull() ?: return false
+        val name = _waypointName.value.trim()
+        val range = _waypointRange.value.trim().toDoubleOrNull() ?: return false
         if (!range.isFinite() || range <= 0.0) return false
         if (name.isBlank()) return false
         val coord = _waypointCoord.value

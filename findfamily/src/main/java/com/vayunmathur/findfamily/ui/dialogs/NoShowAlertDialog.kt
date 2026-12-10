@@ -6,7 +6,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.vayunmathur.library.ui.AlertDialog
@@ -115,29 +117,38 @@ internal fun NoShowAlertContent(
     resources.getQuantityString(R.plurals.noshow_grace_minutes, minutesValue, minutesValue)
 
     Card {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(
+            Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
             Text(
                 stringResource(R.string.noshow_title, user.name),
                 style = MaterialTheme.typography.headlineMedium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
 
             // Expected place: "Anywhere" plus one entry per named saved place,
             // mirroring the arrival-trigger dropdown in AutoToggleRow.
             Row(
                 Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     stringResource(R.string.noshow_place_label),
                     Modifier.weight(1f),
                     style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
-                Box {
+                Box(Modifier.weight(1.3f)) {
                     OutlinedTextField(
                         selectedPlaceLabel, {},
                         interactionSource = interactionSourceClickable { placeExpanded = true },
                         readOnly = true,
-                        modifier = Modifier.width(180.dp),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
                         trailingIcon = {
                             ExposedDropdownMenuDefaults.TrailingIcon(expanded = placeExpanded)
                         },
@@ -149,7 +160,7 @@ internal fun NoShowAlertContent(
                                 placeExpanded = false
                                 waypointId = null
                             },
-                            text = { Text(anyPlaceLabel) },
+                            text = { Text(anyPlaceLabel, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                             selectedLeadingIcon = { IconCheck() },
                         )
                         namedWaypoints.forEach { waypoint ->
@@ -159,7 +170,7 @@ internal fun NoShowAlertContent(
                                     placeExpanded = false
                                     waypointId = waypoint.id
                                 },
-                                text = { Text(waypoint.name) },
+                                text = { Text(waypoint.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                                 selectedLeadingIcon = { IconCheck() },
                             )
                         }
@@ -176,32 +187,36 @@ internal fun NoShowAlertContent(
                     { showDatePicker = true },
                     Modifier.weight(1f),
                 ) {
-                    Text(dateLabel)
+                    Text(dateLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 OutlinedButton(
                     { showTimePicker = true },
                     Modifier.weight(1f),
                 ) {
-                    Text(timeLabel)
+                    Text(timeLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
 
             // Grace period dropdown.
             Row(
                 Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     stringResource(R.string.noshow_grace_label),
                     Modifier.weight(1f),
                     style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
-                Box {
+                Box(Modifier.weight(1.3f)) {
                     OutlinedTextField(
                         graceLabel(graceMinutes), {},
                         interactionSource = interactionSourceClickable { graceExpanded = true },
                         readOnly = true,
-                        modifier = Modifier.width(180.dp),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
                         trailingIcon = {
                             ExposedDropdownMenuDefaults.TrailingIcon(expanded = graceExpanded)
                         },
@@ -214,7 +229,7 @@ internal fun NoShowAlertContent(
                                     graceExpanded = false
                                     graceMinutes = option
                                 },
-                                text = { Text(graceLabel(option)) },
+                                text = { Text(graceLabel(option), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                                 selectedLeadingIcon = { IconCheck() },
                             )
                         }
@@ -229,9 +244,10 @@ internal fun NoShowAlertContent(
                     messenger.show(scheduledMessage)
                     onDismiss()
                 },
+                modifier = Modifier.fillMaxWidth(),
                 enabled = expectedAt != null,
             ) {
-                Text(stringResource(R.string.noshow_save))
+                Text(stringResource(R.string.noshow_save), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }

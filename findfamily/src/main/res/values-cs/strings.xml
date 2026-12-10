@@ -9,7 +9,7 @@
     <string name="expires">Vyprší <xliff:g id="relative_time" example="za 5 minut">%1$s</xliff:g></string>
     <string name="nobody_here">momentálně tu nikdo není</string>
     <string name="since_just_now">Právě teď</string>
-    <string name="today">dnes</string>
+
     <string name="yesterday">včera</string>
     <string name="notification_channel_location_tracking_name">Sledování polohy</string>
     <string name="notification_tracking_text">Sdílení polohy s vybranými kontakty</string>
@@ -104,7 +104,7 @@
     <string name="permission_upgrade_dialog_dismiss">Teď ne</string>
     <string name="user_is_here"><xliff:g id="person_name" example="Jan">%1$s</xliff:g> je právě zde</string>
     <string name="users_are_here"><xliff:g id="person_names" example="Jan, Jana">%1$s</xliff:g> jsou právě zde</string>
-    <string name="share_your_location">Sdílet mou polohu s tímto člověkem</string>
+
     <string name="history_title">Historie: <xliff:g id="person_name" example="Jan">%1$s</xliff:g></string>
     <string name="history_step_minus_5m">-5 min</string>
     <string name="history_step_minus_1m">-1 min</string>

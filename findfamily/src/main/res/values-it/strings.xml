@@ -24,7 +24,7 @@
         <item quantity="other">Da <xliff:g id="minutes" example="5">%1$d</xliff:g> minuti fa</item>
     </plurals>
     <string name="since_time_date">Da %1$s %2$s</string>
-    <string name="today">oggi</string>
+
     <string name="yesterday">ieri</string>
     <string name="user_card_status">Aggiornato <xliff:g id="last_updated" example="5 minutes ago">%1$s</xliff:g>\nA <xliff:g id="location_name" example="Home">%2$s</xliff:g>\n<xliff:g id="since_text" example="Since today">%3$s</xliff:g></string>
     <string name="battery_percentage"><xliff:g id="battery_level" example="85">%1$d</xliff:g>%%</string>
@@ -108,7 +108,7 @@
     <string name="permission_upgrade_dialog_message">FindFamily richiede la posizione esatta per condividere la tua posizione precisa. Concedi la posizione esatta.</string>
     <string name="permission_upgrade_dialog_confirm">Concedi posizione esatta</string>
     <string name="permission_upgrade_dialog_dismiss">Non ora</string>
-    <string name="share_your_location">Condividi la tua posizione con questa persona</string>
+
     <string name="history_title">Cronologia: <xliff:g id="person_name" example="Alice">%1$s</xliff:g></string>
     <string name="history_step_minus_5m">-5m</string>
     <string name="history_step_minus_1m">-1m</string>

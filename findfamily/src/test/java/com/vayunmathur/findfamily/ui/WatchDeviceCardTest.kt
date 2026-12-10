@@ -40,7 +40,7 @@ class WatchDeviceCardTest {
             WatchDeviceCard(watchLocation = null, ringing = false, onRingWatch = {}, onStopRinging = {})
         }
         rule.onNodeWithText("Your watch").assertIsDisplayed()
-        rule.onNodeWithText("Watch location not yet received").assertIsDisplayed()
+        rule.onNodeWithText("No location yet").assertIsDisplayed()
     }
 
     @Test

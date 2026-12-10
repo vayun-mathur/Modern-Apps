@@ -24,7 +24,14 @@ fun WaypointCard(waypoint: Waypoint, userNamesHere: List<String>, onSelect: () -
     }
     Card(Modifier.clickable(onClick = onSelect)) {
         ListItem(
-            content = { Text(waypoint.name, fontWeight = FontWeight.Bold) },
+            content = {
+                Text(
+                    waypoint.name,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             supportingContent = { Text(usersString, maxLines = 1, overflow = TextOverflow.Ellipsis) },
             trailingContent = { IconEdit() }

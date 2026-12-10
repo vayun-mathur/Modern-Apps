@@ -1,12 +1,13 @@
 package com.vayunmathur.findfamily.ui.dialogs
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.ExternalIntents
@@ -16,13 +17,15 @@ import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
@@ -126,12 +129,16 @@ internal fun AddPersonContent(
 ) {
     val parsedUserId = runCatching { userid.decodeBase26() }.getOrNull()
     Card {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(
+            Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
             Text(stringResource(R.string.add_person_title), style = MaterialTheme.typography.headlineMedium)
 
             OutlinedTextField(
                 myId,
                 {},
+                modifier = Modifier.fillMaxWidth(),
                 interactionSource = interactionSourceClickable {
                     onCopyMyId()
                 },
@@ -139,6 +146,7 @@ internal fun AddPersonContent(
                 trailingIcon = {
                     IconCopy()
                 },
+                singleLine = true,
                 readOnly = true
             )
 
@@ -153,7 +161,7 @@ internal fun AddPersonContent(
             ) {
                 IconShare()
                 Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.share_invite_link))
+                Text(stringResource(R.string.share_invite_link), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
 
             OutlinedTextField(
@@ -162,7 +170,13 @@ internal fun AddPersonContent(
                 // input instead of decoding lowercase or symbols into a
                 // different person's ID.
                 onUseridChange,
+                modifier = Modifier.fillMaxWidth(),
                 readOnly = inviteReadOnly,
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(
+                    capitalization = KeyboardCapitalization.Characters,
+                    imeAction = ImeAction.Done,
+                ),
                 label = { Text(stringResource(R.string.contact_findfamily_id)) },
                 isError = userStatus == RequestStatus.MUTUAL_CONNECTION || userStatus == RequestStatus.AWAITING_RESPONSE,
                 supportingText =
@@ -178,18 +192,27 @@ internal fun AddPersonContent(
                     }
                 )
 
-            OutlinedTextField(contactName ?: "", {}, interactionSource = interactionSourceClickable {
-                onPickContact()
-            }, label = { Text(stringResource(R.string.contact_name_label)) }, readOnly = true)
+            OutlinedTextField(
+                contactName ?: "",
+                {},
+                modifier = Modifier.fillMaxWidth(),
+                interactionSource = interactionSourceClickable {
+                    onPickContact()
+                },
+                label = { Text(stringResource(R.string.contact_name_label)) },
+                singleLine = true,
+                readOnly = true,
+            )
 
             Button(
                 onConnect,
+                modifier = Modifier.fillMaxWidth(),
                 enabled = parsedUserId != null && userid.isNotBlank() && contactName != null && !(userStatus == RequestStatus.MUTUAL_CONNECTION || userStatus == RequestStatus.AWAITING_RESPONSE)
             ) {
                 if (userStatus == RequestStatus.AWAITING_REQUEST) {
-                    Text(stringResource(R.string.accept_location_request))
+                    Text(stringResource(R.string.accept_location_request), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 } else {
-                    Text(stringResource(R.string.request_location))
+                    Text(stringResource(R.string.request_location), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }

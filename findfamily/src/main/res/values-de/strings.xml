@@ -26,7 +26,7 @@
         <item quantity="other">Seit %1$d minuten</item>
     </plurals>
     <string name="since_time_date">Seit %1$s %2$s</string>
-    <string name="today">heute</string>
+
     <string name="yesterday">gestern</string>
     <string name="user_card_status">Aktualisiert %1$s\nUm %2$s\n%3$s</string>
     <string name="battery_percentage">%1$d%%</string>

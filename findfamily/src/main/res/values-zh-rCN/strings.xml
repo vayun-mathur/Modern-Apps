@@ -25,7 +25,7 @@
         <item quantity="other">自 <xliff:g id="minutes" example="5">%1$d</xliff:g> 分钟前起</item>
     </plurals>
     <string name="since_time_date">自 <xliff:g id="time" example="3:45 PM">%1$s</xliff:g> <xliff:g id="date" example="today">%2$s</xliff:g> 起</string>
-    <string name="today">今天</string>
+
     <string name="yesterday">昨天</string>
     <string name="user_card_status">更新于 <xliff:g id="last_updated" example="5 minutes ago">%1$s</xliff:g>\n在 <xliff:g id="location_name" example="Home">%2$s</xliff:g>\n<xliff:g id="since_text" example="Since today">%3$s</xliff:g></string>
     <string name="battery_percentage"><xliff:g id="battery_level" example="85">%1$d</xliff:g>%%</string>
@@ -94,7 +94,7 @@
     <string name="permission_upgrade_dialog_message">FindFamily 需要确切（精确）位置才能分享您的准确位置。请允许确切位置。</string>
     <string name="permission_upgrade_dialog_confirm">允许确切位置</string>
     <string name="permission_upgrade_dialog_dismiss">以后再说</string>
-    <string name="share_your_location">与此人分享您的位置</string>
+
     <string name="history_title">历史记录：<xliff:g id="person_name" example="Alice">%1$s</xliff:g></string>
     <string name="history_step_minus_5m">-5分钟</string>
     <string name="history_step_minus_1m">-1分钟</string>

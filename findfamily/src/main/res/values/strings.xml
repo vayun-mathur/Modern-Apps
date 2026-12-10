@@ -5,7 +5,7 @@
     <!-- LocationTrackingService: Notification channel name for foreground location tracking. Noun -->
     <string name="notification_channel_location_tracking_name">Location Tracking</string>
     <!-- LocationTrackingService: Notification channel description for location tracking. Explains background updates -->
-    <string name="notification_channel_location_tracking_desc">Used for FindFamily background location updates</string>
+    <string name="notification_channel_location_tracking_desc">Background location updates</string>
     <!-- LocationTrackingService: Notification channel name for low-battery alerts. Noun -->
     <string name="notification_channel_battery_name">Battery Alerts</string>
     <!-- LocationTrackingService: Notification channel description for battery alerts. Sentence -->
@@ -13,20 +13,20 @@
     <!-- LocationTrackingService: Notification channel name for geofence entry/exit. Noun phrase -->
     <string name="notification_channel_entry_exit_name">Arrivals &amp; Departures</string>
     <!-- LocationTrackingService: Notification channel description for waypoint entry/exit events -->
-    <string name="notification_channel_entry_exit_desc">Notifications for when family members enter or leave waypoints</string>
+    <string name="notification_channel_entry_exit_desc">When family enter or leave saved places</string>
 
     <!-- Per-person arrival channel name. %1$s = person name, e.g. Alice -->
     <string name="notification_channel_arrival_name"><xliff:g id="person_name" example="Alice">%1$s</xliff:g> · Arrivals</string>
     <!-- Per-person arrival channel description. %1$s = person name -->
-    <string name="notification_channel_arrival_desc">Notifications when <xliff:g id="person_name" example="Alice">%1$s</xliff:g> arrives at a place</string>
+    <string name="notification_channel_arrival_desc">When <xliff:g id="person_name" example="Alice">%1$s</xliff:g> arrives at a place</string>
     <!-- Per-person departure channel name. %1$s = person name -->
     <string name="notification_channel_departure_name"><xliff:g id="person_name" example="Alice">%1$s</xliff:g> · Departures</string>
     <!-- Per-person departure channel description. %1$s = person name -->
-    <string name="notification_channel_departure_desc">Notifications when <xliff:g id="person_name" example="Alice">%1$s</xliff:g> leaves a place</string>
+    <string name="notification_channel_departure_desc">When <xliff:g id="person_name" example="Alice">%1$s</xliff:g> leaves a place</string>
     <!-- Per-person no-show channel name. %1$s = person name, e.g. Alice -->
     <string name="notification_channel_noshow_name"><xliff:g id="person_name" example="Alice">%1$s</xliff:g> · No-show alerts</string>
     <!-- Per-person no-show channel description. %1$s = person name -->
-    <string name="notification_channel_noshow_desc">Notifications when <xliff:g id="person_name" example="Alice">%1$s</xliff:g> doesn\'t arrive at an expected place</string>
+    <string name="notification_channel_noshow_desc">When <xliff:g id="person_name" example="Alice">%1$s</xliff:g> doesn\'t arrive on time</string>
 
     <!-- LocationTrackingService: Foreground service notification title when tracking is active. Noun phrase -->
     <string name="notification_tracking_title">FindFamily is active</string>
@@ -43,12 +43,12 @@
     <string name="notification_entered_waypoint"><xliff:g id="person_name" example="Alice">%1$s</xliff:g> has entered <xliff:g id="waypoint_name" example="Home">%2$s</xliff:g></string>
     <!-- LocationTrackingService: Dynamic notification when contact exits waypoint. %1$s = person name, %2$s = waypoint name -->
     <string name="notification_exited_waypoint"><xliff:g id="person_name" example="Alice">%1$s</xliff:g> has exited <xliff:g id="waypoint_name" example="Home">%2$s</xliff:g></string>
-    <!-- Permission screen: Button to request ACCESS_FINE_LOCATION. Verb phrase, step 1 -->
-    <string name="permission_grant_fine_location">1. Grant Fine Location</string>
+    <!-- Permission screen: Button to request ACCESS_FINE_LOCATION. Verb phrase -->
+    <string name="permission_grant_fine_location">Grant Location</string>
     <!-- Permission upgrade dialog: Title. Noun phrase -->
     <string name="permission_upgrade_dialog_title">Precise location required</string>
     <!-- Permission upgrade dialog: Body message explaining why precise location needed. Sentence -->
-    <string name="permission_upgrade_dialog_message">FindFamily needs precise (fine) location to share your exact position. Please allow precise location.</string>
+    <string name="permission_upgrade_dialog_message">Allow precise location to share your exact position.</string>
     <!-- Permission upgrade dialog: Confirm button. Verb phrase -->
     <string name="permission_upgrade_dialog_confirm">Allow precise location</string>
     <!-- Permission upgrade dialog: Dismiss button. Verb phrase -->
@@ -56,28 +56,28 @@
 
     <!-- FirstRunSheet: Stage 1 title. Noun phrase -->
     <string name="first_run_pair_title">Share location with family</string>
-    <!-- FirstRunSheet: Stage 1 body explaining pairing needs no permission. Sentences -->
-    <string name="first_run_pair_body">FindFamily shares your location only with people you add, end-to-end encrypted. Add a family member first — no permission is needed to pair.</string>
+    <!-- FirstRunSheet: Stage 1 body. Brief sentence -->
+    <string name="first_run_pair_body">Add a family member to share location privately.</string>
     <!-- FirstRunSheet: Stage 1 primary button pushing the Add Person dialog. Verb phrase -->
     <string name="first_run_add_family">Add family member</string>
     <!-- FirstRunSheet: Stage 2 title. Noun phrase -->
     <string name="first_run_location_title">Turn on location sharing</string>
-    <!-- FirstRunSheet: Stage 2 body explaining why location is asked for now. Sentences -->
-    <string name="first_run_location_body">You\'ve added family. To share your location with them — including in the background, and to help find powered-off phones nearby — FindFamily needs location and Bluetooth permission.</string>
+    <!-- FirstRunSheet: Stage 2 body. Brief sentence -->
+    <string name="first_run_location_body">Allow location and Bluetooth to share your position.</string>
     <!-- FirstRunSheet: Stage 2 primary button requesting the location-sharing permissions. Verb phrase -->
     <string name="first_run_allow_location">Allow location sharing</string>
     <!-- FirstRunSheet: Done stage title. Noun phrase -->
     <string name="first_run_done_title">You\'re set up</string>
-    <!-- FirstRunSheet: Done stage body. Sentence -->
-    <string name="first_run_done_body">Your family can now share locations. Alerts ask for notification permission when you first set one.</string>
+    <!-- FirstRunSheet: Done stage body. Brief sentence -->
+    <string name="first_run_done_body">You\'re ready to share locations with family.</string>
     <!-- FirstRunSheet: Done stage button. Verb phrase -->
     <string name="first_run_done_action">Start sharing</string>
     <!-- FirstRunSheet / sharing toggles: secondary button dismissing the sheet for this launch. Adverb -->
     <string name="first_run_later">Later</string>
     <!-- FirstRunSheet / PersonSheet: messenger message when the location-sharing request is denied. Sentence -->
-    <string name="first_run_location_denied">Location sharing needs location permission, so sharing stays off.</string>
+    <string name="first_run_location_denied">Location permission needed to share.</string>
     <!-- PersonSheet / WaypointSheet: messenger message when the notification request is denied. Sentence -->
-    <string name="notifications_denied">Notifications are needed for that alert, so it wasn\'t set.</string>
+    <string name="notifications_denied">Allow notifications to set alerts.</string>
 
 
     <!-- Add Tracker dialog title -->
@@ -85,13 +85,13 @@
     <!-- Add Tracker dialog: label for the tracker name text field -->
     <string name="add_tracker_name_label">Tracker name</string>
     <!-- Add Tracker dialog: hint explaining the tracker must be in pairing mode -->
-    <string name="add_tracker_scan_hint">Put the tracker in pairing mode, then pick it below.</string>
+    <string name="add_tracker_scan_hint">Put tracker in pairing mode, then tap it.</string>
     <!-- Add Tracker dialog: shown while scanning for nearby trackers -->
     <string name="add_tracker_scanning">Scanning for trackers…</string>
     <!-- Add Tracker dialog: shown while binding to the selected tracker -->
     <string name="add_tracker_binding">Binding…</string>
     <!-- Add Tracker dialog: shown when binding fails -->
-    <string name="add_tracker_failed">Could not bind to that tracker. Try again.</string>
+    <string name="add_tracker_failed">Couldn\'t bind tracker. Try again.</string>
 
     <!-- MainPage: Plus FAB menu item to add a person. Noun phrase -->
     <string name="fab_person">Person</string>
@@ -101,8 +101,8 @@
     <string name="fab_link">Link</string>
     <!-- MainPage: Plus FAB menu item to bind a tracker (dev builds only). Noun phrase -->
     <string name="fab_tracker">Tracker</string>
-    <!-- MainPage: Empty family panel guidance. Sentence -->
-    <string name="family_empty">No family yet. Tap + to add a person, save a place, or share a temporary link.</string>
+    <!-- MainPage: Empty family panel guidance. Brief sentence -->
+    <string name="family_empty">No family yet. Tap + to add a person.</string>
     <!-- PersonSheet: Shown when the selected person no longer exists. Sentence -->
     <string name="person_not_found">This person is no longer in your family.</string>
 
@@ -119,12 +119,12 @@
     <string name="expires">Expires <xliff:g id="relative_time" example="in 5 minutes">%1$s</xliff:g></string>
     <!-- MainPage: TemporaryLinkCard label once the expiry has passed. %1$s = relative past time string, e.g. 5 minutes ago -->
     <string name="expired">Expired <xliff:g id="relative_time" example="5 minutes ago">%1$s</xliff:g></string>
-    <!-- MainPage: WaypointCard empty state when no one is inside waypoint. Noun phrase, sentence fragment -->
-    <string name="nobody_here">nobody is currently here</string>
+    <!-- MainPage: WaypointCard empty state when no one is inside waypoint. Noun phrase -->
+    <string name="nobody_here">Nobody here</string>
     <!-- MainPage: WaypointCard when single user inside. %1$s = person name, e.g. Alice. Sentence -->
-    <string name="user_is_here"><xliff:g id="person_name" example="Alice">%1$s</xliff:g> is currently here</string>
+    <string name="user_is_here"><xliff:g id="person_name" example="Alice">%1$s</xliff:g> is here</string>
     <!-- MainPage: WaypointCard when multiple users inside. %1$s = comma-separated names, e.g. Alice, Bob. Sentence -->
-    <string name="users_are_here"><xliff:g id="person_names" example="Alice, Bob">%1$s</xliff:g> are currently here</string>
+    <string name="users_are_here"><xliff:g id="person_names" example="Alice, Bob">%1$s</xliff:g> are here</string>
     <!-- MainPage: UserCard since label when last entry just happened (<60s). Adverbial phrase -->
     <string name="since_just_now">Since just now</string>
     <!-- MainPage: UserCard since label for minutes. %1$d = minutes count, e.g. 5 -->
@@ -134,8 +134,6 @@
     </plurals>
     <!-- MainPage: UserCard since label with formatted time and date. %1$s = time e.g. 3:45 PM, %2$s = date e.g. today/yesterday/Jun 4 -->
     <string name="since_time_date">Since <xliff:g id="time" example="3:45 PM">%1$s</xliff:g> <xliff:g id="date" example="today">%2$s</xliff:g></string>
-    <!-- MainPage: Date token for today. Noun, used inside since_time_date -->
-    <string name="today">today</string>
     <!-- MainPage: Date token for yesterday. Noun, used inside since_time_date -->
     <string name="yesterday">yesterday</string>
     <!-- MainPage: UserCard multiline status block. %1$s = last updated relative time (just now/minutes ago), %2$s = location name, %3$s = since string -->
@@ -182,8 +180,6 @@
         <item quantity="other">in <xliff:g id="days" example="3">%1$d</xliff:g> days</item>
     </plurals>
 
-    <!-- UserPage: Toggle description to share location. Verb phrase -->
-    <string name="share_your_location">Share your location with this person</string>
     <!-- UserPage: Button to change linked contact entry. Verb phrase -->
     <string name="change_connected_contact">Change connected contact</string>
     <!-- UserPage: Auto-toggle dropdown label when sharing is ON — will disable after duration -->
@@ -209,6 +205,8 @@
     <!-- HistoryScrubber: Button label to step forward 5 minutes -->
     <string name="history_step_plus_5m">+5m</string>
 
+    <!-- WaypointEditPage: Label for geofence radius input. Noun -->
+    <string name="waypoint_range_label">Radius</string>
     <!-- WaypointEditPage: Validation error when waypoint name empty. Sentence -->
     <string name="waypoint_name_blank_error">Name cannot be blank</string>
     <!-- WaypointEditPage: Validation error when range not numeric. Sentence -->
@@ -218,6 +216,8 @@
 
     <!-- AddLinkDialog: Title for share via link dialog. Noun phrase -->
     <string name="add_link_title">Share via link</string>
+    <!-- AddLinkDialog: Label for temporary link title field. Noun -->
+    <string name="add_link_name_label">Title</string>
     <!-- AddLinkDialog: Label for expiry dropdown. Noun phrase -->
     <string name="expiry_time_label">Expiry Time</string>
     <!-- AddLinkDialog: Primary button to create temporary link. Verb phrase -->
@@ -278,8 +278,8 @@
 
     <!-- Missing features screen: Title when device lacks required features. Noun phrase -->
     <string name="missing_features_title">Required Features Disabled</string>
-    <!-- Missing features screen: Explanation that Network Location and Geocoder are required. Sentence -->
-    <string name="missing_features_explanation">FindFamily requires Network Location and a Geocoder to function correctly. You must enable them to continue.</string>
+    <!-- Missing features screen: Explanation that Network Location and Geocoder are required. Brief sentence -->
+    <string name="missing_features_explanation">Enable Network Location and Geocoder to continue.</string>
 
 
     <!-- UWB Find Nearby: Notification channel name for UWB ranging requests. Noun phrase -->
@@ -289,7 +289,7 @@
     <!-- UWB Find Nearby: Notification title when someone is ranging you. Sentence -->
     <string name="notification_uwb_request_title">Someone is finding you</string>
     <!-- UWB Find Nearby: Notification body. %1$s = sender display name, e.g. Alice or fallback Someone -->
-    <string name="notification_uwb_request_text"><xliff:g id="person_name" example="Alice">%1$s</xliff:g> is using Find Nearby (UWB). Tap to see distance and direction.</string>
+    <string name="notification_uwb_request_text"><xliff:g id="person_name" example="Alice">%1$s</xliff:g> is finding you nearby. Tap to open.</string>
     <!-- UWB Find Nearby: Fallback name when peer unknown. Noun, generic -->
     <string name="uwb_unknown_peer_name">Someone</string>
     <!-- UwbRangingScreen: Status when UWB session initializing. Sentence, progressive -->
@@ -297,7 +297,7 @@
     <!-- UwbRangingScreen: Status when waiting for other device. Sentence -->
     <string name="uwb_status_waiting">Waiting for the other device…</string>
     <!-- UwbRangingScreen: Status when peer disconnected. Instruction sentence -->
-    <string name="uwb_status_peer_disconnected">Lost the other device. Move closer.</string>
+    <string name="uwb_status_peer_disconnected">Signal lost. Move closer.</string>
     <!-- UwbRangingScreen: Status when device lacks UWB hardware. Sentence -->
     <string name="uwb_status_unsupported">Find Nearby (UWB) isn\'t supported on this device.</string>
     <!-- UwbRangingScreen: Generic failure status. Sentence -->
@@ -306,8 +306,8 @@
     <string name="uwb_status_peer_unsupported">Their phone doesn\'t support Find Nearby.</string>
     <!-- UwbRangingScreen: Title shown before ranging starts, above the permission purpose text. Noun phrase -->
     <string name="uwb_permission_title">Find nearby</string>
-    <!-- UwbRangingScreen: Purpose text read before the RANGING permission request. Sentences -->
-    <string name="uwb_permission_body">Find Nearby uses ultra-wideband to measure distance and direction to this person. It needs the RANGING permission — tap Start to allow it and begin finding.</string>
+    <!-- UwbRangingScreen: Purpose text read before the RANGING permission request. Brief sentence -->
+    <string name="uwb_permission_body">Uses ultra-wideband to show distance and direction.</string>
     <!-- UwbRangingScreen: Button that requests RANGING (if needed) and starts ranging. Verb phrase -->
     <string name="uwb_start_action">Start Find Nearby</string>
 
@@ -318,32 +318,28 @@
     <string name="az">   az: </string>
     <!-- UwbRangingScreen: Debug overlay prefix for elevation value. Abbreviation noun with leading spaces -->
     <string name="el">   el: </string>
-    <!-- UwbRangingScreen: Hint when azimuth null. Instruction sentence -->
-    <string name="point_the_back_of_your_phone_toward_your">Point the back of your phone toward your contact</string>
+    <!-- UwbRangingScreen: Hint when azimuth null. Brief instruction -->
+    <string name="point_the_back_of_your_phone_toward_your">Point phone toward contact</string>
 
     <!-- MainPage: Content description for the GPS-only fallback warning icon in the map overlay. Noun phrase -->
     <string name="gps_fallback_warning_content_description">Network location unavailable</string>
-    <!-- MainPage: Content description for the overflow button on the map that opens the backup and restore actions. Noun phrase -->
-    <string name="map_menu_content_description">More options</string>
     <!-- BackupMenuButton: Menu item that exports the database and settings to a user-chosen file. Verb phrase -->
     <string name="backup_menu_backup">Back up</string>
     <!-- BackupMenuButton: Menu item that restores a previously exported backup file. Verb phrase -->
     <string name="backup_menu_restore">Restore</string>
     <!-- MainPage: Content description for the map overlay button that starts Find Nearby (UWB) for the selected person. Verb phrase -->
     <string name="find_nearby_content_description">Find nearby</string>
-    <!-- MainPage: Content description for the map overlay button that removes the selected person. Verb phrase -->
-    <string name="delete_person_content_description">Remove person</string>
     <!-- MainPage: Content description for the map overlay button that deletes the selected saved place. Verb phrase -->
     <string name="delete_place_content_description">Delete saved place</string>
     <!-- GpsFallbackWarningDialog: Title of the GPS-only fallback warning dialog. Noun phrase -->
     <string name="gps_fallback_warning_title">Using GPS only</string>
-    <!-- GpsFallbackWarningDialog: Body explaining network location is off and GPS drains battery. Sentence -->
-    <string name="gps_fallback_warning_body">Network location isn\'t turned on for this device, so FindFamily is using GPS only to keep tracking your location. GPS is more accurate but may cause significant battery drain. To reduce battery use, turn on network (Wi-Fi &amp; mobile) location in your device settings.</string>
+    <!-- GpsFallbackWarningDialog: Body explaining network location is off and GPS drains battery. Brief sentence -->
+    <string name="gps_fallback_warning_body">Network location is off. Enable it in Settings to save battery.</string>
 
     <!-- OutdatedPeerDialog: Title shown when connecting to someone whose app is too old for post-quantum encryption. Noun phrase -->
     <string name="outdated_peer_title">Update needed</string>
-    <!-- OutdatedPeerDialog: Body telling the user the other person must update their app before sharing can work. Sentence -->
-    <string name="outdated_peer_body">This person is using an older version of FindFamily that doesn\'t support quantum-safe encryption. Ask them to update their app, then try connecting again.</string>
+    <!-- OutdatedPeerDialog: Body telling the user the other person must update their app before sharing can work. Brief sentence -->
+    <string name="outdated_peer_body">Ask them to update FindFamily before connecting.</string>
 
 
     <!-- TrackingTileService: Quick Settings tile label. Short noun phrase -->
@@ -356,11 +352,9 @@
     <string name="tile_subtitle_no_permission">Tap to set up</string>
     <!-- SharingTileService: Quick Settings tile label for the pause-sharing tile. Short noun phrase -->
     <string name="sharing_tile_label">FindFamily sharing</string>
-    <!-- UserPage: Note under the disabled sharing switch when the Quick Settings sharing tile is off. Sentence -->
-    <string name="sharing_paused_note">Sharing is paused for everyone from the Quick Settings tile</string>
 
     <!-- UserCard: status line for a position that came from another phone spotting this device's beacon rather than from the device itself. Deliberately vaguer than the live wording. Two lines -->
-    <string name="user_card_network_sighting">Seen by a passing phone <xliff:g id="last_seen" example="2 hours ago">%1$s</xliff:g>\nSomewhere near <xliff:g id="location_name" example="Home">%2$s</xliff:g> — approximate</string>
+    <string name="user_card_network_sighting">Seen by a passing phone <xliff:g id="last_seen" example="2 hours ago">%1$s</xliff:g>\nNear <xliff:g id="location_name" example="Home">%2$s</xliff:g> (approximate)</string>
 
     <!-- PersonDetailSheet: button opening the no-show watch dialog for this person. Verb phrase -->
     <string name="noshow_watch_button">Watch for no-show</string>
@@ -387,19 +381,17 @@
     <string name="noshow_scheduled">No-show watch set</string>
     <string name="your_watch">Your watch</string>
     <string name="watch_device_location">Watch location %1$s</string>
-    <string name="watch_device_no_location">Watch location not yet received</string>
+    <string name="watch_device_no_location">No location yet</string>
     <string name="watch_device_battery">Watch battery %1$d%%</string>
     <string name="ring_watch">Ring watch</string>
     <string name="ring_phone">Ring phone</string>
     <string name="stop_ringing">Stop ringing</string>
     <string name="ring_notification_title">Find your device</string>
-    <string name="ring_notification_text">Your paired device is ringing it</string>
+    <string name="ring_notification_text">Paired device is ringing</string>
     <string name="ring_stop">Stop</string>
-    <string name="ring_sent">Ringing…</string>
-    <string name="ring_no_connection">No connection to the other device</string>
     <string name="find_watch">Find watch</string>
     <string name="find_phone">Find phone</string>
-    <string name="uwb_unavailable_pair">UWB is not available on this phone/watch pair, so precision finding is off. Location and ringing still work.</string>
+    <string name="uwb_unavailable_pair">UWB unavailable. Location and ringing still work.</string>
     <string name="searching_device">Searching for your device…</string>
-    <string name="device_signal_stale">Signal is stale — move a little to refresh it</string>
+    <string name="device_signal_stale">Signal stale — move to refresh</string>
 </resources>

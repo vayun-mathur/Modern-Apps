@@ -79,7 +79,7 @@
         <item quantity="many">en %1$d heures</item>
         <item quantity="other">en %1$d heures</item>
     </plurals>
-    <string name="today">aujourd\'hui</string>
+
     <string name="expires">Expire le %1$s</string>
     <string name="battery_percentage">%1$d%%</string>
     <plurals name="time_in_days">
@@ -87,7 +87,7 @@
         <item quantity="many">en %1$d jours</item>
         <item quantity="other">en %1$d jours</item>
     </plurals>
-    <string name="share_your_location">Partagez votre position avec cette personne</string>
+
     <string name="change_connected_contact">Modifier le contact associé</string>
     <string name="history_title">Historique : %1$s</string>
     <string name="history_step_minus_5m">-5m</string>

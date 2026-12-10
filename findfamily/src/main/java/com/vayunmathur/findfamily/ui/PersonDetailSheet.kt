@@ -10,8 +10,8 @@ import androidx.compose.foundation.layout.padding
 import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.Text
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.findfamily.R
 import androidx.compose.runtime.Composable
@@ -57,7 +57,7 @@ fun PersonDetailSheet(
                 onShowNoShowAlert,
                 Modifier.fillMaxWidth(),
             ) {
-                Text(stringResource(R.string.noshow_watch_button))
+                Text(stringResource(R.string.noshow_watch_button), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Spacer(Modifier.height(4.dp))
         }
@@ -65,7 +65,7 @@ fun PersonDetailSheet(
             { actions.changeConnectedContact() },
             Modifier.fillMaxWidth()
         ) {
-            Text(stringResource(R.string.change_connected_contact))
+            Text(stringResource(R.string.change_connected_contact), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

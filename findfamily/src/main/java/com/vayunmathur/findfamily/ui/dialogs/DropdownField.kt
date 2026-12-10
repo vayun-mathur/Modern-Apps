@@ -1,11 +1,13 @@
 package com.vayunmathur.findfamily.ui.dialogs
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.findfamily.R
 import com.vayunmathur.library.ui.DropdownMenu
@@ -19,11 +21,13 @@ import com.vayunmathur.library.ui.Text
 @Composable
 fun DropdownField(value: String, setValue: (String) -> Unit, options: Collection<String>) {
     var expanded by remember { mutableStateOf(false) }
-    Box {
+    Box(Modifier.fillMaxWidth()) {
         OutlinedTextField(
             value, {},
+            modifier = Modifier.fillMaxWidth(),
             interactionSource = interactionSourceClickable { expanded = true },
             readOnly = true,
+            singleLine = true,
             label = { Text(stringResource(R.string.expiry_time_label)) },
             trailingIcon = {
                 ExposedDropdownMenuDefaults.TrailingIcon(

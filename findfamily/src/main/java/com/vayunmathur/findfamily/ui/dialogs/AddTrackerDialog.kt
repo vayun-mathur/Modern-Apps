@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -21,6 +24,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.vayunmathur.findfamily.R
@@ -82,11 +87,13 @@ fun AddTrackerDialog(backStack: NavBackStack<Route>) {
             failed = failed,
             onNameChange = { name = it },
             onDeviceClick = { index ->
+                val trimmedName = name.trim()
+                if (trimmedName.isEmpty()) return@AddTrackerContent
                 val device = devices.getOrNull(index) ?: return@AddTrackerContent
                 failed = false
                 binding = true
                 bindJob = scope.launch {
-                    val ok = TrackerBinder.bind(context, name, device)
+                    val ok = TrackerBinder.bind(context, trimmedName, device)
                     binding = false
                     if (ok) backStack.pop() else failed = true
                 }
@@ -108,12 +115,17 @@ internal fun AddTrackerContent(
     onCancel: () -> Unit,
 ) {
     Card {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(
+            Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             Text(stringResource(R.string.add_tracker_title), style = MaterialTheme.typography.headlineMedium)
 
             OutlinedTextField(
                 name, onNameChange,
                 label = { Text(stringResource(R.string.add_tracker_name_label)) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 modifier = Modifier.fillMaxWidth(),
             )
 
@@ -132,9 +144,9 @@ internal fun AddTrackerContent(
                             onDeviceClick(index)
                         }) {
                             ListItem(
-                                { Text(label) },
+                                { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                                 colors = ListItemDefaults.colors(),
-                                supportingContent = { Text(address) },
+                                supportingContent = { Text(address, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                             )
                         }
                     }

@@ -1,10 +1,11 @@
 package com.vayunmathur.findfamily.ui
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.ExposedDropdownMenuDefaults
 import com.vayunmathur.library.ui.DropdownMenu
@@ -101,19 +102,23 @@ fun AutoToggleRow(user: User, waypoints: List<Waypoint>, actions: PersonActions)
 
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             dropdownLabel,
             Modifier.weight(1f),
-            style = MaterialTheme.typography.bodyMedium
+            style = MaterialTheme.typography.bodyMedium,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
         )
-        Box {
+        Box(Modifier.weight(1.3f)) {
             OutlinedTextField(
                 currentLabel, {},
                 interactionSource = interactionSourceClickable { expanded = true },
                 readOnly = true,
-                modifier = Modifier.width(180.dp),
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
                 trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) }
             )
             DropdownMenu(expanded, { expanded = false }) {
@@ -130,7 +135,7 @@ fun AutoToggleRow(user: User, waypoints: List<Waypoint>, actions: PersonActions)
                         expanded = false
                         actions.setUserAutoToggle(user, null)
                     },
-                    text = { Text(neverLabel) },
+                    text = { Text(neverLabel, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     selectedLeadingIcon = { IconCheck() },
                 )
                 labelToDuration.forEach { (label, dur) ->
@@ -142,7 +147,7 @@ fun AutoToggleRow(user: User, waypoints: List<Waypoint>, actions: PersonActions)
                             expanded = false
                             actions.setUserAutoToggle(user, dur)
                         },
-                        text = { Text(label) },
+                        text = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         selectedLeadingIcon = { IconCheck() },
                     )
                 }
@@ -154,7 +159,7 @@ fun AutoToggleRow(user: User, waypoints: List<Waypoint>, actions: PersonActions)
                             expanded = false
                             actions.setUserArrivalToggle(user, waypoint.id)
                         },
-                        text = { Text(stringResource(R.string.arrival_at, waypoint.name)) },
+                        text = { Text(stringResource(R.string.arrival_at, waypoint.name), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         selectedLeadingIcon = { IconCheck() },
                     )
                 }

@@ -28,7 +28,7 @@
         <item quantity="other">Od %1$d minut</item>
     </plurals>
     <string name="since_time_date">Od %1$s %2$s</string>
-    <string name="today">dzisiaj</string>
+
     <string name="yesterday">wczoraj</string>
     <string name="user_card_status">Zaktualizowano %1$s\nO %2$s\n%3$s</string>
     <string name="battery_percentage">%1$d%%</string>

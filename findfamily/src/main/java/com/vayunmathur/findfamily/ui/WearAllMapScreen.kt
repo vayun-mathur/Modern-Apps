@@ -16,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
@@ -85,7 +86,7 @@ internal fun WearAllMapContent(
         }
         item {
             Text(
-                "Within ${wearFormatDistance(snapshot.region.radiusM.toDouble())} of centre",
+                stringResource(R.string.wear_within_radius, wearFormatDistance(snapshot.region.radiusM.toDouble())),
                 style = MaterialTheme.typography.caption2,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
@@ -114,10 +115,18 @@ internal fun WearAllMapContent(
                 Chip(
                     onClick = { onOpenPerson(person.id) },
                     label = {
-                        Text("${wearMarkerInitial(person.name)} — ${person.name}", maxLines = 1)
+                        Text(
+                            "${wearMarkerInitial(person.name)} — ${person.name}",
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     },
                     secondaryLabel = {
-                        Text(person.placeLabel.ifBlank { stringResource(R.string.wear_no_location) }, maxLines = 1)
+                        Text(
+                            person.placeLabel.ifBlank { stringResource(R.string.wear_no_location) },
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     },
                     colors = ChipDefaults.secondaryChipColors(),
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),

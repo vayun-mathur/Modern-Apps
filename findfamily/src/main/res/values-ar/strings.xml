@@ -41,7 +41,7 @@
         <item quantity="other">منذ <xliff:g id="minutes" example="5">%1$d</xliff:g> دقائق</item>
     </plurals>
     <string name="since_time_date">منذ <xliff:g id="time" example="3:45 PM">%1$s</xliff:g> <xliff:g id="date" example="today">%2$s</xliff:g></string>
-    <string name="today">اليوم</string>
+
     <string name="yesterday">الأمس</string>
     <string name="user_card_status">حُدِّث <xliff:g id="last_updated" example="5 minutes ago">%1$s</xliff:g>\nفي <xliff:g id="location_name" example="Home">%2$s</xliff:g>\n<xliff:g id="since_text" example="Since today">%3$s</xliff:g></string>
     <string name="user_card_shutdown">أُطفئ الهاتف <xliff:g id="shutdown_age" example="5 minutes ago">%1$s</xliff:g>\nآخر موقع <xliff:g id="last_updated" example="20 minutes ago">%2$s</xliff:g>\nفي <xliff:g id="location_name" example="Home">%3$s</xliff:g>\n<xliff:g id="since_text" example="Since today">%4$s</xliff:g></string>
@@ -96,7 +96,7 @@
         <item quantity="many">في <xliff:g id="minutes" example="5">%1$d</xliff:g> أيام</item>
         <item quantity="other">في <xliff:g id="minutes" example="5">%1$d</xliff:g> أيام</item>
     </plurals>
-    <string name="share_your_location">مشاركة موقعك مع هذا الشخص</string>
+
     <string name="notification_channel_arrival_desc">الإشعارات عندما <xliff:g id="person_name" example="Alice">%1$s</xliff:g> يصل في مكان</string>
     <string name="notification_channel_departure_name"><xliff:g id="person_name" example="Alice">%1$s</xliff:g> · يغادر</string>
     <string name="notification_channel_departure_desc">الإشعارات عندما <xliff:g id="person_name" example="Alice">%1$s</xliff:g> يغادر مكان</string>
@@ -162,9 +162,9 @@
     <string name="el">ارتفاع:</string>
     <string name="point_the_back_of_your_phone_toward_your">وجّه الجزء الخلفي من هاتفك نحو جهة اتصالك</string>
     <string name="gps_fallback_warning_content_description">موقع الشبكة غير متاح</string>
-    <string name="map_menu_content_description">المزيد من الخيارات</string>
+
     <string name="find_nearby_content_description">البحث القريب</string>
-    <string name="delete_person_content_description">إزالة الشخص</string>
+
     <string name="delete_place_content_description">حذف المكان المحفوظ</string>
     <string name="gps_fallback_warning_title">استخدام GPS فقط</string>
     <string name="gps_fallback_warning_body">لم يتم تشغيل موقع الشبكة لهذا الجهاز، لذلك يستخدم FindFamily الـ GPS فقط لمواصلة تتبع موقعك. GPS دقته أكبر لكنه قد يتسبب في استنزاف كبير للبطارية. لتقليل استهلاك البطارية، شغّل موقع الشبكة (Wi-Fi وشبكة الهاتف المحمول) في إعدادات جهازك.</string>
@@ -175,7 +175,7 @@
     <string name="tile_subtitle_off">معطّل</string>
     <string name="tile_subtitle_no_permission">اضغط للإعداد</string>
     <string name="sharing_tile_label">FindFamily يشارك</string>
-    <string name="sharing_paused_note">تم إيقاف المشاركة مؤقتًا للجميع من مربع الإعدادات السريعة</string>
+
     <string name="user_card_network_sighting">شوهد بواسطة هاتف عابر <xliff:g id="last_seen" example="2 hours ago">%1$s</xliff:g>\nفي مكان بالقرب من <xliff:g id="location_name" example="Home">%2$s</xliff:g> — تقريبًا</string>
     <string name="noshow_title">انتبه إلى عدم وصول <xliff:g id="person_name" example="Alice">%1$s</xliff:g></string>
     <string name="noshow_place_label">المكان المتوقع</string>

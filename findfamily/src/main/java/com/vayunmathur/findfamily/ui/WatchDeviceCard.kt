@@ -3,11 +3,14 @@ package com.vayunmathur.findfamily.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.findfamily.R
 import com.vayunmathur.library.ui.Card
@@ -39,7 +42,14 @@ fun WatchDeviceCard(
             ListItem(
                 leadingContent = { IconWatch() },
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                content = { Text(stringResource(R.string.your_watch), style = MaterialTheme.typography.titleMediumEmphasized) },
+                content = {
+                    Text(
+                        stringResource(R.string.your_watch),
+                        style = MaterialTheme.typography.titleMediumEmphasized,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
                 supportingContent = {
                     Text(
                         if (watchLocation == null) {
@@ -51,22 +61,26 @@ fun WatchDeviceCard(
                             } else ""
                             stringResource(R.string.watch_device_location, age) + battery
                         },
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 },
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = onRingWatch, modifier = Modifier.weight(1f)) {
                     IconRingDevice()
-                    Text(stringResource(R.string.ring_watch))
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.ring_watch), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 OutlinedButton(onClick = onFindWatch, modifier = Modifier.weight(1f)) {
                     IconWatch()
-                    Text(stringResource(R.string.find_watch))
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.find_watch), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
             if (ringing) {
                 OutlinedButton(onClick = onStopRinging, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.stop_ringing))
+                    Text(stringResource(R.string.stop_ringing), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }

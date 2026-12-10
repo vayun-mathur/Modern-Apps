@@ -29,7 +29,7 @@
         <item quantity="other"><xliff:g id="минуты" example="5">%1$d</xliff:g> минут назад</item>
     </plurals>
     <string name="since_time_date">С <xliff:g id="time" example="15:45">%1$s</xliff:g> <xliff:g id="date" example="today">%2$s</xliff:g></string>
-    <string name="today">сегодня</string>
+
     <string name="yesterday">вчера</string>
     <string name="user_card_status">Обновлено <xliff:g id="last_updated" example="5 минут назад">%1$s</xliff:g>\nВ <xliff:g id="location_name" example="Дом">%2$s</xliff:g>\n<xliff:g id="since_text" example="С сегодняшнего дня">%3$s</xliff:g></string>
     <string name="battery_percentage"><xliff:g id="battery_level" example="85">%1$d</xliff:g>%%</string>
@@ -71,7 +71,7 @@
         <item quantity="many">через <xliff:g id="days" example="3">%1$d</xliff:g> дней</item>
         <item quantity="other">через <xliff:g id="days" example="3">%1$d</xliff:g> дней</item>
     </plurals>
-    <string name="share_your_location">Делится своим местоположением с этим человеком</string>
+
     <string name="change_connected_contact">Изменить подключенный контакт</string>
     <string name="disable_after">Отключить после</string>
     <string name="enable_after">Включить после</string>

@@ -14,10 +14,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.android.tools.screenshot.PreviewTest
+import com.vayunmathur.findfamily.R
 import com.vayunmathur.findfamily.data.Coord
 import com.vayunmathur.findfamily.data.LocationValue
 import com.vayunmathur.findfamily.data.RequestStatus
@@ -468,10 +470,10 @@ class MetadataPreviews {
     fun Preview14PermissionUpgradeDialog() {
         DynamicTheme(darkTheme = true) {
             ConfirmDialog(
-                title = "Precise location needed",
-                message = "Approximate location is on. Upgrade to precise so family can find you accurately.",
-                confirmLabel = "Upgrade",
-                dismissLabel = "Not now",
+                title = stringResource(R.string.permission_upgrade_dialog_title),
+                message = stringResource(R.string.permission_upgrade_dialog_message),
+                confirmLabel = stringResource(R.string.permission_upgrade_dialog_confirm),
+                dismissLabel = stringResource(R.string.permission_upgrade_dialog_dismiss),
                 onConfirm = {},
                 onDismiss = {},
             )

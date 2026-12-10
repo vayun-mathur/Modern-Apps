@@ -1,14 +1,14 @@
 package com.vayunmathur.findfamily.ui.dialogs
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Card
-import com.vayunmathur.library.ui.DropdownMenu
-import com.vayunmathur.library.ui.DropdownMenuItem
-import com.vayunmathur.library.ui.ExperimentalMaterial3Api
-import com.vayunmathur.library.ui.ExposedDropdownMenuDefaults
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.Text
@@ -18,6 +18,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.window.Dialog
@@ -61,9 +63,11 @@ fun AddLinkDialog(backStack: NavBackStack<Route>, ffViewModel: FindFamilyViewMod
             onNameChange = { name = it },
             onExpiryChange = { expiryTime = it },
             onCreate = {
+                val trimmedName = name.trim()
+                if (trimmedName.isEmpty()) return@AddLinkContent
                 failed = false
                 val expiry = options[expiryTime] ?: 15.minutes
-                ffViewModel.createTemporaryLink(name, expiry) { success ->
+                ffViewModel.createTemporaryLink(trimmedName, expiry) { success ->
                     if (success) backStack.pop() else failed = true
                 }
             },
@@ -83,10 +87,21 @@ internal fun AddLinkContent(
     onCreate: () -> Unit,
 ) {
     Card {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(
+            Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
             Text(stringResource(R.string.add_link_title), style = MaterialTheme.typography.headlineMedium)
 
-            OutlinedTextField(name, onNameChange, label = {Text("Title")})
+            OutlinedTextField(
+                name,
+                onNameChange,
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text(stringResource(R.string.add_link_name_label)) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { if (name.isNotBlank()) onCreate() }),
+            )
 
             DropdownField(expiryTime, onExpiryChange, expiryOptions)
 
@@ -100,9 +115,10 @@ internal fun AddLinkContent(
 
             Button(
                 onCreate,
+                modifier = Modifier.fillMaxWidth(),
                 enabled = name.isNotBlank()
             ) {
-                Text(stringResource(R.string.create_temporary_link))
+                Text(stringResource(R.string.create_temporary_link), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }

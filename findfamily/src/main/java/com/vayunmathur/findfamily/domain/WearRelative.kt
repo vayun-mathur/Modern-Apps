@@ -104,9 +104,9 @@ fun wearPersonDetailLines(
         if (age.isNotBlank()) add("Updated $age")
     }
     if (person.accuracyMeters >= 0) add("Accuracy ±${person.accuracyMeters} m")
-    if (person.source == "NETWORK_SIGHTING") add("Seen nearby by another phone — approximate")
-    if (person.source == "SHUTDOWN") add("Last fix before that phone switched off")
-    if (person.source == "BATTERY_LOW") add("Last fix before that phone ran low")
+    if (person.source == "NETWORK_SIGHTING") add("Nearby sighting (approx.)")
+    if (person.source == "SHUTDOWN") add("Phone switched off")
+    if (person.source == "BATTERY_LOW") add("Low battery")
     if (person.batteryPercent >= 0) add("Battery ${person.batteryPercent}%")
     add(
         when (person.motion) {
@@ -117,7 +117,7 @@ fun wearPersonDetailLines(
     )
     if (person.placeSinceMillis > 0L && person.placeLabel.isNotBlank()) {
         val since = wearAgeLabel(person.placeSinceMillis, nowMillis)
-        if (since.isNotBlank()) add("At this place since $since")
+        if (since.isNotBlank()) add("Here since $since")
     }
 }
 

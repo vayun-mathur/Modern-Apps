@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.image.compose.AsyncImage
 import com.vayunmathur.library.image.ImageRequest
+import com.vayunmathur.findfamily.R
 import com.vayunmathur.findfamily.data.Coord
 import com.vayunmathur.findfamily.data.User
 import com.vayunmathur.findfamily.data.Waypoint
@@ -47,6 +48,7 @@ import com.vayunmathur.findfamily.platform.FindFamilyViewModel
 import com.vayunmathur.findfamily.data.WatchDeviceLocationStore
 import com.vayunmathur.library.ui.IconWatch
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Alignment as ComposeAlignment
@@ -188,7 +190,7 @@ fun MapView(
                                     modifier = Modifier.background(MaterialTheme.colorScheme.secondaryContainer, CircleShape).padding(6.dp),
                                 ) {
                                     IconWatch()
-                                    Text("Your watch", style = MaterialTheme.typography.labelSmall)
+                                    Text(stringResource(R.string.your_watch), style = MaterialTheme.typography.labelSmall)
                                 }
                             }
                         }

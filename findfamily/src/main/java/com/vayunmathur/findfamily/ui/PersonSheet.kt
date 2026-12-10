@@ -2,8 +2,9 @@ package com.vayunmathur.findfamily.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -128,7 +129,9 @@ fun PersonSheet(
         // Bottom is the panel's single owned inset: navigation-bar
         // clearance + 16.dp design (see sheetBottomPadding). The sheet
         // itself pads nothing inside, so this is the only count.
-        Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = sheetBottomPadding(16.dp)),
+        Modifier
+            .verticalScroll(rememberScrollState())
+            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = sheetBottomPadding(16.dp)),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
                 if (user == null) {
