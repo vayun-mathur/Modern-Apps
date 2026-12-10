@@ -8,6 +8,9 @@ import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.TaskAction
 import java.net.URI
+import java.nio.file.AtomicMoveNotSupportedException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 
 // DSL for declaring which Material Symbol an app's launcher icon is built from:
 //
@@ -35,6 +38,7 @@ interface LauncherIconExtension {
 // offline rebuilds don't re-hit the network.
 abstract class GenerateLauncherIconTask : DefaultTask() {
     @get:Input
+    @get:Optional
     abstract val symbol: Property<String>
 
     @get:Input
@@ -61,7 +65,7 @@ abstract class GenerateLauncherIconTask : DefaultTask() {
 
     @TaskAction
     fun generate() {
-        val sym = symbol.orNull
+        val sym = symbol.orNull?.takeIf { it.isNotBlank() }
             ?: throw GradleException(
                 "No launcher icon symbol set for ${path.substringBeforeLast(':')}. " +
                     "Declare one in build.gradle.kts:\n\n    launcherIcon {\n        symbol = \"calendar_month\"\n    }\n"
@@ -71,13 +75,18 @@ abstract class GenerateLauncherIconTask : DefaultTask() {
         val pathData = PATH_DATA.find(raw)?.groupValues?.get(1)
             ?: throw GradleException("Could not find android:pathData in Material Symbol '$sym' (ref $gitRef)")
 
-        val drawableDir = outputDir.get().asFile.resolve("drawable").apply { mkdirs() }
+        // Wipe outputDir first so flipping splashTheme off cannot leave stale
+        // values/generated_splash_theme.xml behind across incremental runs.
+        val outRoot = outputDir.get().asFile
+        outRoot.deleteRecursively()
+
+        val drawableDir = outRoot.resolve("drawable").apply { mkdirs() }
         drawableDir.resolve("ic_launcher_foreground.xml").writeText(wrap(pathData))
 
         // Emit the adaptive-icon wrapper too, so no ic_launcher.xml is committed per app.
         // It references the generated foreground, the standard monochrome layer, and the
         // per-app @color/ic_launcher_background (still declared in each app's values).
-        val mipmapDir = outputDir.get().asFile.resolve("mipmap-anydpi-v26").apply { mkdirs() }
+        val mipmapDir = outRoot.resolve("mipmap-anydpi-v26").apply { mkdirs() }
         mipmapDir.resolve("ic_launcher.xml").writeText(ADAPTIVE_ICON)
         mipmapDir.resolve("ic_launcher_round.xml").writeText(ADAPTIVE_ICON)
 
@@ -88,7 +97,7 @@ abstract class GenerateLauncherIconTask : DefaultTask() {
         // file is enough: Base resolves per configuration (night/v33) through
         // the parent chain.
         if (splashTheme.orNull == true) {
-            val valuesDir = outputDir.get().asFile.resolve("values").apply { mkdirs() }
+            val valuesDir = outRoot.resolve("values").apply { mkdirs() }
             valuesDir.resolve("generated_splash_theme.xml").writeText(SPLASH_THEME)
         }
     }
@@ -101,7 +110,11 @@ abstract class GenerateLauncherIconTask : DefaultTask() {
             "https://raw.githubusercontent.com/google/material-design-icons/$gitRef" +
                 "/symbols/android/$sym/materialsymbolsoutlined/${sym}_24px.xml"
         val text = try {
-            URI(url).toURL().openStream().bufferedReader().use { it.readText() }
+            val conn = URI(url).toURL().openConnection().apply {
+                connectTimeout = 15_000
+                readTimeout = 30_000
+            }
+            conn.getInputStream().bufferedReader().use { it.readText() }
         } catch (e: Exception) {
             throw GradleException(
                 "Failed to download Material Symbol '$sym' from $url. " +
@@ -109,11 +122,24 @@ abstract class GenerateLauncherIconTask : DefaultTask() {
                 e,
             )
         }
-        if (!text.contains("pathData")) {
+        if (!PATH_DATA.containsMatchIn(text)) {
             throw GradleException("Material Symbol '$sym' not found at ref $gitRef (url: $url)")
         }
-        cached.parentFile.mkdirs()
-        cached.writeText(text)
+        // Atomic write via temp file in the same directory so concurrent app
+        // tasks sharing material-symbols-cache never read a half-written XML.
+        val parent = cached.parentFile.apply { mkdirs() }.toPath()
+        val tmp = Files.createTempFile(parent, "${sym}_", ".tmp")
+        try {
+            Files.writeString(tmp, text)
+            try {
+                Files.move(tmp, cached.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+            } catch (_: AtomicMoveNotSupportedException) {
+                Files.move(tmp, cached.toPath(), StandardCopyOption.REPLACE_EXISTING)
+            }
+        } catch (e: Exception) {
+            Files.deleteIfExists(tmp)
+            throw e
+        }
         return text
     }
 

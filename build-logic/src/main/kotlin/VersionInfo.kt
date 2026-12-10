@@ -1,4 +1,5 @@
 import java.io.File
+import java.io.StringReader
 import org.gradle.api.Project
 
 /**
@@ -9,11 +10,10 @@ import org.gradle.api.Project
  * shares its phone app's applicationId and signing, so a lower wear
  * versionCode would be rejected on-device as a version downgrade.
  *
- * `version.txt` is read once per build (not once per module): the first
- * convention plugin evaluated stashes the `(code, name)` pair on the Gradle
- * object, and every later module reuses it. Same File reads as before —
- * one stat + one read per build instead of per app module — and the plain
- * Pair keeps the configuration cache happy (no Project captured).
+ * `version.txt` is read once per build (not once per module) through Gradle's
+ * file-contents provider so the configuration cache tracks it explicitly: the
+ * first convention plugin evaluated stashes the `(code, name)` pair on the
+ * Gradle object, and every later module reuses it.
  */
 fun Project.readVersionInfoOnce(): Pair<Int, String> {
     val extra = gradle.extensions.extraProperties
@@ -21,14 +21,16 @@ fun Project.readVersionInfoOnce(): Pair<Int, String> {
         @Suppress("UNCHECKED_CAST")
         return extra.get("modernAppsVersionInfo") as Pair<Int, String>
     }
-    val versionFile = File(rootDir, "version.txt")
+    val versionRegularFile = rootProject.layout.projectDirectory.file("version.txt")
+    val versionFile = versionRegularFile.asFile
     // Fail the build loudly on a missing or malformed version.txt. This used
     // to fall back to versionCode 1 for a non-numeric first line, which once
     // shipped a build whose code was lower than the previous release (and so
     // could never be installed as an update). There is no safe default for a
     // release version code: every app in the build shares this one file.
-    val info = if (versionFile.exists()) {
-        val lines = versionFile.readLines()
+    val rawText = providers.fileContents(versionRegularFile).asText.orNull
+    val info = if (rawText != null) {
+        val lines = StringReader(rawText).readLines()
         if (lines.size < 2) {
             throw IllegalStateException(
                 "Invalid version.txt at ${versionFile.absolutePath}: expected 2 lines " +
@@ -81,10 +83,10 @@ fun Project.readVersionInfo(): Pair<Int, String> = readVersionInfoOnce()
  * across OS flashes until the image's own versionCode overtakes it, so a wild value would
  * pin the sideloaded build in place indefinitely.
  *
- * Read at configuration time, which the configuration cache requires.
+ * Read via Gradle's property provider at configuration time, which the configuration cache tracks.
  */
 fun Project.versionCodeWithOverride(releaseVersionCode: Int): Int {
-    val overrideText = (findProperty("versionCodeOverride") as String?)?.trim()
+    val overrideText = providers.gradleProperty("versionCodeOverride").orNull?.trim()
     return if (overrideText.isNullOrEmpty()) {
         releaseVersionCode
     } else {

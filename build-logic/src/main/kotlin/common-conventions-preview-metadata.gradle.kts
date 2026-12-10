@@ -121,7 +121,9 @@ abstract class CollectPreviewScreenshots : DefaultTask() {
 
     @TaskAction
     fun run() {
-        val source = sourceDirs.get().firstOrNull { it.isDirectory && it.walkTopDown().any { f -> f.extension == "png" } }
+        val source = sourceDirs.get().firstOrNull { dir ->
+            dir.isDirectory && dir.walkTopDown().any { f -> f.isFile && f.extension == "png" }
+        }
             ?: error(
                 "No rendered previews found for ${label.get()}. Looked in:\n" +
                     sourceDirs.get().joinToString("\n") { "  $it" } +
@@ -137,12 +139,14 @@ abstract class CollectPreviewScreenshots : DefaultTask() {
         // Deduplicated by content: the same preview can render more than once (e.g. a
         // stale reference image from an older plugin version sitting next to the fresh
         // render), and the store listing must not show the same shot twice.
+        val allPngs = source.walkTopDown().filter { it.isFile && it.extension == "png" }.sortedBy { it.name }.toList()
         val seen = mutableSetOf<String>()
-        val images = source.walkTopDown().filter { it.extension == "png" }.sortedBy { it.name }.filter { png ->
+        val images = allPngs.filter { png ->
             seen.add(sha256Hex(png.readBytes()))
-        }.toList()
-        if (images.size < seen.size) {
-            logger.lifecycle("Metadata screenshots: dropped ${seen.size - images.size} byte-identical duplicate(s)")
+        }
+        val dropped = allPngs.size - images.size
+        if (dropped > 0) {
+            logger.lifecycle("Metadata screenshots: dropped $dropped byte-identical duplicate(s)")
         }
 
         val groups = readPreviewGroups(previewSources.get(), label.get())
@@ -185,30 +189,61 @@ abstract class CollectPreviewScreenshots : DefaultTask() {
      */
     private fun readPreviewGroups(dir: File, label: String): Map<String, String> {
         val groupOf = mutableMapOf<String, String>()
-        // `@Preview(... group = "phone" ...)` — annotations are single-line repo-wide;
-        // the group is on the same line as the `@Preview(` opener.
         val groupArg = Regex("""group\s*=\s*"([^"]+)"""")
         // `fun Preview1Keypad(` — the listing-order contract.
         val previewFun = Regex("""fun\s+(Preview\d\w*)\s*\(""")
-        dir.walkTopDown().filter { it.isFile && it.extension == "kt" }.forEach { file ->
-            var pendingGroup: String? = null
-            file.forEachLine { line ->
-                if (line.contains("@Preview(")) {
-                    pendingGroup = groupArg.find(line)?.groupValues?.get(1)
-                }
-                // NOTE: the group is deliberately NOT cleared on @Composable — it
-                // always sits between @Preview and fun. It clears on the fun line.
-                previewFun.find(line)?.let { match ->
-                    val group = pendingGroup
-                    if (group != null) groupOf[match.groupValues[1]] = group
-                    pendingGroup = null
+        if (dir.isDirectory) {
+            dir.walkTopDown().filter { it.isFile && it.extension == "kt" }.forEach { file ->
+                var pendingGroup: String? = null
+                var previewParenDepth = 0
+                file.forEachLine { line ->
+                    val previewStart = line.indexOf("@Preview(")
+                    if (previewStart >= 0) {
+                        pendingGroup = null
+                        previewParenDepth = 0
+                        val slice = line.substring(previewStart + "@Preview".length)
+                        groupArg.find(slice)?.let { pendingGroup = it.groupValues[1] }
+                        previewParenDepth += countParenDelta(slice)
+                    } else if (previewParenDepth > 0) {
+                        if (pendingGroup == null) {
+                            groupArg.find(line)?.let { pendingGroup = it.groupValues[1] }
+                        }
+                        previewParenDepth += countParenDelta(line)
+                    }
+                    // NOTE: the group is deliberately NOT cleared on @Composable — it
+                    // always sits between @Preview and fun. It clears on the fun line.
+                    previewFun.find(line)?.let { match ->
+                        val group = pendingGroup
+                        if (group != null) groupOf[match.groupValues[1]] = group
+                        pendingGroup = null
+                        previewParenDepth = 0
+                    }
                 }
             }
         }
         if (groupOf.isEmpty()) {
-            logger.warn("No @Preview(group = ...) found under $dir for $label — routing everything to phone/. Add group to each preview.")
+            logger.warn(
+                "No @Preview(group = ...) found under $dir for $label — routing everything to ${defaultBucket.get()}/. Add group to each preview."
+            )
         }
         return groupOf
+    }
+
+    private fun countParenDelta(line: String): Int {
+        var delta = 0
+        var inString = false
+        var i = 0
+        while (i < line.length) {
+            val c = line[i]
+            when {
+                inString && c == '\\' -> i++
+                c == '"' -> inString = !inString
+                !inString && c == '(' -> delta++
+                !inString && c == ')' -> delta--
+            }
+            i++
+        }
+        return delta
     }
 }
 

@@ -1,5 +1,6 @@
 import org.gradle.api.DefaultTask
 import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.tasks.CacheableTask
 import org.gradle.api.tasks.InputFile
 import org.gradle.api.tasks.OutputFile
 import org.gradle.api.tasks.PathSensitive
@@ -28,6 +29,7 @@ import javax.xml.transform.stream.StreamResult
  * transform is idempotent and never duplicates an entry an app declared
  * itself.
  */
+@CacheableTask
 abstract class InjectXrManifestTask : DefaultTask() {
     @get:InputFile
     @get:PathSensitive(PathSensitivity.NONE)
@@ -43,14 +45,18 @@ abstract class InjectXrManifestTask : DefaultTask() {
         val document = factory.newDocumentBuilder().parse(mergedManifest.get().asFile)
         val root = document.documentElement
 
-        fun hasFeature(name: String): Boolean {
-            val nodes = root.getElementsByTagName("uses-feature")
+        fun directChildren(parent: Element, tagName: String): List<Element> {
+            val out = mutableListOf<Element>()
+            val nodes = parent.childNodes
             for (i in 0 until nodes.length) {
-                val el = nodes.item(i) as Element
-                if (el.getAttributeNS(androidNs, "name") == name) return true
+                val node = nodes.item(i)
+                if (node is Element && node.tagName == tagName) out += node
             }
-            return false
+            return out
         }
+
+        fun hasFeature(name: String): Boolean =
+            directChildren(root, "uses-feature").any { it.getAttributeNS(androidNs, "name") == name }
 
         for (name in XR_FEATURES) {
             if (hasFeature(name)) continue
@@ -60,16 +66,13 @@ abstract class InjectXrManifestTask : DefaultTask() {
             root.appendChild(el)
         }
 
-        val applications = root.getElementsByTagName("application")
-        if (applications.length > 0) {
-            val app = applications.item(0) as Element
-            var hasProperty = false
-            val properties = app.getElementsByTagName("property")
-            for (i in 0 until properties.length) {
-                val el = properties.item(i) as Element
-                if (el.getAttributeNS(androidNs, "name") == XR_START_MODE_PROPERTY) {
-                    hasProperty = true
-                }
+        val app = directChildren(root, "application").firstOrNull()
+        if (app != null) {
+            // Inspect only direct children of <application>: getElementsByTagName
+            // would also match an <activity>-level <property>, falsely skipping
+            // the application-level default.
+            val hasProperty = directChildren(app, "property").any {
+                it.getAttributeNS(androidNs, "name") == XR_START_MODE_PROPERTY
             }
             if (!hasProperty) {
                 val el = document.createElement("property")
@@ -83,7 +86,9 @@ abstract class InjectXrManifestTask : DefaultTask() {
             setOutputProperty(OutputKeys.INDENT, "yes")
             setOutputProperty(OutputKeys.ENCODING, "utf-8")
         }
-        updatedManifest.get().asFile.outputStream().use { out ->
+        val outFile = updatedManifest.get().asFile
+        outFile.parentFile?.mkdirs()
+        outFile.outputStream().use { out ->
             transformer.transform(DOMSource(document), StreamResult(out))
         }
     }

@@ -58,10 +58,12 @@ private val RUST_LENGTH_EXEMPT_FILES = setOf(
     "route_diff.rs", // maps example harness with inline fixtures
 )
 
-private fun isRustLengthExempt(path: String): Boolean =
-    path.contains("/tests/") || path.contains("/test_fixtures/") ||
-        path.contains("/examples/") || path.contains("/generated/") ||
-        path.contains("/third_party/")
+private fun isRustLengthExempt(path: String): Boolean {
+    val normalized = path.replace('\\', '/')
+    return normalized.contains("/tests/") || normalized.contains("/test_fixtures/") ||
+        normalized.contains("/examples/") || normalized.contains("/generated/") ||
+        normalized.contains("/third_party/")
+}
 
 /**
  * How many cargoBuild tasks may run at once: `-Pmodernapps.cargoParallelism=N`
@@ -181,6 +183,9 @@ private val cargoDottedWorkspace = Regex("""^([A-Za-z0-9_-]+)\.workspace\s*=\s*t
 private val cargoInlineWorkspace =
     Regex("""^[A-Za-z0-9_-]+\s*=\s*\{[^}]*?\bworkspace\s*=\s*true\b""")
 private val cargoInlineWorkspaceName = Regex("""^([A-Za-z0-9_-]+)\s*=""")
+private val cargoTableDepHeader =
+    Regex("""^\[(?:(?:dev-|build-)?dependencies|target\.[^.\]]+\.(?:dev-|build-)?dependencies)\.([A-Za-z0-9_-]+)\]$""")
+private val cargoBareWorkspaceTrue = Regex("""^workspace\s*=\s*true\b""")
 
 private fun stripTomlComment(line: String): String {
     var inDouble = false
@@ -189,7 +194,15 @@ private fun stripTomlComment(line: String): String {
     while (i < line.length) {
         val c = line[i]
         when {
-            c == '"' && !inSingle && (i == 0 || line[i - 1] != '\\') -> inDouble = !inDouble
+            c == '"' && !inSingle -> {
+                var backslashes = 0
+                var j = i - 1
+                while (j >= 0 && line[j] == '\\') {
+                    backslashes++
+                    j--
+                }
+                if (backslashes % 2 == 0) inDouble = !inDouble
+            }
             c == '\'' && !inDouble -> inSingle = !inSingle
             c == '#' && !inDouble && !inSingle -> return line.substring(0, i)
         }
@@ -200,7 +213,8 @@ private fun stripTomlComment(line: String): String {
 
 /**
  * Dependency refs in a crate manifest: inline `path = "..."` entries plus
- * `<name>.workspace = true` / `<name> = { workspace = true ... }` entries.
+ * `<name>.workspace = true` / `<name> = { workspace = true ... }` /
+ * `[dependencies.<name>]` + `workspace = true` entries.
  * Only dependency tables are scanned (`[dependencies]`,
  * `[dev-dependencies]`, `[build-dependencies]`, `[target.*.dependencies]`,
  * `[workspace.dependencies]`), so `[[bin]]`/`[lib]`/`[[example]]`
@@ -211,6 +225,7 @@ private fun parseCargoDepRefs(manifestText: String): CargoDepRefs {
     val paths = mutableListOf<String>()
     val workspaceNames = mutableListOf<String>()
     var inDeps = false
+    var tableDepName: String? = null
     for (rawLine in manifestText.lines()) {
         val line = stripTomlComment(rawLine).trim()
         if (line.startsWith("[")) {
@@ -219,6 +234,7 @@ private fun parseCargoDepRefs(manifestText: String): CargoDepRefs {
                 line.startsWith("[build-dependencies") ||
                 line.startsWith("[target.") ||
                 line.replace(" ", "") == "[workspace.dependencies]"
+            tableDepName = cargoTableDepHeader.matchEntire(line)?.groupValues?.get(1)
             continue
         }
         if (!inDeps || line.isEmpty()) continue
@@ -232,6 +248,9 @@ private fun parseCargoDepRefs(manifestText: String): CargoDepRefs {
             cargoInlineWorkspaceName.find(line)?.let {
                 workspaceNames += it.groupValues[1]
             }
+        }
+        if (tableDepName != null && cargoBareWorkspaceTrue.containsMatchIn(line)) {
+            workspaceNames += tableDepName
         }
     }
     return CargoDepRefs(paths, workspaceNames)
@@ -466,6 +485,7 @@ fun Project.rustNativeLib(
     // maps/library:map -> library/tilecodec, ...), parsed generically from
     // Cargo.toml below. Computed once per crate — identical for every ABI — as
     // plain Files; only the FileCollections built from them cross into tasks.
+    val canonicalRootDir: File = rootProject.projectDir.canonicalFile
     val pathDepDirs: List<File> = findRustPathDepDirs(file(srcDir))
 
     val compileShaders = if (shaders.isEmpty()) null else {
@@ -524,7 +544,7 @@ fun Project.rustNativeLib(
             val effectiveTargetDir = isolatedTargetDir
             val effectiveSoOut = effectiveTargetDir?.let { File(it, "$triple/$profile/lib$crate.so") }
             val effectiveRemapLabel = if (devSharedTarget) "ma-dev" else remapLabel
-            val sccacheExe = if (devSharedTarget && File("$cargoBin/sccache").isFile) "$cargoBin/sccache" else null
+            val sccacheExe = if (devSharedTarget && File("$cargoBin/sccache$exeExt").isFile) "$cargoBin/sccache$exeExt" else null
             val destSo = layout.buildDirectory.file("rustJniLibs/$abiDir/lib$crate.so").get().asFile
             val targetRustflags = "-C link-arg=-Wl,-z,max-page-size=16384"
 
@@ -574,10 +594,10 @@ fun Project.rustNativeLib(
             // Parsed generically from Cargo.toml `path =` + `workspace = true`
             // entries (see findRustPathDepDirs), one input tree per dep crate.
             for (depDir in pathDepDirs) {
-                val relDep = depDir.relativeTo(rootProject.projectDir)
+                val relDep = depDir.relativeTo(canonicalRootDir)
                 inputs.files(rootProject.fileTree(relDep) { exclude("target/**") })
                     .withPathSensitivity(PathSensitivity.RELATIVE)
-                    .withPropertyName(pathDepPropertyName(rootProject.projectDir, depDir))
+                    .withPropertyName(pathDepPropertyName(canonicalRootDir, depDir))
             }
             // Root workspace unified (Cargo.toml + Cargo.lock + rust-toolchain.toml)
             inputs.file(rootProject.file("Cargo.toml")).withPathSensitivity(PathSensitivity.RELATIVE)
@@ -680,12 +700,17 @@ fun Project.rustNativeLib(
 
             doLast {
                 destSo.parentFile.mkdirs()
-                val src = when {
-                    effectiveSoOut != null -> effectiveSoOut.takeIf { it.exists() }
+                // When both a leftover per-crate target/ and the unified workspace
+                // target/ exist, pick whichever cargo wrote most recently so a stale
+                // pre-workspace artifact never shadows the fresh build.
+                val src = if (effectiveSoOut != null) {
+                    effectiveSoOut.takeIf { it.exists() }
                         ?: error("cargo produced no ${effectiveSoOut.path} for $crate")
-                    perCrateSoOut.exists() -> perCrateSoOut
-                    workspaceSoOut.exists() -> workspaceSoOut
-                    else -> error("Neither per-crate ${perCrateSoOut.path} nor workspace ${workspaceSoOut.path} exists for $crate")
+                } else {
+                    listOf(workspaceSoOut, perCrateSoOut)
+                        .filter { it.exists() }
+                        .maxByOrNull { it.lastModified() }
+                        ?: error("Neither per-crate ${perCrateSoOut.path} nor workspace ${workspaceSoOut.path} exists for $crate")
                 }
                 src.copyTo(destSo, overwrite = true)
             }
@@ -733,6 +758,12 @@ fun Project.rustNativeLib(
             // (current scheme since Cargo.toml workspace unified to root).
             val perCrateHostOut = file("$srcDir/target/$hostTriple/$profile/$hostLibName")
             val workspaceHostOut = rootProject.file("target/$hostTriple/$profile/$hostLibName")
+            val isolatedHostTargetDir: File? = if (parallelCargo > 1) {
+                rootProject.file("target/isolated/$crate-$hostTriple")
+            } else {
+                null
+            }
+            val effectiveHostOut = isolatedHostTargetDir?.let { File(it, "$hostTriple/$profile/$hostLibName") }
             val destHostLib = layout.buildDirectory.file("rustHostLibs/$hostLibName").get().asFile
 
             // Same cacheable + relocatable shape as the per-ABI tasks: every
@@ -764,10 +795,10 @@ fun Project.rustNativeLib(
                 .withPathSensitivity(PathSensitivity.RELATIVE)
                 .withPropertyName("hostRustCrateTree")
             for (depDir in pathDepDirs) {
-                val relDep = depDir.relativeTo(rootProject.projectDir)
+                val relDep = depDir.relativeTo(canonicalRootDir)
                 inputs.files(rootProject.fileTree(relDep) { exclude("target/**") })
                     .withPathSensitivity(PathSensitivity.RELATIVE)
-                    .withPropertyName("host_" + pathDepPropertyName(rootProject.projectDir, depDir))
+                    .withPropertyName("host_" + pathDepPropertyName(canonicalRootDir, depDir))
             }
             // Root workspace unified (Cargo.toml + Cargo.lock + rust-toolchain.toml)
             inputs.file(rootProject.file("Cargo.toml")).withPathSensitivity(PathSensitivity.RELATIVE)
@@ -795,6 +826,7 @@ fun Project.rustNativeLib(
             inputs.property("hostTriple", hostTriple)
             inputs.property("cargoProfile", profile)
             inputs.property("cargoIncremental", profile == "fast")
+            inputs.property("rustRemapLabel", remapLabel)
             outputs.file(destHostLib)
 
             val cargoHome = System.getenv("CARGO_HOME") ?: "${System.getProperty("user.home")}/.cargo"
@@ -810,6 +842,7 @@ fun Project.rustNativeLib(
                 "--remap-path-prefix=$cargoHome=/cargo --remap-path-prefix=$rustSrc=/$remapLabel",
             )
             environment("CARGO_INCREMENTAL", if (profile == "fast") "1" else "0")
+            isolatedHostTargetDir?.let { environment("CARGO_TARGET_DIR", it.absolutePath) }
 
             commandLine(
                 "$cargoBin/cargo$exeExt",
@@ -824,10 +857,14 @@ fun Project.rustNativeLib(
 
             doLast {
                 destHostLib.parentFile.mkdirs()
-                val src = when {
-                    perCrateHostOut.exists() -> perCrateHostOut
-                    workspaceHostOut.exists() -> workspaceHostOut
-                    else -> error("Neither per-crate ${perCrateHostOut.path} nor workspace ${workspaceHostOut.path} exists for $crate")
+                val src = if (effectiveHostOut != null) {
+                    effectiveHostOut.takeIf { it.exists() }
+                        ?: error("cargo produced no ${effectiveHostOut.path} for $crate")
+                } else {
+                    listOf(workspaceHostOut, perCrateHostOut)
+                        .filter { it.exists() }
+                        .maxByOrNull { it.lastModified() }
+                        ?: error("Neither per-crate ${perCrateHostOut.path} nor workspace ${workspaceHostOut.path} exists for $crate")
                 }
                 src.copyTo(destHostLib, overwrite = true)
             }
@@ -858,9 +895,14 @@ fun Project.rustNativeLib(
     val rustSrcPath: String = file("$srcDir/src").absolutePath
     val rustProjPath: String = projectDir.absolutePath
     val lengthTaskName = if (srcDir == "src/main/rust") "rustFileLength" else "rustFileLength_$crate"
+    val lengthStampFile: File = layout.buildDirectory.file("reports/rust-file-length/$lengthTaskName.ok").get().asFile
     val rustFileLength = tasks.register(lengthTaskName) {
         description = "Fails on Rust files over $RUST_FILE_LENGTH_LIMIT lines."
         inputs.dir(rustSrcPath)
+            .withPathSensitivity(PathSensitivity.RELATIVE)
+            .withPropertyName("rustSrc")
+        inputs.property("limit", RUST_FILE_LENGTH_LIMIT)
+        outputs.file(lengthStampFile)
         doLast {
             val srcDir = java.io.File(rustSrcPath)
             val projDir = java.io.File(rustProjPath)
@@ -874,6 +916,7 @@ fun Project.rustNativeLib(
                 }
                 .toList()
             if (over.isNotEmpty()) {
+                lengthStampFile.delete()
                 val detail = over.joinToString("\n") { (f, n) ->
                     "  $n ${f.relativeTo(projDir)}"
                 }
@@ -881,6 +924,8 @@ fun Project.rustNativeLib(
                     "Rust files exceed $RUST_FILE_LENGTH_LIMIT lines (split along module lines):\n$detail"
                 )
             }
+            lengthStampFile.parentFile?.mkdirs()
+            lengthStampFile.writeText("ok\n")
         }
     }
     tasks.matching { it.name == "preBuild" }.configureEach {

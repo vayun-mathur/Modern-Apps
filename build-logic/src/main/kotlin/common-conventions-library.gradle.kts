@@ -307,13 +307,16 @@ providers.environmentVariable("SOURCE_DATE_EPOCH").orNull?.let {
 }
 
 // Shared deterministic test-await helper: same variant-API wiring as
-// common-conventions-app (unit-test component of every variant).
+// common-conventions-app (unit-test component only; never screenshotTest,
+// which lacks the unit-test Robolectric/compose-test classpath).
 extensions.configure<com.android.build.api.variant.LibraryAndroidComponentsExtension> {
     onVariants { variant ->
-        variant.hostTests.values.forEach { hostTest ->
-            hostTest.sources.kotlin?.addStaticSourceDirectory(
-                rootDir.resolve("build-logic/shared-test/java").absolutePath,
-            )
+        variant.hostTests.forEach { (name, hostTest) ->
+            if (name.equals("unitTest", ignoreCase = true)) {
+                hostTest.sources.kotlin?.addStaticSourceDirectory(
+                    rootDir.resolve("build-logic/shared-test/java").absolutePath,
+                )
+            }
         }
     }
 }

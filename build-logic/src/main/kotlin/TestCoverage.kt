@@ -161,44 +161,64 @@ class ProtoGeneratedClassFilter(
 ) : Spec<File>, Serializable {
 
     @Transient
+    @Volatile
     private var generatedTopLevels: Set<String>? = null
 
     override fun isSatisfiedBy(element: File): Boolean {
         if (!element.name.endsWith(".class")) return true
         val path = element.path.replace('\\', '/')
-        val marker = "/classes/"
-        val idx = path.lastIndexOf(marker)
-        if (idx < 0) return true
-        val rel = path.substring(idx + marker.length).removeSuffix(".class")
+        val rel = extractClassRelativePath(path) ?: return true
         val topLevel = rel.substringBefore('$')
         return topLevel !in generatedTopLevels()
     }
 
+    private fun extractClassRelativePath(path: String): String? {
+        // Match the exact compile output roots first so a package segment named
+        // `classes` (e.g. `.../classes/com/foo/classes/Bar.class`) does not get
+        // clipped by a greedy `lastIndexOf("/classes/")`.
+        val knownRoots = listOf(
+            "/compile${variantCap}Kotlin/classes/",
+            "/compile${variantCap}JavaWithJavac/classes/",
+        )
+        for (marker in knownRoots) {
+            val idx = path.indexOf(marker)
+            if (idx >= 0) return path.substring(idx + marker.length).removeSuffix(".class")
+        }
+        val fallback = "/classes/"
+        val idx = path.lastIndexOf(fallback)
+        if (idx < 0) return null
+        return path.substring(idx + fallback.length).removeSuffix(".class")
+    }
+
     private fun generatedTopLevels(): Set<String> {
         generatedTopLevels?.let { return it }
-        val found = mutableSetOf<String>()
-        val roots = listOf(
-            File(buildDir, "generated/source/proto"),
-            File(buildDir, "generated/java/generate${variantCap}Proto"),
-        )
-        for (root in roots) {
-            if (!root.isDirectory) continue
-            root.walkTopDown().forEach { file ->
-                if (!file.isFile) return@forEach
-                if (file.extension != "java" && file.extension != "kt") return@forEach
-                val rel = file.toRelativeString(root).replace('\\', '/')
-                val parts = rel.split('/')
-                if (parts.size < 2) return@forEach
-                val stripped = if (parts[0] == "java" || parts[0] == "grpc" || parts[0] == "grpckt") {
-                    parts.drop(1).joinToString("/")
-                } else {
-                    rel
+        synchronized(this) {
+            generatedTopLevels?.let { return it }
+            val found = mutableSetOf<String>()
+            val roots = listOf(
+                File(buildDir, "generated/source/proto"),
+                File(buildDir, "generated/java/generate${variantCap}Proto"),
+            )
+            val sourceSetSegments = setOf("java", "grpc", "grpckt")
+            for (root in roots) {
+                if (!root.isDirectory) continue
+                root.walkTopDown().forEach { file ->
+                    if (!file.isFile) return@forEach
+                    if (file.extension != "java" && file.extension != "kt") return@forEach
+                    val rel = file.toRelativeString(root).replace('\\', '/')
+                    val parts = rel.split('/')
+                    if (parts.size < 2) return@forEach
+                    val stripped = when {
+                        parts[0] in sourceSetSegments -> parts.drop(1).joinToString("/")
+                        parts.size >= 3 && parts[1] in sourceSetSegments -> parts.drop(2).joinToString("/")
+                        else -> rel
+                    }
+                    found += stripped.removeSuffix(".java").removeSuffix(".kt")
                 }
-                found += stripped.removeSuffix(".java").removeSuffix(".kt")
             }
+            generatedTopLevels = found
+            return found
         }
-        generatedTopLevels = found
-        return found
     }
 
     companion object {

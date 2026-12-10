@@ -2,6 +2,7 @@ import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.tasks.CacheableTask
 import org.gradle.api.tasks.InputFile
 import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.PathSensitive
@@ -16,6 +17,7 @@ import org.gradle.api.tasks.TaskAction
 // fail compilation — there is no runtime fallback. Driven from
 // `library/ui/build.gradle.kts` via `variant.sources.kotlin`, mirroring the
 // launcher-icon generation in `common-conventions-app`.
+@CacheableTask
 abstract class GenerateIconsTask : DefaultTask() {
     @get:InputFile
     @get:PathSensitive(PathSensitivity.RELATIVE)
@@ -136,25 +138,21 @@ abstract class GenerateIconsTask : DefaultTask() {
         private fun kotlinString(value: String): String =
             "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"").replace("$", "\\$") + "\""
 
-        private fun call(): String = when {
-            source.startsWith("drawable:") ->
-                "Icon(painterResource(R.drawable.${source.removePrefix("drawable:")}), " +
-                    "${kotlinString(description)}, modifier = modifier, tint = tint)"
-            kind == "S" -> "AppIcon(Icons.$source, ${kotlinString(description)}, modifier, tint)"
-            else -> "AppIcon(${
-                if (source.startsWith("vector:")) source.removePrefix("vector:") else "Icons.$source"
-            }, contentDescription, modifier, tint)"
+        private fun call(): String {
+            val descExpr = if (kind == "S") kotlinString(description) else "contentDescription"
+            return when {
+                source.startsWith("drawable:") ->
+                    "Icon(painterResource(R.drawable.${source.removePrefix("drawable:")}), " +
+                        "$descExpr, modifier = modifier, tint = tint)"
+                source.startsWith("vector:") ->
+                    "AppIcon(${source.removePrefix("vector:")}, $descExpr, modifier, tint)"
+                else ->
+                    "AppIcon(Icons.$source, $descExpr, modifier, tint)"
+            }
         }
 
-        private fun vectorCall(): String =
-            if (source.startsWith("vector:")) {
-                "AppIcon(${source.removePrefix("vector:")}, ${kotlinString(description)}, modifier, tint)"
-            } else {
-                call()
-            }
-
         fun render(): String = when (kind) {
-            "S" -> "fun $name(modifier: Modifier = Modifier, tint: Color = LocalContentColor.current) =\n    ${vectorCall()}\n"
+            "S" -> "fun $name(modifier: Modifier = Modifier, tint: Color = LocalContentColor.current) =\n    ${call()}\n"
             "T" -> "fun $name(\n" +
                 "    modifier: Modifier = Modifier,\n" +
                 "    tint: Color = LocalContentColor.current,\n" +
