@@ -238,10 +238,14 @@ class DeviceSessionsTest {
     }
 
     @Test
-    fun `recalc metrics only runs with a weight and persists the profile`() {
+    fun `recalc metrics persists profile without weight and computes metrics with weight`() {
         init()
+        DeviceController.scaleAge.value = "35"
         DeviceController.recalcScaleMetrics()
         assertNull(DeviceController.scaleMetrics.value)
+        assertEquals(35, DeviceController.scaleProfile.value.age)
+        assertEquals(35, DeviceController.devicePrefs.getInt("scale_age", -1))
+        DeviceController.scaleAge.value = "30"
         DeviceController.scaleWeight.value = 75.0
         DeviceController.scaleR50.value = 500
         DeviceController.scaleR500.value = 300

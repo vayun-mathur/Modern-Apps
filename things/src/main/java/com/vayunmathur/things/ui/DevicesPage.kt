@@ -6,9 +6,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
@@ -49,38 +52,47 @@ fun DevicesPage(
     ) { padding ->
         // Two buttons; cap them at a readable measure on desktop.
         DesktopMaxWidthContainer(Modifier.padding(padding)) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 16.dp, vertical = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Button(
-                onClick = {
-                    onScanClick()
-                    onOpenBottlePicker()
-                },
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 72.dp),
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                Text(stringResource(R.string.connect_new_bottle), style = MaterialTheme.typography.titleMedium)
+                Button(
+                    onClick = {
+                        onScanClick()
+                        onOpenBottlePicker()
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 72.dp),
+                ) {
+                    Text(
+                        stringResource(R.string.connect_new_bottle),
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Button(
+                    onClick = {
+                        onScaleScanClick()
+                        onOpenScalePicker()
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 72.dp),
+                ) {
+                    Text(
+                        stringResource(R.string.connect_new_scale),
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
-            Button(
-                onClick = {
-                    onScaleScanClick()
-                    onOpenScalePicker()
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 72.dp),
-            ) {
-                Text(stringResource(R.string.connect_new_scale), style = MaterialTheme.typography.titleMedium)
-            }
-        }
         }
     }
-
-
 }
 

@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
@@ -117,11 +118,18 @@ private fun PermissionCard(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 icon()
-                Text(name, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    name,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
             }
             Text(reason, style = MaterialTheme.typography.bodyMedium)
             when (state) {
@@ -129,9 +137,15 @@ private fun PermissionCard(
                     stringResource(R.string.permission_granted),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 PermissionState.Needed -> Button(onClick = onRequest) {
-                    Text(stringResource(R.string.permission_grant))
+                    Text(
+                        stringResource(R.string.permission_grant),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
                 // An in-app request is a no-op once permanently denied, so send them somewhere
                 // that can actually change the answer.
@@ -139,9 +153,14 @@ private fun PermissionCard(
                     Text(
                         stringResource(R.string.permission_blocked),
                         style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     TextButton(onClick = onResolve) {
-                        Text(stringResource(R.string.permission_open_settings))
+                        Text(
+                            stringResource(R.string.permission_open_settings),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                 }
             }

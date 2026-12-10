@@ -13,6 +13,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import androidx.health.connect.client.HealthConnectClient
 import com.vayunmathur.library.util.AppMessages
+import com.vayunmathur.things.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -39,8 +40,8 @@ object DeviceController {
     private lateinit var appContextRef: Context
     val appContext: Context get() = appContextRef
 
-    private lateinit var bleManager: BleManager
-    private lateinit var scaleBleManager: ScaleBleManager
+    internal lateinit var bleManager: BleManager
+    internal lateinit var scaleBleManager: ScaleBleManager
 
     private val mainHandler = Handler(Looper.getMainLooper())
 
@@ -53,7 +54,7 @@ object DeviceController {
 
     private val prefs: SharedPreferences get() = devicePrefs
 
-    private var initialized = false
+    internal var initialized = false
 
     // Bottle state.
     val connectionState = mutableStateOf("Disconnected")
@@ -239,7 +240,7 @@ object DeviceController {
     fun isHealthConnectAvailable(): Boolean {
         val status = HealthConnectHelper.availabilityStatus(appContext)
         if (status != HealthConnectClient.SDK_AVAILABLE) {
-            AppMessages.show("Health Connect not available")
+            AppMessages.show(appContext.getString(R.string.health_connect_unavailable))
             return false
         }
         return true

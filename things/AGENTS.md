@@ -38,7 +38,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/things/platform/BodyComposition.kt
 - com/vayunmathur/things/platform/HealthConnectHelper.kt
 ### ui/ — home, devices, permissions
-- com/vayunmathur/things/ui/HomePage.kt
+- com/vayunmathur/things/ui/HomePage.kt + BottleStatusCard.kt + ScaleCard.kt
 - com/vayunmathur/things/ui/DevicesPage.kt
 - com/vayunmathur/things/ui/dialogs/DevicePickerDialog.kt + ResetScaleConfirmDialog.kt (stateless content for the `Route.BottlePickerDialog`/`ScalePickerDialog`/`ResetScaleConfirmDialog` routes)
 - com/vayunmathur/things/ui/PermissionsPage.kt

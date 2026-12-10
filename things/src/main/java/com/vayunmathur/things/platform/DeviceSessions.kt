@@ -3,6 +3,7 @@ package com.vayunmathur.things.platform
 import androidx.core.content.edit
 import androidx.health.connect.client.HealthConnectClient
 import com.vayunmathur.library.util.AppMessages
+import com.vayunmathur.things.R
 import kotlinx.coroutines.launch
 import kotlin.random.Random
 
@@ -157,10 +158,18 @@ fun DeviceController.saveScaleUserIndex(index: Int) {
  * Wipe every user slot on the scale. It is powered off between weigh-ins, so this is recorded
  * and carried out on the next connection rather than attempted now.
  */
+fun DeviceController.stopBottleScan() {
+    if (initialized) bleManager.stopScan()
+}
+
+fun DeviceController.stopScaleScan() {
+    if (initialized) scaleBleManager.stopScan()
+}
+
 fun DeviceController.requestScaleReset() {
     devicePrefs.edit { putBoolean(SCALE_PENDING_RESET_KEY, true) }
     clearScaleUserSlot()
-    AppMessages.show("Scale will be reset next time it connects")
+    AppMessages.show(appContext.getString(R.string.scale_reset_scheduled))
 }
 
 fun DeviceController.scaleResetPending(): Boolean = devicePrefs.getBoolean(SCALE_PENDING_RESET_KEY, false)
@@ -171,15 +180,11 @@ fun DeviceController.onScaleResetDone() {
 }
 
 fun DeviceController.recalcScaleMetrics() {
-    val w = scaleWeight.value ?: return
     val profile = readScaleProfile(
         fallbackAge = scaleProfile.value.age,
         fallbackHeightCm = scaleProfile.value.heightCm,
     )
     scaleProfile.value = profile
-    val r50 = scaleR50.value ?: 0
-    val r500 = scaleR500.value ?: 0
-    scaleMetrics.value = BodyComposition.calculate(profile, ScaleMeasurement(w, r50, r500, null))
     try {
         devicePrefs.edit {
             putString("scale_sex", profile.sex.name)
@@ -188,6 +193,10 @@ fun DeviceController.recalcScaleMetrics() {
             putString("scale_athlete", profile.athlete.toString())
         }
     } catch (_: Exception) {}
+    val w = scaleWeight.value ?: return
+    val r50 = scaleR50.value ?: 0
+    val r500 = scaleR500.value ?: 0
+    scaleMetrics.value = BodyComposition.calculate(profile, ScaleMeasurement(w, r50, r500, null))
 }
 
 /** Profile from the UI text fields, clamped into the scale's operating range. */
@@ -269,7 +278,7 @@ internal fun DeviceController.writeBodyCompositionToHealthConnect(
                 // Otherwise a missing grant looks identical to the scale not reporting at all.
                 // Only surfaced for live readings, so a history replay can't spam it.
                 if (clientRecordId == null) {
-                    AppMessages.show("Grant Health Connect permissions to save measurements")
+                    AppMessages.show(appContext.getString(R.string.health_connect_permission_required))
                 }
                 return@launch
             }

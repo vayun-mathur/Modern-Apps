@@ -109,8 +109,8 @@ class ThingsPagesExtraTest {
         assertEquals("41", age)
         composeRule.onNodeWithText("175").performTextReplacement("182")
         assertEquals("182", height)
-        // The label text is not itself clickable; the checkbox next to it is.
-        composeRule.onNode(androidx.compose.ui.test.isToggleable())
+        // Tapping anywhere on the Athlete mode row toggles it.
+        composeRule.onNodeWithText(str(R.string.athlete))
             .performScrollTo().performClick()
         assertEquals(true, athlete)
         composeRule.onNodeWithText(str(R.string.forget_device)).performScrollTo().performClick()

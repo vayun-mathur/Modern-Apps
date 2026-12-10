@@ -4,6 +4,8 @@ import androidx.compose.runtime.Composable
 import com.vayunmathur.library.util.DialogPage
 import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.things.platform.requestScaleReset
+import com.vayunmathur.things.platform.stopBottleScan
+import com.vayunmathur.things.platform.stopScaleScan
 import com.vayunmathur.things.ui.dialogs.DevicePickerDialog
 import com.vayunmathur.things.ui.dialogs.ResetScaleConfirmDialog
 import com.vayunmathur.library.util.SiblingPage
@@ -68,7 +70,10 @@ fun Navigation(
                         ?.let(onDeviceClick)
                     backStack.pop()
                 },
-                onDismiss = { backStack.pop() },
+                onDismiss = {
+                    DeviceController.stopBottleScan()
+                    backStack.pop()
+                },
             )
         }
         entry<Route.ScalePickerDialog>(metadata = DialogPage()) {
@@ -80,15 +85,15 @@ fun Navigation(
                         ?.let(onScaleDeviceClick)
                     backStack.pop()
                 },
-                onDismiss = { backStack.pop() },
+                onDismiss = {
+                    DeviceController.stopScaleScan()
+                    backStack.pop()
+                },
             )
         }
         entry<Route.ResetScaleConfirmDialog>(metadata = DialogPage()) {
             ResetScaleConfirmDialog(
-                onConfirm = {
-                    DeviceController.requestScaleReset()
-                    backStack.pop()
-                },
+                onConfirm = { DeviceController.requestScaleReset() },
                 onDismiss = { backStack.pop() },
             )
         }
