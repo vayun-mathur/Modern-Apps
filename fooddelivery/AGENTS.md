@@ -5,7 +5,7 @@
 _Install: ./install fooddelivery (dev by default)._
 - Gradle: :fooddelivery / dir: fooddelivery/
 - Package roots present: ui, data, platform, intents, notifications
-- Entry files: MainActivity.kt + FoodDeliveryApplication.kt + platform/AppInit.kt + Route.kt + Navigation.kt (tab routes + detail/dialog routes)
+- Entry files: MainActivity.kt + FoodDeliveryApplication.kt + platform/AppInit.kt + platform/FoodDeliveryViewModel.kt + Route.kt + Navigation.kt (Loading startup route + tab routes + detail/dialog routes)
 - Deps: :library:image, :library:map, :library:network, :library:xr
 - Metadata: metadata_data/fooddelivery.md (present)
 - Rust: no / screenshotTest: yes
@@ -24,10 +24,13 @@ _Install: ./install fooddelivery (dev by default)._
 - Tracking must survive the app being killed; keep it in the service, not the ViewModel
 
 ## Key files
-### Root + platform/ — app init + entry (no Route.kt)
+### Root + platform/ — app init, startup state, and entry
 - com/vayunmathur/fooddelivery/FoodDeliveryApplication.kt
 - com/vayunmathur/fooddelivery/MainActivity.kt
+- com/vayunmathur/fooddelivery/Route.kt — `Route.Loading` startup route, five tab routes, pushed detail routes, and dialog routes
+- com/vayunmathur/fooddelivery/Navigation.kt — `MainNavigation` host registering `Route.Loading` (`LoadingPage()`), tab entries, and detail/dialog entries
 - com/vayunmathur/fooddelivery/platform/AppInit.kt
+- com/vayunmathur/fooddelivery/platform/FoodDeliveryViewModel.kt — owns startup local-state hydration (`hasLoaded: StateFlow<Boolean>` across `AppInit`, `CartStore`, `AddressStore`) and session cart state
 ### api/ — backend client
 - com/vayunmathur/fooddelivery/api/BitesApi.kt
 ### data/ — cart, addresses, models
@@ -41,6 +44,7 @@ _Install: ./install fooddelivery (dev by default)._
 - com/vayunmathur/fooddelivery/notifications/OrderTrackingService.kt
 - com/vayunmathur/fooddelivery/notifications/OrderLiveUpdate.kt
 ### ui/ — browse, cart, checkout, orders, account
+- com/vayunmathur/fooddelivery/ui/FoodDeliveryLoadingScreen.kt — stateless startup loading screen for `Route.Loading` (home chrome inside `FoodDeliveryTabs` with scaffold refresh indicator and clean empty body)
 - com/vayunmathur/fooddelivery/ui/HomeScreen.kt
 - com/vayunmathur/fooddelivery/ui/DealsScreen.kt
 - com/vayunmathur/fooddelivery/ui/RestaurantScreen.kt

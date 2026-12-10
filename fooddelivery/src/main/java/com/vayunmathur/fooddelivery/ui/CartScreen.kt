@@ -1,6 +1,7 @@
 package com.vayunmathur.fooddelivery.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -40,9 +41,12 @@ fun CartScreen(
     onCheckout: () -> Unit,
     // Asks the host to open the modifier picker route for a cart line.
     onEditModifiers: (Int, CartItem) -> Unit = { _, _ -> },
+    loading: Boolean = false,
 ) {
-    AppScaffold(topBar = {}) { padding ->
-        if (items.isEmpty()) {
+    AppScaffold(topBar = {}, isRefreshing = loading, refreshEnabled = false) { padding ->
+        if (loading) {
+            Box(Modifier.fillMaxSize().padding(padding))
+        } else if (items.isEmpty()) {
             EmptyState(
                 title = stringResource(R.string.your_cart_is_empty),
                 message = stringResource(R.string.add_items_from_a_restaurant),

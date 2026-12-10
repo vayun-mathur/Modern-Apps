@@ -9,6 +9,8 @@ import kotlinx.serialization.Serializable
 
 /** Navigation destinations for browsing, checkout, order tracking, and email verification. */
 sealed interface Route : NavKey {
+    /** Startup loading route shown until initial local auth, saved address, and cart state hydrate. */
+    @Serializable data object Loading : Route
     /** The Home tab (restaurant browse). Sibling of the other tab routes. */
     @Serializable data object Home : Route
     /** The Cart tab. Sibling of the other tab routes. */

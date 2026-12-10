@@ -17,6 +17,7 @@ import com.vayunmathur.fooddelivery.data.MenuItem
 import com.vayunmathur.fooddelivery.intents.OrderLookupIntent
 import com.vayunmathur.fooddelivery.notifications.OrderLiveUpdate
 import com.vayunmathur.fooddelivery.platform.AppInit
+import com.vayunmathur.fooddelivery.platform.FoodDeliveryViewModel
 import com.vayunmathur.library.intents.fooddelivery.OrderLookupRequest
 import com.vayunmathur.library.network.SimpleResponse
 import com.vayunmathur.library.util.NavBackStack
@@ -215,5 +216,25 @@ class FoodWave3MainActivityTest {
         idleLoops()
         assertFalse(activity.isFinishing)
         controller.pause().stop().destroy()
+    }
+
+    @Test fun loadingRouteSerializesAndHydrationMarksLoadedEvenWhenEmpty() {
+        val json = kotlinx.serialization.json.Json
+        val encoded = json.encodeToString(Route.Loading.serializer(), Route.Loading)
+        assertEquals(Route.Loading, json.decodeFromString(Route.Loading.serializer(), encoded))
+
+        ctx.getSharedPreferences("fooddelivery_cart", Context.MODE_PRIVATE).edit().clear().commit()
+        ctx.getSharedPreferences("fooddelivery_addresses", Context.MODE_PRIVATE).edit().clear().commit()
+        val vm = FoodDeliveryViewModel()
+        assertFalse(vm.hasLoaded.value)
+        vm.hydrate(ctx)
+        val deadline = System.currentTimeMillis() + 10_000
+        while (!vm.hasLoaded.value && System.currentTimeMillis() < deadline) {
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper())
+                .idleFor(100, java.util.concurrent.TimeUnit.MILLISECONDS)
+            Thread.sleep(20)
+        }
+        assertTrue(vm.hasLoaded.value, "hasLoaded should flip true even when cart and addresses are empty")
+        assertTrue(vm.cart.isEmpty())
     }
 }

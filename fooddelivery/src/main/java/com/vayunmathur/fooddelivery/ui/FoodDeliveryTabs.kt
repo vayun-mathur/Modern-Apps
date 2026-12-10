@@ -26,5 +26,9 @@ internal fun FoodDeliveryTabs(
             RouteTab(Route.Account, "Account", { IconPerson() }),
         )
     }
-    TabbedPagerScaffold(backStack = backStack, tabs = tabs) { content() }
+    TabbedPagerScaffold(
+        backStack = backStack,
+        tabs = tabs,
+        loadingRoute = Route.Loading,
+    ) { content() }
 }

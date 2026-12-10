@@ -4,21 +4,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.vayunmathur.fooddelivery.Navigation
 import com.vayunmathur.fooddelivery.Route
-import com.vayunmathur.fooddelivery.data.CartItem
-import com.vayunmathur.fooddelivery.data.CartStore
-import com.vayunmathur.library.ui.AlertDialog
-import com.vayunmathur.library.ui.Button
-import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.TextButton
-import com.vayunmathur.library.util.rememberNavBackStack
+import com.vayunmathur.fooddelivery.platform.FoodDeliveryViewModel
+import com.vayunmathur.library.util.rememberLoadingNavBackStack
 
 @Composable
 internal fun FoodDeliveryApp(
@@ -26,50 +19,56 @@ internal fun FoodDeliveryApp(
     openRestaurantId: MutableState<Int?>,
     openCheckout: MutableState<Boolean>,
     verifyEmail: MutableState<Route.EmailVerification?>,
+    viewModel: FoodDeliveryViewModel = viewModel(),
 ) {
     val context = LocalContext.current
-    val backStack = rememberNavBackStack<Route>(Route.Home)
+    LaunchedEffect(viewModel) { viewModel.hydrate(context) }
+    val hasLoaded by viewModel.hasLoaded.collectAsStateWithLifecycle()
+    val initialExtra = remember {
+        buildList<Route> {
+            trackOrderId.value?.let { add(Route.OrderTracking(it)) }
+            openRestaurantId.value?.let { add(Route.Restaurant(it)) }
+            if (openCheckout.value) add(Route.Checkout)
+            verifyEmail.value?.let { add(it) }
+        }
+    }
+    val backStack = rememberLoadingNavBackStack<Route>(
+        loading = Route.Loading,
+        ready = hasLoaded,
+        target = { Route.Home },
+        extra = initialExtra,
+    )
 
     // A notification tap deep-links to that order's tracking screen.
     LaunchedEffect(trackOrderId.value) {
         val id = trackOrderId.value ?: return@LaunchedEffect
-        backStack.add(Route.OrderTracking(id))
+        val route = Route.OrderTracking(id)
+        if (backStack.last() != route) backStack.add(route)
         trackOrderId.value = null
     }
 
     // A fooddelivery://restaurant/<id> deep link opens that restaurant's page.
     LaunchedEffect(openRestaurantId.value) {
         val id = openRestaurantId.value ?: return@LaunchedEffect
-        backStack.add(Route.Restaurant(id))
+        val route = Route.Restaurant(id)
+        if (backStack.last() != route) backStack.add(route)
         openRestaurantId.value = null
     }
 
     // A fooddelivery://checkout deep link opens checkout for the current cart.
     LaunchedEffect(openCheckout.value) {
         if (!openCheckout.value) return@LaunchedEffect
-        backStack.add(Route.Checkout)
+        if (backStack.last() != Route.Checkout) backStack.add(Route.Checkout)
         openCheckout.value = false
     }
 
     LaunchedEffect(verifyEmail.value) {
         val route = verifyEmail.value ?: return@LaunchedEffect
-        backStack.add(route)
+        if (backStack.last() != route) backStack.add(route)
         verifyEmail.value = null
     }
-    // Restoring the cart is a prefs read plus a JSON decode, so it happens off the main
-    // thread rather than in the remember initialiser. Anything added while the read was in
-    // flight stays in the cart, and is re-persisted alongside the restored lines.
-    val cart = remember { mutableStateListOf<CartItem>() }
-    LaunchedEffect(Unit) {
-        val saved = CartStore.getAll(context)
-        if (saved.isEmpty()) return@LaunchedEffect
-        val addedMeanwhile = cart.isNotEmpty()
-        cart.addAll(0, saved)
-        if (addedMeanwhile) CartStore.save(context, cart)
-    }
 
-    Navigation(backStack = backStack, cart = cart)
-
+    Navigation(backStack = backStack, cart = viewModel.cart, hasLoaded = hasLoaded)
 }
 
 

@@ -8,11 +8,13 @@ import com.vayunmathur.fooddelivery.platform.pushDetail
 import com.vayunmathur.fooddelivery.ui.AccountScreen
 import com.vayunmathur.fooddelivery.ui.CartScreen
 import com.vayunmathur.fooddelivery.ui.DealsScreen
-import com.vayunmathur.fooddelivery.ui.detailEntries
+import com.vayunmathur.fooddelivery.ui.FoodDeliveryLoadingScreen
 import com.vayunmathur.fooddelivery.ui.FoodDeliveryTabs
 import com.vayunmathur.fooddelivery.ui.HomeScreen
 import com.vayunmathur.fooddelivery.ui.OrdersScreen
+import com.vayunmathur.fooddelivery.ui.detailEntries
 import com.vayunmathur.library.util.ListPage
+import com.vayunmathur.library.util.LoadingPage
 import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.SiblingPage
@@ -21,9 +23,15 @@ import com.vayunmathur.library.util.SiblingPage
 fun Navigation(
     backStack: NavBackStack<Route>,
     cart: androidx.compose.runtime.snapshots.SnapshotStateList<CartItem>,
+    hasLoaded: Boolean = true,
 ) {
     val context = LocalContext.current
     MainNavigation(backStack) {
+        entry<Route.Loading>(metadata = LoadingPage()) {
+            FoodDeliveryTabs(backStack) {
+                FoodDeliveryLoadingScreen()
+            }
+        }
         entry<Route.Home>(metadata = ListPage() + SiblingPage()) {
             FoodDeliveryTabs(backStack) {
                 HomeScreen(onMerchantClick = { id -> backStack.pushDetail(Route.Restaurant(id)) })
@@ -48,6 +56,7 @@ fun Navigation(
                             )
                         )
                     },
+                    loading = !hasLoaded,
                 )
             }
         }

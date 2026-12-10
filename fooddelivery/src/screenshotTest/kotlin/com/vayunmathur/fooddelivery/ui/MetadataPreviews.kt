@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
+import com.vayunmathur.fooddelivery.Route
 import com.vayunmathur.fooddelivery.data.CartItem
 import com.vayunmathur.fooddelivery.data.Customer
 import com.vayunmathur.fooddelivery.data.CustomerSavings
@@ -26,6 +27,7 @@ import com.vayunmathur.fooddelivery.data.Modifier as DataModifier
 import com.vayunmathur.fooddelivery.data.ModifierGroup
 import com.vayunmathur.fooddelivery.data.SelectedModifier
 import com.vayunmathur.library.ui.DynamicTheme
+import com.vayunmathur.library.util.NavBackStack
 
 /** Phone-shaped, roughly 1080x2340 at xxhdpi — comfortably above the F-Droid minimum. */
 private const val PHONE = "spec:width=411dp,height=891dp,dpi=420"
@@ -505,6 +507,17 @@ class MetadataPreviews {
     fun Preview17OrderFeedbackDialog() {
         DynamicTheme(darkTheme = true) {
             OrderFeedbackDialog(onDismiss = {}, onSubmit = { _, _, _ -> })
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "18-loading", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview18Loading() {
+        DynamicTheme(darkTheme = true) {
+            FoodDeliveryTabs(NavBackStack(arrayOf<Route>(Route.Loading))) {
+                FoodDeliveryLoadingScreen()
+            }
         }
     }
 }
