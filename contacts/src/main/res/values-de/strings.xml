@@ -95,8 +95,6 @@
     <string name="visible_accounts">Angezeigte Accounts</string>
     <!-- Settings button to add a new local contacts account -->
     <string name="add_contacts_account">Account hinzufügen</string>
-    <!-- Dialog prompt to enter name for new local account -->
-    <string name="enter_account_name">Name für einen neuen lokalen Account:</string>
     <!-- Text field label for account name input -->
     <string name="account_name">Accountname</string>
     <!-- Overflow action / dialog title to rename a local account -->
@@ -213,8 +211,6 @@
     <!-- CropPhotoScreen -->
     <!-- TopAppBar title for cropping contact photo -->
     <string name="crop_photo">Foto zuschneiden</string>
-    <!-- Settings: row label for importing contacts from VCF files -->
-    <string name="import_contacts_from_vcf_files">Kontakte von einer vCard-Datei (VCF) importieren</string>
     <!-- Custom label support -->
     <!-- Label for custom label text field -->
     <string name="custom_label">Benutzerdefiniertes Label</string>

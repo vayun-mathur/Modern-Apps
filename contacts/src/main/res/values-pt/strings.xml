@@ -22,7 +22,6 @@
     <string name="change_picture">Mudar</string>
     <string name="visible_accounts">Contas visiveis</string>
     <string name="add_contacts_account">Adicionar Conta de Contactos</string>
-    <string name="enter_account_name">Escolhe um nome para a nova conta local:</string>
     <string name="account_name">Nome de conta</string>
     <string name="delete_contact_title">Apagar contacto</string>
     <string name="delete_contact_confirm">Tens acerteza que queres apagar este contacto? Esta ação não pode ser revertida.</string>

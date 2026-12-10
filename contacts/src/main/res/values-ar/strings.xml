@@ -38,7 +38,6 @@
     <string name="change_picture">تغيير</string>
     <string name="visible_accounts">الحسابات المرئية</string>
     <string name="add_contacts_account">إضافة حساب جهات الاتصال</string>
-    <string name="enter_account_name">أدخل اسمًا للحساب المحلي الجديد:</string>
     <string name="account_name">اسم الحساب</string>
     <string name="rename_account">إعادة تسمية الحساب</string>
     <string name="delete_account">حذف الحساب</string>
@@ -103,7 +102,6 @@
     <string name="add_number_to_contact">إضافة رقم إلى جهة الاتصال</string>
     <string name="create_new_contact">إنشاء جهة اتصال جديدة</string>
     <string name="crop_photo">اقتصاص الصورة</string>
-    <string name="import_contacts_from_vcf_files">استيراد جهات الاتصال من ملفات .vcf</string>
     <string name="custom_label">تسمية مخصصة</string>
     <string name="enter_custom_label">أدخل تسمية مخصصة</string>
     <string name="sim_limited_fields_hint">جهات اتصال بطاقة SIM تُخزِّن فقط الاسم، الهاتف، والبريد الإلكتروني.</string>

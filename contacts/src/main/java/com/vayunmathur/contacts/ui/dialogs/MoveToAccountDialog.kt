@@ -4,13 +4,17 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.contacts.R
 import com.vayunmathur.contacts.data.NewContactRestriction
@@ -55,8 +59,13 @@ fun MoveToAccountDialog(
         // the confirm callback needs.
         AlertDialog(
             onDismissRequest = onDismiss,
+            modifier = Modifier.widthIn(max = 560.dp),
             title = { Text(stringResource(R.string.move_to_sim_warning_title)) },
-            text = { Text(stringResource(R.string.move_to_sim_warning_body, simLabel, dropped)) },
+            text = {
+                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                    Text(stringResource(R.string.move_to_sim_warning_body, simLabel, dropped))
+                }
+            },
             confirmButton = {
                 TextButton(onClick = onConfirm) {
                     Text(
@@ -80,6 +89,7 @@ fun MoveToAccountDialog(
     fun isBlocked(account: ContactAccount) = restriction?.blocks(account.name, account.type) == true
     AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = Modifier.widthIn(max = 560.dp),
         title = { Text(stringResource(R.string.move_to_account)) },
         text = {
             Column(Modifier.fillMaxWidth().heightIn(max = 400.dp)) {
@@ -141,11 +151,15 @@ private fun DestinationRow(
         content = {
             Text(
                 label,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 color = if (enabled) MaterialTheme.colorScheme.onSurface
                 else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
             )
         },
-        supportingContent = supporting?.let { { Text(it) } },
+        supportingContent = supporting?.let {
+            { Text(it, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+        },
         trailingContent = if (selected) {
             { IconCheck() }
         } else null,

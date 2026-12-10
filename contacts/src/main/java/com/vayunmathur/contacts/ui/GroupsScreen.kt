@@ -41,6 +41,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.contacts.R
 import com.vayunmathur.contacts.Route
@@ -139,11 +140,21 @@ fun GroupsScreen(state: GroupsUiState, actions: ContactsActions, expandGroupId: 
                                     Text(
                                         text = group.name,
                                         style = MaterialTheme.typography.bodyLarge,
-                                        fontWeight = FontWeight.Medium
+                                        fontWeight = FontWeight.Medium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
                                     )
                                 },
                                 supportingContent = {
-                                    Text(pluralStringResource(R.plurals.contacts_count, contactsInGroup.size, contactsInGroup.size))
+                                    Text(
+                                        text = pluralStringResource(
+                                            R.plurals.contacts_count,
+                                            contactsInGroup.size,
+                                            contactsInGroup.size,
+                                        ),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
                                 },
                                 leadingContent = {
                                     Box(

@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.contacts.R
 import com.vayunmathur.contacts.data.NewContactRestriction
 import com.vayunmathur.contacts.platform.ContactAccount
@@ -40,7 +41,14 @@ fun AccountSelectorDropdown(
 
     Box(modifier) {
         ListItem(
-            content = { Text(selectedAccount?.name?.ifEmpty { onDevice } ?: stringResource(R.string.select_account)) },
+            content = {
+                Text(
+                    text = selectedAccount?.name?.ifEmpty { onDevice }
+                        ?: stringResource(R.string.select_account),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
             trailingContent = { IconArrowDropDown() },
             modifier = Modifier.clickable { showDropdown = true },
         )
@@ -50,9 +58,18 @@ fun AccountSelectorDropdown(
                 DropdownMenuItem(
                     text = {
                         Column {
-                            Text(account.name.ifEmpty { onDevice })
+                            Text(
+                                text = account.name.ifEmpty { onDevice },
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                             if (blocked && blockedReason != null) {
-                                Text(blockedReason, style = MaterialTheme.typography.bodySmall)
+                                Text(
+                                    text = blockedReason,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
                             }
                         }
                     },

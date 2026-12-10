@@ -96,7 +96,6 @@ fun ContactListPick(
                         EmptyState(
                             title = stringResource(R.string.no_contacts_yet),
                             modifier = Modifier.fillParentMaxSize(),
-                            message = stringResource(R.string.no_contacts_yet_message),
                         )
                     }
                 }

@@ -80,6 +80,7 @@ class SettingsInteractionsPass2Test {
             DynamicTheme { SettingsPage(vm, NavBackStack<Route>(arrayOf(Route.ContactsList))) }
         }
         rule.onNode(hasScrollAction()).performScrollToNode(hasText(str(R.string.visible_accounts), substring = true))
+        rule.onNode(hasScrollAction()).performScrollToNode(hasText("a@gmail.com", substring = true))
         rule.onNodeWithText("a@gmail.com", substring = true).assertExists()
 
         // hide the account through the VM (the same call the checkbox makes);

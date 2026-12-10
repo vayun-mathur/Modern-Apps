@@ -23,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.contacts.R
@@ -74,9 +75,19 @@ fun InsertOrEditContactScreen(
         isRefreshing = !hasLoadedContacts,
         title = {
             Column {
-                Text(stringResource(R.string.add_number_to_contact))
+                Text(
+                    text = stringResource(R.string.add_number_to_contact),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 if (!phone.isNullOrBlank()) {
-                    Text(phone, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        text = phone,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         },
@@ -90,18 +101,28 @@ fun InsertOrEditContactScreen(
             Row(
                 Modifier.fillMaxWidth().padding(16.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                TextButton(onClick = onExit) { Text(stringResource(UiR.string.cancel)) }
+                TextButton(onClick = onExit) {
+                    Text(
+                        text = stringResource(UiR.string.cancel),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
                 Button(onClick = {
                     backStack.setLast(
                         Route.EditContact(
                             contactId = null,
-                            prefill = insertOrEditRoute.prefill
+                            prefill = insertOrEditRoute.prefill,
                         )
                     )
                 }) {
-                    Text(stringResource(R.string.create_new_contact))
+                    Text(
+                        text = stringResource(R.string.create_new_contact),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         },
@@ -110,13 +131,17 @@ fun InsertOrEditContactScreen(
             if (!phone.isNullOrBlank()) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
                     Text(
-                        stringResource(R.string.add_number_to_contact),
+                        text = stringResource(R.string.add_number_to_contact),
                         style = MaterialTheme.typography.titleSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        phone,
+                        text = phone,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }

@@ -18,7 +18,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -94,14 +96,14 @@ fun EventDatePickerDialog(id: String, initialDate: LocalDate?, onDismiss: () -> 
     val today = remember { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date }
     val baseDate = initialDate ?: today
     
-    var includeYear by remember { mutableStateOf(initialDate?.hasYear ?: true) }
-    
+    var includeYear by remember(id, initialDate) { mutableStateOf(initialDate?.hasYear ?: true) }
+
     val years = remember { (PICKER_FIRST_YEAR..PICKER_LAST_YEAR).toList() }
     val months = remember { (1..12).toList() }
 
-    var selectedYear by remember { mutableIntStateOf(pickerInitialYear(baseDate)) }
-    var selectedMonth by remember { mutableIntStateOf(baseDate.monthNumber) }
-    var selectedDay by remember { mutableIntStateOf(baseDate.day) }
+    var selectedYear by remember(id, initialDate) { mutableIntStateOf(pickerInitialYear(baseDate)) }
+    var selectedMonth by remember(id, initialDate) { mutableIntStateOf(baseDate.monthNumber) }
+    var selectedDay by remember(id, initialDate) { mutableIntStateOf(baseDate.day) }
 
     val effectiveYear = if (includeYear) selectedYear else 1604
     val daysInMonth = remember(selectedMonth, effectiveYear) {
@@ -138,8 +140,10 @@ fun EventDatePickerDialog(id: String, initialDate: LocalDate?, onDismiss: () -> 
         },
         text = {
             Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 // Date Preview — region-aware: ordering, month names and punctuation follow system locale.
                 val locale: Locale = LocalLocale.current.platformLocale
@@ -194,12 +198,15 @@ fun EventDatePickerDialog(id: String, initialDate: LocalDate?, onDismiss: () -> 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Text(stringResource(R.string.include_year))
+                    Text(
+                        text = stringResource(R.string.include_year),
+                        modifier = Modifier.weight(1f).padding(end = 8.dp),
+                    )
                     Switch(
                         checked = includeYear,
-                        onCheckedChange = { includeYear = it }
+                        onCheckedChange = { includeYear = it },
                     )
                 }
             }

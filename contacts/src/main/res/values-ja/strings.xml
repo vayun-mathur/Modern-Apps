@@ -35,7 +35,6 @@
     <string name="change_picture">変更</string>
     <string name="visible_accounts">利用可能なアカウント</string>
     <string name="add_contacts_account">連絡先アカウントを追加</string>
-    <string name="enter_account_name">新しいローカルアカウントの名前を入力:</string>
     <string name="account_name">アカウントの名前</string>
     <string name="delete_contact_title">連絡先を削除</string>
     <string name="delete_contact_confirm">この連絡先を削除しても良いでしょうか? この変更は取り消せません。</string>
@@ -86,7 +85,6 @@
     <string name="add_number_to_contact">連絡先に電話番号を追加</string>
     <string name="create_new_contact">新しい連絡先を作成</string>
     <string name="crop_photo">写真の切り抜き</string>
-    <string name="import_contacts_from_vcf_files">連絡先を .vcf ファイルからインポート</string>
     <string name="custom_label">カスタムラベル</string>
     <string name="enter_custom_label">カスタムラベルを入力</string>
 </resources>

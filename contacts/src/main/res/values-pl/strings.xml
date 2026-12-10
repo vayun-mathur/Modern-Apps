@@ -26,7 +26,6 @@
     <string name="change_picture">Zmień</string>
     <string name="visible_accounts">Widoczne konta</string>
     <string name="add_contacts_account">Dodaj konto kontaktów</string>
-    <string name="enter_account_name">Wprowadź nazwę nowego konta lokalnego:</string>
     <string name="account_name">Nazwa konta</string>
     <string name="delete_contact_title">Usuń kontakt</string>
     <string name="delete_contact_confirm">Czy na pewno chcesz usunąć ten kontakt? Tej czynności nie można cofnąć.</string>
@@ -76,7 +75,6 @@
     <string name="add_number_to_contact">Dodaj numer do kontaktu</string>
     <string name="create_new_contact">Utwórz nowy kontakt</string>
     <string name="crop_photo">Przytnij zdjęcie</string>
-    <string name="import_contacts_from_vcf_files">Importuj kontakty z plików .vcf</string>
     <plurals name="import_summary_contacts">
         <item quantity="one"><xliff:g id="count" example="10">%1$d</xliff:g> kontakt gotowy do importu</item>
         <item quantity="few"><xliff:g id="count" example="10">%1$d</xliff:g> kontakty gotowe do zaimportowania</item>

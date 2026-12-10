@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -41,6 +42,7 @@ import com.vayunmathur.library.ui.isCompactHeight
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -204,24 +206,30 @@ fun ImportVcfScreen(
                                 ) {
                                     RadioButton(
                                         selected = importMode == ImportMode.Existing,
-                                        onClick = { importMode = ImportMode.Existing }
+                                        onClick = { importMode = ImportMode.Existing },
                                     )
                                     Spacer(Modifier.width(8.dp))
-                                    Text(stringResource(R.string.import_to_existing_account))
+                                    Text(
+                                        text = stringResource(R.string.import_to_existing_account),
+                                        modifier = Modifier.weight(1f),
+                                    )
                                 }
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clickable { importMode = ImportMode.New }
                                         .padding(vertical = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically
+                                    verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     RadioButton(
                                         selected = importMode == ImportMode.New,
-                                        onClick = { importMode = ImportMode.New }
+                                        onClick = { importMode = ImportMode.New },
                                     )
                                     Spacer(Modifier.width(8.dp))
-                                    Text(stringResource(R.string.create_new_account_option))
+                                    Text(
+                                        text = stringResource(R.string.create_new_account_option),
+                                        modifier = Modifier.weight(1f),
+                                    )
                                 }
                             }
                         }
@@ -246,7 +254,9 @@ fun ImportVcfScreen(
                                             value = newAccountName,
                                             onValueChange = { newAccountName = it },
                                             label = { Text(stringResource(R.string.account_name)) },
-                                            modifier = Modifier.fillMaxWidth()
+                                            singleLine = true,
+                                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                                            modifier = Modifier.fillMaxWidth(),
                                         )
                                     }
                                 }

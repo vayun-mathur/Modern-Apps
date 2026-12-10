@@ -27,7 +27,6 @@ import com.vayunmathur.library.ui.FloatingActionButton
 import com.vayunmathur.library.ui.HorizontalDivider
 import com.vayunmathur.library.ui.IconAdd
 import com.vayunmathur.library.ui.IconArrowDropDown
-import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconDelete
 import com.vayunmathur.library.ui.IconDownload
 import com.vayunmathur.library.ui.IconEdit
@@ -205,16 +204,12 @@ fun SettingsPage(viewModel: ContactViewModel, backStack: NavBackStack<Route>) {
                 )
                 SettingsRow(
                     title = stringResource(R.string.export_contacts),
-                    trailingContent = {
-                        IconButton(onClick = { exportLauncher.launch("contacts.vcf") }) {
-                            IconDownload()
-                        }
-                    },
+                    onClick = { exportLauncher.launch("contacts.vcf") },
+                    trailingContent = { IconDownload() },
                 )
                 HorizontalDivider()
                 SettingsRow(
                     title = stringResource(R.string.import_vcf_file),
-                    supportingText = stringResource(R.string.import_contacts_from_vcf_files),
                     onClick = {
                         importLauncher.launch(arrayOf(
                             "text/vcard",

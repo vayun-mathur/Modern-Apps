@@ -54,8 +54,8 @@ import com.vayunmathur.library.util.NavBackStack
 fun EditContactPage(backStack: NavBackStack<Route>, viewModel: ContactViewModel, editRoute: Route.EditContact, onExit: () -> Unit = { backStack.pop() }) {
     val contactId = editRoute.contactId
     val saveFailedMessage = stringResource(R.string.save_failed)
-    var saveError by remember { mutableStateOf<String?>(null) }
-    var isSaving by remember { mutableStateOf(false) }
+    var saveError by remember(contactId) { mutableStateOf<String?>(null) }
+    var isSaving by remember(contactId) { mutableStateOf(false) }
     val isNewContact = contactId == null
 
     // Initialize the VM draft for this contact. No-op on rotation (same key).
@@ -103,24 +103,27 @@ fun EditContactPage(backStack: NavBackStack<Route>, viewModel: ContactViewModel,
         title = if (isNewContact) stringResource(R.string.add_contact) else stringResource(R.string.edit_contact),
         onClose = cancelAndExit,
         actions = {
-            Button(onClick = {
-                if (isSaving) return@Button
-                isSaving = true
-                viewModel.saveEditDraft { ok, err, savedId ->
-                    isSaving = false
-                    if (ok) {
-                        // A saved SIM contact comes back under a new id; repoint the details
-                        // page underneath so it shows the edit instead of "not found"/stale data.
-                        if (contactId != null && savedId != null && savedId != contactId) {
-                            val idx = backStack.backStack.lastIndexOf(Route.ContactDetail(contactId))
-                            if (idx >= 0) backStack.set(idx, Route.ContactDetail(savedId))
+            Button(
+                enabled = !isSaving,
+                onClick = {
+                    if (isSaving) return@Button
+                    isSaving = true
+                    viewModel.saveEditDraft { ok, err, savedId ->
+                        isSaving = false
+                        if (ok) {
+                            // A saved SIM contact comes back under a new id; repoint the details
+                            // page underneath so it shows the edit instead of "not found"/stale data.
+                            if (contactId != null && savedId != null && savedId != contactId) {
+                                val idx = backStack.backStack.lastIndexOf(Route.ContactDetail(contactId))
+                                if (idx >= 0) backStack.set(idx, Route.ContactDetail(savedId))
+                            }
+                            onExit()
+                        } else {
+                            saveError = err ?: saveFailedMessage
                         }
-                        onExit()
-                    } else {
-                        saveError = err ?: saveFailedMessage
                     }
-                }
-            }) {
+                },
+            ) {
                 Text(stringResource(UiR.string.save))
             }
         },
@@ -152,21 +155,13 @@ fun EditContactPage(backStack: NavBackStack<Route>, viewModel: ContactViewModel,
                     viewModel.setLastSelectedAccount(name, type)
                 }
                 Spacer(Modifier.height(gap))
-                if (isSimAccount) {
-                    Text(
-                        stringResource(R.string.sim_limited_fields_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Spacer(Modifier.height(smallGap))
-                }
-            } else if (isSimAccount) {
+            }
+            if (isSimAccount) {
                 Text(
                     stringResource(R.string.sim_limited_fields_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(Modifier.height(smallGap))
             }

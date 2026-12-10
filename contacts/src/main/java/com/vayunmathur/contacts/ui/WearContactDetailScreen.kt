@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -31,6 +32,7 @@ import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Scaffold
 import androidx.wear.compose.material.Text
 import androidx.wear.compose.material.TimeText
+import com.vayunmathur.contacts.R
 import com.vayunmathur.contacts.platform.PackageUtils
 import com.vayunmathur.contacts.platform.WearDeviceCapabilities
 import com.vayunmathur.library.ui.IconCall
@@ -64,7 +66,7 @@ fun WearContactDetailScreen(
     capabilities: WearDeviceCapabilities,
     onDeleted: () -> Unit = {},
 ) {
-    var confirmingDelete by remember { mutableStateOf(false) }
+    var confirmingDelete by remember(contact.id) { mutableStateOf(false) }
     LaunchedEffect(capabilities.phoneReachable) {
         if (!capabilities.phoneReachable) confirmingDelete = false
     }
@@ -90,9 +92,13 @@ fun WearContactDetailScreen(
             }
             item {
                 Text(
-                    text = contact.name,
+                    text = contact.name.ifBlank {
+                        contact.phones.firstOrNull() ?: stringResource(R.string.no_name)
+                    },
                     style = MaterialTheme.typography.title3,
                     textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 12.dp, vertical = 6.dp),
@@ -182,7 +188,7 @@ fun WearContactDetailScreen(
             } else {
                 item {
                     Text(
-                        text = "Phone offline — connect to open or delete.",
+                        text = "Phone offline",
                         style = MaterialTheme.typography.caption2,
                         textAlign = TextAlign.Center,
                         modifier = Modifier

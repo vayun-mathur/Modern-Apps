@@ -23,7 +23,6 @@
     <string name="addresses">Adresy</string>
     <string name="add_picture">Přidat obrázek</string>
     <string name="visible_accounts">Viditelné Účty</string>
-    <string name="enter_account_name">Zadejte jméno pro nový lokální účet:</string>
     <string name="account_name">Název Účtu</string>
     <string name="delete_contact_title">Smazat kontakt</string>
     <string name="import_contacts">Importovat kontakty</string>
@@ -94,5 +93,4 @@
     <string name="add_number_to_contact">Přidat číslo ke kontaktu</string>
     <string name="create_new_contact">Vytvořit nový kontakt</string>
     <string name="crop_photo">Oříznout fotku</string>
-    <string name="import_contacts_from_vcf_files">Importovat kontakty z .vcf souborů</string>
 </resources>

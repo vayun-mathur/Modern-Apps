@@ -8,13 +8,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
-import androidx.wear.compose.material.Chip
-import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.MaterialTheme
+import androidx.wear.compose.material.Scaffold
 import androidx.wear.compose.material.Text
+import androidx.wear.compose.material.TimeText
+import com.vayunmathur.contacts.R
 import com.vayunmathur.contacts.data.WearSnapshot
 import com.vayunmathur.contacts.platform.WearDeviceCapabilities
 
@@ -43,15 +45,17 @@ fun WearContactsApp(
                 )
             } else {
                 // Contact left the snapshot (deleted/resynced): never a blank screen.
-                ScalingLazyColumn {
-                    item {
-                        Text(
-                            text = "This contact is no longer on this watch.",
-                            style = MaterialTheme.typography.body2,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 4.dp),
-                        )
+                Scaffold(timeText = { TimeText() }) {
+                    ScalingLazyColumn {
+                        item {
+                            Text(
+                                text = stringResource(R.string.contact_not_found),
+                                style = MaterialTheme.typography.body2,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                            )
+                        }
                     }
                 }
             }

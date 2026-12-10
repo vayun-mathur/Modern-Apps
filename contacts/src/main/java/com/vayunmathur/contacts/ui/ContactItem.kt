@@ -134,18 +134,28 @@ fun ContactItem(
                         name.lastName.takeIf { it.isNotBlank() }?.let { "lastname" to it },
                         name.nameSuffix.takeIf { it.isNotBlank() }?.let { "namesuffix" to it },
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        parts.forEach { (slot, part) ->
-                            Text(
-                                text = part,
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = FontWeight.Medium,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = if (sharedKey == null) Modifier
-                                else Modifier.sharedText("contact-$slot-$sharedKey"),
-                            )
+                    if (parts.isNotEmpty()) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            parts.forEach { (slot, part) ->
+                                Text(
+                                    text = part,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    fontWeight = FontWeight.Medium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = if (sharedKey == null) Modifier
+                                    else Modifier.sharedText("contact-$slot-$sharedKey"),
+                                )
+                            }
                         }
+                    } else if (contact.nickname.nickname.isBlank() && !showOrg) {
+                        Text(
+                            text = stringResource(R.string.no_name),
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                     if (contact.nickname.nickname.isNotBlank()) {
                         Text(
@@ -171,7 +181,9 @@ fun ContactItem(
                         Text(
                             text = contactGroups.joinToString(", ") { it.name },
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.primary
+                            color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -199,7 +211,11 @@ fun ContactItem(
                 Spacer(Modifier.height(4.dp))
                 ListItem(
                     content = {
-                        Text(text = label)
+                        Text(
+                            text = label,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     },
                     modifier = Modifier.clickable {
                         dropdownListClick(idx)

@@ -114,10 +114,7 @@ internal fun NavGraphEntries(
         entry<Route.AddGroupDialog>(metadata = DialogPage()) {
             AddGroupDialog(
                 onDismiss = { backStack.pop() },
-                onConfirm = { name ->
-                    viewModel.addGroup(name)
-                    backStack.pop()
-                },
+                onConfirm = { name -> viewModel.addGroup(name) },
             )
         }
 

@@ -30,7 +30,6 @@
     <string name="change_picture">Cambia</string>
     <string name="visible_accounts">Account visibili</string>
     <string name="add_contacts_account">Aggiungi account contatti</string>
-    <string name="enter_account_name">Inserisci un nome per il nuovo account locale:</string>
     <string name="account_name">Nome account</string>
     <string name="delete_contact_title">Elimina contatto</string>
     <string name="delete_contact_confirm">Sei sicuro di voler eliminare questo contatto? Questa operazione è irreversibile.</string>
@@ -98,7 +97,6 @@
     <string name="add_number_to_contact">Aggiungi numero al contatto</string>
     <string name="create_new_contact">Crea nuovo contatto</string>
     <string name="crop_photo">Ritaglia foto</string>
-    <string name="import_contacts_from_vcf_files">Importa contatti da file .vcf</string>
     <string name="custom_label">Etichetta personalizzata</string>
     <string name="enter_custom_label">Inserisci etichetta personalizzata</string>
     <string name="sim_limited_fields_hint">I contatti della SIM memorizzano solamente nome, numero di telefono e email.</string>

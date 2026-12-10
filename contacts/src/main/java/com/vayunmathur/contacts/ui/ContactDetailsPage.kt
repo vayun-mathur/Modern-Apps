@@ -6,8 +6,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -20,7 +20,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.contacts.R
 import com.vayunmathur.contacts.data.Contact
-import com.vayunmathur.contacts.data.isSimAccountType
 import com.vayunmathur.contacts.ui.dialogs.MoveDialogHost
 import com.vayunmathur.contacts.platform.ContactDetailsUiState
 import com.vayunmathur.contacts.platform.ContactPlatforms
@@ -28,25 +27,16 @@ import com.vayunmathur.contacts.platform.ContactViewModel
 import com.vayunmathur.contacts.platform.contactFlow
 import com.vayunmathur.contacts.platform.ContactsActions
 import com.vayunmathur.contacts.platform.PackageUtils
-import com.vayunmathur.library.ui.DetailLazyColumn
+import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
-import com.vayunmathur.library.ui.IconButton
-import com.vayunmathur.library.ui.IconDelete
-import com.vayunmathur.library.ui.IconEdit
-import com.vayunmathur.library.ui.IconMove
-import com.vayunmathur.library.ui.IconShare
-import com.vayunmathur.library.ui.IconStar
-import com.vayunmathur.library.ui.IconStarBorder
-import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.ringtonePickerIntent
 import com.vayunmathur.library.ui.ringtonePickerResult
-import com.vayunmathur.library.ui.staggeredEntrance
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 /** Binds [ContactViewModel] to the stateless [ContactDetailsScreen]. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ContactDetailsPage(
     viewModel: ContactViewModel,
@@ -68,13 +58,19 @@ fun ContactDetailsPage(
     val contact = contactFromFlow ?: contactFromProvider
 
     if (contact == null) {
-        if (!hasLoadedContacts && contactsList.isEmpty()) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.Center) {
-                Text("Loading\u2026")
-            }
-        } else {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.Center) {
-                Text(stringResource(R.string.contact_not_found))
+        val isLoading = !hasLoadedContacts && contactsList.isEmpty()
+        AppScaffold(
+            title = "",
+            isRefreshing = isLoading,
+            onNavigateBack = if (showBackButton) onBack else null,
+        ) { padding ->
+            if (isLoading) {
+                Box(modifier = Modifier.fillMaxSize().padding(padding))
+            } else {
+                EmptyState(
+                    title = stringResource(R.string.contact_not_found),
+                    modifier = Modifier.fillMaxSize().padding(padding),
+                )
             }
         }
         return

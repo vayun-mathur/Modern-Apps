@@ -31,7 +31,6 @@
     <string name="change_picture">更改</string>
     <string name="visible_accounts">可见账号</string>
     <string name="add_contacts_account">添加联系人账号</string>
-    <string name="enter_account_name">请输入新本地账号的名称：</string>
     <string name="account_name">账号名称</string>
     <string name="delete_contact_title">删除联系人</string>
     <string name="delete_contact_confirm">确定要删除此联系人吗？此操作无法撤销。</string>
@@ -82,7 +81,6 @@
     <string name="add_number_to_contact">将号码添加到联系人</string>
     <string name="create_new_contact">创建新联系人</string>
     <string name="crop_photo">裁剪照片</string>
-    <string name="import_contacts_from_vcf_files">从 .vcf 文件导入联系人</string>
     <string name="custom_label">自定义标签</string>
     <string name="enter_custom_label">输入自定义标签</string>
     <string name="rename_account">重命名账号</string>

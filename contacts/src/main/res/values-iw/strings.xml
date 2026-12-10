@@ -42,7 +42,6 @@
     <string name="ringtone">צלצול</string>
     <string name="select_ringtone">בחירת צלצול</string>
     <string name="rename_account">שינוי שם לחשבון</string>
-    <string name="enter_account_name">נא לבחור שם לחשבון המקומי החדש:</string>
     <string name="delete_account">מחיקת חשבון</string>
     <string name="delete_local_account_confirm">למחוק חשבון זה יחד עם כל אנשי הקשר השמורים בו? לא ניתן לבטל פעולה זו.</string>
     <string name="account_name_exists">כבר קיים חשבון בשם זה</string>

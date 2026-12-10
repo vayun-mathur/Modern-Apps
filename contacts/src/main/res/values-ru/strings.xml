@@ -31,7 +31,6 @@
     <string name="change_picture">Изменить</string>
     <string name="visible_accounts">Отображаемые учётки</string>
     <string name="add_contacts_account">Добавить учётку</string>
-    <string name="enter_account_name">Введите имя для новой локальной учётки:</string>
     <string name="account_name">Имя учётки</string>
     <string name="delete_contact_title">Удалить контакт</string>
     <string name="delete_contact_confirm">Вы уверены, что хотите удалить этот контакт? Это действие необратимо.</string>
@@ -76,7 +75,6 @@
     <string name="add_number_to_contact">Добавить номер телефона</string>
     <string name="create_new_contact">Новый контакт</string>
     <string name="crop_photo">Обрезать Фото</string>
-    <string name="import_contacts_from_vcf_files">Импорт контактов из файлов .vcf</string>
     <string name="custom_label">Кастомный лейбл</string>
     <string name="enter_custom_label">Введите название лейбла</string>
     <plurals name="delete_selected_contacts_confirm">

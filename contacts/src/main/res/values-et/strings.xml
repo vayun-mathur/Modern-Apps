@@ -26,7 +26,6 @@
     <string name="change_picture">Muuda</string>
     <string name="visible_accounts">Nähtavad kasutajakontod</string>
     <string name="add_contacts_account">Lisa kontaktide kasutajakonto</string>
-    <string name="enter_account_name">Sisesta nimi uue kohaliku kasutajakonto jaoks:</string>
     <string name="account_name">Kasutajakonto nimi</string>
     <string name="delete_contact_title">Kustuta kontakt</string>
     <string name="grant_contacts_permission">Palun anna õigused kontaktide kasutamiseks</string>
@@ -86,7 +85,6 @@
     <string name="add_number_to_contact">Lisa telefoninumber kontaktile</string>
     <string name="create_new_contact">Lisa uus kontakt</string>
     <string name="crop_photo">Kadreeri fotot</string>
-    <string name="import_contacts_from_vcf_files">Impordi kontaktid .vcf failist</string>
     <string name="custom_label">Sinu lisatud silt</string>
     <string name="enter_custom_label">Sisesta sinu soovitud silt</string>
     <string name="sim_limited_fields_hint">SIM-kaardi andmetesse saad kontaktidest salvestada vaid nime, telefoninumbri ja e-posti aadressi.</string>

@@ -35,7 +35,6 @@
     <string name="change_picture">Ändra</string>
     <string name="visible_accounts">Synliga konton</string>
     <string name="add_contacts_account">Lägg till kontaktkonto</string>
-    <string name="enter_account_name">Ange ett namn för det nya lokala kontot:</string>
     <string name="account_name">Kontonamn</string>
     <string name="rename_account">Byt namn på konto</string>
     <string name="delete_account">Ta bort konto</string>
@@ -94,7 +93,6 @@
     <string name="add_number_to_contact">Lägg till nummer i kontakt</string>
     <string name="create_new_contact">Skapa ny kontakt</string>
     <string name="crop_photo">Beskär foto</string>
-    <string name="import_contacts_from_vcf_files">Importera kontakter från .vcf-filer</string>
     <string name="custom_label">Anpassad etikett</string>
     <string name="enter_custom_label">Ange anpassad etikett</string>
     <string name="sim_limited_fields_hint">SIM-kontakter lagrar endast namn, telefon och e-post.</string>

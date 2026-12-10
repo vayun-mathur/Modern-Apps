@@ -149,7 +149,13 @@ internal fun DatesSection(contact: Contact, details: ContactDetails) {
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
     val locale = LocalLocale.current.platformLocale
-    GroupedSection(title = stringResource(R.string.about_name, contact.name.firstName)) {
+    val firstName = contact.name.firstName.trim()
+    val sectionTitle = if (firstName.isNotEmpty()) {
+        stringResource(R.string.about_name, firstName)
+    } else {
+        stringResource(R.string.dates)
+    }
+    GroupedSection(title = sectionTitle) {
         val birthday = contact.birthday
         if (birthday != null) {
             val birthdayText = birthday.startDate.formatDisplay(locale)

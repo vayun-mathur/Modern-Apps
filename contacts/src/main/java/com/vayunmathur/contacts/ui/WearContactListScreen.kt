@@ -4,12 +4,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
@@ -21,7 +25,9 @@ import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Scaffold
 import androidx.wear.compose.material.Text
 import androidx.wear.compose.material.TimeText
+import com.vayunmathur.contacts.R
 import com.vayunmathur.contacts.data.WearSnapshot
+import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.wearlink.contacts.WearContact
 import com.vayunmathur.library.wearlink.contacts.WearContactSearch
 
@@ -45,11 +51,18 @@ fun WearContactListScreen(
                     value = query,
                     onValueChange = onQueryChange,
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     textStyle = TextStyle(color = Color.White, fontSize = 14.sp),
                     cursorBrush = SolidColor(MaterialTheme.colors.primary),
                     decorationBox = { inner ->
                         if (query.isEmpty()) {
-                            Text("Search contacts", color = Color.Gray, fontSize = 14.sp)
+                            Text(
+                                text = stringResource(UiR.string.search),
+                                color = Color.Gray,
+                                fontSize = 14.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                         }
                         inner()
                     },
@@ -62,7 +75,7 @@ fun WearContactListScreen(
                 item {
                     Text(
                         text = if (snapshot.contacts.isEmpty()) {
-                            "No contacts yet.\nOpen Contacts on your phone to sync."
+                            "No contacts yet.\nSync from phone."
                         } else {
                             "No matches"
                         },
@@ -75,6 +88,14 @@ fun WearContactListScreen(
                 }
             }
             items(filtered, key = { it.id }) { contact ->
+                val primaryText = contact.name.ifBlank {
+                    contact.phones.firstOrNull() ?: stringResource(R.string.no_name)
+                }
+                val secondaryText = if (contact.name.isNotBlank()) {
+                    contact.phones.firstOrNull()
+                } else {
+                    contact.phones.getOrNull(1) ?: contact.emails.firstOrNull()
+                }
                 Chip(
                     onClick = { onContactClick(contact) },
                     icon = {
@@ -85,12 +106,19 @@ fun WearContactListScreen(
                     },
                     label = {
                         Text(
-                            contact.name.ifBlank { contact.phones.firstOrNull() ?: "" },
+                            text = primaryText,
                             maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     },
-                    secondaryLabel = contact.phones.firstOrNull()?.let { phone ->
-                        { Text(phone, maxLines = 1) }
+                    secondaryLabel = secondaryText?.let { sub ->
+                        {
+                            Text(
+                                text = sub,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     },
                     colors = ChipDefaults.secondaryChipColors(),
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),

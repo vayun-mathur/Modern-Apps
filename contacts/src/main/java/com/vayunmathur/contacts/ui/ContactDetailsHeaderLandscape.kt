@@ -10,9 +10,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.vayunmathur.contacts.R
 import com.vayunmathur.contacts.data.Contact
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
@@ -77,31 +79,40 @@ internal fun ProfileNameColumn(
             name.lastName.takeIf { it.isNotBlank() }?.let { "lastname" to it },
             name.nameSuffix.takeIf { it.isNotBlank() }?.let { "namesuffix" to it },
         )
-        FlowRow(
-            // Full width so the arrangement always has room to centre within. Without it the row
-            // shrinks to its content and relies on the parent Column to centre it, which silently
-            // stops working once a name is wide enough to fill the width - the point at which each
-            // wrapped line needs centring most.
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = if (startAligned) {
-                Arrangement.spacedBy(6.dp, androidx.compose.ui.Alignment.Start)
-            } else {
-                Arrangement.spacedBy(
-                    6.dp,
-                    androidx.compose.ui.Alignment.CenterHorizontally,
-                )
-            },
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            parts.forEach { (slot, label) ->
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    textAlign = if (startAligned) TextAlign.Start else TextAlign.Center,
-                    modifier = Modifier.sharedText("contact-$slot-${contact.id}"),
-                )
+        if (parts.isNotEmpty()) {
+            FlowRow(
+                // Full width so the arrangement always has room to centre within. Without it the row
+                // shrinks to its content and relies on the parent Column to centre it, which silently
+                // stops working once a name is wide enough to fill the width - the point at which each
+                // wrapped line needs centring most.
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = if (startAligned) {
+                    Arrangement.spacedBy(6.dp, androidx.compose.ui.Alignment.Start)
+                } else {
+                    Arrangement.spacedBy(
+                        6.dp,
+                        androidx.compose.ui.Alignment.CenterHorizontally,
+                    )
+                },
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                parts.forEach { (slot, label) ->
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        textAlign = if (startAligned) TextAlign.Start else TextAlign.Center,
+                        modifier = Modifier.sharedText("contact-$slot-${contact.id}"),
+                    )
+                }
             }
+        } else if (contact.nickname.nickname.isBlank() && contact.org.company.isBlank()) {
+            Text(
+                text = stringResource(R.string.no_name),
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = if (startAligned) TextAlign.Start else TextAlign.Center,
+            )
         }
         if (contact.nickname.nickname.isNotBlank()) {
             Text(
@@ -111,12 +122,14 @@ internal fun ProfileNameColumn(
                 modifier = Modifier.sharedText("contact-nickname-${contact.id}"),
             )
         }
-        Text(
-            text = contact.org.company,
-            style = MaterialTheme.typography.bodyLarge,
-            fontWeight = FontWeight.SemiBold,
-            textAlign = if (startAligned) TextAlign.Start else TextAlign.Center,
-            modifier = Modifier.sharedText("contact-company-${contact.id}")
-        )
+        if (contact.org.company.isNotBlank()) {
+            Text(
+                text = contact.org.company,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = if (startAligned) TextAlign.Start else TextAlign.Center,
+                modifier = Modifier.sharedText("contact-company-${contact.id}"),
+            )
+        }
     }
 }

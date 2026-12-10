@@ -105,8 +105,6 @@
     <string name="visible_accounts">Visible Accounts</string>
     <!-- Settings button to add a new local contacts account -->
     <string name="add_contacts_account">Add Contacts Account</string>
-    <!-- Dialog prompt to enter name for new local account -->
-    <string name="enter_account_name">Enter a name for the new local account:</string>
     <!-- Text field label for account name input -->
     <string name="account_name">Account Name</string>
     <!-- Overflow action / dialog title to rename a local account -->
@@ -114,21 +112,21 @@
     <!-- Overflow action / dialog title to delete a local account -->
     <string name="delete_account">Delete account</string>
     <!-- Confirmation message when deleting a local account and its contacts -->
-    <string name="delete_local_account_confirm">Delete this account and all its contacts? This cannot be undone.</string>
+    <string name="delete_local_account_confirm">Delete this account and its contacts?</string>
     <!-- Error toast when the new account name is already used -->
-    <string name="account_name_exists">An account with that name already exists</string>
+    <string name="account_name_exists">Account name already exists</string>
 
     <!-- Delete contact flow -->
     <!-- Dialog title for delete single contact confirmation -->
     <string name="delete_contact_title">Delete contact</string>
     <!-- Confirmation message for deleting contact without showing name -->
-    <string name="delete_contact_confirm">Are you sure you want to delete this contact? This action cannot be undone.</string>
+    <string name="delete_contact_confirm">Delete this contact?</string>
     <!-- Confirmation message with contact name quoted. %1$s = contact display name -->
-    <string name="delete_contact_name_confirm">Are you sure you want to delete \"<xliff:g id="contact_name" example="John Doe">%1$s</xliff:g>\"? This action cannot be undone.</string>
+    <string name="delete_contact_name_confirm">Delete \"<xliff:g id="contact_name" example="John Doe">%1$s</xliff:g>\"?</string>
 
     <!-- MainActivity permissions and hints -->
     <!-- Permission screen message when contacts permission not granted -->
-    <string name="grant_contacts_permission">Please grant contacts permission</string>
+    <string name="grant_contacts_permission">Grant contacts permission</string>
     <!-- Two-pane layout hint on tablets: prompt to select contact from list -->
 
     <!-- Import / Export VCF -->
@@ -152,8 +150,8 @@
     <string name="delete_selected_contacts_title">Delete selected contacts</string>
     <!-- Confirmation for bulk delete. %1$d = number of selected contacts -->
     <plurals name="delete_selected_contacts_confirm">
-        <item quantity="one">Are you sure you want to delete the <xliff:g id="count" example="5">%1$d</xliff:g> selected contact? This action cannot be undone.</item>
-        <item quantity="other">Are you sure you want to delete the <xliff:g id="count" example="5">%1$d</xliff:g> selected contacts? This action cannot be undone.</item>
+        <item quantity="one">Delete <xliff:g id="count" example="1">%1$d</xliff:g> contact?</item>
+        <item quantity="other">Delete <xliff:g id="count" example="5">%1$d</xliff:g> contacts?</item>
     </plurals>
     <!-- Top bar title in multi-select mode showing selection count. %1$d = count -->
     <plurals name="selected_count">
@@ -202,15 +200,15 @@
     <!-- Dialog title for deleting a group -->
     <string name="delete_group_title">Delete group</string>
     <!-- Confirmation message for deleting group, contacts not deleted -->
-    <string name="delete_group_confirm">Are you sure you want to delete this group? The contacts will not be deleted.</string>
+    <string name="delete_group_confirm">Delete this group? Contacts won\'t be deleted.</string>
 
     <!-- Import VCF screen and common toasts -->
     <!-- Empty state for groups screen when no groups exist -->
-    <string name="no_groups_found">No groups found. Create one in the Groups tab.</string>
+    <string name="no_groups_found">No groups yet. Create one in Groups.</string>
     <!-- Settings row and header: import .vcf file for contacts -->
     <string name="import_vcf_file">Import .vcf file</string>
     <!-- Import flow: option to import into existing account -->
-    <string name="import_to_existing_account">Import to existing account</string>
+    <string name="import_to_existing_account">Existing account</string>
     <!-- Import flow: option to create new account for imported contacts -->
     <string name="create_new_account_option">Create new account</string>
     <!-- Empty state when VCF file contains no contacts -->
@@ -237,8 +235,6 @@
     <!-- CropPhotoScreen -->
     <!-- TopAppBar title for cropping contact photo -->
     <string name="crop_photo">Crop Photo</string>
-    <!-- Settings: row label for importing contacts from VCF files -->
-    <string name="import_contacts_from_vcf_files">Import contacts from .vcf files</string>
 
     <!-- Custom label support -->
     <!-- Label for custom label text field -->
@@ -247,28 +243,28 @@
     <string name="enter_custom_label">Enter custom label</string>
 
     <!-- SIM contacts (now virtual accounts) -->
-    <string name="sim_limited_fields_hint">SIM contacts only store name, phone, and email.</string>
+    <string name="sim_limited_fields_hint">SIM stores name, phone, and email only.</string>
     <!-- Error under the Save button in the contact editor when a SIM contact has neither a name nor a number -->
-    <string name="sim_name_or_phone_required">Enter a name or a phone number</string>
+    <string name="sim_name_or_phone_required">Enter a name or phone number</string>
     <!-- Storage label on a contact row and in the account picker, naming the SIM slot a contact lives on. %1$d is the 1-based slot number. -->
     <string name="sim_slot_label">SIM %1$d</string>
     <string name="save_failed">Save failed</string>
     <!-- Android 16+: the system refuses new contacts in the device (On-Device) or SIM account while the default account for new contacts is a cloud account. Shown in the editor, the import screen and the move dialog when a save is refused. %1$s is the default account, e.g. an email address. -->
-    <string name="cloud_default_rejected">Android won\'t add contacts to this account while your default contacts account is <xliff:g id="account" example="name@gmail.com">%1$s</xliff:g>. Choose another account, or change the default in system Contacts settings.</string>
+    <string name="cloud_default_rejected">Can\'t save here; default is <xliff:g id="account" example="name@gmail.com">%1$s</xliff:g>.</string>
     <!-- Same as cloud_default_rejected, when the default account's name is unknown -->
-    <string name="cloud_default_rejected_generic">Android won\'t add contacts to this account while your default contacts account is a cloud account. Choose another account, or change the default in system Contacts settings.</string>
+    <string name="cloud_default_rejected_generic">Can\'t save here with a cloud default account.</string>
     <!-- Account pickers: supporting text under a disabled On-Device/SIM account (see cloud_default_rejected). %1$s is the default account, e.g. an email address. -->
-    <string name="account_unavailable_cloud_default">Unavailable while your default contacts account is <xliff:g id="account" example="name@gmail.com">%1$s</xliff:g>. Change it in system Contacts settings.</string>
+    <string name="account_unavailable_cloud_default">Unavailable (default: <xliff:g id="account" example="name@gmail.com">%1$s</xliff:g>)</string>
 
     <!-- Empty states -->
     <!-- Contacts tab, shown on a first run or when every account is hidden -->
     <string name="no_contacts_yet">No contacts yet</string>
     <!-- Supporting text under no_contacts_yet, pointing at the add button -->
-    <string name="no_contacts_yet_message">Tap the add button to create your first contact.</string>
+    <string name="no_contacts_yet_message">Tap + to add a contact.</string>
     <!-- Groups tab, shown when the user has not created any group -->
     <string name="no_groups_yet">No groups yet</string>
     <!-- Supporting text under no_groups_yet, pointing at the add button -->
-    <string name="no_groups_yet_message">Tap the add button to group contacts together.</string>
+    <string name="no_groups_yet_message">Tap + to create a group.</string>
 
     <!-- Move contacts between accounts (#814) -->
     <!-- Dialog title and toolbar action for moving contacts to another account -->
@@ -277,13 +273,13 @@
     <string name="move">Move</string>
     <!-- Dialog subtitle: pick the destination account. %1$d = number of selected contacts -->
     <plurals name="move_to_account_subtitle">
-        <item quantity="one">Choose where to move <xliff:g id="count" example="1">%1$d</xliff:g> contact</item>
-        <item quantity="other">Choose where to move <xliff:g id="count" example="3">%1$d</xliff:g> contacts</item>
+        <item quantity="one">Move <xliff:g id="count" example="1">%1$d</xliff:g> contact to:</item>
+        <item quantity="other">Move <xliff:g id="count" example="3">%1$d</xliff:g> contacts to:</item>
     </plurals>
     <!-- Warning title when the destination is a SIM account that drops fields -->
     <string name="move_to_sim_warning_title">Some info won\'t fit on the SIM</string>
     <!-- Warning body when the destination is a SIM account. %1$s = SIM label, %2$s = dropped fields list -->
-    <string name="move_to_sim_warning_body">Only name, phone, and email are kept on <xliff:g id="sim_label" example="SIM 1">%1$s</xliff:g>. These will be lost: <xliff:g id="dropped" example="photo, addresses">%2$s</xliff:g>.</string>
+    <string name="move_to_sim_warning_body"><xliff:g id="sim_label" example="SIM 1">%1$s</xliff:g> will drop: <xliff:g id="dropped" example="photo, addresses">%2$s</xliff:g>.</string>
     <!-- Dropped-field labels for the SIM warning list -->
     <string name="move_dropped_photo">photo</string>
     <string name="move_dropped_extra_phones">extra phone numbers</string>
