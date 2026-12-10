@@ -51,8 +51,10 @@ pub(crate) fn read_section(
     if offset.checked_add(length).filter(|e| *e <= file_len).is_none() {
         return err(format!("PMTiles {what} runs past end of file"));
     }
+    let len_usize = usize::try_from(length)
+        .map_err(|_| Error(format!("PMTiles {what} length {length} exceeds address space")))?;
     file.seek(SeekFrom::Start(offset)).map_err(|e| Error(format!("seeking to the {what}: {e}")))?;
-    let mut buf = vec![0u8; length as usize];
+    let mut buf = vec![0u8; len_usize];
     file.read_exact(&mut buf).map_err(|e| Error(format!("reading the {what}: {e}")))?;
     Ok(buf)
 }
@@ -67,7 +69,7 @@ pub(crate) fn find_entry(entries: &[Entry], want: u64) -> Option<&Entry> {
         // Leaf pointers cover everything from their id to the next entry's.
         return Some(e);
     }
-    if want < e.tile_id + e.run_length as u64 {
+    if want < e.tile_id.saturating_add(e.run_length as u64) {
         Some(e)
     } else {
         None
