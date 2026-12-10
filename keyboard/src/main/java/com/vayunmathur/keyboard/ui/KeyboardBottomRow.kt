@@ -38,7 +38,7 @@ internal fun BottomRow(
 ) {
     Row(Modifier.fillMaxWidth()) {
         SpecialKey(keyHeight, 1.5f, onClick = { actions.setPage(leftTarget) }) {
-            Text(leftLabel, fontSize = 14.sp)
+            Text(leftLabel, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         SpecialKey(keyHeight, 1f, onClick = { actions.setPage(KeyboardPage.EMOJI) }) { IconEmoji() }
         CharKey(

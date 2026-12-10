@@ -6,12 +6,9 @@
     <string name="enable_keyboard">Aktivera tangentbord</string>
     <string name="choose_keyboard">Välj tangentbord</string>
     <string name="key_height">Tangenthöjd</string>
-    <string name="theme">Tema</string>
-    <string name="follows_the_system_light_dark_theme_and">Följer systemets ljusa/mörka tema och Material You-färger</string>
     <string name="try_the_keyboard_here">Prova tangentbordet här</string>
     <string name="keyboard_languages">Tangentbordsspråk</string>
     <string name="available_for_english_layouts_only">Tillgängligt endast för engelska tangentbordslayouter</string>
-    <string name="search_emoji">Sök efter emoji</string>
     <string name="emoji_you_use_show_up_here">Emoji som du använder visas här</string>
     <string name="image">Bild</string>
     <string name="clear_clipboard">Rensa allt</string>
@@ -39,7 +36,6 @@
     <string name="setting_auto_correct">Automatisk korrigering</string>
     <string name="setting_number_row">Sifferrad</string>
     <string name="setting_clipboard_history">Urklippshistorik</string>
-    <string name="setting_clipboard_history_desc">Kom ihåg det du kopierar och erbjud det igen ovanför tangenterna</string>
     <string name="status_enabled">Aktiverat i systeminställningarna</string>
     <string name="status_selected">Valt som aktivt tangentbord</string>
 </resources>

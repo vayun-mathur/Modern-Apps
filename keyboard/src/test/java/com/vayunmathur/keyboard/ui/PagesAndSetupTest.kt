@@ -60,6 +60,7 @@ class PagesAndSetupTest {
         rule.onNodeWithText("Key sound").assertIsDisplayed()
         rule.onNodeWithText("Clear clipboard history").performScrollTo().assertIsDisplayed()
         rule.onNodeWithText("Clear clipboard history").performClick()
+        rule.onNodeWithText("Cleared").assertIsDisplayed()
     }
 
     @Test

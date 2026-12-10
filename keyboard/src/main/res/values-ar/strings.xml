@@ -1,12 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="theme">السمة</string>
     <string name="app_name">لوحة المفاتيح</string>
     <string name="subtype_en">الإنجليزية</string>
     <string name="key_height">ارتفاع المفتاح</string>
     <string name="choose_keyboard">اختيار لوحة المفاتيح</string>
     <string name="enable_keyboard">تمكين لوحة المفاتيح</string>
-    <string name="follows_the_system_light_dark_theme_and">يتّبع سمة النظام فاتح/داكن وألوان Material You</string>
     <string name="try_the_keyboard_here">جرّب لوحة المفاتيح هنا</string>
     <string name="keyboard_languages">لغات لوحة المفاتيح</string>
     <string name="available_for_english_layouts_only">متوفرة لتخطيطات اللغة الإنجليزية فقط</string>
@@ -39,7 +37,5 @@
     <string name="voice_audio_error">تعذّر تسجيل الصوت</string>
     <string name="voice_failed">فشل الإدخال الصوتي</string>
     <string name="voice_no_speech">لم يتعرف على ذلك</string>
-    <string name="setting_clipboard_history_desc">تذكر ما تنسخه واعرضه مجددًا فوق المفاتيح</string>
     <string name="abc">ABC</string>
-    <string name="search_emoji">البحث عن الرموز التعبيرية</string>
 </resources>

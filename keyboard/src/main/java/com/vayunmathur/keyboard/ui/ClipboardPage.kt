@@ -20,6 +20,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -72,10 +74,21 @@ fun ClipboardPage(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         SpecialKey(height = keyHeight, weight = 1.4f, onClick = onBack) {
-            Text(stringResource(R.string.abc), color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp)
+            Text(
+                stringResource(R.string.abc),
+                color = MaterialTheme.colorScheme.onSurface,
+                fontSize = 15.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
         SpecialKey(height = keyHeight, weight = 3f, onClick = onClearAll) {
-            Text(stringResource(R.string.clear_clipboard), fontSize = 14.sp)
+            Text(
+                stringResource(R.string.clear_clipboard),
+                fontSize = 14.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
         RepeatKey(height = keyHeight, weight = 1.4f, onRepeat = onBackspace) {
             IconBackspace()
@@ -140,6 +153,9 @@ private fun EmptyClipboard() {
             text = stringResource(R.string.copied_text_shows_up_here),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 14.sp,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = 8.dp, start = 24.dp, end = 24.dp),
         )
     }

@@ -1,13 +1,10 @@
 package com.vayunmathur.keyboard.ui
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -26,15 +23,12 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vayunmathur.keyboard.R
 import com.vayunmathur.keyboard.data.ClipItem
 import com.vayunmathur.keyboard.data.ClipboardStore
-import com.vayunmathur.library.ui.IconClose
-import com.vayunmathur.library.ui.IconPaste
 import com.vayunmathur.library.ui.IconVisibilityOff
 import com.vayunmathur.library.ui.IconVisible
 import com.vayunmathur.library.ui.MaterialTheme
@@ -72,6 +66,8 @@ fun ClipPreview(
                     text = stringResource(R.string.image),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = fontSize,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 else -> Text(
                     text = item.preview,

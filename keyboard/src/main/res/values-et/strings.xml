@@ -6,12 +6,9 @@
     <string name="enable_keyboard">Võta klahvistik kasutusele</string>
     <string name="choose_keyboard">Vali klahvistik</string>
     <string name="key_height">Klahvi kõrgus</string>
-    <string name="theme">Kujundus</string>
-    <string name="follows_the_system_light_dark_theme_and">Järgib süsteemi heledat/tumedast kujundust ja Material You kujunduskeele värve</string>
     <string name="try_the_keyboard_here">Proovi klahvistikku siin</string>
     <string name="keyboard_languages">Klahvistiku keeled</string>
     <string name="available_for_english_layouts_only">Saadaval vaid inglise klahvistikupaigutusega</string>
-    <string name="search_emoji">Otsi emojit</string>
     <string name="emoji_you_use_show_up_here">Sinu kasutatavad emojid saavad olema nähtavad siin</string>
     <string name="image">Pilt</string>
     <string name="clear_clipboard">Eemalda kõik</string>
@@ -34,7 +31,6 @@
     <string name="status_selected">Määratud aktiivseks klahvistikuks</string>
     <string name="setting_key_sound">Klahviheli</string>
     <string name="setting_haptic_feedback">Haptiline tagasiside</string>
-    <string name="setting_clipboard_history_desc">Jäta sinu kopeeritud sisu meelde ja paku seda klahvide kohal kasutamiseks</string>
     <string name="setting_show_suggestions">Näita soovitusi</string>
     <string name="setting_double_space_period">Topelttühik lisab punkti</string>
     <string name="setting_number_row">Numbririda</string>

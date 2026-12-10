@@ -22,16 +22,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.vayunmathur.keyboard.domain.KeyboardLayouts
 import com.vayunmathur.keyboard.data.KeyboardSettings
+import com.vayunmathur.keyboard.domain.KeyboardLayouts
 import com.vayunmathur.keyboard.platform.ime.KeyboardService
-import com.vayunmathur.library.ui.R as UiR
-import com.vayunmathur.library.ui.SettingsRow
-import com.vayunmathur.library.ui.SettingsSwitchRow
 import com.vayunmathur.library.ui.AppBarAlignment
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Card
@@ -41,14 +39,16 @@ import com.vayunmathur.library.ui.HorizontalDivider
 import com.vayunmathur.library.ui.IconCheck
 import com.vayunmathur.library.ui.IconClose
 import com.vayunmathur.library.ui.IconDelete
-import com.vayunmathur.library.ui.ListItem
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.OutlinedTextField
-import com.vayunmathur.library.ui.Slider
-import com.vayunmathur.library.ui.Switch
+import com.vayunmathur.library.ui.R as UiR
+import com.vayunmathur.library.ui.SettingsRow
+import com.vayunmathur.library.ui.SettingsSliderRow
+import com.vayunmathur.library.ui.SettingsSwitchRow
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.util.DataStoreUtils
+import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
 /**
@@ -71,8 +71,13 @@ fun SetupScreen() {
         return id != null && id.contains(context.packageName)
     }
 
+    val keys = KeyboardSettings.Keys
     var enabled by remember { mutableStateOf(isEnabled()) }
     var selected by remember { mutableStateOf(isSelected()) }
+    var activeLayoutId by remember {
+        mutableStateOf(ds.getString(keys.ACTIVE_LAYOUT) ?: KeyboardLayouts.DEFAULT.id)
+    }
+    var clipboardCleared by remember { mutableStateOf(false) }
 
     // Re-check status whenever we return from the system IME settings / picker.
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -81,13 +86,14 @@ fun SetupScreen() {
             if (event == Lifecycle.Event.ON_RESUME) {
                 enabled = isEnabled()
                 selected = isSelected()
+                activeLayoutId = ds.getString(keys.ACTIVE_LAYOUT) ?: KeyboardLayouts.DEFAULT.id
+                clipboardCleared = false
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    val keys = KeyboardSettings.Keys
     var haptic by remember { mutableStateOf(ds.getBoolean(keys.HAPTIC, true)) }
     var sound by remember { mutableStateOf(ds.getBoolean(keys.SOUND, false)) }
     var autoCap by remember { mutableStateOf(ds.getBoolean(keys.AUTO_CAP, true)) }
@@ -97,9 +103,6 @@ fun SetupScreen() {
     var numberRow by remember { mutableStateOf(ds.getBoolean(keys.NUMBER_ROW, true)) }
     var clipboardEnabled by remember { mutableStateOf(ds.getBoolean(keys.CLIPBOARD, true)) }
     var keyHeight by remember { mutableFloatStateOf((ds.getDouble(keys.KEY_HEIGHT) ?: 1.0).toFloat()) }
-
-    // Read once at open; the note under Suggestions reflects the layout active then.
-    val activeLayoutId = remember { ds.getString(keys.ACTIVE_LAYOUT) ?: KeyboardLayouts.DEFAULT.id }
 
     // This IME's framework id, for deep-linking to its own language/subtype settings.
     val imeId = remember {
@@ -116,7 +119,7 @@ fun SetupScreen() {
             StatusCard(enabled = enabled, selected = selected)
 
             Button(
-                onClick = { context.startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)) },
+                onClick = { ExternalIntents.launch(context, Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)) },
                 modifier = Modifier.fillMaxWidth(),
             ) { Text(stringResource(R.string.enable_keyboard)) }
 
@@ -169,9 +172,9 @@ fun SetupScreen() {
             SettingSwitch(
                 stringResource(R.string.setting_clipboard_history),
                 clipboardEnabled,
-                stringResource(R.string.setting_clipboard_history_desc),
             ) {
                 clipboardEnabled = it
+                clipboardCleared = false
                 scope.launch { ds.setBoolean(keys.CLIPBOARD, it) }
             }
             if (clipboardEnabled) {
@@ -183,29 +186,39 @@ fun SetupScreen() {
                 SettingsRow(
                     title = stringResource(R.string.clear_clipboard_history),
                     onClick = {
+                        clipboardCleared = true
                         scope.launch {
                             ds.setLong(keys.CLIPS_WIPE, (ds.getLong(keys.CLIPS_WIPE) ?: 0L) + 1)
                         }
                     },
                     leadingContent = { IconDelete() },
-                )
-            }
-
-            Column {
-                Text(stringResource(R.string.key_height), style = MaterialTheme.typography.bodyLarge)
-                Slider(
-                    value = keyHeight,
-                    onValueChange = { keyHeight = it },
-                    valueRange = 0.8f..1.4f,
-                    onValueChangeFinished = {
-                        scope.launch { ds.setDouble(keys.KEY_HEIGHT, keyHeight.toDouble()) }
+                    trailingContent = if (clipboardCleared) {
+                        {
+                            Text(
+                                stringResource(R.string.clipboard_history_cleared),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    } else {
+                        null
                     },
                 )
             }
 
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.theme)) },
-                supportingContent = { Text(stringResource(R.string.follows_the_system_light_dark_theme_and)) },
+            val keyHeightPercent = "${(keyHeight * 100).roundToInt()}%"
+            SettingsSliderRow(
+                title = stringResource(R.string.key_height),
+                value = keyHeight,
+                onValueChange = { keyHeight = it },
+                valueRange = 0.8f..1.4f,
+                valueLabel = keyHeightPercent,
+                valueFormatter = { "${(it * 100).roundToInt()}%" },
+                onValueChangeFinished = {
+                    scope.launch { ds.setDouble(keys.KEY_HEIGHT, keyHeight.toDouble()) }
+                },
             )
 
             HorizontalDivider()
@@ -242,7 +255,12 @@ private fun StatusRow(label: String, ok: Boolean) {
         } else {
             IconClose(tint = MaterialTheme.colorScheme.error)
         }
-        Text(label)
+        Text(
+            label,
+            modifier = Modifier.weight(1f),
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 

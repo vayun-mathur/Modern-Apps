@@ -6,21 +6,21 @@
     <string name="enable_keyboard">Enable keyboard</string>
     <string name="choose_keyboard">Choose keyboard</string>
     <string name="key_height">Key height</string>
-    <string name="theme">Theme</string>
-    <string name="follows_the_system_light_dark_theme_and">Follows the system light/dark theme and Material You colors</string>
     <string name="try_the_keyboard_here">Try the keyboard here</string>
     <string name="keyboard_languages">Keyboard languages</string>
-    <string name="available_for_english_layouts_only">Available for English layouts only</string>
-    <string name="search_emoji">Search emoji</string>
+    <string name="available_for_english_layouts_only">English layouts only</string>
     <string name="emoji_you_use_show_up_here">Emoji you use show up here</string>
     <string name="image">Image</string>
     <string name="clear_clipboard">Clear all</string>
     <string name="clear_clipboard_history">Clear clipboard history</string>
+    <string name="clipboard_history_cleared">Cleared</string>
     <string name="copied_text_shows_up_here">Copied text and images show up here</string>
+    <string name="phone_pause">Pause</string>
+    <string name="phone_wait">Wait</string>
     <!-- Fallback label for a framework input-method subtype on platforms below API 34, where per-subtype names are unavailable. -->
     <string name="subtype_keyboard">Keyboard</string>
     <!-- Keyboard: shown in the strip above the keys when an image clip cannot be pasted because the cached file is gone. -->
-    <string name="clipboard_image_unavailable">Image is no longer available</string>
+    <string name="clipboard_image_unavailable">Image unavailable</string>
     <!-- Keyboard: shown in the strip above the keys when an image clip cannot be pasted because the field only accepts text. -->
     <string name="clipboard_image_not_supported">This field doesn\'t accept images</string>
     <!-- Keyboard setup screen. -->
@@ -32,7 +32,6 @@
     <string name="setting_auto_correct">Auto-correct</string>
     <string name="setting_number_row">Number row</string>
     <string name="setting_clipboard_history">Clipboard history</string>
-    <string name="setting_clipboard_history_desc">Remember what you copy and offer it back above the keys</string>
     <string name="status_enabled">Enabled in system settings</string>
     <string name="status_selected">Selected as active keyboard</string>
 

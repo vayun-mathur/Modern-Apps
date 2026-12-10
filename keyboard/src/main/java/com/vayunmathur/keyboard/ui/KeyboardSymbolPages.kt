@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
 import com.vayunmathur.keyboard.R
@@ -53,12 +54,12 @@ internal fun SymbolPage(
     }
     Row(Modifier.fillMaxWidth()) {
         SpecialKey(keyHeight, 1.5f, onClick = { actions.setPage(otherPage) }) {
-            Text(toggleLabel, fontSize = 14.sp)
+            Text(toggleLabel, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         rows[2].forEach { SymbolKey(it, keyHeight, actions, alternates = Layouts.alternatesFor(it)) }
         RepeatKey(keyHeight, 1.5f, actions::onBackspace) { IconBackspace() }
     }
-    BottomRow(state, actions, keyHeight, leftLabel = "ABC", leftTarget = state.basePage)
+    BottomRow(state, actions, keyHeight, leftLabel = stringResource(R.string.abc), leftTarget = state.basePage)
 }
 
 /**
@@ -110,11 +111,11 @@ internal fun NumericPage(state: KeyboardState, actions: ImeActions, keyHeight: D
     }
     Row(Modifier.fillMaxWidth()) {
         SpecialKey(keyHeight, side, onClick = { actions.setPage(KeyboardPage.LETTERS) }) {
-            Text(stringResource(R.string.abc), fontSize = 14.sp)
+            Text(stringResource(R.string.abc), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         NumFunctionKey(",", reg, keyHeight, actions)
         SpecialKey(keyHeight, grow, onClick = { actions.setPage(KeyboardPage.SYMBOLS) }) {
-            Text("?123", fontSize = 14.sp)
+            Text("?123", fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         SymbolKey('0', keyHeight, actions, digit)
         NumFunctionKey("=", grow, keyHeight, actions)
@@ -186,19 +187,19 @@ internal fun PhoneSymbolsPage(state: KeyboardState, actions: ImeActions, keyHeig
     }
     Row(Modifier.fillMaxWidth()) {
         SymbolKey('N', keyHeight, actions)
-        PhoneWordKey("Pause", ",", keyHeight, actions)
+        PhoneWordKey(stringResource(R.string.phone_pause), ",", keyHeight, actions)
         SymbolKey(',', keyHeight, actions)
         SpecialKey(keyHeight, 1f, onClick = actions::onSpace) { IconSpaceBar() }
     }
     Row(Modifier.fillMaxWidth()) {
         SymbolKey('*', keyHeight, actions)
-        PhoneWordKey("Wait", ";", keyHeight, actions)
+        PhoneWordKey(stringResource(R.string.phone_wait), ";", keyHeight, actions)
         SymbolKey('#', keyHeight, actions)
         RepeatKey(keyHeight, 1f, actions::onBackspace) { IconBackspace() }
     }
     Row(Modifier.fillMaxWidth()) {
         SpecialKey(keyHeight, 1f, onClick = { actions.setPage(KeyboardPage.PHONE) }) {
-            Text("123", fontSize = 14.sp)
+            Text("123", fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         SymbolKey('+', keyHeight, actions)
         SymbolKey('.', keyHeight, actions)
@@ -213,6 +214,6 @@ internal fun PhoneSymbolsPage(state: KeyboardState, actions: ImeActions, keyHeig
 @Composable
 internal fun RowScope.PhoneWordKey(label: String, commit: String, keyHeight: Dp, actions: ImeActions) {
     SpecialKey(keyHeight, 1f, containerColor = charKeyColor(), onClick = { actions.onChar(commit) }) {
-        Text(label, fontSize = 13.sp)
+        Text(label, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

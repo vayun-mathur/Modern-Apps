@@ -336,7 +336,7 @@ class KeyboardScreenTest {
         rule.setContent {
             KeyboardScreen(state { emojiQuery = ""; emojiResults = emptyList() }, actions)
         }
-        rule.onNodeWithText("Search emoji").assertIsDisplayed()
+        rule.onNodeWithText("Search").assertIsDisplayed()
     }
 
     @Test

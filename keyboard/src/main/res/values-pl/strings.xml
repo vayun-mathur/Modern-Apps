@@ -2,8 +2,6 @@
 <resources>
     <string name="subtype_en">Angielski</string>
     <string name="abc">ABC</string>
-    <string name="theme">Motyw</string>
-    <string name="follows_the_system_light_dark_theme_and">Podąża za jasnym/ciemnym motywem systemu i kolorami Material You</string>
     <string name="try_the_keyboard_here">Wypróbuj klawiaturę tutaj</string>
     <string name="key_height">Wysokość klawiatury</string>
     <string name="enable_keyboard">Włącz klawiaturę</string>
@@ -11,7 +9,6 @@
     <string name="app_name">Klawiatura</string>
     <string name="keyboard_languages">Języki klawiatury</string>
     <string name="available_for_english_layouts_only">Dostępne tylko dla układów angielskich</string>
-    <string name="search_emoji">Szukaj emoji</string>
     <string name="emoji_you_use_show_up_here">Używane przez Ciebie emoji wyświetlają się tutaj</string>
     <string name="image">Obraz</string>
     <string name="clear_clipboard">Wyczyść wszystko</string>
@@ -34,7 +31,6 @@
     <string name="status_selected">Wybrana jako aktywna klawiatura</string>
     <string name="setting_key_sound">Dźwięk klawiszy</string>
     <string name="setting_haptic_feedback">Wibracje</string>
-    <string name="setting_clipboard_history_desc">Pamiętaj skopiowane treści i wyświetlaj je nad klawiszami</string>
     <string name="setting_show_suggestions">Pokaż sugestie</string>
     <string name="setting_double_space_period">Kropka po podwójnej spacji</string>
     <string name="setting_number_row">Wiersz cyfr</string>

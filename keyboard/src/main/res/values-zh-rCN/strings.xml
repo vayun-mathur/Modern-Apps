@@ -6,12 +6,9 @@
     <string name="enable_keyboard">启用键盘</string>
     <string name="choose_keyboard">选择键盘</string>
     <string name="key_height">按键高度</string>
-    <string name="theme">主题</string>
-    <string name="follows_the_system_light_dark_theme_and">遵循系统浅色/深色主题和 Material You 配色</string>
     <string name="try_the_keyboard_here">在此试用键盘</string>
     <string name="keyboard_languages">键盘语言</string>
     <string name="available_for_english_layouts_only">仅适用于英文布局</string>
-    <string name="search_emoji">搜索表情符号</string>
     <string name="emoji_you_use_show_up_here">您使用的表情符号会显示在此处</string>
     <string name="image">图片</string>
     <string name="clear_clipboard">全部清除</string>
