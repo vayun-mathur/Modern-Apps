@@ -6,6 +6,10 @@ import kotlinx.serialization.Serializable
 /** Navigation destinations for the eSIM manager (LPA) flow, from the profile list into a download. */
 @Serializable
 sealed interface Route : NavKey {
+    /** Startup loading hold while the initial eUICC profile query runs. */
+    @Serializable
+    data object Loading : Route
+
     /** The profile list - the LUI's landing screen. */
     @Serializable
     data object Home : Route

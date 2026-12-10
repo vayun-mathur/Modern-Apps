@@ -48,6 +48,12 @@ class UiScreensTest {
 
     // ---- Home ----
 
+    @Test fun `loading screen keeps home title without empty state prompt`() {
+        rule.setContent { EuiccLoadingScreen() }
+        rule.onNodeWithText(str(R.string.app_name)).assertIsDisplayed()
+        rule.onNodeWithText(str(R.string.no_profiles_title)).assertDoesNotExist()
+    }
+
     @Test fun `home empty state offers add sim and device info`() {
         var adds = 0
         val backStack = stack(Route.Home)

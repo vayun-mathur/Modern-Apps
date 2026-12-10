@@ -17,6 +17,9 @@ import com.vayunmathur.euicc.telephony.EuiccChannelManager
 import com.vayunmathur.library.network.NetworkClient
 import com.vayunmathur.library.network.TrustBundle
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -86,6 +89,15 @@ class EuiccViewModel(app: Application) : AndroidViewModel(app) {
 
     var state by mutableStateOf(EuiccScreenState())
         private set
+
+    private val _hasLoaded = MutableStateFlow(false)
+
+    /**
+     * True once the initial eUICC profile query settles (even when the eUICC
+     * is empty or unavailable), so startup holds on
+     * [com.vayunmathur.euicc.Route.Loading] instead of flashing an empty state.
+     */
+    val hasLoaded: StateFlow<Boolean> = _hasLoaded.asStateFlow()
 
     /**
      * The activation flow's own state, kept separate from [state] because the two have
@@ -388,27 +400,31 @@ class EuiccViewModel(app: Application) : AndroidViewModel(app) {
         val carryMessage = state.message
         state = state.copy(loading = true, error = null)
         viewModelScope.launch {
-            val outcome = withContext(Dispatchers.IO) {
-                runCatching {
-                    channelManager.withIsdrChannel {
-                        EuiccScreenState(
-                            loading = false,
-                            message = carryMessage,
-                            eid = EuiccNative.nativeGetEid(),
-                            info = EuiccNative.nativeGetEuiccInfo()?.let { json.decodeFromString<EuiccInfo>(it) },
-                            profiles = EuiccNative.nativeGetProfiles()
-                                ?.let { json.decodeFromString<List<Profile>>(it) } ?: emptyList(),
-                            notifications = EuiccNative.nativeListNotifications()
-                                ?.let { json.decodeFromString<List<Notification>>(it) } ?: emptyList(),
-                        )
+            try {
+                val outcome = withContext(Dispatchers.IO) {
+                    runCatching {
+                        channelManager.withIsdrChannel {
+                            EuiccScreenState(
+                                loading = false,
+                                message = carryMessage,
+                                eid = EuiccNative.nativeGetEid(),
+                                info = EuiccNative.nativeGetEuiccInfo()?.let { json.decodeFromString<EuiccInfo>(it) },
+                                profiles = EuiccNative.nativeGetProfiles()
+                                    ?.let { json.decodeFromString<List<Profile>>(it) } ?: emptyList(),
+                                notifications = EuiccNative.nativeListNotifications()
+                                    ?.let { json.decodeFromString<List<Notification>>(it) } ?: emptyList(),
+                            )
+                        }
                     }
                 }
-            }
-            state = outcome.getOrElse {
-                state.copy(
-                    loading = false,
-                    error = it.message ?: getApplication<Application>().getString(R.string.euicc_unavailable),
-                )
+                state = outcome.getOrElse {
+                    state.copy(
+                        loading = false,
+                        error = it.message ?: getApplication<Application>().getString(R.string.euicc_unavailable),
+                    )
+                }
+            } finally {
+                _hasLoaded.value = true
             }
         }
     }

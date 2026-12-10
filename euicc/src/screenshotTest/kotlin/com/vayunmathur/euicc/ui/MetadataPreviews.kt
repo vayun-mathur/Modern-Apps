@@ -255,4 +255,13 @@ class MetadataPreviews {
             RenameDialog(profile = sampleProfiles.first(), onConfirm = {}, onDismiss = {})
         }
     }
+
+    @PreviewTest
+    @Preview(name = "14-loading", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview14Loading() {
+        DynamicTheme(darkTheme = true) {
+            EuiccLoadingScreen()
+        }
+    }
 }

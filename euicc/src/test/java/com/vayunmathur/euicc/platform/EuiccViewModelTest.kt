@@ -34,6 +34,7 @@ class EuiccViewModelTest {
     @Test fun `initial reload reports eUICC unavailable without hardware`() {
         val vm = vm()
         awaitSettled(vm)
+        assertTrue(vm.hasLoaded.value)
         assertFalse(vm.state.loading)
         assertNotNull(vm.state.error, "expected eUICC error, state=${vm.state}")
         assertTrue(vm.state.profiles.isEmpty())

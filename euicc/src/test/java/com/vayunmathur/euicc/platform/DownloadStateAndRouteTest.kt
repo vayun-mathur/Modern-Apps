@@ -91,6 +91,10 @@ class DownloadStateAndRouteTest {
 
     @Test fun `routes serialize`() {
         val json = Json
+        assertEquals(
+            Route.Loading,
+            json.decodeFromString(Route.serializer(), json.encodeToString(Route.serializer(), Route.Loading)),
+        )
         assertTrue(json.encodeToString(Route.serializer(), Route.Home).contains("Home"))
         val decoded = json.decodeFromString(Route.serializer(), json.encodeToString(Route.serializer(), Route.Download("code", "123", null)))
         assertEquals(Route.Download("code", "123", null), decoded)

@@ -2,6 +2,8 @@ package com.vayunmathur.euicc
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import com.vayunmathur.euicc.platform.EuiccViewModel
 import com.vayunmathur.euicc.ui.ActivationCodeScreen
@@ -9,6 +11,7 @@ import com.vayunmathur.euicc.ui.AddSimScreen
 import com.vayunmathur.euicc.ui.DeviceInfoScreen
 import com.vayunmathur.euicc.ui.DownloadScreen
 import com.vayunmathur.euicc.ui.EuiccHomeScreen
+import com.vayunmathur.euicc.ui.EuiccLoadingScreen
 import com.vayunmathur.euicc.ui.ProfileDetailScreen
 import com.vayunmathur.euicc.ui.QrScannerScreen
 import com.vayunmathur.euicc.ui.dialogs.DisableProfileDialogContent
@@ -19,20 +22,27 @@ import com.vayunmathur.euicc.ui.dialogs.RenameDialog
 import com.vayunmathur.library.util.DialogPage
 import com.vayunmathur.library.util.ListDetailPage
 import com.vayunmathur.library.util.ListPage
+import com.vayunmathur.library.util.LoadingPage
 import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.MorphPage
-import com.vayunmathur.library.util.rememberNavBackStack
+import com.vayunmathur.library.util.rememberLoadingNavBackStack
 
 @Composable
 fun Navigation(viewModel: EuiccViewModel, start: Route? = null) {
-    // A cross-app handoff (e.g. camera's "Add eSIM") lands mid-flow: seed Home underneath
-    // so back from the entry point reaches the profile list instead of an empty stack.
-    // Null means a plain launch — start on Home exactly as before.
-    val initial = remember(start) {
-        if (start == null || start == Route.Home) arrayOf<Route>(Route.Home)
-        else arrayOf(Route.Home, start)
+    val hasLoaded by viewModel.hasLoaded.collectAsState()
+    // A cross-app handoff (e.g. camera's "Add eSIM" or LPA universal link) lands mid-flow:
+    // keep it above the loading/home root so back from the entry point reaches the profile list
+    // instead of an empty stack once the initial eUICC read resolves in place.
+    val extra = remember(start) {
+        if (start == null || start == Route.Home || start == Route.Loading) emptyList()
+        else listOf(start)
     }
-    val backStack = rememberNavBackStack(*initial)
+    val backStack = rememberLoadingNavBackStack<Route>(
+        loading = Route.Loading,
+        ready = hasLoaded,
+        target = { Route.Home },
+        extra = extra,
+    )
 
     /**
      * Leaving the activation flow: drop every step of it at once rather than popping back
@@ -41,10 +51,13 @@ fun Navigation(viewModel: EuiccViewModel, start: Route? = null) {
      */
     fun finishActivation() {
         viewModel.clearDownload()
-        backStack.reset(Route.Home)
+        backStack.reset(if (viewModel.hasLoaded.value) Route.Home else Route.Loading)
     }
 
     MainNavigation(backStack) {
+        entry<Route.Loading>(metadata = LoadingPage()) {
+            EuiccLoadingScreen()
+        }
         entry<Route.Home>(metadata = ListPage()) {
             EuiccHomeScreen(
                 state = viewModel.state,

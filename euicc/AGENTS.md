@@ -13,7 +13,7 @@ _Install: ./install euicc (dev by default)._
 ## Overview
 **Purpose:** Privileged eSIM manager (LPA) — list/enable/disable/delete/rename profiles, QR/activation-code downloads (SGP.22 ES9+), EID info, pending notifications. Protocol core in Rust; internet only for carrier downloads.
 **Key features:** `ui/` home/download/detail/QR screens → `platform/EuiccViewModel` → `service/EuiccManagerService` → `telephony/EuiccChannelManager` → `EuiccNative` Rust bridge; carrier confirmations in `ui/download/`.
-**Entry points:** `Route` → `Navigation.kt` → `platform/LuiActivity.kt` → `ui/EuiccHomeScreen.kt` → `platform/EuiccViewModel.kt` → `service/EuiccManagerService.kt`.
+**Entry points:** `Route` → `Navigation.kt` → `platform/LuiActivity.kt` → `ui/EuiccLoadingScreen.kt` (`Route.Loading` via `rememberLoadingNavBackStack` until `EuiccViewModel.hasLoaded` flips true after the initial eUICC profile query settles) → `ui/EuiccHomeScreen.kt` → `platform/EuiccViewModel.kt` → `service/EuiccManagerService.kt`.
 **Gotchas:** eUICC access is privileged hardware access — sideloaded builds can't manage profiles; profile deletion is destructive, gate it behind confirmation.
 
 ## Android XR (same APK on headsets)
@@ -35,6 +35,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/euicc/telephony/EuiccChannelManager.kt
 - com/vayunmathur/euicc/service/EuiccManagerService.kt
 ### ui/ + ui/dialogs/ + ui/download/ — LPA screens
+- com/vayunmathur/euicc/ui/EuiccLoadingScreen.kt — startup `Route.Loading` screen keeping the home app bar and disabled toolbar actions inside `AppScaffold(isRefreshing = true, refreshEnabled = false)` over a clean empty body
 - com/vayunmathur/euicc/ui/EuiccHomeScreen.kt
 - com/vayunmathur/euicc/ui/AddSimScreen.kt
 - com/vayunmathur/euicc/ui/ActivationCodeScreen.kt
