@@ -94,5 +94,4 @@
     <string name="lab_results">نتائج المعمل</string>
     <string name="add_lab_result">إضافة نتيجة المعمل</string>
     <string name="edit_lab_result">تعديل نتيجة المعمل</string>
-    <string name="search_lab_tests">البحث عن اختبارات معمل</string>
 </resources>

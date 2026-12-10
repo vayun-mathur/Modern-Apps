@@ -2,10 +2,14 @@ package com.vayunmathur.health.ui.dialogs
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.health.R
 import com.vayunmathur.library.ui.AlertDialog
@@ -36,6 +40,10 @@ fun RenameIngredientDialogContent(
                     value = customName,
                     onValueChange = onCustomNameChange,
                     label = { Text(stringResource(R.string.custom_name)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { onConfirm() }),
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
         },

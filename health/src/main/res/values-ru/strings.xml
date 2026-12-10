@@ -144,8 +144,6 @@
     <string name="field_ended">Окончание</string>
     <string name="field_dosage">Дозировка</string>
     <string name="field_status">Статус</string>
-    <string name="search_vaccines">Поиск вакцин</string>
-    <string name="search_medications">Поиск лекарств</string>
     <string name="no_matches">Ничто не совпадает с поиском</string>
     <string name="preparing_medication_catalog">Подготовка списка лекарств…</string>
     <string name="use_typed_name">Использовать %1$s”</string>

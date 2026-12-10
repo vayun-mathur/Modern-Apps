@@ -1,10 +1,12 @@
 package com.vayunmathur.health.ui.dialogs
 
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import com.vayunmathur.health.R
 import com.vayunmathur.health.ui.HealthMetricConfig
@@ -24,7 +26,7 @@ fun LogBodyMetricDialogContent(
     onConfirm: (Double) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val parsed = value.toDoubleOrNull()
+    val parsed = value.trim().toDoubleOrNull()
     val isValid = parsed != null && parsed.isFinite() && parsed > 0
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -36,7 +38,13 @@ fun LogBodyMetricDialogContent(
                 label = { Text(stringResource(config.titleRes)) },
                 suffix = { Text(config.unit) },
                 singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Decimal,
+                    imeAction = ImeAction.Done,
+                ),
+                keyboardActions = KeyboardActions(
+                    onDone = { if (isValid && parsed != null) onConfirm(parsed) },
+                ),
                 modifier = Modifier.fillMaxWidth(),
             )
         },

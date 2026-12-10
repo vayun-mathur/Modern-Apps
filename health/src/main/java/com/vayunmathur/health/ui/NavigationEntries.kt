@@ -123,7 +123,7 @@ internal fun EntryProviderScope<Route>.fitnessEntries(
                 customName = customName,
                 onCustomNameChange = { customName = it },
                 onConfirm = {
-                    viewModel.updateIngredient(ingredient.copy(customName = customName.ifBlank { null }))
+                    viewModel.updateIngredient(ingredient.copy(customName = customName.trim().ifBlank { null }))
                     backStack.pop()
                 },
                 onDismiss = { backStack.pop() },

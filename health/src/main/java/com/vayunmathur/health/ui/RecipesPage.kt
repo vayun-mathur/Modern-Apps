@@ -18,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.health.R
 import com.vayunmathur.health.Route
@@ -72,7 +73,14 @@ internal fun RecipesList(recipes: List<Recipe>, onDeleteRecipe: (Recipe) -> Unit
                 modifier = Modifier.fillMaxWidth().clickable { onRecipeClick(recipe.id) }
             ) {
                 Row(modifier = Modifier.padding(16.dp).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text(recipe.name, style = com.vayunmathur.library.ui.MaterialTheme.typography.titleMedium, color = HealthColors.Nutrition)
+                    Text(
+                        recipe.name,
+                        style = com.vayunmathur.library.ui.MaterialTheme.typography.titleMedium,
+                        color = HealthColors.Nutrition,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f).padding(end = 8.dp),
+                    )
                     IconButton(onClick = { onDeleteRecipe(recipe) }) {
                         IconDelete()
                     }

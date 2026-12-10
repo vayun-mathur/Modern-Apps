@@ -31,7 +31,7 @@ import com.vayunmathur.health.data.VaccinationEntry
 import com.vayunmathur.health.platform.MedicalViewModel
 import com.vayunmathur.health.platform.PersonalHealthRecords
 import com.vayunmathur.health.platform.startLabPdfImport
-import com.vayunmathur.library.util.AppMessages
+import com.vayunmathur.library.ui.rememberMessenger
 import com.vayunmathur.health.platform.importFromHealthConnect
 import com.vayunmathur.health.platform.recordDoseTaken
 import com.vayunmathur.health.ui.components.HealthRow
@@ -104,14 +104,16 @@ fun MedicalPage(backStack: NavBackStack<Route>, viewModel: MedicalViewModel) {
 
     LaunchedEffect(Unit) { viewModel.importFromHealthConnect() }
 
+    val messenger = rememberMessenger()
+    val workingMessage = stringResource(R.string.lab_import_working)
     val labImportState by viewModel.labImportState.collectAsState()
     var labImportNavigated by remember { mutableStateOf(false) }
     LaunchedEffect(labImportState.phase) {
         when (labImportState.phase) {
             MedicalViewModel.LabImportPhase.Review -> if (!labImportNavigated) { labImportNavigated = true; backStack.add(Route.LabImportReview) }
-            MedicalViewModel.LabImportPhase.Failed -> { labImportState.error?.let { AppMessages.show(it) }; labImportNavigated = false }
+            MedicalViewModel.LabImportPhase.Failed -> { labImportState.error?.let { messenger.show(it) }; labImportNavigated = false }
             MedicalViewModel.LabImportPhase.Idle -> labImportNavigated = false
-            MedicalViewModel.LabImportPhase.Working -> AppMessages.show("Reading PDF…")
+            MedicalViewModel.LabImportPhase.Working -> messenger.show(workingMessage)
         }
     }
     val pickLabPdf = rememberLauncherForActivityResult(

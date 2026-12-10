@@ -47,6 +47,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.health.connect.client.records.SleepSessionRecord
 import com.vayunmathur.health.R
@@ -117,7 +118,9 @@ fun SleepDetailsPage(backStack: NavBackStack<Route>, viewModel: HealthViewModel)
                 Text(
                     text = headerLabel,
                     style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.widthIn(min = 140.dp),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false).widthIn(min = 140.dp),
                     textAlign = TextAlign.Center
                 )
 
@@ -168,7 +171,7 @@ internal fun SleepDayContent(record: Record?, hasLoaded: Boolean) {
         } ?: item {
             Box(Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {
                 if (!hasLoaded) {
-                    Text("Loading…")
+                    Text(stringResource(R.string.loading))
                 } else {
                     Text(
                         stringResource(R.string.no_data_available),

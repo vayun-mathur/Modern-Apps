@@ -27,10 +27,12 @@ import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.SelectableDropdownMenuItem
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import com.vayunmathur.library.ui.R as UiR
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.health.R
@@ -46,10 +48,12 @@ fun IngredientQuantityDialog(
     onDismiss: () -> Unit,
     onConfirm: (Double, ServingUnit) -> Unit
 ) {
-    var quantityStr by remember { mutableStateOf(initialQuantity.toString()) }
-    var selectedUnit by remember { mutableStateOf(initialUnit) }
+    var quantityStr by remember(ingredient.id, initialQuantity) { mutableStateOf(initialQuantity.toString()) }
+    var selectedUnit by remember(ingredient.id, initialUnit) { mutableStateOf(initialUnit) }
     var unitExpanded by remember { mutableStateOf(false) }
     var availableUnits by remember { mutableStateOf(listOf<ServingUnit>()) }
+    val parsedQuantity = quantityStr.trim().toDoubleOrNull()
+    val isQuantityValid = parsedQuantity != null && parsedQuantity.isFinite() && parsedQuantity > 0
 
     LaunchedEffect(ingredient.id) {
         val units = viewModel.getUnitsForIngredient(ingredient.id)
@@ -76,7 +80,18 @@ fun IngredientQuantityDialog(
                     value = quantityStr,
                     onValueChange = { quantityStr = it },
                     label = { Text(stringResource(R.string.quantity)) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Decimal,
+                        imeAction = ImeAction.Done,
+                    ),
+                    keyboardActions = KeyboardActions(
+                        onDone = {
+                            if (isQuantityValid && parsedQuantity != null) {
+                                onConfirm(parsedQuantity, selectedUnit)
+                            }
+                        },
+                    ),
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -85,6 +100,7 @@ fun IngredientQuantityDialog(
                         value = selectedUnit.name,
                         onValueChange = {},
                         readOnly = true,
+                        singleLine = true,
                         label = { Text(stringResource(R.string.field_unit)) },
                         trailingIcon = {
                             IconButton(onClick = { unitExpanded = true }) {
@@ -114,11 +130,9 @@ fun IngredientQuantityDialog(
             }
         },
         confirmButton = {
-            val parsedQuantity = quantityStr.toDoubleOrNull()
-            val isQuantityValid = parsedQuantity != null && parsedQuantity.isFinite() && parsedQuantity > 0
             Button(
                 onClick = {
-                    if (parsedQuantity != null && parsedQuantity.isFinite() && parsedQuantity > 0) {
+                    if (isQuantityValid && parsedQuantity != null) {
                         onConfirm(parsedQuantity, selectedUnit)
                     }
                 },

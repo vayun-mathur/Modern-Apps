@@ -37,9 +37,12 @@ import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.health.R
 import com.vayunmathur.health.Route
@@ -137,7 +140,7 @@ fun RecipeEditorPage(backStack: NavBackStack<Route>, viewModel: HealthViewModel,
                     val items = recipeIngredients.map {
                         HealthViewModel.RecipeIngredientLoad(it.ingredient, it.unit, it.quantity)
                     }
-                    viewModel.saveRecipe(recipeId, recipeName, items) {
+                    viewModel.saveRecipe(recipeId, recipeName.trim(), items) {
                         backStack.pop()
                     }
                 }
@@ -165,6 +168,8 @@ internal fun RecipeEditorContent(
             value = recipeName,
             onValueChange = onRecipeNameChange,
             label = { Text(stringResource(R.string.recipe_name)) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             modifier = Modifier.fillMaxWidth(),
         )
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -180,7 +185,12 @@ internal fun RecipeEditorContent(
                 Card(modifier = Modifier.fillMaxWidth().clickable { onEditIngredient(riData) }) {
                     Row(modifier = Modifier.padding(8.dp).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(riData.ingredient.displayName, style = MaterialTheme.typography.bodyLarge)
+                            Text(
+                                riData.ingredient.displayName,
+                                style = MaterialTheme.typography.bodyLarge,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                             Text("${riData.quantity} ${riData.unit.name}", style = MaterialTheme.typography.bodySmall)
                         }
                         IconButton(onClick = { onDeleteIngredient(riData) }) {

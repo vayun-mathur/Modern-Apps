@@ -39,21 +39,21 @@ fun MedicalViewModel.startLabPdfImport(uri: Uri) {
     viewModelScope.launch {
         val assistant = OpenAssistant(app)
         if (!assistant.isAvailable()) {
-            failLabImport(app, null, "OpenAssistant is not installed, so lab PDFs cannot be read.")
+            failLabImport(app, null, "Install OpenAssistant to import lab PDFs.")
             return@launch
         }
         val imported = withContext(Dispatchers.IO) { LabDocumentStore.import(app, uri) }
-            ?: run { failLabImport(app, null, "That PDF could not be read."); return@launch }
+            ?: run { failLabImport(app, null, "Couldn't read PDF."); return@launch }
         val documentId = Uuid.random().toString()
         try {
             val rendered = withContext(Dispatchers.IO) {
                 LabPdfRenderer.render(app, LabDocumentStore.fileFor(app, imported.fileName))
             }
             if (rendered.images.isEmpty()) {
-                failLabImport(app, imported.fileName, "No page of that PDF could be rendered.")
+                failLabImport(app, imported.fileName, "Couldn't render PDF.")
                 return@launch
             }
-            val failures = rendered.failedPages.map { "Page $it could not be rendered." }.toMutableList()
+            val failures = rendered.failedPages.map { "Couldn't render page $it." }.toMutableList()
             cappedPagesFailure(rendered)?.let { failures += it }
             val pages = rendered.images.mapNotNull { image ->
                 image.nameWithoutExtension.removePrefix("page-").toIntOrNull()?.let { it to image }
@@ -73,12 +73,12 @@ fun MedicalViewModel.startLabPdfImport(uri: Uri) {
             val results = extraction.results
             failures += extraction.failures
             if (extraction.rejected > 0) {
-                failures += "${extraction.rejected} extracted row(s) were malformed and dropped."
+                failures += "Skipped ${extraction.rejected} unreadable row(s)."
             }
             if (results.isEmpty()) {
                 failLabImport(
                     app, imported.fileName,
-                    failures.firstOrNull() ?: "No lab results were found in that PDF.",
+                    failures.firstOrNull() ?: "No lab results found.",
                 )
                 return@launch
             }
@@ -110,9 +110,8 @@ internal fun cappedPagesFailure(rendered: LabPdfRenderer.Rendered): String? =
     if (rendered.cappedPages.isEmpty()) {
         null
     } else {
-        "This PDF has ${rendered.pageCount} pages; only the first " +
-            "${LabPdfRenderer.MAX_PAGES} were read. Pages ${rendered.cappedPages.first()}–" +
-            "${rendered.cappedPages.last()} were not extracted."
+        "Read ${LabPdfRenderer.MAX_PAGES} of ${rendered.pageCount} pages " +
+            "(pages ${rendered.cappedPages.first()}–${rendered.cappedPages.last()} not extracted)."
     }
 
 /** Outcome of extracting every rendered page: what parsed, what failed per page, what was dropped. */

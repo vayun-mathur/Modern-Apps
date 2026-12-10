@@ -66,7 +66,7 @@ class NutritionDetailsDeleteTest {
         val viewModel = HealthViewModel(context, repo)
         rule.setContent { NutritionDetailsPage(backStack, viewModel) }
         rule.waitForIdle()
-        rule.onNodeWithText("Logged today").assertExists()
+        rule.onNodeWithText("Logged").assertExists()
         rule.onNodeWithText("Details Delete Bowl").assertExists()
         rule.onNodeWithText("Nutrient breakdown").assertExists()
         assertTrue(repo.getRecordsFlow(RecordType.Nutrition).first().any { it.id == "details-delete-meal" })

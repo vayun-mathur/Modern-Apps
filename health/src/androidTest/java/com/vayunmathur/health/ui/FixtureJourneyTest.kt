@@ -140,7 +140,7 @@ class FixtureJourneyTest {
         tapText("Add medication")
         assertNotNull("medication form never appeared", device.wait(Until.findObject(By.text("Choose a medication")), 10_000L))
         device.findObject(By.text("Choose a medication"))!!.click()
-        val search = device.wait(Until.findObject(By.text("Search medications")), 10_000L)
+        val search = device.wait(Until.findObject(By.text("Search")), 10_000L)
         assertNotNull("catalog search never appeared", search)
         search!!.click()
         val catalogField = device.wait(Until.findObject(By.clazz("android.widget.EditText")), 5_000L)
@@ -182,7 +182,7 @@ class FixtureJourneyTest {
         tapText("Recipes")
         assertNotNull("recipes page never appeared", device.wait(Until.findObject(By.text("Recipes")), 10_000L))
         tapText("Ingredients")
-        val add = device.wait(Until.findObject(By.text("Add your first ingredient")), 10_000L)
+        val add = device.wait(Until.findObject(By.text("Add ingredient")), 10_000L)
         if (add != null) {
             add.click()
         } else {

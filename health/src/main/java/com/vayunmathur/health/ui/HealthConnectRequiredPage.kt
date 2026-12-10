@@ -53,14 +53,6 @@ fun HealthConnectRequiredPage(
             onClick = { installFailed = !onInstall() },
         ),
     ) {
-        Text(
-            stringResource(
-                if (updating) R.string.health_connect_update_body
-                else R.string.health_connect_required_body
-            ),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
         if (installFailed) {
             Text(
                 stringResource(R.string.health_connect_install_failed),

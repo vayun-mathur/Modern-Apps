@@ -19,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.health.R
 import com.vayunmathur.health.Route
@@ -34,6 +35,7 @@ import com.vayunmathur.library.ui.ScaffoldSearch
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.ListItem
 import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.util.NavBackStack
 import kotlinx.coroutines.delay
@@ -190,23 +192,11 @@ fun CatalogPickerPage(
     BackHandler(enabled = query.isNotEmpty()) { query = "" }
 
     AppScaffold(
-        // The search field lives in the scaffold's search slot under the bar;
-        // these lists are the whole point of the screen, so the bar itself
-        // carries no separate title text.
         title = "",
         search = ScaffoldSearch(
             query = query,
             onQueryChange = { query = it },
-            placeholder = stringResource(
-                when (route.kind) {
-                    CatalogKind.Vaccine -> R.string.search_vaccines
-                    CatalogKind.MedicationIngredient -> R.string.search_medications
-                    CatalogKind.MedicationProduct -> R.string.search_strengths
-                    CatalogKind.Allergen -> R.string.search_allergens
-                    CatalogKind.Condition -> R.string.search_conditions
-                    CatalogKind.LabTest -> R.string.search_lab_tests
-                }
-            ),
+            placeholder = stringResource(UiR.string.search),
         ),
         onNavigateBack = { backStack.pop() },
     ) { padding ->
@@ -253,8 +243,8 @@ fun CatalogPickerPage(
                 when (route.kind) {
                     CatalogKind.Vaccine -> items(vaccines, key = { it.code }) { vaccine ->
                         ListItem(
-                            headlineContent = { Text(vaccine.name) },
-                            supportingContent = { Text(vaccine.fullName) },
+                            headlineContent = { Text(vaccine.name, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+                            supportingContent = { Text(vaccine.fullName, maxLines = 2, overflow = TextOverflow.Ellipsis) },
                             overlineContent = if (vaccine.active) null else {
                                 { Text(stringResource(R.string.cvx_retired)) }
                             },
@@ -265,41 +255,35 @@ fun CatalogPickerPage(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             },
-                            modifier = Modifier.clickable {
-                                chooseVaccine(vaccine.code, vaccine.name)
-                            },
+                            modifier = Modifier.clickable { chooseVaccine(vaccine.code, vaccine.name) },
                         )
                     }
 
                     CatalogKind.MedicationIngredient -> items(ingredients, key = { it }) { name ->
                         ListItem(
-                            headlineContent = { Text(name) },
+                            headlineContent = { Text(name, maxLines = 2, overflow = TextOverflow.Ellipsis) },
                             modifier = Modifier.clickable { chooseIngredient(name) },
                         )
                     }
 
                     CatalogKind.MedicationProduct -> items(products, key = { it.rxcui }) { product ->
                         ListItem(
-                            headlineContent = { Text(product.strength ?: product.name) },
-                            supportingContent = product.doseForm?.let { form -> { Text(form) } },
-                            modifier = Modifier.clickable {
-                                chooseProduct(product.rxcui, product.strength, product.doseForm)
-                            },
+                            headlineContent = { Text(product.strength ?: product.name, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+                            supportingContent = product.doseForm?.let { form -> { Text(form, maxLines = 1, overflow = TextOverflow.Ellipsis) } },
+                            modifier = Modifier.clickable { chooseProduct(product.rxcui, product.strength, product.doseForm) },
                         )
                     }
 
                     CatalogKind.Allergen -> items(allergens, key = { it.rxcui }) { allergen ->
                         ListItem(
-                            headlineContent = { Text(allergen.name) },
-                            modifier = Modifier.clickable {
-                                chooseAllergen(allergen.rxcui, allergen.name)
-                            },
+                            headlineContent = { Text(allergen.name, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+                            modifier = Modifier.clickable { chooseAllergen(allergen.rxcui, allergen.name) },
                         )
                     }
 
                     CatalogKind.Condition -> items(conditions, key = { it.code }) { condition ->
                         ListItem(
-                            headlineContent = { Text(condition.description) },
+                            headlineContent = { Text(condition.description, maxLines = 2, overflow = TextOverflow.Ellipsis) },
                             trailingContent = {
                                 Text(
                                     condition.code,
@@ -307,16 +291,14 @@ fun CatalogPickerPage(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             },
-                            modifier = Modifier.clickable {
-                                chooseCondition(condition.code, condition.description)
-                            },
+                            modifier = Modifier.clickable { chooseCondition(condition.code, condition.description) },
                         )
                     }
 
                     CatalogKind.LabTest -> items(labs, key = { LabExtraction.normalizeName(it.name) }) { lab ->
                         ListItem(
-                            headlineContent = { Text(lab.name) },
-                            supportingContent = lab.unit?.let { unit -> { Text(unit) } },
+                            headlineContent = { Text(lab.name, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+                            supportingContent = lab.unit?.let { unit -> { Text(unit, maxLines = 1, overflow = TextOverflow.Ellipsis) } },
                             modifier = Modifier.clickable { chooseLab(lab) },
                         )
                     }

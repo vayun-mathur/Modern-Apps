@@ -34,13 +34,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.health.R
 import com.vayunmathur.health.Route
-import com.vayunmathur.health.data.ExerciseData
 import com.vayunmathur.health.data.ExerciseLapData
 import com.vayunmathur.health.data.ExerciseSegmentData
 import com.vayunmathur.health.data.Record
@@ -53,7 +52,6 @@ import com.vayunmathur.library.ui.DateString
 import com.vayunmathur.library.ui.rememberIs24Hour
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.EmptyState
-import com.vayunmathur.library.ui.IconNavigation
 import com.vayunmathur.library.util.NavBackStack
 import kotlinx.serialization.json.Json
 import kotlinx.datetime.LocalDate
@@ -114,11 +112,12 @@ fun ExerciseDetailsPage(backStack: NavBackStack<Route>, viewModel: HealthViewMod
 @Composable
 internal fun ExerciseSessionCard(record: Record) {
     val exercise = record.exerciseData
+    val fallbackWorkout = stringResource(R.string.workout_fallback)
     val exerciseName = exercise?.title
         ?: exercise?.let { exerciseTypeName(it.exerciseType) }
         ?: record.metadata
-        ?: "Workout"
-    val typeName = exercise?.let { exerciseTypeName(it.exerciseType) } ?: "Workout"
+        ?: fallbackWorkout
+    val typeName = exercise?.let { exerciseTypeName(it.exerciseType) } ?: fallbackWorkout
 
     val startZdt = record.startTime.atZone(ZoneId.systemDefault())
     val endZdt = record.endTime.atZone(ZoneId.systemDefault())
@@ -153,17 +152,21 @@ internal fun ExerciseSessionCard(record: Record) {
                     )
                 }
                 Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
+                Column(Modifier.weight(1f).padding(end = 8.dp)) {
                     Text(
                         exerciseName,
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                     )
                     if (exerciseName != typeName) {
                         Text(
                             typeName,
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.outline
+                            color = MaterialTheme.colorScheme.outline,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -246,10 +249,12 @@ internal fun ExerciseSessionCard(record: Record) {
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column {
+                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                             Text(
                                 exerciseSegmentTypeName(segment.segmentType),
-                                style = MaterialTheme.typography.bodyMedium
+                                style = MaterialTheme.typography.bodyMedium,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
                             )
                             if (segment.repetitions > 0) {
                                 Text(
@@ -284,35 +289,28 @@ internal fun ExerciseSessionCard(record: Record) {
                 laps.forEachIndexed { idx, lap ->
                     val lapDuration = (lap.endTimeMillis - lap.startTimeMillis) / 60000
                     Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 4.dp),
+                        Modifier.fillMaxWidth().padding(vertical = 4.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
                             stringResource(R.string.lap, idx + 1),
-                            style = MaterialTheme.typography.bodyMedium
+                            style = MaterialTheme.typography.bodyMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f).padding(end = 8.dp),
                         )
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             lap.lengthMeters?.let { meters ->
-                                val display = if (meters >= 1000) {
-                                    "%.2f km".format(meters / 1000.0)
-                                } else {
-                                    "%.0f m".format(meters)
-                                }
-                                Text(
-                                    display,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.outline
-                                )
+                                val display = if (meters >= 1000) "%.2f km".format(meters / 1000.0) else "%.0f m".format(meters)
+                                Text(display, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
                                 Spacer(Modifier.width(8.dp))
                             }
                             Text(
                                 formatDuration(lapDuration),
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Medium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }

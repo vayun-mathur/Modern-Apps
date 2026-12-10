@@ -33,11 +33,15 @@ import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import com.vayunmathur.library.ui.R as UiR
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.health.R
 import com.vayunmathur.health.platform.HealthViewModel
@@ -55,8 +59,22 @@ fun IngredientSearchDialog(
     var localResults by remember { mutableStateOf(listOf<Ingredient>()) }
     var isSearching by remember { mutableStateOf(false) }
     var isFetchingData by remember { mutableStateOf(false) }
+    var hasSearched by remember { mutableStateOf(false) }
     val foodDbStatus by viewModel.foodDatabaseStatus.collectAsState()
     val scope = rememberCoroutineScope()
+
+    fun runSearch() {
+        val trimmed = query.trim()
+        if (trimmed.isEmpty() || isSearching || isFetchingData) return
+        isSearching = true
+        scope.launch {
+            val results = viewModel.searchIngredients(trimmed, includeLocal)
+            remoteResults = results.remote
+            localResults = results.local
+            hasSearched = true
+            isSearching = false
+        }
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -66,20 +84,21 @@ fun IngredientSearchDialog(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     OutlinedTextField(
                         value = query,
-                        onValueChange = { query = it },
+                        onValueChange = {
+                            query = it
+                            if (it.isBlank()) hasSearched = false
+                        },
                         label = { Text(stringResource(UiR.string.search)) },
-                        modifier = Modifier.weight(1f)
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                        keyboardActions = KeyboardActions(onSearch = { runSearch() }),
+                        modifier = Modifier.weight(1f),
                     )
                     Spacer(Modifier.width(8.dp))
-                    Button(onClick = {
-                        isSearching = true
-                        scope.launch {
-                            val results = viewModel.searchIngredients(query, includeLocal)
-                            remoteResults = results.remote
-                            localResults = results.local
-                            isSearching = false
-                        }
-                    }) {
+                    Button(
+                        enabled = query.isNotBlank() && !isSearching && !isFetchingData,
+                        onClick = { runSearch() },
+                    ) {
                         Text(stringResource(UiR.string.search))
                     }
                 }
@@ -87,7 +106,7 @@ fun IngredientSearchDialog(
                 Spacer(Modifier.height(8.dp))
 
                 if (isSearching || isFetchingData) {
-                    Text("Loading…", modifier = Modifier.align(Alignment.CenterHorizontally))
+                    Text(stringResource(R.string.loading), modifier = Modifier.align(Alignment.CenterHorizontally))
                 } else {
                     LazyColumn(modifier = Modifier.fillMaxWidth().weight(1f)) {
                         // Until the database is unpacked there is nothing to
@@ -105,7 +124,13 @@ fun IngredientSearchDialog(
                             }
                             items(localResults, key = { "local-${it.id}" }) { ingredient ->
                                 ListItem(
-                                    content = { Text(ingredient.displayName) },
+                                    content = {
+                                        Text(
+                                            ingredient.displayName,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    },
                                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                                     modifier = Modifier.clickable { onIngredientSelected(ingredient) }
                                 )
@@ -123,7 +148,13 @@ fun IngredientSearchDialog(
                                 if (includeLocal && localResults.any { it.id == result.id.toString() }) return@items
 
                                 ListItem(
-                                    content = { Text(result.displayName) },
+                                    content = {
+                                        Text(
+                                            result.displayName,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    },
                                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                                     modifier = Modifier.clickable {
                                         isFetchingData = true
@@ -142,8 +173,9 @@ fun IngredientSearchDialog(
 
                         // The card above already explains an empty result set
                         // when the database isn't installed.
-                        if (!isSearching && !isFetchingData && remoteResults.isEmpty() && localResults.isEmpty() &&
-                            query.isNotBlank() && foodDbStatus.installed != null
+                        if (hasSearched && !isSearching && !isFetchingData &&
+                            remoteResults.isEmpty() && localResults.isEmpty() &&
+                            foodDbStatus.installed != null
                         ) {
                             item {
                                 EmptyState(

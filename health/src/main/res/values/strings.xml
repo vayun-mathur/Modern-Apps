@@ -5,26 +5,22 @@
     <!-- MainActivity: Button text to request Health Connect permissions. Verb phrase -->
     <string name="grant_permissions">Grant Permissions</string>
     <!-- Permission wall: explains why Health Connect access is needed. Sentence -->
-    <string name="grant_permissions_rationale">This app reads and writes your health data through Health Connect. Nothing leaves your device.</string>
+    <string name="grant_permissions_rationale">Syncs your health data locally via Health Connect.</string>
 
     <!-- HealthConnectRequiredPage: Setup title when the provider APK is missing. Noun phrase -->
     <string name="health_connect_required_title">Health Connect is required</string>
     <!-- HealthConnectRequiredPage: Setup subtitle when the provider APK is missing. Sentence -->
-    <string name="health_connect_required_subtitle">This app stores and reads your health data through Health Connect, which isn\u2019t installed on this device yet.</string>
-    <!-- HealthConnectRequiredPage: Setup body when the provider APK is missing. Sentences -->
-    <string name="health_connect_required_body">On this Android version Health Connect is a separate app you install from the Play Store — it\u2019s free and made by Google. Install it, then come back here and this screen will clear on its own. Your medical records stay in this app either way.</string>
+    <string name="health_connect_required_subtitle">Install Health Connect to store and read health data.</string>
     <!-- HealthConnectRequiredPage: Install button when the provider APK is missing. Verb phrase -->
     <string name="health_connect_install_action">Install Health Connect</string>
     <!-- HealthConnectRequiredPage: Setup title when the provider APK is present but too old. Noun phrase -->
     <string name="health_connect_update_title">Health Connect needs updating</string>
     <!-- HealthConnectRequiredPage: Setup subtitle when the provider APK is too old. Sentence -->
-    <string name="health_connect_update_subtitle">The Health Connect app on this device is too old for this version of Health.</string>
-    <!-- HealthConnectRequiredPage: Setup body when the provider APK is too old. Sentences -->
-    <string name="health_connect_update_body">Update Health Connect from the Play Store, then come back here and this screen will clear on its own. Your medical records stay in this app either way.</string>
+    <string name="health_connect_update_subtitle">Update Health Connect to continue.</string>
     <!-- HealthConnectRequiredPage: Update button when the provider APK is too old. Verb phrase -->
     <string name="health_connect_update_action">Update Health Connect</string>
     <!-- HealthConnectRequiredPage: Shown when no app handles the store link. Sentence -->
-    <string name="health_connect_install_failed">Couldn\u2019t open the Play Store. Install or update the \u201cHealth Connect\u201d app by Google manually, then return here.</string>
+    <string name="health_connect_install_failed">Couldn\u2019t open Play Store. Install Health Connect manually.</string>
 
     <!-- BarChartDetails: SecondaryTabRow tab for daily aggregation view. Noun -->
     <string name="tab_day">Day</string>
@@ -210,7 +206,7 @@
     <!-- NutritionPage: Link row supporting text to view full nutrition breakdown screen. Verb phrase -->
     <string name="view_full_breakdown">View full breakdown</string>
     <!-- RecipeManagementPage: Placeholder when ingredient search yields no results. Sentence -->
-    <string name="no_results_found">No results found</string>
+    <string name="no_results_found">No results</string>
     <!-- Label showing original ingredient name. %1$s = original name e.g. Tomato. Keep same translation as original label -->
     <string name="original_1">Original: <xliff:g id="original_name" example="Tomato">%1$s</xliff:g></string>
     <!-- RecipeManagementPage: Sub-header for locally saved ingredients. Noun phrase -->
@@ -218,7 +214,7 @@
     <!-- RecipeManagementPage: Title of the offline nutrition database card, and section header for its search results. Noun phrase -->
     <string name="food_database">Food Database</string>
     <!-- RecipeManagementPage: Shown while the bundled food database is still being built on first launch. Sentence -->
-    <string name="food_database_absent">Getting the food database ready. Until it is, only ingredients you have already saved can be found.</string>
+    <string name="food_database_absent">Preparing food database. Saved items work now.</string>
     <!-- RecipeManagementPage: First-run build progress. %1$s = products written e.g. 120,000, %2$s = total e.g. 465,000 -->
     <string name="food_database_preparing">Preparing <xliff:g id="products_done" example="120,000">%1$s</xliff:g> of <xliff:g id="products_total" example="465,000">%2$s</xliff:g> products</string>
     <!-- RecipeManagementPage: Button shown after the food database failed to build. Verb -->
@@ -244,10 +240,10 @@
     <string name="kcal"><xliff:g id="current_cal" example="1200">%1$s</xliff:g> / <xliff:g id="goal_cal" example="2000">%2$s</xliff:g> kcal</string>
     <!-- RecipeManagementPage: Button to create first recipe when empty list. Verb phrase -->
     <string name="create_recipe">Create Recipe</string>
-    <!-- RecipeManagementPage: Empty empty state prompt to add first ingredient. Verb phrase -->
-    <string name="add_your_first_ingredient">Add your first ingredient</string>
+    <!-- RecipeManagementPage: Empty state prompt to add first ingredient. Verb phrase -->
+    <string name="add_your_first_ingredient">Add ingredient</string>
     <!-- RecipeManagementPage: Empty state prompt to create first recipe. Verb phrase -->
-    <string name="create_your_first_recipe">Create your first recipe</string>
+    <string name="create_your_first_recipe">Create recipe</string>
     <!-- RecipeManagementPage: Title when editing existing recipe. Verb phrase -->
     <string name="edit_recipe">Edit Recipe</string>
 
@@ -274,7 +270,6 @@
 
     <!-- MedicalPage: Navigation label and section title for the medications list. Noun, plural -->
     <string name="nav_medication">Medications</string>
-    <!-- MedicalPage: Navigation label for the records section. Noun, plural -->
 
     <!-- BottomNavBar: Tab for the medical page, which contains all medical logs. Noun -->
     <string name="nav_medical">Medical</string>
@@ -283,29 +278,26 @@
 
     <!-- MedicalPage: Row opening the vaccination log. Noun, plural -->
     <string name="vaccinations">Vaccinations</string>
-    <!-- MedicalPage: Empty state when no vaccinations are recorded. Sentence -->
-    <!-- MedicalPage: Empty-state body for the vaccination list. Sentence -->
     <!-- MedicalPage: Row opening the allergy list. Noun, plural -->
     <string name="allergies">Allergies</string>
     <!-- MedicalPage: Row opening the diagnosis list. Noun, plural -->
     <string name="conditions">Conditions</string>
 
     <!-- MedicalPage: Banner shown when the device cannot store FHIR records. Sentence -->
-    <string name="phr_unavailable">Health Connect on this device cannot store medical records, so these are kept in the app only.</string>
+    <string name="phr_unavailable">Medical records stay in this app only.</string>
     <!-- MedicalPage: Title of the card asking for medical-record access. Noun phrase -->
     <string name="phr_permission_title">Medical records in Health Connect</string>
-    <!-- MedicalPage: Purpose text shown before the medical-record permission request. Sentences -->
-    <string name="phr_permission_body">Allow Health to read and write your medical records — vaccinations, medications, allergies, conditions and lab results — in Health Connect so other health apps can see them. Without this, records stay in this app only.</string>
-    <!-- MedicalPage: Button that launches the medical-record permission request. Verb phrase -->
-    <string name="phr_permission_action">Allow medical records</string>
-    <!-- MedicalPage: Shown when no records exist in any category. Sentence -->
+    <!-- MedicalPage: Purpose text shown before the medical-record permission request. Sentence -->
+    <string name="phr_permission_body">Sync medical records with Health Connect.</string>
+    <!-- MedicalPage: Button that launches the medical-record permission request. Verb -->
+    <string name="phr_permission_action">Allow</string>
 
     <!-- MedicalPage: FAB entry and add screen title. Verb phrase -->
     <string name="add_vaccination">Add vaccination</string>
     <!-- AddVaccinationPage: Title when changing an existing record. Verb phrase -->
     <string name="edit_vaccination">Edit vaccination</string>
     <!-- MedicalPage: Confirm deleting one medical record (vaccination, medication, allergy, condition, lab result). %1$s = record display name. Sentence -->
-    <string name="delete_record_confirm">Delete the record of %1$s?</string>
+    <string name="delete_record_confirm">Delete %1$s?</string>
     <!-- MedicalPage: accessibility action mirroring the swipe-to-delete gesture. Verb phrase -->
     <string name="a11y_delete_vaccination">Delete vaccination</string>
     <!-- MedicalPage: accessibility action mirroring the swipe-to-delete gesture. Verb phrase -->
@@ -384,18 +376,12 @@
     <!-- AddMedicationPage / AddConditionPage: Label above the status selector. Noun -->
     <string name="field_status">Status</string>
 
-    <!-- CatalogPickerPage: Search field placeholder, which doubles as the screen title. Verb phrase -->
-    <string name="search_vaccines">Search vaccines</string>
-    <!-- CatalogPickerPage: Search field placeholder when picking a medication. Verb phrase -->
-    <string name="search_medications">Search medications</string>
-    <!-- CatalogPickerPage: Search field placeholder when picking a strength and dose form. Verb phrase -->
-    <string name="search_strengths">Search strengths</string>
-    <!-- CatalogPickerPage: Empty state when a search matches nothing. Sentence -->
-    <string name="no_matches">Nothing matches that search</string>
-    <!-- CatalogPickerPage: Shown while the medication catalogue is being unpacked. Sentence -->
-    <string name="preparing_medication_catalog">Preparing the medication list…</string>
-    <!-- CatalogPickerPage: Shown when the medication catalogue is not bundled in this build. Sentence -->
-    <string name="medication_catalog_absent">This build has no medication list, so you can type a name instead.</string>
+    <!-- CatalogPickerPage: Empty state when a search matches nothing. Phrase -->
+    <string name="no_matches">No matches</string>
+    <!-- CatalogPickerPage: Shown while the reference catalogue is being unpacked. Sentence -->
+    <string name="preparing_medication_catalog">Loading catalog…</string>
+    <!-- CatalogPickerPage: Shown when the reference catalogue is not bundled in this build. Sentence -->
+    <string name="medication_catalog_absent">Catalog unavailable; type a name.</string>
     <!-- CatalogPickerPage: Action accepting the typed text rather than a catalogue entry, %1$s is what was typed -->
     <string name="use_typed_name">Use “%1$s”</string>
     <!-- CatalogPickerPage: Marks a vaccine code the CDC has retired. Adjective -->
@@ -410,7 +396,7 @@
     <!-- Notification channel for the ongoing notification while a reminder is sounding. Noun phrase -->
     <string name="channel_dose_ringing_name">Reminder sounding</string>
     <!-- Description of the sounding notification channel. Sentence -->
-    <string name="channel_dose_ringing_description">Shown while a dose reminder is going off.</string>
+    <string name="channel_dose_ringing_description">Active dose reminder.</string>
 
     <!-- DoseReminderScreen and its notification: heading when a dose is due. Sentence -->
     <string name="dose_due_title">Time to take</string>
@@ -438,12 +424,9 @@
     <!-- AddMedicationPage: Shown in the planned end date field when none is set. Noun -->
     <string name="no_end_date">No end date</string>
     <!-- AddMedicationPage: Warning that reminders cannot take over the screen without a permission. Sentence -->
-    <string name="full_screen_intent_needed">Reminders can only take over the screen once you allow full-screen notifications.</string>
-    <!-- AddMedicationPage: Button opening the system settings screen for that permission. Verb phrase -->
+    <string name="full_screen_intent_needed">Allow full-screen alerts for dose reminders.</string>
     <!-- AddMedicationPage: Button opening the system full-screen intent settings. Verb -->
     <string name="grant_full_screen">Allow</string>
-    <!-- MedicalPage: Next scheduled dose shown on a current medication. %1$s = when, e.g. Tomorrow 08:00 -->
-    <!-- MedicalPage: When the last dose was taken. %1$s = date or relative time, e.g. Mar 4 2026 -->
 
     <!-- Weekday initials for the reminder day selector. Single letters, Sunday first -->
     <string name="day_initial_sunday">S</string>
@@ -508,17 +491,8 @@
     <!-- Condition status: over. Adjective -->
     <string name="condition_status_resolved">Resolved</string>
 
-    <!-- CatalogPickerPage: Search placeholder when picking an allergen. Verb phrase -->
-    <string name="search_allergens">Search allergens</string>
-    <!-- CatalogPickerPage: Search placeholder when picking a diagnosis. Verb phrase -->
-    <string name="search_conditions">Search conditions</string>
-    <!-- CatalogPickerPage: Search placeholder when picking a lab test. Verb phrase -->
-    <string name="search_lab_tests">Search lab tests</string>
-
     <!-- MedicalPage: The lab results log. Noun phrase, plural -->
     <string name="lab_results">Lab results</string>
-    <!-- MedicalPage: Empty state when no lab results are recorded. Sentence -->
-    <!-- MedicalPage: Empty-state body for the lab results list. Sentence -->
     <!-- MedicalPage: FAB entry and add screen title. Verb phrase -->
     <string name="add_lab_result">Add lab result</string>
     <!-- AddLabResultPage: Title when changing an existing record. Verb phrase -->
@@ -545,9 +519,21 @@
     <string name="lab_import_source_pdf">Source PDF</string>
     <string name="lab_import_view_pdf">View PDF</string>
     <string name="lab_import_delete_pdf">Delete PDF</string>
-    <string name="lab_import_pdf_gone">Source document no longer available</string>
+    <string name="lab_import_pdf_gone">Source PDF unavailable</string>
     <string name="lab_import_working">Reading PDF…</string>
     <string name="lab_import_remove">Remove</string>
+    <!-- NutritionDetailsPage: Section header for logged meals and hydration on the selected day. Adjective -->
+    <string name="section_logged">Logged</string>
+    <!-- NutritionDetailsPage: Section header for full nutrient progress breakdown. Noun phrase -->
+    <string name="section_nutrient_breakdown">Nutrient breakdown</string>
+    <!-- NutritionDetailsPage: Fallback label for a logged meal without a title. Noun -->
+    <string name="meal_fallback">Meal</string>
+    <!-- SleepStageComponents: Section header for sleep stages breakdown. Noun, plural -->
+    <string name="section_sleep_stages">Stages</string>
+    <!-- ExerciseDetailsPage: Fallback title for a workout without a name or type. Noun -->
+    <string name="workout_fallback">Workout</string>
+    <!-- SleepDetailsPage / IngredientSearchDialog: Generic loading status label. Verb, progressive -->
+    <string name="loading">Loading…</string>
     <!-- AboutYouPage: Screen of standing facts about the user. Noun phrase -->
     <string name="about_you">About you</string>
     <!-- AboutYouPage: Overline above the current-status summary. Noun phrase -->

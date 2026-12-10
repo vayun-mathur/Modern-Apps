@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.vayunmathur.health.R
@@ -164,7 +165,12 @@ fun AddVaccinationPage(backStack: NavBackStack<Route>, viewModel: MedicalViewMod
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.padding(start = 12.dp),
                         ) {
-                            Text(attachment.displayName)
+                            Text(
+                                attachment.displayName,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false),
+                            )
                             IconButton(
                                 onClick = {
                                     viewModel.editVaccinationDraft {
@@ -184,7 +190,12 @@ fun AddVaccinationPage(backStack: NavBackStack<Route>, viewModel: MedicalViewMod
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.padding(start = 12.dp),
                         ) {
-                            Text(IntentHelper.getFileName(context, uri.toUri()) ?: fallbackName)
+                            Text(
+                                IntentHelper.getFileName(context, uri.toUri()) ?: fallbackName,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false),
+                            )
                             IconButton(
                                 onClick = {
                                     viewModel.editVaccinationDraft {

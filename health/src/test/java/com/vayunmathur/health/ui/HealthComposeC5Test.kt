@@ -178,7 +178,7 @@ class HealthComposeC5Test {
         // is shown only once `settledQuery` is non-blank and the settled
         // results are empty, which these nonsense names guarantee.
         rule.awaitSemantics("settled search for typed name $text") {
-            rule.onAllNodesWithText("Nothing matches that search").fetchSemanticsNodes().isNotEmpty()
+            rule.onAllNodesWithText("No matches").fetchSemanticsNodes().isNotEmpty()
         }
         // Scroll via the container, as elsewhere in this module: a lazy row
         // cannot scroll itself into existence before it is composed.

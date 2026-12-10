@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconChevronRight
 import com.vayunmathur.library.ui.IconClose
@@ -36,12 +37,17 @@ fun PickerField(
         modifier = modifier.fillMaxWidth().clickable(enabled = enabled, onClick = onClick),
     ) {
         ListItem(
-            overlineContent = { Text(label) },
+            overlineContent = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
             headlineContent = {
                 if (value.isNotBlank()) {
-                    Text(value)
+                    Text(value, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 } else {
-                    Text(placeholder, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        placeholder,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             },
             trailingContent = {

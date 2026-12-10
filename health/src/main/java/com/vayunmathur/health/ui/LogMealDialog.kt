@@ -10,11 +10,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.DropdownMenu
+import com.vayunmathur.library.ui.DropdownMenuItem
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.IconArrowDropDown
 import com.vayunmathur.library.ui.IconCheck
@@ -30,7 +32,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.health.R
 import com.vayunmathur.health.platform.HealthViewModel
@@ -52,8 +56,24 @@ fun LogMealDialog(viewModel: HealthViewModel, initialTime: Instant? = null, onDi
     var quantityStr by remember { mutableStateOf("1") }
     var expanded by remember { mutableStateOf(false) }
 
-    val quantity = quantityStr.toDoubleOrNull()
+    val quantity = quantityStr.trim().toDoubleOrNull()
     val isValid = selectedLoggable != null && quantity != null && quantity.isFinite() && quantity > 0
+
+    fun submit() {
+        val q = quantity
+        val target = selectedLoggable
+        if (q != null && q.isFinite() && q > 0 && target != null) {
+            val time = initialTime ?: Instant.now()
+            val logTarget = when (target) {
+                is Loggable.RecipeWrapper ->
+                    HealthViewModel.LogMealTarget.FromRecipe(target.recipe.id, target.recipe.name)
+                is Loggable.IngredientWrapper ->
+                    HealthViewModel.LogMealTarget.FromIngredient(target.ingredient)
+            }
+            viewModel.logMeal(logTarget, q, time)
+            onDismiss()
+        }
+    }
 
     AlertDialog(
             onDismissRequest = onDismiss,
@@ -65,6 +85,7 @@ fun LogMealDialog(viewModel: HealthViewModel, initialTime: Instant? = null, onDi
                                 value = selectedLoggable?.name ?: stringResource(R.string.select_recipe),
                                 onValueChange = {},
                                 readOnly = true,
+                                singleLine = true,
                                 trailingIcon = { IconArrowDropDown() },
                                 modifier = Modifier.fillMaxWidth()
                         )
@@ -72,32 +93,45 @@ fun LogMealDialog(viewModel: HealthViewModel, initialTime: Instant? = null, onDi
                                 expanded = expanded,
                                 onDismissRequest = { expanded = false }
                         ) {
-                            allLoggables.sortedBy { it.name }.forEach { loggable ->
-                                SelectableDropdownMenuItem(
-                                        selected = loggable == selectedLoggable,
-                                        onClick = {
-                                            selectedLoggable = loggable
-                                            expanded = false
-                                        },
-                                        text = {
-                                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                                Text(loggable.name)
-                                                if (loggable is Loggable.IngredientWrapper) {
-                                                    Spacer(Modifier.width(4.dp))
-                                                    Text(
-                                                            stringResource(R.string.ingredient),
-                                                            style =
-                                                                    MaterialTheme.typography
-                                                                            .bodySmall,
-                                                            color =
-                                                                    MaterialTheme.colorScheme
-                                                                            .outline
-                                                    )
-                                                }
-                                            }
-                                        },
-                                        selectedLeadingIcon = { IconCheck() },
+                            if (allLoggables.isEmpty()) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.no_results_found)) },
+                                    enabled = false,
+                                    onClick = {},
                                 )
+                            } else {
+                                allLoggables.sortedBy { it.name }.forEach { loggable ->
+                                    SelectableDropdownMenuItem(
+                                            selected = loggable == selectedLoggable,
+                                            onClick = {
+                                                selectedLoggable = loggable
+                                                expanded = false
+                                            },
+                                            text = {
+                                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                                    Text(
+                                                        loggable.name,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis,
+                                                        modifier = Modifier.weight(1f, fill = false),
+                                                    )
+                                                    if (loggable is Loggable.IngredientWrapper) {
+                                                        Spacer(Modifier.width(4.dp))
+                                                        Text(
+                                                                stringResource(R.string.ingredient),
+                                                                style =
+                                                                        MaterialTheme.typography
+                                                                                .bodySmall,
+                                                                color =
+                                                                        MaterialTheme.colorScheme
+                                                                                .outline
+                                                        )
+                                                    }
+                                                }
+                                            },
+                                            selectedLeadingIcon = { IconCheck() },
+                                    )
+                                }
                             }
                         }
                         Box(Modifier.matchParentSize().clickable { expanded = true })
@@ -112,7 +146,12 @@ fun LogMealDialog(viewModel: HealthViewModel, initialTime: Instant? = null, onDi
                             value = quantityStr,
                             onValueChange = { quantityStr = it },
                             label = { Text(labelText) },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.Decimal,
+                                imeAction = ImeAction.Done,
+                            ),
+                            keyboardActions = KeyboardActions(onDone = { submit() }),
                             modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -120,21 +159,7 @@ fun LogMealDialog(viewModel: HealthViewModel, initialTime: Instant? = null, onDi
             confirmButton = {
                 Button(
                         enabled = isValid,
-                        onClick = {
-                            val q = quantity
-                            val target = selectedLoggable
-                            if (q != null && target != null) {
-                                val time = initialTime ?: Instant.now()
-                                val logTarget = when (target) {
-                                    is Loggable.RecipeWrapper ->
-                                        HealthViewModel.LogMealTarget.FromRecipe(target.recipe.id, target.recipe.name)
-                                    is Loggable.IngredientWrapper ->
-                                        HealthViewModel.LogMealTarget.FromIngredient(target.ingredient)
-                                }
-                                viewModel.logMeal(logTarget, q, time)
-                                onDismiss()
-                            }
-                        }
+                        onClick = { submit() }
                 ) { Text(stringResource(UiR.string.save)) }
             },
             dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) } }

@@ -152,9 +152,6 @@
     <string name="field_ended">Avslutad</string>
     <string name="field_dosage">Dosering</string>
     <string name="field_status">Status</string>
-    <string name="search_vaccines">Sök vacciner</string>
-    <string name="search_medications">Sök läkemedel</string>
-    <string name="search_strengths">Sök styrkor</string>
     <string name="no_matches">Inget matchar sökningen</string>
     <string name="preparing_medication_catalog">Förbereder läkemedelslistan…</string>
     <string name="medication_catalog_absent">Den här versionen har ingen läkemedelslista, så du kan skriva ett namn i stället.</string>
@@ -208,9 +205,6 @@
     <string name="condition_status_recurrence">Återkomst</string>
     <string name="condition_status_remission">I remission</string>
     <string name="condition_status_resolved">Löst</string>
-    <string name="search_allergens">Sök läkemedel</string>
-    <string name="search_conditions">Sök tillstånd</string>
-    <string name="search_lab_tests">Sök laboratorietester</string>
     <string name="lab_results">Laboratorieresultat</string>
     <string name="add_lab_result">Lägg till laboratorieresultat</string>
     <string name="edit_lab_result">Redigera laboratorieresultat</string>

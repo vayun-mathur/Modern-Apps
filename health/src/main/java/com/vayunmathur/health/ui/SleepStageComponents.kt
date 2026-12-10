@@ -31,7 +31,7 @@ import com.vayunmathur.library.ui.Text
 fun SleepStageBreakdown(data: SleepData) {
     val context = LocalContext.current
     val colors = hypnogramColors()
-    DashboardSection(title = "Stages", accentColor = HealthColors.Sleep) {
+    DashboardSection(title = stringResource(R.string.section_sleep_stages), accentColor = HealthColors.Sleep) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             StageRow(
                 stringResource(R.string.label_awake),

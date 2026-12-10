@@ -74,9 +74,8 @@ class ReminderAndGateTest {
         rule.onNodeWithText("Health Connect is required").assertIsDisplayed()
         rule.onNodeWithText("Install Health Connect").performClick()
         assertTrue(installs >= 1, "onInstall fires")
-        // Success leaves no failure text behind. The explainer body also
-        // mentions the store, so match the failure-only tail of the message.
-        rule.onNodeWithText("manually, then return here", substring = true).assertDoesNotExist()
+        // Success leaves no failure text behind.
+        rule.onNodeWithText("Install Health Connect manually", substring = true).assertDoesNotExist()
     }
 
     @Test
@@ -88,8 +87,7 @@ class ReminderAndGateTest {
             )
         }
         rule.onNodeWithText("Install Health Connect").performClick()
-        // Curly apostrophe in the resource; match the failure-only tail.
-        rule.onNodeWithText("manually, then return here", substring = true).assertIsDisplayed()
+        rule.onNodeWithText("Install Health Connect manually", substring = true).assertIsDisplayed()
     }
 
     @Test
@@ -107,6 +105,6 @@ class ReminderAndGateTest {
     @Test
     fun `storage notice explains app only storage`() {
         rule.setContent { MedicalStorageNotice() }
-        rule.onNodeWithText("kept in the app only", substring = true).assertIsDisplayed()
+        rule.onNodeWithText("stay in this app only", substring = true).assertIsDisplayed()
     }
 }

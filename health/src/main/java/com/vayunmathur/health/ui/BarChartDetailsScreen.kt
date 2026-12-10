@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.health.R
@@ -136,7 +137,9 @@ fun BarChartDetailsScreen(
                             text = {
                                 Text(
                                     title,
-                                    fontWeight = if (selectedTab == index) FontWeight.Bold else FontWeight.Normal
+                                    fontWeight = if (selectedTab == index) FontWeight.Bold else FontWeight.Normal,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             })
                     }
@@ -183,7 +186,9 @@ fun BarChartDetailsScreen(
                     Text(
                         headerLabel,
                         style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.widthIn(min = 140.dp),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false).widthIn(min = 140.dp),
                         textAlign = TextAlign.Center
                     )
 
@@ -288,7 +293,12 @@ fun BarChartDetailsScreen(
                             dataState.historyItems.forEachIndexed { idx, item ->
                                 if (idx > 0) DashboardSectionDivider()
                                 ListItem({
-                                    Text(item.label, style = MaterialTheme.typography.bodyLarge)
+                                    Text(
+                                        item.label,
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
                                 }, trailingContent = {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         if (item.isGoalMet) {

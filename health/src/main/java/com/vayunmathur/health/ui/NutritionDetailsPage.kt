@@ -118,11 +118,15 @@ internal fun NutritionBreakdownContent(
         }
         if (allLogs.isNotEmpty()) {
             item {
-                DashboardSection(title = "Logged today", accentColor = HealthColors.Nutrition) {
+                DashboardSection(title = stringResource(R.string.section_logged), accentColor = HealthColors.Nutrition) {
                     allLogs.forEachIndexed { idx, log ->
                         if (idx > 0) DashboardSectionDivider(insetStart = 16.dp)
                         val headline = log.metadata
-                            ?: if (log.type == RecordType.Hydration) "Hydration" else "Meal"
+                            ?: if (log.type == RecordType.Hydration) {
+                                stringResource(R.string.metric_hydration)
+                            } else {
+                                stringResource(R.string.meal_fallback)
+                            }
                         val supporting = if (log.type == RecordType.Nutrition) {
                             "${log.nutritionData?.calories?.round(0)?.toInt() ?: 0} kcal • " +
                                 "${log.nutritionData?.protein?.round(1) ?: 0}g P • " +
@@ -145,7 +149,7 @@ internal fun NutritionBreakdownContent(
             }
         }
         item {
-            DashboardSection(title = "Nutrient breakdown", accentColor = HealthColors.Nutrition) {
+            DashboardSection(title = stringResource(R.string.section_nutrient_breakdown), accentColor = HealthColors.Nutrition) {
                 breakdownRows.forEachIndexed { idx, (nutrient, value) ->
                     if (idx > 0) DashboardSectionDivider(insetStart = 16.dp)
                     NutrientProgressRow(nutrient, value)

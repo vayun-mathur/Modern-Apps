@@ -104,7 +104,7 @@ class MealAndPickerSearchTest {
             }
         }
         rule.waitForIdle()
-        rule.onNodeWithText("Search vaccines", substring = true).performTextInput("adenovirus")
+        rule.onNodeWithText("Search", substring = true).performTextInput("adenovirus")
         rule.waitForIdle()
         rule.onNodeWithText("Adenovirus types 4 and 7", substring = true).assertIsDisplayed()
         rule.onNodeWithText("Adenovirus types 4 and 7", substring = true).performClick()
@@ -123,7 +123,7 @@ class MealAndPickerSearchTest {
             }
         }
         rule.waitForIdle()
-        rule.onNodeWithText("Search medications", substring = true).performTextInput("amox")
+        rule.onNodeWithText("Search", substring = true).performTextInput("amox")
         rule.waitForIdle()
         // Catalog DB asset is absent in tests: the picker stays on its
         // empty/absent state instead of crashing, and no draft is written.

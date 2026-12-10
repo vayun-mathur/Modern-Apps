@@ -151,8 +151,6 @@
     <string name="field_ended">Sfârșit</string>
     <string name="field_dosage">Doză</string>
     <string name="field_status">Stare</string>
-    <string name="search_vaccines">Caută vaccinuri</string>
-    <string name="search_medications">Caută medicamente</string>
     <string name="no_matches">Nimic nu se potrivește cu căutarea</string>
     <string name="preparing_medication_catalog">Pregătirea listei de medicamente…</string>
     <string name="medication_catalog_absent">Această versiune nu are o listă de medicamente, așa că poți introduce un nume în schimb.</string>
@@ -182,7 +180,6 @@
     <string name="choose_an_allergen">Alege un medicament</string>
     <string name="allergy_criticality_unknown">Necunoscut</string>
     <string name="field_condition">Condiție</string>
-    <string name="search_allergens">Caută medicamente</string>
     <string name="field_result">Rezultat</string>
     <string name="field_unit">Unități</string>
     <string name="about_you">Despre tine</string>
@@ -221,8 +218,6 @@
     <string name="condition_status_recurrence">Recurență</string>
     <string name="condition_status_remission">În remisie</string>
     <string name="condition_status_resolved">Rezolvat</string>
-    <string name="search_conditions">Căutare condiții</string>
-    <string name="search_lab_tests">Caută teste de laborator</string>
     <string name="lab_results">Rezultate de laborator</string>
     <string name="add_lab_result">Adaugă rezultatul de laborator</string>
     <string name="edit_lab_result">Editează rezultatul de laborator</string>

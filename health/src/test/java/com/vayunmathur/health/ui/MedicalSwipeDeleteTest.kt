@@ -101,7 +101,7 @@ class MedicalSwipeDeleteTest {
         rule.waitForIdle()
         rule.onAllNodesWithText("Cancel", substring = false).fetchSemanticsNodes().let { nodes ->
             if (nodes.isNotEmpty()) rule.onAllNodesWithText("Cancel", substring = false)[0].performClick()
-            else rule.onNodeWithText("Delete the record", substring = true).assertExists()
+            else rule.onNodeWithText("Delete SwipeKeep Flu?", substring = true).assertExists()
         }
         rule.waitForIdle()
         assertTrue(repo.getVaccination("swipe-vac-2") != null)

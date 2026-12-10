@@ -697,10 +697,10 @@ object FoodDatabase {
         prepareMutex.withLock {
             loadSqlCipher()
             val asset = assetMeta()
-                ?: return@withLock fail("This build has no food database")
+                ?: return@withLock fail("Food database unavailable")
 
             if (asset.schemaVersion != SUPPORTED_SCHEMA_VERSION) {
-                return@withLock fail("Bundled food database is not readable by this build")
+                return@withLock fail("Food database incompatible")
             }
 
             installedMeta()?.let { current ->
@@ -715,7 +715,7 @@ object FoodDatabase {
             val needed = asset.bytes * DB_SIZE_FACTOR
             val free = allocateForDatabase(needed)
             if (free in 1 until needed) {
-                return@withLock fail("Not enough free space for the food database")
+                return@withLock fail("Not enough storage space")
             }
 
             _status.value = Status.Preparing(0, asset.rows)

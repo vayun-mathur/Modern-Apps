@@ -7,12 +7,22 @@ import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.vayunmathur.health.R
 import com.vayunmathur.health.platform.MedicalViewModel
 import com.vayunmathur.library.ui.Card
@@ -35,13 +45,25 @@ fun ReminderToggleSection(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    var resumeEpoch by remember { mutableIntStateOf(0) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) resumeEpoch++
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Text(stringResource(R.string.remind_me))
+        Text(
+            stringResource(R.string.remind_me),
+            modifier = Modifier.weight(1f).padding(end = 12.dp),
+        )
         Switch(
             checked = draft.remindersEnabled,
             onCheckedChange = { on -> onEdit { it.copy(remindersEnabled = on) } },
@@ -53,8 +75,10 @@ fun ReminderToggleSection(
     // On Android 14+ this is auto-granted only to calling and alarm apps, so a health app starts
     // without it and the reminder would quietly be a heads-up notification instead of a takeover.
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-        val manager = context.getSystemService(NotificationManager::class.java)
-        if (manager != null && !manager.canUseFullScreenIntent()) {
+        val canUseFullScreen = remember(resumeEpoch) {
+            context.getSystemService(NotificationManager::class.java)?.canUseFullScreenIntent() ?: true
+        }
+        if (!canUseFullScreen) {
             Card(modifier = Modifier.fillMaxWidth()) {
                 ListItem(
                     headlineContent = { Text(stringResource(R.string.full_screen_intent_needed)) },
