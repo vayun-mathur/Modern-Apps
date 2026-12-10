@@ -1,5 +1,6 @@
 package com.vayunmathur.files.ui.dialogs
 
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
@@ -7,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import com.vayunmathur.library.ui.AlertDialog
@@ -29,7 +31,10 @@ fun NameDialog(
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var name by remember { mutableStateOf(initial) }
+    var name by remember(initial) { mutableStateOf(initial) }
+    val trimmed = name.trim()
+    val canConfirm = trimmed.isNotEmpty()
+    val confirm = { if (canConfirm) onConfirm(trimmed) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
@@ -40,11 +45,12 @@ fun NameDialog(
                 label = { Text(label) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { if (name.isNotBlank()) onConfirm(name) }),
+                keyboardActions = KeyboardActions(onDone = { confirm() }),
+                modifier = Modifier.fillMaxWidth(),
             )
         },
         confirmButton = {
-            TextButton(onClick = { if (name.isNotBlank()) onConfirm(name) }) { Text(confirmLabel) }
+            TextButton(onClick = confirm, enabled = canConfirm) { Text(confirmLabel) }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) }

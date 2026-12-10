@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.files.R
 import com.vayunmathur.files.platform.FileBrowserItem
@@ -115,6 +116,8 @@ internal fun DirectoryListing(
                     ) {
                         Text(
                             pluralStringResource(R.plurals.ready_to_paste, clipboardCount, clipboardCount),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
                         )
                         TextButton(onClick = { actions.pasteHere() }) { Text(stringResource(R.string.paste)) }
@@ -144,8 +147,8 @@ internal fun DirectoryListing(
             }
 
             if (useRecursive && isSearchLoading && allItems.isEmpty()) {
-                Text(
-                    stringResource(R.string.searching_files),
+                EmptyState(
+                    title = stringResource(R.string.searching_files),
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                 )
             } else if (allItems.isEmpty()) {

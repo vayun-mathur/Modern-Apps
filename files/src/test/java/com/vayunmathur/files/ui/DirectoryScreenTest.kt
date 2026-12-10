@@ -176,7 +176,7 @@ class DirectoryScreenTest {
             baseState().copy(isSearchActive = true, searchQuery = ""),
         )
         rule.setContent { DirectoryScreen(state = state.value, actions = actions) }
-        rule.onNodeWithText("Search files…").assertIsDisplayed()
+        rule.onNodeWithText("Search").assertIsDisplayed()
         rule.onNodeWithText("notes.txt").assertIsDisplayed()
         rule.runOnIdle { state.value = state.value.copy(searchQuery = "zip") }
         // only the zip matches the filter now

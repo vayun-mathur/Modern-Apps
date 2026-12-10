@@ -3,8 +3,8 @@
     <string name="app_name">Files</string>
     <!-- HomeDirectoryPage: Dialog title asking user to grant notification permission -->
     <string name="enable_notifications">Enable Notifications?</string>
-    <!-- HomeDirectoryPage: Dialog body explaining why notifications are needed. Noun, rationale -->
-    <string name="notification_permission_rationale">Turning on notifications will allow you to see progress on background actions like zipping and unzipping files.</string>
+    <!-- HomeDirectoryPage: Dialog body explaining why notifications are needed -->
+    <string name="notification_permission_rationale">Show progress for zipping and unzipping files.</string>
     <!-- Generic verb. Button to enable notifications / grant permission -->
     <string name="enable">Enable</string>
     <!-- Generic verb. Button to skip notification opt-in -->
@@ -19,22 +19,24 @@
     <string name="archiving_started">Archiving started…</string>
     <!-- Generic verb. Confirm button in archive dialog to start zipping -->
     <string name="archive">Archive</string>
+    <!-- Selection action: extract selected zip archive -->
+    <string name="extract">Extract</string>
     <!-- Snackbar after unzip enqueued. %1$s = destination folder name -->
-    <string name="unzipping_started_to">Unzipping started to <xliff:g id="dest_name" example="Downloads">%1$s</xliff:g></string>
+    <string name="unzipping_started_to">Unzipping to <xliff:g id="dest_name" example="Downloads">%1$s</xliff:g></string>
     <!-- Snackbar error when move/rename fails. %1$s = error message from exception -->
     <string name="move_failed">Move failed: <xliff:g id="error" example="Permission denied">%1$s</xliff:g></string>
     <!-- Snackbar error when zip file cannot be opened. %1$s = error details -->
     <string name="could_not_open_zip">Could not open zip: <xliff:g id="error" example="Invalid format">%1$s</xliff:g></string>
     <!-- Snackbar when an archive would not fit. %1$s = expanded size, %2$s = space available for it -->
-    <string name="zip_too_large_to_extract">Too large to extract: needs <xliff:g id="needed" example="4.2 GB">%1$s</xliff:g>, only <xliff:g id="available" example="1.1 GB">%2$s</xliff:g> usable</string>
+    <string name="zip_too_large_to_extract">Not enough space: needs <xliff:g id="needed" example="4.2 GB">%1$s</xliff:g>, <xliff:g id="available" example="1.1 GB">%2$s</xliff:g> free</string>
     <!-- Snackbar when no app can handle ACTION_VIEW intent for a file -->
-    <string name="no_app_found_to_open_file">No app found to open this file</string>
+    <string name="no_app_found_to_open_file">No app can open this file</string>
     <!-- Snackbar/info when user tries to open file while browsing inside zip (read-only mode) -->
-    <string name="zip_browse_only">Viewing files inside zip is limited to browsing</string>
+    <string name="zip_browse_only">Extract zip to open files</string>
     <!-- Snackbar shown when an APK is tapped but Files hasn't been granted permission to install apps -->
-    <string name="install_permission_needed">Allow Files to install unknown apps, then tap the APK again</string>
+    <string name="install_permission_needed">Allow installing apps, then tap the APK again</string>
     <!-- Snackbar shown when the user returns from settings without granting install permission -->
-    <string name="install_permission_denied">Permission to install apps was not granted</string>
+    <string name="install_permission_denied">Install permission not granted</string>
     <!-- Notification channel name for unzip foreground service -->
     <string name="unzip_channel_name">Unzip Operations</string>
     <!-- Foreground notification title while unzipping in progress -->
@@ -44,10 +46,8 @@
     <!-- Foreground notification title while archiving/zip in progress -->
     <string name="archiving">Archiving…</string>
     <!-- Snackbar: incoming shared files saved to current directory successfully -->
-    <string name="files_saved">Files saved successfully</string>
+    <string name="files_saved">Files saved</string>
 
-    <!-- Placeholder shown in the search field -->
-    <string name="search_files">Search files…</string>
     <!-- Sort option: by file size -->
     <string name="sort_size">Size</string>
     <!-- Sort option: by file type/extension -->
@@ -130,7 +130,6 @@
     <string name="prop_items">Contents</string>
     <string name="type_folder">Folder</string>
     <string name="type_file">File</string>
-    <!-- Folder contents count. %1$d = number of items -->
 
     <!-- SAF document picker (shown only when Files is the system documents UI) -->
     <!-- Title when the caller is opening/selecting existing files -->
@@ -149,8 +148,7 @@
     <!-- Trash screen: empty-state placeholder -->
     <string name="trash_empty">Trash is empty</string>
     <!-- Trash screen: caption explaining the system trash auto-deletes. Noun phrase -->
-    <string name="trash_auto_delete_note">Items are permanently deleted after 30 days</string>
-    <!-- Selection action: restore trashed items to their original location -->
+    <string name="trash_auto_delete_note">Deleted after 30 days</string>
     <!-- Selection action: permanently delete trashed items -->
     <string name="delete_forever">Delete forever</string>
     <!-- Trash screen action: permanently delete everything in the trash -->
@@ -160,8 +158,8 @@
         <item quantity="one">Delete <xliff:g id="count" example="1">%1$d</xliff:g> item permanently?</item>
         <item quantity="other">Delete <xliff:g id="count" example="3">%1$d</xliff:g> items permanently?</item>
     </plurals>
-    <!-- Permanent-delete confirmation dialog body: folders cannot use the system trash -->
-    <string name="delete_permanently_message">This cannot be undone. Folders and some files cannot be moved to the trash.</string>
+    <!-- Permanent-delete confirmation dialog body -->
+    <string name="delete_permanently_message">This cannot be undone.</string>
     <!-- Snackbar after moving items to the system trash. %1$d = item count -->
     <plurals name="moved_to_trash">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> item moved to trash</item>
@@ -178,10 +176,10 @@
         <item quantity="other">Deleted <xliff:g id="count" example="3">%1$d</xliff:g> items permanently</item>
     </plurals>
     <!-- Snackbar when the system trash-consent dialog cannot be shown -->
-    <string name="trash_request_failed">Could not open the trash request</string>
+    <string name="trash_request_failed">Could not open trash request</string>
 
     <!-- Text editor: shown instead of an editor when the file could not be read -->
-    <string name="editor_load_failed">Could not read this file, so it cannot be edited here. The original file was not changed.</string>
+    <string name="editor_load_failed">Could not read this file.</string>
     <!-- Text editor: shown when writing the edited content back failed -->
-    <string name="editor_save_failed">Could not save your changes. The file on disk was not updated.</string>
+    <string name="editor_save_failed">Could not save changes.</string>
 </resources>

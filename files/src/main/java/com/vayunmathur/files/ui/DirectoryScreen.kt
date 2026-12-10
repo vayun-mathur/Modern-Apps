@@ -14,7 +14,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
-import com.vayunmathur.files.R
 import com.vayunmathur.files.platform.FileBrowserItem
 import com.vayunmathur.files.platform.FilesActions
 import com.vayunmathur.files.platform.FilesUiState
@@ -22,6 +21,7 @@ import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconMenu
+import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.ScaffoldSearch
 import com.vayunmathur.library.ui.SnackbarHost
 import com.vayunmathur.library.ui.SnackbarHostState
@@ -187,7 +187,7 @@ internal fun DirectoryScreenCore(
             ScaffoldSearch(
                 query = searchQuery,
                 onQueryChange = { actions.setSearchQuery(it) },
-                placeholder = stringResource(R.string.search_files),
+                placeholder = stringResource(UiR.string.search),
                 modifier = Modifier.focusRequester(searchFocusRequester),
             )
         } else {

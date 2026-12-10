@@ -115,7 +115,7 @@ class FilesSearchTest {
         private const val GATE_TIMEOUT_MS = 5_000L
         private const val DIRECTORY_TITLE = "Internal storage"
         private const val SEARCH_DESC = "Search"
-        private const val SEARCH_HINT = "Search files…"
+        private const val SEARCH_HINT = "Search"
         private const val EMPTY_STATE = "Nothing here"
         private const val EDIT_TEXT_CLASS = "android.widget.EditText"
         private const val NO_MATCH_QUERY = "zzz_no_such_file_123"

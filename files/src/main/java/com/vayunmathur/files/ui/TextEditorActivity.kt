@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import com.vayunmathur.files.R
 import com.vayunmathur.files.platform.TextEditorViewModel
 import com.vayunmathur.library.ui.DynamicTheme
+import com.vayunmathur.library.ui.ErrorState
 import com.vayunmathur.library.ui.IconEdit
 import com.vayunmathur.library.ui.IconSave
 import com.vayunmathur.library.ui.IconVisible
@@ -84,9 +85,9 @@ private fun TextEditorScreen(uri: Uri, viewModel: TextEditorViewModel) {
         AppScaffold(
             title = uri.lastPathSegment ?: stringResource(R.string.type_file),
         ) { paddingValues ->
-            Text(
-                stringResource(R.string.editor_load_failed),
-                modifier = Modifier.padding(paddingValues).padding(horizontal = 16.dp),
+            ErrorState(
+                title = stringResource(R.string.editor_load_failed),
+                modifier = Modifier.padding(paddingValues),
             )
         }
     } else if (content == null) {

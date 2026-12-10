@@ -23,6 +23,7 @@ import androidx.compose.ui.draganddrop.DragAndDropTransferData
 import androidx.compose.ui.draganddrop.mimeTypes
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import com.vayunmathur.files.platform.FileBrowserItem
@@ -123,13 +124,29 @@ fun DirectoryItem(
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
     ) {
         ListItem(
-            content = { Text(file.name.ifEmpty { "/" }) },
+            content = {
+                Text(
+                    file.name.ifEmpty { "/" },
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
             leadingContent = { FileLeading(file, isSelected, 40.dp) },
             supportingContent = {
                 if (subtitle != null) {
-                    Text(subtitle)
+                    Text(
+                        subtitle,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 } else if (!file.isDirectory) {
-                    file.size?.let { size -> Text(Formatter.formatShortFileSize(context, size)) }
+                    file.size?.let { size ->
+                        Text(
+                            Formatter.formatShortFileSize(context, size),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             },
             colors = ListItemDefaults.colors(containerColor = Color.Transparent)

@@ -23,7 +23,6 @@
     <string name="zip_channel_name">Komprimeringsåtgärder</string>
     <string name="archiving">Arkiverar…</string>
     <string name="files_saved">Filerna sparades</string>
-    <string name="search_files">Sök filer…</string>
     <string name="sort_size">Storlek</string>
     <string name="sort_type">Typ</string>
     <string name="sort_ascending">Stigande</string>

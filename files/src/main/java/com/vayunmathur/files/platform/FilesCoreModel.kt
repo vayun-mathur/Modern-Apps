@@ -11,6 +11,7 @@ import android.os.FileObserver
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.vayunmathur.files.R
+import com.vayunmathur.library.ui.R as UiR
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
@@ -163,7 +164,9 @@ abstract class FilesCoreModel(application: Application) : AndroidViewModel(appli
     }
 
     internal fun emitMoveFailedMessage(detail: String?) {
-        emit(getApplication<Application>().getString(R.string.move_failed, detail))
+        val ctx = getApplication<Application>()
+        val reason = detail?.takeIf { it.isNotBlank() } ?: ctx.getString(UiR.string.unknown)
+        emit(ctx.getString(R.string.move_failed, reason))
     }
 
     internal fun loadDirectory() {

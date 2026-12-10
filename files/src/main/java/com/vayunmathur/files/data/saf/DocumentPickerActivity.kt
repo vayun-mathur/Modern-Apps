@@ -19,10 +19,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -35,6 +36,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
@@ -46,6 +49,7 @@ import com.vayunmathur.files.platform.uniqueDestination
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.DynamicTheme
+import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.HorizontalDivider
 import com.vayunmathur.library.ui.IconCheck
@@ -127,8 +131,11 @@ class DocumentPickerActivity : ComponentActivity() {
         val granted by vm.isFilesGranted.collectAsState()
         LaunchedEffect(granted) { if (granted) vm.openInternalStorage() }
         if (!granted) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(stringResource(R.string.grant_all_files_access))
+            Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+                Text(
+                    stringResource(R.string.grant_all_files_access),
+                    textAlign = TextAlign.Center,
+                )
             }
             return
         }
@@ -223,6 +230,13 @@ class DocumentPickerActivity : ComponentActivity() {
         onOpenDir: (FileBrowserItem) -> Unit,
         onPickFile: (FileBrowserItem) -> Unit,
     ) {
+        if (dirs.isEmpty() && visibleFiles.isEmpty()) {
+            EmptyState(
+                title = stringResource(R.string.no_files),
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+            )
+            return
+        }
         LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
             items(dirs, key = { "d:" + it.key }) { dir ->
                 PickerRow(
@@ -255,7 +269,13 @@ class DocumentPickerActivity : ComponentActivity() {
     private fun PickerRow(item: FileBrowserItem, checked: Boolean, onClick: () -> Unit) {
         Box(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
             ListItem(
-                content = { Text(item.name.ifEmpty { "/" }) },
+                content = {
+                    Text(
+                        item.name.ifEmpty { "/" },
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
                 leadingContent = { if (item.isDirectory) IconFolder() else IconFile() },
                 trailingContent = { if (checked) IconCheck() },
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
@@ -314,6 +334,8 @@ class DocumentPickerActivity : ComponentActivity() {
             onValueChange = onCreateNameChange,
             label = { Text(stringResource(R.string.file_name_label)) },
             singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { if (createName.isNotBlank()) onCreate() }),
             modifier = Modifier.weight(1f),
         )
         Button(onClick = onCreate, enabled = createName.isNotBlank()) {

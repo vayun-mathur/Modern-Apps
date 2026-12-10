@@ -195,7 +195,12 @@ private fun CategoryTile(label: String, icon: @Composable () -> Unit, onClick: (
     ) {
         Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) { icon() }
         Spacer(Modifier.size(4.dp))
-        Text(label, style = MaterialTheme.typography.bodySmall)
+        Text(
+            label,
+            style = MaterialTheme.typography.bodySmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -222,7 +227,9 @@ private fun HomeRow(
                 Text(
                     it,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.outline
+                    color = MaterialTheme.colorScheme.outline,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }

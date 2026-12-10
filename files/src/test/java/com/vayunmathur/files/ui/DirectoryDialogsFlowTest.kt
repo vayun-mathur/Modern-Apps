@@ -222,10 +222,10 @@ class DirectoryDialogsFlowTest {
         rule.onNodeWithText("Open with").performClick()
         assertTrue(actions.calls.contains("openWith:bundle.zip"))
         rule.onAllNodes(hasClickAction())[overflowIndex()].performClick()
-        rule.onNodeWithText("Archive Selection").performClick()
+        rule.onNodeWithText("Extract").performClick()
         assertTrue(unzipPicked)
         rule.onAllNodes(hasClickAction())[overflowIndex()].performClick()
-        rule.onNodeWithText("Files saved successfully").performClick()
+        rule.onNodeWithText("Save").performClick()
         assertTrue(actions.calls.contains("saveUris"))
 
         // search-active top bar: only the close-search button

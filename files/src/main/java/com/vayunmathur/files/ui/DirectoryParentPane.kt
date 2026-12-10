@@ -12,7 +12,6 @@ import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -24,9 +23,9 @@ import com.vayunmathur.files.platform.SortBy
 import com.vayunmathur.files.platform.ViewMode
 import com.vayunmathur.files.ui.components.DirectoryItem
 import com.vayunmathur.files.ui.components.GridItem
+import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.HorizontalDivider
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.Text
 import java.io.File
 
 /**
@@ -121,12 +120,10 @@ fun DirectoryParentPane(
             SectionHeader(header)
         }
         if (siblings.isEmpty()) {
-            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Text(
-                    stringResource(R.string.no_files),
-                    color = MaterialTheme.colorScheme.outline,
-                )
-            }
+            EmptyState(
+                title = stringResource(R.string.no_files),
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+            )
         } else if (viewMode == ViewMode.GRID) {
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(minSize = 104.dp),

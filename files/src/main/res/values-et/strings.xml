@@ -59,7 +59,6 @@
     <string name="zip_channel_name">Tegevused pakkimisel</string>
     <string name="archiving">Pakin kokku…</string>
     <string name="files_saved">Failide salvestamine õnnestus</string>
-    <string name="search_files">Otsi faile…</string>
     <string name="sort_size">Suuruse alusel</string>
     <string name="sort_type">Tüübi alusel</string>
     <string name="sort_ascending">Järjesta kasvavalt</string>

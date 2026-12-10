@@ -12,6 +12,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.workDataOf
 import com.vayunmathur.files.R
+import com.vayunmathur.library.ui.R as UiR
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import java.io.File
@@ -201,7 +202,9 @@ abstract class FilesShareModel(application: Application) :
     }
 
     private fun emitZipOpenFailed(detail: String?) {
-        emit(getApplication<Application>().getString(R.string.could_not_open_zip, detail))
+        val ctx = getApplication<Application>()
+        val reason = detail?.takeIf { it.isNotBlank() } ?: ctx.getString(UiR.string.unknown)
+        emit(ctx.getString(R.string.could_not_open_zip, reason))
     }
 
     // ---- Share URIs ----

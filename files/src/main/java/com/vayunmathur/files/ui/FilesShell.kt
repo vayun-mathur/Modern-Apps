@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -22,6 +24,8 @@ import androidx.compose.ui.draganddrop.DragAndDropTarget
 import androidx.compose.ui.draganddrop.toAndroidDragEvent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.files.R
 import com.vayunmathur.files.platform.FileBrowserItem
@@ -78,9 +82,12 @@ fun FilesShell(
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.padding(32.dp),
+                modifier = Modifier.verticalScroll(rememberScrollState()).padding(32.dp),
             ) {
-                Text(stringResource(UiR.string.permission_purpose_all_files))
+                Text(
+                    stringResource(UiR.string.permission_purpose_all_files),
+                    textAlign = TextAlign.Center,
+                )
                 Button(
                     onClick = {
                         val intent =
@@ -153,7 +160,7 @@ internal fun FilesDrawer(
     closeDrawer: () -> Unit,
 ) {
     fun go(action: () -> Unit) { action(); closeDrawer() }
-    Column(Modifier.padding(12.dp)) {
+    Column(Modifier.verticalScroll(rememberScrollState()).padding(12.dp)) {
         Text(
             stringResource(R.string.app_name),
             style = MaterialTheme.typography.titleLarge,
@@ -212,7 +219,13 @@ internal fun FilesDrawer(
             HomeSectionHeader(stringResource(R.string.bookmarks))
             bookmarks.forEach { bm ->
                 NavigationDrawerItem(
-                    label = { Text(bm.name) },
+                    label = {
+                        Text(
+                            bm.name,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
                     icon = { IconStar() },
                     selected = false,
                     onClick = { go { bm.realFile?.let { actions.openBookmark(it) } } },

@@ -1,11 +1,16 @@
 package com.vayunmathur.files.ui.dialogs
 
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import com.vayunmathur.files.R
 import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.Text
@@ -25,6 +30,9 @@ fun ArchiveDialog(
     onDismiss: () -> Unit,
 ) {
     var archiveName by remember(initialName) { mutableStateOf(initialName) }
+    val trimmed = archiveName.trim()
+    val canConfirm = trimmed.isNotEmpty()
+    val confirm = { if (canConfirm) onConfirm(trimmed) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.archive_selection)) },
@@ -34,10 +42,13 @@ fun ArchiveDialog(
                 onValueChange = { archiveName = it },
                 label = { Text(stringResource(R.string.zip_file_name_label)) },
                 singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { confirm() }),
+                modifier = Modifier.fillMaxWidth(),
             )
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(archiveName) }) {
+            TextButton(onClick = confirm, enabled = canConfirm) {
                 Text(stringResource(R.string.archive))
             }
         },

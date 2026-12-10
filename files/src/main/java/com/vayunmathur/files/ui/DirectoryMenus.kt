@@ -19,6 +19,7 @@ import com.vayunmathur.library.ui.IconArchive
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconCheck
 import com.vayunmathur.library.ui.IconClose
+import com.vayunmathur.library.ui.IconContentCut
 import com.vayunmathur.library.ui.IconCopy
 import com.vayunmathur.library.ui.IconDelete
 import com.vayunmathur.library.ui.IconEdit
@@ -117,7 +118,7 @@ internal fun DirectoryTopActions(
             )
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.cut)) },
-                leadingIcon = { IconArchive() },
+                leadingIcon = { IconContentCut() },
                 onClick = { showSelectionOverflow = false; actions.cutSelection() },
             )
             if (selectedPaths.any { !it.isDirectory && it.realFile != null }) {
@@ -169,14 +170,14 @@ internal fun DirectoryTopActions(
             }
             if (zipToUnzip != null) {
                 DropdownMenuItem(
-                    text = { Text(stringResource(R.string.archive_selection)) },
+                    text = { Text(stringResource(R.string.extract)) },
                     leadingIcon = { IconUnarchive() },
                     onClick = { showSelectionOverflow = false; onPickUnzipDestination() },
                 )
             }
             if (hasIncomingUris && canModifyHere) {
                 DropdownMenuItem(
-                    text = { Text(stringResource(R.string.files_saved)) },
+                    text = { Text(stringResource(UiR.string.save)) },
                     leadingIcon = { IconSave() },
                     onClick = { showSelectionOverflow = false; actions.saveIncomingUris() },
                 )

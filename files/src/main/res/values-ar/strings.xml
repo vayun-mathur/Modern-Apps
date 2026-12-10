@@ -26,7 +26,6 @@
     <string name="zip_channel_name">عمليات الضغط</string>
     <string name="archiving">جارٍ الأرشفة…</string>
     <string name="files_saved">تم حفظ الملفات بنجاح</string>
-    <string name="search_files">البحث في الملفات…</string>
     <string name="sort_size">الحجم</string>
     <string name="sort_type">النوع</string>
     <string name="sort_ascending">تصاعدي</string>

@@ -9,6 +9,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.workDataOf
 import com.vayunmathur.files.R
+import com.vayunmathur.library.ui.R as UiR
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import java.io.File
@@ -127,27 +128,18 @@ class FilesViewModel(application: Application) : FilesTrashModel(application), F
                 ZipFile(zipFile).use { _ -> }
                 zipOpenedState.emit(zipFile)
             } catch (e: IOException) {
-                emit(
-                    getApplication<Application>().getString(
-                        R.string.could_not_open_zip,
-                        e.localizedMessage
-                    )
-                )
+                emitOpenZipError(e.localizedMessage)
             } catch (e: IllegalArgumentException) {
-                emit(
-                    getApplication<Application>().getString(
-                        R.string.could_not_open_zip,
-                        e.localizedMessage
-                    )
-                )
+                emitOpenZipError(e.localizedMessage)
             } catch (e: SecurityException) {
-                emit(
-                    getApplication<Application>().getString(
-                        R.string.could_not_open_zip,
-                        e.localizedMessage
-                    )
-                )
+                emitOpenZipError(e.localizedMessage)
             }
         }
+    }
+
+    private fun emitOpenZipError(detail: String?) {
+        val ctx = getApplication<Application>()
+        val reason = detail?.takeIf { it.isNotBlank() } ?: ctx.getString(UiR.string.unknown)
+        emit(ctx.getString(R.string.could_not_open_zip, reason))
     }
 }
