@@ -1,16 +1,21 @@
 package com.vayunmathur.networklocation
 
+import android.app.Application
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlin.test.Test
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
+import com.vayunmathur.networklocation.platform.NetworkLocationViewModel
 import com.vayunmathur.networklocation.platform.OfflineDatabases
 import com.vayunmathur.networklocation.service.NetworkLocationService
 
@@ -44,7 +49,13 @@ class ServicesAndNavigationTest {
     @Test
     fun `navigation starts on setup while databases are missing`() {
         clearDbs()
-        rule.setContent { Navigation() }
+        val viewModel = NetworkLocationViewModel(context as Application)
+        rule.setContent { Navigation(viewModel) }
+        rule.waitUntil(5_000) {
+            rule.onAllNodesWithText("Offline databases").fetchSemanticsNodes().isNotEmpty()
+        }
+        assertTrue(viewModel.hasLoaded.value)
+        assertFalse(viewModel.allDatabasesPresent.value)
         rule.onNodeWithText("Offline databases").assertIsDisplayed()
         rule.onNodeWithText("Download offline databases").assertExists()
     }
@@ -52,7 +63,13 @@ class ServicesAndNavigationTest {
     @Test
     fun `navigation starts on status once databases are installed`() {
         installAllDbs()
-        rule.setContent { Navigation() }
+        val viewModel = NetworkLocationViewModel(context as Application)
+        rule.setContent { Navigation(viewModel) }
+        rule.waitUntil(5_000) {
+            rule.onAllNodesWithText("Offline databases").fetchSemanticsNodes().isNotEmpty()
+        }
+        assertTrue(viewModel.hasLoaded.value)
+        assertTrue(viewModel.allDatabasesPresent.value)
         rule.onNodeWithText("Offline databases").assertIsDisplayed()
         rule.onNodeWithText("All databases installed.").assertIsDisplayed()
     }

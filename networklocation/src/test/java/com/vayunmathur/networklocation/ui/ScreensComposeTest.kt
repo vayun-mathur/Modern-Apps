@@ -249,6 +249,14 @@ class ScreensComposeTest {
     }
 
     @Test
+    fun `loading screen shows top bar without setup or status content`() {
+        rule.setContent { NetworkLocationLoadingScreen() }
+        rule.onNodeWithText("Network Location").assertIsDisplayed()
+        assertTrue(rule.onAllNodesWithText("Offline databases").fetchSemanticsNodes().isEmpty())
+        assertTrue(rule.onAllNodesWithText("Download offline databases").fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test
     fun `download button can be tapped and then disables itself`() {
         clearDbs()
         try {

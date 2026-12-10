@@ -74,7 +74,10 @@ class PositioningDataTest {
 
     @Test
     fun `routes are distinct nav keys`() {
+        assertNotEquals<Route>(Route.Loading, Route.Setup)
+        assertNotEquals<Route>(Route.Loading, Route.Status)
         assertNotEquals<Route>(Route.Setup, Route.Status)
+        assertEquals(Route.Loading, Route.Loading)
         assertEquals(Route.Setup, Route.Setup)
         assertEquals(Route.Status, Route.Status)
     }
@@ -82,9 +85,13 @@ class PositioningDataTest {
     @Test
     fun `routes serialize through their generated serializer`() {
         val json = kotlinx.serialization.json.Json
+        val loading = json.encodeToString(Route.serializer(), Route.Loading)
         val setup = json.encodeToString(Route.serializer(), Route.Setup)
         val status = json.encodeToString(Route.serializer(), Route.Status)
+        assertNotEquals(loading, setup)
+        assertNotEquals(loading, status)
         assertNotEquals(setup, status)
+        assertEquals(Route.Loading, json.decodeFromString(Route.serializer(), loading))
         assertEquals(Route.Setup, json.decodeFromString(Route.serializer(), setup))
         assertEquals(Route.Status, json.decodeFromString(Route.serializer(), status))
     }
