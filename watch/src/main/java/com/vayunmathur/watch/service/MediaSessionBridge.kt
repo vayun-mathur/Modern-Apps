@@ -11,6 +11,7 @@ import android.media.session.PlaybackState
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.WearLinkListener
 import com.vayunmathur.library.wearlink.WearLinkState
 import com.vayunmathur.library.wearlink.conduit.WearLinkClientNode
@@ -20,6 +21,7 @@ import com.vayunmathur.library.wearlink.mediacontrols.MediaOpKind
 import com.vayunmathur.library.wearlink.mediacontrols.MediaSessionSnapshot
 import com.vayunmathur.library.wearlink.mediacontrols.WearMediaControlsProtocol
 import com.vayunmathur.library.wearlink.mediacontrols.capMediaSession
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -108,6 +110,17 @@ internal fun resolveSetVolume(
     maxVolume: Int,
 ): Int? = if (requestedVolume < 0) null else requestedVolume.coerceIn(0, maxVolume.coerceAtLeast(0))
 
+/** True when [actions] includes play capability (either explicit `ACTION_PLAY` or `ACTION_PLAY_PAUSE`). */
+internal fun supportsPlay(actions: Long): Boolean =
+    actions and (PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PLAY_PAUSE) != 0L
+
+/** True when [actions] includes pause capability (either explicit `ACTION_PAUSE` or `ACTION_PLAY_PAUSE`). */
+internal fun supportsPause(actions: Long): Boolean =
+    actions and (PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE) != 0L
+
+/** Bounded signed step count in `-5..5` for `ADJUST_VOLUME`, safe even for `Int.MIN_VALUE`. */
+internal fun clampAdjustVolumeSteps(volumeDelta: Int): Int = volumeDelta.coerceIn(-5, 5)
+
 /**
  * Phone media-session bridge: snapshots active [MediaController]s and
  * publishes them over the conduit (appId `mediacontrols`); applies ops
@@ -123,6 +136,7 @@ internal fun resolveSetVolume(
  * callback, and republishes its snapshot on every conduit connect.
  */
 object MediaSessionBridge {
+    private const val TAG = "MediaSessionBridge"
     private val stateScope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
     private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val publishChannel = Channel<MediaControlsState>(Channel.CONFLATED)
@@ -163,6 +177,10 @@ object MediaSessionBridge {
             override fun onPlaybackStateChanged(state: PlaybackState?) = refresh()
 
             override fun onMetadataChanged(metadata: MediaMetadata?) = refresh()
+
+            override fun onAudioInfoChanged(info: MediaController.PlaybackInfo) = refresh()
+
+            override fun onSessionDestroyed() = refresh()
         }
 
     private val sessionsListener = MediaSessionManager.OnActiveSessionsChangedListener { refresh() }
@@ -196,11 +214,15 @@ object MediaSessionBridge {
         }
         ioScope.launch {
             for (snapshot in publishChannel) {
-                runCatching {
+                try {
                     node?.putData(
                         WearMediaControlsProtocol.STATE_PATH,
                         WearMediaControlsProtocol.json.encodeToString(snapshot).encodeToByteArray(),
                     )
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.status(TAG, "media state publish failed: ${e.message}")
                 }
             }
         }
@@ -298,8 +320,8 @@ object MediaSessionBridge {
                 sessions = snapshots,
                 activeSessionId = resolveActiveSessionId(snapshots, selectedSessionId),
                 listenerGranted = effectiveGranted,
-                volume = audio?.getStreamVolume(AudioManager.STREAM_MUSIC) ?: 0,
-                maxVolume = audio?.getStreamMaxVolume(AudioManager.STREAM_MUSIC) ?: 0,
+                volume = runCatching { audio?.getStreamVolume(AudioManager.STREAM_MUSIC) }.getOrNull() ?: 0,
+                maxVolume = runCatching { audio?.getStreamMaxVolume(AudioManager.STREAM_MUSIC) }.getOrNull() ?: 0,
                 generation = generation.incrementAndGet(),
             )
         _state.value = next
@@ -311,20 +333,21 @@ object MediaSessionBridge {
         val audio = context.getSystemService(AudioManager::class.java)
         when (op.kind) {
             MediaOpKind.SET_VOLUME -> {
-                val maxVolume = audio?.getStreamMaxVolume(AudioManager.STREAM_MUSIC) ?: 0
+                val maxVolume = runCatching { audio?.getStreamMaxVolume(AudioManager.STREAM_MUSIC) }.getOrNull() ?: 0
                 val targetVolume = resolveSetVolume(op.volume, maxVolume)
                 if (targetVolume != null) {
-                    audio?.setStreamVolume(AudioManager.STREAM_MUSIC, targetVolume, 0)
+                    runCatching { audio?.setStreamVolume(AudioManager.STREAM_MUSIC, targetVolume, 0) }
+                        .onFailure { Log.status(TAG, "setStreamVolume failed: ${it.message}") }
                 }
             }
-            MediaOpKind.ADJUST_VOLUME ->
-                repeat(kotlin.math.abs(op.volumeDelta).coerceAtMost(5)) {
-                    audio?.adjustStreamVolume(
-                        AudioManager.STREAM_MUSIC,
-                        if (op.volumeDelta > 0) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER,
-                        0,
-                    )
+            MediaOpKind.ADJUST_VOLUME -> {
+                val steps = clampAdjustVolumeSteps(op.volumeDelta)
+                val direction = if (steps > 0) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER
+                repeat(kotlin.math.abs(steps)) {
+                    runCatching { audio?.adjustStreamVolume(AudioManager.STREAM_MUSIC, direction, 0) }
+                        .onFailure { Log.status(TAG, "adjustStreamVolume failed: ${it.message}") }
                 }
+            }
             else -> {
                 if (!isListenerGranted(context)) {
                     clearControllersLocked(context)
@@ -339,26 +362,30 @@ object MediaSessionBridge {
                     return
                 }
                 val controller = resolveControllerLocked(op.sessionId) ?: return
-                val controls = controller.transportControls
-                when (op.kind) {
-                    MediaOpKind.PLAY -> controls.play()
-                    MediaOpKind.PAUSE -> controls.pause()
-                    MediaOpKind.PLAY_PAUSE ->
-                        if (isActivePlaybackState(controller.playbackState?.state)) {
-                            controls.pause()
-                        } else {
-                            controls.play()
+                runCatching {
+                    val controls = controller.transportControls
+                    when (op.kind) {
+                        MediaOpKind.PLAY -> controls.play()
+                        MediaOpKind.PAUSE -> controls.pause()
+                        MediaOpKind.PLAY_PAUSE ->
+                            if (isActivePlaybackState(controller.playbackState?.state)) {
+                                controls.pause()
+                            } else {
+                                controls.play()
+                            }
+                        MediaOpKind.SKIP_NEXT -> controls.skipToNext()
+                        MediaOpKind.SKIP_PREVIOUS -> controls.skipToPrevious()
+                        MediaOpKind.SEEK_TO -> controls.seekTo(op.positionMs.coerceAtLeast(0L))
+                        MediaOpKind.SEEK_BY -> {
+                            val durationMs =
+                                (controller.metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L)
+                                    .coerceAtLeast(0L)
+                            val currentPositionMs = livePositionMs(controller.playbackState, durationMs)
+                            controls.seekTo(computeSeekByTarget(currentPositionMs, op.deltaMs, durationMs))
                         }
-                    MediaOpKind.SKIP_NEXT -> controls.skipToNext()
-                    MediaOpKind.SKIP_PREVIOUS -> controls.skipToPrevious()
-                    MediaOpKind.SEEK_TO -> controls.seekTo(op.positionMs.coerceAtLeast(0L))
-                    MediaOpKind.SEEK_BY -> {
-                        val durationMs = controller.metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L
-                        val currentPositionMs = livePositionMs(controller.playbackState, durationMs)
-                        controls.seekTo(computeSeekByTarget(currentPositionMs, op.deltaMs, durationMs))
+                        else -> Unit
                     }
-                    else -> Unit
-                }
+                }.onFailure { Log.status(TAG, "media transport op ${op.kind} failed: ${it.message}") }
             }
         }
         refreshLocked()
@@ -395,10 +422,10 @@ object MediaSessionBridge {
     private fun MediaController.sessionId(): String = sessionToken.toString()
 
     private fun MediaController.snapshot(context: Context): MediaSessionSnapshot {
-        val meta = metadata
-        val pb = playbackState
+        val meta = runCatching { metadata }.getOrNull()
+        val pb = runCatching { playbackState }.getOrNull()
         val actions = pb?.actions ?: 0L
-        val durationMs = meta?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L
+        val durationMs = (meta?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L).coerceAtLeast(0L)
         return capMediaSession(
             MediaSessionSnapshot(
                 id = sessionId(),
@@ -416,8 +443,8 @@ object MediaSessionBridge {
                 isPlaying = isActivePlaybackState(pb?.state),
                 positionMs = livePositionMs(pb, durationMs),
                 durationMs = durationMs,
-                canPlay = actions and PlaybackState.ACTION_PLAY != 0L,
-                canPause = actions and PlaybackState.ACTION_PAUSE != 0L,
+                canPlay = supportsPlay(actions),
+                canPause = supportsPause(actions),
                 canSkipNext = actions and PlaybackState.ACTION_SKIP_TO_NEXT != 0L,
                 canSkipPrevious = actions and PlaybackState.ACTION_SKIP_TO_PREVIOUS != 0L,
                 canSeek = actions and PlaybackState.ACTION_SEEK_TO != 0L,

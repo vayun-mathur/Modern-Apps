@@ -1,6 +1,7 @@
 package com.vayunmathur.watch.service
 
 import android.content.Context
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.WearLinkListener
 import com.vayunmathur.library.wearlink.WearLinkState
 import com.vayunmathur.library.wearlink.conduit.WearLinkClientNode
@@ -8,6 +9,7 @@ import com.vayunmathur.library.wearlink.watchfaces.WatchFaceOp
 import com.vayunmathur.library.wearlink.watchfaces.WatchFaceOpKind
 import com.vayunmathur.library.wearlink.watchfaces.WatchFacesState
 import com.vayunmathur.library.wearlink.watchfaces.WearWatchFacesProtocol
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -30,6 +32,7 @@ import kotlinx.serialization.encodeToString
  * when the watch has no hint.
  */
 object WatchFacesBridge {
+    private const val TAG = "WatchFacesBridge"
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val _state = MutableStateFlow(WatchFacesState())
     val state: StateFlow<WatchFacesState> = _state.asStateFlow()
@@ -89,11 +92,15 @@ object WatchFacesBridge {
         val client = node ?: return false
         if (!client.isConnected) return false
         scope.launch {
-            runCatching {
+            try {
                 client.sendMessage(
                     WearWatchFacesProtocol.OP_PATH,
                     WearWatchFacesProtocol.json.encodeToString(op).encodeToByteArray(),
                 )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.status(TAG, "watchface op ${op.kind} send failed: ${e.message}")
             }
         }
         return true

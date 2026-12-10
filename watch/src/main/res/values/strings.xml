@@ -10,6 +10,7 @@
     <string name="media_controls">Media controls</string>
     <string name="media_listener_needed">Grant notification access so this app can see playing media and mirror it to the watch.</string>
     <string name="grant_listener">Grant notification access</string>
+    <string name="media_listener_settings_unavailable">Notification access settings are unavailable on this device.</string>
     <string name="media_nothing_playing">Nothing playing</string>
     <string name="media_playing">Playing</string>
     <string name="media_paused">Paused</string>

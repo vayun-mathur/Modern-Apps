@@ -102,7 +102,8 @@ internal class ConduitSyncPlanner(
             return SyncPlan(packagesToRecord = changedPackages)
         }
         val withinDebounce =
-            lastDispatchAllAtMs != Long.MIN_VALUE && (nowMs - lastDispatchAllAtMs) < debounceAfterDispatchAllMs
+            lastDispatchAllAtMs != Long.MIN_VALUE &&
+                (nowMs - lastDispatchAllAtMs) in 0L until debounceAfterDispatchAllMs
         if (withinDebounce || fresh.isEmpty()) {
             return SyncPlan(packagesToRecord = changedPackages)
         }
@@ -154,7 +155,8 @@ class ConduitSyncScheduler(
     fun start() {
         if (started) return
         started = true
-        ConduitSyncWorker.schedule(appContext)
+        runCatching { ConduitSyncWorker.schedule(appContext) }
+            .onFailure { Log.status(TAG, "periodic sync worker schedule failed: ${it.message}") }
         scope.launch {
             val planner = ConduitSyncPlanner(initialRecordedPackages = ConduitSyncRegistry.load(appContext))
             ConduitRuntime.state.collect { snapshot ->

@@ -34,8 +34,8 @@ fun Navigation() {
                 onGrantPermission = {
                     permissionLauncher.launch(Manifest.permission.BLUETOOTH_CONNECT)
                 },
-                onOpenMedia = { backStack.add(Route.Media) },
-                onOpenFaces = { backStack.add(Route.Faces) },
+                onOpenMedia = { backStack.pushOrReplace(Route.Media) },
+                onOpenFaces = { backStack.pushOrReplace(Route.Faces) },
             )
         }
     }

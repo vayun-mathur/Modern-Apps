@@ -67,7 +67,8 @@ fun FacesContent(
                     Text(stringResource(R.string.faces_none))
                 }
             } else {
-                items(items = state.faces, key = { it.component }) { face ->
+                val uniqueFaces = state.faces.distinctBy { it.component }
+                items(items = uniqueFaces, key = { "face:${it.component}" }) { face ->
                     Card(modifier = Modifier.fillMaxWidth()) {
                         Row(
                             modifier = Modifier.padding(16.dp),
@@ -109,7 +110,8 @@ fun FacesContent(
                 item(key = "add_header") {
                     Text(stringResource(R.string.face_add_header))
                 }
-                items(items = pushFaces, key = { it.slug }) { face ->
+                val uniquePushFaces = pushFaces.distinctBy { it.slug }
+                items(items = uniquePushFaces, key = { "push:${it.slug}" }) { face ->
                     Card(modifier = Modifier.fillMaxWidth()) {
                         Row(
                             modifier = Modifier.padding(16.dp),

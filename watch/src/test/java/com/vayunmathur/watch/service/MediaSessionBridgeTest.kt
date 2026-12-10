@@ -159,4 +159,28 @@ class MediaSessionBridgeTest {
         assertEquals(7, resolveSetVolume(7, 15))
         assertEquals(15, resolveSetVolume(25, 15))
     }
+
+    @Test
+    fun `supportsPlay and supportsPause recognize combined ACTION_PLAY_PAUSE`() {
+        assertTrue(supportsPlay(PlaybackState.ACTION_PLAY))
+        assertTrue(supportsPlay(PlaybackState.ACTION_PLAY_PAUSE))
+        assertFalse(supportsPlay(PlaybackState.ACTION_PAUSE))
+        assertFalse(supportsPlay(0L))
+
+        assertTrue(supportsPause(PlaybackState.ACTION_PAUSE))
+        assertTrue(supportsPause(PlaybackState.ACTION_PLAY_PAUSE))
+        assertFalse(supportsPause(PlaybackState.ACTION_PLAY))
+        assertFalse(supportsPause(0L))
+    }
+
+    @Test
+    fun `clampAdjustVolumeSteps bounds extreme deltas including Int MIN_VALUE`() {
+        assertEquals(-5, clampAdjustVolumeSteps(Int.MIN_VALUE))
+        assertEquals(-5, clampAdjustVolumeSteps(-12))
+        assertEquals(-2, clampAdjustVolumeSteps(-2))
+        assertEquals(0, clampAdjustVolumeSteps(0))
+        assertEquals(3, clampAdjustVolumeSteps(3))
+        assertEquals(5, clampAdjustVolumeSteps(20))
+        assertEquals(5, clampAdjustVolumeSteps(Int.MAX_VALUE))
+    }
 }
