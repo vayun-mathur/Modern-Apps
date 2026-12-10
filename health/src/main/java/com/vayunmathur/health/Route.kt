@@ -19,6 +19,10 @@ import kotlinx.serialization.Serializable
 /** Contract for route. */
 @Serializable
 sealed interface Route: NavKey {
+    /** Startup placeholder shown while initial Today, Nutrition, and Body metrics load. */
+    @Serializable
+    data object Loading: Route
+
     /** Singleton holding today state and operations. */
     @Serializable
     data object Today: Route

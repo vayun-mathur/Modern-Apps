@@ -29,6 +29,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
 import kotlinx.datetime.todayIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -116,22 +117,18 @@ internal val hydrationNutrient = NutrientDV("Hydration", 3.0, "L") { 0.0 }
  */
 @Composable
 fun NutritionPage(backStack: NavBackStack<Route>, viewModel: HealthViewModel) {
-    val tz = TimeZone.currentSystemDefault()
-    val today = Clock.System.todayIn(tz)
-    val (dayStart, dayEnd) = com.vayunmathur.health.platform.HealthChartData.dayRange(today, tz)
+    val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
+    val nutrition by viewModel.todayNutrition.collectAsState()
 
-    val totals by remember(dayStart, dayEnd) {
-        viewModel.sumNutritionInRange(RecordType.Nutrition, dayStart, dayEnd)
-    }.collectAsState(NutritionData())
-    val loggedMeals by remember(dayStart, dayEnd) {
-        viewModel.getAllRecordsInRange(RecordType.Nutrition, dayStart, dayEnd)
-    }.collectAsState(emptyList())
+    LaunchedEffect(today) {
+        viewModel.ensureInitialLoad(today)
+    }
 
     NutritionScreen(
         state = NutritionUiState(
-            totals = totals,
-            mealCount = loggedMeals.size,
-            mealCalories = loggedMeals.sumOf { it.nutritionData?.calories ?: 0.0 },
+            totals = nutrition.totals,
+            mealCount = nutrition.mealCount,
+            mealCalories = nutrition.mealCalories,
         ),
         actions = object : NutritionActions {
             override fun logHydration() {

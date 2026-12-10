@@ -30,8 +30,8 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 ## Key files
 ### Root — entry
 - com/vayunmathur/health/MainActivity.kt
-- com/vayunmathur/health/Route.kt
-- com/vayunmathur/health/Navigation.kt
+- com/vayunmathur/health/Route.kt — `Loading` startup route plus Today/Nutrition/Body/Medical, detail, and `DialogPage` dialog destinations
+- com/vayunmathur/health/Navigation.kt — `rememberLoadingNavBackStack` startup `Route.Loading` gated on `HealthViewModel.hasLoaded` (resolves to `Route.Today`), `SwipeRouteHost(loadingRoute = Route.Loading)` recipe-tab host, and persistent `HealthBottomBar`
 ### data/ — Room entities + repository
 - com/vayunmathur/health/data/HealthRepository.kt
 - com/vayunmathur/health/data/HealthDatabase.kt — `HealthDatabase`, migrations, `DB_NAME` (`passwords-db`), and `healthDbConfigs` shared by the backup agent
@@ -81,7 +81,8 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/health/util/FoodSearchAPI.kt
 - com/vayunmathur/health/util/Utils.kt
 ### ui/ + ui/components/ — Today, records, charts, logging
-- com/vayunmathur/health/ui/NavigationEntries.kt
+- com/vayunmathur/health/ui/NavigationEntries.kt — `HealthBottomBar` (highlights Today while `Route.Loading` is active), `LoadingPage()` entry, and fitness/medical route entries
+- com/vayunmathur/health/ui/HealthLoadingScreen.kt — stateless startup loading screen for `Route.Loading` (`LazyListScaffold` with `isRefreshing = true`, `refreshEnabled = false`, and clean empty body)
 - com/vayunmathur/health/ui/BodyScreen.kt
 - com/vayunmathur/health/ui/dialogs/LogBodyMetricDialogContent.kt
 - com/vayunmathur/health/ui/dialogs/LogHydrationDialogContent.kt

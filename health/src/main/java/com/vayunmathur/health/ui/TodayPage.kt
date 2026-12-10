@@ -29,14 +29,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.health.R
 import com.vayunmathur.health.Route
-import com.vayunmathur.health.data.RecordType
 import com.vayunmathur.health.ui.components.ActivityRingsTrio
 import com.vayunmathur.health.ui.components.MetricRow
 import com.vayunmathur.library.ui.DashboardSection
@@ -48,7 +46,6 @@ import com.vayunmathur.health.platform.TodayUiState
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.sharedText
 import com.vayunmathur.library.util.round
-import kotlinx.coroutines.flow.map
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
@@ -56,69 +53,28 @@ import kotlin.time.Clock
 /** Binds [HealthViewModel] and the back stack to the stateless [TodayScreen]. */
 @Composable
 fun TodayPage(backStack: NavBackStack<Route>, viewModel: HealthViewModel) {
-    val now = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())
-    val today = now.date
+    val today = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
 
-    val dayRange = remember(today) {
-        com.vayunmathur.health.platform.HealthChartData.dayRange(today, TimeZone.currentSystemDefault())
-    }
-    val dayStart = dayRange.first
-    val dayEnd = dayRange.second
-
-    val stepsToday by remember(dayStart, dayEnd) {
-        viewModel.sumInRange(RecordType.Steps, dayStart, dayEnd).map { it.toLong() }
-    }.collectAsState(0L)
-    val activeCaloriesToday by remember(dayStart, dayEnd) {
-        viewModel.sumInRange(RecordType.CaloriesActive, dayStart, dayEnd).map { it.toLong() }
-    }.collectAsState(0L)
-    val mindfulnessToday by remember(dayStart, dayEnd) {
-        viewModel.sumInRange(RecordType.Mindfulness, dayStart, dayEnd).map { it.toLong() }
-    }.collectAsState(0L)
-    val distanceToday by remember(dayStart, dayEnd) {
-        viewModel.sumInRange(RecordType.Distance, dayStart, dayEnd)
-    }.collectAsState(0.0)
-    val floorsToday by remember(dayStart, dayEnd) {
-        viewModel.sumInRange(RecordType.Floors, dayStart, dayEnd)
-    }.collectAsState(0.0)
-    // Hydration records store liters; TodayUiState.hydrationMl / unit_ml need milliliters.
-    val hydrationToday by remember(dayStart, dayEnd) {
-        viewModel.sumInRange(RecordType.Hydration, dayStart, dayEnd).map { it * 1000.0 }
-    }.collectAsState(0.0)
-    val hrMax by remember(dayStart, dayEnd) {
-        viewModel.maxInRange(RecordType.HeartRate, dayStart, dayEnd).map { it?.toLong() ?: 0L }
-    }.collectAsState(0L)
-    val hrMin by remember(dayStart, dayEnd) {
-        viewModel.minInRange(RecordType.HeartRate, dayStart, dayEnd).map { it?.toLong() ?: 0L }
-    }.collectAsState(0L)
-    val elevationToday by remember(dayStart, dayEnd) {
-        viewModel.sumInRange(RecordType.Elevation, dayStart, dayEnd)
-    }.collectAsState(0.0)
-    val wheelchairToday by remember(dayStart, dayEnd) {
-        viewModel.sumInRange(RecordType.Wheelchair, dayStart, dayEnd).map { it.toLong() }
-    }.collectAsState(0L)
-    val exerciseToday by remember(dayStart, dayEnd) {
-        viewModel.sumInRange(RecordType.Exercise, dayStart, dayEnd).map { it.toLong() }
-    }.collectAsState(0L)
-
+    val totals by viewModel.todayTotals.collectAsState()
     val metrics: MainPageMetrics by viewModel.mainPageMetrics.collectAsState()
 
     LaunchedEffect(today) {
-        viewModel.loadMainPageMetrics()
+        viewModel.ensureInitialLoad(today)
     }
 
     TodayScreen(
         state = TodayUiState(
-            steps = stepsToday,
-            activeCalories = activeCaloriesToday,
-            mindfulnessMinutes = mindfulnessToday,
-            distanceKm = distanceToday,
-            floors = floorsToday,
-            hydrationMl = hydrationToday,
-            heartRateMin = hrMin,
-            heartRateMax = hrMax,
-            elevationMeters = elevationToday,
-            wheelchairPushes = wheelchairToday,
-            exerciseMinutes = exerciseToday,
+            steps = totals.steps,
+            activeCalories = totals.activeCalories,
+            mindfulnessMinutes = totals.mindfulnessMinutes,
+            distanceKm = totals.distanceKm,
+            floors = totals.floors,
+            hydrationMl = totals.hydrationMl,
+            heartRateMin = totals.heartRateMin,
+            heartRateMax = totals.heartRateMax,
+            elevationMeters = totals.elevationMeters,
+            wheelchairPushes = totals.wheelchairPushes,
+            exerciseMinutes = totals.exerciseMinutes,
             metrics = metrics,
         ),
         actions = object : TodayActions {

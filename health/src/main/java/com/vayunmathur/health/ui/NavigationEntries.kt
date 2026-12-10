@@ -28,6 +28,7 @@ import com.vayunmathur.library.util.DialogPage
 import com.vayunmathur.library.util.EntryProviderScope
 import com.vayunmathur.library.util.ListDetailPage
 import com.vayunmathur.library.util.ListPage
+import com.vayunmathur.library.util.LoadingPage
 import com.vayunmathur.library.util.MorphPage
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.SiblingPage
@@ -35,6 +36,7 @@ import com.vayunmathur.library.util.SiblingPage
 /** The four sibling tabs along the bottom of the health host. */
 @Composable
 internal fun HealthBottomBar(backStack: NavBackStack<Route>) {
+    val currentPage = backStack.last().let { if (it == Route.Loading) Route.Today else it }
     BottomNavBar(
         backStack = backStack,
         pages = listOf(
@@ -55,7 +57,7 @@ internal fun HealthBottomBar(backStack: NavBackStack<Route>) {
                 Route.Medical,
             ) { IconMedicalServices() },
         ),
-        currentPage = backStack.last(),
+        currentPage = currentPage,
     )
 }
 
@@ -64,6 +66,9 @@ internal fun EntryProviderScope<Route>.fitnessEntries(
     backStack: NavBackStack<Route>,
     viewModel: HealthViewModel,
 ) {
+    entry<Route.Loading>(metadata = LoadingPage()) {
+        HealthLoadingScreen()
+    }
     entry<Route.Today>(metadata = SiblingPage()) {
         TodayPage(backStack, viewModel)
     }

@@ -1,9 +1,11 @@
 package com.vayunmathur.health
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.health.platform.HealthViewModel
 import com.vayunmathur.health.platform.MedicalViewModel
 import com.vayunmathur.health.ui.HealthBottomBar
@@ -17,21 +19,34 @@ import com.vayunmathur.library.ui.SwipeRouteHost
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TopAppBar
 import com.vayunmathur.library.util.MainNavigation
-import com.vayunmathur.library.util.rememberNavBackStack
+import com.vayunmathur.library.util.rememberLoadingNavBackStack
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.todayIn
+import kotlin.time.Clock
 
 /**
- * Health's nav host. The recipe-management sibling group (Recipes /
- * Ingredients routes) gets its chrome from [SwipeRouteHost], which wraps
- * the single [MainNavigation]: the host's top bar, tab row, FAB and the
- * [HealthBottomBar] bottom bar are all rendered outside the `NavDisplay`,
- * so a swipe/tab switch between the sibling routes crossfades only the
- * list content while the bars stay still (only the tab indicator and
- * the FAB's target follow the current sibling). On every other route
- * the chrome hides and the same [MainNavigation] renders as before.
+ * Health's nav host. Starts on [Route.Loading] via [rememberLoadingNavBackStack]
+ * until [HealthViewModel.hasLoaded] flips true, then resolves to [Route.Today].
+ * The recipe-management sibling group (Recipes / Ingredients routes) gets its
+ * chrome from [SwipeRouteHost], which wraps the single [MainNavigation]: the
+ * host's top bar, tab row, FAB and the [HealthBottomBar] bottom bar are all
+ * rendered outside the `NavDisplay`, so a swipe/tab switch between the sibling
+ * routes crossfades only the list content while the bars stay still (only the
+ * tab indicator and the FAB's target follow the current sibling). On every
+ * other route the recipe top chrome hides and [HealthBottomBar] stays visible.
  */
 @Composable
 fun Navigation(viewModel: HealthViewModel, medicalViewModel: MedicalViewModel) {
-    val backStack = rememberNavBackStack<Route>(Route.Today)
+    val hasLoaded by viewModel.hasLoaded.collectAsStateWithLifecycle()
+    val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
+    LaunchedEffect(viewModel, today) {
+        viewModel.ensureInitialLoad(today)
+    }
+    val backStack = rememberLoadingNavBackStack<Route>(
+        loading = Route.Loading,
+        ready = hasLoaded,
+        target = { Route.Today },
+    )
     val recipes by viewModel.allRecipes.collectAsState(emptyList())
     val ingredients by viewModel.allIngredients.collectAsState(emptyList())
     SwipeRouteHost(
@@ -40,6 +55,7 @@ fun Navigation(viewModel: HealthViewModel, medicalViewModel: MedicalViewModel) {
             RouteTab(Route.Recipes, stringResource(R.string.recipes)),
             RouteTab(Route.Ingredients, stringResource(R.string.ingredients)),
         ),
+        loadingRoute = Route.Loading,
         showChrome = { it == Route.Recipes || it == Route.Ingredients },
         topBar = {
             TopAppBar(

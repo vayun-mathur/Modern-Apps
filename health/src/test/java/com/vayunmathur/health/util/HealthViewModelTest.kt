@@ -386,6 +386,15 @@ class HealthViewModelTest {
     }
 
     @Test
+    fun `hasLoaded flips true after ensureInitialLoad even when database is empty`() = runTest {
+        val vm = viewModel()
+        assertEquals(false, vm.hasLoaded.value)
+        vm.ensureInitialLoad(LocalDate(2026, 1, 17))
+        settle(timeoutMs = 5_000) { vm.hasLoaded.value }
+        assertTrue(vm.hasLoaded.value)
+    }
+
+    @Test
     fun `load main page metrics publishes sleep without health connect`() = runTest {
         val vm = viewModel()
         vm.loadMainPageMetrics()

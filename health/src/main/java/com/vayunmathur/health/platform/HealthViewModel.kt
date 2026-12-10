@@ -157,8 +157,143 @@ class HealthViewModel(
     val ingredientsAsRecipes: Flow<List<Ingredient>> get() = repository.getIngredientsAsRecipesFlow()
 
     // ============================================================================================
-    //  Main page point-in-time metric bundle.
+    //  Main page point-in-time metric bundle + startup initial-load state.
     // ============================================================================================
+
+    private val loadedLock = Any()
+    private var hasLoadedMainMetrics = false
+    private val dailyFlowsLoaded = BooleanArray(DAILY_FLOW_COUNT)
+    private var observedDay: LocalDate? = null
+    private var todayJob: Job? = null
+
+    private val _hasLoaded = MutableStateFlow(false)
+
+    /**
+     * Flips true once initial Room queries for Today/Body point-in-time metrics,
+     * Today's daily aggregates, and Today's nutrition have all emitted at least
+     * once (even when empty), so [com.vayunmathur.health.Route.Loading] never
+     * resolves to a zeroed or "--" dashboard before initial data arrives.
+     */
+    val hasLoaded: StateFlow<Boolean> = _hasLoaded.asStateFlow()
+
+    private val _todayTotals = MutableStateFlow(TodayDailyTotals())
+    val todayTotals: StateFlow<TodayDailyTotals> = _todayTotals.asStateFlow()
+
+    private val _todayNutrition = MutableStateFlow(TodayNutritionTotals())
+    val todayNutrition: StateFlow<TodayNutritionTotals> = _todayNutrition.asStateFlow()
+
+    private fun updateHasLoadedLocked() {
+        if (hasLoadedMainMetrics && dailyFlowsLoaded.all { it }) {
+            _hasLoaded.value = true
+        }
+    }
+
+    private fun markDailyFlowLoaded(slot: Int) {
+        synchronized(loadedLock) {
+            dailyFlowsLoaded[slot] = true
+            updateHasLoadedLocked()
+        }
+    }
+
+    /**
+     * Starts observing Today's daily aggregates and nutrition flows for [today]
+     * and triggers [loadMainPageMetrics] once per calendar day. Safe to call from
+     * `Navigation`, `TodayPage`, and `NutritionPage`; repeated calls for the same
+     * day are no-ops.
+     */
+    fun ensureInitialLoad(today: LocalDate) {
+        if (observedDay == today && todayJob?.isActive == true) return
+        observedDay = today
+        val (dayStart, dayEnd) = HealthChartData.dayRange(today, TimeZone.currentSystemDefault())
+        todayJob?.cancel()
+        todayJob = viewModelScope.launch {
+            launch {
+                sumInRange(RecordType.Steps, dayStart, dayEnd).collect { v ->
+                    _todayTotals.update { it.copy(steps = v.toLong()) }
+                    markDailyFlowLoaded(0)
+                }
+            }
+            launch {
+                sumInRange(RecordType.CaloriesActive, dayStart, dayEnd).collect { v ->
+                    _todayTotals.update { it.copy(activeCalories = v.toLong()) }
+                    markDailyFlowLoaded(1)
+                }
+            }
+            launch {
+                sumInRange(RecordType.Mindfulness, dayStart, dayEnd).collect { v ->
+                    _todayTotals.update { it.copy(mindfulnessMinutes = v.toLong()) }
+                    markDailyFlowLoaded(2)
+                }
+            }
+            launch {
+                sumInRange(RecordType.Distance, dayStart, dayEnd).collect { v ->
+                    _todayTotals.update { it.copy(distanceKm = v) }
+                    markDailyFlowLoaded(3)
+                }
+            }
+            launch {
+                sumInRange(RecordType.Floors, dayStart, dayEnd).collect { v ->
+                    _todayTotals.update { it.copy(floors = v) }
+                    markDailyFlowLoaded(4)
+                }
+            }
+            launch {
+                // Hydration records store liters; TodayUiState.hydrationMl / unit_ml need milliliters.
+                sumInRange(RecordType.Hydration, dayStart, dayEnd).collect { v ->
+                    _todayTotals.update { it.copy(hydrationMl = v * 1000.0) }
+                    markDailyFlowLoaded(5)
+                }
+            }
+            launch {
+                maxInRange(RecordType.HeartRate, dayStart, dayEnd).collect { v ->
+                    _todayTotals.update { it.copy(heartRateMax = v?.toLong() ?: 0L) }
+                    markDailyFlowLoaded(6)
+                }
+            }
+            launch {
+                minInRange(RecordType.HeartRate, dayStart, dayEnd).collect { v ->
+                    _todayTotals.update { it.copy(heartRateMin = v?.toLong() ?: 0L) }
+                    markDailyFlowLoaded(7)
+                }
+            }
+            launch {
+                sumInRange(RecordType.Elevation, dayStart, dayEnd).collect { v ->
+                    _todayTotals.update { it.copy(elevationMeters = v) }
+                    markDailyFlowLoaded(8)
+                }
+            }
+            launch {
+                sumInRange(RecordType.Wheelchair, dayStart, dayEnd).collect { v ->
+                    _todayTotals.update { it.copy(wheelchairPushes = v.toLong()) }
+                    markDailyFlowLoaded(9)
+                }
+            }
+            launch {
+                sumInRange(RecordType.Exercise, dayStart, dayEnd).collect { v ->
+                    _todayTotals.update { it.copy(exerciseMinutes = v.toLong()) }
+                    markDailyFlowLoaded(10)
+                }
+            }
+            launch {
+                sumNutritionInRange(RecordType.Nutrition, dayStart, dayEnd).collect { totals ->
+                    _todayNutrition.update { it.copy(totals = totals) }
+                    markDailyFlowLoaded(11)
+                }
+            }
+            launch {
+                getAllRecordsInRange(RecordType.Nutrition, dayStart, dayEnd).collect { meals ->
+                    _todayNutrition.update {
+                        it.copy(
+                            mealCount = meals.size,
+                            mealCalories = meals.sumOf { meal -> meal.nutritionData?.calories ?: 0.0 },
+                        )
+                    }
+                    markDailyFlowLoaded(12)
+                }
+            }
+        }
+        loadMainPageMetrics()
+    }
 
     private val _mainPageMetrics = MutableStateFlow(MainPageMetrics())
     val mainPageMetrics: StateFlow<MainPageMetrics> = _mainPageMetrics.asStateFlow()
@@ -177,6 +312,10 @@ class HealthViewModel(
             coroutineScope {
                 loadVitalsMetrics()
                 loadBodyMetrics()
+            }
+            synchronized(loadedLock) {
+                hasLoadedMainMetrics = true
+                updateHasLoadedLocked()
             }
         }
     }
@@ -542,6 +681,9 @@ class HealthViewModel(
         /** Sleep is stored in hours; the dashboard shows minutes. */
         private const val MINUTES_PER_HOUR = 60L
 
+        /** Number of Today + Nutrition Room flows tracked for initial load completion. */
+        private const val DAILY_FLOW_COUNT = 13
+
         /**
          * Week-tab slot fill: returns all 7 Sunday..Saturday days of the week
          * containing [weekStart], each paired with its value (or null when that
@@ -588,4 +730,26 @@ data class MainPageMetrics(
     val boneMass: Double? = null,
     val leanBodyMass: Double? = null,
     val bodyWaterMass: Double? = null,
+)
+
+/** Live daily aggregate totals for the Today tab. */
+data class TodayDailyTotals(
+    val steps: Long = 0L,
+    val activeCalories: Long = 0L,
+    val mindfulnessMinutes: Long = 0L,
+    val distanceKm: Double = 0.0,
+    val floors: Double = 0.0,
+    val hydrationMl: Double = 0.0,
+    val heartRateMin: Long = 0L,
+    val heartRateMax: Long = 0L,
+    val elevationMeters: Double = 0.0,
+    val wheelchairPushes: Long = 0L,
+    val exerciseMinutes: Long = 0L,
+)
+
+/** Live daily nutrition summary for the Nutrition tab. */
+data class TodayNutritionTotals(
+    val totals: NutritionData = NutritionData(),
+    val mealCount: Int = 0,
+    val mealCalories: Double = 0.0,
 )

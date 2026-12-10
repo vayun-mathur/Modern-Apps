@@ -25,6 +25,7 @@ import com.vayunmathur.library.ui.IconFire
 import com.vayunmathur.library.ui.IconMedicalServices
 import com.vayunmathur.library.util.BottomBarItem
 import com.vayunmathur.library.util.BottomNavBar
+import com.vayunmathur.library.util.LoadingPage
 import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.SiblingPage
 import com.vayunmathur.library.util.rememberNavBackStack
@@ -70,7 +71,7 @@ private val TODAY = LocalDate(2026, 1, 17)
  * from the device wallpaper, which does not exist here, so these render with the fallback
  * scheme rather than a user's actual accent colour.
  *
- * Coverage: `Today`, `Body` and `NutritionDetails` tabs, `BarChartDetails`
+ * Coverage: `Loading`, `Today`, `Body` and `NutritionDetails` tabs, `BarChartDetails`
  * (steps + heart rate), `NutritionFullBreakdown`, `Recipes`/`Ingredients`,
  * `RecipeEditor`, `SleepDetails`, `ExerciseDetails`, the medical date/time
  * picker dialog routes and the log-body-metric, log-hydration, social-history,
@@ -597,6 +598,15 @@ class MetadataPreviews {
         }
     }
 
+    @PreviewTest
+    @Preview(name = "25-loading", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview25Loading() {
+        ChromePreview(Route.Loading) {
+            HealthLoadingScreen()
+        }
+    }
+
     /**
      * The app's real tab chrome around preview screen content: the same four
      * [BottomBarItem]s and unconditional [MainNavigation] host the activity
@@ -624,10 +634,11 @@ class MetadataPreviews {
                                 BottomBarItem("Body", Route.Body) { IconBodySystem() },
                                 BottomBarItem("Medical", Route.Medical) { IconMedicalServices() },
                             ),
-                            currentPage = backStack.last(),
+                            currentPage = backStack.last().let { if (it == Route.Loading) Route.Today else it },
                         )
                     },
                 ) {
+                    entry<Route.Loading>(metadata = LoadingPage()) { content() }
                     entry<Route.Today>(metadata = SiblingPage()) { content() }
                     entry<Route.NutritionDetails>(metadata = SiblingPage()) { content() }
                     entry<Route.BarChartDetails>(metadata = SiblingPage()) { content() }

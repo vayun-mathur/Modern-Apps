@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.room3.Room
@@ -93,13 +94,33 @@ class AboutYouAndNavTest {
 
     @Test
     fun `navigation shows today tab by default`() {
+        val viewModel = vm()
         rule.setContent {
             CompositionLocalProvider(LocalNavResultRegistry provides NavResultRegistry()) {
-                Navigation(vm(), medicalVm())
+                Navigation(viewModel, medicalVm())
             }
         }
-        rule.waitForIdle()
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodesWithText("Last night").fetchSemanticsNodes().isNotEmpty()
+        }
         rule.onNodeWithText("Last night").assertIsDisplayed()
+        assertTrue(viewModel.hasLoaded.value)
+    }
+
+    @Test
+    fun `loading screen omits empty metric rows and bottom bar stays visible`() {
+        val backStack = NavBackStack<Route>(arrayOf(Route.Loading))
+        rule.setContent {
+            HealthBottomBar(backStack)
+            HealthLoadingScreen()
+        }
+        rule.waitForIdle()
+        rule.onNodeWithText("Today").assertIsDisplayed()
+        rule.onNodeWithText("Nutrition").assertIsDisplayed()
+        rule.onNodeWithText("Body").assertIsDisplayed()
+        rule.onNodeWithText("Medical").assertIsDisplayed()
+        rule.onNodeWithText("Last night").assertDoesNotExist()
+        rule.onNodeWithText("--").assertDoesNotExist()
     }
 
     @Test
