@@ -9,6 +9,7 @@ import android.os.Looper
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
+import com.vayunmathur.recorder.R
 import com.vayunmathur.recorder.domain.appendTranscript
 import com.vayunmathur.recorder.domain.joinTranscriptSegments
 import java.io.File
@@ -90,7 +91,7 @@ class RecordingTranscriber(
                     prepare()
                 }
             } catch (expected: Exception) {
-                callbacks.onError("Playback failed")
+                callbacks.onError(context.getString(R.string.playback_failed))
                 destroy()
                 return
             }
@@ -127,7 +128,7 @@ class RecordingTranscriber(
         try {
             recognizer?.startListening(intent)
         } catch (expected: Exception) {
-            callbacks.onError("Speech recognition error")
+            callbacks.onError(context.getString(R.string.speech_recognition_error))
             destroy()
         }
     }
@@ -200,9 +201,9 @@ class RecordingTranscriber(
                 when {
                     playbackDone -> finish()
                     error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ->
-                        failWith("Microphone permission denied")
+                        failWith(context.getString(R.string.microphone_permission_needed))
                     error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY ->
-                        failWith("Recognizer busy")
+                        failWith(context.getString(R.string.recognizer_busy))
                     else -> restartListeningSoon()
                 }
             }

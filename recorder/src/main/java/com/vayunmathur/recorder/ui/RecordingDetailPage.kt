@@ -1,5 +1,6 @@
 package com.vayunmathur.recorder.ui
 
+import android.Manifest
 import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -8,14 +9,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.library.ui.rememberMessenger
+import com.vayunmathur.library.ui.rememberPermissionRequest
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.recorder.R
 import com.vayunmathur.recorder.Route
+import com.vayunmathur.recorder.data.Recording
 import com.vayunmathur.recorder.domain.cleanEditedTranscript
 import com.vayunmathur.recorder.platform.AudioPlayer
 import com.vayunmathur.recorder.platform.RecorderViewModel
@@ -36,20 +39,31 @@ fun RecordingDetailPage(
     viewModel: RecorderViewModel,
     id: Long,
 ) {
-    val recording by viewModel.recordingFlow(id).collectAsStateWithLifecycle(initialValue = null)
-    var hasLoaded by remember { mutableStateOf(false) }
-    var isPlaying by remember { mutableStateOf(false) }
-    var positionMs by remember { mutableLongStateOf(0L) }
-    var durationMs by remember { mutableLongStateOf(0L) }
+    var recording by remember(id) { mutableStateOf<Recording?>(null) }
+    var hasLoaded by remember(id) { mutableStateOf(false) }
+    var isPlaying by remember(id) { mutableStateOf(false) }
+    var positionMs by remember(id) { mutableLongStateOf(0L) }
+    var durationMs by remember(id) { mutableLongStateOf(0L) }
     val context = LocalContext.current
     val shareLabel = stringResource(R.string.share_recording)
+    val playbackFailedMessage = stringResource(R.string.playback_failed)
+    val permissionMessage = stringResource(R.string.microphone_permission_needed)
+    val transcriptSavedMessage by rememberUpdatedState(stringResource(R.string.transcript_saved))
+    val noSpeechMessage by rememberUpdatedState(stringResource(R.string.transcript_no_speech))
+    val unavailableMessage by rememberUpdatedState(stringResource(R.string.transcript_unavailable))
     val messenger = rememberMessenger()
-    val unavailableMessage = stringResource(R.string.transcript_unavailable)
-    var isTranscribing by remember { mutableStateOf(false) }
-    var liveTranscript by remember { mutableStateOf("") }
+    var isTranscribing by remember(id) { mutableStateOf(false) }
+    var liveTranscript by remember(id) { mutableStateOf("") }
+
+    LaunchedEffect(id) {
+        viewModel.recordingFlow(id).collect { current ->
+            recording = current
+            hasLoaded = true
+        }
+    }
 
     val transcriber =
-        remember {
+        remember(id) {
             RecordingTranscriber(
                 context,
                 object : RecordingTranscriber.Callbacks {
@@ -60,6 +74,7 @@ fun RecordingDetailPage(
                     override fun onFinished(text: String) {
                         isTranscribing = false
                         viewModel.saveTranscript(id, text)
+                        messenger.show(if (text.isNotBlank()) transcriptSavedMessage else noSpeechMessage)
                     }
 
                     override fun onUnavailable() {
@@ -76,11 +91,26 @@ fun RecordingDetailPage(
         }
 
     val player =
-        remember {
+        remember(id) {
             AudioPlayer(onCompletion = {
                 isPlaying = false
                 positionMs = 0L
             })
+        }
+
+    val requestMicForTranscribe =
+        rememberPermissionRequest(Manifest.permission.RECORD_AUDIO) { granted ->
+            if (!granted) {
+                messenger.show(permissionMessage)
+                return@rememberPermissionRequest
+            }
+            val current = recording ?: return@rememberPermissionRequest
+            if (isTranscribing) return@rememberPermissionRequest
+            player.pause()
+            isPlaying = false
+            liveTranscript = current.transcript
+            isTranscribing = true
+            transcriber.start(viewModel.fileFor(current))
         }
 
     // Prepare once per recording id; release on leave (stop on leave).
@@ -92,13 +122,14 @@ fun RecordingDetailPage(
     }
     LaunchedEffect(recording?.id, recording?.fileName) {
         val current = recording ?: return@LaunchedEffect
-        hasLoaded = true
+        isPlaying = false
+        positionMs = 0L
         val prepared = player.prepare(viewModel.fileFor(current))
         if (prepared) {
             durationMs = player.durationMs.toLong().takeIf { it > 0 } ?: current.durationMs
-            positionMs = 0L
         } else {
-            viewModel.onPlaybackFailed()
+            durationMs = 0L
+            messenger.show(playbackFailedMessage)
         }
     }
     LaunchedEffect(isPlaying) {
@@ -127,9 +158,10 @@ fun RecordingDetailPage(
                     if (isPlaying) {
                         player.pause()
                         isPlaying = false
-                    } else {
-                        player.play()
+                    } else if (player.play()) {
                         isPlaying = true
+                    } else {
+                        messenger.show(playbackFailedMessage)
                     }
                 }
 
@@ -155,16 +187,13 @@ fun RecordingDetailPage(
                 }
 
                 override fun transcribe() {
-                    val current = recording ?: return
-                    player.pause()
-                    isPlaying = false
-                    liveTranscript = current.transcript
-                    isTranscribing = true
-                    transcriber.start(viewModel.fileFor(current))
+                    if (recording == null || isTranscribing) return
+                    requestMicForTranscribe()
                 }
 
                 override fun saveTranscript(text: String) {
                     viewModel.saveTranscript(id, cleanEditedTranscript(text))
+                    messenger.show(transcriptSavedMessage)
                 }
             },
     )

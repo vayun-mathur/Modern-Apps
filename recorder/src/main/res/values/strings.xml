@@ -4,20 +4,16 @@
 
     <!-- Recordings list -->
     <string name="no_recordings">No recordings yet</string>
-    <string name="no_recordings_hint">Tap Record to capture your first voice recording</string>
-    <string name="record">Record</string>
-    <string name="stop">Stop</string>
+    <string name="no_recordings_hint">Tap the mic to start</string>
+    <string name="no_matching_recordings">No matching recordings</string>
     <string name="recording">Recording…</string>
-    <string name="microphone_permission_needed">Microphone permission is needed to record</string>
+    <string name="microphone_permission_needed">Microphone permission required</string>
     <string name="recording_saved">Recording saved</string>
     <string name="recording_failed">Recording failed</string>
 
     <!-- Recording detail / player -->
-    <string name="play">Play</string>
-    <string name="pause">Pause</string>
     <string name="rename">Rename</string>
     <string name="delete">Delete</string>
-    <string name="share">Share</string>
     <string name="share_recording">Share recording</string>
     <string name="recording_not_found">Recording not found</string>
     <string name="playback_failed">Playback failed</string>
@@ -29,19 +25,21 @@
     <string name="cancel">Cancel</string>
     <string name="delete_recording">Delete recording</string>
     <!-- %1$s = recording title. -->
-    <string name="delete_recording_message">Delete \"%1$s\"? The audio file will be removed.</string>
+    <string name="delete_recording_message">Delete \"%1$s\" and its audio file?</string>
 
     <!-- Transcription (on-device only, Recorder-private) -->
     <string name="transcribe">Transcribe</string>
     <string name="retranscribe">Re-transcribe</string>
     <string name="transcribing">Transcribing…</string>
     <string name="transcript">Transcript</string>
-    <string name="transcript_playback_hint">Keep the volume up: the recording plays aloud so the on-device recognizer can hear it</string>
-    <string name="transcript_unavailable">No on-device speech recognizer is available on this device</string>
-    <string name="transcript_empty_hint">No transcript yet. Tap Transcribe to create one on-device.</string>
+    <string name="transcript_playback_hint">Plays aloud; keep volume up</string>
+    <string name="transcript_unavailable">On-device speech recognition unavailable</string>
+    <string name="transcript_empty_hint">No transcript yet</string>
     <string name="transcript_saved">Transcript saved</string>
+    <string name="transcript_no_speech">No speech recognized</string>
+    <string name="speech_recognition_error">Speech recognition failed</string>
+    <string name="recognizer_busy">Speech recognizer busy</string>
 
     <!-- Generic -->
-    <string name="back">Back</string>
     <string name="search">Search</string>
 </resources>

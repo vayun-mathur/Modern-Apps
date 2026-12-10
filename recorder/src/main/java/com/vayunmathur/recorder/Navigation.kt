@@ -27,7 +27,6 @@ fun Navigation(viewModel: RecorderViewModel) {
                 currentTitle = it.currentTitle,
                 onConfirm = { title ->
                     viewModel.rename(it.id, title)
-                    backStack.pop()
                 },
                 onDismiss = { backStack.pop() },
             )
@@ -37,9 +36,8 @@ fun Navigation(viewModel: RecorderViewModel) {
                 title = it.title,
                 onConfirm = {
                     viewModel.delete(it.id)
-                    backStack.pop()
-                    // Deleting from the detail leaves that detail pointing at a gone row.
-                    if (backStack.last() is Route.RecordingDetail) backStack.pop()
+                    // ConfirmDialog already dismissed this dialog; pop detail too when open.
+                    if (backStack.backStack.lastOrNull() is Route.RecordingDetail) backStack.pop()
                 },
                 onDismiss = { backStack.pop() },
             )

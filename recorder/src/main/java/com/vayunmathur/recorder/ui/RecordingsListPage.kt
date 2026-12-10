@@ -1,11 +1,13 @@
 package com.vayunmathur.recorder.ui
 
 import android.Manifest
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -44,7 +46,6 @@ fun RecordingsListPage(
             when (message) {
                 RecorderMessage.Saved -> messenger.show(savedMessage)
                 RecorderMessage.RecordFailed -> messenger.show(failedMessage)
-                RecorderMessage.PlaybackFailed -> Unit
             }
         }
     }
@@ -55,7 +56,10 @@ fun RecordingsListPage(
         }
 
     // In-app search only: matches title and transcript, both Recorder-private.
-    var searchQuery by remember { mutableStateOf("") }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    BackHandler(enabled = searchQuery.isNotEmpty()) {
+        searchQuery = ""
+    }
     val filtered =
         remember(recordings, searchQuery) {
             val query = searchQuery.trim().lowercase()

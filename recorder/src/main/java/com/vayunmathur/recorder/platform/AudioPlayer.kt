@@ -39,8 +39,13 @@ class AudioPlayer(
         }
     }
 
-    fun play() {
-        runCatching { player?.start() }
+    /** Starts or resumes playback; returns false when nothing is prepared or start fails. */
+    fun play(): Boolean {
+        val active = player ?: return false
+        return runCatching {
+            active.start()
+            true
+        }.getOrDefault(false)
     }
 
     fun pause() {

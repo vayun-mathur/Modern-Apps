@@ -37,9 +37,6 @@ sealed interface RecorderMessage {
 
     /** Starting or stopping a take failed; nothing was saved. */
     data object RecordFailed : RecorderMessage
-
-    /** Preparing a recording for playback failed. */
-    data object PlaybackFailed : RecorderMessage
 }
 
 /**
@@ -165,11 +162,6 @@ class RecorderViewModel(
         text: String,
     ) {
         viewModelScope.launch(Dispatchers.IO) { repository.updateTranscript(id, text) }
-    }
-
-    /** Reports a playback failure from the detail page through the shared message channel. */
-    fun onPlaybackFailed() {
-        _messages.tryEmit(RecorderMessage.PlaybackFailed)
     }
 
     override fun onCleared() {

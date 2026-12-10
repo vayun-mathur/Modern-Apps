@@ -8,7 +8,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.FloatingActionButton
@@ -17,6 +17,7 @@ import com.vayunmathur.library.ui.IconStop
 import com.vayunmathur.library.ui.LazyListScaffold
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.ScaffoldSearch
+import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.recorder.R
 import com.vayunmathur.recorder.domain.formatDuration
@@ -46,24 +47,42 @@ fun RecordingsListScreen(
     ) {
         if (state.isRecording) {
             item {
-                Card(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+                Card(modifier = Modifier.fillMaxWidth().padding(Spacing.lg)) {
                     Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier.padding(Spacing.lg),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
                     ) {
-                        Text(stringResource(R.string.recording), style = MaterialTheme.typography.titleMedium)
-                        Text(formatDuration(state.elapsedMs), style = MaterialTheme.typography.displaySmall)
+                        Text(
+                            stringResource(R.string.recording),
+                            style = MaterialTheme.typography.titleMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            formatDuration(state.elapsedMs),
+                            style = MaterialTheme.typography.displaySmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                 }
             }
         }
         if (state.hasLoaded && state.recordings.isEmpty() && !state.isRecording) {
             item {
-                EmptyState(
-                    title = stringResource(R.string.no_recordings),
-                    message = stringResource(R.string.no_recordings_hint),
-                    icon = { IconMic() },
-                )
+                if (search.query.isNotBlank()) {
+                    EmptyState(
+                        title = stringResource(R.string.no_matching_recordings),
+                        modifier = Modifier.fillParentMaxSize(),
+                    )
+                } else {
+                    EmptyState(
+                        title = stringResource(R.string.no_recordings),
+                        message = stringResource(R.string.no_recordings_hint),
+                        icon = { IconMic() },
+                        modifier = Modifier.fillParentMaxSize(),
+                    )
+                }
             }
         }
         items(state.recordings, key = { it.id }) { recording ->
