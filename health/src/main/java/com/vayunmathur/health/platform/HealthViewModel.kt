@@ -261,12 +261,16 @@ class HealthViewModel(
     /** Flips true once the first chart query lands; the chart starts with no data. */
     val hasLoadedBarChart: StateFlow<Boolean> = _hasLoadedBarChart.asStateFlow()
 
+    private var barChartJob: Job? = null
+
     fun loadBarChartData(config: HealthMetricConfig, anchorDate: LocalDate, selectedTab: Int) {
         // Default dispatcher: the DAO calls suspend onto Room's own pool, and the
         // sortedBy/groupBy/Map chains in getListOfAverages/getListOfSums run on
         // the launching coroutine. Without this, those CPU-bound chains run on
         // Dispatchers.Main (the default for viewModelScope) and stall the frame.
-        viewModelScope.launch(Dispatchers.Default) {
+        // Cancel any earlier query so a slow previous tab/date cannot overwrite a newer selection.
+        barChartJob?.cancel()
+        barChartJob = viewModelScope.launch(Dispatchers.Default) {
             val tz = TimeZone.currentSystemDefault()
             val resources = getApplication<Application>().resources
 

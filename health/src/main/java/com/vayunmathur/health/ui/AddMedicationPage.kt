@@ -183,8 +183,12 @@ fun AddMedicationPage(backStack: NavBackStack<Route>, viewModel: MedicalViewMode
                 onEdit = { transform -> viewModel.editMedicationDraft(transform) },
                 onPickTime = { index ->
                     viewModel.editMedicationDraft { it.copy(editingTimeIndex = index) }
+                    val initialTime = draft.times.getOrNull(index)
+                        ?.takeIf { it in 0 until MedicalViewModel.SECONDS_PER_DAY }
+                        ?.let { LocalTime.fromSecondOfDay(it) }
+                        ?: LocalTime(9, 0)
                     backStack.add(
-                        Route.MedicalTimePicker(TIME_KEY, LocalTime(9, 0))
+                        Route.MedicalTimePicker(TIME_KEY, initialTime)
                     )
                 },
             )

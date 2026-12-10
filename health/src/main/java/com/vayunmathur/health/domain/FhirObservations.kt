@@ -175,14 +175,14 @@ internal fun parseLabResult(data: String, dataSourceId: String): LabResultEntry?
         id = id,
         loincCode = coding?.string("code"),
         displayName = displayName,
-        value = quantity?.get("value")?.jsonPrimitive?.doubleOrNull,
+        value = (quantity?.get("value") as? kotlinx.serialization.json.JsonPrimitive)?.doubleOrNull,
         valueText = root.string("valueString")
             ?: (root["valueCodeableConcept"] as? JsonObject).conceptText(),
         unit = quantity.string("unit") ?: quantity.string("code"),
-        referenceLow = (range?.get("low") as? JsonObject)
-            ?.get("value")?.jsonPrimitive?.doubleOrNull,
-        referenceHigh = (range?.get("high") as? JsonObject)
-            ?.get("value")?.jsonPrimitive?.doubleOrNull,
+        referenceLow = ((range?.get("low") as? JsonObject)
+            ?.get("value") as? kotlinx.serialization.json.JsonPrimitive)?.doubleOrNull,
+        referenceHigh = ((range?.get("high") as? JsonObject)
+            ?.get("value") as? kotlinx.serialization.json.JsonPrimitive)?.doubleOrNull,
         takenAt = parseDateTime(root.string("effectiveDateTime"))
             ?: parseDateTime(root.string("issued"))
             ?: return null,

@@ -14,7 +14,7 @@ import com.vayunmathur.health.data.Record
 @Composable
 fun SleepSummaryHeader(record: Record) {
     val context = LocalContext.current
-    val totalMinutes = (record.value * 60).toLong()
+    val totalMinutes = kotlin.math.round(record.value * 60).toLong()
     val startT = record.startTime.atZone(java.time.ZoneId.systemDefault())
     val endT = record.endTime.atZone(java.time.ZoneId.systemDefault())
     val is24 = rememberIs24Hour()

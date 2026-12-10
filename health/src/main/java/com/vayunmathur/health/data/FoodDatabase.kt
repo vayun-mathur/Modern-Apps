@@ -171,8 +171,11 @@ object FoodDatabase {
     private val partBinFile: File get() = File(appContext.filesDir, PART_BIN)
     private val metaFile: File get() = File(appContext.filesDir, META_FILE)
 
+    /** Stores the application context without disk I/O so early callers never throw. */
+    fun attachContext(context: Context) { appContext = context.applicationContext }
+
     fun init(context: Context) {
-        appContext = context.applicationContext
+        attachContext(context)
         loadSqlCipher()
         // Scratch files left behind by a killed build are never reusable.
         partDbFile.delete()
@@ -209,9 +212,11 @@ object FoodDatabase {
     }
 
     private fun openHandle(): SQLiteDatabase? {
+        if (!::appContext.isInitialized) return null
         synchronized(lock) {
             handle?.let { return it }
             if (!dbFile.exists()) return null
+            loadSqlCipher()
             return try {
                 // Empty passphrase => open as an ordinary unencrypted database.
                 SQLiteDatabase.openDatabase(
@@ -686,7 +691,11 @@ object FoodDatabase {
     // previous database left in place, and cancellation still rethrows.
     @Suppress("TooGenericExceptionCaught")
     suspend fun prepare(): Result<Meta> = withContext(Dispatchers.IO) {
+        if (!::appContext.isInitialized) {
+            return@withContext Result.failure(IllegalStateException("Food database not initialized"))
+        }
         prepareMutex.withLock {
+            loadSqlCipher()
             val asset = assetMeta()
                 ?: return@withLock fail("This build has no food database")
 

@@ -244,4 +244,51 @@ class DoseScheduleTest {
         assertEquals(at(LocalDate(2026, 3, 3), 8), DoseSchedule.nextDose(med, at(anchor, 21), utc))
         assertNull(DoseSchedule.nextDose(med, at(LocalDate(2026, 3, 3), 21), utc))
     }
+
+    @Test
+    fun `nextDose honours explicit timezone when scheduleAnchorDate is null`() {
+        // 2026-03-02T01:00Z is 2026-03-01 in America/Los_Angeles (UTC-8), 2026-03-02 in UTC.
+        val la = TimeZone.of("America/Los_Angeles")
+        val med = MedicationEntry(
+            id = "m-tz",
+            displayName = "Med",
+            status = MedicationStatus.Active,
+            startedAt = Instant.parse("2026-03-02T01:00:00Z"),
+            doseTimes = listOf(8 * 3600),
+            repeatUnit = RepeatUnit.Daily,
+            doseInterval = 2,
+            scheduleAnchorDate = null,
+            remindersEnabled = true,
+        )
+        assertEquals(LocalDate(2026, 3, 1), DoseSchedule.anchorDate(med, la))
+        assertEquals(LocalDate(2026, 3, 2), DoseSchedule.anchorDate(med, utc))
+        // On 2026-03-03 in LA, elapsed from 2026-03-01 is 2 days (a dose day).
+        assertEquals(
+            at(LocalDate(2026, 3, 3), 8, 0, la),
+            DoseSchedule.nextDose(med, at(LocalDate(2026, 3, 3), 6, 0, la), la),
+        )
+    }
+
+    @Test
+    fun `isDoseDay handles zero interval and pre-1970 weekly boundaries safely`() {
+        assert(!DoseSchedule.isDoseDay(schedule(interval = 0), anchor))
+        assertNull(DoseSchedule.nextDose(schedule(unit = RepeatUnit.Weekly, days = 1 shl 7), at(anchor, 6), utc))
+
+        // 1969-12-22 (Mon) is week -2; 1969-12-29 (Mon) is week -1; 1970-01-05 (Mon) is week 0.
+        val preEpochFortnightly = MedicationEntry(
+            id = "m-pre70",
+            displayName = "Med",
+            status = MedicationStatus.Active,
+            startedAt = Instant.parse("1969-12-22T00:00:00Z"),
+            doseTimes = listOf(8 * 3600),
+            repeatUnit = RepeatUnit.Weekly,
+            doseInterval = 2,
+            daysOfWeek = monday,
+            scheduleAnchorDate = LocalDate(1969, 12, 22),
+            remindersEnabled = true,
+        )
+        assert(DoseSchedule.isDoseDay(preEpochFortnightly, LocalDate(1969, 12, 22), utc))
+        assert(!DoseSchedule.isDoseDay(preEpochFortnightly, LocalDate(1969, 12, 29), utc))
+        assert(DoseSchedule.isDoseDay(preEpochFortnightly, LocalDate(1970, 1, 5), utc))
+    }
 }

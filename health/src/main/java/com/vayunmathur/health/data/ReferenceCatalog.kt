@@ -170,8 +170,11 @@ object ReferenceCatalog {
     private val partDbFile: File get() = File(appContext.filesDir, PART_DB)
     private val metaFile: File get() = File(appContext.filesDir, META_FILE)
 
+    /** Stores the application context without disk I/O so early callers never throw. */
+    fun attachContext(context: Context) { appContext = context.applicationContext }
+
     fun init(context: Context) {
-        appContext = context.applicationContext
+        attachContext(context)
         loadSqlCipher()
         partDbFile.delete()
         // A schema bump renames nothing, so the previous version's files linger. Clear them once
@@ -460,6 +463,9 @@ object ReferenceCatalog {
     // previous database left in place, and cancellation still rethrows.
     @Suppress("TooGenericExceptionCaught")
     suspend fun prepare(): Result<Meta> = withContext(Dispatchers.IO) {
+        if (!::appContext.isInitialized) {
+            return@withContext Result.failure(IllegalStateException("Medical catalogue not initialized"))
+        }
         // Cheap path, but only once the unpacked copy has been checked against the asset. Every
         // picker calls this on appearance, and re-reading two metadata files each time is pointless
         // after that.
@@ -467,6 +473,7 @@ object ReferenceCatalog {
 
         prepareMutex.withLock {
             verified?.let { return@withLock Result.success(it) }
+            loadSqlCipher()
 
             val asset = assetMeta()
                 ?: return@withLock fail("This build has no medical catalogue")
@@ -568,9 +575,11 @@ object ReferenceCatalog {
     }
 
     private fun openHandle(): SQLiteDatabase? {
+        if (!::appContext.isInitialized) return null
         synchronized(lock) {
             handle?.let { return it }
             if (!dbFile.exists()) return null
+            loadSqlCipher()
             return try {
                 // Empty passphrase => open as an ordinary unencrypted database. This is public
                 // reference data, deliberately separate from the SQLCipher-encrypted Room database.

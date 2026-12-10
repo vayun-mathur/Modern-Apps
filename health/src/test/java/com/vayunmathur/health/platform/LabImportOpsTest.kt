@@ -121,4 +121,54 @@ class LabImportOpsTest {
         settle { repo().getLabDocument("doc-2") != null }
         assertEquals(1, repo().getLabResultsFlow().first().count { it.displayName == "Glucose" })
     }
+
+    @Test fun confirmDedupesUndatedResultsAndAvoidsDuplicateCustomCatalogEntries() = runTest {
+        val vm = vm()
+        val undated1 = ExtractedLabResult(
+            "Unique Marker X", 12.0, null, "U/L", null, null, null, null, 1,
+        )
+        val undated2 = ExtractedLabResult(
+            "Unique Marker X", 18.0, null, "U/L", null, null, null, null, 2,
+        )
+        vm.labImportStateFlow.value = MedicalViewModel.LabImportState(
+            phase = MedicalViewModel.LabImportPhase.Review,
+            documentId = "doc-undated-1", fileName = "u1.pdf", displayName = "u1.pdf",
+            pageCount = 2, results = listOf(undated1, undated2),
+        )
+        vm.confirmLabImport()
+        // Immediate double-confirm must be a no-op.
+        vm.confirmLabImport()
+        settle { repo().getLabResultsForDocument("doc-undated-1").size == 2 }
+
+        assertEquals(
+            1,
+            repo().getLabCatalogEntries().count { it.displayName == "Unique Marker X" },
+            "duplicate custom catalog entries must not be created within one import",
+        )
+
+        // Re-importing the exact same undated result on the same day must dedupe.
+        vm.labImportStateFlow.value = MedicalViewModel.LabImportState(
+            phase = MedicalViewModel.LabImportPhase.Review,
+            documentId = "doc-undated-2", fileName = "u2.pdf", displayName = "u2.pdf",
+            pageCount = 1, results = listOf(undated1),
+        )
+        vm.confirmLabImport()
+        settle { repo().getLabDocument("doc-undated-2") != null }
+        assertEquals(
+            2,
+            repo().getLabResultsFlow().first().count { it.displayName == "Unique Marker X" },
+        )
+    }
+
+    @Test fun extractLabResultsPropagatesCancellationException() = runTest {
+        var threwCancellation = false
+        try {
+            extractLabResults(listOf(1 to java.io.File("page-1.png"))) { _, _ ->
+                throw kotlinx.coroutines.CancellationException("cancelled")
+            }
+        } catch (_: kotlinx.coroutines.CancellationException) {
+            threwCancellation = true
+        }
+        assertTrue(threwCancellation)
+    }
 }

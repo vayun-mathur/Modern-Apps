@@ -45,4 +45,24 @@ class LabExtractionTest {
         val b = a.copy(name = "glucose")
         assertEquals(LabExtraction.dedupeKey(a), LabExtraction.dedupeKey(b))
     }
+
+    @Test fun parsesThousandsCommasAndEuropeanDecimalsAndRejectsNonFinite() {
+        assertEquals(1200.0, LabExtraction.parseLabDouble("1,200"))
+        assertEquals(250000.0, LabExtraction.parseLabDouble("250,000"))
+        assertEquals(1234.5, LabExtraction.parseLabDouble("1,234.5"))
+        assertEquals(5.4, LabExtraction.parseLabDouble("5,4"))
+        assertEquals(12.35, LabExtraction.parseLabDouble("12,35"))
+        assertNull(LabExtraction.parseLabDouble("NaN"))
+        assertNull(LabExtraction.parseLabDouble("Infinity"))
+
+        val out = LabExtractionParser.parse(
+            """{"results":[{"name":"Platelets","value":"250,000","unit":"K/uL"},{"name":"A1c","value":"5,6","unit":"%"},{"name":"Bad","value":"Infinity"}]}""",
+            page = 1,
+        )
+        assertEquals(3, out.results.size)
+        assertEquals(250000.0, out.results[0].value)
+        assertEquals(5.6, out.results[1].value)
+        assertNull(out.results[2].value)
+        assertEquals("Infinity", out.results[2].valueText)
+    }
 }

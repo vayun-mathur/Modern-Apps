@@ -86,6 +86,16 @@ class DoseSchedulerTest {
     }
 
     @Test
+    fun `snooze does not overwrite regular schedule alarm and cancel clears both`() {
+        DoseScheduler.arm(context, schedule(id = "med-snooze"))
+        DoseScheduler.armSnooze(context, "med-snooze", "med-snooze", 15 * 60 * 1000L)
+        assertEquals(2, shadowAlarms.scheduledAlarms.size)
+
+        DoseScheduler.cancel(context, "med-snooze")
+        assertEquals(0, shadowAlarms.scheduledAlarms.size)
+    }
+
+    @Test
     fun `cancelling a never armed schedule is a no-op`() {
         // FLAG_NO_CREATE: cancelling must not conjure an alarm just to cancel it.
         DoseScheduler.cancel(context, "never-armed")

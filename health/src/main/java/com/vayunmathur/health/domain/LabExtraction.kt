@@ -48,6 +48,24 @@ object LabExtraction {
 
     fun normalizeName(name: String): String =
         name.trim().lowercase().replace(Regex("\\s+"), " ")
+
+    /**
+     * Parses a lab numeric string without confusing US thousands commas ("1,200", "250,000",
+     * "1,234.5") for European decimal commas ("5,4", "12,35"), and rejects non-finite values.
+     */
+    private val THOUSANDS_PATTERN = Regex("^[+-]?\\d{1,3}(,\\d{3})+(\\.\\d+)?$")
+    private val DECIMAL_COMMA_PATTERN = Regex("^[+-]?\\d+,\\d{1,2}$")
+
+    fun parseLabDouble(raw: String): Double? {
+        val trimmed = raw.trim()
+        if (trimmed.isEmpty()) return null
+        val normalized = when {
+            THOUSANDS_PATTERN.matches(trimmed) -> trimmed.replace(",", "")
+            DECIMAL_COMMA_PATTERN.matches(trimmed) -> trimmed.replace(',', '.')
+            else -> trimmed
+        }
+        return normalized.toDoubleOrNull()?.takeIf { it.isFinite() }
+    }
 }
 
 /** Non-throwing parser: malformed model output yields no results plus a rejected count. */
@@ -70,17 +88,21 @@ object LabExtractionParser {
             if (name.isBlank()) { rejected++; return@mapNotNull null }
             val rawValue = row["value"]
             val numeric = (rawValue as? JsonPrimitive)?.let { p ->
-                p.doubleOrNull ?: p.contentOrNull?.trim()?.replace(',', '.')?.toDoubleOrNull()
+                if (!p.isString) {
+                    p.doubleOrNull?.takeIf { it.isFinite() }
+                } else {
+                    p.contentOrNull?.let(LabExtraction::parseLabDouble)
+                }
             }
             val valueText = if (numeric == null) {
                 (rawValue as? JsonPrimitive)?.contentOrNull?.trim()?.take(LabExtraction.MAX_TEXT)?.ifBlank { null }
             } else null
-            var low = (row["referenceLow"] as? JsonPrimitive)?.doubleOrNull
-            var high = (row["referenceHigh"] as? JsonPrimitive)?.doubleOrNull
+            var low = (row["referenceLow"] as? JsonPrimitive)?.doubleOrNull?.takeIf { it.isFinite() }
+            var high = (row["referenceHigh"] as? JsonPrimitive)?.doubleOrNull?.takeIf { it.isFinite() }
             if (low != null && high != null && low > high) { low = null; high = null }
             ExtractedLabResult(
                 name = name.take(LabExtraction.MAX_NAME),
-                value = numeric?.takeIf { it.isFinite() },
+                value = numeric,
                 valueText = valueText,
                 unit = (row["unit"] as? JsonPrimitive)?.contentOrNull?.trim()?.take(LabExtraction.MAX_UNIT)?.ifBlank { null },
                 referenceLow = low, referenceHigh = high,

@@ -51,7 +51,7 @@ fun MedicalViewModel.setSmokingStatus(status: SmokingStatus) {
 internal suspend fun MedicalViewModel.mirrorProfile(pregnancy: Boolean) {
     val dataSourceId = PersonalHealthRecords.dataSourceId() ?: return
     val profile = repository.getProfile() ?: return
-    if (pregnancy) {
+    val written = if (pregnancy) {
         val id = profile.pregnancyFhirId ?: return
         val recordedAt = profile.pregnancyRecordedAt ?: return
         PersonalHealthRecords.upsert(
@@ -68,7 +68,9 @@ internal suspend fun MedicalViewModel.mirrorProfile(pregnancy: Boolean) {
             FhirRecords.smokingStatusJson(id, profile.smokingStatus, recordedAt),
         )
     }
-    repository.upsertProfile(profile.copy(dataSourceId = dataSourceId))
+    if (written != null) {
+        repository.upsertProfile(profile.copy(dataSourceId = dataSourceId))
+    }
 }
 
 /** Records an answer to one social history question, dated now. */

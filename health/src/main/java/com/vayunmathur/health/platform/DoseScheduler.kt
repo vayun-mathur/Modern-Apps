@@ -41,42 +41,57 @@ object DoseScheduler {
         alarmManager.setAndAllowWhileIdle(
             AlarmManager.RTC_WAKEUP,
             next.toEpochMilliseconds(),
-            pendingIntent(context, medication.id, medication.id, PendingIntent.FLAG_UPDATE_CURRENT),
+            pendingIntent(
+                context,
+                requestCode(medication.id),
+                medication.id,
+                medication.id,
+                PendingIntent.FLAG_UPDATE_CURRENT,
+            ),
         )
         Log.status(TAG, "Medication ${medication.id}: next dose at $next")
     }
 
-    /** Arms an alarm [delayMillis] from now for a snoozed dose, leaving the timing alone. */
+    /** Arms an alarm [delayMillis] from now for a snoozed dose, without replacing the regular schedule alarm. */
     fun armSnooze(context: Context, scheduleId: String, medicationId: String, delayMillis: Long) {
         val alarmManager = context.getSystemService(AlarmManager::class.java) ?: return
         alarmManager.setAndAllowWhileIdle(
             AlarmManager.RTC_WAKEUP,
             System.currentTimeMillis() + delayMillis,
-            pendingIntent(context, scheduleId, medicationId, PendingIntent.FLAG_UPDATE_CURRENT),
+            pendingIntent(
+                context,
+                snoozeRequestCode(scheduleId),
+                scheduleId,
+                medicationId,
+                PendingIntent.FLAG_UPDATE_CURRENT,
+            ),
         )
     }
 
     fun cancel(context: Context, scheduleId: String) {
         val alarmManager = context.getSystemService(AlarmManager::class.java) ?: return
         // FLAG_NO_CREATE so a medication that was never armed does not get an alarm conjured for it
-        // just to cancel it.
-        val existing = PendingIntent.getBroadcast(
-            context,
-            requestCode(scheduleId),
-            Intent(context, DoseReceiver::class.java),
-            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE,
-        )
-        existing?.let { alarmManager.cancel(it) }
+        // just to cancel it. Cancel both the regular alarm and any pending snooze.
+        listOf(requestCode(scheduleId), snoozeRequestCode(scheduleId)).forEach { code ->
+            val existing = PendingIntent.getBroadcast(
+                context,
+                code,
+                Intent(context, DoseReceiver::class.java),
+                PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE,
+            )
+            existing?.let { alarmManager.cancel(it) }
+        }
     }
 
     private fun pendingIntent(
         context: Context,
+        code: Int,
         scheduleId: String,
         medicationId: String,
         flags: Int,
     ): PendingIntent = PendingIntent.getBroadcast(
         context,
-        requestCode(scheduleId),
+        code,
         Intent(context, DoseReceiver::class.java).apply {
             putExtra(EXTRA_SCHEDULE_ID, scheduleId)
             putExtra(EXTRA_MEDICATION_ID, medicationId)
@@ -85,4 +100,5 @@ object DoseScheduler {
     )
 
     private fun requestCode(scheduleId: String): Int = scheduleId.hashCode()
+    private fun snoozeRequestCode(scheduleId: String): Int = "$scheduleId:snooze".hashCode()
 }

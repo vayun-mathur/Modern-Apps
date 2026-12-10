@@ -114,12 +114,15 @@ fun IngredientQuantityDialog(
             }
         },
         confirmButton = {
+            val parsedQuantity = quantityStr.toDoubleOrNull()
+            val isQuantityValid = parsedQuantity != null && parsedQuantity.isFinite() && parsedQuantity > 0
             Button(
                 onClick = {
-                    val q = quantityStr.toDoubleOrNull() ?: 0.0
-                    onConfirm(q, selectedUnit)
+                    if (parsedQuantity != null && parsedQuantity.isFinite() && parsedQuantity > 0) {
+                        onConfirm(parsedQuantity, selectedUnit)
+                    }
                 },
-                enabled = quantityStr.toDoubleOrNull() != null
+                enabled = isQuantityValid
             ) { Text(stringResource(R.string.confirm)) }
         },
         dismissButton = {

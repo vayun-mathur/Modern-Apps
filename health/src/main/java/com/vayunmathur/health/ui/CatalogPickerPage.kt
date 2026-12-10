@@ -25,7 +25,7 @@ import com.vayunmathur.health.Route
 import com.vayunmathur.health.data.ReferenceCatalog
 import com.vayunmathur.health.data.VaccineCatalog
 import com.vayunmathur.health.domain.LabCatalogEntry
-import com.vayunmathur.health.domain.LabCatalogSearch
+import com.vayunmathur.health.domain.LabExtraction
 import com.vayunmathur.health.platform.MedicalViewModel
 import com.vayunmathur.health.platform.buildLabCatalog
 import com.vayunmathur.health.platform.ensureLabCatalogEntry
@@ -126,8 +126,8 @@ fun CatalogPickerPage(
                 conditions = if (settledQuery.isBlank()) emptyList()
                 else ReferenceCatalog.searchConditions(settledQuery)
             CatalogKind.LabTest ->
-                // Blank query lists the merged catalogue; a query filters it.
-                labs = LabCatalogSearch.filter(viewModel.buildLabCatalog(), settledQuery)
+                // Blank query lists common/saved tests; non-blank runs FTS across all LOINC codes.
+                labs = viewModel.buildLabCatalog(settledQuery)
         }
     }
 
@@ -313,7 +313,7 @@ fun CatalogPickerPage(
                         )
                     }
 
-                    CatalogKind.LabTest -> items(labs, key = { it.loincCode ?: it.name }) { lab ->
+                    CatalogKind.LabTest -> items(labs, key = { LabExtraction.normalizeName(it.name) }) { lab ->
                         ListItem(
                             headlineContent = { Text(lab.name) },
                             supportingContent = lab.unit?.let { unit -> { Text(unit) } },

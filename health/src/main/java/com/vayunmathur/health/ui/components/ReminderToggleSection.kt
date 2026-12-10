@@ -61,12 +61,14 @@ fun ReminderToggleSection(
                     trailingContent = {
                         TextButton(
                             onClick = {
-                                context.startActivity(
-                                    Intent(
-                                        Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
-                                        "package:${context.packageName}".toUri(),
+                                runCatching {
+                                    context.startActivity(
+                                        Intent(
+                                            Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+                                            "package:${context.packageName}".toUri(),
+                                        )
                                     )
-                                )
+                                }
                             }
                         ) { Text(stringResource(R.string.grant_full_screen)) }
                     },

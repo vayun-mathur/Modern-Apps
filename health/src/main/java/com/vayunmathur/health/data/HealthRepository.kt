@@ -29,6 +29,11 @@ class HealthRepository private constructor(context: Context) :
 
     fun getRecordsFlow(type: RecordType): Flow<List<Record>> = dao.getRecordsFlow(type)
     suspend fun getLastRecord(type: RecordType): Record? = dao.getLastRecord(type)
+    suspend fun getLastRecordInRange(
+        type: RecordType,
+        startTime: kotlin.time.Instant,
+        endTime: kotlin.time.Instant,
+    ): Record? = dao.getLastRecordInRange(type, startTime, endTime)
     fun sumInRange(
         type: RecordType,
         startTime: kotlin.time.Instant,
@@ -91,7 +96,9 @@ class HealthRepository private constructor(context: Context) :
      * removed samples behind. All record writes go through here.
      */
     suspend fun upsert(records: List<Record>) = dao.replaceRecords(records)
-    suspend fun deleteByIds(ids: List<String>) = dao.deleteByIds(ids)
+    suspend fun deleteByIds(ids: List<String>) {
+        ids.chunked(HealthDao.DELETE_CHUNK_SIZE).forEach { dao.deleteByIds(it) }
+    }
 
     // ------------------------------------------------------------------
     // Typed write seam — unit-sensitive logging entry points.

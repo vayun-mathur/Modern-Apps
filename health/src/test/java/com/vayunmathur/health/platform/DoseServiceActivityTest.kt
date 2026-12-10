@@ -52,10 +52,11 @@ class DoseServiceActivityTest {
     }
 
     @Test
-    fun `dose sound service handles null intent`() {
+    fun `dose sound service stops instead of ringing on null intent restart`() {
         val controller = Robolectric.buildService(DoseSoundService::class.java).create()
         val service = controller.get()
-        assertEquals(Service.START_STICKY, service.onStartCommand(null, 0, 1))
+        assertEquals(Service.START_NOT_STICKY, service.onStartCommand(null, 0, 1))
+        kotlin.test.assertTrue(org.robolectric.Shadows.shadowOf(service).isStoppedBySelf)
         controller.destroy()
     }
 

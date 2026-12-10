@@ -29,7 +29,7 @@ fun LabImportReviewPage(backStack: NavBackStack<Route>, viewModel: MedicalViewMo
     androidx.activity.compose.BackHandler { viewModel.cancelLabImport(); backStack.pop() }
     DetailScaffold(
         title = stringResource(R.string.lab_import_review_title),
-        backStack = backStack,
+        onNavigateBack = { viewModel.cancelLabImport(); backStack.pop() },
         actions = {
             TextButton(
                 enabled = state.results.isNotEmpty(),

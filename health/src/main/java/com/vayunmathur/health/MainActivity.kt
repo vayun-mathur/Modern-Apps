@@ -81,6 +81,8 @@ class MainActivity : MaActivity() {
         // and the catalogs only serve food/medication pickers. Keep it off
         // the main thread; warmUp's half-second unpack follows in the
         // same background block rather than at the first picker open.
+        FoodDatabase.attachContext(this)
+        ReferenceCatalog.attachContext(this)
         lifecycleScope.launch(Dispatchers.IO) {
             FoodDatabase.init(this@MainActivity)
             ReferenceCatalog.init(this@MainActivity)

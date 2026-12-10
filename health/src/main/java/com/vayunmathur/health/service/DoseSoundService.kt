@@ -113,9 +113,15 @@ class DoseSoundService : Service() {
             .build()
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val scheduleId = intent?.getStringExtra(DoseScheduler.EXTRA_SCHEDULE_ID)
-        val medicationId = intent?.getStringExtra(DoseScheduler.EXTRA_MEDICATION_ID)
-        val name = intent?.getStringExtra(EXTRA_MEDICATION_NAME).orEmpty()
+        if (intent == null) {
+            // A null intent indicates an OS restart with no medication context or Taken/Snooze
+            // actions; stop immediately rather than ringing an unstoppable orphan alarm.
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        val scheduleId = intent.getStringExtra(DoseScheduler.EXTRA_SCHEDULE_ID)
+        val medicationId = intent.getStringExtra(DoseScheduler.EXTRA_MEDICATION_ID)
+        val name = intent.getStringExtra(EXTRA_MEDICATION_NAME).orEmpty()
         if (name.isNotEmpty() || (!scheduleId.isNullOrEmpty() && !medicationId.isNullOrEmpty())) {
             getSystemService(NotificationManager::class.java)?.notify(
                 DOSE_SERVICE_NOTIFICATION_ID,

@@ -96,6 +96,9 @@ fun MedicalViewModel.startLabPdfImport(uri: Uri) {
                 matchedNames = matched,
                 failures = failures,
             )
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            LabDocumentStore.delete(app, imported.fileName)
+            throw e
         } catch (e: Exception) {
             failLabImport(app, imported.fileName, e.message ?: "Lab PDF import failed.")
         }
@@ -139,6 +142,8 @@ internal suspend fun extractLabResults(
             val parsed = LabExtractionParser.parse(extract(page, image), page)
             results += parsed.results
             rejected += parsed.rejectedRows
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             failures += "Page $page: ${e.message ?: "extraction failed"}"
         }
@@ -154,7 +159,7 @@ private fun MedicalViewModel.failLabImport(app: Context, fileName: String?, mess
 }
 
 /** Catalogue from app-known data only: recorded tests, custom entries, bundled LOINC names/units. */
-suspend fun MedicalViewModel.buildLabCatalog(): List<LabCatalogEntry> {
+suspend fun MedicalViewModel.buildLabCatalog(query: String = ""): List<LabCatalogEntry> {
     val recorded = repository.getLabResultsFlow().first()
         .groupBy { LabExtraction.normalizeName(it.displayName) }
         .values.map { group ->
@@ -167,10 +172,22 @@ suspend fun MedicalViewModel.buildLabCatalog(): List<LabCatalogEntry> {
     val custom = repository.getLabCatalogEntries().map {
         LabCatalogEntry(it.displayName, it.loincCode, it.unit, it.referenceLow, it.referenceHigh, it.panel, LabCatalogSource.Custom)
     }
-    val bundled = runCatching { ReferenceCatalog.browseLabs() }.getOrDefault(emptyList()).map {
+    val bundled = runCatching {
+        if (query.isBlank()) ReferenceCatalog.browseLabs() else ReferenceCatalog.searchLabs(query)
+    }.getOrDefault(emptyList()).map {
         LabCatalogEntry(it.name, it.code, it.unit, null, null, null, LabCatalogSource.Bundled)
     }
-    return com.vayunmathur.health.domain.LabCatalogSearch.merge(recorded + custom + bundled)
+    val merged = com.vayunmathur.health.domain.LabCatalogSearch.merge(recorded + custom + bundled)
+    return if (query.isBlank()) merged else {
+        // Keep FTS-matched bundled entries even when the match came from LOINC's hidden alias column
+        // (e.g. "HbA1c" or "ALT"), while still filtering recorded/custom entries by normalized name.
+        val bundledKeys = bundled.mapTo(mutableSetOf()) { LabExtraction.normalizeName(it.name) }
+        val q = LabExtraction.normalizeName(query)
+        merged.filter { entry ->
+            val norm = LabExtraction.normalizeName(entry.name)
+            norm.contains(q) || norm in bundledKeys
+        }
+    }
 }
 
 /** Persists a genuinely new test name as a custom catalogue entry (no invented data). */
@@ -206,8 +223,10 @@ fun MedicalViewModel.cancelLabImport() {
 fun MedicalViewModel.confirmLabImport() {
     val state = labImportStateFlow.value
     if (state.phase != MedicalViewModel.LabImportPhase.Review) return
+    // Atomically leave Review before launching so a double-tap cannot run two imports concurrently.
+    if (!labImportStateFlow.compareAndSet(state, MedicalViewModel.LabImportState())) return
     viewModelScope.launch {
-        val catalog = buildLabCatalog()
+        val catalog = buildLabCatalog().toMutableList()
         val existingKeys = repository.getLabResultsFlow().first().map { entry ->
             LabExtraction.dedupeKey(
                 ExtractedLabResult(
@@ -224,18 +243,26 @@ fun MedicalViewModel.confirmLabImport() {
                 pageCount = state.pageCount, importedAt = Instant.now(),
             ),
         )
+        val fallbackDate = today()
         for (result in state.results) {
-            val key = LabExtraction.dedupeKey(result)
+            val effectiveDate = result.date ?: fallbackDate
+            val key = LabExtraction.dedupeKey(result.copy(date = effectiveDate))
             if (key in existingKeys) continue
             existingKeys += key
             val match = LabCatalogMatcher.match(result.name, catalog)
             if (match == null) {
+                val trimmedName = result.name.trim()
                 repository.upsertLabCatalogEntry(
                     LabTestCatalogEntry(
-                        id = Uuid.random().toString(), displayName = result.name.trim(),
+                        id = Uuid.random().toString(), displayName = trimmedName,
                         unit = result.unit, referenceLow = result.referenceLow,
                         referenceHigh = result.referenceHigh, panel = result.panel,
                     ),
+                )
+                catalog += LabCatalogEntry(
+                    name = trimmedName, unit = result.unit,
+                    referenceLow = result.referenceLow, referenceHigh = result.referenceHigh,
+                    panel = result.panel, source = LabCatalogSource.Custom,
                 )
             }
             val entry = LabResultEntry(
@@ -246,14 +273,13 @@ fun MedicalViewModel.confirmLabImport() {
                 unit = result.unit ?: match?.unit,
                 referenceLow = result.referenceLow ?: match?.referenceLow,
                 referenceHigh = result.referenceHigh ?: match?.referenceHigh,
-                takenAt = result.date?.toInstant() ?: today().toInstant(),
+                takenAt = effectiveDate.toInstant(),
                 sourceDocumentId = state.documentId, sourcePage = result.page, panel = result.panel,
             )
             repository.upsertLabResult(entry)
             repository.markPending(MedicalKind.LabResult, entry.id)
             mirrorLabResult(entry.id)
         }
-        labImportStateFlow.value = MedicalViewModel.LabImportState()
     }
 }
 

@@ -340,8 +340,8 @@ private fun parseRepeat(
 
     // period is a decimal in FHIR. Only whole days or weeks fit this app's model; anything else
     // is refused rather than rounded into a different regimen.
-    val period = repeat["period"]?.jsonPrimitive?.doubleOrNull ?: 1.0
-    if (period < 1 || period % 1.0 != 0.0) return null
+    val period = (repeat["period"] as? JsonPrimitive)?.doubleOrNull ?: 1.0
+    if (!period.isFinite() || period < 1 || period > Int.MAX_VALUE || period % 1.0 != 0.0) return null
     val parsedInterval = period.toInt()
 
     val days = (repeat["dayOfWeek"] as? JsonArray)

@@ -165,8 +165,7 @@ class GetMetricSummaryIntent : AssistantIntent<HealthMetricQuery, HealthMetricSu
             } else {
                 repository.getDailyAvgs(spec.recordType, start, end)
             }
-            val last = repository.getLastRecord(spec.recordType)
-            val lastMillis = last?.startTime?.toEpochMilli()
+            val last = repository.getLastRecordInRange(spec.recordType, start, end)
             buildHealthMetricSummary(
                 spec = spec,
                 range = input.range,
@@ -174,13 +173,7 @@ class GetMetricSummaryIntent : AssistantIntent<HealthMetricQuery, HealthMetricSu
                 windowEndMillis = endMillis,
                 windowDays = days,
                 aggregates = HealthWindowAggregates(
-                    latestValue = if (last != null && lastMillis != null &&
-                        lastMillis >= startMillis && lastMillis < endMillis
-                    ) {
-                        last.value
-                    } else {
-                        null
-                    },
+                    latestValue = last?.value,
                     average = if (spec.cumulative) {
                         null
                     } else {
@@ -197,6 +190,8 @@ class GetMetricSummaryIntent : AssistantIntent<HealthMetricQuery, HealthMetricSu
                     daysWithData = daily.size,
                 ),
             )
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             errorSummary(input, e.message ?: "failed to read health summary")
         }

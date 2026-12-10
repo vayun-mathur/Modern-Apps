@@ -25,7 +25,7 @@ fun LogBodyMetricDialogContent(
     onDismiss: () -> Unit,
 ) {
     val parsed = value.toDoubleOrNull()
-    val isValid = parsed != null && parsed > 0
+    val isValid = parsed != null && parsed.isFinite() && parsed > 0
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.log_body_metric, stringResource(config.titleRes))) },

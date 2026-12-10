@@ -53,7 +53,7 @@ fun LogMealDialog(viewModel: HealthViewModel, initialTime: Instant? = null, onDi
     var expanded by remember { mutableStateOf(false) }
 
     val quantity = quantityStr.toDoubleOrNull()
-    val isValid = selectedLoggable != null && quantity != null && quantity > 0
+    val isValid = selectedLoggable != null && quantity != null && quantity.isFinite() && quantity > 0
 
     AlertDialog(
             onDismissRequest = onDismiss,

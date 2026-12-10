@@ -108,7 +108,9 @@ fun SleepDetailsPage(backStack: NavBackStack<Route>, viewModel: HealthViewModel)
                         scope.launch {
                             pagerState.animateScrollToPage(pagerState.currentPage - 1)
                         }
-                    }) {
+                    },
+                    enabled = pagerState.currentPage > 0,
+                ) {
                     IconBack()
                 }
 

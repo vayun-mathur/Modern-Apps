@@ -35,8 +35,11 @@ object DoseSchedule {
     private const val SEARCH_DAYS = 366 * 2
 
     /** The date interval counting starts from: the explicit anchor, else the course start. */
-    fun anchorDate(medication: MedicationEntry): LocalDate =
-        medication.scheduleAnchorDate ?: medication.startedAt.toScheduleDate()
+    fun anchorDate(
+        medication: MedicationEntry,
+        timeZone: TimeZone = TimeZone.currentSystemDefault(),
+    ): LocalDate =
+        medication.scheduleAnchorDate ?: medication.startedAt.toScheduleDate(java.time.ZoneId.of(timeZone.id))
 
     /**
      * The first dose due strictly after [from], or null if there is none.
@@ -69,7 +72,7 @@ object DoseSchedule {
         if (!medication.remindersActive) return false
         if (medication.doseTimes.filter { it in 0 until SECONDS_PER_DAY }.isEmpty()) return false
         if (medication.doseInterval < 1) return false
-        if (medication.repeatUnit == RepeatUnit.Weekly && medication.daysOfWeek == 0) return false
+        if (medication.repeatUnit == RepeatUnit.Weekly && (medication.daysOfWeek and ALL_DAYS_MASK) == 0) return false
         return true
     }
 
@@ -80,7 +83,7 @@ object DoseSchedule {
         from: Instant,
         timeZone: TimeZone,
     ): Instant? {
-        if (!isDoseDay(medication, date)) return null
+        if (!isDoseDay(medication, date, timeZone)) return null
         val times = medication.doseTimes.filter { it in 0 until SECONDS_PER_DAY }.sorted()
         if (times.isEmpty()) return null
         for (seconds in times) {
@@ -92,8 +95,13 @@ object DoseSchedule {
     }
 
     /** Whether [date] is a day this medication's timing calls for, ignoring the time of day. */
-    fun isDoseDay(medication: MedicationEntry, date: LocalDate): Boolean {
-        val anchor = anchorDate(medication)
+    fun isDoseDay(
+        medication: MedicationEntry,
+        date: LocalDate,
+        timeZone: TimeZone = TimeZone.currentSystemDefault(),
+    ): Boolean {
+        if (medication.doseInterval < 1) return false
+        val anchor = anchorDate(medication, timeZone)
         if (date < anchor) return false
         medication.plannedEndDate?.let { if (date > it) return false }
 
@@ -124,9 +132,10 @@ object DoseSchedule {
      * Which Sunday-started week [date] falls in, as a count from the epoch.
      *
      * 1970-01-01 was a Thursday, so shifting by 4 puts a Sunday at a multiple of 7 and makes
-     * integer division give consecutive week numbers.
+     * floor division give consecutive week numbers even for pre-1970 dates.
      */
-    private fun weekIndex(date: LocalDate): Long = (date.toEpochDays() + 4) / 7
+    private fun weekIndex(date: LocalDate): Long = Math.floorDiv(date.toEpochDays() + 4, 7)
 
     private const val SECONDS_PER_DAY = 24 * 60 * 60
+    private const val ALL_DAYS_MASK = 0x7F
 }

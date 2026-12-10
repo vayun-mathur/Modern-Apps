@@ -378,4 +378,24 @@ class HealthDaoTest {
         assertEquals("Extra Virgin Olive Oil", dao.getIngredient("shared-ing")?.customName)
         assertTrue(dao.getIngredient("shared-ing")?.isRecipe == true)
     }
+
+    @Test
+    fun `getLastRecordInRange ignores records outside window and replaceRecords chunks large batches`() = runTest {
+        dao.upsert(
+            listOf(
+                record("in-old", startMillis = 2_000L, endMillis = 3_000L, value = 10.0),
+                record("in-new", startMillis = 7_000L, endMillis = 8_000L, value = 42.0),
+                record("future", startMillis = 50_000L, endMillis = 51_000L, value = 99.0),
+            )
+        )
+        val (start, end) = range()
+        assertEquals("in-new", dao.getLastRecordInRange(RecordType.Steps, start, end)?.id)
+
+        // >1000 distinct ids exceed the classic 999 SQLite variable limit unless chunked.
+        val largeBatch = (1..1_200).map { i ->
+            record("batch-$i", type = RecordType.Distance, startMillis = i.toLong(), endMillis = i.toLong() + 1, value = 1.0)
+        }
+        dao.replaceRecords(largeBatch)
+        assertEquals(1_200, dao.countInRange(RecordType.Distance, kotlin.time.Instant.fromEpochMilliseconds(0), kotlin.time.Instant.fromEpochMilliseconds(2_000)))
+    }
 }

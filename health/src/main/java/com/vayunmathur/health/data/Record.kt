@@ -152,7 +152,7 @@ interface HealthDao {
     @Transaction
     suspend fun replaceRecords(records: List<Record>) {
         if (records.isEmpty()) return
-        deleteByIds(records.map { it.id }.distinct())
+        records.map { it.id }.distinct().chunked(DELETE_CHUNK_SIZE).forEach { deleteByIds(it) }
         upsert(records)
     }
 
@@ -161,6 +161,16 @@ interface HealthDao {
 
     @Query("SELECT * FROM Record WHERE type = :type ORDER BY startTime DESC LIMIT 1")
     suspend fun getLastRecord(type: RecordType): Record?
+
+    @Query(
+        "SELECT * FROM Record WHERE type = :type AND startTime >= :startTime AND startTime < :endTime " +
+            "ORDER BY startTime DESC LIMIT 1"
+    )
+    suspend fun getLastRecordInRange(
+        type: RecordType,
+        startTime: kotlin.time.Instant,
+        endTime: kotlin.time.Instant,
+    ): Record?
 
     // Range queries below are half-open on startTime: [startTime, endTime). A record is
     // bucketed by the day/hour its startTime falls in (matching the GROUP BY below), so a
@@ -438,5 +448,9 @@ interface HealthDao {
         ingredients.forEach { insertIngredientIgnore(it) }
         units.forEach { insertServingUnitIgnore(it) }
         recipeIngredients.forEach { insertRecipeIngredient(it) }
+    }
+
+    companion object {
+        internal const val DELETE_CHUNK_SIZE = 500
     }
 }

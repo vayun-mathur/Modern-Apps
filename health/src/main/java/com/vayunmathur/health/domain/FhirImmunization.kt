@@ -111,7 +111,7 @@ internal fun parseImmunization(data: String, dataSourceId: String): VaccinationE
         site = (root["site"] as? JsonObject).conceptText(),
         route = (root["route"] as? JsonObject).conceptText(),
         doseQuantity = (root["doseQuantity"] as? JsonObject)?.let { quantity ->
-            val value = quantity["value"]?.jsonPrimitive?.doubleOrNull ?: return@let null
+            val value = (quantity["value"] as? JsonPrimitive)?.doubleOrNull ?: return@let null
             listOfNotNull(formatQuantity(value), quantity.string("unit")).joinToString(" ")
         },
         performer = (root["performer"] as? JsonArray)

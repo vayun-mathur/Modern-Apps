@@ -115,6 +115,8 @@ object PersonalHealthRecords {
         if (!isAvailable()) return false
         return try {
             current.permissionController.getGrantedPermissions().containsAll(PERMISSIONS)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.status(TAG, "Could not query granted medical permissions", e)
             false
@@ -171,6 +173,8 @@ object PersonalHealthRecords {
                 // so the patient has to exist before anything can point at it.
                 upsert(created.id, FhirRecords.patientJson())
                 created.id
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.error(TAG, "Could not resolve a medical data source", e)
                 null
@@ -213,6 +217,8 @@ object PersonalHealthRecords {
             hc.upsertMedicalResources(
                 listOf(UpsertMedicalResourceRequest(dataSourceId, FHIR_VERSION, data))
             ).firstOrNull()?.id?.fhirResourceId
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.error(TAG, "Could not write a medical resource", e)
             null
@@ -230,6 +236,8 @@ object PersonalHealthRecords {
                 listOf(MedicalResourceId(dataSourceId, fhirResourceType, fhirResourceId))
             )
             true
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.error(TAG, "Could not delete a medical resource", e)
             false
@@ -271,6 +279,8 @@ object PersonalHealthRecords {
                 token = response.nextPageToken
             }
             all.map { RawResource(it.dataSourceId, it.fhirResource.data) }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.error(TAG, "Could not read medical resources of type $medicalResourceType", e)
             emptyList()

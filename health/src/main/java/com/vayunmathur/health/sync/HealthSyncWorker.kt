@@ -92,6 +92,8 @@ class HealthSyncWorker(
         return try {
             sync()
             Result.success()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.error(TAG, "Health sync failed", e)
             Result.retry()

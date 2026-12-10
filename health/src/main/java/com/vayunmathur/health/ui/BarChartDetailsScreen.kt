@@ -187,11 +187,13 @@ fun BarChartDetailsScreen(
                         textAlign = TextAlign.Center
                     )
 
-                    val nextDate = anchorDate.plus(1, dateUnit)
+                    val nextDate = com.vayunmathur.health.platform.HealthChartData.nextPeriodAnchor(
+                        anchorDate, selectedTab, state.today,
+                    )
 
                     IconButton(
-                        onClick = { anchorDate = nextDate },
-                        enabled = nextDate <= state.today
+                        onClick = { if (nextDate != null) anchorDate = nextDate },
+                        enabled = nextDate != null
                     ) {
                         IconArrowForward()
                     }

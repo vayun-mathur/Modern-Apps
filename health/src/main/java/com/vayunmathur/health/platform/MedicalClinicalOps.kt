@@ -85,7 +85,12 @@ fun MedicalViewModel.saveConditionDraft() {
             displayName = draft.displayName.trim(),
             status = draft.status,
             onsetAt = draft.onsetOn.toInstant(),
-            resolvedAt = draft.resolvedOn?.toInstant(),
+            // Resolved date is hidden unless status is Resolved, so clear any stale value.
+            resolvedAt = if (draft.status == com.vayunmathur.health.data.ConditionStatus.Resolved) {
+                draft.resolvedOn?.toInstant()
+            } else {
+                null
+            },
             note = draft.note.blankToNull(),
         )
         val entry = if (detached) edited.copy(fhirResourceId = null, dataSourceId = null) else edited
@@ -133,7 +138,7 @@ fun MedicalViewModel.saveLabDraft() {
         // A result is either a number or a word. Anything that does not parse is kept verbatim
         // as text rather than being coerced to zero, because "positive" and "trace" are real
         // results and silently turning one into 0.0 would be a clinically wrong record.
-        val numeric = draft.value.trim().replace(',', '.').toDoubleOrNull()
+        val numeric = com.vayunmathur.health.domain.LabExtraction.parseLabDouble(draft.value)
         val edited = (existing ?: LabResultEntry(
             id = Uuid.random().toString(),
             displayName = "",
@@ -144,8 +149,8 @@ fun MedicalViewModel.saveLabDraft() {
             value = numeric,
             valueText = if (numeric == null) draft.value.blankToNull() else null,
             unit = draft.unit.blankToNull(),
-            referenceLow = draft.referenceLow.trim().toDoubleOrNull(),
-            referenceHigh = draft.referenceHigh.trim().toDoubleOrNull(),
+            referenceLow = com.vayunmathur.health.domain.LabExtraction.parseLabDouble(draft.referenceLow),
+            referenceHigh = com.vayunmathur.health.domain.LabExtraction.parseLabDouble(draft.referenceHigh),
             takenAt = draft.takenOn.toInstant(),
             note = draft.note.blankToNull(),
         )

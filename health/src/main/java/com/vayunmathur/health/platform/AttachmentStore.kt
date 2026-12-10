@@ -81,7 +81,9 @@ object AttachmentStore {
      */
     private fun extensionFor(displayName: String, mimeType: String): String {
         val fromName = displayName.substringAfterLast('.', "")
-        if (fromName.isNotEmpty() && fromName.length <= MAX_EXTENSION_LENGTH) return ".${fromName.lowercase()}"
+        if (fromName.isNotEmpty() && fromName.length <= MAX_EXTENSION_LENGTH && fromName.all { it.isLetterOrDigit() }) {
+            return ".${fromName.lowercase()}"
+        }
         return when {
             mimeType == "application/pdf" -> ".pdf"
             mimeType == "image/png" -> ".png"

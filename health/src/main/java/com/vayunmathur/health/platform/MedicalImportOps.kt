@@ -42,6 +42,8 @@ fun MedicalViewModel.importFromHealthConnect() {
             importVaccinesAndMeds(own)
             importClinical(own)
             importProfile()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.error("MedicalViewModel", "Import from Health Connect failed", e)
         } finally {
@@ -217,9 +219,14 @@ private suspend fun MedicalViewModel.storeMedication(
         )
     }
     repository.upsertMedication(merged)
-    if (existing != null && merged.status != MedicationStatus.Active) {
-        // The provider has stopped it, so whatever reminders the user turned on should stop too.
-        repository.disableReminders(getApplication(), rowId)
+    if (existing != null) {
+        if (merged.status != MedicationStatus.Active) {
+            // The provider has stopped it, so whatever reminders the user turned on should stop too.
+            repository.disableReminders(getApplication(), rowId)
+        } else if (merged.remindersActive) {
+            // Re-arm in case the provider updated dose times, repeat cadence, or planned end date.
+            DoseScheduler.arm(getApplication(), merged)
+        }
     }
 }
 

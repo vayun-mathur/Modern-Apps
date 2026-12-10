@@ -101,6 +101,28 @@ internal object HealthChartData {
             }
         }
 
+    /**
+     * Anchor date for stepping one period forward from [anchorDate] on [selectedTab],
+     * or null when the next period starts strictly after [today]. Clamps to [today] so
+     * switching from an earlier day/week/month into a wider tab never strands the user
+     * behind the current period.
+     */
+    internal fun nextPeriodAnchor(
+        anchorDate: LocalDate,
+        selectedTab: Int,
+        today: LocalDate,
+    ): LocalDate? {
+        val unit = when (selectedTab) {
+            0 -> DateTimeUnit.DAY
+            1 -> DateTimeUnit.WEEK
+            2 -> DateTimeUnit.MONTH
+            else -> DateTimeUnit.YEAR
+        }
+        val candidate = anchorDate.plus(1, unit)
+        val nextStart = resolveChartRange(candidate, selectedTab).first
+        return if (nextStart <= today) minOf(candidate, today) else null
+    }
+
     internal suspend fun queryChartPairs(
         config: HealthMetricConfig,
         repository: HealthRepository,
@@ -449,7 +471,7 @@ internal object HealthChartData {
             val todayStart = java.time.LocalDate.now()
                 .atStartOfDay(java.time.ZoneId.systemDefault()).toInstant()
             if (record.endTime.isAfter(todayStart.minus(lookback))) {
-                (record.value * hoursToMinutes).toLong()
+                kotlin.math.round(record.value * hoursToMinutes).toLong()
             } else {
                 null
             }

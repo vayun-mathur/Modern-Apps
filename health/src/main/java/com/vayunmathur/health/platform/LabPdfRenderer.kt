@@ -48,18 +48,22 @@ object LabPdfRenderer {
             for (index in 0 until minOf(count, MAX_PAGES)) {
                 try {
                     renderer.openPage(index).use { page ->
-                        val scale = TARGET_WIDTH.toFloat() / page.width.coerceAtLeast(1)
+                        val longest = maxOf(page.width, page.height).coerceAtLeast(1)
+                        val scale = TARGET_WIDTH.toFloat() / longest
                         val bitmap = Bitmap.createBitmap(
-                            TARGET_WIDTH,
+                            (page.width * scale).toInt().coerceAtLeast(1),
                             (page.height * scale).toInt().coerceAtLeast(1),
                             Bitmap.Config.ARGB_8888,
                         )
-                        bitmap.eraseColor(Color.WHITE)
-                        page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                        val file = File(outDir, "page-${index + 1}.png")
-                        file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-                        bitmap.recycle()
-                        images.add(file)
+                        try {
+                            bitmap.eraseColor(Color.WHITE)
+                            page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                            val file = File(outDir, "page-${index + 1}.png")
+                            file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                            images.add(file)
+                        } finally {
+                            bitmap.recycle()
+                        }
                     }
                 } catch (e: Exception) {
                     Log.error(TAG, "Page ${index + 1} render failed", e)

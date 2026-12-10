@@ -98,6 +98,8 @@ object HealthAPI {
                         clientRecordIdsList = listOf(record.id)
                 )
             }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.error("HealthAPI", "Failed to delete record from Health Connect", e)
         }
@@ -142,6 +144,8 @@ object HealthAPI {
                 val updatedRecord = record.copy(id = newId, primaryKey = "$newId-${record.index}")
                 repo().upsert(listOf(updatedRecord))
             }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.error("HealthAPI", "Failed to write record to Health Connect", e)
         }
