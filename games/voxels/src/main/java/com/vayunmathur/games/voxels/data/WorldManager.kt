@@ -155,9 +155,16 @@ object WorldManager {
         return WorldInfo(id = id, dir = dir.absolutePath, meta = meta)
     }
 
+    private fun safeWorldDir(ctx: Context, id: String): File? {
+        if (id.isBlank() || id == "." || id == ".." || id.contains('/') || id.contains('\\')) return null
+        val root = worldsRoot(ctx).canonicalFile
+        val dir = File(root, id).canonicalFile
+        return dir.takeIf { it.parentFile == root }
+    }
+
     // Bump lastPlayed so the world floats to the top of the list.
     fun touch(ctx: Context, id: String, now: Long) {
-        val dir = File(worldsRoot(ctx), id)
+        val dir = safeWorldDir(ctx, id) ?: return
         val metaFile = File(dir, "world.json")
         if (!metaFile.exists()) return
         try {
@@ -167,7 +174,8 @@ object WorldManager {
     }
 
     fun deleteWorld(ctx: Context, id: String) {
-        File(worldsRoot(ctx), id).deleteRecursively()
+        val dir = safeWorldDir(ctx, id) ?: return
+        dir.deleteRecursively()
         // The world's achievement tier lives in the app-wide DataStore rather than in its directory,
         // so it has to be dropped by hand or it outlives the world forever.
         val json = ctx.assets.open("achievements.json").bufferedReader().use { it.readText() }
@@ -191,6 +199,20 @@ object WorldManager {
 
     fun markRequestHandled(ctx: Context, key: String) {
         val updated = handledRequests(ctx) + key
-        runCatching { handledFile(ctx).writeText(json.encodeToString(updated)) }
+        val target = handledFile(ctx)
+        runCatching {
+            val parent = target.parentFile ?: ctx.filesDir
+            parent.mkdirs()
+            val tmp = File.createTempFile("voxels_handled-", ".tmp", parent)
+            try {
+                tmp.writeText(json.encodeToString(updated))
+                if (!tmp.renameTo(target)) {
+                    target.delete()
+                    tmp.renameTo(target)
+                }
+            } finally {
+                if (tmp.exists()) tmp.delete()
+            }
+        }
     }
 }

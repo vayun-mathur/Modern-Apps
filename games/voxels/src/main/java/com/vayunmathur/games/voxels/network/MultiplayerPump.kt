@@ -82,7 +82,14 @@ class MultiplayerPump private constructor(
             onPending: (Int) -> Unit = {},
         ) {
             onStatus(NetStatus.Connecting)
-            if (!runCatching { VoxelsSync.init(context) }.getOrDefault(false)) {
+            val initOk = try {
+                VoxelsSync.init(context)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                false
+            }
+            if (!initOk) {
                 onStatus(NetStatus.Failed(NetFailure.SERVER_UNREACHABLE)); return
             }
             val myId = VoxelsSync.deviceId
@@ -91,7 +98,13 @@ class MultiplayerPump private constructor(
             if (key == null) { onStatus(NetStatus.Failed(NetFailure.BAD_INVITE)); return }
             // Owner bundle: the host is the owner; a client fetches it once to verify host ops.
             val ownerBundle = if (params.role == ROLE_HOST) VoxelsSync.publicBundle
-            else runCatching { VoxelsSync.getKey(params.ownerDevice) }.getOrNull()
+            else try {
+                VoxelsSync.getKey(params.ownerDevice)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
             if (ownerBundle == null) { onStatus(NetStatus.Failed(NetFailure.HOST_UNVERIFIED)); return }
             MultiplayerPump(params, myId, key, ownerBundle).also { pump ->
                 pump.pendingStore = DataStorePendingOpsStore(DataStoreUtils.getInstance(context), params.worldId)
@@ -101,7 +114,13 @@ class MultiplayerPump private constructor(
     }
 
     private suspend fun refreshRoster() {
-        val members = runCatching { VoxelsSync.fetchRoster(p.worldId, key, VoxelsSync.publicBundle) }.getOrNull()
+        val members = try {
+            VoxelsSync.fetchRoster(p.worldId, key, VoxelsSync.publicBundle)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
         members?.forEach { (id, _) ->
             roster.add(id)
             if (!bundles.containsKey(id)) VoxelsSync.getKey(id)?.let { bundles[id] = it }
@@ -139,7 +158,14 @@ class MultiplayerPump private constructor(
 
     private fun fetchBundleLater(scope: CoroutineScope, author: String) {
         scope.launch(Dispatchers.IO) {
-            runCatching { VoxelsSync.getKey(author) }.getOrNull()?.let { bundles[author] = it }
+            val fetched = try {
+                VoxelsSync.getKey(author)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
+            fetched?.let { bundles[author] = it }
         }
     }
 
@@ -150,7 +176,11 @@ class MultiplayerPump private constructor(
         try {
             val e = JSONObject(plain)
             if (e.optString("from") == myId) return
-            VoxelsNative.netPushInbound(e.getJSONObject("m").toString())
+            val m = e.getJSONObject("m")
+            // Presence frames are unsigned, so only ephemeral PlayerTransform poses may cross
+            // into the engine here; world edits/snapshots must arrive via handleSignedOp.
+            if (m.optString("type") != "PlayerTransform") return
+            VoxelsNative.netPushInbound(m.toString())
         } catch (_: Exception) {}
     }
 
@@ -216,7 +246,8 @@ class MultiplayerPump private constructor(
 
     private suspend fun loop(onStatus: (NetStatus) -> Unit, onPeers: (String) -> Unit) = coroutineScope {
         roster.add(p.ownerDevice); roster.add(myId)
-        VoxelsSync.publicBundle.let { bundles[myId] = it; bundles[p.ownerDevice] = it }
+        bundles[myId] = VoxelsSync.publicBundle
+        ownerBundle?.let { bundles[p.ownerDevice] = it }
         if (isHost) refreshRoster()
         val everConnected = AtomicBoolean(false)
         // Surface ops persisted by a previous pump/process before the first flush replays them.

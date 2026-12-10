@@ -121,19 +121,27 @@ pub fn apply_inbound(state: &mut EngineState) {
                 state.projectiles = projs.iter().map(|d| d.to_proj()).collect();
             }
             NetMsg::InventorySync { inv } if r == ROLE_CLIENT => {
-                if let Ok(parsed) = serde_json::from_str::<crate::inventory::Inventory>(&inv) {
+                if let Ok(mut parsed) = serde_json::from_str::<crate::inventory::Inventory>(&inv) {
+                    parsed.selected = parsed.selected.min(crate::inventory::HOTBAR - 1);
                     state.inventory = parsed;
                 }
             }
-            NetMsg::ContainerSync { key, slots } if r == ROLE_CLIENT => {
+            NetMsg::ContainerSync { key, mut slots } if r == ROLE_CLIENT => {
                 let k = (key[0] as u8, key[1], key[2], key[3]);
+                slots.resize(crate::container::CONTAINER_SLOTS, InvSlot::default());
                 state.containers.insert(k, slots);
             }
             NetMsg::WorldClock { world_secs, weather, weather_cd, rain } if r == ROLE_CLIENT => {
-                state.world_secs = crate::engine::wrap_world_secs(world_secs);
+                if world_secs.is_finite() {
+                    state.world_secs = crate::engine::wrap_world_secs(world_secs);
+                }
                 state.weather = weather;
-                state.weather_cd = weather_cd;
-                state.rain = rain;
+                if weather_cd.is_finite() {
+                    state.weather_cd = weather_cd.max(0.0);
+                }
+                if rain.is_finite() {
+                    state.rain = rain.clamp(0.0, 1.0);
+                }
             }
             NetMsg::WorldInit { player, .. } if r == ROLE_CLIENT => {
                 // The host's own transform arrives here first; show them immediately.

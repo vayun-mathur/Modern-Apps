@@ -42,7 +42,7 @@ pub extern "system" fn Java_com_vayunmathur_games_voxels_util_VoxelsNative_surfa
         if window.is_null() {
             return;
         }
-        unsafe { vulkan::context::ANativeWindow_acquire(window) };
+        // ANativeWindow_fromSurface already acquires one reference; ownership moves to the engine.
         engine::surface_created(window);
     }
     #[cfg(not(target_os = "android"))]

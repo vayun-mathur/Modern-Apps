@@ -317,7 +317,7 @@ fn enqueue(msg: NetMsg) {
 }
 
 fn upsert_remote(device: String, pos: Vec3, yaw: f32) {
-    if device.is_empty() || device == local_device() {
+    if device.is_empty() || device == local_device() || !pos.is_finite() || !yaw.is_finite() {
         return;
     }
     if let Ok(mut m) = remote().lock() {
@@ -358,6 +358,9 @@ fn set_mob_targets(state: &mut EngineState, dtos: Vec<MobDto>) {
 
 /// Client tick: ease locally-held mobs toward the latest host snapshot (position + yaw).
 pub fn interpolate_mobs(state: &mut EngineState, dt: f32) {
+    if !dt.is_finite() {
+        return;
+    }
     let targets = match mob_targets().lock() {
         Ok(t) => t.clone(),
         Err(_) => return,
@@ -368,18 +371,25 @@ pub fn interpolate_mobs(state: &mut EngineState, dt: f32) {
     }
     let a = (dt * 12.0).clamp(0.0, 1.0);
     for (m, t) in state.mobs.iter_mut().zip(targets.iter()) {
-        m.pos = m.pos.lerp(t.pos, a);
-        m.vel = t.vel;
-        let mut d = t.yaw - m.yaw;
-        while d > std::f32::consts::PI {
-            d -= std::f32::consts::TAU;
+        if t.pos.is_finite() {
+            m.pos = m.pos.lerp(t.pos, a);
         }
-        while d < -std::f32::consts::PI {
-            d += std::f32::consts::TAU;
+        if t.vel.is_finite() {
+            m.vel = t.vel;
         }
-        m.yaw += d * a;
-        m.health = t.health;
-        m.max_health = t.max_health;
+        let raw_d = t.yaw - m.yaw;
+        if raw_d.is_finite() {
+            // O(1) wrap to [-PI, PI): a `while` subtraction loop hangs forever on huge finite yaws.
+            let d = (raw_d + std::f32::consts::PI).rem_euclid(std::f32::consts::TAU)
+                - std::f32::consts::PI;
+            m.yaw += d * a;
+        }
+        if t.health.is_finite() {
+            m.health = t.health;
+        }
+        if t.max_health.is_finite() {
+            m.max_health = t.max_health;
+        }
     }
 }
 

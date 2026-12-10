@@ -265,3 +265,44 @@ fn net_stateful_flows() {
         set_role(ROLE_OFFLINE);
     })
 }
+
+#[test]
+fn interpolate_mobs_handles_huge_yaw_without_hanging() {
+    big(|| {
+        let _serial = crate::engine::GLOBAL_ENGINE_TEST.lock();
+        let dir = temp("interp_huge_yaw");
+        let mut state = new_state(dir.clone(), 1, 1);
+        state.mobs = vec![Mob::new(MobKind::Cow, Vec3::ZERO, 1)];
+        let dto = MobDto {
+            kind: MobKind::Cow.cell(),
+            pos: Vec3::new(1.0, 2.0, 3.0),
+            vel: Vec3::ZERO,
+            yaw: 1e30,
+            health: 10.0,
+            max_health: 10.0,
+        };
+        set_mob_targets(&mut state, vec![dto]);
+        interpolate_mobs(&mut state, 1.0 / 60.0);
+        assert!(state.mobs[0].yaw.is_finite());
+        let _ = std::fs::remove_dir_all(&dir);
+    });
+}
+
+#[test]
+fn client_inventory_sync_clamps_out_of_range_selected_slot() {
+    big(|| {
+        let _serial = crate::engine::GLOBAL_ENGINE_TEST.lock();
+        let dir = temp("inv_clamp");
+        let mut state = new_state(dir.clone(), 1, 1);
+        let mut inv = crate::inventory::Inventory::default();
+        inv.selected = 999;
+        set_role(ROLE_CLIENT);
+        assert!(push_inbound_json(
+            &serde_json::to_string(&NetMsg::InventorySync { inv: inv.to_json() }).unwrap()
+        ));
+        apply_inbound(&mut state);
+        assert!(state.inventory.selected < crate::inventory::HOTBAR);
+        set_role(ROLE_OFFLINE);
+        let _ = std::fs::remove_dir_all(&dir);
+    });
+}

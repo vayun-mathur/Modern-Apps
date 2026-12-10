@@ -24,14 +24,14 @@ fn mutex() -> &'static Mutex<InputState> {
 }
 pub fn set_move(x: f32, y: f32) {
     if let Ok(mut g) = mutex().lock() {
-        g.move_right = x.clamp(-1.0, 1.0);
-        g.move_forward = y.clamp(-1.0, 1.0);
+        g.move_right = if x.is_finite() { x.clamp(-1.0, 1.0) } else { 0.0 };
+        g.move_forward = if y.is_finite() { y.clamp(-1.0, 1.0) } else { 0.0 };
     }
 }
 pub fn set_look_rate(rx: f32, ry: f32) {
     if let Ok(mut g) = mutex().lock() {
-        g.look_yaw_rate = rx.clamp(-1.0, 1.0);
-        g.look_pitch_rate = ry.clamp(-1.0, 1.0);
+        g.look_yaw_rate = if rx.is_finite() { rx.clamp(-1.0, 1.0) } else { 0.0 };
+        g.look_pitch_rate = if ry.is_finite() { ry.clamp(-1.0, 1.0) } else { 0.0 };
     }
 }
 /// Swipe-look: add a drag's worth of rotation (radians, before sensitivity) for the next frame.
@@ -129,6 +129,16 @@ mod tests {
         assert!((a.look_dyaw - 0.3).abs() < 1e-5 && (a.look_dpitch + 0.05).abs() < 1e-5);
         let b = super::snapshot_and_clear_look();
         assert_eq!((b.look_dyaw, b.look_dpitch), (0.0, 0.0));
+    }
+
+    #[test]
+    fn non_finite_move_and_look_rates_sanitize_to_zero() {
+        let _serial = crate::engine::GLOBAL_ENGINE_TEST.lock();
+        super::set_move(f32::NAN, f32::INFINITY);
+        super::set_look_rate(f32::NEG_INFINITY, f32::NAN);
+        let snap = super::snapshot_and_clear_look();
+        assert_eq!((snap.move_right, snap.move_forward), (0.0, 0.0));
+        assert_eq!((snap.look_yaw_rate, snap.look_pitch_rate), (0.0, 0.0));
     }
 }
 

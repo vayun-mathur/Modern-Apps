@@ -115,7 +115,9 @@ fn attach_pending_window(state: &mut EngineState) {
     let (w, h) = if state.width > 0 { (state.width, state.height) } else { (1280, 720) };
     if let Some(r) = state.renderer.as_mut() {
         if unsafe { r.resume(window, w, h) }.is_ok() {
-            state.window_ptr = Some(window);
+            if let Some(old_win) = state.window_ptr.replace(window) {
+                unsafe { crate::vulkan::context::ANativeWindow_release(old_win); }
+            }
             state.needs_resize = false;
             return;
         }
@@ -128,7 +130,9 @@ fn attach_pending_window(state: &mut EngineState) {
     match built {
         Ok(r) => {
             state.renderer = Some(r);
-            state.window_ptr = Some(window);
+            if let Some(old_win) = state.window_ptr.replace(window) {
+                unsafe { crate::vulkan::context::ANativeWindow_release(old_win); }
+            }
             state.width = w; state.height = h;
             for pos in state.chunks.chunks_iter().map(|(p, _)| *p).collect::<Vec<_>>() {
                 if let Some(ch) = state.chunks.get_mut(pos) { ch.mesh_dirty = true; }

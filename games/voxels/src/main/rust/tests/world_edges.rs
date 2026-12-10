@@ -9,7 +9,9 @@ use voxels_engine::inventory::{Inventory, HOTBAR, SLOTS, STACK};
 use voxels_engine::world::block::{Block, Shape, META_TOP};
 use voxels_engine::world::chunk::{Chunk, ChunkPos, CHUNK_HEIGHT, CHUNK_SIZE};
 use voxels_engine::world::mesher::mesh_chunk;
-use voxels_engine::world::save::{decode_chunk, encode_chunk};
+use voxels_engine::world::save::{
+    decode_chunk, encode_chunk, load_player, save_player, PlayerSave,
+};
 use voxels_engine::world::{ChunkMap, CHUNK_HEIGHT as MAP_HEIGHT};
 
 fn test_map() -> ChunkMap {
@@ -141,4 +143,23 @@ fn inventory_hotbar_rules_hold() {
     assert_eq!(swap_inv.slots[0].id, Block::Dirt as u16);
     assert_eq!(swap_inv.slots[1].id, Block::Stone as u16);
     let _ = test_map();
+}
+
+#[test]
+fn save_player_rejects_non_finite_state_without_wiping_existing_save() {
+    let dir = std::env::temp_dir().join("voxels_save_player_nan_test");
+    let _ = std::fs::remove_dir_all(&dir);
+    let base = dir.to_string_lossy().into_owned();
+
+    let mut good = PlayerSave::default();
+    good.x = 42.0;
+    save_player(&base, &good).unwrap();
+
+    let mut bad = PlayerSave::default();
+    bad.x = f32::NAN;
+    assert!(save_player(&base, &bad).is_err(), "non-finite player save must fail");
+
+    let loaded = load_player(&base).expect("previous good player.json must survive");
+    assert_eq!(loaded.x, 42.0);
+    let _ = std::fs::remove_dir_all(&dir);
 }

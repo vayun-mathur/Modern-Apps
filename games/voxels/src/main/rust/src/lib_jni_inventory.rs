@@ -48,7 +48,7 @@ pub extern "system" fn Java_com_vayunmathur_games_voxels_util_VoxelsNative_craft
 pub extern "system" fn Java_com_vayunmathur_games_voxels_util_VoxelsNative_startSmelt<'l>(
     _env: EnvUnowned<'l>, _class: JClass<'l>, recipe: jint, blast: jboolean,
 ) -> jboolean {
-    engine::start_smelt(recipe.max(0) as usize, blast)
+    recipe >= 0 && engine::start_smelt(recipe as usize, blast)
 }
 
 /// JNI bridge for `VoxelsNative#stopSmelt`: stops the active furnace recipe.
@@ -65,7 +65,7 @@ pub extern "system" fn Java_com_vayunmathur_games_voxels_util_VoxelsNative_stopS
 pub extern "system" fn Java_com_vayunmathur_games_voxels_util_VoxelsNative_containerTake<'l>(
     _env: EnvUnowned<'l>, _class: JClass<'l>, idx: jint,
 ) -> jboolean {
-    engine::container_take(idx.max(0) as usize) as jboolean
+    idx >= 0 && engine::container_take(idx as usize)
 }
 
 /// JNI bridge for `VoxelsNative#containerPut`: puts the carried stack into the
@@ -74,7 +74,7 @@ pub extern "system" fn Java_com_vayunmathur_games_voxels_util_VoxelsNative_conta
 pub extern "system" fn Java_com_vayunmathur_games_voxels_util_VoxelsNative_containerPut<'l>(
     _env: EnvUnowned<'l>, _class: JClass<'l>, idx: jint,
 ) -> jboolean {
-    engine::container_put(idx.max(0) as usize) as jboolean
+    idx >= 0 && engine::container_put(idx as usize)
 }
 
 /// JNI bridge for `VoxelsNative#closeContainer`: closes the open container.
@@ -91,7 +91,7 @@ pub extern "system" fn Java_com_vayunmathur_games_voxels_util_VoxelsNative_close
 pub extern "system" fn Java_com_vayunmathur_games_voxels_util_VoxelsNative_attuneBlessing<'l>(
     _env: EnvUnowned<'l>, _class: JClass<'l>, idx: jint,
 ) -> jboolean {
-    engine::attune_blessing(idx.max(0) as usize) as jboolean
+    idx >= 0 && engine::attune_blessing(idx as usize)
 }
 
 /// JNI bridge for `VoxelsNative#releaseBlessing`: releases the blessing in the
@@ -100,7 +100,7 @@ pub extern "system" fn Java_com_vayunmathur_games_voxels_util_VoxelsNative_attun
 pub extern "system" fn Java_com_vayunmathur_games_voxels_util_VoxelsNative_releaseBlessing<'l>(
     _env: EnvUnowned<'l>, _class: JClass<'l>, slot: jint,
 ) -> jboolean {
-    engine::release_blessing(slot.max(0) as usize) as jboolean
+    slot >= 0 && engine::release_blessing(slot as usize)
 }
 
 /// JNI bridge for `VoxelsNative#cut`: applies the stonecutter recipe at the

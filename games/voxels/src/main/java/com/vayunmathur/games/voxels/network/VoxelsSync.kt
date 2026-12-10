@@ -301,12 +301,17 @@ object VoxelsSync {
         liveJob = scope.launch(Dispatchers.IO) {
             var backoff = RECONNECT_INITIAL_MS
             while (isActive) {
-                runCatching {
+                try {
                     webSocket(WS_URL) {
                         wsSession = this
                         send(json.encodeToString(SubMsg("sub", channel)))
                         backoff = RECONNECT_INITIAL_MS
-                        runCatching { onConnected() }
+                        try {
+                            onConnected()
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (_: Exception) {
+                        }
                         incoming.collect { frame ->
                             when (frame) {
                                 is WebSocketClient.WsFrame.Text -> onMessage(frame.text)
@@ -314,6 +319,9 @@ object VoxelsSync {
                             }
                         }
                     }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
                 }
                 wsSession = null
                 if (!isActive) break
@@ -333,17 +341,26 @@ object VoxelsSync {
     /** Broadcasts an AES-encrypted ephemeral presence frame (player transform); never persisted. */
     suspend fun sendPresence(channel: String, key: ByteArray, plaintext: String) {
         val data = Base64.encode(E2ee.aesEncrypt(key, plaintext.encodeToByteArray()))
-        runCatching { wsSession?.send(json.encodeToString(PresenceMsg("presence", channel, data))) }
+        try {
+            wsSession?.send(json.encodeToString(PresenceMsg("presence", channel, data)))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+        }
     }
 
     /** Appends AES-encrypted ops over the live socket (instant fan-out); false if not connected. */
     suspend fun liveAppend(channel: String, key: ByteArray, items: List<String>): Boolean {
         val session = wsSession ?: return false
         val blobs = items.map { Base64.encode(E2ee.aesEncrypt(key, it.encodeToByteArray())) }
-        return runCatching {
+        return try {
             session.send(json.encodeToString(AppendMsg("append", channel, blobs)))
             true
-        }.getOrDefault(false)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            false
+        }
     }
 
     fun parseLive(raw: String): LiveMsg? = runCatching { json.decodeFromString<LiveMsg>(raw) }.getOrNull()

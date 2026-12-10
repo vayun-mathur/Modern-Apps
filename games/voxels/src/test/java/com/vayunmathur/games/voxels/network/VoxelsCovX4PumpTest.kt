@@ -106,6 +106,10 @@ class VoxelsCovX4PumpTest {
         invoke(p, "handlePresence", sig, "{}")
         invoke(p, "handlePresence", sig, """{"from":"peer"}""") // no transform object
         invoke(p, "handlePresence", sig, """{"from":"peer","m":"not-an-object"}""")
+        // Non-PlayerTransform messages sent over unsigned presence must be dropped before JNI
+        // (even on a JVM without libvoxels_engine, reaching netPushInbound would throw UnsatisfiedLinkError).
+        invoke(p, "handlePresence", sig, """{"from":"peer","m":{"type":"BlockEdit","dim":0,"x":1,"y":2,"z":3,"id":5,"meta":0}}""")
+        invoke(p, "handlePresence", sig, """{"from":"peer","m":{"type":"InventorySync","inv":"{}"}}""")
     }
 
     @Test fun verifyRejectsGarbageSignatures() {

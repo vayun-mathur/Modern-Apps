@@ -217,12 +217,34 @@ pub struct StatsSave {
 pub fn player_file(base: &str) -> PathBuf {
     Path::new(base).join("player.json")
 }
+fn player_save_finite(save: &PlayerSave) -> bool {
+    save.x.is_finite()
+        && save.y.is_finite()
+        && save.z.is_finite()
+        && save.yaw.is_finite()
+        && save.pitch.is_finite()
+        && save.progress.max_health.is_finite()
+        && save.progress.world_secs.is_finite()
+        && save.progress.weather_cd.is_finite()
+        && save.progress.dim_pos.iter().all(|p| p.iter().all(|v| v.is_finite()))
+        && save.progress.respawn.is_none_or(|p| p.iter().all(|v| v.is_finite()))
+}
 pub fn save_player(base: &str, save: &PlayerSave) -> std::io::Result<()> {
+    // Reject non-finite floats before writing: serde_json encodes NaN/Inf as `null`, which
+    // would overwrite player.json with a file that load_player cannot deserialize.
+    if !player_save_finite(save) {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidData,
+            "non-finite float in player save",
+        ));
+    }
+    // Bail out rather than renaming an empty file over a good save and wiping player progress.
+    let json = serde_json::to_string(save)
+        .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
     let path = player_file(base);
     if let Some(p) = path.parent() {
         fs::create_dir_all(p)?;
     }
-    let json = serde_json::to_string(save).unwrap_or_default();
     let tmp = path.with_extension("tmp");
     fs::write(&tmp, json.as_bytes())?;
     fs::rename(tmp, path)?;
