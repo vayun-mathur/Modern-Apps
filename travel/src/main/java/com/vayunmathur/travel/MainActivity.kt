@@ -21,6 +21,7 @@ import com.vayunmathur.library.image.ImageLoader
 import com.vayunmathur.library.network.NetworkClient
 import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.xr.ui.SpatialAppHost
+import com.vayunmathur.travel.ui.TravelLoadingScreen
 
 /** Main Activity: a ma activity implementation for main activity. */
 class MainActivity : MaActivity() {
@@ -73,7 +74,7 @@ class MainActivity : MaActivity() {
         OfflineAware {
             // XR: spatial panel on headsets, direct render everywhere else.
             SpatialAppHost {
-                if (ready) Navigation(viewModel)
+                if (ready) Navigation(viewModel) else TravelLoadingScreen()
             }
         }
     }

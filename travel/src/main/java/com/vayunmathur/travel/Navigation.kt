@@ -3,17 +3,20 @@ package com.vayunmathur.travel
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.library.util.DialogPage
 import com.vayunmathur.library.util.ListDetailPage
 import com.vayunmathur.library.util.ListPage
+import com.vayunmathur.library.util.LoadingPage
 import com.vayunmathur.library.util.LocalNavResultRegistry
 import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.MorphPage
 import com.vayunmathur.library.util.OpenSettingsIfRequested
 import com.vayunmathur.library.util.SiblingPage
-import com.vayunmathur.library.util.rememberNavBackStack
+import com.vayunmathur.library.util.rememberLoadingNavBackStack
 import com.vayunmathur.travel.platform.TravelViewModel
 import com.vayunmathur.travel.ui.AncillariesPage
 import com.vayunmathur.travel.ui.CancellationPage
@@ -25,6 +28,7 @@ import com.vayunmathur.travel.ui.HomePage
 import com.vayunmathur.travel.ui.OfferReviewPage
 import com.vayunmathur.travel.ui.OrderDetailPage
 import com.vayunmathur.travel.ui.OutboundSelectPage
+import com.vayunmathur.travel.ui.PassengerMix
 import com.vayunmathur.travel.ui.PassengersPage
 import com.vayunmathur.travel.ui.PaymentPage
 import com.vayunmathur.travel.ui.SeatMapPage
@@ -33,7 +37,7 @@ import com.vayunmathur.travel.ui.StayConfirmationPage
 import com.vayunmathur.travel.ui.StayDetailPage
 import com.vayunmathur.travel.ui.StayGuestsPage
 import com.vayunmathur.travel.ui.StayResultsPage
-import com.vayunmathur.travel.ui.PassengerMix
+import com.vayunmathur.travel.ui.TravelLoadingScreen
 import com.vayunmathur.travel.ui.TripsPage
 import com.vayunmathur.travel.ui.dialogs.DatePickerDialogContent
 import com.vayunmathur.travel.ui.dialogs.DateRangeDialogContent
@@ -43,11 +47,25 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun Navigation(viewModel: TravelViewModel) {
-    val backStack = rememberNavBackStack<Route>(Route.FlightsHome)
+    val hasLoaded by viewModel.hasLoaded.collectAsStateWithLifecycle()
+    // Keep Room flows subscribed while on Route.Loading so every initial snapshot
+    // emits and populates the ViewModel before transitioning to Route.FlightsHome.
+    viewModel.recentSearches.collectAsStateWithLifecycle()
+    viewModel.bookedTrips.collectAsStateWithLifecycle()
+    viewModel.frequentFlyers.collectAsStateWithLifecycle()
+    viewModel.customers.collectAsStateWithLifecycle()
+    val backStack = rememberLoadingNavBackStack<Route>(
+        loading = Route.Loading,
+        ready = hasLoaded,
+        target = { Route.FlightsHome },
+    )
     // Land on settings when opened from the system App Info page.
     backStack.OpenSettingsIfRequested(Route.Settings)
     Box(Modifier.fillMaxSize()) {
         MainNavigation(backStack) {
+            entry<Route.Loading>(metadata = LoadingPage()) {
+                TravelLoadingScreen(onOpenSettings = { backStack.add(Route.Settings) })
+            }
             entry<Route.FlightsHome>(metadata = SiblingPage()) { HomePage(backStack, viewModel, it) }
             entry<Route.StaysHome>(metadata = SiblingPage()) { HomePage(backStack, viewModel, it) }
             entry<Route.FlightResults>(metadata = ListPage()) { FlightResultsPage(backStack, viewModel, it) }

@@ -24,8 +24,9 @@ import com.vayunmathur.travel.network.TripDto
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 
 /**
@@ -165,13 +166,31 @@ class TravelViewModel(
     /** Payment intent for the stay being booked. */
     internal var stayCheckout: CheckoutDto? = null
 
-    val recentSearches: StateFlow<List<RecentSearch>> = repository.observeRecent()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
-
+    private val _hasLoadedRecent = MutableStateFlow(false)
     private val _hasLoadedTrips = MutableStateFlow(false)
+    private val _hasLoadedFrequentFlyers = MutableStateFlow(false)
+    private val _hasLoadedCustomers = MutableStateFlow(false)
 
     /** Flips true once the booked-trips DAO emits at least once; the list starts empty. */
     val hasLoadedTrips: StateFlow<Boolean> = _hasLoadedTrips.asStateFlow()
+
+    /**
+     * Flips true once initial Room snapshots (recent searches, booked trips,
+     * frequent flyers, and booking profiles) have emitted at least once, even
+     * when empty, so `Route.Loading` never resolves to a premature empty state.
+     */
+    val hasLoaded: StateFlow<Boolean> = combine(
+        _hasLoadedRecent,
+        _hasLoadedTrips,
+        _hasLoadedFrequentFlyers,
+        _hasLoadedCustomers,
+    ) { recent, trips, flyers, customers ->
+        recent && trips && flyers && customers
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    val recentSearches: StateFlow<List<RecentSearch>> = repository.observeRecent()
+        .onEach { _hasLoadedRecent.value = true }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val bookedTrips: StateFlow<List<BookedTrip>> = repository.observeBookedTrips()
         .onEach { _hasLoadedTrips.value = true }
@@ -179,12 +198,14 @@ class TravelViewModel(
 
     /** Saved frequent-flyer accounts, applied as loyalty pricing at search. */
     val frequentFlyers: StateFlow<List<FrequentFlyer>> = repository.observeFrequentFlyers()
+        .onEach { _hasLoadedFrequentFlyers.value = true }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     // --- Booking profiles (local-only) -------------------------------------
 
     /** Saved booking profiles; used to prefill contact details on passengers. */
     val customers: StateFlow<List<Customer>> = repository.observeCustomers()
+        .onEach { _hasLoadedCustomers.value = true }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     internal val customerErrorMutable = MutableStateFlow<String?>(null)

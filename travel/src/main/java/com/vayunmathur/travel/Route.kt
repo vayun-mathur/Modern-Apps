@@ -6,6 +6,10 @@ import kotlinx.serialization.Serializable
 /** Contract for route. */
 @Serializable
 sealed interface Route : NavKey {
+    /** Startup placeholder shown while initial trips and recent searches load from Room. */
+    @Serializable
+    data object Loading : Route
+
     /** Singleton holding flights-home state and operations. */
     @Serializable
     data object FlightsHome : Route

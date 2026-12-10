@@ -20,8 +20,8 @@ _Install: ./install travel (dev by default)._
 - Round-trip step-by-step (grouped on-device); stays search → detail → guests → payment sheet → confirm → confirmation; seat-map picker
 - Wallet pass export: confirmed/partial trips with a booking reference export an unsigned .pkpass (flights `boardingPass`, stays `generic`) from order detail / flight confirmation via "Add to Wallet"; `ACTION_VIEW` (`application/vnd.apple.pkpass`) falls back to a share chooser, with messenger feedback. No seat/gate fields are emitted (no such data exists on booked-trip/order models), and passes have no `signature` entry, so wallets mark them Unverified
 - `data/` Room (trips, local booking profiles, frequent-flyer, recent searches) + `domain/` on-device grouping/status + `network/` trip/stays DTOs + APIs
-**Architecture / data-flow:** `ui/` search/results/booking pages → `platform/TravelViewModel` (+ `TravelUiContract`/`TravelUiState`, per-area `Travel*Ops`) → `domain/` grouping + `data/TravelRepository` over Room + `network/TravelApi`/`StaysApi`; booked trips stay readable from Room when offline. Every `*Page` is a thin binder over a stateless `*Screen` (state + `*Actions` from `platform/TravelUiContract.kt`), which is what `src/screenshotTest` renders.
-**Entry points + reading order:** `MainActivity.kt` → `Navigation.kt` → `ui/HomePage.kt` → `ui/HomeScreen.kt` → `ui/FlightSearchForm.kt` → `platform/TravelViewModel.kt` → `platform/TravelSearchOps.kt` → `network/TravelApi.kt`.
+**Architecture / data-flow:** `ui/` search/results/booking pages → `platform/TravelViewModel` (+ `TravelUiContract`/`TravelUiState`, per-area `Travel*Ops`) → `domain/` grouping + `data/TravelRepository` over Room + `network/TravelApi`/`StaysApi`; booked trips stay readable from Room when offline. `Navigation` starts on `Route.Loading` (`rememberLoadingNavBackStack` + `LoadingPage()`) until `TravelViewModel.hasLoaded` flips true after initial Room emissions (recent searches, booked trips, frequent flyers, and booking profiles — even when empty), then resolves to `Route.FlightsHome` while keeping the home chrome and bottom bar visible on `ui/TravelLoadingScreen`. Every `*Page` is a thin binder over a stateless `*Screen` (state + `*Actions` from `platform/TravelUiContract.kt`), which is what `src/screenshotTest` renders.
+**Entry points + reading order:** `MainActivity.kt` → `Navigation.kt` → `ui/TravelLoadingScreen.kt` → `ui/HomePage.kt` → `ui/HomeScreen.kt` → `ui/FlightSearchForm.kt` → `platform/TravelViewModel.kt` → `platform/TravelSearchOps.kt` → `network/TravelApi.kt`.
 - OpenAssistant read via `intents/GetTripsIntent` (`travel_get_trips`): stored trips as summaries only (name, dates, status, destination count), provider-capped at 10, behind the signature `ACCESS_TRAVEL` permission; no traveller, reference or cost data crosses
 **Gotchas:**
 - Dialogs are routes: `Route.DatePickerDialog`/`DateRangeDialog`/`PassengerPickerDialog` (`DialogPage()` entries in `Navigation.kt`, stateless contents in `ui/dialogs/`, results via the nav result registry under the caller's key). `DateField`/`DateRangeFields`/`PassengerField` push them; never gate a picker on `remember` show-state
@@ -76,7 +76,8 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/travel/platform/StripeCheckout.kt
 - com/vayunmathur/travel/platform/AppBackupAgent.kt — platform backup: `SqlCipherDbCodec` export/re-encrypt of `travel-db` (`travelDbConfigs` in `data/TravelDatabase.kt`) + `datastore_default`; raw DB/`secure_prefs` excluded in `res/xml/data_extraction_rules.xml`
 - com/vayunmathur/travel/platform/WalletPassResult.kt — `exportWalletPass`: writes the .pkpass under `cacheDir/pkpass/`, opens it via the manifest FileProvider (`@xml/file_paths`, cache-path) with `ACTION_VIEW`, share-chooser fallback
-### ui/ — search, results, booking, trips, stays
+### ui/ — loading, search, results, booking, trips, stays
+- com/vayunmathur/travel/ui/TravelLoadingScreen.kt — stateless startup loading screen for `Route.Loading` (top app bar, settings action, bottom nav bar with Flights selected, scaffold refresh indicator, clean empty body)
 - com/vayunmathur/travel/ui/HomePage.kt
 - com/vayunmathur/travel/ui/FlightSearchForm.kt
 - com/vayunmathur/travel/ui/FlightResultsPage.kt
@@ -106,7 +107,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/travel/ui/dialogs/DatePickerDialogContent.kt
 - com/vayunmathur/travel/ui/dialogs/DateRangeDialogContent.kt
 - com/vayunmathur/travel/ui/dialogs/PassengerPickerDialogContent.kt
-- screenshotTest `ui/MetadataPreviews.kt` — one deterministic capture per `Route` leaf (`1-flights-home` … `20-settings`, `21-date-picker-dialog`, `22-date-range-dialog`, `23-passenger-picker-dialog`, `24-flight-results-expanded`)
+- screenshotTest `ui/MetadataPreviews.kt` — one deterministic capture per `Route` leaf (`1-flights-home` … `20-settings`, `21-date-picker-dialog`, `22-date-range-dialog`, `23-passenger-picker-dialog`, `24-flight-results-expanded`, `25-loading`)
 
 ## Verify (this module only)
 ```

@@ -37,6 +37,10 @@ class TravelOpsErrorTest {
         override suspend fun clearRecent() {}
         override suspend fun trimRecent(keep: Int) {}
         override suspend fun upsertBookedTrip(value: BookedTrip) {}
+        override suspend fun upsertFrequentFlyer(value: FrequentFlyer) {}
+        override suspend fun deleteFrequentFlyer(airlineIata: String) {}
+        override suspend fun upsertCustomer(value: Customer) {}
+        override suspend fun deleteCustomerById(id: String) {}
     }
 
     private lateinit var repo: FakeRepo

@@ -773,4 +773,13 @@ class MetadataPreviews {
             }
         }
     }
+
+    @PreviewTest
+    @Preview(name = "25-loading", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview25Loading() {
+        DynamicTheme(darkTheme = true) {
+            TravelLoadingScreen(onOpenSettings = {})
+        }
+    }
 }
