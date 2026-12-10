@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.communicate.R
 import com.vayunmathur.communicate.Route
+import com.vayunmathur.communicate.data.CommunicateViewModel
 import com.vayunmathur.library.ui.IconCall
 import com.vayunmathur.library.ui.IconHistory
 import com.vayunmathur.library.ui.IconSms
@@ -25,13 +26,20 @@ import com.vayunmathur.library.util.NavBackStack
  * three tabs, and tab selection lived in pager state instead of the stack.
  */
 @Composable
-fun CommunicateTabs(backStack: NavBackStack<Route>) {
+fun CommunicateTabs(
+    backStack: NavBackStack<Route>,
+    viewModel: CommunicateViewModel? = null,
+) {
     val tabs = listOf<RouteTab<Route>>(
         RouteTab(Route.Messages, stringResource(R.string.messages_title), { IconSms() }),
         RouteTab(Route.Dialer, stringResource(R.string.dialer_title), { IconCall() }),
         RouteTab(Route.CallLogs, stringResource(R.string.call_logs_title), { IconHistory() }),
     )
-    TabbedPagerScaffold(backStack = backStack, tabs = tabs) {
-        CommunicateNavGraph(backStack)
+    TabbedPagerScaffold(
+        backStack = backStack,
+        tabs = tabs,
+        loadingRoute = Route.Loading,
+    ) {
+        CommunicateNavGraph(backStack, viewModel)
     }
 }

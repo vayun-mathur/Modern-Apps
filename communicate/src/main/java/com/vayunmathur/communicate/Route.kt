@@ -21,6 +21,8 @@ import kotlinx.serialization.Serializable
 // SCREENSHOT COVERAGE EXCEPTION: Call: live WebRTC/telecom call surface (mic/camera); the car in-call template is the renderable in-call capture
 /** Navigation routes for the communicate app (type-safe back stack keys). */
 sealed interface Route : NavKey {
+    /** Startup loading destination shown until initial conversation threads finish loading. */
+    @Serializable data object Loading : Route
     /** The conversation list tab (home). Sibling of [Dialer] and [CallLogs]. */
     @Serializable data object Messages : Route
     /** The dialer tab. Sibling of [Messages] and [CallLogs]. */

@@ -4,10 +4,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.android.tools.screenshot.PreviewTest
+import com.vayunmathur.communicate.Route
 import com.vayunmathur.communicate.data.CommunicateCallLogEntry
 import com.vayunmathur.communicate.data.CommunicateCallType
 import com.vayunmathur.communicate.data.CommunicateContact
@@ -20,8 +22,10 @@ import com.vayunmathur.library.ui.IconHistory
 import com.vayunmathur.library.ui.IconSms
 import com.vayunmathur.library.ui.IconVoicemail
 import com.vayunmathur.library.ui.PagerTab
+import com.vayunmathur.library.ui.RouteTab
 import com.vayunmathur.library.ui.TabStyle
 import com.vayunmathur.library.ui.TabbedPagerScaffold
+import com.vayunmathur.library.util.NavBackStack
 
 /** Phone-shaped, roughly 1080x2340 at xxhdpi — comfortably above the F-Droid minimum. */
 private const val PHONE = "spec:width=411dp,height=891dp,dpi=420"
@@ -260,6 +264,27 @@ class MetadataPreviews {
                 onCompose = { _, _ -> },
                 onCreateGroup = { _, _, _, _ -> },
             )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "13-loading", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview13Loading() {
+        DynamicTheme(darkTheme = true) {
+            val backStack = remember { NavBackStack<Route>(listOf(Route.Loading)) }
+            val tabs = listOf<RouteTab<Route>>(
+                RouteTab(Route.Messages, "Messages", { IconSms() }),
+                RouteTab(Route.Dialer, "Dialer", { IconCall() }),
+                RouteTab(Route.CallLogs, "Call logs", { IconHistory() }),
+            )
+            TabbedPagerScaffold(
+                backStack = backStack,
+                tabs = tabs,
+                loadingRoute = Route.Loading,
+            ) {
+                CommunicateLoadingScreen()
+            }
         }
     }
 

@@ -3,6 +3,7 @@ package com.vayunmathur.communicate.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import com.vayunmathur.communicate.Route
+import com.vayunmathur.communicate.data.CommunicateViewModel
 import com.vayunmathur.communicate.data.call.InAppCallRegistry
 import com.vayunmathur.communicate.data.rcs.RcsFeature
 import com.vayunmathur.communicate.data.signal.SignalFeature
@@ -11,13 +12,17 @@ import com.vayunmathur.library.util.EntryProviderScope
 import com.vayunmathur.library.util.FullscreenPage
 import com.vayunmathur.library.util.ListDetailPage
 import com.vayunmathur.library.util.ListPage
+import com.vayunmathur.library.util.LoadingPage
 import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.MorphPage
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.SiblingPage
 
 @Composable
-fun CommunicateNavGraph(backStack: NavBackStack<Route>) {
+fun CommunicateNavGraph(
+    backStack: NavBackStack<Route>,
+    viewModel: CommunicateViewModel? = null,
+) {
     // Host-level scope so confirm-dialog async actions (delete thread/call log,
     // send poll) survive the dialog popping itself off the back stack.
     val actionScope = rememberCoroutineScope()
@@ -44,7 +49,7 @@ fun CommunicateNavGraph(backStack: NavBackStack<Route>) {
             if (backStack.backStack.lastOrNull() is Route.Conversation) backStack.setLast(route)
             else backStack.add(route)
         }
-        coreEntries(backStack, openThread)
+        coreEntries(backStack, openThread, viewModel)
         registrationEntries(backStack)
         conversationEntries(backStack)
         callEntries(backStack)
@@ -55,7 +60,14 @@ fun CommunicateNavGraph(backStack: NavBackStack<Route>) {
 fun EntryProviderScope<Route>.coreEntries(
     backStack: NavBackStack<Route>,
     onOpenThread: (com.vayunmathur.communicate.data.SmsThread) -> Unit,
+    viewModel: CommunicateViewModel? = null,
 ) {
+    entry<Route.Loading>(metadata = LoadingPage()) {
+        CommunicateLoadingScreen(
+            onOpenAccounts = { backStack.add(Route.Accounts) },
+            onNewMessage = { backStack.add(Route.NewMessageDialog) },
+        )
+    }
     entry<Route.Messages>(metadata = ListPage() + SiblingPage()) {
         MessagesScreen(
             onOpenThread = onOpenThread,
@@ -75,6 +87,7 @@ fun EntryProviderScope<Route>.coreEntries(
                     ),
                 )
             },
+            viewModel = viewModel,
         )
     }
     entry<Route.Dialer>(metadata = SiblingPage()) {

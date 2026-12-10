@@ -16,8 +16,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.communicate.R
 import com.vayunmathur.communicate.data.CommunicateRepository
+import com.vayunmathur.communicate.data.CommunicateViewModel
 import com.vayunmathur.communicate.data.SmsThread
 import com.vayunmathur.communicate.data.loadSmsThreadsMerged
+import com.vayunmathur.communicate.data.publishConversationShareTargets
 import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.FloatingActionButton
 import com.vayunmathur.library.ui.HorizontalDivider
@@ -35,6 +37,7 @@ fun MessagesScreen(
     onOpenAccounts: () -> Unit,
     onNewMessage: () -> Unit = {},
     onDeleteConversationRequest: (SmsThread) -> Unit = {},
+    viewModel: CommunicateViewModel? = null,
 ) {
     val context = LocalContext.current
     // #735: PermissionGate reads checkSelfPermission during composition with no
@@ -82,44 +85,39 @@ fun MessagesScreen(
                     }
                 }
                 val threads = produceState<List<SmsThread>?>(
-                    initialValue = null,
+                    initialValue = viewModel?.threads?.value,
                     roleRevision,
                     permissionRevision,
                     resumeRevision,
-                    tick) {
+                    tick,
+                ) {
+                    // Skip a redundant reload on first entry when Route.Loading
+                    // already preloaded the ViewModel for this launch.
+                    val preloadedAtStart =
+                        viewModel != null &&
+                            value != null &&
+                            roleRevision == 0 &&
+                            permissionRevision == 0 &&
+                            resumeRevision == 0 &&
+                            tick == 0
+                    if (preloadedAtStart) return@produceState
                     // No value=null reset: keep the previous list visible while the
                     // resume-triggered reload runs in the background (avoids a
                     // loading flash on every return from a thread). The
                     // denied->granted transition still shows the scaffold indicator first
                     // because this content is newly composed (initialValue=null).
-                    value = withContext(Dispatchers.IO) {
-                        val rows = CommunicateRepository.loadSmsThreadsMerged(context)
-                        // Direct Share targets follow the conversation list: the list
-                        // reloads on resume / delete / the 15s poll above, so republishing
-                        // here (newest-first, capped inside) keeps the share sheet's
-                        // direct-share row on the current top conversations.
-                        com.vayunmathur.communicate.notifications.ConversationSpace.publishShareTargets(
-                            context,
-                            rows.map { thread ->
-                                com.vayunmathur.communicate.notifications.ConversationTarget(
-                                    line = thread.line,
-                                    address = thread.address,
-                                    remoteId = thread.remoteId,
-                                    threadId = thread.threadId,
-                                    isGroup = thread.isGroup,
-                                    title = if (thread.isGroup) {
-                                        thread.groupTitle ?: thread.displayName
-                                    } else {
-                                        null
-                                    },
-                                    personName = thread.displayName
-                                        ?: thread.groupTitle
-                                        ?: thread.address,
-                                    subscriptionId = thread.subscriptionId,
-                                )
-                            },
-                        )
-                        rows
+                    value = if (viewModel != null) {
+                        viewModel.refreshThreads()
+                    } else {
+                        withContext(Dispatchers.IO) {
+                            val rows = CommunicateRepository.loadSmsThreadsMerged(context)
+                            // Direct Share targets follow the conversation list: the list
+                            // reloads on resume / delete / the 15s poll above, so republishing
+                            // here (newest-first, capped inside) keeps the share sheet's
+                            // direct-share row on the current top conversations.
+                            publishConversationShareTargets(context, rows)
+                            rows
+                        }
                     }
                 }
 

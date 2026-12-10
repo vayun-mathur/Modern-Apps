@@ -17,7 +17,7 @@ _Install: ./install communicate (dev by default)._
 - In-app calling over WebRTC/RingRTC for the internet lines; framework `InCallService`/`ConnectionService` for SIM + Google Voice telecom integration
 - Android Auto car templates (`service/car/`), assistant send/read intents, voicemail tab with plain ExoPlayer playback
 **Architecture / data-flow:** `ui/` tabs + conversation screens → `data/CommunicateRepository*` (per-line splits: `Sim`, `Send`, `Merged` in `src/main`; `Rcs`, `RcsGroup`, `Signal`, `WhatsApp`, `WhatsAppCalls` in `src/dev` over `:communicate-dev`, with no-op counterparts in `src/release`) over the SIM/GV providers; WhatsApp/Signal/RCS data, transports, Room DBs, protos, and Rust crates live in `:communicate-dev` (linked `devImplementation` only). `telephony/` in `src/main` owns SIM/GV framework services; the WA/Signal/RCS sync services and in-app Telecom glue live in `src/dev/telephony/` with their manifest entries in `:communicate-dev`. Shared-code line dispatch goes through the variant seam files (`data/LineRepositorySeam.kt`, `ui/LineUiSeam.kt` plus its one-composable-per-file splits `ui/rememberSignalSignedIn.kt`, `ui/remember{WhatsApp,Signal}Account.kt`, `ui/rememberRcsStatusText.kt`, `ui/rememberDevLineChoices.kt`, `ui/LineSyncEffects.kt`, and `ui/AppTelecomEffects.kt`, each in `src/dev` + `src/release`). There is no `platform/` or `network/` root in this module; don't create those roots here.
-**Entry points + reading order:** `Route` (`Messages` / `Dialer` / `CallLogs` / `Accounts` / `Conversation(threadId, …)` / `Call` / registration wizards) → `MainActivity.kt` → `Navigation.kt` → `ui/MessagesScreen.kt` → `data/CommunicateRepository.kt`.
+**Entry points + reading order:** `Route` (`Loading` / `Messages` / `Dialer` / `CallLogs` / `Accounts` / `Conversation(threadId, …)` / `Call` / registration wizards) → `MainActivity.kt` → `Navigation.kt` → `data/CommunicateViewModel.kt` → `ui/CommunicateLoadingScreen.kt` → `ui/MessagesScreen.kt` → `data/CommunicateRepository.kt`.
 
 ## One APK, two form factors (phone + watch)
 This module is the single Communicate APK for phones and watches: same
@@ -66,6 +66,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/communicate/Route.kt
 ### data/ — unified repository (per-line splits)
 - com/vayunmathur/communicate/data/CommunicateModels.kt
+- com/vayunmathur/communicate/data/CommunicateViewModel.kt — startup and inbox state (`hasLoaded` + preloaded merged threads for `Route.Loading` → `Route.Messages`)
 - com/vayunmathur/communicate/data/CommunicateRepository.kt
 - com/vayunmathur/communicate/data/CommunicateRepositoryMerged.kt — plus per-line splits (`Sim`, `Send`, `Rcs`, `Signal`, `WhatsApp`)
 - com/vayunmathur/communicate/data/SimManager.kt
@@ -91,6 +92,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/communicate/service/car/CommunicateCarAppService.kt
 - com/vayunmathur/communicate/intents/SendMessageIntent.kt
 - com/vayunmathur/communicate/intents/GetMessagesIntent.kt
+- com/vayunmathur/communicate/ui/CommunicateLoadingScreen.kt — startup `Route.Loading` chrome inside `TabbedPagerScaffold` (`loadingRoute = Route.Loading`, Messages top bar + Accounts action + compose FAB, `isRefreshing = true`, no empty state)
 - com/vayunmathur/communicate/ui/MessagesScreen.kt
 - com/vayunmathur/communicate/ui/ConversationScreen.kt
 - com/vayunmathur/communicate/ui/DialerScreen.kt

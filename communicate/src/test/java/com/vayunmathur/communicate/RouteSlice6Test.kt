@@ -69,6 +69,8 @@ class RouteSlice6Test {
 
     @Test
     fun objectRoutesAreSingletons() {
+        assertEquals(Route.Loading, Route.Loading)
+        assertTrue(Route.Loading != Route.Messages)
         assertEquals(Route.Messages, Route.Messages)
         assertEquals(Route.Accounts, Route.Accounts)
         assertTrue(Route.Messages != Route.Accounts)
@@ -92,6 +94,7 @@ class RouteSlice6Test {
     @Test
     fun everyRouteIsANavKey() {
         val routes: List<Route> = listOf(
+            Route.Loading,
             Route.Messages,
             Route.Dialer,
             Route.CallLogs,
@@ -106,7 +109,7 @@ class RouteSlice6Test {
             Route.Conversation(threadId = 1L, address = "x"),
             Route.Call,
         )
-        assertEquals(13, routes.size)
+        assertEquals(14, routes.size)
         routes.forEach { assertIs<com.vayunmathur.library.util.NavKey>(it) }
     }
 
@@ -142,7 +145,7 @@ class RouteSlice6Test {
         // The back stack persists routes by kotlinx serialization; each subtype must keep
         // its @Serializable annotation or restoring navigation state breaks at runtime.
         val subtypes = Route::class.sealedSubclasses
-        assertEquals(17, subtypes.size)
+        assertEquals(18, subtypes.size)
         subtypes.forEach { subtype ->
             assertTrue(
                 subtype.annotations.any { it.annotationClass.qualifiedName == "kotlinx.serialization.Serializable" },
@@ -152,10 +155,11 @@ class RouteSlice6Test {
     }
 
     @Test
-    fun allSeventeenRouteSubtypesArePresent() {
+    fun allEighteenRouteSubtypesArePresent() {
         val names = Route::class.sealedSubclasses.mapNotNull { it.simpleName }.toSet()
         assertEquals(
             setOf(
+                "Loading",
                 "Messages",
                 "Dialer",
                 "CallLogs",

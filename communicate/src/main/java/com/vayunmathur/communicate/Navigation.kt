@@ -5,6 +5,9 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.vayunmathur.communicate.data.CommunicateViewModel
 import com.vayunmathur.communicate.data.googlevoice.GoogleVoiceSession
 import com.vayunmathur.communicate.intents.DeepLink
 import com.vayunmathur.communicate.ui.AppSyncEffects
@@ -12,7 +15,7 @@ import com.vayunmathur.communicate.ui.AppTelecomEffects
 import com.vayunmathur.communicate.ui.CallRouteEffect
 import com.vayunmathur.communicate.ui.CommunicateTabs
 import com.vayunmathur.communicate.ui.DeepLinkEffect
-import com.vayunmathur.library.util.rememberNavBackStack
+import com.vayunmathur.library.util.rememberLoadingNavBackStack
 
 @Composable
 fun Navigation(
@@ -28,9 +31,16 @@ fun Navigation(
     AppSyncEffects(context, waSignedIn, sigSignedIn, gvSignedIn, session)
     AppTelecomEffects(context, waSignedIn, sigSignedIn)
 
-    val backStack = rememberNavBackStack<Route>(Route.Messages)
+    val viewModel: CommunicateViewModel = viewModel()
+    val hasLoaded by viewModel.hasLoaded.collectAsStateWithLifecycle()
+
+    val backStack = rememberLoadingNavBackStack(
+        loading = Route.Loading,
+        ready = hasLoaded,
+        target = { Route.Messages },
+    )
 
     DeepLinkEffect(backStack, initialDeepLink, onDeepLinkConsumed)
     CallRouteEffect(backStack)
-    CommunicateTabs(backStack)
+    CommunicateTabs(backStack, viewModel)
 }
