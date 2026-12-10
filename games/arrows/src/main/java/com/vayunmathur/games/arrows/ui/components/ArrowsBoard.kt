@@ -126,6 +126,7 @@ fun ArrowsBoard(
                 .pointerInput(game.puzzle, game.removed, game.isOver) {
                     detectTapGestures { offset ->
                         val cellPx = size.width.toFloat() / cols
+                        if (cellPx <= 0f || offset.x < 0f || offset.y < 0f) return@detectTapGestures
                         val col = (offset.x / cellPx).toInt()
                         val row = (offset.y / cellPx).toInt()
                         if (!game.puzzle.contains(row, col)) return@detectTapGestures

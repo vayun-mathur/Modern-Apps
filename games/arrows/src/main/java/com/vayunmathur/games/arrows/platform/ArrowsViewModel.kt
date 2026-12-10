@@ -30,7 +30,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -108,17 +110,26 @@ class ArrowsViewModel(application: Application) : AndroidViewModel(application),
             combine(
                 dataStore.gameMode,
                 dataStore.currentLevel,
-                dataStore.showRoutes,
-                dailyStore.currentStreak,
                 retryCount,
-            ) { mode, level, showRoutes, streak, retries ->
-                Session(mode, level, showRoutes, streak, retries)
+            ) { mode, level, retries ->
+                Session(mode, level, retries)
             }
+                .distinctUntilChanged()
                 .collectLatest { session -> load(session) }
         }
         viewModelScope.launch {
-            dataStore.redirectorHintSeen.collect { seen ->
-                _uiState.value = _uiState.value.copy(redirectorHintSeen = seen)
+            dataStore.showRoutes.distinctUntilChanged().collect { showRoutes ->
+                _uiState.update { it.copy(showRoutes = showRoutes) }
+            }
+        }
+        viewModelScope.launch {
+            dailyStore.currentStreak.distinctUntilChanged().collect { streak ->
+                _uiState.update { it.copy(dailyStreak = streak) }
+            }
+        }
+        viewModelScope.launch {
+            dataStore.redirectorHintSeen.distinctUntilChanged().collect { seen ->
+                _uiState.update { it.copy(redirectorHintSeen = seen) }
             }
         }
         viewModelScope.launch {
@@ -130,8 +141,6 @@ class ArrowsViewModel(application: Application) : AndroidViewModel(application),
     private data class Session(
         val mode: GameMode,
         val level: Int,
-        val showRoutes: Boolean,
-        val streak: Long,
         val retries: Int = 0,
     )
 
@@ -140,14 +149,14 @@ class ArrowsViewModel(application: Application) : AndroidViewModel(application),
         val day = dailyStore.todayEpochDay()
         if (daily) withContext(storeWrites) { dataStore.ensureDailyDay(day) }
 
-        _uiState.value = _uiState.value.copy(
-            mode = session.mode,
-            level = session.level,
-            showRoutes = session.showRoutes,
-            dailyStreak = session.streak,
-            generating = true,
-            generationFailed = false,
-        )
+        _uiState.update {
+            it.copy(
+                mode = session.mode,
+                level = session.level,
+                generating = true,
+                generationFailed = false,
+            )
+        }
 
         val puzzle = withContext(Dispatchers.Default) {
             val cached = if (daily) dailyBoard?.takeIf { it.first == day }?.second
@@ -156,7 +165,7 @@ class ArrowsViewModel(application: Application) : AndroidViewModel(application),
         }
 
         if (puzzle == null) {
-            _uiState.value = _uiState.value.copy(generating = false, generationFailed = true)
+            _uiState.update { it.copy(generating = false, generationFailed = true) }
             return
         }
         if (daily) dailyBoard = day to puzzle else casualBoard = session.level to puzzle
@@ -226,7 +235,7 @@ class ArrowsViewModel(application: Application) : AndroidViewModel(application),
                     // An echo of an earlier write while a later one is still on its way: the
                     // board on screen is already ahead of it, so showing it would put an arrow
                     // that has just flown back on the board for a frame.
-                    _uiState.value = _uiState.value.copy(dailyDone = progress.dailyDone)
+                    _uiState.update { it.copy(dailyDone = progress.dailyDone) }
                     return@collectLatest
                 }
                 expectedProgress = null
@@ -239,11 +248,13 @@ class ArrowsViewModel(application: Application) : AndroidViewModel(application),
                 mode = session.mode,
                 blockedId = lastBlockedId,
             )
-            _uiState.value = _uiState.value.copy(
-                game = game,
-                generating = false,
-                dailyDone = progress.dailyDone,
-            )
+            _uiState.update {
+                it.copy(
+                    game = game,
+                    generating = false,
+                    dailyDone = progress.dailyDone,
+                )
+            }
             if (game.isWon) onCleared(game, daily, day)
         }
     }
@@ -313,11 +324,13 @@ class ArrowsViewModel(application: Application) : AndroidViewModel(application),
             clears = travel.clears,
             id = nextMoveId++,
         )
-        _uiState.value = state.copy(
-            game = next,
-            moves = state.moves + move,
-            showHeartHint = state.showHeartHint || explainHeart,
-        )
+        _uiState.update {
+            it.copy(
+                game = next,
+                moves = it.moves + move,
+                showHeartHint = it.showHeartHint || explainHeart,
+            )
+        }
 
         val daily = state.mode == GameMode.DAILY
         val day = boardDay
@@ -336,9 +349,8 @@ class ArrowsViewModel(application: Application) : AndroidViewModel(application),
 
     /** Retires a finished animation. The move itself was applied when the arrow was tapped. */
     override fun finishMove(moveId: Long) {
-        val state = _uiState.value
-        if (state.moves.none { it.id == moveId }) return
-        _uiState.value = state.copy(moves = state.moves.filterNot { it.id == moveId })
+        if (_uiState.value.moves.none { it.id == moveId }) return
+        _uiState.update { it.copy(moves = it.moves.filterNot { m -> m.id == moveId }) }
     }
 
     /**
@@ -371,7 +383,7 @@ class ArrowsViewModel(application: Application) : AndroidViewModel(application),
         if (game.mode != state.mode) return
         if (!game.isWon) return
         lastBlockedId = -1
-        _uiState.value = state.copy(moves = emptyList(), showHeartHint = false)
+        _uiState.update { it.copy(moves = emptyList(), showHeartHint = false) }
         viewModelScope.launch(storeWrites) { dataStore.saveLevel(game.level + 1) }
     }
 
@@ -386,19 +398,19 @@ class ArrowsViewModel(application: Application) : AndroidViewModel(application),
         // Reset on screen now rather than waiting for the store to echo it, for the same reason
         // taps are applied at once: a tap made in between must be judged against the fresh board.
         val reset = state.game?.let(ArrowsRules::resetAfterFailure)
-        _uiState.value = state.copy(game = reset ?: state.game, moves = emptyList(), showHeartHint = false)
+        _uiState.update { it.copy(game = reset ?: it.game, moves = emptyList(), showHeartHint = false) }
         if (reset != null) expectedProgress = reset.removed to reset.hearts
         viewModelScope.launch(storeWrites) { dataStore.resetBoard(daily) }
     }
 
     override fun setGameMode(mode: GameMode) {
         lastBlockedId = -1
-        _uiState.value = _uiState.value.copy(moves = emptyList(), showHeartHint = false)
+        _uiState.update { it.copy(moves = emptyList(), showHeartHint = false) }
         viewModelScope.launch(storeWrites) { dataStore.setGameMode(mode) }
     }
 
     override fun dismissRedirectorHint() {
-        _uiState.value = _uiState.value.copy(redirectorHintSeen = true)
+        _uiState.update { it.copy(redirectorHintSeen = true) }
         viewModelScope.launch(storeWrites) { dataStore.markRedirectorHintSeen() }
     }
 
@@ -407,14 +419,14 @@ class ArrowsViewModel(application: Application) : AndroidViewModel(application),
     }
 
     override fun setReminderEnabled(enabled: Boolean) {
-        viewModelScope.launch {
+        viewModelScope.launch(storeWrites) {
             reminderSettings.setEnabled(enabled)
             rescheduleReminder(enabled, reminderMinutesOfDay.value)
         }
     }
 
     override fun setReminderTime(hour: Int, minute: Int) {
-        viewModelScope.launch {
+        viewModelScope.launch(storeWrites) {
             val minutes = (hour * 60 + minute).toLong()
             reminderSettings.setMinutesOfDay(minutes)
             rescheduleReminder(reminderEnabled.value, minutes)
