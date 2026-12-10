@@ -155,8 +155,13 @@ object WorldManager {
         return WorldInfo(id = id, dir = dir.absolutePath, meta = meta)
     }
 
+    private fun isSafeWorldId(id: String): Boolean {
+        if (id.isBlank() || id == "." || id == "..") return false
+        return !id.contains('/') && !id.contains('\\')
+    }
+
     private fun safeWorldDir(ctx: Context, id: String): File? {
-        if (id.isBlank() || id == "." || id == ".." || id.contains('/') || id.contains('\\')) return null
+        if (!isSafeWorldId(id)) return null
         val root = worldsRoot(ctx).canonicalFile
         val dir = File(root, id).canonicalFile
         return dir.takeIf { it.parentFile == root }

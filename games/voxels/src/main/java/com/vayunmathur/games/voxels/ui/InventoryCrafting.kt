@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vayunmathur.games.voxels.R
@@ -61,18 +62,18 @@ internal fun CraftingTable(recipesJson: String) {
         // Left: product picker, filtered to one shelf so the list stays navigable.
         Column(Modifier.width(190.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                recipeCategories.forEach { (key, label) ->
+                recipeCategories.forEach { (key, labelRes) ->
                     Box(
                         Modifier.clip(RoundedCornerShape(6.dp))
                             .background(if (cat == key) Color(0xFF3A6B3A) else Color.White.copy(0.08f))
                             .clickable { cat = key }.padding(horizontal = 8.dp, vertical = 5.dp)
-                    ) { Text(label, color = Color.White.copy(0.9f), fontSize = 11.sp) }
+                    ) { Text(stringResource(labelRes), color = Color.White.copy(0.9f), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 }
                 Box(
                     Modifier.clip(RoundedCornerShape(6.dp))
                         .background(if (showLocked) Color(0xFF3A6B3A) else Color.White.copy(0.08f))
                         .clickable { showLocked = !showLocked }.padding(horizontal = 8.dp, vertical = 5.dp)
-                ) { Text(stringResource(R.string.recipes_show_locked), color = Color.White.copy(0.9f), fontSize = 11.sp) }
+                ) { Text(stringResource(R.string.recipes_show_locked), color = Color.White.copy(0.9f), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
             Column(Modifier.fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 recipes.withIndex().filter { it.value.cat == cat && (it.value.known || showLocked) }.forEach { (i, rec) ->
@@ -92,14 +93,22 @@ internal fun CraftingTable(recipesJson: String) {
                         }
                         Text(
                             blockName(rec.outId) ?: "",
-                            color = Color.White.copy(if (rec.known) 0.95f else 0.4f), fontSize = 12.sp,
+                            color = Color.White.copy(if (rec.known) 0.95f else 0.4f),
+                            fontSize = 12.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
                         )
                     }
                 }
             }
         }
         // Right: the crafting table (2x2 grid) with the selected recipe placed + its product.
-        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(
+            Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             Text(stringResource(R.string.crafting_table), color = Color.White.copy(0.6f), fontSize = 12.sp)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -124,7 +133,10 @@ internal fun CraftingTable(recipesJson: String) {
             if (r != null && !r.known) {
                 Text(
                     stringResource(R.string.recipe_requires, blockName(r.requires) ?: "?"),
-                    color = Color(0xFFD9B36C), fontSize = 12.sp,
+                    color = Color(0xFFD9B36C),
+                    fontSize = 12.sp,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             val unlocked = r != null && r.known
@@ -167,6 +179,10 @@ private data class Recipe(
 
 // Crafting shelves, in the order they appear as filter chips.
 private val recipeCategories = listOf(
-    "block" to "Blocks", "tool" to "Tools", "armor" to "Armor",
-    "material" to "Materials", "food" to "Food", "blessing" to "Blessings",
+    "block" to R.string.recipe_cat_blocks,
+    "tool" to R.string.recipe_cat_tools,
+    "armor" to R.string.recipe_cat_armor,
+    "material" to R.string.recipe_cat_materials,
+    "food" to R.string.recipe_cat_food,
+    "blessing" to R.string.blessings,
 )

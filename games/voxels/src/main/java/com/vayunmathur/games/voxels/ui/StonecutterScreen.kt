@@ -9,20 +9,20 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vayunmathur.games.voxels.R
@@ -74,6 +75,7 @@ fun StonecutterOverlay(cutsJson: String, inventoryJson: String, onClose: () -> U
     Box(
         Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f))
             .pointerInput(Unit) { detectTapGestures { onClose() } }
+            .windowInsetsPadding(WindowInsets.safeDrawing)
     ) {
         Column(
             Modifier.align(Alignment.Center).fillMaxWidth(0.9f).fillMaxHeight(0.84f)
@@ -82,9 +84,20 @@ fun StonecutterOverlay(cutsJson: String, inventoryJson: String, onClose: () -> U
                 .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.stonecutter), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
-                Spacer(Modifier.weight(1f))
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    stringResource(R.string.stonecutter),
+                    color = Color.White,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 17.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
                 Box(
                     Modifier.clip(RoundedCornerShape(8.dp)).background(Color.White.copy(0.10f))
                         .clickable { onClose() }.padding(horizontal = 18.dp, vertical = 8.dp)
@@ -92,14 +105,16 @@ fun StonecutterOverlay(cutsJson: String, inventoryJson: String, onClose: () -> U
             }
 
             if (held.isEmpty()) {
-                Text(stringResource(R.string.stonecutter_empty), color = Color.White.copy(0.55f), fontSize = 12.sp)
+                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    Text(stringResource(R.string.stonecutter_empty), color = Color.White.copy(0.6f), fontSize = 13.sp)
+                }
                 return@Column
             }
 
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 // Materials on hand.
                 Column(
-                    Modifier.width(180.dp).fillMaxHeight().verticalScroll(rememberScrollState()),
+                    Modifier.weight(0.4f).fillMaxHeight().verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(stringResource(R.string.material), color = Color.White.copy(0.6f), fontSize = 12.sp)
@@ -113,14 +128,21 @@ fun StonecutterOverlay(cutsJson: String, inventoryJson: String, onClose: () -> U
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             if (icon != null) Image(bitmap = icon, contentDescription = null, modifier = Modifier.size(26.dp), filterQuality = FilterQuality.None)
-                            Text(blockName(id) ?: "", color = Color.White.copy(0.95f), fontSize = 12.sp)
+                            Text(
+                                blockName(id) ?: "",
+                                color = Color.White.copy(0.95f),
+                                fontSize = 12.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
                         }
                     }
                 }
 
                 // Shapes that material can become.
                 Column(
-                    Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()),
+                    Modifier.weight(0.6f).fillMaxHeight().verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(stringResource(R.string.cut_into), color = Color.White.copy(0.6f), fontSize = 12.sp)
@@ -137,14 +159,19 @@ fun StonecutterOverlay(cutsJson: String, inventoryJson: String, onClose: () -> U
                             Box(Modifier.size(30.dp), contentAlignment = Alignment.Center) {
                                 if (icon != null) Image(bitmap = icon, contentDescription = null, modifier = Modifier.size(28.dp), filterQuality = FilterQuality.None)
                             }
-                            Text(blockName(c.outId) ?: "", color = Color.White.copy(0.95f), fontSize = 13.sp)
-                            Spacer(Modifier.weight(1f))
+                            Text(
+                                blockName(c.outId) ?: "",
+                                color = Color.White.copy(0.95f),
+                                fontSize = 13.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
                             Text("×${c.outN}", color = Color.White.copy(0.7f), fontSize = 12.sp)
                         }
                     }
                 }
             }
-            Text(stringResource(R.string.stonecutter_hint), color = Color.White.copy(0.5f), fontSize = 11.sp)
         }
     }
 }

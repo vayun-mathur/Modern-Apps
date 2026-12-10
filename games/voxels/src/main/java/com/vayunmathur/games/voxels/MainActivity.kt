@@ -29,8 +29,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.systemGestureExclusion
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -48,6 +50,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -430,7 +433,7 @@ class MainActivity : ComponentActivity() {
                             VoxelSurfaceView(ctx)
                         }, modifier = Modifier.fillMaxSize())
                     } else {
-                        Box(Modifier.fillMaxSize().background(Color(0xFF0E1A0F)), contentAlignment = Alignment.Center) {
+                        Box(Modifier.fillMaxSize().background(Color(0xFF0E1A0F)).padding(24.dp), contentAlignment = Alignment.Center) {
                             Text(stringResource(R.string.rust_lib_missing_vulkan_unavailable), color = Color.White)
                         }
                     }
@@ -655,17 +658,26 @@ class MainActivity : ComponentActivity() {
                     if (paused) {
                         Box(
                             Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f))
-                                .pointerInput(Unit) { detectTapGestures { } }, // swallow taps behind the menu
+                                .pointerInput(Unit) { detectTapGestures { } } // swallow taps behind the menu
+                                .windowInsetsPadding(WindowInsets.safeDrawing),
                             contentAlignment = Alignment.Center
                         ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                            Column(
+                                Modifier.verticalScroll(rememberScrollState()).padding(24.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(14.dp),
+                            ) {
                                 Text(stringResource(R.string.paused), style = MaterialTheme.typography.headlineMedium, color = Color.White)
-                                Button(onClick = { paused = false }, modifier = Modifier.width(240.dp)) { Text(stringResource(R.string.resume)) }
+                                Button(onClick = { paused = false }, modifier = Modifier.width(240.dp)) {
+                                    Text(stringResource(R.string.resume), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
                                 Button(onClick = {
                                     // onDestroy() saves the world and tears down the engine; finishing
                                     // returns to MenuActivity (still on the back stack).
                                     activity?.finish()
-                                }, modifier = Modifier.width(240.dp)) { Text(stringResource(R.string.save_quit_to_menu)) }
+                                }, modifier = Modifier.width(240.dp)) {
+                                    Text(stringResource(R.string.save_quit_to_menu), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
                             }
                         }
                     }

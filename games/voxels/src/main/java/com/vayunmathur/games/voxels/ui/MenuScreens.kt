@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -28,15 +29,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.vayunmathur.games.voxels.data.WorldInfo
 import com.vayunmathur.games.voxels.data.WorldMode
 import com.vayunmathur.games.voxels.network.VoxelsRoles
 import com.vayunmathur.games.voxels.network.VoxelsSync
+import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.R as UiR
-import com.vayunmathur.library.ui.EmptyState
+import com.vayunmathur.library.ui.DetailScaffold
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.ConfirmDialog
@@ -80,7 +84,8 @@ fun MenuScreen(
             onDismiss = { pendingDelete = null },
         )
     }
-    Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.TopCenter) {
+    AppScaffold(topBar = {}) { pad ->
+    Box(Modifier.fillMaxSize().padding(pad).padding(24.dp), contentAlignment = Alignment.TopCenter) {
         Column(
             Modifier.fillMaxWidth().widthIn(max = 560.dp),
             horizontalAlignment = Alignment.CenterHorizontally
@@ -95,10 +100,16 @@ fun MenuScreen(
             ) {
                 if (worlds.isEmpty()) {
                     item {
-                        EmptyState(
-                            title = stringResource(R.string.no_worlds_yet_create_one_to_start),
-                            modifier = Modifier.fillMaxWidth().height(180.dp),
-                        )
+                        Box(
+                            Modifier.fillMaxWidth().padding(vertical = 24.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                stringResource(R.string.no_worlds_yet_create_one_to_start),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 } else {
                     items(worlds, key = { it.id }) { world ->
@@ -110,14 +121,31 @@ fun MenuScreen(
                 // --- Online worlds section ---
                 item {
                     Spacer(Modifier.height(16.dp))
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.online_worlds), style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            stringResource(R.string.online_worlds),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
                         if (!isOnline) {
-                            Text(stringResource(R.string.requires_internet), style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.error)
+                            Text(
+                                stringResource(R.string.requires_internet),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.error,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                         }
-                        OutlinedButton(onClick = onRefresh, enabled = isOnline) { Text(stringResource(R.string.refresh)) }
+                        OutlinedButton(onClick = onRefresh, enabled = isOnline) {
+                            Text(stringResource(R.string.refresh), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
                     }
                     Spacer(Modifier.height(8.dp))
                     DeviceIdRow(deviceId = deviceId, onCopy = onCopyDeviceId)
@@ -163,13 +191,14 @@ fun MenuScreen(
 
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Button(onClick = onCreate, modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.create_new_world))
+                    Text(stringResource(R.string.create_new_world), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 OutlinedButton(onClick = onHostOnline, enabled = isOnline, modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.host_online_world))
+                    Text(stringResource(R.string.host_online_world), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
+    }
     }
 }
 
@@ -178,10 +207,21 @@ private fun DeviceIdRow(deviceId: String, onCopy: () -> Unit) {
     Column(Modifier.fillMaxWidth()) {
         Text(stringResource(R.string.your_device_id), style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(deviceId.ifEmpty { "…" }, style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
-            OutlinedButton(onClick = onCopy, enabled = deviceId.isNotEmpty()) { Text(stringResource(UiR.string.copy)) }
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                deviceId.ifEmpty { "…" },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            OutlinedButton(onClick = onCopy, enabled = deviceId.isNotEmpty()) {
+                Text(stringResource(UiR.string.copy), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
     }
 }
@@ -204,19 +244,43 @@ private fun WorldRow(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(Modifier.weight(1f)) {
-                Text(world.meta.name, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface.copy(alpha = alpha))
+                Text(
+                    world.meta.name,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = alpha),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 val last = DateUtils.getRelativeTimeSpanString(world.meta.lastPlayed).toString()
-                Text(stringResource(R.string.seed_2, world.meta.seed, last), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f * alpha))
+                Text(
+                    stringResource(R.string.seed_2, world.meta.seed, last),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f * alpha),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 if (subtitle != null) {
-                    Text(subtitle, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary.copy(alpha = alpha))
+                    Text(
+                        subtitle,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = alpha),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
                 if (requiresInternet) {
-                    Text(stringResource(R.string.requires_internet), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error)
+                    Text(
+                        stringResource(R.string.requires_internet),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.error,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
             if (onShare != null) IconButton(onClick = onShare) { IconShare(tint = MaterialTheme.colorScheme.primary) }
             IconButton(onClick = onDelete) { IconDelete(tint = MaterialTheme.colorScheme.error) }
-            IconButton(onClick = onPlay) { IconPlay(tint = MaterialTheme.colorScheme.primary.copy(alpha = alpha)) }
+            IconButton(onClick = onPlay, enabled = enabled) { IconPlay(tint = MaterialTheme.colorScheme.primary.copy(alpha = alpha)) }
         }
     }
 }
@@ -224,12 +288,21 @@ private fun WorldRow(
 @Composable
 private fun RequestRow(text: String, onApprove: () -> Unit, onDeny: () -> Unit) {
     Card(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(text, style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
-            OutlinedButton(onClick = onDeny) { Text(stringResource(R.string.deny)) }
-            Spacer(Modifier.width(8.dp))
-            Button(onClick = onApprove) { Text(stringResource(R.string.approve)) }
+        Row(
+            Modifier.fillMaxWidth().padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            OutlinedButton(onClick = onDeny) { Text(stringResource(R.string.deny), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            Button(onClick = onApprove) { Text(stringResource(R.string.approve), maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
     }
 }
@@ -242,14 +315,29 @@ fun ShareOnlineDialog(
     onDismiss: () -> Unit,
     onSend: (recipient: String) -> Unit,
 ) {
-    var recipient by remember { mutableStateOf("") }
+    var recipient by remember(world.id) { mutableStateOf("") }
     val context = LocalContext.current
     val shareLinkChooser = stringResource(R.string.share_link_chooser)
     Dialog(onDismissRequest = onDismiss) {
         Card(Modifier.fillMaxWidth().padding(8.dp)) {
-            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(R.string.share_world), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
-                Text(world.meta.name, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+            Column(
+                Modifier.verticalScroll(rememberScrollState()).padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(
+                    stringResource(R.string.share_world),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    world.meta.name,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 // Share sheet: sends an https link that bounces to voxels://join/<worldId>?owner=<ownerId>
                 // (public ids only) so the invitee can request access without you typing their device id.
                 // The ids ride in the fragment, which browsers never send to the server.
@@ -262,7 +350,7 @@ fun ShareOnlineDialog(
                 ) {
                     IconShare()
                     Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.share_link))
+                    Text(stringResource(R.string.share_link), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Text(stringResource(R.string.or_add_by_device_id), style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
@@ -271,12 +359,17 @@ fun ShareOnlineDialog(
                     onValueChange = { recipient = it },
                     label = { Text(stringResource(R.string.recipient_device_id)) },
                     singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Send),
+                    keyboardActions = KeyboardActions(onSend = { if (recipient.isNotBlank()) onSend(recipient.trim()) }),
                     modifier = Modifier.fillMaxWidth()
                 )
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f)) { Text(stringResource(UiR.string.cancel)) }
-                    Button(onClick = { onSend(recipient.trim()) }, enabled = recipient.isNotBlank(), modifier = Modifier.weight(1f)) { Text(stringResource(R.string.send_invite)) }
+                    OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f)) {
+                        Text(stringResource(UiR.string.cancel), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    Button(onClick = { onSend(recipient.trim()) }, enabled = recipient.isNotBlank(), modifier = Modifier.weight(1f)) {
+                        Text(stringResource(R.string.send_invite), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                 }
             }
         }
@@ -292,49 +385,48 @@ fun WorldCreatorScreen(
     var seed by remember { mutableStateOf("") }
     // Creative is preselected: it's how every world played before modes existed.
     var mode by remember { mutableStateOf(WorldMode.CREATIVE) }
-    Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.TopCenter) {
-        // Scrolls: with the mode picker the form no longer fits a landscape phone's height.
-        Column(
-            Modifier.fillMaxWidth().widthIn(max = 480.dp).verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(stringResource(R.string.create_world), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
-            Spacer(Modifier.height(24.dp))
-            OutlinedTextField(
-                value = name,
-                onValueChange = { name = it },
-                label = { Text(stringResource(R.string.world_name)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.PersonName),
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(Modifier.height(12.dp))
-            OutlinedTextField(
-                value = seed,
-                onValueChange = { seed = it },
-                label = { Text(stringResource(R.string.seed)) },
-                placeholder = { Text(stringResource(R.string.leave_blank_for_random)) },
-                supportingText = { Text(stringResource(R.string.a_number_or_any_text_hashed_to_a_seed)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(Modifier.height(12.dp))
-            Text(stringResource(R.string.game_mode), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onBackground)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                for ((m, label) in listOf(WorldMode.CREATIVE to R.string.mode_creative, WorldMode.SURVIVAL to R.string.mode_survival)) {
-                    if (mode == m) Button(onClick = { mode = m }, modifier = Modifier.weight(1f)) { Text(stringResource(label)) }
-                    else OutlinedButton(onClick = { mode = m }, modifier = Modifier.weight(1f)) { Text(stringResource(label)) }
+    DetailScaffold(title = stringResource(R.string.create_world), onNavigateBack = onBack) {
+        OutlinedTextField(
+            value = name,
+            onValueChange = { name = it },
+            label = { Text(stringResource(R.string.world_name)) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.PersonName, imeAction = ImeAction.Next),
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            value = seed,
+            onValueChange = { seed = it },
+            label = { Text(stringResource(R.string.seed)) },
+            placeholder = { Text(stringResource(R.string.leave_blank_for_random)) },
+            supportingText = { Text(stringResource(R.string.a_number_or_any_text_hashed_to_a_seed)) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { onCreate(name.trim(), seed.trim(), mode) }),
+            modifier = Modifier.fillMaxWidth()
+        )
+        Text(stringResource(R.string.game_mode), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onBackground)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            for ((m, label) in listOf(WorldMode.CREATIVE to R.string.mode_creative, WorldMode.SURVIVAL to R.string.mode_survival)) {
+                if (mode == m) Button(onClick = { mode = m }, modifier = Modifier.weight(1f)) {
+                    Text(stringResource(label), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                } else OutlinedButton(onClick = { mode = m }, modifier = Modifier.weight(1f)) {
+                    Text(stringResource(label), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
-            Text(
-                stringResource(if (mode == WorldMode.SURVIVAL) R.string.mode_survival_hint else R.string.mode_creative_hint),
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
-            )
-            Spacer(Modifier.height(24.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedButton(onClick = onBack, modifier = Modifier.weight(1f)) { Text(stringResource(UiR.string.cancel)) }
-                Button(onClick = { onCreate(name, seed, mode) }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.create_play)) }
+        }
+        Text(
+            stringResource(if (mode == WorldMode.SURVIVAL) R.string.mode_survival_hint else R.string.mode_creative_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
+        )
+        Spacer(Modifier.height(12.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            OutlinedButton(onClick = onBack, modifier = Modifier.weight(1f)) {
+                Text(stringResource(UiR.string.cancel), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Button(onClick = { onCreate(name.trim(), seed.trim(), mode) }, modifier = Modifier.weight(1f)) {
+                Text(stringResource(R.string.create_play), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }

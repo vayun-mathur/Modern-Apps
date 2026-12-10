@@ -7,23 +7,26 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -34,6 +37,8 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vayunmathur.games.voxels.R
@@ -79,12 +84,13 @@ fun FurnaceOverlay(smeltingJson: String, smeltJson: String, isBlast: Boolean, on
     // Keep the original indices: startSmelt() addresses recipes by their position in the table.
     val visible = remember(all, isBlast) { all.withIndex().filter { isBlast || !it.value.blast } }
     val state = parseSmeltState(smeltJson)
-    var sel by remember { mutableIntStateOf(visible.firstOrNull()?.index ?: 0) }
+    var sel by remember(visible) { mutableIntStateOf(visible.firstOrNull()?.index ?: 0) }
     val recipe = all.getOrNull(sel)
 
     Box(
         Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f))
             .pointerInput(Unit) { detectTapGestures { onClose() } }
+            .windowInsetsPadding(WindowInsets.safeDrawing)
     ) {
         Column(
             Modifier.align(Alignment.Center).fillMaxWidth(0.9f).fillMaxHeight(0.84f)
@@ -93,12 +99,20 @@ fun FurnaceOverlay(smeltingJson: String, smeltJson: String, isBlast: Boolean, on
                 .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Text(
                     stringResource(if (isBlast) R.string.blast_furnace else R.string.furnace),
-                    color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 17.sp
+                    color = Color.White,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 17.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
                 )
-                Spacer(Modifier.weight(1f))
                 Box(
                     Modifier.clip(RoundedCornerShape(8.dp)).background(Color.White.copy(0.10f))
                         .clickable { onClose() }.padding(horizontal = 18.dp, vertical = 8.dp)
@@ -120,13 +134,21 @@ fun FurnaceOverlay(smeltingJson: String, smeltJson: String, isBlast: Boolean, on
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             if (icon != null) Image(bitmap = icon, contentDescription = null, modifier = Modifier.size(26.dp), filterQuality = FilterQuality.None)
-                            Text(blockName(rec.outId) ?: "", color = Color.White.copy(0.95f), fontSize = 12.sp)
+                            Text(
+                                blockName(rec.outId) ?: "",
+                                color = Color.White.copy(0.95f),
+                                fontSize = 12.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
                         }
                     }
                 }
 
                 Column(
-                    Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally,
+                    Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     Spacer(Modifier.height(6.dp))
@@ -230,6 +252,7 @@ fun ChestOverlay(containerJson: String, inventoryJson: String, onClose: () -> Un
     Box(
         Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f))
             .pointerInput(Unit) { detectTapGestures { onClose() } }
+            .windowInsetsPadding(WindowInsets.safeDrawing)
     ) {
         // ~490 dp of slots don't fit a ~400 dp landscape screen: the panel is capped to the screen
         // (minus a margin) and its slot grids scroll under a fixed title row.
@@ -241,16 +264,29 @@ fun ChestOverlay(containerJson: String, inventoryJson: String, onClose: () -> Un
             verticalArrangement = Arrangement.spacedBy(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.chest), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
-                Spacer(Modifier.weight(1f))
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    stringResource(R.string.chest),
+                    color = Color.White,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 17.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
                 Box(
                     Modifier.clip(RoundedCornerShape(8.dp)).background(Color.White.copy(0.10f))
                         .clickable { onClose() }.padding(horizontal = 18.dp, vertical = 8.dp)
                 ) { Text(stringResource(UiR.string.close), color = Color.White, fontSize = 14.sp) }
             }
+            BoxWithConstraints(Modifier.fillMaxWidth().weight(1f, fill = false), contentAlignment = Alignment.TopCenter) {
+            val slotSize = inventorySlotSize(maxWidth).coerceAtMost(42.dp)
             Column(
-                Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -260,7 +296,7 @@ fun ChestOverlay(containerJson: String, inventoryJson: String, onClose: () -> Un
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     for (col in 0 until 9) {
                         val i = row * 9 + col
-                        TapSlot(chest.getOrNull(i) ?: InvSlot(0, 0)) {
+                        TapSlot(chest.getOrNull(i) ?: InvSlot(0, 0), slotSize) {
                             try { VoxelsNative.containerTake(i) } catch (_: Exception) {}
                         }
                     }
@@ -272,7 +308,7 @@ fun ChestOverlay(containerJson: String, inventoryJson: String, onClose: () -> Un
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     for (col in 0 until 9) {
                         val i = 9 + row * 9 + col
-                        TapSlot(inv.slots.getOrNull(i) ?: InvSlot(0, 0)) {
+                        TapSlot(inv.slots.getOrNull(i) ?: InvSlot(0, 0), slotSize) {
                             try { VoxelsNative.containerPut(i) } catch (_: Exception) {}
                         }
                     }
@@ -281,10 +317,11 @@ fun ChestOverlay(containerJson: String, inventoryJson: String, onClose: () -> Un
             Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 for (col in 0 until 9) {
-                    TapSlot(inv.slots.getOrNull(col) ?: InvSlot(0, 0)) {
+                    TapSlot(inv.slots.getOrNull(col) ?: InvSlot(0, 0), slotSize) {
                         try { VoxelsNative.containerPut(col) } catch (_: Exception) {}
                     }
                 }
+            }
             }
             }
         }
@@ -292,16 +329,16 @@ fun ChestOverlay(containerJson: String, inventoryJson: String, onClose: () -> Un
 }
 
 @Composable
-private fun TapSlot(slot: InvSlot, onTap: () -> Unit) {
+private fun TapSlot(slot: InvSlot, slotSize: Dp, onTap: () -> Unit) {
     val icon = rememberBlockIcon(slot.id)
     Box(
-        Modifier.size(42.dp).clip(RoundedCornerShape(6.dp)).background(Color.Black.copy(alpha = 0.45f))
+        Modifier.size(slotSize).clip(RoundedCornerShape(6.dp)).background(Color.Black.copy(alpha = 0.45f))
             .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(6.dp))
             .clickable(enabled = slot.id != 0) { onTap() },
         contentAlignment = Alignment.Center
     ) {
         if (slot.id != 0) {
-            if (icon != null) Image(bitmap = icon, contentDescription = blockName(slot.id), modifier = Modifier.size(28.dp), filterQuality = FilterQuality.None)
+            if (icon != null) Image(bitmap = icon, contentDescription = blockName(slot.id), modifier = Modifier.size(slotSize * 0.67f), filterQuality = FilterQuality.None)
             else Text(blockName(slot.id)?.take(2) ?: "", color = Color.White, fontSize = 10.sp)
             if (slot.count > 1 && !isDurabilityItem(slot.id)) {
                 Box(Modifier.align(Alignment.BottomEnd)) { Text("${slot.count}", color = Color.White, fontSize = 10.sp) }

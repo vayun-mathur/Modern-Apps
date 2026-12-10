@@ -69,7 +69,6 @@
     <string name="material">Материал</string>
     <string name="cut_into">Разрезать на</string>
     <string name="stonecutter_empty">Носите с собой камень или деревянный блок, чтобы разрезать его на плиты и лестницы.</string>
-    <string name="stonecutter_hint">Резка происходит мгновенно и не требует топлива — только плиты и лестницы.</string>
     <string name="busy">Занят</string>
     <string name="chest_tap_hint">Коснитесь слота сундука, чтобы взять его, или слота инвентаря, чтобы сохранить его.</string>
     <string name="blessings">Благословения</string>

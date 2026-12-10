@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.games.voxels.R
 import com.vayunmathur.games.voxels.domain.NetFailure
@@ -96,7 +97,10 @@ private fun failureText(reason: NetFailure): Int = when (reason) {
 @Composable
 private fun Chip(text: String, background: Color) {
     Text(
-        text, color = Color.White,
+        text,
+        color = Color.White,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
         modifier = Modifier.background(background, RoundedCornerShape(6.dp)).padding(horizontal = 8.dp, vertical = 4.dp),
     )
 }

@@ -255,13 +255,13 @@ object VoxelsSync {
     ): Map<String, String> {
         val map = LinkedHashMap<String, String>()
         for (item in items) {
-            val sm = runCatching { json.decodeFromString<SignedMember>(item) }.getOrNull() ?: continue
+            val sm = runCatching { json.decodeFromString<SignedMember>(item) }.getOrNull()
             // A record whose signature is not even Base64 is just another unverifiable
             // record: skip it like a bad signature, never let it abort the whole roster
             // (the members channel is append-only, so one poisoned entry would otherwise
             // reject every legitimate editor on every refresh, forever).
-            val sig = runCatching { Base64.decode(sm.sig) }.getOrNull() ?: continue
-            if (verify(memberSigningBytes(worldId, sm.member), sig)) {
+            val sig = sm?.let { runCatching { Base64.decode(it.sig) }.getOrNull() }
+            if (sm != null && sig != null && verify(memberSigningBytes(worldId, sm.member), sig)) {
                 map[sm.member.id] = sm.member.role
             }
         }

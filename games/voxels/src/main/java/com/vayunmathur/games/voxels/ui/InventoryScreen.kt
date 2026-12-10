@@ -18,16 +18,19 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -52,6 +55,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -86,7 +90,7 @@ fun InventoryOverlay(
     }
     val slots = inv.slots
     // 0 Inventory, 1 Outfit, 2 Crafting, 3 Blessings, 4 Achievements
-    var leftTab by remember { mutableIntStateOf(startTab) }
+    var leftTab by remember(startTab) { mutableIntStateOf(startTab) }
     var catTab by remember { mutableIntStateOf(0) }
     val bounds = remember { mutableStateMapOf<Int, Rect>() }
     var drag by remember { mutableStateOf<DragState?>(null) }
@@ -95,6 +99,7 @@ fun InventoryOverlay(
     Box(
         Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f))
             .pointerInput(Unit) { detectTapGestures { onClose() } }
+            .windowInsetsPadding(WindowInsets.safeDrawing)
     ) {
         BoxWithConstraints(
             Modifier.align(Alignment.Center).fillMaxWidth(0.94f).fillMaxHeight(0.86f)
@@ -181,7 +186,7 @@ private fun TabButton(label: String, selected: Boolean, onClick: () -> Unit) {
             .clickable { onClick() }
             .padding(horizontal = 8.dp, vertical = 4.dp),
         contentAlignment = Alignment.Center
-    ) { Text(label, color = Color.White.copy(0.95f), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center) }
+    ) { Text(label, color = Color.White.copy(0.95f), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis) }
 }
 
 @Composable
@@ -264,7 +269,11 @@ private fun CatalogGrid(ids: List<Int>, columns: Int, onPick: (Int) -> Unit) {
 @Composable
 private fun OutfitView(armor: List<InvSlot>) {
     val labels = listOf(R.string.armor_helmet, R.string.armor_chestplate, R.string.armor_leggings, R.string.armor_boots)
-    Column(Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
         Text(stringResource(R.string.equipped_armor), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
         Text(stringResource(R.string.hold_an_armor_piece_in_hand_to_equip_it), color = Color.White.copy(0.6f), fontSize = 12.sp)
         for (i in 0 until 4) {
@@ -278,7 +287,12 @@ private fun OutfitView(armor: List<InvSlot>) {
                     val icon = if (s.id != 0) rememberBlockIcon(s.id) else null
                     if (icon != null) Image(bitmap = icon, contentDescription = null, modifier = Modifier.size(34.dp), filterQuality = FilterQuality.None)
                 }
-                Text(if (s.id != 0) (blockName(s.id) ?: "?") else stringResource(R.string.armor_slot_empty, stringResource(labels[i])), color = Color.White.copy(if (s.id != 0) 0.95f else 0.5f))
+                Text(
+                    if (s.id != 0) (blockName(s.id) ?: "?") else stringResource(R.string.armor_slot_empty, stringResource(labels[i])),
+                    color = Color.White.copy(if (s.id != 0) 0.95f else 0.5f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }
@@ -319,8 +333,8 @@ private fun AchievementsView(manager: AchievementsManager?) {
                 ) {
                     Text(if (done) "\u2713" else "\u00b7", color = Color.White.copy(if (done) 0.9f else 0.35f), fontSize = 14.sp)
                     Column(Modifier.weight(1f)) {
-                        Text(st.achievement.name, color = Color.White.copy(if (done) 0.95f else 0.6f), fontSize = 12.sp)
-                        Text(st.achievement.description, color = Color.White.copy(0.45f), fontSize = 10.sp)
+                        Text(st.achievement.name, color = Color.White.copy(if (done) 0.95f else 0.6f), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(st.achievement.description, color = Color.White.copy(0.45f), fontSize = 10.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                     // Only the counting achievements have anything useful to show here.
                     if (!done && st.achievement.targetProgress > 1) {

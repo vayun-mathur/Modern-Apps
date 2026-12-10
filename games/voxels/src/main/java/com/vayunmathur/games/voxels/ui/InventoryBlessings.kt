@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -24,6 +23,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vayunmathur.games.voxels.R
@@ -56,8 +56,11 @@ internal fun BlessingsView(blessingsJson: String, catalogJson: String, slots: Li
             .map { (i, s) -> i to s.id }
     }
 
-    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        Column(Modifier.width(260.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(
+            Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             Text(stringResource(R.string.attuned), color = Color.White.copy(0.6f), fontSize = 12.sp)
             attuned.forEachIndexed { i, b ->
                 Row(
@@ -74,12 +77,23 @@ internal fun BlessingsView(blessingsJson: String, catalogJson: String, slots: Li
                     Box(Modifier.size(34.dp), contentAlignment = Alignment.Center) {
                         if (icon != null) Image(bitmap = icon, contentDescription = null, modifier = Modifier.size(30.dp), filterQuality = FilterQuality.None)
                     }
-                    Column {
+                    Column(Modifier.weight(1f)) {
                         Text(
                             if (b.id != 0) b.name else stringResource(R.string.empty_slot),
-                            color = Color.White.copy(if (b.id != 0) 0.95f else 0.45f), fontSize = 12.sp
+                            color = Color.White.copy(if (b.id != 0) 0.95f else 0.45f),
+                            fontSize = 12.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
-                        if (b.id != 0) Text(b.effect, color = Color.White.copy(0.6f), fontSize = 10.sp)
+                        if (b.id != 0) {
+                            Text(
+                                b.effect,
+                                color = Color.White.copy(0.6f),
+                                fontSize = 10.sp,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
                 }
             }
@@ -103,9 +117,9 @@ internal fun BlessingsView(blessingsJson: String, catalogJson: String, slots: Li
                 ) {
                     val icon = rememberBlockIcon(id)
                     if (icon != null) Image(bitmap = icon, contentDescription = null, modifier = Modifier.size(26.dp), filterQuality = FilterQuality.None)
-                    Column {
-                        Text(info.name, color = Color.White.copy(0.95f), fontSize = 12.sp)
-                        Text(info.effect, color = Color.White.copy(0.6f), fontSize = 10.sp)
+                    Column(Modifier.weight(1f)) {
+                        Text(info.name, color = Color.White.copy(0.95f), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(info.effect, color = Color.White.copy(0.6f), fontSize = 10.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }

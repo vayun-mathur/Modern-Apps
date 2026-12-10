@@ -22,7 +22,7 @@ class OnlineHudTest {
     @Test fun `a fresh join says connecting, not connection lost`() {
         rule.setContent { OnlineHud(NetStatus.Connecting, "[]", ownerDevice = "host", isHost = false) }
         rule.onNodeWithText("Connecting…").assertExists()
-        rule.onNodeWithText("Connection lost — waiting to reconnect…").assertDoesNotExist()
+        rule.onNodeWithText("Reconnecting…").assertDoesNotExist()
     }
 
     @Test fun `joiners see whether the host is here`() {
@@ -45,6 +45,6 @@ class OnlineHudTest {
 
     @Test fun `failures say why`() {
         rule.setContent { OnlineHud(NetStatus.Failed(NetFailure.BAD_INVITE), "[]", ownerDevice = "h", isHost = false) }
-        rule.onNodeWithText("This world's invite is damaged — ask the host to invite you again.").assertExists()
+        rule.onNodeWithText("Invalid invite — ask for a new one.").assertExists()
     }
 }

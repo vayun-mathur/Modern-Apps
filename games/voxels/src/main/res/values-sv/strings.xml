@@ -53,7 +53,6 @@
     <string name="material">Material</string>
     <string name="cut_into">Skär till</string>
     <string name="stonecutter_empty">Bär med dig ett block av sten eller trä för att skära det till plattor och trappor.</string>
-    <string name="stonecutter_hint">Skärning sker direkt och kräver inget bränsle. Endast plattor och trappor.</string>
     <string name="busy">Upptagen</string>
     <string name="chest_tap_hint">Tryck på en plats i kistan för att ta föremålet eller en plats i inventariet för att lagra det.</string>
     <string name="blessings">Välsignelser</string>
