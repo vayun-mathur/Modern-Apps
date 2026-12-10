@@ -34,8 +34,11 @@ private const val READ_TIMEOUT_MS = 60_000
  */
 class ControllerSocket {
 
+    @Volatile
     private var socket: Socket? = null
+    @Volatile
     private var input: DataInputStream? = null
+    @Volatile
     private var output: DataOutputStream? = null
 
     val codec = ControllerCodec()
@@ -87,15 +90,18 @@ class ControllerSocket {
      */
     fun send(message: ControllerMessage): ByteArray? {
         val stream = output ?: return null
-        val body = synchronized(stream) {
-            val encoded = codec.encode(message)
-            output?.let {
-                it.write(ControllerFraming.encode(encoded))
-                it.flush()
-            } ?: return null
-            encoded
+        return try {
+            synchronized(stream) {
+                val encoded = codec.encode(message)
+                val active = output ?: return null
+                active.write(ControllerFraming.encode(encoded))
+                active.flush()
+                encoded
+            }
+        } catch (e: IOException) {
+            Log.status(TAG, "controller send failed", e)
+            null
         }
-        return body
     }
 
     /**

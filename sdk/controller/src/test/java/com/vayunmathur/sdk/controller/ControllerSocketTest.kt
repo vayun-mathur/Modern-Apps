@@ -120,6 +120,22 @@ class ControllerSocketTest {
     }
 
     @Test
+    fun sendOnPeerClosedSocketReturnsNullInsteadOfThrowing() {
+        val (client, host) = loopbackPair()
+        host.close()
+        // Sending repeatedly after peer close eventually hits broken pipe / reset and must return null, never throw.
+        var returnedNull = false
+        for (i in 0 until 64) {
+            if (client.send(ControllerBye("x".repeat(4096))) == null) {
+                returnedNull = true
+                break
+            }
+        }
+        assertTrue(returnedNull)
+        client.close()
+    }
+
+    @Test
     fun receivedEqualityUsesMessageAndBodyContent() {
         val a = ControllerSocket.Received(ControllerPing, byteArrayOf(1, 2))
         val same = ControllerSocket.Received(ControllerPing, byteArrayOf(1, 2))

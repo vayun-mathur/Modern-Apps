@@ -134,6 +134,23 @@ class ControllerHostProtocolErrorsTest {
     }
 
     @Test
+    fun wrongLengthUnsealedSecretIsRefusedCleanly() {
+        val harness = Harness()
+        try {
+            val raw = harness.rawClient()
+            assertNotNull(raw.send(ControllerHello(senderName = "Phone", senderId = "short-secret")))
+            assertNotNull(raw.receive())
+            // Valid Base64, but only 4 bytes instead of 32: host must close cleanly without crashing.
+            val badSecret = Base64.getEncoder().encodeToString(byteArrayOf(1, 2, 3, 4))
+            assertNotNull(raw.send(ControllerSealedSecret(badSecret)))
+            assertNull(raw.receive())
+            raw.close()
+        } finally {
+            harness.close()
+        }
+    }
+
+    @Test
     fun fullRawHandshakeThenWrongJoinMessageIsRefused() {
         val harness = Harness()
         try {

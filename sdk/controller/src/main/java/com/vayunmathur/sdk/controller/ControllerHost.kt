@@ -88,6 +88,7 @@ class ControllerHost(
     private var heartbeatStarted = false
 
     /** The code currently on screen for the phone asking, or null when none is pairing. */
+    @Volatile
     var pairingCode: String? = null
         private set
 
@@ -123,8 +124,8 @@ class ControllerHost(
     fun onLocalInput(input: ControllerInput) {
         synchronized(lock) {
             if (!players.containsKey(input.playerId)) return
+            _inputs.value = _inputs.value + (input.playerId to input)
         }
-        _inputs.value = _inputs.value + (input.playerId to input)
     }
 
     fun removeLocalPlayer(playerId: String) {
@@ -159,14 +160,18 @@ class ControllerHost(
 
     fun close() {
         scope.cancel()
-        synchronized(lock) {
-            players.values.forEach { runCatching { it.socket.close() } }
+        val socketsToClose = synchronized(lock) {
+            val sockets = players.values.map { it.socket }
             players.clear()
+            pairingGates.clear()
+            pairingCode = null
             _inputs.value = emptyMap()
             // A restarted host must heartbeat again: the loop died with the cancelled scope.
             heartbeatStarted = false
             publishLobbyLocked()
+            sockets
         }
+        socketsToClose.forEach { runCatching { it.close() } }
     }
 
     private fun runSession(socket: ControllerSocket) {
@@ -213,6 +218,11 @@ class ControllerHost(
             ?: run { socket.close(); return null }
         val secretBytes = HostBase64.decode(sealedMsg.sealed)?.let { unsealSecret(it) }
             ?: run { socket.close(); return null }
+        if (secretBytes.size != ControllerKeys.SECRET_BYTES) {
+            Log.status(TAG, "refusing ${secretBytes.size}-byte unsealed secret")
+            socket.close()
+            return null
+        }
         val keys = ControllerKeys.of(secretBytes)
         socket.codec.useSessionKey(keys.control)
         return keys
@@ -355,12 +365,16 @@ class ControllerHost(
         try {
             runInputLoop(socket, playerId)
         } finally {
+            var removed = false
             synchronized(lock) {
-                players.remove(playerId)
-                _inputs.value = _inputs.value - playerId
-                publishLobbyLocked()
+                if (players[playerId]?.socket === socket) {
+                    players.remove(playerId)
+                    _inputs.value = _inputs.value - playerId
+                    publishLobbyLocked()
+                    removed = true
+                }
             }
-            broadcastLobby()
+            if (removed) broadcastLobby()
             socket.close()
         }
     }
@@ -372,15 +386,24 @@ class ControllerHost(
         joinMsg: ControllerJoin,
         keys: ControllerKeys,
         deviceKey: ByteArray?,
-    ): Boolean = synchronized(lock) {
-        if (_lobby.value.racing || players.size >= ControllerContract.MAX_PLAYERS) {
-            false
-        } else {
+    ): Boolean {
+        var replacedSocket: ControllerSocket? = null
+        val admitted = synchronized(lock) {
+            if (_lobby.value.racing) return@synchronized false
+            val existing = players[playerId]
+            if (existing != null) {
+                if (!existing.slot.remote) return@synchronized false
+                replacedSocket = existing.socket
+            } else if (players.size >= ControllerContract.MAX_PLAYERS) {
+                return@synchronized false
+            }
             val slot = PlayerSlot(playerId, joinMsg.displayName, remote = true)
             players[playerId] = RemotePlayer(slot, socket, keys, deviceKey = deviceKey)
             publishLobbyLocked()
             true
         }
+        replacedSocket?.let { runCatching { it.close() } }
+        return admitted
     }
 
     /** The joined session's message loop: input, leave, and ping echo until it ends. */
@@ -407,11 +430,12 @@ class ControllerHost(
      */
     private fun onRemoteInput(playerId: String, input: ControllerInput) {
         val nowMs = android.os.SystemClock.uptimeMillis()
-        val accepted = synchronized(lock) {
+        synchronized(lock) {
             val player = players[playerId] ?: return
-            player.gate.offer(input.seq, nowMs)
+            if (player.gate.offer(input.seq, nowMs)) {
+                _inputs.value = _inputs.value + (playerId to input)
+            }
         }
-        if (accepted) _inputs.value = _inputs.value + (playerId to input)
     }
 
     private fun publishLobbyLocked() {
@@ -435,17 +459,18 @@ class ControllerHost(
         scope.launch {
             while (true) {
                 kotlinx.coroutines.delay(ControllerContract.PING_INTERVAL_MS)
-                synchronized(lock) {
-                    players.values.forEach { it.socket.send(ControllerPing) }
+                val targets = synchronized(lock) {
+                    players.values.filter { it.slot.remote }.map { it.socket }
                 }
+                targets.forEach { it.send(ControllerPing) }
             }
         }
     }
 
     private fun broadcastLobby() {
-        val snapshot = _lobby.value
-        synchronized(lock) {
-            players.values.forEach { it.socket.send(ControllerLobby(snapshot)) }
+        val (snapshot, targets) = synchronized(lock) {
+            _lobby.value to players.values.filter { it.slot.remote }.map { it.socket }
         }
+        targets.forEach { it.send(ControllerLobby(snapshot)) }
     }
 }

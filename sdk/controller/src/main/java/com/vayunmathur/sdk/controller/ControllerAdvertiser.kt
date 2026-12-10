@@ -56,6 +56,7 @@ class ControllerAdvertiser(context: Context) {
     private val nsdManager: NsdManager? =
         context.getSystemService(Context.NSD_SERVICE) as? NsdManager
 
+    private val lock = Any()
     private var listener: NsdManager.RegistrationListener? = null
 
     /**
@@ -65,10 +66,12 @@ class ControllerAdvertiser(context: Context) {
     private var generation = 0
 
     /** True when the platform refused the registration, not when nothing has connected. */
+    @Volatile
     var localNetworkBlocked: Boolean = false
         private set
 
     /** The instance name the platform settled on, which it may rename on a conflict. */
+    @Volatile
     var registeredName: String? = null
         private set
 
@@ -92,8 +95,10 @@ class ControllerAdvertiser(context: Context) {
             Log.status(TAG, "NsdManager unavailable - this TV cannot announce itself")
             return
         }
-        unadvertise()
-        register(manager, friendlyName, deviceId, port, gameId, attempt = 1, beacon = beacon)
+        synchronized(lock) {
+            unadvertiseLocked()
+            registerLocked(manager, friendlyName, deviceId, port, gameId, attempt = 1, beacon = beacon)
+        }
     }
 
     /**
@@ -101,7 +106,7 @@ class ControllerAdvertiser(context: Context) {
      * platform reports a conflict. Only the mDNS instance name varies - TXT `fn` always carries
      * [friendlyName], which is what the phone displays, so renaming is invisible to the user.
      */
-    private fun register(
+    private fun registerLocked(
         manager: NsdManager,
         friendlyName: String,
         deviceId: String,
@@ -131,8 +136,11 @@ class ControllerAdvertiser(context: Context) {
         }
         val registration = object : NsdManager.RegistrationListener {
             override fun onServiceRegistered(info: NsdServiceInfo) {
-                registeredName = info.serviceName
-                localNetworkBlocked = false
+                synchronized(lock) {
+                    if (issuedAt != generation) return
+                    registeredName = info.serviceName
+                    localNetworkBlocked = false
+                }
                 Log.status(
                     TAG,
                     "advertised ${ControllerContract.GAMEPAD_SERVICE_TYPE} as ${info.serviceName} " +
@@ -141,20 +149,22 @@ class ControllerAdvertiser(context: Context) {
             }
 
             override fun onRegistrationFailed(serviceInfo: NsdServiceInfo, errorCode: Int) {
-                registeredName = null
-                if (issuedAt != generation) return
-                if (attempt >= MAX_NAME_ATTEMPTS) {
-                    Log.status(
-                        TAG,
-                        "registration failed: $errorCode - gave up after $attempt names, " +
-                            "so this TV is invisible",
-                    )
-                    listener = null
-                    return
+                synchronized(lock) {
+                    if (issuedAt != generation) return
+                    registeredName = null
+                    if (attempt >= MAX_NAME_ATTEMPTS) {
+                        Log.status(
+                            TAG,
+                            "registration failed: $errorCode - gave up after $attempt names, " +
+                                "so this TV is invisible",
+                        )
+                        listener = null
+                        return
+                    }
+                    val next = instanceLabel(friendlyName, attempt + 1)
+                    Log.status(TAG, "registration failed: $errorCode for '$instanceName', retrying as '$next'")
+                    registerLocked(manager, friendlyName, deviceId, port, gameId, attempt + 1, beacon = beacon)
                 }
-                val next = instanceLabel(friendlyName, attempt + 1)
-                Log.status(TAG, "registration failed: $errorCode for '$instanceName', retrying as '$next'")
-                register(manager, friendlyName, deviceId, port, gameId, attempt + 1, beacon = beacon)
             }
 
             override fun onServiceUnregistered(serviceInfo: NsdServiceInfo) = Unit
@@ -183,6 +193,12 @@ class ControllerAdvertiser(context: Context) {
     }
 
     fun unadvertise() {
+        synchronized(lock) {
+            unadvertiseLocked()
+        }
+    }
+
+    private fun unadvertiseLocked() {
         generation++
         val manager = nsdManager ?: return
         val active = listener ?: return

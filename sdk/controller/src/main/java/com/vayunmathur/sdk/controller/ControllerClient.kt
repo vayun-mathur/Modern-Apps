@@ -2,10 +2,13 @@ package com.vayunmathur.sdk.controller
 
 import com.vayunmathur.library.log.Log
 import java.util.Base64
+import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -55,8 +58,11 @@ class ControllerClient(
     /** The latest lobby snapshot the TV broadcast. Replaces wholesale. */
     val lobby: StateFlow<LobbyState> = _lobby.asStateFlow()
 
+    @Volatile
     private var socket: ControllerSocket? = null
-    private var seq = 0L
+    private val seq = AtomicLong(0L)
+    @Volatile
+    private var outboundInputs: Channel<ControllerInputFrame>? = null
 
     /**
      * Connect to [host] and run the handshake. Returns the state the attempt ended in: PAIRED
@@ -79,12 +85,19 @@ class ControllerClient(
             socket.send(ControllerJoin(displayName))
             val joined = socket.receive()
             // The TV answers a JOIN by broadcasting the lobby; anything else is a refusal.
-            if (joined?.message is ControllerLobby) {
+            val lobbyMsg = joined?.message as? ControllerLobby
+            if (lobbyMsg != null) {
+                _lobby.value = lobbyMsg.lobby
+                val channel = Channel<ControllerInputFrame>(
+                    capacity = INPUT_QUEUE_CAPACITY,
+                    onBufferOverflow = BufferOverflow.DROP_OLDEST,
+                )
+                outboundInputs = channel
                 _state.value = ClientState.JOINED
-                runLoop(socket)
+                runLoop(socket, channel)
             } else {
                 _state.value = ClientState.FAILED
-                close()
+                disconnect()
             }
         }
     }
@@ -99,10 +112,10 @@ class ControllerClient(
         touchY: Float? = null,
     ) {
         if (_state.value != ClientState.JOINED) return
-        val socket = socket ?: return
+        val channel = outboundInputs ?: return
         val input = ControllerInput(
             playerId = senderId,
-            seq = ++seq,
+            seq = seq.incrementAndGet(),
             buttons = buttons,
             axes = axes,
             hatX = hatX,
@@ -111,20 +124,26 @@ class ControllerClient(
             touchY = touchY,
             clientTimestampMs = android.os.SystemClock.uptimeMillis(),
         )
-        scope.launch { socket.send(ControllerInputFrame(input)) }
+        channel.trySend(ControllerInputFrame(input))
     }
 
     fun leave() {
         scope.launch {
             socket?.send(ControllerLeave())
-            close()
+            disconnect()
         }
     }
 
-    fun close() {
+    private fun disconnect() {
+        outboundInputs?.close()
+        outboundInputs = null
         runCatching { socket?.close() }
         socket = null
         _state.value = ClientState.IDLE
+    }
+
+    fun close() {
+        disconnect()
         scope.cancel()
     }
 
@@ -137,11 +156,16 @@ class ControllerClient(
 
     private fun runHandshake(host: ControllerHostInfo) {
         _state.value = ClientState.CONNECTING
+        runCatching { this.socket?.close() }
         val socket = ControllerSocket()
         this.socket = socket
         try {
             socket.connect(host.host, host.port)
         } catch (e: java.io.IOException) {
+            Log.status(TAG, "connect to ${host.friendlyName} failed", e)
+            _state.value = ClientState.FAILED
+            return
+        } catch (e: IllegalArgumentException) {
             Log.status(TAG, "connect to ${host.friendlyName} failed", e)
             _state.value = ClientState.FAILED
             return
@@ -291,9 +315,14 @@ class ControllerClient(
         }
     }
 
-    private fun runLoop(socket: ControllerSocket) {
+    private fun runLoop(socket: ControllerSocket, inputChannel: Channel<ControllerInputFrame>) {
         scope.launch {
-            launch {
+            val sender = launch {
+                for (frame in inputChannel) {
+                    if (socket.send(frame) == null) break
+                }
+            }
+            val heartbeat = launch {
                 // The heartbeat mirror: PING while joined, so a quiet lobby still produces traffic
                 // inside the host's 60 s read bound. State-guarded, so it ends with the session
                 // rather than pinging a dead socket.
@@ -302,19 +331,32 @@ class ControllerClient(
                     if (_state.value == ClientState.JOINED) socket.send(ControllerPing)
                 }
             }
-            var open = true
-            while (open) {
-                val received = socket.receive() ?: break
-                when (val msg = received.message) {
-                    is ControllerLobby -> _lobby.value = msg.lobby
-                    is ControllerRumble -> onRumble(msg.rumble)
-                    is ControllerPing -> socket.send(ControllerPing)
-                    is ControllerBye -> open = false
-                    else -> Log.status(TAG, "unexpected ${msg::class.simpleName} from host")
+            try {
+                var open = true
+                while (open) {
+                    val received = socket.receive() ?: break
+                    when (val msg = received.message) {
+                        is ControllerLobby -> _lobby.value = msg.lobby
+                        is ControllerRumble -> onRumble(msg.rumble)
+                        is ControllerPing -> socket.send(ControllerPing)
+                        is ControllerBye -> open = false
+                        else -> Log.status(TAG, "unexpected ${msg::class.simpleName} from host")
+                    }
                 }
+            } finally {
+                if (outboundInputs === inputChannel) outboundInputs = null
+                inputChannel.close()
+                sender.cancel()
+                heartbeat.cancel()
+                runCatching { socket.close() }
+                if (this@ControllerClient.socket === socket) this@ControllerClient.socket = null
+                _state.value = ClientState.IDLE
             }
-            _state.value = ClientState.IDLE
         }
+    }
+
+    private companion object {
+        const val INPUT_QUEUE_CAPACITY = 64
     }
 
     /** Renders [RumbleFeedback] on the vibrator. Set by the hosting app; the default logs. */

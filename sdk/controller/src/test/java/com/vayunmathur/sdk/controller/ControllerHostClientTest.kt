@@ -183,6 +183,8 @@ class ControllerHostClientTest {
             client.join("Alice")
             await("joined") { client.state.value == ClientState.JOINED }
             await("host seated phone") { harness.host.lobby.value.slots.any { it.playerId == "phone-1" } }
+            assertTrue(client.lobby.value.slots.any { it.playerId == "phone-1" })
+            assertEquals("kart", client.lobby.value.gameId)
             assertTrue(harness.host.lobby.value.slots.first { it.playerId == "phone-1" }.remote)
 
             // Input flows with increasing sequence numbers.
@@ -201,6 +203,10 @@ class ControllerHostClientTest {
             await("idle after leave") { client.state.value == ClientState.IDLE }
             await("host freed seat") { harness.host.lobby.value.slots.none { it.playerId == "phone-1" } }
             assertFalse(harness.host.inputs.value.containsKey("phone-1"))
+
+            // Leaving disconnects without cancelling the client's scope, so reconnecting works.
+            client.connect(harness.hostInfo())
+            await("reconnected remembered phone") { client.state.value == ClientState.PAIRED }
         } finally {
             client.close()
             harness.close()
@@ -328,6 +334,42 @@ class ControllerHostClientTest {
             assertTrue(harness.host.lobby.value.slots.none { it.playerId == "phone-7" })
         } finally {
             client.close()
+            harness.close()
+        }
+    }
+
+    @Test
+    fun duplicateRemotePlayerReconnectDoesNotEvictNewSession() {
+        val harness = Harness()
+        val shared = ByteArray(32) { 7 }
+        harness.hostKeys["phone-dup"] = shared
+        val clientKeys = ConcurrentHashMap<String, ByteArray>()
+        clientKeys["tv-1"] = shared
+        val first = newClient(id = "phone-dup", keys = clientKeys)
+        val second = newClient(id = "phone-dup", keys = clientKeys)
+        try {
+            first.connect(harness.hostInfo())
+            await("first paired") { first.state.value == ClientState.PAIRED }
+            first.join("First")
+            await("first joined") { first.state.value == ClientState.JOINED }
+
+            second.connect(harness.hostInfo())
+            await("second paired") { second.state.value == ClientState.PAIRED }
+            second.join("Second")
+            await("second joined") { second.state.value == ClientState.JOINED }
+            await("first disconnected") { first.state.value == ClientState.IDLE }
+
+            // Old session cleanup must not evict the replacement session.
+            val slots = harness.host.lobby.value.slots
+            assertEquals(1, slots.size)
+            assertEquals("Second", slots.single().displayName)
+            second.sendInput(buttons = ControllerButton.Y.bit)
+            await("second input accepted") {
+                harness.host.inputs.value["phone-dup"]?.buttons == ControllerButton.Y.bit
+            }
+        } finally {
+            first.close()
+            second.close()
             harness.close()
         }
     }
