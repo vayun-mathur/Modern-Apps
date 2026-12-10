@@ -17,7 +17,7 @@ _Install: ./install calendar (dev by default)._
 - `.ics` import (files shared from anywhere) + export; holiday calendars via generated data (`scripts/calendar`) — the holiday screen toggles each country: single-language countries enable/disable directly, multi-language countries open the language picker when toggled on and simply disable when toggled off
 - Exact-alarm reminders rescheduled after reboot (`ReminderScheduler` + `BootReceiver`)
 - Self-refreshing Glance widgets (agenda + month); assistant read/add via `intents/`
-**Architecture / data-flow:** `ui/` screens + `ui/dialogs/` editors → `platform/CalendarViewModel` (+ `CalendarUiContract`) → `data/` models (`Calendar`/`Event`/`Instance`/`ReminderMirror`); reminders flow ViewModel → `platform/ReminderScheduler` → `platform/ReminderReceiver` → notification, re-armed on boot.
+**Architecture / data-flow:** `ui/` screens + `ui/dialogs/` editors → `platform/CalendarViewModel` (+ `CalendarUiContract`) → `data/` models (`Calendar`/`Event`/`Instance`/`ReminderMirror`); reminders flow ViewModel → `platform/ReminderScheduler` → `platform/ReminderReceiver` → notification, re-armed on boot. Startup holds `Route.Loading` (`ui/CalendarLoadingScreen.kt`, keeping the month/year top bar, layout switcher, Today/Settings actions, and add FAB visible inside `AppScaffold(isRefreshing = true, refreshEnabled = false)` with a clean empty body) via `rememberLoadingNavBackStack` until `CalendarViewModel.hasLoaded` flips true after the initial provider load, then crossfades (`LoadingPage()`) to `Route.Calendar` while preserving any deep links or App Info settings routes above it.
 **Entry points + reading order:** `MainActivity.kt` → `ui/CalendarScreen.kt` → `platform/CalendarViewModel.kt` → `data/Event.kt` + `data/Instance.kt` → `domain/RRule.kt` → `platform/ReminderScheduler.kt`.
 
 ## One APK, two form factors (phone + watch)
@@ -56,8 +56,10 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - Phone and watch share one APK and one signing identity: never split the watch experience back into a separate module or applicationId, or the WearLink handshake breaks
 
 ## Key files
-### Root — entry (no Route.kt)
+### Root — entry and navigation
 - com/vayunmathur/calendar/MainActivity.kt
+- com/vayunmathur/calendar/Route.kt
+- com/vayunmathur/calendar/Navigation.kt
 ### data/ — calendar/event/instance models
 - com/vayunmathur/calendar/data/Calendar.kt
 - com/vayunmathur/calendar/data/Event.kt
@@ -76,6 +78,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/calendar/util/IcsExport.kt
 - com/vayunmathur/calendar/util/DateFormats.kt
 ### ui/ + ui/dialogs/ — views and editors
+- com/vayunmathur/calendar/ui/CalendarLoadingScreen.kt — startup `Route.Loading` screen keeping top bar, month/view controls, and FAB visible while `hasLoaded` is false
 - com/vayunmathur/calendar/ui/CalendarScreen.kt
 - com/vayunmathur/calendar/ui/CalendarMonthView.kt
 - com/vayunmathur/calendar/ui/CalendarPagerView.kt

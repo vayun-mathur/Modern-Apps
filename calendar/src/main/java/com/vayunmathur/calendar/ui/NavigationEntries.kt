@@ -1,5 +1,8 @@
 package com.vayunmathur.calendar.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.calendar.Route
 import com.vayunmathur.calendar.platform.CalendarViewModel
 import com.vayunmathur.calendar.ui.dialogs.CalendarPickerDialog
@@ -18,13 +21,39 @@ import com.vayunmathur.library.util.DialogPage
 import com.vayunmathur.library.util.EntryProviderScope
 import com.vayunmathur.library.util.ListDetailPage
 import com.vayunmathur.library.util.ListPage
+import com.vayunmathur.library.util.LoadingPage
 import com.vayunmathur.library.util.MorphPage
 import com.vayunmathur.library.util.NavBackStack
+import com.vayunmathur.library.util.ResultEffect
+import kotlin.time.Clock
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.todayIn
 
 internal fun EntryProviderScope<Route>.mainEntries(
     viewModel: CalendarViewModel,
     backStack: NavBackStack<Route>,
 ) {
+    entry<Route.Loading>(metadata = LoadingPage()) {
+        val currentLayout by viewModel.currentLayout.collectAsStateWithLifecycle()
+        val dateViewing by viewModel.selectedDate.collectAsStateWithLifecycle()
+        val today = remember { Clock.System.todayIn(TimeZone.currentSystemDefault()) }
+        ResultEffect<LocalDate>("GotoDate") { result ->
+            viewModel.setSelectedDate(result)
+        }
+        CalendarLoadingScreen(
+            dateViewing = dateViewing,
+            layout = currentLayout,
+            onOpenDatePicker = { date -> backStack.add(Route.Calendar.GotoDialog(date)) },
+            onSelectLayout = viewModel::setLayout,
+            onJumpToday = { viewModel.setSelectedDate(today) },
+            onOpenSettings = { backStack.add(Route.Settings) },
+            onCreateEvent = {
+                viewModel.setLastViewedDate(dateViewing)
+                backStack.add(Route.EditEvent(null))
+            },
+        )
+    }
     entry<Route.Calendar>(metadata = ListPage()) {
         CalendarScreen(viewModel, backStack)
     }

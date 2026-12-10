@@ -23,6 +23,10 @@ import kotlinx.serialization.Serializable
 /** Navigation keys for calendar screens and dialogs, serializable so the back stack can be restored. */
 sealed interface Route: NavKey {
     @Serializable
+    /** Startup loading destination shown until the initial calendars and events load completes. */
+    data object Loading : Route
+
+    @Serializable
     /** Calendar home destination. */
     data object Calendar: Route {
         @Serializable

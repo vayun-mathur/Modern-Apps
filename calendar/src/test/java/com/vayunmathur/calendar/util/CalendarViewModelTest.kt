@@ -41,6 +41,13 @@ class CalendarViewModelTest {
         assertTrue(viewModel.themeMode.value in CalendarViewModel.ThemeMode.entries)
         assertEquals(emptyList<Event>(), viewModel.events.value)
         assertEquals(emptyList(), viewModel.calendars.value)
+        var waited = 0
+        while (!viewModel.hasLoaded.value && waited < 200) {
+            idle()
+            Thread.sleep(10)
+            waited++
+        }
+        assertTrue(viewModel.hasLoaded.value)
         assertNull(viewModel.lastViewedDate.value)
         assertNull(viewModel.parsedIcsEvents.value)
         assertTrue(viewModel.selectedDate.value.toEpochDays() > LocalDate(2024, 1, 1).toEpochDays())

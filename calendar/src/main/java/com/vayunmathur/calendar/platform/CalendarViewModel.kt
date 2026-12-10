@@ -59,6 +59,11 @@ class CalendarViewModel(application: Application) :
     private val _calendarVisibility = MutableStateFlow<Map<Long, Boolean>>(emptyMap())
     val calendarVisibility: StateFlow<Map<Long, Boolean>> = _calendarVisibility.asStateFlow()
 
+    // Explicit initial-load completion flag so Navigation holds Route.Loading until the first
+    // provider query finishes, even when the device has no calendars or events.
+    private val _hasLoaded = MutableStateFlow(false)
+    val hasLoaded: StateFlow<Boolean> = _hasLoaded.asStateFlow()
+
     private val _lastViewedDate = MutableStateFlow<LocalDate?>(null)
     val lastViewedDate: StateFlow<LocalDate?> = _lastViewedDate.asStateFlow()
 
@@ -293,15 +298,23 @@ class CalendarViewModel(application: Application) :
 
     fun loadData() {
         viewModelScope.launch(Dispatchers.IO) {
-            val app = getApplication<Application>()
-            _events.value = Event.getAllEvents(app)
+            try {
+                val app = getApplication<Application>()
+                _events.value = Event.getAllEvents(app)
 
-            val loaded = Calendar.getAllCalendars(app)
-            _calendars.value = loaded
+                val loaded = Calendar.getAllCalendars(app)
+                _calendars.value = loaded
 
-            // initialize visibility from provider's VISIBLE flag
-            val visMap = loaded.associate { cal -> cal.id to cal.visible }
-            _calendarVisibility.value = visMap
+                // initialize visibility from provider's VISIBLE flag
+                val visMap = loaded.associate { cal -> cal.id to cal.visible }
+                _calendarVisibility.value = visMap
+                _hasLoaded.value = true
+            } catch (e: CancellationException) {
+                throw e
+            } catch (expected: Exception) {
+                Log.error("CalendarViewModel", "Error loading initial calendar data", expected)
+                _hasLoaded.value = true
+            }
         }
     }
 
@@ -363,12 +376,20 @@ class CalendarViewModel(application: Application) :
     /** Reload calendars and events from the provider (e.g. after holiday calendars change). */
     fun reloadAll() {
         viewModelScope.launch(Dispatchers.IO) {
-            val app = getApplication<Application>()
-            val loaded = Calendar.getAllCalendars(app)
-            _calendars.value = loaded
-            _calendarVisibility.value = loaded.associate { it.id to it.visible }
-            _events.value = Event.getAllEvents(app)
-            updateWidgets()
+            try {
+                val app = getApplication<Application>()
+                val loaded = Calendar.getAllCalendars(app)
+                _calendars.value = loaded
+                _calendarVisibility.value = loaded.associate { it.id to it.visible }
+                _events.value = Event.getAllEvents(app)
+                _hasLoaded.value = true
+                updateWidgets()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (expected: Exception) {
+                Log.error("CalendarViewModel", "Error reloading calendar data", expected)
+                _hasLoaded.value = true
+            }
         }
     }
 

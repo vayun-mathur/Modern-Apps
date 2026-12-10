@@ -6,17 +6,25 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.calendar.platform.CalendarViewModel
 import com.vayunmathur.calendar.ui.dialogEntries
 import com.vayunmathur.calendar.ui.mainEntries
 import com.vayunmathur.calendar.ui.settingsDialogEntries
 import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.OpenSettingsIfRequested
-import com.vayunmathur.library.util.rememberNavBackStack
+import com.vayunmathur.library.util.rememberLoadingNavBackStack
 
 @Composable
 fun Navigation(viewModel: CalendarViewModel, initialRoute: Route?, onImportClear: () -> Unit = {}) {
-    val backStack = rememberNavBackStack(listOfNotNull(Route.Calendar, initialRoute))
+    val hasLoaded by viewModel.hasLoaded.collectAsStateWithLifecycle()
+    val backStack =
+        rememberLoadingNavBackStack(
+            loading = Route.Loading,
+            ready = hasLoaded,
+            target = { Route.Calendar },
+            extra = listOfNotNull(initialRoute?.takeUnless { it is Route.Loading }),
+        )
     // Land on settings when opened from the system App Info page.
     backStack.OpenSettingsIfRequested(Route.Settings)
     // Only reset when initialRoute changes after first composition (e.g. onNewIntent or async
@@ -26,10 +34,11 @@ fun Navigation(viewModel: CalendarViewModel, initialRoute: Route?, onImportClear
     LaunchedEffect(initialRoute) {
         if (initialRoute == lastHandledRoute) return@LaunchedEffect
         lastHandledRoute = initialRoute
-        if (initialRoute != null) {
-            backStack.reset(Route.Calendar, initialRoute)
+        val root = if (hasLoaded) Route.Calendar else Route.Loading
+        if (initialRoute != null && initialRoute !is Route.Loading) {
+            backStack.reset(root, initialRoute)
         } else {
-            backStack.reset(Route.Calendar)
+            backStack.reset(root)
         }
     }
 

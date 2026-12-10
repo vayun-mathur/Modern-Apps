@@ -86,10 +86,11 @@ class NavigationAndDialogsTest {
     private fun loadedVm(): CalendarViewModel {
         val vm = CalendarViewModel(ApplicationProvider.getApplicationContext<Application>())
         var waited = 0
-        while ((vm.calendars.value.isEmpty() || vm.events.value.isEmpty()) && waited < 200) {
+        while ((!vm.hasLoaded.value || vm.calendars.value.isEmpty() || vm.events.value.isEmpty()) && waited < 200) {
             shadowOf(Looper.getMainLooper()).idle()
             Thread.sleep(10); waited++
         }
+        assertTrue(vm.hasLoaded.value, "hasLoaded did not flip true")
         assertEquals(3, vm.calendars.value.size, "calendars did not load: ${vm.calendars.value}")
         assertEquals(2, vm.events.value.size, "events did not load: ${vm.events.value}")
         return vm
@@ -98,6 +99,18 @@ class NavigationAndDialogsTest {
     private fun stack(vararg routes: Route) = NavBackStack<Route>(routes as Array<Route>)
 
     // --- Navigation ----------------------------------------------------------------
+
+    @Test
+    fun `loading screen renders top bar chrome without empty state`() {
+        rule.setContent {
+            CalendarLoadingScreen(
+                dateViewing = D.TODAY,
+                layout = CalendarViewModel.CalendarLayout.Month,
+            )
+        }
+        rule.onNodeWithText("2026", substring = true).assertIsDisplayed()
+        rule.onNodeWithText("M").assertIsDisplayed()
+    }
 
     @Test
     fun `navigation opens on calendar home`() {

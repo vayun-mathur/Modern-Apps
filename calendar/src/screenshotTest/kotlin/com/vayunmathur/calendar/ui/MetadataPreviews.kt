@@ -144,7 +144,7 @@ private val SAMPLE_EVENTS = listOf(
  * palette from the wallpaper, which does not exist here, so these render with the fallback
  * scheme rather than a user's accent colour.
  *
- * Coverage: `Calendar` (month), `Event` (detail) and `Settings` on phone, plus both the
+ * Coverage: `Loading`, `Calendar` (month), `Event` (detail) and `Settings` on phone, plus both the
  * month (main) and event detail on large-tablet. The dialog route
  * `EditEvent.CustomReminderDialog` is captured from its stateless wheel content.
  * Exceptions (declared per route in `Route.kt` for the `RouteScreenshotCoverage`
@@ -252,6 +252,18 @@ class MetadataPreviews {
     fun Preview6CustomReminderDialog() {
         DynamicTheme(darkTheme = true) {
             com.vayunmathur.calendar.ui.dialogs.CustomReminderDialogContent(onDismiss = {}, onConfirm = {})
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "7-loading", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview7Loading() {
+        DynamicTheme(darkTheme = true) {
+            CalendarLoadingScreen(
+                dateViewing = TODAY,
+                layout = CalendarViewModel.CalendarLayout.Month,
+            )
         }
     }
 }
