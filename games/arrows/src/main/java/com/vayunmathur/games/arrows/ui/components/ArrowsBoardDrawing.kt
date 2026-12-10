@@ -245,7 +245,7 @@ internal fun arrowBodyPath(points: List<Offset>, cell: Float): Path {
         val arcStart = Offset(corner.x - inUnit.x * radius, corner.y - inUnit.y * radius)
         val arcEnd = Offset(corner.x + outUnit.x * radius, corner.y + outUnit.y * radius)
         path.lineTo(arcStart.x, arcStart.y)
-        path.quadraticBezierTo(corner.x, corner.y, arcEnd.x, arcEnd.y)
+        path.quadraticTo(corner.x, corner.y, arcEnd.x, arcEnd.y)
     }
     path.lineTo(points.last().x, points.last().y)
     return path

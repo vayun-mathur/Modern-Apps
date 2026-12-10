@@ -36,6 +36,7 @@ _Install: ./install games/arrows (dev by default)._
 - com/vayunmathur/games/arrows/ui/ArrowsGameScreen.kt
 - com/vayunmathur/games/arrows/ui/ArrowsGamePage.kt
 - com/vayunmathur/games/arrows/ui/SettingsPage.kt
+- com/vayunmathur/games/arrows/ui/SettingsScreen.kt
 - com/vayunmathur/games/arrows/ui/components/ArrowsBoard.kt
 - com/vayunmathur/games/arrows/ui/components/ArrowsBoardDrawing.kt
 

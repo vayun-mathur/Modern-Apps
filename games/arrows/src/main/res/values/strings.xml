@@ -15,7 +15,7 @@
     <!-- ArrowsGameScreen restart confirmation: Explains progress on the board is lost. Sentence -->
     <string name="confirm_restart_message">Your progress on this board will be lost.</string>
     <!-- ArrowsGameScreen: Shown after clearing the daily, since there is only one per day. Sentence -->
-    <string name="daily_come_back_tomorrow">Cleared! Come back tomorrow for a new board.</string>
+    <string name="daily_come_back_tomorrow">Come back tomorrow for a new board.</string>
     <!-- ArrowsGameScreen: Celebratory line shown when every arrow has flown. Declarative -->
     <string name="board_cleared">Board Cleared!</string>
     <!-- ArrowsGameScreen: Shown when the last heart is spent. Declarative, sympathetic -->
@@ -26,13 +26,13 @@
     <string name="how_to_play">Tap an arrow to send it off the board</string>
 
     <!-- ArrowsGameScreen: One-time explanation on the first board with redirector tiles (the diagonal tiles that turn arrows). Sentence -->
-    <string name="redirector_hint">New: redirectors turn any arrow that passes through them, so follow its path around the bend.</string>
+    <string name="redirector_hint">Redirectors turn passing arrows.</string>
     <!-- ArrowsGameScreen: Dismisses the one-time redirector explanation. Short verb phrase -->
     <string name="got_it">Got it</string>
     <!-- ArrowsGameScreen: Shown once, the first time a blocked arrow costs a heart. %1$d = hearts per board, e.g. 3. Sentence -->
     <plurals name="heart_hint">
-        <item quantity="one">That arrow was blocked, so it cost a heart. Lose all <xliff:g id="hearts" example="3">%1$d</xliff:g> heart and the board starts over.</item>
-        <item quantity="other">That arrow was blocked, so it cost a heart. Lose all <xliff:g id="hearts" example="3">%1$d</xliff:g> hearts and the board starts over.</item>
+        <item quantity="one">Blocked — lose <xliff:g id="hearts" example="3">%1$d</xliff:g> heart and the board resets.</item>
+        <item quantity="other">Blocked — lose all <xliff:g id="hearts" example="3">%1$d</xliff:g> hearts and the board resets.</item>
     </plurals>
 
     <!-- ArrowsGameScreen: Shown when no clearable board could be generated for this level. Sentence -->
@@ -41,7 +41,7 @@
     <!-- SettingsScreen: Toggle for flashing the route a blocked arrow tried to take. Noun phrase -->
     <string name="show_routes">Show blocked routes</string>
     <!-- SettingsScreen: Explains what the show-routes toggle does. Sentence -->
-    <string name="show_routes_description">Trace the path a blocked arrow tried to take.</string>
+    <string name="show_routes_description">Trace a blocked arrow\'s path.</string>
 
     <!-- ArrowsBoard: Content description of one arrow. %1$s = the direction it points, e.g. right. %2$d = row number starting at 1, e.g. 3. %3$d = column number starting at 1, e.g. 5 -->
     <string name="cd_arrow">Arrow pointing <xliff:g id="direction" example="right">%1$s</xliff:g> at row <xliff:g id="row" example="3">%2$d</xliff:g>, column <xliff:g id="column" example="5">%3$d</xliff:g></string>

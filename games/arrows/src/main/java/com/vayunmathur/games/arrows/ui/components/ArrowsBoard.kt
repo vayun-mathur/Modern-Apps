@@ -23,23 +23,14 @@ import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import com.vayunmathur.games.arrows.R
-import com.vayunmathur.games.arrows.data.ArrowPiece
 import com.vayunmathur.games.arrows.data.ArrowsGameState
 import com.vayunmathur.games.arrows.data.Direction
-import com.vayunmathur.games.arrows.data.Mirror
 import com.vayunmathur.games.arrows.domain.ArrowsRules
 import com.vayunmathur.games.arrows.platform.ArrowMove
 import com.vayunmathur.library.ui.MaterialTheme
@@ -189,6 +180,7 @@ fun ArrowsBoard(
                             .absoluteOffset(x = cell * (piece.head % cols), y = cell * (piece.head / cols))
                             .size(cell)
                             .clickable(
+                                enabled = !game.isOver,
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null,
                             ) { onTapArrow(piece.id) }

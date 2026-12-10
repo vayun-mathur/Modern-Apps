@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.games.arrows.R
 import com.vayunmathur.games.arrows.data.GameMode
@@ -65,7 +66,8 @@ fun ArrowsGameScreen(
     onOpenGameCenter: () -> Unit,
 ) {
     val daily = state.mode == GameMode.DAILY
-    var confirmRestart by remember { mutableStateOf(false) }
+    var confirmRestart by remember(state.mode, state.level) { mutableStateOf(false) }
+    val isLoading = state.generating || (state.game == null && !state.generationFailed)
     AppScaffold(
         title = {
             GameModeChooser(
@@ -83,7 +85,7 @@ fun ArrowsGameScreen(
                         when (mode) {
                             GameMode.CASUAL -> R.string.mode_casual
                             GameMode.DAILY -> R.string.mode_daily
-                        }
+                        },
                     )
                 },
                 onSelect = actions::setGameMode,
@@ -96,6 +98,8 @@ fun ArrowsGameScreen(
                 onOpenSettings = onOpenSettings,
             )
         },
+        isRefreshing = isLoading,
+        refreshEnabled = false,
     ) { padding ->
         val game = state.game
         when {
@@ -104,17 +108,16 @@ fun ArrowsGameScreen(
                     .fillMaxSize()
                     .padding(padding)
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = Spacing.md),
+                    .padding(horizontal = Spacing.md, vertical = Spacing.md),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(Spacing.md),
+                verticalArrangement = if (state.generationFailed) {
+                    Arrangement.spacedBy(Spacing.md, Alignment.CenterVertically)
+                } else {
+                    Arrangement.spacedBy(Spacing.md)
+                },
             ) {
                 if (daily) DailyStreakText(state.dailyStreak)
-                if (state.generationFailed) GenerationFailed(actions) else Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(Spacing.xxl),
-                    contentAlignment = Alignment.Center,
-                ) { Text("Loading\u2026") }
+                if (state.generationFailed) GenerationFailed(actions)
             }
 
             else -> BoxWithConstraints(
@@ -156,7 +159,8 @@ fun ArrowsGameScreen(
                             Modifier
                                 .widthIn(max = SidePanelMaxWidth)
                                 .fillMaxHeight()
-                                .verticalScroll(rememberScrollState()),
+                                .verticalScroll(rememberScrollState())
+                                .padding(vertical = Spacing.sm),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(Spacing.md, Alignment.CenterVertically),
                         ) {
@@ -166,7 +170,9 @@ fun ArrowsGameScreen(
                     }
                 } else {
                     Column(
-                        Modifier.fillMaxSize(),
+                        Modifier
+                            .fillMaxSize()
+                            .padding(bottom = Spacing.md),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(Spacing.md),
                     ) {
@@ -205,9 +211,14 @@ private fun GenerationFailed(actions: ArrowsGameActions) {
         stringResource(R.string.generation_failed),
         color = MaterialTheme.colorScheme.error,
         textAlign = TextAlign.Center,
+        modifier = Modifier.widthIn(max = BoardMaxWidth),
     )
     Button(onClick = { actions.retryGeneration() }) {
-        Text(stringResource(R.string.try_again))
+        Text(
+            stringResource(R.string.try_again),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -232,12 +243,14 @@ private fun GameStatus(state: ArrowsUiState, actions: ArrowsGameActions, onResta
                 stringResource(R.string.board_cleared),
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.primary,
+                textAlign = TextAlign.Center,
             )
             if (daily) {
                 Text(
                     stringResource(R.string.daily_come_back_tomorrow),
                     style = MaterialTheme.typography.bodyMedium,
                     textAlign = TextAlign.Center,
+                    modifier = Modifier.widthIn(max = BoardMaxWidth),
                 )
             } else {
                 // Disabled while the next board is loading, so a second tap
@@ -245,8 +258,16 @@ private fun GameStatus(state: ArrowsUiState, actions: ArrowsGameActions, onResta
                 Button(
                     onClick = { actions.nextLevel() },
                     enabled = !state.generating,
-                    modifier = Modifier.fillMaxWidth(),
-                ) { Text(stringResource(UiR.string.next_level)) }
+                    modifier = Modifier
+                        .widthIn(max = BoardMaxWidth)
+                        .fillMaxWidth(),
+                ) {
+                    Text(
+                        stringResource(UiR.string.next_level),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
 
@@ -255,11 +276,20 @@ private fun GameStatus(state: ArrowsUiState, actions: ArrowsGameActions, onResta
                 stringResource(R.string.out_of_hearts),
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.error,
+                textAlign = TextAlign.Center,
             )
             Button(
                 onClick = { actions.restartLevel() },
-                modifier = Modifier.fillMaxWidth(),
-            ) { Text(stringResource(R.string.try_again)) }
+                modifier = Modifier
+                    .widthIn(max = BoardMaxWidth)
+                    .fillMaxWidth(),
+            ) {
+                Text(
+                    stringResource(R.string.try_again),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
 
         else -> {
@@ -269,6 +299,7 @@ private fun GameStatus(state: ArrowsUiState, actions: ArrowsGameActions, onResta
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.error,
                     textAlign = TextAlign.Center,
+                    modifier = Modifier.widthIn(max = BoardMaxWidth),
                 )
             }
             if (game.puzzle.mirrors.isNotEmpty() && !state.redirectorHintSeen) {
@@ -280,13 +311,18 @@ private fun GameStatus(state: ArrowsUiState, actions: ArrowsGameActions, onResta
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
+                    modifier = Modifier.widthIn(max = BoardMaxWidth),
                 )
             }
             // Restart puts every arrow back, so only ask when the
             // board has moved: a fresh board restarts into itself.
             val hasProgress = game.removed.isNotEmpty() || game.hearts != STARTING_HEARTS
             OutlinedButton(onClick = { onRestart(hasProgress) }) {
-                Text(stringResource(UiR.string.restart))
+                Text(
+                    stringResource(UiR.string.restart),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }
@@ -298,13 +334,22 @@ private fun GameStatus(state: ArrowsUiState, actions: ArrowsGameActions, onResta
  */
 @Composable
 private fun RedirectorHint(onDismiss: () -> Unit) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(
+        modifier = Modifier.widthIn(max = BoardMaxWidth),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
         Text(
             stringResource(R.string.redirector_hint),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.tertiary,
             textAlign = TextAlign.Center,
         )
-        TextButton(onClick = onDismiss) { Text(stringResource(R.string.got_it)) }
+        TextButton(onClick = onDismiss) {
+            Text(
+                stringResource(R.string.got_it),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
