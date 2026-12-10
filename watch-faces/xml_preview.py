@@ -47,6 +47,7 @@ TIME_VALUES = {
     "DAY_OF_WEEK_S": "THU", "DAY_OF_WEEK_F": "Thursday", "DAY_OF_WEEK": 5, "DAY": 24, "DAY_Z": "24",
     "MONTH": 5, "MONTH_Z": "05", "MONTH_S": "MAY", "YEAR": 2018,
     "SECOND_Z": "36", "MINUTE_Z": "09", "TIMEZONE_ABB": "PDT",
+    "LANGUAGE_TEXT_DIRECTION": 0,
 }
 
 KIND_SAMPLE = {}
@@ -352,10 +353,10 @@ def _color(value, config, extra=None):
     if value is None:
         return (255, 255, 255, 255)
     raw = value.strip()
-    m = re.fullmatch(r"\[CONFIGURATION\.([\w.]+)\.(\d+)\]", raw)
+    m = re.fullmatch(r"\[CONFIGURATION\.([\w.]+?)(?:\.(\d+))?\]", raw)
     if m:
         colors = config.get(m.group(1), [])
-        idx = int(m.group(2))
+        idx = int(m.group(2)) if m.group(2) is not None else 0
         raw = colors[idx] if idx < len(colors) else "#FFFFFFFF"
     elif raw.startswith("[COMPLICATION.") and raw.endswith("]"):
         key = raw[1:-1]
@@ -371,6 +372,144 @@ def _color(value, config, extra=None):
     if re.fullmatch(r"#[0-9A-Fa-f]{6}", raw):
         return tuple(int(raw[i:i + 2], 16) for i in (1, 3, 5)) + (255,)
     return (255, 255, 255, 255)
+
+
+def _skip_quoted(s, i):
+    q = s[i]
+    i += 1
+    n = len(s)
+    while i < n:
+        if s[i] == "\\":
+            i += 2
+            continue
+        if s[i] == q:
+            return i + 1
+        i += 1
+    return n
+
+
+def _find_matching_paren(s, i):
+    depth = 0
+    n = len(s)
+    while i < n:
+        ch = s[i]
+        if ch in ("'", '"'):
+            i = _skip_quoted(s, i)
+            continue
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+            if depth == 0:
+                return i
+        i += 1
+    return -1
+
+
+def _split_top_level(s, sep):
+    parts, start, depth, i, n = [], 0, 0, 0, len(s)
+    while i < n:
+        ch = s[i]
+        if ch in ("'", '"'):
+            i = _skip_quoted(s, i)
+            continue
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth = max(0, depth - 1)
+        elif ch == sep and depth == 0:
+            parts.append(s[start:i])
+            start = i + 1
+        i += 1
+    parts.append(s[start:])
+    return parts
+
+
+def _rewrite_ternary(s):
+    out, i, n = [], 0, len(s)
+    while i < n:
+        ch = s[i]
+        if ch in ("'", '"'):
+            j = _skip_quoted(s, i)
+            out.append(s[i:j])
+            i = j
+        elif ch == "(":
+            j = _find_matching_paren(s, i)
+            if j < 0:
+                out.append(s[i:])
+                break
+            inner = s[i + 1:j]
+            parts = _split_top_level(inner, ",")
+            out.append("(" + ",".join(_rewrite_ternary(p) for p in parts) + ")")
+            i = j + 1
+        else:
+            out.append(ch)
+            i += 1
+    s = "".join(out)
+    # Locate first top-level '?' outside strings/parens.
+    q_idx, i, n = -1, 0, len(s)
+    while i < n:
+        ch = s[i]
+        if ch in ("'", '"'):
+            i = _skip_quoted(s, i)
+            continue
+        if ch == "(":
+            j = _find_matching_paren(s, i)
+            i = j + 1 if j >= 0 else n
+            continue
+        if ch == "?":
+            q_idx = i
+            break
+        i += 1
+    if q_idx < 0:
+        return s
+    depth, c_idx, i = 0, -1, q_idx + 1
+    while i < n:
+        ch = s[i]
+        if ch in ("'", '"'):
+            i = _skip_quoted(s, i)
+            continue
+        if ch == "(":
+            j = _find_matching_paren(s, i)
+            i = j + 1 if j >= 0 else n
+            continue
+        if ch == "?":
+            depth += 1
+        elif ch == ":":
+            if depth == 0:
+                c_idx = i
+                break
+            depth -= 1
+        i += 1
+    if c_idx < 0:
+        return s
+    cond = s[:q_idx].strip()
+    then_part = _rewrite_ternary(s[q_idx + 1:c_idx].strip())
+    else_part = _rewrite_ternary(s[c_idx + 1:].strip())
+    return f"(({then_part}) if ({cond}) else ({else_part}))"
+
+
+def _translate_outside_strings(s):
+    out, i, n = [], 0, len(s)
+    while i < n:
+        if s[i] in ("'", '"'):
+            j = _skip_quoted(s, i)
+            out.append(s[i:j])
+            i = j
+            continue
+        start = i
+        while i < n and s[i] not in ("'", '"'):
+            i += 1
+        seg = s[start:i]
+        seg = re.sub(r"(#[0-9A-Fa-f]{6,8})\b", lambda m: repr(m.group(1)), seg)
+        seg = seg.replace("&&", " and ").replace("||", " or ")
+        seg = re.sub(r"\bnull\b", "None", seg)
+        seg = re.sub(r"\btrue\b", "True", seg, flags=re.IGNORECASE)
+        seg = re.sub(r"\bfalse\b", "False", seg, flags=re.IGNORECASE)
+        seg = re.sub(r"(?<![<>=!])=(?!=)", "==", seg)
+        seg = re.sub(r"!(?!=)", " not ", seg)
+        out.append(seg)
+    return _rewrite_ternary("".join(out))
 
 
 class Renderer:
@@ -409,9 +548,11 @@ class Renderer:
                     for _c in _bf.findall("Character")}
         from PIL import Image
         scene = self.root.find("Scene")
-        bg_val = self._attr(scene, "backgroundColor", "#FF000000")
+        bg_val = self._attr(scene, "backgroundColor", "#FF000000") if scene is not None else "#FF000000"
         bg = _color(bg_val, self.config)
-        self.img = Image.new("RGBA", (450, 450), bg)
+        cw = max(1, int(round(float(self.root.get("width", 450)))))
+        ch = max(1, int(round(float(self.root.get("height", 450)))))
+        self.img = Image.new("RGBA", (cw, ch), bg)
 
     def _parse_configs(self):
         uc = self.root.find("UserConfigurations")
@@ -420,6 +561,8 @@ class Renderer:
         for conf in uc:
             cid = conf.get("id")
             default = self.config_overrides.get(cid, conf.get("defaultValue"))
+            if conf.tag == "BooleanConfiguration" and isinstance(default, str) and default.upper() in ("TRUE", "FALSE"):
+                default = default.upper()
             self.config_default[cid] = default
             if conf.tag == "ColorConfiguration":
                 for opt in conf.findall("ColorOption"):
@@ -465,23 +608,20 @@ class Renderer:
         s = re.sub(r"\[CONFIGURATION\.([\w]+)\.(\d+)\]", cfg_sub, expr)
         s = re.sub(r"\[CONFIGURATION\.([\w]+)\]", cfg_bare_sub, s)
         s = re.sub(r"\[([A-Z_0-9.]+)\]", val_sub, s)
-        # Quote bare WFF hex color literals (#RRGGBB / #AARRGGBB) outside string quotes.
-        s = re.sub(r"('[^']*'|\"[^\"]*\")|(#[0-9A-Fa-f]{6,8})\b",
-                   lambda m: m.group(1) if m.group(1) else repr(m.group(2)), s)
-        s = s.replace("&&", " and ").replace("||", " or ")
-        s = re.sub(r"\bnull\b", "None", s)
-        s = re.sub(r"\btrue\b", "True", s, flags=re.IGNORECASE)
-        s = re.sub(r"\bfalse\b", "False", s, flags=re.IGNORECASE)
-        s = re.sub(r"(?<![<>=!])=(?!=)", "==", s)
-        s = re.sub(r"!(?!=)", " not ", s)
-        if "?" in s and ":" in s:
-            m = re.fullmatch(r"\s*(.+?)\s*\?\s*(.+?)\s*:\s*(.+)\s*", s)
-            if m:
-                s = f"(({m.group(2)}) if ({m.group(1)}) else ({m.group(3)}))"
-        env = {"floor": math.floor, "ceil": math.ceil, "round": round,
-               "clamp": lambda v, lo, hi: max(lo, min(hi, v)),
-               "min": min, "max": max, "abs": abs,
-               "textLength": lambda v: len(str(v)) if v is not None else 0}
+        s = _translate_outside_strings(s)
+        env = {
+            "floor": math.floor, "ceil": math.ceil, "round": round,
+            "clamp": lambda v, lo, hi: max(lo, min(hi, v)),
+            "min": min, "max": max, "abs": abs,
+            "sin": math.sin, "cos": math.cos, "tan": math.tan,
+            "asin": math.asin, "acos": math.acos, "atan": math.atan,
+            "rad": math.radians, "deg": math.degrees,
+            "pow": math.pow, "sqrt": math.sqrt,
+            "log": math.log, "log2": math.log2, "log10": math.log10, "exp": math.exp,
+            "frac": lambda v: v - math.trunc(v),
+            "subText": lambda text, start, end: ("" if text is None else str(text)[int(start):int(end)]),
+            "textLength": lambda v: len(str(v)) if v is not None else 0,
+        }
         try:
             return eval(s, {"__builtins__": {}}, env)
         except Exception:
@@ -494,6 +634,9 @@ class Renderer:
         outline_el = font_el.find("Outline")
         if outline_el is not None:
             return self.resolve_text(outline_el, extra)
+        shadow_el = font_el.find("Shadow")
+        if shadow_el is not None:
+            return self.resolve_text(shadow_el, extra)
         upper_el = font_el.find("Upper")
         if upper_el is not None:
             return self.resolve_text(upper_el, extra).upper()
@@ -507,16 +650,30 @@ class Renderer:
             for p in tmpl.findall("Parameter"):
                 v = self.eval_expr(p.get("expression"), extra)
                 vals.append("" if v is None else v)
-            out, i = fmt, 0
-            for v in vals:
-                for pat in ("%d", "%s"):
-                    j = out.find(pat, i)
-                    if j >= 0:
-                        rep = str(int(v)) if pat == "%d" and isinstance(v, (int, float)) else str(v)
-                        out = out[:j] + rep + out[j + 2:]
-                        i = j + len(rep)
-                        break
-            return out
+            val_iter = iter(vals)
+
+            def _fmt_sub(m):
+                spec = m.group(0)
+                if spec == "%%":
+                    return "%"
+                try:
+                    v = next(val_iter)
+                except StopIteration:
+                    return spec
+                conv = spec[-1]
+                if conv == "d":
+                    try:
+                        return spec % int(v)
+                    except (ValueError, TypeError):
+                        return str(v)
+                if conv == "f":
+                    try:
+                        return spec % float(v)
+                    except (ValueError, TypeError):
+                        return str(v)
+                return str(v)
+
+            return re.sub(r"%%|%[-+#0 ]*\d*(?:\.\d+)?[dfs]", _fmt_sub, fmt)
         return (font_el.text or "").strip()
 
     def font(self, size, family="facefont"):
@@ -543,8 +700,9 @@ class Renderer:
 
     def render(self):
         scene = self.root.find("Scene")
-        for child in scene:
-            self.render_node(child, self.img, 0.0, 0.0, None)
+        if scene is not None:
+            for child in scene:
+                self.render_node(child, self.img, 0.0, 0.0, None)
         UNSUPPORTED_LOG[self.slug] = list(self.unsupported)
         return self.img
 
@@ -552,7 +710,7 @@ class Renderer:
         handler = getattr(self, "tag_" + el.tag, None)
         if handler is None:
             if el.tag not in ("Metadata", "Variant", "BoundingOval", "BoundingBox",
-                              "BoundingArc", "DefaultProviderPolicy", "Expressions"):
+                              "BoundingRoundBox", "BoundingArc", "DefaultProviderPolicy", "Expressions"):
                 self._note(f"tag:{el.tag}")
             return
         handler(el, canvas, ox, oy, extra)
@@ -571,39 +729,77 @@ class Renderer:
             return v
         return el.get(name, default)
 
-    def _alpha(self, el, base=255):
+    def _apply_transforms(self, base, el, target, extra=None):
+        val = float(base)
+        for t in el.findall("Transform"):
+            if t.get("target") != target:
+                continue
+            v = self.eval_expr(t.get("value"), extra)
+            if isinstance(v, (int, float)):
+                if (t.get("mode") or "TO").upper() == "BY":
+                    val += float(v)
+                else:
+                    val = float(v)
+            else:
+                self._note(f"transform-{target}:{t.get('value', '')[:40]}")
+        return val
+
+    def _alpha(self, el, base=255, extra=None):
         a = self._variant_raw(el, "alpha")
         if a is None:
             a = el.get("alpha")
         if a is None:
-            return base
-        try:
-            v = float(a)
-        except ValueError:
-            ev = self.eval_expr(a)
-            v = float(ev) if isinstance(ev, (int, float)) else float(base)
+            v = float(base)
+        else:
+            try:
+                v = float(a)
+            except ValueError:
+                ev = self.eval_expr(a, extra)
+                v = float(ev) if isinstance(ev, (int, float)) else float(base)
+        v = self._apply_transforms(v, el, "alpha", extra)
         return max(0, min(255, int(round(v))))
 
-    def _transform_angle(self, el, extra):
-        for t in el.findall("Transform"):
-            if t.get("target") == "angle":
-                v = self.eval_expr(t.get("value"), extra)
-                if isinstance(v, (int, float)):
-                    return float(v)
-                self._note(f"transform-angle:{t.get('value', '')[:40]}")
-        return 0.0
+    def _resolved_angle(self, el, extra=None):
+        base = float(self._attr(el, "angle", 0) or 0)
+        return self._apply_transforms(base, el, "angle", extra)
+
+    def _find_drawable_png(self, res):
+        if not res:
+            return None
+        for sub in ("drawable", "drawable-nodpi"):
+            path = os.path.join(self.res_dir, sub, res + ".png")
+            if os.path.exists(path):
+                return path
+        return None
 
     def _paste(self, canvas, tile, x, y):
-        if tile is not None:
-            canvas.paste(tile, (int(round(x)), int(round(y))), tile)
+        if tile is None:
+            return
+        ix, iy = int(round(x)), int(round(y))
+        cw, ch = canvas.size
+        tw, th = tile.size
+        if ix >= cw or iy >= ch or ix + tw <= 0 or iy + th <= 0:
+            return
+        sx = max(0, -ix)
+        sy = max(0, -iy)
+        dx = max(0, ix)
+        dy = max(0, iy)
+        w = min(tw - sx, cw - dx)
+        h = min(th - sy, ch - dy)
+        if w <= 0 or h <= 0:
+            return
+        if sx == 0 and sy == 0 and w == tw and h == th:
+            canvas.alpha_composite(tile, dest=(dx, dy))
+        else:
+            canvas.alpha_composite(tile.crop((sx, sy, sx + w, sy + h)), dest=(dx, dy))
 
-    def _tint(self, tile, tint_value):
+    def _tint(self, tile, tint_value, extra=None):
         if tint_value is None:
             return tile
-        if _color(tint_value, self.config) == (255, 255, 255, 255):
+        tint = _color(tint_value, self.config, extra)
+        if tint == (255, 255, 255, 255):
             return tile  # white tint is identity: coloured glyph bitmaps (Create fur) keep their baked colours
         from PIL import Image
-        tint = _color(tint_value, self.config)
         alpha = tile.split()[3]
         solid = Image.new("RGBA", tile.size, tint[:3] + (255,))
         solid.putalpha(alpha.point(lambda a: a * tint[3] // 255))
@@ -611,11 +807,14 @@ class Renderer:
 
     def tag_PartImage(self, el, canvas, ox, oy, extra):
         from PIL import Image
-        alpha = self._alpha(el)
+        alpha = self._alpha(el, extra=extra)
         if alpha <= 0:
             return
-        x, y = ox + float(self._attr(el, "x", 0)), oy + float(self._attr(el, "y", 0))
-        w, h = float(self._attr(el, "width", 0)), float(self._attr(el, "height", 0))
+        gx = self._apply_transforms(float(self._attr(el, "x", 0)), el, "x", extra)
+        gy = self._apply_transforms(float(self._attr(el, "y", 0)), el, "y", extra)
+        x, y = ox + gx, oy + gy
+        w = self._apply_transforms(float(self._attr(el, "width", 0)), el, "width", extra)
+        h = self._apply_transforms(float(self._attr(el, "height", 0)), el, "height", extra)
         img_el = el.find("Image")
         if img_el is None:
             return
@@ -629,71 +828,82 @@ class Renderer:
             icon_name = extra.get(key)
             if not icon_name:
                 return
+            if w <= 0 or h <= 0:
+                return
             tint_str = self._attr(el, "tintColor")
             if tint_str is None and extra.get("_ICON_COLOR"):
                 tint_str = extra["_ICON_COLOR"]
-            tint = _color(tint_str, self.config) if tint_str else (255, 255, 255, 255)
+            tint = _color(tint_str, self.config, extra) if tint_str else (255, 255, 255, 255)
             col = (tint[0], tint[1], tint[2], tint[3] * alpha // 255)
             tile = _draw_sample_icon(icon_name, w, h, col)
-            angle = float(self._attr(el, "angle", 0) or 0) + self._transform_angle(el, extra)
+            angle = self._resolved_angle(el, extra)
             if angle:
-                px = x + float(el.get("pivotX", 0.5)) * w
-                py = y + float(el.get("pivotY", 0.5)) * h
+                px = x + float(self._attr(el, "pivotX", 0.5)) * w
+                py = y + float(self._attr(el, "pivotY", 0.5)) * h
                 layer = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
-                layer.paste(tile, (int(round(x)), int(round(y))))
+                self._paste(layer, tile, x, y)
                 layer = layer.rotate(-angle, resample=Image.BICUBIC, center=(px, py))
-                canvas.paste(layer, (0, 0), layer)
+                self._paste(canvas, layer, 0, 0)
             else:
                 self._paste(canvas, tile, x, y)
             return
-        path = os.path.join(self.res_dir, "drawable", res + ".png")
-        if not os.path.exists(path):
+        path = self._find_drawable_png(res)
+        if path is None:
             self._note(f"missing-resource:{res}")
             return
         tile = Image.open(path).convert("RGBA")
-        if (tile.width, tile.height) != (int(w), int(h)):
-            tile = tile.resize((max(1, int(w)), max(1, int(h))), Image.BICUBIC)
-        tile = self._tint(tile, self._attr(el, "tintColor"))
+        if w <= 0 or h <= 0:
+            if self._attr(el, "width") is not None or self._attr(el, "height") is not None:
+                return
+            w, h = float(tile.width), float(tile.height)
+        tw, th = max(1, int(round(w))), max(1, int(round(h)))
+        if (tile.width, tile.height) != (tw, th):
+            tile = tile.resize((tw, th), Image.BICUBIC)
+        tile = self._tint(tile, self._attr(el, "tintColor"), extra)
         if alpha != 255:
             tile.putalpha(tile.split()[3].point(lambda a: a * alpha // 255))
-        angle = float(self._attr(el, "angle", 0) or 0) + self._transform_angle(el, extra)
+        angle = self._resolved_angle(el, extra)
         if angle:
-            px = x + float(el.get("pivotX", 0.5)) * w
-            py = y + float(el.get("pivotY", 0.5)) * h
+            px = x + float(self._attr(el, "pivotX", 0.5)) * w
+            py = y + float(self._attr(el, "pivotY", 0.5)) * h
             layer = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
             self._paste(layer, tile, x, y)
             layer = layer.rotate(-angle, resample=Image.BICUBIC, center=(px, py))
-            canvas.paste(layer, (0, 0), layer)
+            self._paste(canvas, layer, 0, 0)
         else:
             self._paste(canvas, tile, x, y)
 
     def tag_PartDraw(self, el, canvas, ox, oy, extra):
         from PIL import Image, ImageDraw
-        alpha = self._alpha(el)
+        alpha = self._alpha(el, extra=extra)
         if alpha <= 0:
             return
-        x, y = ox + float(self._attr(el, "x", 0)), oy + float(self._attr(el, "y", 0))
+        gx = self._apply_transforms(float(self._attr(el, "x", 0)), el, "x", extra)
+        gy = self._apply_transforms(float(self._attr(el, "y", 0)), el, "y", extra)
+        x, y = ox + gx, oy + gy
         ss = 3
         pad = 2
-        w = int(float(self._attr(el, "width", 0))) or 450
-        h = int(float(self._attr(el, "height", 0))) or 450
+        w_raw = self._apply_transforms(float(self._attr(el, "width", 0)), el, "width", extra)
+        h_raw = self._apply_transforms(float(self._attr(el, "height", 0)), el, "height", extra)
+        w = max(1, int(round(w_raw))) if w_raw > 0 else canvas.width
+        h = max(1, int(round(h_raw))) if h_raw > 0 else canvas.height
         layer = Image.new("RGBA", (max(1, (w + 2 * pad) * ss), max(1, (h + 2 * pad) * ss)), (0, 0, 0, 0))
         d = ImageDraw.Draw(layer)
         for shape in el:
             if shape.tag in ("Transform", "Variant"):
                 continue
             self._draw_shape(d, shape, ss, extra, pad * ss)
-        layer = layer.resize((w + 2 * pad, h + 2 * pad), Image.BICUBIC)
+        layer = layer.resize((w + 2 * pad, h + 2 * pad), Image.BOX)
         if alpha != 255:
             layer.putalpha(layer.split()[3].point(lambda a: a * alpha // 255))
-        angle = float(self._attr(el, "angle", 0) or 0) + self._transform_angle(el, extra)
+        angle = self._resolved_angle(el, extra)
         if angle:
             full = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
             self._paste(full, layer, x - pad, y - pad)
-            px = x + float(el.get("pivotX", 0.5)) * w
-            py = y + float(el.get("pivotY", 0.5)) * h
+            px = x + float(self._attr(el, "pivotX", 0.5)) * w
+            py = y + float(self._attr(el, "pivotY", 0.5)) * h
             full = full.rotate(-angle, resample=Image.BICUBIC, center=(px, py))
-            canvas.paste(full, (0, 0), full)
+            self._paste(canvas, full, 0, 0)
         else:
             self._paste(canvas, layer, x - pad, y - pad)
 
@@ -707,32 +917,33 @@ class Renderer:
         if stroke is not None and stroke[3] == 0:
             stroke = None
         if shape.tag == "Ellipse":
-            box = [float(shape.get(k)) * ss + off for k in ("x", "y")]
-            box += [(float(shape.get("x")) + float(shape.get("width"))) * ss + off,
-                    (float(shape.get("y")) + float(shape.get("height"))) * ss + off]
+            ex = self._apply_transforms(float(shape.get("x", 0)), shape, "x", extra)
+            ey = self._apply_transforms(float(shape.get("y", 0)), shape, "y", extra)
+            ew = self._apply_transforms(float(shape.get("width", 0)), shape, "width", extra)
+            eh = self._apply_transforms(float(shape.get("height", 0)), shape, "height", extra)
+            if ew <= 0 or eh <= 0:
+                return
+            box = [ex * ss + off, ey * ss + off, (ex + ew) * ss + off - 1, (ey + eh) * ss + off - 1]
             if fill:
                 d.ellipse(box, fill=fill)
             if stroke:
-                d.ellipse(box, outline=stroke, width=max(1, int(thick * ss)))
+                d.ellipse(box, outline=stroke, width=max(1, int(round(thick * ss))))
         elif shape.tag == "Arc":
-            cx, cy = float(shape.get("centerX")) * ss + off, float(shape.get("centerY")) * ss + off
-            rw, rh = float(shape.get("width")) * ss / 2, float(shape.get("height")) * ss / 2
-            start = float(shape.get("startAngle", 0))
-            end = float(shape.get("endAngle", 360))
-            for t in shape.findall("Transform"):
-                v = self.eval_expr(t.get("value"), extra)
-                if isinstance(v, (int, float)):
-                    if t.get("target") == "endAngle":
-                        end = float(v)
-                    elif t.get("target") == "startAngle":
-                        start = float(v)
+            cx = float(shape.get("centerX", 0)) * ss + off
+            cy = float(shape.get("centerY", 0)) * ss + off
+            rw = float(shape.get("width", 0)) * ss / 2
+            rh = float(shape.get("height", shape.get("width", 0))) * ss / 2
+            if rw <= 0 or rh <= 0:
+                return
+            start = self._apply_transforms(float(shape.get("startAngle", 0)), shape, "startAngle", extra)
+            end = self._apply_transforms(float(shape.get("endAngle", 360)), shape, "endAngle", extra)
             ccw = shape.get("direction") == "COUNTER_CLOCKWISE"
             wstroke_el = shape.find("WeightedStroke")
             if wstroke_el is not None:
                 wthick = float(wstroke_el.get("thickness", 1))
                 w_ss = max(1, int(round(wthick * ss)))
                 half = wthick * ss / 2.0
-                sbox = [cx - rw - half, cy - rh - half, cx + rw + half, cy + rh + half]
+                sbox = [cx - rw - half, cy - rh - half, cx + rw + half - 1, cy + rh + half - 1]
                 raw_cols = wstroke_el.get("colors", "")
                 if raw_cols.startswith("[") and raw_cols.endswith("]"):
                     col_list = (extra or {}).get(raw_cols[1:-1]) or []
@@ -748,8 +959,10 @@ class Renderer:
                     interp = raw_interp.upper() == "TRUE"
                 cap_round = wstroke_el.get("cap", "BUTT") == "ROUND"
                 a_start, a_end = (end, start) if ccw else (start, end)
+                if a_end < a_start:
+                    a_end += 360.0 * math.ceil((a_start - a_end) / 360.0)
                 sweep = a_end - a_start
-                if cols and abs(sweep) > 0.01:
+                if cols and sweep > 0.01:
                     if len(cols) == 1 or not interp:
                         raw_w = wstroke_el.get("weights", "")
                         if raw_w.startswith("[") and raw_w.endswith("]"):
@@ -760,6 +973,9 @@ class Renderer:
                             wts = [float(x) for x in raw_w.split()]
                         else:
                             wts = [1.0] * len(cols)
+                        wts = [max(0.0, float(w)) for w in wts[:len(cols)]]
+                        if len(wts) < len(cols):
+                            wts.extend([1.0] * (len(cols) - len(wts)))
                         gap = float(wstroke_el.get("discreteGap", 0))
                         tot_w = sum(wts) or 1.0
                         avail = max(0.1, sweep - gap * max(0, len(cols) - 1))
@@ -768,43 +984,44 @@ class Renderer:
                             seg = avail * (wt / tot_w)
                             if seg >= 359.9:
                                 d.ellipse(sbox, outline=col, width=w_ss)
-                            else:
+                            elif seg > 0.01:
                                 d.arc(sbox, cur - 90, cur + seg - 90, fill=col, width=w_ss)
                                 if cap_round:
                                     for ang in (cur, cur + seg):
                                         a = math.radians(ang - 90)
                                         ex, ey = cx + rw * math.cos(a), cy + rh * math.sin(a)
-                                        d.ellipse([ex - half, ey - half, ex + half, ey + half], fill=col)
+                                        d.ellipse([ex - half, ey - half, ex + half - 1, ey + half - 1], fill=col)
                             cur += seg + gap
                     else:
                         steps = max(24, int(abs(sweep) * 2))
                         for i in range(steps):
                             t0 = i / steps
                             t1 = (i + 1) / steps
-                            pos = t0 * (len(cols) - 1)
+                            pos = (i / max(1, steps - 1)) * (len(cols) - 1)
                             ci = min(len(cols) - 2, int(pos))
                             f = pos - ci
                             c0, c1 = cols[ci], cols[ci + 1]
                             col = tuple(int(c0[k] + (c1[k] - c0[k]) * f) for k in range(4))
                             a0 = a_start + sweep * t0
-                            a1 = a_start + sweep * t1
-                            d.arc(sbox, a0 - 90, a1 - 90 + 0.4, fill=col, width=w_ss)
+                            a1 = min(a_start + sweep * t1 + 0.4, a_end)
+                            d.arc(sbox, a0 - 90, a1 - 90, fill=col, width=w_ss)
                         if cap_round:
                             for ang, col in ((a_start, cols[0]), (a_end, cols[-1])):
                                 a = math.radians(ang - 90)
                                 ex, ey = cx + rw * math.cos(a), cy + rh * math.sin(a)
-                                d.ellipse([ex - half, ey - half, ex + half, ey + half], fill=col)
+                                d.ellipse([ex - half, ey - half, ex + half - 1, ey + half - 1], fill=col)
             else:
-                box = [cx - rw, cy - rh, cx + rw, cy + rh]
-                ps, pe = start - 90, end - 90
+                box = [cx - rw, cy - rh, cx + rw - 1, cy + rh - 1]
+                ps, pe = (end - 90, start - 90) if ccw else (start - 90, end - 90)
                 if fill:
-                    d.pieslice(box, ps, pe, fill=fill)
+                    if abs(end - start) >= 359.9:
+                        d.ellipse(box, fill=fill)
+                    elif abs(end - start) > 0.01:
+                        d.pieslice(box, ps, pe, fill=fill)
                 if stroke:
                     t_px = thick * ss
-                    sbox = [cx - rw - t_px / 2, cy - rh - t_px / 2, cx + rw + t_px / 2, cy + rh + t_px / 2]
-                    if ccw:
-                        ps, pe = end - 90, start - 90
-                    if abs((end - start) % 360) < 0.01 and abs(end - start) >= 359.9:
+                    sbox = [cx - rw - t_px / 2, cy - rh - t_px / 2, cx + rw + t_px / 2 - 1, cy + rh + t_px / 2 - 1]
+                    if abs(end - start) >= 359.9:
                         d.ellipse(sbox, outline=stroke, width=max(1, int(round(t_px))))
                     elif abs(end - start) > 0.01:
                         d.arc(sbox, ps, pe, fill=stroke, width=max(1, int(round(t_px))))
@@ -813,35 +1030,27 @@ class Renderer:
                                 a = math.radians(ang - 90)
                                 ex, ey = cx + rw * math.cos(a), cy + rh * math.sin(a)
                                 r = t_px / 2
-                                d.ellipse([ex - r, ey - r, ex + r, ey + r], fill=stroke)
+                                d.ellipse([ex - r, ey - r, ex + r - 1, ey + r - 1], fill=stroke)
         elif shape.tag in ("Rectangle", "RoundRectangle"):
-            box = [float(shape.get(k)) * ss + off for k in ("x", "y")]
-            box += [(float(shape.get("x")) + float(shape.get("width"))) * ss + off,
-                    (float(shape.get("y")) + float(shape.get("height"))) * ss + off]
-            r = float(shape.get("cornerRadiusX", 0)) * ss if shape.tag == "RoundRectangle" else 0
+            rx0 = self._apply_transforms(float(shape.get("x", 0)), shape, "x", extra)
+            ry0 = self._apply_transforms(float(shape.get("y", 0)), shape, "y", extra)
+            rw0 = self._apply_transforms(float(shape.get("width", 0)), shape, "width", extra)
+            rh0 = self._apply_transforms(float(shape.get("height", 0)), shape, "height", extra)
+            if rw0 <= 0 or rh0 <= 0:
+                return
+            box = [rx0 * ss + off, ry0 * ss + off, (rx0 + rw0) * ss + off - 1, (ry0 + rh0) * ss + off - 1]
+            r = max(0.0, float(shape.get("cornerRadiusX", shape.get("cornerRadiusY", 0))) * ss) if shape.tag == "RoundRectangle" else 0
             if r:
                 d.rounded_rectangle(box, radius=r, fill=fill, outline=stroke,
-                                    width=max(1, int(thick * ss)) if stroke else 1)
+                                    width=max(1, int(round(thick * ss))) if stroke else 1)
             else:
                 d.rectangle(box, fill=fill, outline=stroke,
-                            width=max(1, int(thick * ss)) if stroke else 1)
+                            width=max(1, int(round(thick * ss))) if stroke else 1)
         elif shape.tag == "Line":
-            sx0 = float(shape.get("startX", 0))
-            sy0 = float(shape.get("startY", 0))
-            ex0 = float(shape.get("endX", 0))
-            ey0 = float(shape.get("endY", 0))
-            for t in shape.findall("Transform"):
-                v = self.eval_expr(t.get("value"), extra)
-                if isinstance(v, (int, float)):
-                    tgt = t.get("target")
-                    if tgt == "endX":
-                        ex0 = float(v)
-                    elif tgt == "startX":
-                        sx0 = float(v)
-                    elif tgt == "endY":
-                        ey0 = float(v)
-                    elif tgt == "startY":
-                        sy0 = float(v)
+            sx0 = self._apply_transforms(float(shape.get("startX", 0)), shape, "startX", extra)
+            sy0 = self._apply_transforms(float(shape.get("startY", 0)), shape, "startY", extra)
+            ex0 = self._apply_transforms(float(shape.get("endX", 0)), shape, "endX", extra)
+            ey0 = self._apply_transforms(float(shape.get("endY", 0)), shape, "endY", extra)
             x1, y1 = sx0 * ss + off, sy0 * ss + off
             x2, y2 = ex0 * ss + off, ey0 * ss + off
             wstroke_el = shape.find("WeightedStroke")
@@ -873,6 +1082,9 @@ class Renderer:
                             wts = [float(x) for x in raw_w.split()]
                         else:
                             wts = [1.0] * len(cols)
+                        wts = [max(0.0, float(w)) for w in wts[:len(cols)]]
+                        if len(wts) < len(cols):
+                            wts.extend([1.0] * (len(cols) - len(wts)))
                         gap_px = float(wstroke_el.get("discreteGap", 0)) * ss
                         tot_w = sum(wts) or 1.0
                         avail = max(1.0, length - gap_px * max(0, len(cols) - 1))
@@ -891,7 +1103,7 @@ class Renderer:
                         steps = max(16, int(length / 2))
                         for i in range(steps):
                             t0, t1 = i / steps, (i + 1) / steps
-                            pos = t0 * (len(cols) - 1)
+                            pos = (i / max(1, steps - 1)) * (len(cols) - 1)
                             ci = min(len(cols) - 2, int(pos))
                             f = pos - ci
                             c0, c1 = cols[ci], cols[ci + 1]
@@ -901,11 +1113,16 @@ class Renderer:
                             d.ellipse([x1 - half, y1 - half, x1 + half, y1 + half], fill=cols[0])
                             d.ellipse([x2 - half, y2 - half, x2 + half, y2 + half], fill=cols[-1])
             elif stroke:
-                d.line([x1, y1, x2, y2], fill=stroke, width=max(1, int(thick * ss)))
+                w_ss = max(1, int(round(thick * ss)))
+                d.line([x1, y1, x2, y2], fill=stroke, width=w_ss)
+                if stroke_el is not None and stroke_el.get("cap") == "ROUND":
+                    half = thick * ss / 2.0
+                    d.ellipse([x1 - half, y1 - half, x1 + half, y1 + half], fill=stroke)
+                    d.ellipse([x2 - half, y2 - half, x2 + half, y2 + half], fill=stroke)
         else:
             self._note(f"shape:{shape.tag}")
 
-    def _bitmap_tile(self, text, font_el):
+    def _bitmap_tile(self, text, font_el, extra=None):
         # BitmapFont (family="traced"): compose the shipped bf_*.png
         # glyphs, tinted to the element colour and scaled so the glyph
         # cell height equals the element size (WFF BitmapFont scaling).
@@ -915,30 +1132,28 @@ class Renderer:
             self._note(f"bitmapfont:{font_el.get('family')}")
             return None
         size = float(font_el.get("size", 20))
-        color = _color(font_el.get("color"), self.config)
+        nh = max(1, int(round(size)))
         parts, total_w = [], 0
         for ch in text:
             if ch not in chars:
                 continue
             res, cw, chh = chars[ch]
-            path = os.path.join(self.res_dir, "drawable", res + ".png")
-            if not os.path.exists(path):
-                path = os.path.join(self.res_dir, "drawable-nodpi", res + ".png")
-            if not os.path.exists(path):
+            path = self._find_drawable_png(res)
+            if path is None:
                 self._note(f"bitmapfont-resource:{res}")
                 continue
             glyph = Image.open(path).convert("RGBA")
             scale = size / chh if chh else 1.0
-            nw, nh = max(1, int(round(cw * scale))), max(1, int(round(size)))
+            nw = max(1, int(round(cw * scale)))
             glyph = glyph.resize((nw, nh), Image.LANCZOS)
-            parts.append(self._tint(glyph, font_el.get("color")))
+            parts.append(self._tint(glyph, font_el.get("color"), extra))
             total_w += nw
         if not parts:
             return None
-        tile = Image.new("RGBA", (total_w, int(round(size))), (0, 0, 0, 0))
+        tile = Image.new("RGBA", (total_w, nh), (0, 0, 0, 0))
         x = 0
         for glyph in parts:
-            tile.paste(glyph, (x, 0), glyph)
+            self._paste(tile, glyph, x, 0)
             x += glyph.width
         return tile
 
@@ -947,15 +1162,15 @@ class Renderer:
         if not text:
             return None
         if font_el is not None and font_el.tag == "BitmapFont":
-            return self._bitmap_tile(text, font_el)
+            return self._bitmap_tile(text, font_el, extra)
         size = float(font_el.get("size", 20)) if font_el is not None else 20
-        color = _color(font_el.get("color"), self.config) if font_el is not None else (255, 255, 255, 255)
+        color = _color(font_el.get("color"), self.config, extra) if font_el is not None else (255, 255, 255, 255)
         outline_el = font_el.find("Outline") if font_el is not None else None
         stroke_w = 0
         stroke_col = None
         if outline_el is not None:
             stroke_w = max(1, int(round(float(outline_el.get("width", 2)))))
-            stroke_col = _color(outline_el.get("color"), self.config)
+            stroke_col = _color(outline_el.get("color"), self.config, extra)
         f = self.font(size, font_el.get("family", "facefont") if font_el is not None else "facefont")
         spacing = 0
         if font_el is not None and font_el.get("letterSpacing"):
@@ -964,11 +1179,11 @@ class Renderer:
             except ValueError:
                 spacing = 0
         tmp = ImageDraw.Draw(Image.new("RGBA", (4, 4)))
-        if spacing:
-            width = sum(f.getlength(ch) + spacing for ch in text)
-        else:
-            width = f.getlength(text)
         box = tmp.textbbox((0, 0), text, font=f, stroke_width=stroke_w)
+        if spacing:
+            width = sum(f.getlength(ch) for ch in text) + spacing * max(0, len(text) - 1)
+        else:
+            width = max(f.getlength(text), float(box[2] - box[0]))
         pad = 2 + stroke_w
         w = max(1, int(math.ceil(width)) + 2 * pad)
         h = max(1, int(box[3] - box[1]) + 2 * pad)
@@ -999,12 +1214,15 @@ class Renderer:
 
     def tag_PartText(self, el, canvas, ox, oy, extra):
         from PIL import Image
-        alpha = self._alpha(el)
+        alpha = self._alpha(el, extra=extra)
         if alpha <= 0:
             return
-        x, y = ox + float(self._attr(el, "x", 0)), oy + float(self._attr(el, "y", 0))
-        w, h = float(self._attr(el, "width", 0)), float(self._attr(el, "height", 0))
-        angle = float(self._attr(el, "angle", 0) or 0) + self._transform_angle(el, extra)
+        gx = self._apply_transforms(float(self._attr(el, "x", 0)), el, "x", extra)
+        gy = self._apply_transforms(float(self._attr(el, "y", 0)), el, "y", extra)
+        x, y = ox + gx, oy + gy
+        w = self._apply_transforms(float(self._attr(el, "width", 0)), el, "width", extra)
+        h = self._apply_transforms(float(self._attr(el, "height", 0)), el, "height", extra)
+        angle = self._resolved_angle(el, extra)
         layer_target = canvas
         if angle or alpha != 255:
             layer_target = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
@@ -1023,10 +1241,10 @@ class Renderer:
             if alpha != 255:
                 layer_target.putalpha(layer_target.split()[3].point(lambda a: a * alpha // 255))
             if angle:
-                px = x + float(el.get("pivotX", 0.5)) * w
-                py = y + float(el.get("pivotY", 0.5)) * h
+                px = x + float(self._attr(el, "pivotX", 0.5)) * w
+                py = y + float(self._attr(el, "pivotY", 0.5)) * h
                 layer_target = layer_target.rotate(-angle, resample=Image.BICUBIC, center=(px, py))
-            canvas.paste(layer_target, (0, 0), layer_target)
+            self._paste(canvas, layer_target, 0, 0)
 
     def _text_circular(self, el, canvas, ox, oy, extra):
         from PIL import Image
@@ -1036,9 +1254,11 @@ class Renderer:
         text = self.resolve_text(font_el, extra)
         if not text:
             return
-        cx = ox + float(el.get("centerX"))
-        cy = oy + float(el.get("centerY"))
-        r = float(el.get("width")) / 2
+        cx = ox + float(el.get("centerX", 0))
+        cy = oy + float(el.get("centerY", 0))
+        r = float(el.get("width", 0)) / 2
+        if r <= 0:
+            return
         start, end = float(el.get("startAngle", 0)), float(el.get("endAngle", 360))
         clockwise = el.get("direction", "CLOCKWISE") != "COUNTER_CLOCKWISE"
         align = el.get("align", "CENTER")
@@ -1049,7 +1269,7 @@ class Renderer:
                 spacing = float(font_el.get("letterSpacing"))
             except ValueError:
                 spacing = 0.0
-        widths = [f.getlength(ch) + spacing for ch in text]
+        widths = [f.getlength(ch) + (spacing if i < len(text) - 1 else 0.0) for i, ch in enumerate(text)]
         total_ang = sum(widths) / max(r, 1) * 180 / math.pi
         if align == "START":
             cur = start
@@ -1063,12 +1283,15 @@ class Renderer:
                 mid = ((start + end + 360) / 2) % 360
             cur = mid - total_ang / 2 if clockwise else mid + total_ang / 2
         from PIL import ImageDraw
-        color = _color(font_el.get("color"), self.config) if font_el is not None else (255, 255, 255, 255)
+        color = _color(font_el.get("color"), self.config, extra) if font_el is not None else (255, 255, 255, 255)
+        outline_el = font_el.find("Outline") if font_el is not None else None
+        stroke_w = max(1, int(round(float(outline_el.get("width", 2))))) if outline_el is not None else 0
+        stroke_col = _color(outline_el.get("color"), self.config, extra) if outline_el is not None else None
         tmp = ImageDraw.Draw(Image.new("RGBA", (4, 4)))
-        ref_box = tmp.textbbox((0, 0), "H0", font=f)
+        ref_box = tmp.textbbox((0, 0), "H0", font=f, stroke_width=stroke_w)
         cap_top, cap_bot = ref_box[1], ref_box[3]
         cap_h = max(1, cap_bot - cap_top)
-        line_h = max(1, int(cap_h) + 4)
+        line_h = max(1, int(cap_h) + 4 + 2 * stroke_w)
         # Match dwf-runtime LT1/b.q default CENTER vertical alignment:
         # vOffset = (ascent - descent) / 2 shifts baseline inward (CW) or outward (CCW) from r.
         if self.slug in ("arts_culture", "chronograph", "expedition"):
@@ -1086,9 +1309,10 @@ class Renderer:
             if not ch.strip():
                 cur += step if clockwise else -step
                 continue
-            gw = max(1, int(math.ceil(f.getlength(ch))) + 4)
+            gw = max(1, int(math.ceil(f.getlength(ch))) + 4 + 2 * stroke_w)
             tile = Image.new("RGBA", (gw, line_h), (0, 0, 0, 0))
-            ImageDraw.Draw(tile).text((2, 2 - cap_top), ch, font=f, fill=color)
+            ImageDraw.Draw(tile).text((2 + stroke_w, 2 + stroke_w - cap_top), ch, font=f, fill=color,
+                                      stroke_width=stroke_w, stroke_fill=stroke_col)
             rad = math.radians(a)
             px, py = cx + r_cap_mid * math.sin(rad), cy - r_cap_mid * math.cos(rad)
             rot = -a if clockwise else 180 - a
@@ -1098,7 +1322,7 @@ class Renderer:
 
     def tag_DigitalClock(self, el, canvas, ox, oy, extra):
         from PIL import Image
-        alpha = self._alpha(el)
+        alpha = self._alpha(el, extra=extra)
         if alpha <= 0:
             return
         dx, dy = ox + float(self._attr(el, "x", 0)), oy + float(self._attr(el, "y", 0))
@@ -1110,22 +1334,39 @@ class Renderer:
                 self.render_node(child, target, dx, dy, extra)
         if target is not canvas:
             target.putalpha(target.split()[3].point(lambda a: a * alpha // 255))
-            canvas.paste(target, (0, 0), target)
+            self._paste(canvas, target, 0, 0)
 
     def _time_text(self, el, canvas, ox, oy, extra):
-        alpha = self._alpha(el)
+        alpha = self._alpha(el, extra=extra)
         if alpha <= 0:
             return
         fmt = el.get("format", "hh:mm")
-        hh, mm, ss = self.values["HOUR_1_12"], self.values["MINUTE"], self.values["SECOND"]
-        if fmt in ("hh", "h"):
-            text = f"{hh:02d}" if fmt == "hh" else str(hh)
+        hour_fmt = (el.get("hourFormat") or "SYNC_TO_DEVICE").upper()
+        use_24 = (hour_fmt in ("24", "TWENTY_FOUR")
+                  or (hour_fmt == "SYNC_TO_DEVICE" and bool(self.values.get("IS_24_HOUR_MODE"))))
+        hh12, hh24 = self.values["HOUR_1_12"], self.values["HOUR_0_23"]
+        hh = hh24 if use_24 else hh12
+        mm, ss = self.values["MINUTE"], self.values["SECOND"]
+        if fmt in ("hh", "h", "HH", "H"):
+            val = hh24 if fmt[0] == "H" else hh
+            text = f"{val:02d}" if len(fmt) == 2 else str(val)
         elif fmt == "mm":
             text = f"{mm:02d}"
         elif fmt == "ss":
             text = f"{ss:02d}"
         else:
-            text = fmt.replace("hh", f"{hh:02d}").replace("h", str(hh)).replace("mm", f"{mm:02d}").replace("ss", f"{ss:02d}")
+            def _sub_tok(m):
+                tok = m.group(0)
+                if tok == "HH": return f"{hh24:02d}"
+                if tok == "H": return str(hh24)
+                if tok == "hh": return f"{hh:02d}"
+                if tok == "h": return str(hh)
+                if tok == "mm": return f"{mm:02d}"
+                if tok == "m": return str(mm)
+                if tok == "ss": return f"{ss:02d}"
+                if tok == "s": return str(ss)
+                return tok
+            text = re.sub(r"HH|H|hh|h|mm|m|ss|s", _sub_tok, fmt)
         font_el = el.find("Font")
         if font_el is None:
             font_el = el.find("BitmapFont")
@@ -1138,7 +1379,7 @@ class Renderer:
 
     def tag_AnalogClock(self, el, canvas, ox, oy, extra):
         from PIL import Image
-        clock_alpha = self._alpha(el)
+        clock_alpha = self._alpha(el, extra=extra)
         if clock_alpha <= 0:
             return
         ax = ox + float(self._attr(el, "x", 0))
@@ -1149,53 +1390,46 @@ class Renderer:
         for hand in el:
             if hand.tag not in angles:
                 continue
-            halpha = self._alpha(hand) * clock_alpha // 255
+            halpha = self._alpha(hand, extra=extra) * clock_alpha // 255
             if halpha <= 0:
                 continue
             res = hand.get("resource")
-            path = os.path.join(self.res_dir, "drawable", res + ".png")
-            if not os.path.exists(path):
+            path = self._find_drawable_png(res)
+            if path is None:
                 self._note(f"missing-resource:{res}")
                 continue
             x = ax + float(self._attr(hand, "x", 0)); y = ay + float(self._attr(hand, "y", 0))
             w, h = float(self._attr(hand, "width", 0)), float(self._attr(hand, "height", 0))
             tile = Image.open(path).convert("RGBA")
-            if (tile.width, tile.height) != (int(w), int(h)):
-                tile = tile.resize((max(1, int(w)), max(1, int(h))), Image.BICUBIC)
-            tile = self._tint(tile, self._attr(hand, "tintColor"))
+            if w <= 0 or h <= 0:
+                if self._attr(hand, "width") is not None or self._attr(hand, "height") is not None:
+                    continue
+                w, h = float(tile.width), float(tile.height)
+            tw, th = max(1, int(round(w))), max(1, int(round(h)))
+            if (tile.width, tile.height) != (tw, th):
+                tile = tile.resize((tw, th), Image.BICUBIC)
+            tile = self._tint(tile, self._attr(hand, "tintColor"), extra)
             if halpha != 255:
                 tile.putalpha(tile.split()[3].point(lambda a: a * halpha // 255))
             layer = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
-            if self.slug == "analog_arcs":
-                layer.paste(tile, (int(round(x)), int(round(y))))
-                _resample = Image.BILINEAR
-            else:
-                self._paste(layer, tile, x, y)
-                _resample = Image.BICUBIC
-            px = x + float(hand.get("pivotX", 0.5)) * w
-            py = y + float(hand.get("pivotY", 0.5)) * h
+            self._paste(layer, tile, x, y)
+            _resample = Image.BILINEAR if self.slug == "analog_arcs" else Image.BICUBIC
+            px = x + float(self._attr(hand, "pivotX", 0.5)) * w
+            py = y + float(self._attr(hand, "pivotY", 0.5)) * h
             layer = layer.rotate(-angles[hand.tag], resample=_resample, center=(px, py))
-            canvas.paste(layer, (0, 0), layer)
+            self._paste(canvas, layer, 0, 0)
 
     def tag_Group(self, el, canvas, ox, oy, extra):
         from PIL import Image
-        alpha = self._alpha(el)
+        alpha = self._alpha(el, extra=extra)
         if alpha <= 0:
             return
-        gx = float(self._attr(el, "x", 0))
-        gy = float(self._attr(el, "y", 0))
-        for t in el.findall("Transform"):
-            tgt = t.get("target")
-            if tgt in ("x", "y"):
-                v = self.eval_expr(t.get("value"), extra)
-                if isinstance(v, (int, float)):
-                    if tgt == "x":
-                        gx = float(v)
-                    else:
-                        gy = float(v)
+        gx = self._apply_transforms(float(self._attr(el, "x", 0)), el, "x", extra)
+        gy = self._apply_transforms(float(self._attr(el, "y", 0)), el, "y", extra)
         x, y = ox + gx, oy + gy
-        w, h = float(self._attr(el, "width", 0)), float(self._attr(el, "height", 0))
-        angle = float(self._attr(el, "angle", 0) or 0) + self._transform_angle(el, extra)
+        w = self._apply_transforms(float(self._attr(el, "width", 0)), el, "width", extra)
+        h = self._apply_transforms(float(self._attr(el, "height", 0)), el, "height", extra)
+        angle = self._resolved_angle(el, extra)
         target = canvas
         if angle or alpha != 255:
             target = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
@@ -1206,10 +1440,10 @@ class Renderer:
             if alpha != 255:
                 target.putalpha(target.split()[3].point(lambda a: a * alpha // 255))
             if angle:
-                px = x + float(el.get("pivotX", 0.5)) * w
-                py = y + float(el.get("pivotY", 0.5)) * h
+                px = x + float(self._attr(el, "pivotX", 0.5)) * w
+                py = y + float(self._attr(el, "pivotY", 0.5)) * h
                 target = target.rotate(-angle, resample=Image.BICUBIC, center=(px, py))
-            canvas.paste(target, (0, 0), target)
+            self._paste(canvas, target, 0, 0)
 
     def tag_Condition(self, el, canvas, ox, oy, extra):
         exprs = {}
@@ -1253,7 +1487,7 @@ class Renderer:
             self._slot_index += 1
         if not self.sample_complications:
             return
-        slot_alpha = self._alpha(el)
+        slot_alpha = self._alpha(el, extra=extra)
         if slot_alpha <= 0:
             return
         sid = el.get("slotId")
@@ -1353,14 +1587,17 @@ class Renderer:
             for child in comp:
                 self.render_node(child, canvas, sx, sy, comp_extra)
         else:
-            target = canvas.copy()
+            from PIL import ImageChops
+            target = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
             for child in comp:
                 self.render_node(child, target, sx, sy, comp_extra)
             if clip_mask is None:
-                clip_mask = Image.new("L", canvas.size, slot_alpha)
-            elif slot_alpha != 255:
-                clip_mask = clip_mask.point(lambda a: a * slot_alpha // 255)
-            canvas.paste(target, (0, 0), clip_mask)
+                target.putalpha(target.split()[3].point(lambda a: a * slot_alpha // 255))
+            else:
+                if slot_alpha != 255:
+                    clip_mask = clip_mask.point(lambda a: a * slot_alpha // 255)
+                target.putalpha(ImageChops.multiply(target.split()[3], clip_mask))
+            self._paste(canvas, target, 0, 0)
 
     def _slot_clip_mask(self, el, size, sx, sy):
         from PIL import Image, ImageDraw
@@ -1370,7 +1607,7 @@ class Renderer:
         arc = el.find("BoundingArc")
         if oval is None and box is None and rbox is None and arc is None:
             return None
-        ss = 2
+        ss = 3
         mw, mh = size[0] * ss, size[1] * ss
         mask = Image.new("L", (mw, mh), 0)
         d = ImageDraw.Draw(mask)
@@ -1379,20 +1616,23 @@ class Renderer:
             y = (sy + float(oval.get("y", 0))) * ss
             w = float(oval.get("width", el.get("width", 0))) * ss
             h = float(oval.get("height", el.get("height", 0))) * ss
-            d.ellipse([x, y, x + w, y + h], fill=255)
+            if w > 0 and h > 0:
+                d.ellipse([x, y, x + w - 1, y + h - 1], fill=255)
         elif rbox is not None:
             x = (sx + float(rbox.get("x", 0))) * ss
             y = (sy + float(rbox.get("y", 0))) * ss
             w = float(rbox.get("width", el.get("width", 0))) * ss
             h = float(rbox.get("height", el.get("height", 0))) * ss
-            rad = float(rbox.get("cornerRadius", 0)) * ss
-            d.rounded_rectangle([x, y, x + w, y + h], radius=rad, fill=255)
+            rad = max(0.0, float(rbox.get("cornerRadius", 0)) * ss)
+            if w > 0 and h > 0:
+                d.rounded_rectangle([x, y, x + w - 1, y + h - 1], radius=rad, fill=255)
         elif box is not None:
             x = (sx + float(box.get("x", 0))) * ss
             y = (sy + float(box.get("y", 0))) * ss
             w = float(box.get("width", el.get("width", 0))) * ss
             h = float(box.get("height", el.get("height", 0))) * ss
-            d.rectangle([x, y, x + w, y + h], fill=255)
+            if w > 0 and h > 0:
+                d.rectangle([x, y, x + w - 1, y + h - 1], fill=255)
         elif arc is not None:
             # dwf-runtime Ll1/a.h: outerRect = width x height, innerRect = outerRect.inset(thickness, thickness)
             cx = (sx + float(arc.get("centerX", 0))) * ss
@@ -1407,17 +1647,21 @@ class Renderer:
                 ps, pe = a1 - 90.0, a0 - 90.0
             else:
                 ps, pe = a0 - 90.0, a1 - 90.0
-            d.pieslice([cx - rx, cy - ry, cx + rx, cy + ry], ps, pe, fill=255)
-            irx, iry = max(0.0, rx - th), max(0.0, ry - th)
-            if irx > 0 and iry > 0:
-                d.ellipse([cx - irx, cy - iry, cx + irx, cy + iry], fill=0)
-            if str(arc.get("isRoundEdge", "false")).lower() == "true":
-                rm_x, rm_y = rx - th / 2.0, ry - th / 2.0
-                cr = th / 2.0
-                for ang in (a0, a1):
-                    rad = math.radians(ang)
-                    ex, ey = cx + rm_x * math.sin(rad), cy - rm_y * math.cos(rad)
-                    d.ellipse([ex - cr, ey - cr, ex + cr, ey + cr], fill=255)
+            if rx > 0 and ry > 0:
+                if abs(a1 - a0) >= 359.9:
+                    d.ellipse([cx - rx, cy - ry, cx + rx - 1, cy + ry - 1], fill=255)
+                else:
+                    d.pieslice([cx - rx, cy - ry, cx + rx - 1, cy + ry - 1], ps, pe, fill=255)
+                irx, iry = max(0.0, rx - th), max(0.0, ry - th)
+                if irx > 0 and iry > 0:
+                    d.ellipse([cx - irx, cy - iry, cx + irx - 1, cy + iry - 1], fill=0)
+                if str(arc.get("isRoundEdge", "false")).lower() == "true":
+                    rm_x, rm_y = max(0.0, rx - th / 2.0), max(0.0, ry - th / 2.0)
+                    cr = th / 2.0
+                    for ang in (a0, a1):
+                        rad = math.radians(ang)
+                        ex, ey = cx + rm_x * math.sin(rad), cy - rm_y * math.cos(rad)
+                        d.ellipse([ex - cr, ey - cr, ex + cr - 1, ey + cr - 1], fill=255)
         return mask.resize(size, Image.BOX)
 
     def tag_ListConfiguration(self, el, canvas, ox, oy, extra):
@@ -1476,15 +1720,28 @@ def audit_per_type(slug, config_overrides=None, out_dir=None):
     # Auto-enable layout-gated slots (e.g. trackLeft/trackRight when layout="linear")
     base_renderer = Renderer(slug, sample_complications=True, config_overrides=config_overrides)
     scene = base_renderer.root.find("Scene")
-    slots = list(scene.iter("ComplicationSlot")) if scene is not None else []
+    slots = []
+
+    def _gather_slots(node, ox, oy):
+        if node.tag == "Group":
+            ox += float(node.get("x", 0))
+            oy += float(node.get("y", 0))
+        if node.tag == "ComplicationSlot":
+            slots.append((node, ox, oy))
+            return
+        for ch in node:
+            _gather_slots(ch, ox, oy)
+
+    if scene is not None:
+        _gather_slots(scene, 0.0, 0.0)
     results = []
-    for slot_el in slots:
+    for slot_el, slot_ox, slot_oy in slots:
         sid = slot_el.get("slotId")
         supported = (slot_el.get("supportedTypes") or "").split()
         comps = {c.get("type"): c for c in slot_el.findall("Complication")}
         shape = ("oval" if slot_el.find("BoundingOval") is not None else
                  "arc" if slot_el.find("BoundingArc") is not None else
-                 "box" if slot_el.find("BoundingBox") is not None else "none")
+                 "box" if (slot_el.find("BoundingBox") is not None or slot_el.find("BoundingRoundBox") is not None) else "none")
         slot_cfg = dict(config_overrides or {})
         if slug == "track" and sid in ("trackLeft", "trackRight") and "layout" not in slot_cfg:
             slot_cfg["layout"] = "linear"
@@ -1509,8 +1766,8 @@ def audit_per_type(slug, config_overrides=None, out_dir=None):
                                  sample_overrides={sid: sample}, clip_slots=False)
                 c_clip = Image.new("RGBA", (450, 450), (0, 0, 0, 0))
                 c_raw = Image.new("RGBA", (450, 450), (0, 0, 0, 0))
-                r_clip.tag_ComplicationSlot(slot_el, c_clip, 0.0, 0.0, None)
-                r_raw.tag_ComplicationSlot(slot_el, c_raw, 0.0, 0.0, None)
+                r_clip.tag_ComplicationSlot(slot_el, c_clip, slot_ox, slot_oy, None)
+                r_raw.tag_ComplicationSlot(slot_el, c_raw, slot_ox, slot_oy, None)
                 cp, rp = c_clip.load(), c_raw.load()
                 lit = 0
                 clipped = 0
@@ -1552,7 +1809,10 @@ def audit_per_type(slug, config_overrides=None, out_dir=None):
         os.makedirs(out_dir, exist_ok=True)
         seen_types = sorted({r["type"] for r in results})
         for t in seen_types:
-            prof_name, sample = _profiles_for_type(t)[0]
+            profs = _profiles_for_type(t)
+            if not profs:
+                continue
+            prof_name, sample = profs[0]
             img, _ = render_preview_from_xml(slug, sample_complications=True,
                                              config_overrides=config_overrides,
                                              sample_overrides={"*": sample})
@@ -1561,16 +1821,24 @@ def audit_per_type(slug, config_overrides=None, out_dir=None):
 
 
 def compute_opr(img):
-    """Compute Wear OS on-pixel ratio (mean channel intensity %) and lit pixel % inside r=225 circle."""
-    rgb = img.convert("RGB")
+    """Compute Wear OS on-pixel ratio (mean channel intensity %) and lit pixel % inside circular dial."""
+    from PIL import Image
+    w, h = img.size
+    if img.mode == "RGBA":
+        comp = Image.alpha_composite(Image.new("RGBA", (w, h), (0, 0, 0, 255)), img)
+        rgb = comp.convert("RGB")
+    else:
+        rgb = img.convert("RGB")
     px = rgb.load()
+    cx, cy = w / 2.0, h / 2.0
+    r2 = (min(w, h) / 2.0) ** 2
     n = 0
     lit = 0
     rgb_sum = 0
-    for y in range(450):
-        dy2 = (y - 225) ** 2
-        for x in range(450):
-            if (x - 225) ** 2 + dy2 > 225 ** 2:
+    for y in range(h):
+        dy2 = (y - cy) ** 2
+        for x in range(w):
+            if (x - cx) ** 2 + dy2 > r2:
                 continue
             r, g, b = px[x, y]
             n += 1
@@ -1586,23 +1854,40 @@ def _slot_zones(slug):
     xml_path = os.path.join(ROOT, slug, "src", "main", "res", "raw", "watchface.xml")
     root = ET.parse(xml_path).getroot()
     zones = []
-    for s in root.iter("ComplicationSlot"):
-        sid = s.get("slotId")
-        sx, sy = float(s.get("x", 0)), float(s.get("y", 0))
-        sw, sh = float(s.get("width", 0)), float(s.get("height", 0))
-        oval = s.find("BoundingOval")
-        box = s.find("BoundingBox")
-        arc = s.find("BoundingArc")
-        if oval is not None:
-            zones.append((sid, "oval", (sx + float(oval.get("x", 0)), sy + float(oval.get("y", 0)),
-                                        float(oval.get("width", sw)), float(oval.get("height", sh)))))
-        elif box is not None:
-            zones.append((sid, "box", (sx + float(box.get("x", 0)), sy + float(box.get("y", 0)),
-                                       float(box.get("width", sw)), float(box.get("height", sh)))))
-        elif arc is not None:
-            zones.append((sid, "arc", (sx + float(arc.get("centerX", 0)), sy + float(arc.get("centerY", 0)),
-                                       float(arc.get("width", 0)), float(arc.get("thickness", 16)),
-                                       float(arc.get("startAngle", 0)), float(arc.get("endAngle", 360)))))
+
+    def _walk(el, ox, oy):
+        if el.tag == "Group":
+            ox += float(el.get("x", 0))
+            oy += float(el.get("y", 0))
+        if el.tag == "ComplicationSlot":
+            sid = el.get("slotId")
+            sx, sy = ox + float(el.get("x", 0)), oy + float(el.get("y", 0))
+            sw, sh = float(el.get("width", 0)), float(el.get("height", 0))
+            oval = el.find("BoundingOval")
+            box = el.find("BoundingBox")
+            rbox = el.find("BoundingRoundBox")
+            arc = el.find("BoundingArc")
+            if oval is not None:
+                zones.append((sid, "oval", (sx + float(oval.get("x", 0)), sy + float(oval.get("y", 0)),
+                                            float(oval.get("width", sw)), float(oval.get("height", sh)))))
+            elif box is not None:
+                zones.append((sid, "box", (sx + float(box.get("x", 0)), sy + float(box.get("y", 0)),
+                                           float(box.get("width", sw)), float(box.get("height", sh)))))
+            elif rbox is not None:
+                zones.append((sid, "box", (sx + float(rbox.get("x", 0)), sy + float(rbox.get("y", 0)),
+                                           float(rbox.get("width", sw)), float(rbox.get("height", sh)))))
+            elif arc is not None:
+                aw = float(arc.get("width", 0))
+                ah = float(arc.get("height", aw))
+                cw = arc.get("direction", "CLOCKWISE") != "COUNTER_CLOCKWISE"
+                zones.append((sid, "arc", (sx + float(arc.get("centerX", 0)), sy + float(arc.get("centerY", 0)),
+                                           aw, ah, float(arc.get("thickness", 16)),
+                                           float(arc.get("startAngle", 0)), float(arc.get("endAngle", 360)), cw)))
+            return
+        for ch in el:
+            _walk(ch, ox, oy)
+
+    _walk(root, 0.0, 0.0)
     return zones
 
 
@@ -1614,17 +1899,30 @@ def _in_zone(x, y, kind, g):
     if kind == "box":
         bx, by, bw, bh = g
         return bx <= x <= bx + bw and by <= y <= by + bh
-    cx, cy, aw, th, a0, a1 = g
+    if len(g) == 8:
+        cx, cy, aw, ah, th, a0, a1, cw = g
+    else:
+        cx, cy, aw, th, a0, a1 = g
+        ah, cw = aw, True
     dx, dy = x - cx, y - cy
-    r = math.hypot(dx, dy)
-    r_mid = aw / 2.0 - th / 2.0
+    r_mid_x = aw / 2.0 - th / 2.0
+    r_mid_y = ah / 2.0 - th / 2.0
     half_band = max(th / 2.0, 10.0) + 2.0
-    if abs(r - r_mid) > half_band:
-        return False
+    if abs(aw - ah) < 1e-6:
+        r = math.hypot(dx, dy)
+        if abs(r - r_mid_x) > half_band:
+            return False
+    else:
+        rx_o, ry_o = max(1e-6, r_mid_x + half_band), max(1e-6, r_mid_y + half_band)
+        rx_i, ry_i = max(0.0, r_mid_x - half_band), max(0.0, r_mid_y - half_band)
+        if (dx / rx_o) ** 2 + (dy / ry_o) ** 2 > 1.0:
+            return False
+        if rx_i > 0 and ry_i > 0 and (dx / rx_i) ** 2 + (dy / ry_i) ** 2 < 1.0:
+            return False
+    if abs(a1 - a0) >= 359.9:
+        return True
     ang = (math.degrees(math.atan2(dx, -dy)) + 360.0) % 360.0
-    lo, hi = a0 % 360.0, a1 % 360.0
-    if a1 < a0 and (a0 - a1) < 180.0:
-        lo, hi = hi, lo
+    lo, hi = (a0 % 360.0, a1 % 360.0) if cw else (a1 % 360.0, a0 % 360.0)
     return (lo <= ang <= hi) if lo <= hi else (ang >= lo or ang <= hi)
 
 
@@ -1763,9 +2061,10 @@ def main():
     ambient_mode = args.ambient or os.environ.get("WFF_AMBIENT") == "1"
     config_overrides = {}
     for item in args.config:
-        if "=" in item:
-            k, v = item.split("=", 1)
-            config_overrides[k] = v
+        if "=" not in item:
+            raise SystemExit(f"Invalid --config {item!r}: expected id=value")
+        k, v = item.split("=", 1)
+        config_overrides[k] = v
     slugs = args.slugs
     if not slugs:
         slugs = sorted(d for d in os.listdir(ROOT)

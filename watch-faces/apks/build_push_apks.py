@@ -55,11 +55,21 @@ def run(*args):
 
 
 def build_tools():
+    bt_root = os.path.join(SDK, "build-tools")
+    def _ver_key(name):
+        head, sep, tail = name.partition("-")
+        nums = tuple(int(x) for x in re.findall(r"\d+", head))
+        pre_nums = tuple(int(x) for x in re.findall(r"\d+", tail))
+        is_final = 0 if sep else 1
+        return (nums, is_final, pre_nums, name)
     candidates = sorted(
-        (d for d in os.listdir(os.path.join(SDK, "build-tools"))),
+        (d for d in os.listdir(bt_root) if os.path.isdir(os.path.join(bt_root, d))),
+        key=_ver_key,
         reverse=True,
     )
-    return os.path.join(SDK, "build-tools", candidates[0])
+    if not candidates:
+        sys.exit(f"no Android build-tools found under {bt_root}")
+    return os.path.join(bt_root, candidates[0])
 
 
 def main():
@@ -75,30 +85,35 @@ def main():
         stripped = os.path.join(HERE, f".tmp-{name}-stripped.apk")
         aligned = os.path.join(HERE, f".tmp-{name}-aligned.apk")
         out = os.path.join(HERE, f"{name}.apk")
-        with zipfile.ZipFile(built) as zin, zipfile.ZipFile(stripped, "w", zipfile.ZIP_DEFLATED) as zout:
-            for item in zin.infolist():
-                if item.filename in STRIP_EXACT or item.filename.startswith("META-INF/"):
-                    continue
-                zout.writestr(item, zin.read(item.filename))
-        run(os.path.join(tools, "zipalign"), "-f", "4", stripped, aligned)
-        run(os.path.join(tools, "apksigner"), "sign",
-            "--ks", KEYSTORE, "--ks-pass", "pass:android",
-            "--key-pass", "pass:android", "--out", out, aligned)
-        result = subprocess.run(
-            [JAVA21, "-jar", VALIDATOR_JAR, "--apk_path", out,
-             "--package_name", CLIENT_PACKAGE],
-            capture_output=True, text=True, env={**os.environ, "JAVA_TOOL_OPTIONS": ""},
-        )
-        print(result.stdout.strip())
-        if "Validation is successful" not in result.stdout:
-            sys.exit(f"validator failed for {name}: {result.stdout} {result.stderr}")
-        match = re.search(r"[Tt]oken[:\s]+(\S+)", result.stdout)
-        if not match:
-            sys.exit(f"no token in validator output for {name}:\n{result.stdout}")
-        tokens[f"{name}.apk"] = match.group(1)
-        os.remove(stripped)
-        os.remove(aligned)
-        print(f"ok {name}.apk token recorded")
+        try:
+            with zipfile.ZipFile(built) as zin, zipfile.ZipFile(stripped, "w", zipfile.ZIP_DEFLATED) as zout:
+                for item in zin.infolist():
+                    if (item.filename in STRIP_EXACT
+                            or item.filename.startswith("META-INF/")
+                            or re.fullmatch(r"classes\d*\.dex", item.filename)):
+                        continue
+                    zout.writestr(item, zin.read(item.filename))
+            run(os.path.join(tools, "zipalign"), "-f", "4", stripped, aligned)
+            run(os.path.join(tools, "apksigner"), "sign",
+                "--ks", KEYSTORE, "--ks-pass", "pass:android",
+                "--key-pass", "pass:android", "--out", out, aligned)
+            result = subprocess.run(
+                [JAVA21, "-jar", VALIDATOR_JAR, "--apk_path", out,
+                 "--package_name", CLIENT_PACKAGE],
+                capture_output=True, text=True, env={**os.environ, "JAVA_TOOL_OPTIONS": ""},
+            )
+            print(result.stdout.strip())
+            if "Validation is successful" not in result.stdout:
+                sys.exit(f"validator failed for {name}: {result.stdout} {result.stderr}")
+            match = re.search(r"[Tt]oken[:\s]+(\S+)", result.stdout)
+            if not match:
+                sys.exit(f"no token in validator output for {name}:\n{result.stdout}")
+            tokens[f"{name}.apk"] = match.group(1)
+            print(f"ok {name}.apk token recorded")
+        finally:
+            for tmp in (stripped, aligned):
+                if os.path.exists(tmp):
+                    os.remove(tmp)
     with open(os.path.join(HERE, "tokens.json"), "w") as f:
         json.dump(tokens, f, indent=2, sort_keys=True)
         f.write("\n")

@@ -834,7 +834,7 @@ def _cf2_arc_slot(sid, bo_w, bo_th, a0, a1, ccw, fam, fsz, tcol, icol, isz,
         st_bg = (f'<Group name="g_{sid}_stbg" x="0" y="0" width="450" height="450" alpha="77">'
                  f'<Variant mode="AMBIENT" target="alpha" value="0" />'
                  f'<PartDraw x="0" y="0" width="450" height="450">'
-                 f'<Arc centerX="225" centerY="225" width="{bo_w - bo_th:.1f}" height="{bo_w - bo_th:.1f}" startAngle="{a0:.1f}" endAngle="{a1:.1f}">'
+                 f'<Arc centerX="225" centerY="225" width="{bo_w:.1f}" height="{bo_w:.1f}" startAngle="{a0:.1f}" endAngle="{a1:.1f}">'
                  f'<Stroke color="{prog_col}" thickness="{bo_th - 2:.1f}" cap="ROUND" /></Arc></PartDraw></Group>')
         _dir_s = "COUNTER_CLOCKWISE" if ccw else "CLOCKWISE"
         def _tc_pair(s0, s1):
@@ -2706,7 +2706,6 @@ def _goo_alpha(v, W, H, tube_w=None, box=(0.03,0.02,0.97,0.98)):
         for cx,cy in out:
             dr.ellipse([cx-r,cy-r,cx+r,cy+r], fill=255)
     return img.resize((W, H), Image.LANCZOS)
-GOO_TUBE_W = {0:0.20, 1:0.20, 2:0.20, 3:0.20, 4:0.20, 5:0.20, 6:0.20, 7:0.20, 8:0.20, 9:0.20}
 def _pos_transform(tile, angle=0, scale=1.0, shear=0.0):
     from PIL import Image
     if scale != 1.0:
@@ -2722,11 +2721,6 @@ CF_POSITIONS = [(34,94),(171,35),(144,248),(285,183)]
 CF_DROPS = True
 CF_ROW_LEAN = [(-15, -0.05), (8, 0.15)]
 CF_STOPS = [(0.0,(248,92,52)),(0.14,(248,158,52)),(0.28,(240,205,64)),(0.42,(190,222,84)),(0.56,(120,214,150)),(0.70,(110,202,228)),(0.84,(148,172,240)),(1.0,(182,158,228))]
-GOO_BOX = {}  # per-digit boxes; empty = default (0.02,0.02,0.92,0.98) in digit_bitmap (was undefined: colorform regen crashed)
-HAND_SHADOW = {}  # slugs with a stock hand-shadow layer in preview; empty = none (was undefined: analog preview regen crashed)
-K1_BG_ANNULUS = {}  # K1 traced annulus slugs; empty = none (was undefined: bg regen crashed)
-def _k1_mosaic(slug):
-    raise RuntimeError("K1 mosaic unavailable for "+slug)
 
 def sparkle_png():
     # Own white four-point sparkle (stock Colorform/Create sparkle art).
@@ -8461,10 +8455,15 @@ def _res_key(raw: str) -> str:
 
 def _escape_android_string(text: str) -> str:
     """Escape text for an Android res/values/strings.xml <string> body."""
-    text = text.replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", '"')
+    # Unescape XML entities (amp last so &amp;lt; doesn't collapse to <).
+    text = (text.replace("&lt;", "<").replace("&gt;", ">")
+                .replace("&quot;", '"').replace("&apos;", "'")
+                .replace("&amp;", "&"))
     text = text.replace("\\", "\\\\")
     text = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
     text = text.replace("'", "\\'").replace('"', '\\"')
+    if text.startswith(("@", "?")):
+        text = "\\" + text
     return text
 
 
@@ -8484,9 +8483,9 @@ def _localize_user_configs(xml_text: str) -> tuple[str, list[tuple[str, str]]]:
     cur_cfg_key = "cfg"
 
     def alloc_key(base: str) -> str:
+        if not base or not base[0].isalpha():
+            base = "s_" + base
         k = base
-        if not k or not k[0].isalpha():
-            k = "s_" + k
         n = 2
         while k in used_keys:
             k = f"{base}_{n}"

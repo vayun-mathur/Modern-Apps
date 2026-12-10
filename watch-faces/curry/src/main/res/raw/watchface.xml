@@ -563,7 +563,7 @@
         <Group name="g_rim0_stbg" x="0" y="0" width="450" height="450" alpha="77">
           <Variant mode="AMBIENT" target="alpha" value="0" />
           <PartDraw x="0" y="0" width="450" height="450">
-            <Arc centerX="225" centerY="225" width="400.0" height="400.0" startAngle="285.0" endAngle="345.0">
+            <Arc centerX="225" centerY="225" width="422.0" height="422.0" startAngle="285.0" endAngle="345.0">
               <Stroke color="[CONFIGURATION.themeColor.3]" thickness="20.0" cap="ROUND" />
             </Arc>
           </PartDraw>
@@ -1299,7 +1299,7 @@
         <Group name="g_rim1_stbg" x="-246" y="0" width="450" height="450" alpha="77">
           <Variant mode="AMBIENT" target="alpha" value="0" />
           <PartDraw x="0" y="0" width="450" height="450">
-            <Arc centerX="225" centerY="225" width="400.0" height="400.0" startAngle="15.0" endAngle="75.0">
+            <Arc centerX="225" centerY="225" width="422.0" height="422.0" startAngle="15.0" endAngle="75.0">
               <Stroke color="[CONFIGURATION.themeColor.3]" thickness="20.0" cap="ROUND" />
             </Arc>
           </PartDraw>
@@ -2035,7 +2035,7 @@
         <Group name="g_rim2_stbg" x="-246" y="-246" width="450" height="450" alpha="77">
           <Variant mode="AMBIENT" target="alpha" value="0" />
           <PartDraw x="0" y="0" width="450" height="450">
-            <Arc centerX="225" centerY="225" width="400.0" height="400.0" startAngle="105.0" endAngle="165.0">
+            <Arc centerX="225" centerY="225" width="422.0" height="422.0" startAngle="105.0" endAngle="165.0">
               <Stroke color="[CONFIGURATION.themeColor.3]" thickness="20.0" cap="ROUND" />
             </Arc>
           </PartDraw>
@@ -2771,7 +2771,7 @@
         <Group name="g_rim3_stbg" x="0" y="-246" width="450" height="450" alpha="77">
           <Variant mode="AMBIENT" target="alpha" value="0" />
           <PartDraw x="0" y="0" width="450" height="450">
-            <Arc centerX="225" centerY="225" width="400.0" height="400.0" startAngle="195.0" endAngle="255.0">
+            <Arc centerX="225" centerY="225" width="422.0" height="422.0" startAngle="195.0" endAngle="255.0">
               <Stroke color="[CONFIGURATION.themeColor.3]" thickness="20.0" cap="ROUND" />
             </Arc>
           </PartDraw>
