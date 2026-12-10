@@ -58,27 +58,52 @@ data class ClipItem(
  */
 class ClipboardStore(private val imageDir: File) {
 
+    private val persistLock = Any()
+
     var items: List<ClipItem> = emptyList()
         private set
 
-    fun restoreState() {
+    fun readPersistedState(): List<ClipItem> {
         val file = stateFile()
-        if (!file.exists()) {
-            items = emptyList()
+        if (!file.exists()) return emptyList()
+        return decode(runCatching { file.readText() }.getOrNull())
+            .filter { it.imageFile?.exists() != false }
+    }
+
+    fun restoreState() {
+        items = readPersistedState()
+    }
+
+    /** Merge persisted history behind any clips already captured in-memory during startup. */
+    fun mergeRestored(restored: List<ClipItem>) {
+        if (restored.isEmpty()) return
+        val existing = items
+        if (existing.isEmpty()) {
+            items = cap(restored, ::discardImage)
             return
         }
-        items = decode(runCatching { file.readText() }.getOrNull())
-            .filter { it.imageFile?.exists() != false }
+        val extra = restored.filter { candidate ->
+            existing.none { it.id == candidate.id || it.sameContentAs(candidate) }
+        }
+        items = cap(existing + extra, ::discardImage)
     }
 
     /**
      * Write the history to [stateFile]; sensitive clips are excluded by [encode].
      * Must be called off the main thread.
      */
-    fun persistState() {
-        runCatching {
-            imageDir.mkdirs()
-            stateFile().writeText(encode(items))
+    fun persistState(snapshot: List<ClipItem> = items) {
+        synchronized(persistLock) {
+            runCatching {
+                imageDir.mkdirs()
+                val target = stateFile()
+                val tmp = File(imageDir, "${target.name}.tmp")
+                tmp.writeText(encode(snapshot))
+                if (!tmp.renameTo(target)) {
+                    target.writeText(encode(snapshot))
+                    tmp.delete()
+                }
+            }
         }
     }
 
@@ -184,7 +209,11 @@ class ClipboardStore(private val imageDir: File) {
     }
 
     private fun copyImage(context: Context, uri: Uri, id: Long, mime: String): File? {
-        val file = File(imageDir, "$id.${mime.substringAfterLast('/', "png")}")
+        val ext = mime.substringAfterLast('/', "png")
+            .substringBefore(';')
+            .filter { it.isLetterOrDigit() }
+            .ifEmpty { "png" }
+        val file = File(imageDir, "$id.$ext")
         val ok = runCatching {
             imageDir.mkdirs()
             context.contentResolver.openInputStream(uri)?.use { input ->
@@ -332,6 +361,7 @@ class ClipboardStore(private val imageDir: File) {
          * decode — enough for a thumbnail, and it never holds the full-size bitmap.
          */
         fun decodeThumbnail(file: File, maxPx: Int): Bitmap? = runCatching {
+            if (maxPx <= 0) return null
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             BitmapFactory.decodeFile(file.path, bounds)
             val longest = maxOf(bounds.outWidth, bounds.outHeight)

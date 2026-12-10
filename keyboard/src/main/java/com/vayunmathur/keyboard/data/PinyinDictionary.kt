@@ -26,22 +26,32 @@ class PinyinDictionary private constructor(
      * best few, so typing `zh` still suggests something without burying the exact match.
      */
     fun candidates(spelling: String, limit: Int = 40): List<String> {
-        if (spelling.isEmpty()) return emptyList()
+        if (spelling.isEmpty() || limit <= 0) return emptyList()
         val out = ArrayList<String>(limit)
         var i = lowerBound(spelling)
         val exact = if (i < syllables.size && syllables[i] == spelling) i else -1
         if (exact >= 0) {
-            characters[exact].forEach { if (out.size < limit) out.add(it.toString()) }
+            appendCodePoints(characters[exact], limit, out)
         }
         while (i < syllables.size && syllables[i].startsWith(spelling) && out.size < limit) {
             if (i != exact) {
-                characters[i].take(PREFIX_CANDIDATES).forEach {
-                    if (out.size < limit) out.add(it.toString())
-                }
+                appendCodePoints(characters[i], minOf(PREFIX_CANDIDATES, limit - out.size), out)
             }
             i++
         }
         return out
+    }
+
+    private fun appendCodePoints(chars: String, maxCount: Int, out: MutableList<String>) {
+        var idx = 0
+        var added = 0
+        while (idx < chars.length && added < maxCount) {
+            val cp = chars.codePointAt(idx)
+            val step = Character.charCount(cp)
+            out.add(chars.substring(idx, idx + step))
+            idx += step
+            added++
+        }
     }
 
     /** True if [spelling] is a complete syllable, which is what lets 注音 end one. */

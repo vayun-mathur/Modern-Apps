@@ -43,6 +43,8 @@ enum class VoiceFailure {
 class VoiceInput(private val context: Context) {
 
     private var recognizer: SpeechRecognizer? = null
+    private var sessionId: Long = 0L
+    private var activeSessionId: Long = 0L
 
     fun isAvailable(): Boolean = SpeechRecognizer.isRecognitionAvailable(context)
 
@@ -66,7 +68,10 @@ class VoiceInput(private val context: Context) {
         // service before the previous session has cleared reports ERROR_RECOGNIZER_BUSY.
         val sr = recognizer
             ?: SpeechRecognizer.createSpeechRecognizer(context).also { recognizer = it }
+        activeSessionId = 0L
         runCatching { sr.cancel() }
+        val thisSession = ++sessionId
+        activeSessionId = thisSession
 
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(
@@ -91,18 +96,24 @@ class VoiceInput(private val context: Context) {
 
             // Capture has ended; an on-device model still has to transcribe it.
             override fun onEndOfSpeech() {
+                if (activeSessionId != thisSession) return
                 onTranscribing()
             }
 
             override fun onError(error: Int) {
+                if (activeSessionId != thisSession) return
+                activeSessionId = 0L
                 onFailure(error.toFailure())
             }
 
             override fun onPartialResults(partialResults: Bundle?) {
+                if (activeSessionId != thisSession) return
                 firstResult(partialResults)?.let(onPartial)
             }
 
             override fun onResults(results: Bundle?) {
+                if (activeSessionId != thisSession) return
+                activeSessionId = 0L
                 val text = firstResult(results)
                 if (text == null) onFailure(VoiceFailure.NO_SPEECH) else onFinal(text)
             }
@@ -117,7 +128,10 @@ class VoiceInput(private val context: Context) {
             sr.startListening(intent)
         } catch (e: Exception) {
             Log.error(TAG, "startListening failed", e)
-            onFailure(VoiceFailure.OTHER)
+            if (activeSessionId == thisSession) {
+                activeSessionId = 0L
+                onFailure(VoiceFailure.OTHER)
+            }
         }
     }
 
@@ -128,10 +142,12 @@ class VoiceInput(private val context: Context) {
 
     /** Abandon the session outright, with no result. */
     fun cancel() {
+        activeSessionId = 0L
         runCatching { recognizer?.cancel() }
     }
 
     fun destroy() {
+        activeSessionId = 0L
         runCatching { recognizer?.destroy() }
         recognizer = null
     }

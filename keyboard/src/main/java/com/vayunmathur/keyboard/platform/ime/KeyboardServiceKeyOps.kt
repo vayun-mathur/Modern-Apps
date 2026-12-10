@@ -52,7 +52,7 @@ internal fun KeyboardService.onBackspace() {
     if (query != null) {
         // Backspacing an empty query leaves search rather than deleting from the field
         // the user cannot see.
-        if (query.isEmpty()) endEmojiSearch() else setQuery(query.dropLast(1))
+        if (query.isEmpty()) endEmojiSearch() else setQuery(dropLastCodePoint(query))
         return
     }
     val ic = currentInputConnection ?: return
@@ -136,9 +136,10 @@ internal fun KeyboardService.onSpace(ic: InputConnection) {
         return
     }
     commitCurrentWord(ic, autoCorrect = kbState.settings.autoCorrect)
-    val text = textBeforeCursor()
+    val replacedSelection = before.hasSelection
+    val text = if (replacedSelection) "" else textBeforeCursor()
     val now = SystemClock.uptimeMillis()
-    val doubleSpace = kbState.settings.doubleSpacePeriod && text.length >= 2 &&
+    val doubleSpace = !replacedSelection && kbState.settings.doubleSpacePeriod && text.length >= 2 &&
         text[text.length - 1] == ' ' && text[text.length - 2].isLetterOrDigit() &&
         lastSpaceTime != 0L && now - lastSpaceTime < 1000
     if (doubleSpace) {
@@ -146,10 +147,17 @@ internal fun KeyboardService.onSpace(ic: InputConnection) {
         commit(ic, ". ")
     } else {
         commit(ic, " ")
+        if (replacedSelection) before.invalidate()
     }
     lastSpaceTime = now
     kbState.suggestions = emptyList()
     updateAutoCapShift()
+}
+
+private fun dropLastCodePoint(text: String): String {
+    if (text.isEmpty()) return text
+    val drop = if (text.length >= 2 && text.last().isLowSurrogate() && text[text.length - 2].isHighSurrogate()) 2 else 1
+    return text.substring(0, text.length - drop)
 }
 
 internal fun KeyboardService.onShift() {

@@ -73,6 +73,10 @@ internal fun KeyboardService.captureCurrentClip(inPasswordField: Boolean) {
     scope.launch {
         val item = clipboard.capture(this@captureCurrentClip, clip, inPasswordField)
             ?: return@launch
+        if (!kbState.settings.clipboardEnabled) {
+            if (item.isImage) runCatching { item.imageFile?.delete() }
+            return@launch
+        }
         val fresh = clipboard.add(item)
         kbState.clips = clipboard.items
         persistClips()
@@ -92,11 +96,13 @@ internal fun KeyboardService.offerClip(item: ClipItem) {
 
 internal fun KeyboardService.persistClips() {
     // File I/O, never on the main thread; encode() already excludes sensitive clips.
-    scope.launch(Dispatchers.IO) { runCatching { clipboard.persistState() } }
+    val snapshot = clipboard.items
+    scope.launch(Dispatchers.IO) { runCatching { clipboard.persistState(snapshot) } }
 }
 
 /** Drop everything, in memory and on disk — what turning the setting off has to mean. */
 internal fun KeyboardService.forgetClips() {
+    clipsClearedBeforeRestore = true
     clipboard.clear()
     kbState.clips = emptyList()
     dismissClipSuggestion()

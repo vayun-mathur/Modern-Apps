@@ -48,6 +48,7 @@ fun RowScope.RepeatKey(
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     // Captured for the pointerInput block below, which can't read CompositionLocals itself.
     val currentTick by androidx.compose.runtime.rememberUpdatedState(rememberKeyHapticTick())
+    val currentOnRepeat by androidx.compose.runtime.rememberUpdatedState(onRepeat)
     Box(
         modifier = Modifier
             .weight(weight)
@@ -59,16 +60,19 @@ fun RowScope.RepeatKey(
                     // Once per press, not per repeat: holding backspace buzzes once, then
                     // deletes silently the way Gboard does.
                     currentTick()
-                    onRepeat()
+                    currentOnRepeat()
                     val job = scope.launch {
                         delay(350)
                         while (true) {
-                            onRepeat()
+                            currentOnRepeat()
                             delay(45)
                         }
                     }
-                    val released = tryAwaitRelease()
-                    job.cancel()
+                    val released = try {
+                        tryAwaitRelease()
+                    } finally {
+                        job.cancel()
+                    }
                     interaction.emit(
                         if (released) PressInteraction.Release(press) else PressInteraction.Cancel(press),
                     )

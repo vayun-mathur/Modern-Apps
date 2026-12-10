@@ -147,6 +147,9 @@ class KeyboardService : InputMethodService(),
 
     private val actionsHandler by lazy { KeyboardActionHandler(this) }
 
+    /** True once clips were explicitly cleared before startup restore finished. */
+    internal var clipsClearedBeforeRestore = false
+
     override fun onCreate() {
         super.onCreate()
         savedStateRegistryController.performAttach()
@@ -160,13 +163,17 @@ class KeyboardService : InputMethodService(),
         scope.launch { dictionary = Dictionary.load(this@KeyboardService) }
         scope.launch { kbState.emojiData = EmojiData.load(this@KeyboardService) }
         kbState.recentEmoji = RecentEmoji.decode(ds.getString(KeyboardSettings.Keys.EMOJI_RECENTS))
-        scope.launch(Dispatchers.IO) {
-            migrateLegacyClips()
-            // Pre-unlock (direct boot) credential-encrypted storage is unreadable;
-            // the history then stays empty until the next start rather than crashing.
-            runCatching { clipboard.restoreState() }
-            val items = clipboard.items
-            withContext(Dispatchers.Main) { kbState.clips = items }
+        scope.launch {
+            val restored = withContext(Dispatchers.IO) {
+                migrateLegacyClips()
+                // Pre-unlock (direct boot) credential-encrypted storage is unreadable;
+                // the history then stays empty until the next start rather than crashing.
+                runCatching { clipboard.readPersistedState() }.getOrDefault(emptyList())
+            }
+            if (!clipsClearedBeforeRestore && kbState.settings.clipboardEnabled) {
+                clipboard.mergeRestored(restored)
+                kbState.clips = clipboard.items
+            }
         }
         observeClipboard()
         syncComposer()
@@ -282,7 +289,23 @@ class KeyboardService : InputMethodService(),
         super.onUpdateSelection(
             oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd,
         )
-        before.onSelectionChanged(newSelStart, newSelEnd)
+        val ours = before.onSelectionChanged(newSelStart, newSelEnd)
+        val hasComposing = composing.isNotEmpty() || composer?.isComposing == true
+        if (!hasComposing) return
+        val movedOutside = if (candidatesStart != -1 && candidatesEnd != -1) {
+            newSelStart != candidatesEnd || newSelEnd != candidatesEnd
+        } else {
+            !ours
+        }
+        if (movedOutside) {
+            if (candidatesStart != -1 && candidatesEnd != -1) {
+                currentInputConnection?.finishComposingText()
+            }
+            composing.setLength(0)
+            pendingComposition = ""
+            composer?.reset()
+            kbState.suggestions = emptyList()
+        }
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {

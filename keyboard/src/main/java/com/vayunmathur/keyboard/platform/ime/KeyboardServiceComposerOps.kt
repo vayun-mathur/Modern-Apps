@@ -45,6 +45,7 @@ internal fun KeyboardService.loadChineseData() {
         pinyinTraditional = PinyinDictionary.load(this@loadChineseData, "pinyin_tc")
         bopomofoSpellings = PinyinDictionary.loadBopomofo(this@loadChineseData)
         loadingChinese = false
+        currentInputConnection?.let { finishComposition(it) }
         composerKind = null // force a rebuild now that there is something to look up in
         syncComposer()
     }

@@ -42,7 +42,7 @@ internal class TextBeforeCursor {
     /** Start over on a new field, told where its cursor and selection are. */
     fun onStartInput(selStart: Int, selEnd: Int) {
         invalidate()
-        cursor = selStart
+        cursor = if (selStart >= 0 && selEnd >= 0) minOf(selStart, selEnd) else selStart
         hasSelection = selStart != selEnd
     }
 
@@ -121,15 +121,19 @@ internal class TextBeforeCursor {
         composingLength = 0
     }
 
-    /** Where the framework says the cursor ended up. Anywhere unexpected discards the mirror. */
-    fun onSelectionChanged(selStart: Int, selEnd: Int) {
+    /**
+     * Where the framework says the cursor ended up. Anywhere unexpected discards the mirror.
+     * Returns true when the selection matched our expected cursor position.
+     */
+    fun onSelectionChanged(selStart: Int, selEnd: Int): Boolean {
         val ours = selStart == cursor && selStart == selEnd
         if (!ours) {
             invalidate()
             // Resynced, so the next run of our own edits can be followed again.
-            cursor = selStart
+            cursor = if (selStart >= 0 && selEnd >= 0) minOf(selStart, selEnd) else selStart
         }
         hasSelection = selStart != selEnd
+        return ours
     }
 
     private fun append(text: CharSequence) {
