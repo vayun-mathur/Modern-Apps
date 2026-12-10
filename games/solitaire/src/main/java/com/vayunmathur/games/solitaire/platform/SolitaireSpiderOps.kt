@@ -45,7 +45,8 @@ internal fun SolitaireViewModel.dealSpiderStockImpl() {
 
 internal fun SolitaireViewModel.spiderMoveCardsImpl(fromColumn: Int, cardIndex: Int, toColumn: Int) {
     val state = uiStateInternal.value.spider ?: return
-    if (state.isWon) return
+    if (state.isWon || fromColumn == toColumn) return
+    if (fromColumn !in state.tableauPiles.indices || toColumn !in state.tableauPiles.indices) return
     val fromPile = state.tableauPiles[fromColumn]
     if (cardIndex < 0 || cardIndex >= fromPile.faceUp.size) return
     val movingCards = fromPile.faceUp.subList(cardIndex, fromPile.faceUp.size)
@@ -79,14 +80,16 @@ internal fun SolitaireViewModel.checkSpiderCompletedSuits() {
     val newPiles = state.tableauPiles.toMutableList()
     var completed = state.completedSuits
     for (i in newPiles.indices) {
-        val pile = newPiles[i]
-        if (pile.faceUp.size >= FULL_SUIT_SIZE) {
+        while (newPiles[i].faceUp.size >= FULL_SUIT_SIZE) {
+            val pile = newPiles[i]
             val lastSuit = pile.faceUp.takeLast(FULL_SUIT_SIZE)
             if (isSpiderSequence(lastSuit) && lastSuit.first().rank == Rank.KING &&
                 lastSuit.last().rank == Rank.ACE
             ) {
                 newPiles[i] = autoFlip(pile.copy(faceUp = pile.faceUp.dropLast(FULL_SUIT_SIZE)))
                 completed++
+            } else {
+                break
             }
         }
     }

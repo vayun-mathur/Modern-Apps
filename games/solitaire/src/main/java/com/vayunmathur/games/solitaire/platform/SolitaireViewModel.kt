@@ -111,6 +111,8 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
         viewModelScope.launch { uiState.collect { scheduleSaveInProgress() } }
     }
 
+    internal var winRecorded = false
+
     internal val inProgress = InProgressGame(application)
     private var saveJob: Job? = null
 
@@ -144,6 +146,7 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
         if (saved == null) {
             selectMode(mode)
         } else {
+            winRecorded = false
             clearMotion()
             cardPositions.clear()
             uiStateInternal.value = saved
@@ -163,6 +166,7 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun selectMode(mode: GameMode, config: GameConfig = GameConfig()) {
+        winRecorded = false
         inProgress.clear(mode)
         clearMotion()
         cardPositions.clear()
@@ -188,8 +192,12 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
 
     override fun giveUp() {
         clearMotion()
-        val mode = uiStateInternal.value.gameMode ?: return
-        statsRepository.recordGameLost(mode, currentVariant())
+        val state = uiStateInternal.value
+        val mode = state.gameMode ?: return
+        if (!SolitaireProgressCodec.isWon(state)) {
+            statsRepository.recordGameLost(mode, currentVariant())
+        }
+        winRecorded = false
         uiStateInternal.value = SolitaireUiState()
         inProgress.clear(mode)
     }
@@ -357,6 +365,8 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     internal fun onGameWon(mode: GameMode, timeSeconds: Int, usedUndo: Boolean) {
+        if (winRecorded) return
+        winRecorded = true
         statsRepository.recordGameWon(mode, currentVariant(), timeSeconds)
         achievementsManager.onAchievementUnlocked("first_win")
         when (mode) {

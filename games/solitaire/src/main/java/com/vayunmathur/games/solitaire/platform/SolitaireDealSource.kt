@@ -48,6 +48,7 @@ internal fun SolitaireViewModel.startNewDeal(mode: GameMode, config: GameConfig)
  * history and records a game played under the stats variant (unchanged keys).
  */
 internal fun SolitaireViewModel.startDeal(mode: GameMode, config: GameConfig, seed: Long) {
+    winRecorded = false
     uiStateInternal.value = dealtState(mode, config, seed)
     statsRepository.recordGamePlayed(mode, SolvableDeals.variant(mode, config))
 }

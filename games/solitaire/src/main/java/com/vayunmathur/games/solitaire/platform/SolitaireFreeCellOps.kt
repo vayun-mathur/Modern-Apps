@@ -117,7 +117,8 @@ internal fun SolitaireViewModel.freeCellMoveTableauToFoundationImpl(fromColumn: 
 
 internal fun SolitaireViewModel.freeCellMoveTableauToTableauImpl(fromColumn: Int, cardIndex: Int, toColumn: Int) {
     val state = uiStateInternal.value.freeCell ?: return
-    if (state.isWon) return
+    if (state.isWon || fromColumn == toColumn) return
+    if (fromColumn !in state.tableauPiles.indices || toColumn !in state.tableauPiles.indices) return
     val fromPile = state.tableauPiles[fromColumn]
     if (cardIndex < 0 || cardIndex >= fromPile.size) return
     val movingCards = fromPile.subList(cardIndex, fromPile.size)

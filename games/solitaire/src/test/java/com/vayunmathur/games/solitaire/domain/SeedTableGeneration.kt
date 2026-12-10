@@ -122,7 +122,7 @@ class SeedTableGeneration(
      */
     private fun evaluate(group: Group, seed: Int, needed: BooleanArray): SeedOutcome {
         val status = arrayOfNulls<SolveStatus>(group.configs.size)
-        val t = System.currentTimeMillis()
+        val t = System.nanoTime()
         for (rung in group.configs.indices) {
             if ((rung until group.configs.size).none { needed[it] }) break
             val result = DealProofs.solve(group.mode, group.configs[rung], seed.toLong())
@@ -132,7 +132,7 @@ class SeedTableGeneration(
                 break
             }
         }
-        return SeedOutcome(seed, status, System.currentTimeMillis() - t)
+        return SeedOutcome(seed, status, (System.nanoTime() - t) / 1_000_000L)
     }
 
     private fun allGroups(): List<Group> {

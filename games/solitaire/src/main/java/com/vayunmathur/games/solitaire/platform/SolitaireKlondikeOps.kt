@@ -132,7 +132,8 @@ internal fun SolitaireViewModel.klondikeMoveTableauToFoundationImpl(fromColumn: 
 
 internal fun SolitaireViewModel.klondikeMoveTableauToTableauImpl(fromColumn: Int, cardIndex: Int, toColumn: Int) {
     val state = uiStateInternal.value.klondike ?: return
-    if (state.isWon) return
+    if (state.isWon || fromColumn == toColumn) return
+    if (fromColumn !in state.tableauPiles.indices || toColumn !in state.tableauPiles.indices) return
     val fromPile = state.tableauPiles[fromColumn]
     if (cardIndex < 0 || cardIndex >= fromPile.faceUp.size) return
     val movingCards = fromPile.faceUp.subList(cardIndex, fromPile.faceUp.size)
