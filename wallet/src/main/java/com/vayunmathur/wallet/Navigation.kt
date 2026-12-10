@@ -25,6 +25,14 @@ fun Navigation(viewModel: WalletViewModel) {
     val passes by viewModel.passes.collectAsStateWithLifecycle()
     val importRequests by viewModel.importRequests.collectAsStateWithLifecycle()
     val messages by viewModel.messages.collectAsStateWithLifecycle()
+    val openPassId by viewModel.openPassId.collectAsStateWithLifecycle()
+    LaunchedEffect(openPassId, passes) {
+        val target = openPassId ?: return@LaunchedEffect
+        if (passes.any { it.id == target }) {
+            backStack.add(Route.PassDetail(target))
+            viewModel.consumeOpenPass()
+        }
+    }
     val messenger = rememberMessenger()
 
     LaunchedEffect(importRequests) {

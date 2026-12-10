@@ -39,6 +39,12 @@ class WalletViewModel(
     private val _importRequests = MutableStateFlow<List<Uri>>(emptyList())
     val importRequests: StateFlow<List<Uri>> = _importRequests.asStateFlow()
 
+    private val _openPassId = MutableStateFlow<String?>(null)
+    val openPassId: StateFlow<String?> = _openPassId.asStateFlow()
+
+    fun requestOpenPass(id: String) { if (id.isNotBlank()) _openPassId.value = id }
+    fun consumeOpenPass() { _openPassId.value = null }
+
     private val _messages = MutableStateFlow<List<String>>(emptyList())
     val messages: StateFlow<List<String>> = _messages.asStateFlow()
 

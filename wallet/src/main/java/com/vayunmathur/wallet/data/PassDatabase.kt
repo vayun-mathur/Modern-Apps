@@ -22,6 +22,9 @@ interface PassDao {
     @Query("SELECT * FROM Pass WHERE id = :id")
     suspend fun byId(id: String): Pass?
 
+    @Query("SELECT * FROM Pass")
+    suspend fun all(): List<Pass>
+
     @Upsert
     suspend fun upsert(pass: Pass)
 

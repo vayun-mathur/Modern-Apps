@@ -23,6 +23,8 @@ open class WalletRepository internal constructor(
 
     open suspend fun getPass(id: String): Pass? = dao.byId(id)
 
+    open suspend fun getPasses(): List<Pass> = dao.all()
+
     open suspend fun upsertPass(pass: Pass) = dao.upsert(pass)
 
     open suspend fun deletePass(id: String) = dao.deleteById(id)
