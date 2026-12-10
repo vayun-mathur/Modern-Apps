@@ -63,13 +63,17 @@ internal fun CheckoutTotals(
                 style = MaterialTheme.typography.titleMedium
             )
             Text(
-                "$%.2f".format(payTotal ?: displayTotal ?: subtotal),
+                formatUsd(payTotal ?: displayTotal ?: subtotal),
                 fontWeight = FontWeight.Bold,
                 style = MaterialTheme.typography.titleMedium
             )
         }
     }
 }
+
+internal fun formatUsd(amount: Double): String =
+    if (amount < 0) "-$%.2f".format(java.util.Locale.US, -amount)
+    else "$%.2f".format(java.util.Locale.US, amount)
 
 @Composable
 internal fun PriceRow(label: String, amount: Double) {
@@ -79,7 +83,7 @@ internal fun PriceRow(label: String, amount: Double) {
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Text(
-            "$%.2f".format(amount), style = MaterialTheme.typography.bodyMedium,
+            formatUsd(amount), style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }

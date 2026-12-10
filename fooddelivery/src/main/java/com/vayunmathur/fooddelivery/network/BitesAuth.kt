@@ -4,9 +4,12 @@ import com.vayunmathur.library.log.Log
 import com.vayunmathur.fooddelivery.data.AuthToken
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
+import kotlinx.serialization.json.put
 
 /** Sign-in, token storage and the phone-OTP flow. */
 object BitesAuth {
@@ -52,9 +55,11 @@ object BitesAuth {
     suspend fun verifyPhone(phone: String): String? = withContext(Dispatchers.Default) {
         try {
             val cleanPhone = "+" + phone.replace(Regex("\\D"), "")
-            val body = "{\"phoneNumber\":\"$cleanPhone\"," +
-                "\"audience\":\"customer\"," +
-                "\"scope\":\"openid email profile offline_access\"}"
+            val body = buildJsonObject {
+                put("phoneNumber", cleanPhone)
+                put("audience", "customer")
+                put("scope", "openid email profile offline_access")
+            }.toString()
             val resp = BitesCore.transport(
                 "${BitesCore.BASE}/auth/verify_phone", "POST",
                 mapOf("Content-Type" to "application/json"), body,
@@ -63,7 +68,8 @@ object BitesAuth {
             if (resp.isSuccess) {
                 val parsed = BitesCore.json.parseToJsonElement(resp.body)
                 if (parsed is kotlinx.serialization.json.JsonObject) {
-                    (parsed["state_id"] ?: parsed["stateId"])?.toString()?.trim('"')
+                    val stateEl = parsed["state_id"] ?: parsed["stateId"]
+                    stateEl?.takeUnless { it is JsonNull }?.jsonPrimitive?.content?.ifBlank { null }
                 } else {
                     null
                 }
@@ -86,7 +92,9 @@ object BitesAuth {
         code: String,
     ): AuthToken? = withContext(Dispatchers.Default) {
         try {
-            val body = "grant_type=phone_otp&state_id=$stateId&code=$code"
+            val body = "grant_type=phone_otp" +
+                "&state_id=${BitesCore.encodeUrlComponent(stateId)}" +
+                "&code=${BitesCore.encodeUrlComponent(code)}"
             val resp = BitesCore.transport(
                 "${BitesCore.BASE}/auth/token",
                 "POST",

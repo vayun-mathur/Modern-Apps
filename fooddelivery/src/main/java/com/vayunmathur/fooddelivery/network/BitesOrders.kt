@@ -14,28 +14,34 @@ import kotlinx.coroutines.withContext
 /** Order history, lookup, checkout, feedback and per-order rewards. */
 object BitesOrders {
 
-    suspend fun getOrders(): List<Order> = withContext(Dispatchers.Default) {
+    suspend fun getOrders(): List<Order> = getOrdersOrNull().orEmpty()
+
+    /**
+     * Fetches past/active orders, returning `null` on network/HTTP/parse failure so callers
+     * (like live tracking) can distinguish a transient outage from an empty order list.
+     */
+    internal suspend fun getOrdersOrNull(): List<Order>? = withContext(Dispatchers.Default) {
         try {
             val resp = BitesCore.authenticatedRequest("${BitesCore.API}/orders/past/all")
             if (resp.isSuccess) {
                 BitesCore.json.decodeFromString<ApiResponse<List<Order>>>(resp.body).data
                     ?: emptyList()
             } else {
-                emptyList()
+                null
             }
         } catch (e: java.io.IOException) {
             Log.error(TAG, "getOrders failed", e)
-            emptyList()
+            null
         } catch (e: IllegalArgumentException) {
             Log.error(TAG, "getOrders failed", e)
-            emptyList()
+            null
         }
     }
 
     /** GET /orders/pickUpOrder/{uuid} — marks a pickup order collected. */
     suspend fun pickUpOrder(orderUuid: String): Boolean = try {
         BitesCore.authenticatedRequest(
-            "${BitesCore.API}/orders/pickUpOrder/$orderUuid",
+            "${BitesCore.API}/orders/pickUpOrder/${BitesCore.encodeUrlComponent(orderUuid)}",
         ).isSuccess
     } catch (e: java.io.IOException) {
         Log.error(TAG, "pickUpOrder failed", e)
@@ -48,7 +54,9 @@ object BitesOrders {
     /** GET /orders/email/{token} — look an order up by its email link. */
     suspend fun getOrderByEmail(token: String): Order? = withContext(Dispatchers.Default) {
         try {
-            val resp = BitesCore.authenticatedRequest("${BitesCore.API}/orders/email/$token")
+            val resp = BitesCore.authenticatedRequest(
+                "${BitesCore.API}/orders/email/${BitesCore.encodeUrlComponent(token)}",
+            )
             if (!resp.isSuccess) null else BitesCore.unwrap(resp.body, Order.serializer())
         } catch (e: java.io.IOException) {
             Log.error(TAG, "getOrderByEmail failed", e)
@@ -68,7 +76,7 @@ object BitesOrders {
         withContext(Dispatchers.Default) {
             try {
                 val resp = BitesCore.authenticatedRequest(
-                    "${BitesCore.API}/orders/$orderUuid/rewards",
+                    "${BitesCore.API}/orders/${BitesCore.encodeUrlComponent(orderUuid)}/rewards",
                 )
                 if (!resp.isSuccess) {
                     null
@@ -90,7 +98,7 @@ object BitesOrders {
     ): Boolean = withContext(Dispatchers.Default) {
         try {
             BitesCore.authenticatedRequest(
-                "${BitesCore.API}/orders/$orderUuid/feedback",
+                "${BitesCore.API}/orders/${BitesCore.encodeUrlComponent(orderUuid)}/feedback",
                 "POST",
                 BitesCore.json.encodeToString(FeedbackRequest.serializer(), request),
             ).isSuccess
@@ -105,7 +113,7 @@ object BitesOrders {
 
     suspend fun getFeedback(orderUuid: String): Feedback? =
         BitesCore.decodeData(
-            "${BitesCore.API}/orders/$orderUuid/feedback",
+            "${BitesCore.API}/orders/${BitesCore.encodeUrlComponent(orderUuid)}/feedback",
             Feedback.serializer(),
         )
 

@@ -34,6 +34,8 @@ class OrderTrackingService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var pollJob: Job? = null
     private var trackedOrderId: Int = -1
+    @Volatile
+    private var lastNotification: Notification? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -54,16 +56,27 @@ class OrderTrackingService : Service() {
             return START_NOT_STICKY
         }
 
-        // Satisfy the startForeground deadline immediately with a placeholder; the first
-        // poll replaces it with real data a moment later.
+        // Satisfy the startForeground deadline immediately. Reuse the latest live
+        // notification on idempotent restarts for the same order so a repeat start
+        // never clobbers driver/ETA progress with a blank placeholder.
+        val initialNotification = if (orderId == trackedOrderId) {
+            lastNotification ?: OrderLiveUpdate.build(this, Order(id = orderId))
+        } else {
+            OrderLiveUpdate.build(this, Order(id = orderId))
+        }
         try {
-            startForegroundCompat(OrderLiveUpdate.build(this, Order(id = orderId)))
+            startForegroundCompat(initialNotification)
         } catch (e: SecurityException) {
             Log.error(TAG, "startForeground failed", e)
             stopSelf()
             return START_NOT_STICKY
         } catch (e: IllegalArgumentException) {
             Log.error(TAG, "startForeground failed", e)
+            stopSelf()
+            return START_NOT_STICKY
+        } catch (e: IllegalStateException) {
+            // Covers Android 12+ ForegroundServiceStartNotAllowedException.
+            Log.error(TAG, "startForeground not allowed", e)
             stopSelf()
             return START_NOT_STICKY
         }
@@ -73,6 +86,7 @@ class OrderTrackingService : Service() {
             return START_REDELIVER_INTENT
         }
         trackedOrderId = orderId
+        lastNotification = initialNotification
         pollJob?.cancel()
         pollJob = scope.launch { pollLoop(orderId) }
         return START_REDELIVER_INTENT
@@ -82,10 +96,13 @@ class OrderTrackingService : Service() {
         // The saved auth token is restored by the background warm-up.
         AppInit.awaitReady()
         while (true) {
-            val order = runCatching {
-                BitesOrders.getOrders().firstOrNull { it.id == orderId }
-            }.getOrNull()
-
+            val orders = runCatching { BitesOrders.getOrdersOrNull() }.getOrNull()
+            if (orders == null) {
+                // Transient network/server failure: keep tracking and retry next interval.
+                delay(POLL_MS)
+                continue
+            }
+            val order = orders.firstOrNull { it.id == orderId }
             if (order == null) {
                 Log.dev(TAG, "order $orderId not found; stopping")
                 finish()
@@ -93,7 +110,9 @@ class OrderTrackingService : Service() {
             }
 
             Log.dev(TAG, "order $orderId stage=${order.stage} eta=${order.etaMillis}")
-            notify(OrderLiveUpdate.build(this, order))
+            val notification = OrderLiveUpdate.build(this, order)
+            lastNotification = notification
+            notify(notification)
 
             if (order.isDone) {
                 Log.dev(TAG, "order $orderId done; stopping")
@@ -152,7 +171,13 @@ class OrderTrackingService : Service() {
             if (orderId == null || orderId <= 0) return
             val intent = Intent(context, OrderTrackingService::class.java)
                 .putExtra(EXTRA_ORDER_ID, orderId)
-            context.startForegroundService(intent)
+            try {
+                context.startForegroundService(intent)
+            } catch (e: IllegalStateException) {
+                Log.status(TAG, "startForegroundService not allowed", e)
+            } catch (e: SecurityException) {
+                Log.status(TAG, "startForegroundService denied", e)
+            }
         }
 
         fun stop(context: Context) {

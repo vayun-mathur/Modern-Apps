@@ -6,6 +6,8 @@ import com.vayunmathur.fooddelivery.data.CustomerSavings
 import com.vayunmathur.fooddelivery.data.Referral
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 /** Signed-in customer profile, referrals, loyalty and email verification. */
 object BitesCustomers {
@@ -76,10 +78,14 @@ object BitesCustomers {
 
     /** POST /customers/me/pushNotifications — body is {token, uuid}. */
     suspend fun registerPushNotification(token: String, uuid: String): Boolean = try {
+        val body = buildJsonObject {
+            put("token", token)
+            put("uuid", uuid)
+        }.toString()
         BitesCore.authenticatedRequest(
             "${BitesCore.API}/customers/me/pushNotifications",
             "POST",
-            "{\"token\":\"$token\",\"uuid\":\"$uuid\"}",
+            body,
         ).isSuccess
     } catch (e: java.io.IOException) {
         Log.error(TAG, "registerPushNotification failed", e)
@@ -90,10 +96,14 @@ object BitesCustomers {
     }
 
     suspend fun createReferral(uuid: String, orderId: Int): Boolean = try {
+        val body = buildJsonObject {
+            put("uuid", uuid)
+            put("orderId", orderId)
+        }.toString()
         BitesCore.authenticatedRequest(
             "${BitesCore.API}/customers/createReferral",
             "POST",
-            "{\"uuid\":\"$uuid\",\"orderId\":$orderId}",
+            body,
         ).isSuccess
     } catch (e: java.io.IOException) {
         Log.error(TAG, "createReferral failed", e)
@@ -110,10 +120,11 @@ object BitesCustomers {
         )
 
     suspend fun sendEmailVerification(email: String): Boolean = try {
+        val body = buildJsonObject { put("email", email) }.toString()
         BitesCore.authenticatedRequest(
             "${BitesCore.API}/customers/send-email-verification",
             "POST",
-            "{\"email\":\"$email\"}",
+            body,
         ).isSuccess
     } catch (e: java.io.IOException) {
         Log.error(TAG, "sendEmailVerification failed", e)
@@ -125,8 +136,10 @@ object BitesCustomers {
 
     /** POST /customers/verify-email/{customerId}/{token} — both come from the email link. */
     suspend fun verifyEmailToken(customerId: String, token: String): Boolean = try {
+        val encCustomer = BitesCore.encodeUrlComponent(customerId)
+        val encToken = BitesCore.encodeUrlComponent(token)
         BitesCore.authenticatedRequest(
-            "${BitesCore.API}/customers/verify-email/$customerId/$token",
+            "${BitesCore.API}/customers/verify-email/$encCustomer/$encToken",
             "POST",
             "{}",
         ).isSuccess
@@ -143,10 +156,14 @@ object BitesCustomers {
         inviteCode: String,
         merchantId: Int,
     ): Boolean = try {
+        val body = buildJsonObject {
+            put("inviteCode", inviteCode)
+            put("merchantId", merchantId)
+        }.toString()
         BitesCore.authenticatedRequest(
             "${BitesCore.API}/customers/merchantLoyaltyCode",
             "POST",
-            "{\"inviteCode\":\"$inviteCode\",\"merchantId\":$merchantId}",
+            body,
         ).isSuccess
     } catch (e: java.io.IOException) {
         Log.error(TAG, "createCustomerMerchantLoyalty failed", e)

@@ -117,7 +117,7 @@ object OrderLiveUpdate {
     private fun statusText(context: Context, order: Order): String {
         val status = order.displayStatus
         val eta = order.etaMillis
-        if (order.stage != OrderStage.DELIVERED && eta != null) {
+        if (!order.isDone && eta != null) {
             val minutes = ((eta - System.currentTimeMillis()) / 60_000L).toInt()
             if (minutes > 0) return context.getString(R.string.notif_status_eta, status, minutes)
         }

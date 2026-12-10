@@ -135,7 +135,7 @@ class BitesApiTest {
         assertEquals(0, taqueria.displayTotalRatings)
         assertNull(taqueria.brand)
         assertEquals("https://cdn.example.com/m/3001.jpg", taqueria.displayImage)
-        assertEquals(", Burlingame, CA", taqueria.address)
+        assertEquals("Burlingame, CA", taqueria.address)
 
         val sparse = merchants[2]
         assertEquals("Noodle Bar", sparse.name)

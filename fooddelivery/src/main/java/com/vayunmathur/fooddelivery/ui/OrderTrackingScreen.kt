@@ -91,7 +91,14 @@ fun OrderTrackingScreen(orderId: Int, onBack: () -> Unit) {
         // opened from the Orders tab (or a re-opened app) is covered. Idempotent.
         OrderTrackingService.start(context, orderId)
         while (true) {
-            val found = BitesOrders.getOrders().firstOrNull { it.id == orderId }
+            val orders = BitesOrders.getOrdersOrNull()
+            if (orders == null) {
+                // Transient fetch failure: keep any already-loaded order on screen and retry.
+                loading = false
+                delay(POLL_MS)
+                continue
+            }
+            val found = orders.firstOrNull { it.id == orderId }
             order = found
             Log.dev("Tracking", "order=${found?.id} stage=${found?.stage} " +
                 "driver=${found?.driverPosition} eta=${found?.etaMillis}")

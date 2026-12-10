@@ -12,10 +12,12 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
+import java.net.URLEncoder
 
 /**
  * Shared plumbing for the Bites* API objects: base URLs, the auth-token store plus its
@@ -168,11 +170,13 @@ internal object BitesCore {
         data object Failed : RefreshResult
     }
 
+    internal fun encodeUrlComponent(value: String): String = URLEncoder.encode(value, "UTF-8")
+
     private suspend fun exchangeRefreshTokenForToken(
         refreshToken: String,
     ): RefreshResult = withContext(Dispatchers.Default) {
         try {
-            val body = "grant_type=refresh_token&refresh_token=$refreshToken"
+            val body = "grant_type=refresh_token&refresh_token=${encodeUrlComponent(refreshToken)}"
             val resp = transport(
                 "$BASE/auth/token",
                 "POST",
@@ -211,6 +215,7 @@ internal object BitesCore {
     internal fun <T> unwrap(body: String, serializer: KSerializer<T>): T? {
         val root = json.parseToJsonElement(body)
         val el = (root as? JsonObject)?.get("data") ?: root
+        if (el is JsonNull) return null
         return json.decodeFromJsonElement(serializer, el)
     }
 

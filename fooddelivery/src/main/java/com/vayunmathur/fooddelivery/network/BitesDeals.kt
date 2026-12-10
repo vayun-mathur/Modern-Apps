@@ -22,12 +22,7 @@ object BitesDeals {
                 parts.add("radius=$radius")
                 if (parts.isNotEmpty()) append("?${parts.joinToString("&")}")
             }
-            val resp = BitesCore.transport(
-                "${BitesCore.API}/deals/active$params",
-                "GET",
-                BitesCore.authHeaders(),
-                null,
-            )
+            val resp = BitesCore.authenticatedRequest("${BitesCore.API}/deals/active$params")
             if (resp.isSuccess) {
                 BitesCore.json.decodeFromString<ApiResponse<List<Deal>>>(resp.body).data
                     ?: emptyList()

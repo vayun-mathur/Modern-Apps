@@ -46,6 +46,7 @@ fun CheckoutPlaceOrderCard(
             Button(
                 onClick = {
                     val response = checkoutResponse ?: return@Button
+                    val secret = response.clientSecret.takeIf { it.isNotBlank() } ?: return@Button
                     onPayingChange(true)
                     scope.launch {
                         // Persist presented=true BEFORE the sheet shows: death
@@ -56,8 +57,8 @@ fun CheckoutPlaceOrderCard(
                             CheckoutDraft(
                                 merchantId = merchantId,
                                 orderUuid = response.order?.uuid,
-                                paymentIntentId = paymentIntentId(response.clientSecret),
-                                clientSecret = response.clientSecret.takeIf { it.isNotBlank() },
+                                paymentIntentId = paymentIntentId(secret),
+                                clientSecret = secret,
                                 isPickup = isPickup,
                                 tipCents = tipCents,
                                 promoCode = promoCode,
@@ -69,19 +70,19 @@ fun CheckoutPlaceOrderCard(
                             ),
                         )
                         paymentSheet.presentWithPaymentIntent(
-                            response.clientSecret,
+                            secret,
                             PaymentSheet.Configuration(
                                 merchantDisplayName = merchantName ?: "Food Delivery",
                             ),
                         )
                     }
                 },
-                enabled = checkoutResponse != null && !paying && !fetchingPrices,
+                enabled = !checkoutResponse?.clientSecret.isNullOrBlank() && !paying && !fetchingPrices,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 // Busy is encoded by the disabled button (enabled= above), no spinner icon.
                 if (payTotal != null) {
-                    Text("Place Order · $%.2f".format(payTotal))
+                    Text("Place Order · ${formatUsd(payTotal)}")
                 } else {
                     Text(stringResource(R.string.place_order))
                 }

@@ -91,7 +91,7 @@ object BitesMerchants {
 
     suspend fun getMerchantByName(storefrontAlias: String): MerchantDetail? =
         BitesCore.decodeData(
-            "${BitesCore.API}/merchants/storefront/$storefrontAlias",
+            "${BitesCore.API}/merchants/storefront/${BitesCore.encodeUrlComponent(storefrontAlias)}",
             MerchantDetail.serializer(),
         )
 

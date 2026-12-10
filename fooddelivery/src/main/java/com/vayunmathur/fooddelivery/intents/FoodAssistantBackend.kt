@@ -276,7 +276,12 @@ private fun selectModifiers(
         val inGroup = group.modifiers.associateBy { it.id }
         val chosen = line.modifierIds.filter { it in inGroup }
         val effectiveMin = if (group.required) maxOf(group.minSelections, 1) else group.minSelections
-        if (chosen.size < effectiveMin) {
+        val belowMin = if (group.required) {
+            chosen.size < effectiveMin
+        } else {
+            chosen.isNotEmpty() && chosen.size < effectiveMin
+        }
+        if (belowMin) {
             return selected to if (group.required) ERROR_MODIFIER_REQUIRED else ERROR_MODIFIER_SELECTIONS
         }
         if (chosen.size > group.maxSelections) return selected to ERROR_MODIFIER_SELECTIONS

@@ -85,6 +85,8 @@ fun CheckoutScreen(
     var restoredAddressId by remember { mutableStateOf<String?>(null) }
     /** Merchant this checkout is for: the cart's first line, or 0 while it is unrestored/empty. */
     val merchantId = items.firstOrNull()?.merchantId ?: 0
+    var draftReconciled by remember(merchantId) { mutableStateOf(false) }
+    var paymentOutcomeUnknown by remember(merchantId) { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         val all = AddressStore.getAll(context)
@@ -98,47 +100,45 @@ fun CheckoutScreen(
         addressesLoaded = true
     }
 
-    // Entry reconciliation for a checkout interrupted by process death. The draft
-    // (order uuid + PaymentIntent id) was persisted before PaymentSheet presented,
-    // so poll the placed-order list for that uuid before any new checkout is
-    // created: found means the payment already placed the order (restore the
-    // success/tracking path, never pay again); presented-but-not-found means the
-    // payment outcome is unknown (check Orders, don't re-create or re-present);
-    // otherwise resume the same draft uuid so re-pricing UPDATEs it in place.
-    // Keyed on merchantId: entry can compose before the cart restore lands, and a
-    // persisted draft must only be reconciled once the cart's merchant is known —
-    // and only against that merchant (see checkoutDraftAction).
+    // Entry reconciliation for a checkout interrupted by process death: runs before
+    // CheckoutPricingEffect so a fresh draft never races and clobbers a persisted one.
     LaunchedEffect(merchantId) {
-        val draft = CheckoutDraftStore.get(context) ?: return@LaunchedEffect
-        AppInit.awaitReady()
-        val existing = draft.orderUuid?.takeIf { it.isNotBlank() }?.let { uuid ->
-            BitesOrders.getOrders().firstOrNull { it.uuid == uuid }
-        }
-        when (checkoutDraftAction(draft, existing != null, merchantId)) {
-            CheckoutDraftAction.RestorePlaced -> {
-                CheckoutDraftStore.clear(context)
-                if (existing != null) {
-                    OrderTrackingService.start(context, existing.id)
-                    orderSuccess = true
-                    onOrderCompleted()
-                }
+        try {
+            val draft = CheckoutDraftStore.get(context) ?: return@LaunchedEffect
+            AppInit.awaitReady()
+            val existing = draft.orderUuid?.takeIf { it.isNotBlank() }?.let { uuid ->
+                BitesOrders.getOrders().firstOrNull { it.uuid == uuid }
             }
-            CheckoutDraftAction.CheckOrders, CheckoutDraftAction.ResumeDraft -> {
-                isPickup = draft.isPickup
-                tipCents = draft.tipCents
-                promoCode = draft.promoCode
-                selectedDealId = draft.dealId
-                deliveryInstructions = draft.deliveryInstructions
-                restoredAddressId = draft.addressId
-                if (addressesLoaded) {
-                    selectedAddress = addresses.firstOrNull { it.id == draft.addressId } ?: selectedAddress
+            val action = checkoutDraftAction(draft, existing != null, merchantId)
+            when (action) {
+                CheckoutDraftAction.RestorePlaced -> {
+                    CheckoutDraftStore.clear(context)
+                    if (existing != null) {
+                        OrderTrackingService.start(context, existing.id)
+                        orderSuccess = true
+                        onOrderCompleted()
+                    }
                 }
-                lastOrderUuid = draft.orderUuid
-                if (checkoutDraftAction(draft, existing != null, merchantId) == CheckoutDraftAction.CheckOrders) {
-                    error = "Your last payment may have completed. Check Orders before paying again."
+                CheckoutDraftAction.CheckOrders, CheckoutDraftAction.ResumeDraft -> {
+                    isPickup = draft.isPickup
+                    tipCents = draft.tipCents
+                    promoCode = draft.promoCode
+                    selectedDealId = draft.dealId
+                    deliveryInstructions = draft.deliveryInstructions
+                    restoredAddressId = draft.addressId
+                    if (addressesLoaded) {
+                        selectedAddress = addresses.firstOrNull { it.id == draft.addressId } ?: selectedAddress
+                    }
+                    lastOrderUuid = draft.orderUuid
+                    if (action == CheckoutDraftAction.CheckOrders) {
+                        paymentOutcomeUnknown = true
+                        error = "Your last payment may have completed. Check Orders before paying again."
+                    }
                 }
+                CheckoutDraftAction.None -> Unit
             }
-            CheckoutDraftAction.None -> Unit
+        } finally {
+            draftReconciled = true
         }
     }
 
@@ -149,15 +149,16 @@ fun CheckoutScreen(
     }
 
     val subtotalCents = items.sumOf {
-        (it.menuItem.price + it.selectedModifiers.sumOf { m -> m.price * m.quantity }) * it.quantity
+        (it.menuItem.price.toLong() + it.selectedModifiers.sumOf { m -> m.totalCents }) * it.quantity.toLong()
     }
     val subtotal = subtotalCents / 100.0
 
     val confirmedOrder = checkoutResponse?.order
     /** Reference formula: component sum minus the reward credit applied to this order. */
     val rewardsApplied = (rewards?.rewardsAvailable ?: 0) / 100.0
-    val payTotal = confirmedOrder?.let { it.componentTotal - rewardsApplied }
-    val canFetch = items.isNotEmpty() && (isPickup || selectedAddress != null)
+    val payTotal = confirmedOrder?.let { (it.componentTotal - rewardsApplied).coerceAtLeast(0.0) }
+    val canFetch = draftReconciled && !paymentOutcomeUnknown && items.isNotEmpty() &&
+        (isPickup || selectedAddress != null)
 
     // Deals the merchant currently has running; picking one sends its dealId with checkout.
     LaunchedEffect(merchantId) {

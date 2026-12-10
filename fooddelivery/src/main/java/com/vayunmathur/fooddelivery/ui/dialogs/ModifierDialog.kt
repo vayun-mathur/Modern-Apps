@@ -127,7 +127,11 @@ fun ModifierDialog(
                                 RadioButton(
                                     selected = isSelected,
                                     onClick = {
-                                        selections[group.id] = mutableSetOf(mod.id)
+                                        selections[group.id] = if (!group.required && group.minSelections == 0 && isSelected) {
+                                            mutableSetOf()
+                                        } else {
+                                            mutableSetOf(mod.id)
+                                        }
                                     }
                                 )
                             } else {

@@ -30,6 +30,8 @@ private const val EMAIL_VERIFICATION = "email-verification"
 // Both segments end up in an API path, so only plain id characters are let through.
 private val LINK_SEGMENT = Regex("[A-Za-z0-9_-]{1,256}")
 
+private val EMAIL_VERIFICATION_HOSTS = setOf("withbites.com", "www.withbites.com")
+
 /**
  * com.deliverycollective.storefront://email-verification/<customerId>/<token> or
  * https://withbites.com/email-verification/<customerId>/<token> — the same two forms the
@@ -40,7 +42,9 @@ internal fun Intent.emailVerificationOrNull(): Route.EmailVerification? {
     val segments = when {
         uri.scheme == "com.deliverycollective.storefront" && uri.host == EMAIL_VERIFICATION ->
             uri.pathSegments
-        uri.scheme == "https" && uri.pathSegments.firstOrNull() == EMAIL_VERIFICATION ->
+        uri.scheme == "https" &&
+            uri.host?.lowercase() in EMAIL_VERIFICATION_HOSTS &&
+            uri.pathSegments.firstOrNull() == EMAIL_VERIFICATION ->
             uri.pathSegments.drop(1)
         else -> return null
     }

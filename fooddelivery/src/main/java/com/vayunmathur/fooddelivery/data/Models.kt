@@ -49,11 +49,9 @@ data class Merchant(
     val distance: Double? = null,
     val sortOrder: Int? = null,
 ) {
-    val address: String get() = buildString {
-        if (addressStreet.isNotEmpty()) append(addressStreet)
-        if (addressCity.isNotEmpty()) append(", $addressCity")
-        if (addressState.isNotEmpty()) append(", $addressState")
-    }
+    val address: String get() = listOf(addressStreet, addressCity, addressState)
+        .filter { it.isNotEmpty() }
+        .joinToString(", ")
     val displayImage: String get() = imageUrl.ifEmpty { brand?.imageUrl ?: "" }
     val displayLogo: String get() = logoUrl.ifEmpty { brand?.logoUrl ?: "" }
     val freeDeliveryThresholdDollars: Double get() = freeDeliveryThreshold / 100.0
@@ -343,9 +341,9 @@ data class Order(
             val toRad = Math.PI / 180.0
             val dPhi = (aLat - dLat) * toRad
             val dLam = (aLon - dLon) * toRad
-            val h = Math.sin(dPhi / 2) * Math.sin(dPhi / 2) +
+            val h = (Math.sin(dPhi / 2) * Math.sin(dPhi / 2) +
                 Math.cos(dLat * toRad) * Math.cos(aLat * toRad) *
-                Math.sin(dLam / 2) * Math.sin(dLam / 2)
+                Math.sin(dLam / 2) * Math.sin(dLam / 2)).coerceIn(0.0, 1.0)
             return 3958.8 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h))
         }
 
@@ -457,6 +455,9 @@ data class SelectedModifier(
     val modifiers: List<SelectedModifier> = emptyList(),
 ) {
     val priceDollars: Double get() = price / 100.0
+    /** Unit price in cents including nested sub-modifiers, multiplied by quantity. */
+    val totalCents: Long
+        get() = (price.toLong() + modifiers.sumOf { it.totalCents }) * quantity.toLong()
 }
 
 /** A cart line: a menu item, its quantity, and its selected modifiers. */
@@ -477,7 +478,7 @@ data class CartItem(
 ) {
     /** Modifier prices count per unit of the modifier, then the whole line by item quantity. */
     val totalPrice: Double
-        get() = (menuItem.price + selectedModifiers.sumOf { it.price * it.quantity }) * quantity / 100.0
+        get() = (menuItem.price.toLong() + selectedModifiers.sumOf { it.totalCents }) * quantity.toLong() / 100.0
 }
 
 /** The signed-in customer's profile and rewards summary. */

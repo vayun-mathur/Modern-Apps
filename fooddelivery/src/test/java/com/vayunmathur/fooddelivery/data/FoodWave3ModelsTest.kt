@@ -16,7 +16,7 @@ class FoodWave3ModelsTest {
 
     @Test fun merchantAddressAndImageFallbackBranches() {
         assertEquals("1 Main", Merchant(addressStreet = "1 Main").address)
-        assertEquals(", Springfield", Merchant(addressCity = "Springfield").address)
+        assertEquals("Springfield", Merchant(addressCity = "Springfield").address)
         assertEquals("1 Main, IL", Merchant(addressStreet = "1 Main", addressState = "IL").address)
         val noBrand = Merchant(imageUrl = "", logoUrl = "")
         assertEquals("", noBrand.displayImage)
