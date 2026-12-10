@@ -42,6 +42,20 @@ Java_com_vayunmathur_library_map_MapNative_render -> bool; (_class: JClass<'l>, 
     // does not blow past the ~7 significant digits an `f32` has and coarsen the animation clock
     // to tens of milliseconds — a once-an-hour wrap is invisible to the periodic effects that
     // read it.
+    if !center_lon.is_finite()
+        || !center_lat.is_finite()
+        || !zoom.is_finite()
+        || !bearing.is_finite()
+        || !pitch.is_finite()
+        || !width_dp.is_finite()
+        || !height_dp.is_finite()
+        || !density.is_finite()
+        || width_dp <= 0.0
+        || height_dp <= 0.0
+        || density <= 0.0
+    {
+        return false;
+    }
     let camera = Camera {
         center_lon: center_lon as f64,
         center_lat: center_lat as f64,
@@ -288,7 +302,7 @@ Java_com_vayunmathur_library_map_MapNative_render -> bool; (_class: JClass<'l>, 
     // Moon guard keeps all three out, and `last_visible` keeps the Earth set it
     // resumes against.
     if !moon {
-        map.retry.retain_visible(&visible);
+        map.retry.retain_wanted(&wanted_keys);
         map.renderer.retain(&keep, &visible, RESIDENT_TILE_CAP, RESIDENT_BYTE_BUDGET);
         map.last_visible = wanted_keys;
     }
@@ -397,7 +411,7 @@ fn covering_ancestors(visible: &[select::TileId], cap: u8) -> Vec<select::TileId
     let mut seen = std::collections::HashSet::new();
     let mut extra = Vec::new();
     for tile in visible {
-        if tile.z <= cap {
+        if tile.z <= cap || tile.z - cap >= 32 {
             continue;
         }
         let shift = tile.z - cap;

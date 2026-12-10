@@ -30,7 +30,7 @@ use crate::tile::geometry_query::{
     query_geometry, GeometryQuery, KIND_BUILDING, KIND_PATH, KIND_ROAD, KIND_WATER,
 };
 use crate::tile::source::{discover, FileRangeReader};
-use jni::objects::{JClass, JObject, JString};
+use jni::objects::{JClass, JString};
 use jni::sys::{jdouble, jint, jobjectArray};
 use jni::{jni_str, EnvUnowned};
 use jni_bridge::jni_fn;
@@ -48,8 +48,8 @@ fn kind_name(kind: u32) -> &'static str {
 }
 
 fn rows_to_array<'l>(env: &mut jni::Env<'l>, rows: &[String]) -> jni::errors::Result<jobjectArray> {
-    let out =
-        env.new_object_array(rows.len() as i32, jni_str!("java/lang/String"), JObject::null())?;
+    let empty = env.new_string("")?;
+    let out = env.new_object_array(rows.len() as i32, jni_str!("java/lang/String"), &empty)?;
     for (i, row) in rows.iter().enumerate() {
         let Ok(js) = env.new_string(row) else { continue };
         let _ = env.set_object_array_element(&out, i, js);

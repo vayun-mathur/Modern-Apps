@@ -134,7 +134,7 @@ pub fn resident_set(camera: &Camera, min_zoom: u8, max_zoom: u8) -> Vec<TileId> 
     // Coarsest first, so the draw order is ancestors under descendants.
     for level in (1..=ANCESTOR_DEPTH).rev() {
         for tile in &exact {
-            if tile.z < min_zoom + level {
+            if tile.z < min_zoom.saturating_add(level) {
                 continue;
             }
             let ancestor = TileId { z: tile.z - level, x: tile.x >> level, y: tile.y >> level };

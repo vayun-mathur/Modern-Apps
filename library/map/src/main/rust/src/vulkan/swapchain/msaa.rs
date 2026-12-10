@@ -47,10 +47,13 @@ impl MsaaTarget {
                     && properties.memory_types[i as usize].property_flags.contains(flags)
             })
         };
-        let type_index =
+        let Some(type_index) =
             find(vk::MemoryPropertyFlags::DEVICE_LOCAL | vk::MemoryPropertyFlags::LAZILY_ALLOCATED)
                 .or_else(|| find(vk::MemoryPropertyFlags::DEVICE_LOCAL))
-                .ok_or("no device-local memory type for the MSAA target")?;
+        else {
+            context.device.destroy_image(image, None);
+            return Err("no device-local memory type for the MSAA target".into());
+        };
 
         let allocate = vk::MemoryAllocateInfo::default()
             .allocation_size(requirements.size)

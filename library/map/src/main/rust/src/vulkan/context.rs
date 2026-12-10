@@ -73,16 +73,25 @@ impl Context {
         let surface_loader = ash::khr::surface::Instance::new(&entry, &instance);
         let android_loader = ash::khr::android_surface::Instance::new(&entry, &instance);
         let surface_info = vk::AndroidSurfaceCreateInfoKHR::default().window(window as *mut _);
-        let surface = android_loader
-            .create_android_surface(&surface_info, None)
-            .map_err(|e| format!("create_android_surface {e:?}"))?;
+        let surface = match android_loader.create_android_surface(&surface_info, None) {
+            Ok(s) => s,
+            Err(e) => {
+                instance.destroy_instance(None);
+                return Err(format!("create_android_surface {e:?}"));
+            }
+        };
 
         // A queue family that can both draw and present to this surface. Every Android
         // GPU has one; looking for separate families would only add a transfer path
         // nothing here needs.
-        let devices = instance
-            .enumerate_physical_devices()
-            .map_err(|e| format!("enumerate_physical_devices {e:?}"))?;
+        let devices = match instance.enumerate_physical_devices() {
+            Ok(d) => d,
+            Err(e) => {
+                surface_loader.destroy_surface(surface, None);
+                instance.destroy_instance(None);
+                return Err(format!("enumerate_physical_devices {e:?}"));
+            }
+        };
         let mut chosen: Option<(vk::PhysicalDevice, u32)> = None;
         for &physical_device in &devices {
             let families = instance.get_physical_device_queue_family_properties(physical_device);

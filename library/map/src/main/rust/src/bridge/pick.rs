@@ -29,10 +29,11 @@ Java_com_vayunmathur_library_map_MapNative_pickLabels -> jobjectArray; (_class: 
             y1_dp as f32 * density,
         ));
         let layers = &map.layers;
+        let empty_str = env.new_string("")?;
         let out = match env.new_object_array(
             hits.len() as i32,
             jni_str!("java/lang/String"),
-            JObject::null(),
+            &empty_str,
         ) {
             Ok(a) => a,
             Err(_) => return Ok(empty.into_raw()),
@@ -63,6 +64,9 @@ Java_com_vayunmathur_library_map_MapNative_pickAt -> jlong; (_class: JClass<'l>,
         return 0;
     };
     let density = map.density;
+    if !x_dp.is_finite() || !y_dp.is_finite() || !density.is_finite() || density <= 0.0 {
+        return 0;
+    }
     // Negative Dp is off the top-left of the viewport; clamp to zero before scaling so the cast to
     // an unsigned device coordinate cannot wrap. The native side clamps the far edges to the extent.
     let x = (x_dp.max(0.0) * density).round() as u32;

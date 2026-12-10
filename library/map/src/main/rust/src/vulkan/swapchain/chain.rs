@@ -230,10 +230,18 @@ impl Swapchain {
                     base_array_layer: 0,
                     layer_count: 1,
                 });
-            let view = context
-                .device
-                .create_image_view(&view_info, None)
-                .map_err(|e| format!("create_image_view {e:?}"))?;
+            let view = match context.device.create_image_view(&view_info, None) {
+                Ok(v) => v,
+                Err(e) => {
+                    for fb in framebuffers {
+                        context.device.destroy_framebuffer(fb, None);
+                    }
+                    for v in views {
+                        context.device.destroy_image_view(v, None);
+                    }
+                    return Err(format!("create_image_view {e:?}"));
+                }
+            };
             views.push(view);
 
             let attached: Vec<vk::ImageView> = match &built.msaa {
@@ -246,12 +254,18 @@ impl Swapchain {
                 .width(params.extent.width)
                 .height(params.extent.height)
                 .layers(1);
-            framebuffers.push(
-                context
-                    .device
-                    .create_framebuffer(&framebuffer_info, None)
-                    .map_err(|e| format!("create_framebuffer {e:?}"))?,
-            );
+            match context.device.create_framebuffer(&framebuffer_info, None) {
+                Ok(fb) => framebuffers.push(fb),
+                Err(e) => {
+                    for fb in framebuffers {
+                        context.device.destroy_framebuffer(fb, None);
+                    }
+                    for v in views {
+                        context.device.destroy_image_view(v, None);
+                    }
+                    return Err(format!("create_framebuffer {e:?}"));
+                }
+            }
         }
         Ok((views, framebuffers))
     }
@@ -352,12 +366,29 @@ impl Swapchain {
             .map_err(|e| format!("create_render_pass {e:?}"))?;
 
         let msaa = if multisampled {
-            Some(MsaaTarget::new(context, chosen.format, extent, samples)?)
+            match MsaaTarget::new(context, chosen.format, extent, samples) {
+                Ok(target) => Some(target),
+                Err(e) => {
+                    context.device.destroy_render_pass(render_pass, None);
+                    return Err(e);
+                }
+            }
         } else {
             None
         };
 
-        let stencil_target = StencilTarget::new(context, stencil_format, extent, samples)?;
+        let stencil_target = match StencilTarget::new(context, stencil_format, extent, samples) {
+            Ok(target) => target,
+            Err(e) => {
+                if let Some(target) = msaa {
+                    context.device.destroy_image_view(target.view, None);
+                    context.device.destroy_image(target.image, None);
+                    context.device.free_memory(target.memory, None);
+                }
+                context.device.destroy_render_pass(render_pass, None);
+                return Err(e);
+            }
+        };
 
         Ok(BuiltAttachments {
             render_pass,
@@ -373,26 +404,40 @@ impl Swapchain {
 
     /// # Safety
     ///
-    /// The device must be idle.
+    /// The device must be idle. Idempotent: handles are nulled as they are destroyed so a failed
+    /// `rebuild` followed by `Drop` cannot double-destroy.
     pub unsafe fn destroy(&mut self, device: &ash::Device) {
-        for &framebuffer in &self.framebuffers {
+        for framebuffer in self.framebuffers.drain(..) {
             device.destroy_framebuffer(framebuffer, None);
         }
-        self.framebuffers.clear();
         if let Some(target) = self.msaa.take() {
             device.destroy_image_view(target.view, None);
             device.destroy_image(target.image, None);
             device.free_memory(target.memory, None);
         }
-        device.destroy_image_view(self.stencil.view, None);
-        device.destroy_image(self.stencil.image, None);
-        device.free_memory(self.stencil.memory, None);
-        device.destroy_render_pass(self.render_pass, None);
-        for &view in &self.views {
+        if self.stencil.view != vk::ImageView::null() {
+            device.destroy_image_view(self.stencil.view, None);
+            self.stencil.view = vk::ImageView::null();
+        }
+        if self.stencil.image != vk::Image::null() {
+            device.destroy_image(self.stencil.image, None);
+            self.stencil.image = vk::Image::null();
+        }
+        if self.stencil.memory != vk::DeviceMemory::null() {
+            device.free_memory(self.stencil.memory, None);
+            self.stencil.memory = vk::DeviceMemory::null();
+        }
+        if self.render_pass != vk::RenderPass::null() {
+            device.destroy_render_pass(self.render_pass, None);
+            self.render_pass = vk::RenderPass::null();
+        }
+        for view in self.views.drain(..) {
             device.destroy_image_view(view, None);
         }
-        self.views.clear();
-        self.loader.destroy_swapchain(self.swapchain, None);
+        if self.swapchain != vk::SwapchainKHR::null() {
+            self.loader.destroy_swapchain(self.swapchain, None);
+            self.swapchain = vk::SwapchainKHR::null();
+        }
     }
 }
 

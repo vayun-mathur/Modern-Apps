@@ -45,13 +45,14 @@ impl ZoomRange {
     pub(crate) fn set(&self, min: u8, max: u8, build_id: u64) {
         self.min.store(min, std::sync::atomic::Ordering::Relaxed);
         self.max.store(max, std::sync::atomic::Ordering::Relaxed);
-        // Last: a reader that sees the new build id is guaranteed to also see the new
-        // range (same ordering on both sides), so the frame below never clears the
-        // absent set against a range it has not adopted yet.
-        self.build_id.store(build_id, std::sync::atomic::Ordering::Relaxed);
+        // Release/Acquire pair: a reader that observes the new build id is guaranteed to
+        // also observe the new min/max range stored before it.
+        self.build_id.store(build_id, std::sync::atomic::Ordering::Release);
     }
 
     pub(crate) fn get(&self) -> (u8, u8) {
+        // Acquire on `build_id` synchronises with `set`'s Release before reading min/max.
+        let _ = self.build_id.load(std::sync::atomic::Ordering::Acquire);
         (
             self.min.load(std::sync::atomic::Ordering::Relaxed),
             self.max.load(std::sync::atomic::Ordering::Relaxed),
@@ -59,7 +60,7 @@ impl ZoomRange {
     }
 
     pub(crate) fn build_id(&self) -> u64 {
-        self.build_id.load(std::sync::atomic::Ordering::Relaxed)
+        self.build_id.load(std::sync::atomic::Ordering::Acquire)
     }
 }
 
@@ -252,14 +253,17 @@ impl MapHandle {
 }
 
 /// Shared so Kotlin's connectivity callback can reach the reader on the worker thread.
-pub(crate) struct OnlineFlag(pub(crate) std::sync::atomic::AtomicBool);
+pub(crate) struct OnlineFlag(pub(crate) Arc<std::sync::atomic::AtomicBool>);
 
 impl OnlineFlag {
+    pub(crate) fn new(initial: bool) -> OnlineFlag {
+        OnlineFlag(Arc::new(std::sync::atomic::AtomicBool::new(initial)))
+    }
     pub(crate) fn set(&self, online: bool) {
         self.0.store(online, std::sync::atomic::Ordering::Relaxed);
     }
-    pub(crate) fn get(&self) -> bool {
-        self.0.load(std::sync::atomic::Ordering::Relaxed)
+    pub(crate) fn shared(&self) -> Arc<std::sync::atomic::AtomicBool> {
+        Arc::clone(&self.0)
     }
 }
 
@@ -369,7 +373,11 @@ impl RetryMap {
     }
 
     pub(crate) fn remove(&mut self, key: &u64) -> Option<(u32, std::time::Instant)> {
-        self.map.remove(key)
+        let removed = self.map.remove(key);
+        if removed.is_some() {
+            self.order.retain(|k| k != key);
+        }
+        removed
     }
 
     pub(crate) fn is_empty(&self) -> bool {
@@ -413,10 +421,10 @@ impl RetryMap {
     /// Linear rather than a `HashSet` of the visible keys, deliberately: this runs per frame,
     /// `retry` is empty in the ordinary case (so the closure never runs), and a viewport is a
     /// couple of dozen tiles. Building a set here would allocate every frame to save nothing.
-    pub(crate) fn retain_visible(&mut self, visible: &[crate::tile::select::TileId]) {
+    pub(crate) fn retain_wanted(&mut self, wanted: &HashSet<u64>) {
         if self.map.is_empty() {
             return;
         }
-        self.retain(|key, _| visible.iter().any(|t| t.key() == *key));
+        self.retain(|key, _| wanted.contains(key));
     }
 }

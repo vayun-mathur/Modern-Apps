@@ -132,7 +132,7 @@ data class MoonTextures(
             ringInner == other.ringInner && ringOuter == other.ringOuter &&
             ringOpacity == other.ringOpacity &&
             colorRgba.contentEquals(other.colorRgba) && demRg.contentEquals(other.demRg) &&
-            (ringRgba?.contentEquals(other.ringRgba ?: ByteArray(0)) ?: (other.ringRgba == null))
+            ringRgba.contentEquals(other.ringRgba)
     }
 
     override fun hashCode(): Int {

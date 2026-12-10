@@ -403,3 +403,47 @@ pub fn retain(
         }
     }
 }
+
+pub(super) unsafe fn upload_mesh_pair(
+    instance: &ash::Instance,
+    physical: vk::PhysicalDevice,
+    device: &ash::Device,
+    verts: &[f32],
+    indices: &[u32],
+) -> Result<(Buffer, Buffer), String> {
+    let v = Buffer::upload(instance, physical, device, vk::BufferUsageFlags::VERTEX_BUFFER, verts)?;
+    match Buffer::upload(instance, physical, device, vk::BufferUsageFlags::INDEX_BUFFER, indices) {
+        Ok(i) => Ok((v, i)),
+        Err(e) => {
+            v.destroy(device);
+            Err(e)
+        }
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(super) fn release_partial_tile(
+    pool: &mut super::upload_pool::UploadPool,
+    device: &ash::Device,
+    pooled: &Option<super::upload_pool::TileArenaSlices>,
+    flat: Option<(Buffer, Buffer, Vec<u32>)>,
+    lines: Option<(Buffer, Buffer, Vec<u32>)>,
+    ribbons: Option<(Buffer, Buffer, Vec<u32>)>,
+    buildings: Option<BuildingBuffers>,
+) {
+    if let Some(slices) = pooled {
+        for range in slices.ranges() {
+            pool.release(&range);
+        }
+    }
+    unsafe {
+        for (v, i, _) in [flat, lines, ribbons].into_iter().flatten() {
+            v.destroy(device);
+            i.destroy(device);
+        }
+        if let Some(b) = buildings {
+            b.vertices.destroy(device);
+            b.indices.destroy(device);
+        }
+    }
+}

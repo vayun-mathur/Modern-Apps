@@ -109,14 +109,14 @@ pub(crate) fn spawn_worker(
                 &basemap_origin(&archive_url, build_id),
                 DEFAULT_MAX_BYTES,
             );
-            let reader = CachingRangeReader::new_shared(
+            let reader = CachingRangeReader::new_shared_online(
                 archive_url.clone(),
                 cache,
                 JniRangeFetcher,
+                online.shared(),
                 prefix_gate,
                 flights,
             );
-            reader.set_online(online.get());
 
             let archive = match MamapsArchive::open_with_cache(reader, Arc::clone(&leaves)) {
                 Ok(a) => a,

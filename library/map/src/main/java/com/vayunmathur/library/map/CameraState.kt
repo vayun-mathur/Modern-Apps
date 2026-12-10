@@ -436,13 +436,12 @@ private const val ROTATION_SENSITIVITY = 1.0f
 internal fun wrapBearing(bearing: Double): Double =
     ((bearing % FULL_CIRCLE_DEG) + FULL_CIRCLE_DEG) % FULL_CIRCLE_DEG
 
-/** Shortest signed turn from [from] to [to], in degrees. */
-private fun angleDelta(from: Double, to: Double): Double =
-    ((to - from + ANGLE_WRAP_OFFSET_DEG) % FULL_CIRCLE_DEG) - HALF_CIRCLE_DEG
+/** Shortest signed turn from [from] to [to], in degrees, always in `[-180, 180)`. */
+internal fun angleDelta(from: Double, to: Double): Double =
+    (((to - from + HALF_CIRCLE_DEG) % FULL_CIRCLE_DEG) + FULL_CIRCLE_DEG) % FULL_CIRCLE_DEG - HALF_CIRCLE_DEG
 
 private const val FULL_CIRCLE_DEG = 360.0
 private const val HALF_CIRCLE_DEG = 180.0
-private const val ANGLE_WRAP_OFFSET_DEG = 540.0
 
 /** Zoom levels covered by a quick-zoom drag across the full viewport height. */
 private const val QUICK_ZOOM_LEVELS_PER_VIEWPORT = 4.0
@@ -490,9 +489,13 @@ private fun CameraState.anchoredZoom(
         // `geo` at `want` means moving the centre the *opposite* way by the offset. A Dp is
         // `1 / r` radians of latitude and `1 / (r cos lat)` of longitude; screen y is down.
         val r = globeRadius(newZoom, geo.latitude)
+        if (!r.isFinite() || r <= 0.0) return from.copy(target = geo, zoom = newZoom)
+        val deltaScreen = Offset(want.x.value - moved.x.value, want.y.value - moved.y.value)
+        // Un-roll screen delta into the north-up sphere basis before converting to lon/lat.
+        val deltaWorld = unrotatePan(deltaScreen, from.bearing)
         val cosLat = cos(Math.toRadians(geo.latitude)).coerceAtLeast(0.05)
-        val dLon = -Math.toDegrees((want.x.value - moved.x.value) / (r * cosLat))
-        val dLat = Math.toDegrees((want.y.value - moved.y.value) / r)
+        val dLon = -Math.toDegrees(deltaWorld.x / (r * cosLat))
+        val dLat = Math.toDegrees(deltaWorld.y / r)
         return from.copy(
             target = GeoPoint(
                 wrapLongitude(geo.longitude + dLon),
@@ -553,8 +556,8 @@ private val CameraStateSaver = listSaver<CameraState, Double>(
     restore = {
         CameraState(
             CameraPosition(
-                GeoPoint(it[0], it[1]),
-                it[2],
+                GeoPoint(it.getOrElse(0) { 0.0 }, it.getOrElse(1) { 0.0 }),
+                it.getOrElse(2) { 0.0 },
                 it.getOrElse(3) { 0.0 },
                 it.getOrElse(4) { 0.0 },
             )

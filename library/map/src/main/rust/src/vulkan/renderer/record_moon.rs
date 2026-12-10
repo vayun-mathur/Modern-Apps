@@ -58,10 +58,10 @@ impl Renderer {
         };
         unsafe {
             let device = self.context.device.clone();
+            self.record_moon(command_buffer, image_index as usize, camera, clear)?;
             device
                 .reset_fences(std::slice::from_ref(&in_flight))
                 .map_err(|e| format!("reset_fences {e:?}"))?;
-            self.record_moon(command_buffer, image_index as usize, camera, clear)?;
             let wait_stages = [vk::PipelineStageFlags::COLOR_ATTACHMENT_OUTPUT];
             let submit = vk::SubmitInfo::default()
                 .wait_semaphores(std::slice::from_ref(&image_available))
@@ -85,6 +85,9 @@ impl Renderer {
             }
         }
         self.frame_index = (self.frame_index + 1) % super::FRAMES_IN_FLIGHT;
+        // The Moon image just replaced whatever Earth presented last: invalidate the Earth
+        // early-out version so switching back to Earth at the same camera pose always redraws.
+        self.forget_submitted();
         // The Moon path binds exactly once and draws once: record the pair so the
         // overlay's bind row stays truthful across body switches.
         self.step_times.borrow_mut().record(crate::timing::Step::PipelineBinds, 1);
@@ -121,6 +124,13 @@ impl Renderer {
                 .map_err(|e| format!("end_command_buffer {e:?}"))?;
             return Ok(());
         };
+        if camera.width_dp <= 0.0 || camera.height_dp <= 0.0 {
+            device.cmd_end_render_pass(command_buffer);
+            device
+                .end_command_buffer(command_buffer)
+                .map_err(|e| format!("end_command_buffer {e:?}"))?;
+            return Ok(());
+        }
         // Viewport + scissor over the whole target (begin_frame_pass leaves them
         // unset — the vector path sets them in `record_inner`; do it here).
         let extent = self.swapchain.extent;

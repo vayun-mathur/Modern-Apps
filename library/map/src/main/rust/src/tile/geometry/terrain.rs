@@ -39,9 +39,13 @@ pub(crate) fn terrain_mesh(tile: &Body, ground_width_m: f64) -> TerrainMesh {
     let Some(heightmap) = &tile.heightmap else {
         return TerrainMesh::default();
     };
+    let dim = heightmap.dim as usize;
+    if dim < 2 || dim.checked_mul(dim).is_none_or(|n| n > heightmap.samples.len()) {
+        return TerrainMesh::default();
+    }
     let mut vertices = Vec::new();
     let mut indices = Vec::new();
-    let land = land_mask(tile, heightmap.dim as usize);
+    let land = land_mask(tile, dim);
     terrain::tessellate_masked(heightmap, ground_width_m, Some(&land), &mut vertices, &mut indices);
     TerrainMesh { vertices, indices }
 }
@@ -178,9 +182,12 @@ fn point_in_rings(u: f32, v: f32, rings: &[Vec<(f32, f32)>]) -> bool {
 /// below one fold and float above the other — buried on one side, daylighting on the
 /// other. Sampling the triangle plane closes the datum gap against the surface drawn.
 pub(crate) fn sample_ground_metres(heightmap: &Option<Heightmap>, u: f32, v: f32) -> Option<f32> {
+    if !u.is_finite() || !v.is_finite() {
+        return None;
+    }
     let hm = heightmap.as_ref()?;
     let dim = hm.dim as usize;
-    if dim < 2 {
+    if dim < 2 || dim.checked_mul(dim).is_none_or(|n| n > hm.samples.len()) {
         return None;
     }
     let u = u.clamp(0.0, 1.0);

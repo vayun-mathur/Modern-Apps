@@ -1,52 +1,10 @@
 //! Bounded basemap-geometry queries for Kotlin consumers (the watch snapshot).
 //!
-//! The Vulkan renderer decodes `.mamaps` bodies natively and, until now,
-//! nothing crossed back to Kotlin except pixels and label picks — so a
-//! Kotlin consumer that needs actual road/water/building linework (the
-//! Maps wear snapshot) had to declare those kinds degraded. This module
-//! is the missing read path. It is deliberately **not** a second planet
-//! parser: it opens the archive through the same
-//! [`tilecodec::mamaps::read::TileSource`] the tile workers serve from
-//! (shared leaf cache, batch body fetch, overlay-aware), selects the
-//! tiles covering a bounding box with the same slippy-map maths the
-//! renderer uses, and walks the decoded [`Body`] layers the tessellator
-//! walks — `roads` lines, water features on `landtype`, `buildings`
-//! polygons. No tessellation, no Vulkan, no frame path: a query runs on
-//! its own archive view, off the render thread, and can never contend
-//! with a frame. At the deepest zoom it also reuses the workers' wash
-//! underlay (the z13 parent's water stitched into a gated z14 body,
-//! `geometry::wash_overzoom`), so water does not vanish at street zoom.
-//!
-//! # Bounds (the performance discipline)
-//!
-//! * **Viewport-bounded.** Only tiles intersecting the query bbox are
-//!   fetched, at the archive's own deepest zoom capped at
-//!   [`QUERY_ZOOM_CAP`] (street detail without z16+ tile fan-out), and
-//!   the tile count is capped at [`MAX_TILES`] by stepping zoom out
-//!   until the bbox fits — a whole-continent bbox degrades to coarse
-//!   tiles rather than thousands of fetches.
-//! * **Feature/point-capped.** At most `max_features` features and
-//!   [`MAX_POINTS`] points cross back, in wear priority order
-//!   (road, path, water, building — the order the watch snapshot itself
-//!   keeps under its byte cap), tiles centre-first. A feature that would
-//!   exceed the remaining point budget is skipped whole (never cut
-//!   mid-ring, which would corrupt a polygon) and the result is flagged
-//!   `truncated` so the caller can say so.
-//! * **Quantized output.** Points cross as lon/lat degrees; the JNI
-//!   layer re-encodes them as E7 integers, and the Kotlin side's wear
-//!   consumer quantizes to its 2 m grid. At region scale the double
-//!   round-trip is far below that grid.
-//!
-//! # Honesty
-//!
-//! A tile the archive does not hold is `covered == false` ground, not an
-//! error: most of a coastal viewport is ocean the writer never stored.
-//! [`GeometryResult::covered_tiles`] counts bodies actually decoded, so
-//! a caller can tell "scanned, genuinely nothing here" (covered > 0,
-//! no features) from "nothing was scanned" (covered == 0). A query over
-//! a present archive whose every tile failed to decode reports those in
-//! `failed_tiles`; the JNI layer turns covered==0 + failures into its
-//! UNAVAILABLE answer rather than a fake empty map.
+//! Reads `.mamaps` bodies through [`tilecodec::mamaps::read::TileSource`] (shared leaf
+//! cache, batch body fetch, overlay-aware, z14 wash underlay) and extracts bounded
+//! `ROAD`/`PATH`/`WATER`/`BUILDING` features off the render thread.
+//! Absent tiles are uncovered ground, not errors; `covered_tiles == 0 && failed_tiles > 0`
+//! maps to `UNAVAILABLE` at the JNI boundary.
 
 use super::select::TileId;
 use tilecodec::mamaps::body::{Body, GEOM_LINE, GEOM_POLYGON};
@@ -183,7 +141,7 @@ fn point_lat(tile: TileId, extent: u16, py: i16) -> f64 {
 
 /// The tile containing `(lat, lon)` at `z` (slippy-map, clamped).
 fn tile_of(lat: f64, lon: f64, z: u8) -> (u32, u32) {
-    let n = (1u64 << z) as f64;
+    let n = (1u64 << z.min(22)) as f64;
     let max = n as u32 - 1;
     let lat = lat.clamp(-85.051_128_78, 85.051_128_78);
     let x = ((lon + 180.0) / 360.0 * n).floor();
@@ -193,61 +151,66 @@ fn tile_of(lat: f64, lon: f64, z: u8) -> (u32, u32) {
     ((x as u32).min(max), (y as u32).min(max))
 }
 
-/// Tiles covering a bbox at `z`, centre-first (nearest tile centre to
-/// the bbox centre first) so a capped query keeps the middle of the
-/// region — the wear snapshot is centre-first for the same reason.
+/// Tiles covering a bbox at `z`, centre-first, bounded to [`MAX_TILES`] around the centre.
 pub fn tiles_for_bbox(west: f64, south: f64, east: f64, north: f64, z: u8) -> Vec<TileId> {
-    if !(west < east && south < north) {
+    if !(west.is_finite() && east.is_finite() && south.is_finite() && north.is_finite())
+        || !(west < east && south < north)
+    {
         return Vec::new();
     }
-    let (x0, y1) = tile_of(south, west, z);
-    let (x1, y0) = tile_of(north, east, z);
+    let z = z.min(22);
+    let (mut x0, mut y1) = tile_of(south, west, z);
+    let (mut x1, mut y0) = tile_of(north, east, z);
     let (cx, cy) = ((west + east) / 2.0, (south + north) / 2.0);
+    if tile_count(west, south, east, north, z) > MAX_TILES as u64 {
+        let (tx, ty) = tile_of(cy, cx, z);
+        let r = (MAX_TILES as f64).sqrt().ceil() as u32;
+        x0 = x0.max(tx.saturating_sub(r));
+        x1 = x1.min(tx.saturating_add(r));
+        y0 = y0.max(ty.saturating_sub(r));
+        y1 = y1.min(ty.saturating_add(r));
+    }
     let mut tiles: Vec<(f64, TileId)> = Vec::new();
     for x in x0..=x1 {
         for y in y0..=y1 {
             let t = TileId { z, x, y };
-            // Distance from the bbox centre to this tile's centre, in
-            // tile units — only an ordering key, never a measurement.
-            // The centre is the extent-2 midpoint (px=py=1), not the
-            // north-west corner (extent 1, px=py=0): sorting by the
-            // corner puts the south-east neighbour first whenever the
-            // bbox centre sits in the north-west tile's south-east
-            // quadrant, so a capped query would keep the farthest tile
-            // and drop the one containing the centre.
             let tx = point_lon(t, 2, 1) - cx;
             let ty = point_lat(t, 2, 1) - cy;
             tiles.push((tx * tx + ty * ty, t));
         }
     }
     tiles.sort_by(|a, b| a.0.total_cmp(&b.0));
+    tiles.truncate(MAX_TILES);
     tiles.into_iter().map(|(_, t)| t).collect()
 }
 
-/// How many tiles cover a bbox at `z`, from its corners alone — O(1)
-/// at any zoom, where materialising the tile list for a whole-world
-/// bbox at z14 would be hundreds of millions of entries.
+/// How many tiles cover a bbox at `z`, from its corners alone — O(1) at any zoom.
 fn tile_count(west: f64, south: f64, east: f64, north: f64, z: u8) -> u64 {
-    if !(west < east && south < north) {
+    if !(west.is_finite() && east.is_finite() && south.is_finite() && north.is_finite())
+        || !(west < east && south < north)
+    {
         return 0;
     }
+    let z = z.min(22);
     let (x0, y1) = tile_of(south, west, z);
     let (x1, y0) = tile_of(north, east, z);
-    (x1 as u64 - x0 as u64 + 1) * (y1 as u64 - y0 as u64 + 1)
+    (x1 as u64)
+        .saturating_sub(x0 as u64)
+        .saturating_add(1)
+        .saturating_mul((y1 as u64).saturating_sub(y0 as u64).saturating_add(1))
 }
 
-/// The zoom a query reads: the archive's deepest (capped at
-/// [`QUERY_ZOOM_CAP`]), stepped out until the bbox needs at most
-/// [`MAX_TILES`] tiles. `truncated` reports that a step-out happened,
-/// i.e. the caller is reading coarser bodies than the archive holds.
+/// The zoom a query reads: the archive's deepest (capped at [`QUERY_ZOOM_CAP`]), stepped out
+/// until the bbox needs at most [`MAX_TILES`] tiles.
 pub fn choose_zoom(min_zoom: u8, max_zoom: u8, q: &GeometryQuery) -> (u8, bool) {
-    let mut z = max_zoom.min(QUERY_ZOOM_CAP).max(min_zoom);
+    let min_z = min_zoom.min(QUERY_ZOOM_CAP);
+    let mut z = max_zoom.min(QUERY_ZOOM_CAP).max(min_z);
     let mut stepped_out = false;
-    while z > min_zoom && tile_count(q.west, q.south, q.east, q.north, z) > MAX_TILES as u64 {
+    while z > min_z && tile_count(q.west, q.south, q.east, q.north, z) > MAX_TILES as u64 {
         z -= 1;
         stepped_out = true;
     }
-    (z, stepped_out)
+    (z, stepped_out || tile_count(q.west, q.south, q.east, q.north, z) > MAX_TILES as u64)
 }
 
 /// Extract the requested kinds from already-decoded bodies.
@@ -265,7 +228,10 @@ pub fn extract(
         covered_tiles: bodies.iter().filter(|(_, b)| b.is_some()).count(),
         ..GeometryResult::default()
     };
-    if q.kinds_mask & KIND_ALL == 0 || !(q.west < q.east && q.south < q.north) {
+    if q.kinds_mask & KIND_ALL == 0
+        || !(q.west.is_finite() && q.east.is_finite() && q.south.is_finite() && q.north.is_finite())
+        || !(q.west < q.east && q.south < q.north)
+    {
         return out;
     }
     let max_features = q.max_features.clamp(1, MAX_FEATURES);
@@ -485,6 +451,7 @@ pub fn query_geometry<T: TileSource>(source: &T, q: &GeometryQuery) -> GeometryR
             apply_wash_underlay(&mut pairs, &parents, &mut failed);
         }
     }
+    // Extract: wear priority (roads survive a cap longest, buildings first to go).
     let refs: Vec<(TileId, Option<&Body>)> = pairs.iter().map(|(t, b)| (*t, b.as_ref())).collect();
     let mut out = extract(&refs, q, MAX_POINTS);
     out.failed_tiles = failed;

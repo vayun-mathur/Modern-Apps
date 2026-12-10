@@ -134,7 +134,10 @@ impl SampledImage {
             vk::Format::R8G8B8A8_UNORM => 4,
             _ => return Err("atlas upload takes R8 or RGBA8".into()),
         };
-        if pixels.len() != (width * height * bpp) as usize {
+        let expected = (width as usize)
+            .checked_mul(height as usize)
+            .and_then(|px| px.checked_mul(bpp as usize));
+        if expected != Some(pixels.len()) {
             return Err(format!(
                 "atlas is {} bytes for a {width}x{height} x{bpp} image",
                 pixels.len()
@@ -181,14 +184,15 @@ impl SampledImage {
             device.create_image(&image_info, None).map_err(|e| format!("create_image {e:?}"))?;
         let requirements = device.get_image_memory_requirements(image);
         let properties = instance.get_physical_device_memory_properties(physical_device);
-        let memory_type = (0..properties.memory_type_count)
-            .find(|&i| {
-                requirements.memory_type_bits & (1 << i) != 0
-                    && properties.memory_types[i as usize]
-                        .property_flags
-                        .contains(vk::MemoryPropertyFlags::DEVICE_LOCAL)
-            })
-            .ok_or("no device-local memory type for the atlas")?;
+        let Some(memory_type) = (0..properties.memory_type_count).find(|&i| {
+            requirements.memory_type_bits & (1 << i) != 0
+                && properties.memory_types[i as usize]
+                    .property_flags
+                    .contains(vk::MemoryPropertyFlags::DEVICE_LOCAL)
+        }) else {
+            device.destroy_image(image, None);
+            return Err("no device-local memory type for the atlas".into());
+        };
         let allocate = vk::MemoryAllocateInfo::default()
             .allocation_size(requirements.size)
             .memory_type_index(memory_type);
@@ -219,15 +223,28 @@ impl SampledImage {
             .command_pool(command_pool)
             .level(vk::CommandBufferLevel::PRIMARY)
             .command_buffer_count(1);
-        let copy = device
+        let copy = match device
             .allocate_command_buffers(&alloc_info)
-            .map_err(|e| format!("allocate copy command buffer {e:?}"))?
-            .into_iter()
-            .next()
-            .ok_or("no copy command buffer")?;
+            .map_err(|e| format!("allocate copy command buffer {e:?}"))
+            .and_then(|v| v.into_iter().next().ok_or_else(|| "no copy command buffer".to_string()))
+        {
+            Ok(cb) => cb,
+            Err(e) => {
+                staging.destroy(device);
+                device.destroy_image(image, None);
+                device.free_memory(memory, None);
+                return Err(e);
+            }
+        };
         let begin = vk::CommandBufferBeginInfo::default()
             .flags(vk::CommandBufferUsageFlags::ONE_TIME_SUBMIT);
-        device.begin_command_buffer(copy, &begin).map_err(|e| format!("begin copy {e:?}"))?;
+        if let Err(e) = device.begin_command_buffer(copy, &begin) {
+            device.free_command_buffers(command_pool, &[copy]);
+            staging.destroy(device);
+            device.destroy_image(image, None);
+            device.free_memory(memory, None);
+            return Err(format!("begin copy {e:?}"));
+        }
         let barrier_to_dst = vk::ImageMemoryBarrier::default()
             .old_layout(vk::ImageLayout::UNDEFINED)
             .new_layout(vk::ImageLayout::TRANSFER_DST_OPTIMAL)
@@ -291,14 +308,30 @@ impl SampledImage {
             &[],
             std::slice::from_ref(&barrier_to_read),
         );
-        device.end_command_buffer(copy).map_err(|e| format!("end copy {e:?}"))?;
+        if let Err(e) = device.end_command_buffer(copy) {
+            device.free_command_buffers(command_pool, &[copy]);
+            staging.destroy(device);
+            device.destroy_image(image, None);
+            device.free_memory(memory, None);
+            return Err(format!("end copy {e:?}"));
+        }
         let submit = vk::SubmitInfo::default().command_buffers(std::slice::from_ref(&copy));
-        device
-            .queue_submit(queue, std::slice::from_ref(&submit), vk::Fence::null())
-            .map_err(|e| format!("queue_submit atlas copy {e:?}"))?;
-        device.queue_wait_idle(queue).map_err(|e| format!("queue_wait_idle {e:?}"))?;
+        if let Err(e) = device.queue_submit(queue, std::slice::from_ref(&submit), vk::Fence::null())
+        {
+            device.free_command_buffers(command_pool, &[copy]);
+            staging.destroy(device);
+            device.destroy_image(image, None);
+            device.free_memory(memory, None);
+            return Err(format!("queue_submit atlas copy {e:?}"));
+        }
+        let wait_res = device.queue_wait_idle(queue);
         device.free_command_buffers(command_pool, &[copy]);
         staging.destroy(device);
+        if let Err(e) = wait_res {
+            device.destroy_image(image, None);
+            device.free_memory(memory, None);
+            return Err(format!("queue_wait_idle {e:?}"));
+        }
         // View + sampler (both in the uploaded format).
         let view_info = vk::ImageViewCreateInfo::default()
             .image(image)
@@ -339,8 +372,8 @@ impl SampledImage {
     pub unsafe fn destroy(&self, device: &ash::Device) {
         device.destroy_sampler(self.sampler, None);
         device.destroy_image_view(self.view, None);
-        device.free_memory(self.memory, None);
         device.destroy_image(self.image, None);
+        device.free_memory(self.memory, None);
     }
 }
 

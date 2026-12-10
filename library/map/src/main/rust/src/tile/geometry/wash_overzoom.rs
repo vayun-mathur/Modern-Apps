@@ -92,8 +92,9 @@ pub fn parent_of(x: u32, y: u32) -> (u32, u32, u32, u32) {
 }
 
 /// Stretch one parent-unit coordinate into the child's quadrant, in child units.
+/// Clamped to `i16` so large buffered coordinates never wrap around across the tile.
 fn stretch(v: i16, q: u32) -> i16 {
-    (v as i32 * 2 - q as i32 * 4096) as i16
+    (v as i32 * 2 - q as i32 * 4096).clamp(i16::MIN as i32, i16::MAX as i32) as i16
 }
 
 /// Intern `name` into `names` in first-use order, returning its 1-based index.
@@ -102,7 +103,10 @@ fn stretch(v: i16, q: u32) -> i16 {
 /// Appending only, so the child's own indices survive untouched.
 fn intern(names: &mut Vec<String>, name: &str) -> u16 {
     if let Some(at) = names.iter().position(|n| n == name) {
-        return at as u16 + 1;
+        return u16::try_from(at + 1).unwrap_or(NAME_NONE);
+    }
+    if names.len() >= u16::MAX as usize {
+        return NAME_NONE;
     }
     names.push(name.to_string());
     names.len() as u16

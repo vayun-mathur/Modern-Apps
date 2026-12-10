@@ -178,3 +178,37 @@ fn a_range_repeated_in_one_batch_is_fetched_once() {
     logged.sort();
     assert_eq!(logged, vec!["bytes=0-7", "bytes=100-107"], "no duplicate range in the wave");
 }
+
+/// A shared online atomic updates running workers immediately, and an overflowing offset fails cleanly.
+#[test]
+fn shared_online_flag_updates_live_and_overflow_range_errors() {
+    let f = Fixture::new("live_online");
+    let clock = Arc::new(AtomicU64::new(1_000_000));
+    let online = Arc::new(std::sync::atomic::AtomicBool::new(true));
+    let prefix_gate = Arc::new(std::sync::atomic::AtomicBool::new(true));
+    let flights = Arc::new(RangeFlights::new());
+    let cache = RangeCache::with_clock(
+        &f.dir,
+        "test-origin",
+        crate::tile::cache::DEFAULT_MAX_BYTES,
+        Box::new({
+            let c = Arc::clone(&clock);
+            move || c.load(Ordering::SeqCst)
+        }),
+    );
+    let r = CachingRangeReader::new_shared_online(
+        URL,
+        cache,
+        Fake { ranges: std::sync::Mutex::new(Vec::new()) },
+        Arc::clone(&online),
+        prefix_gate,
+        flights,
+    );
+    assert!(r.read(0, 64).is_ok());
+    // Advance past refresh interval and flip shared flag offline: cached stale entry serves with no fetch.
+    clock.fetch_add(crate::tile::cache::REFRESH_INTERVAL_MS + 1000, Ordering::SeqCst);
+    online.store(false, Ordering::SeqCst);
+    assert!(r.read(0, 64).is_ok());
+    assert_eq!(r.fetcher.ranges.lock().unwrap().len(), 1);
+    assert!(r.read(u64::MAX, 64).is_err());
+}

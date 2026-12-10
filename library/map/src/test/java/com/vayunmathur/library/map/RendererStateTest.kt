@@ -63,5 +63,9 @@ class RendererStateTest {
         val a = MoonTextures(byteArrayOf(1, 2), 1, 1, byteArrayOf(3), 1, 1)
         val b = MoonTextures(byteArrayOf(1, 2), 1, 1, byteArrayOf(3), 1, 1)
         assertEquals(a, b); assertEquals(a.hashCode(), b.hashCode())
+        // Symmetry: null ringRgba vs empty ByteArray must agree in both directions.
+        val emptyRing = a.copy(ringRgba = ByteArray(0))
+        assertEquals(a == emptyRing, emptyRing == a)
+        assertFalse(a == emptyRing)
     }
 }

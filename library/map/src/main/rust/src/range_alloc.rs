@@ -7,7 +7,11 @@
 pub const ALIGN: u64 = 64;
 
 pub fn align_up(v: u64) -> u64 {
-    (v + ALIGN - 1) & !(ALIGN - 1)
+    v.checked_add(ALIGN - 1).map_or(u64::MAX & !(ALIGN - 1), |sum| sum & !(ALIGN - 1))
+}
+
+fn checked_align_up(v: u64) -> Option<u64> {
+    v.checked_add(ALIGN - 1).map(|sum| sum & !(ALIGN - 1))
 }
 
 /// Free spans as `(offset, len)`, sorted by offset and never adjacent (adjacent spans merge).
@@ -25,7 +29,7 @@ impl RangeAlloc {
 
     /// Reserve `len` bytes (rounded up to [`ALIGN`]); the offset, or `None` when no span fits.
     pub fn alloc(&mut self, len: u64) -> Option<u64> {
-        let len = align_up(len.max(1));
+        let len = checked_align_up(len.max(1))?;
         let at = self.free.iter().position(|&(_, span)| span >= len)?;
         let (offset, span) = self.free[at];
         if span == len {
@@ -38,16 +42,26 @@ impl RangeAlloc {
 
     /// Whether a span of `len` bytes is free, without reserving it.
     pub fn fits(&self, len: u64) -> bool {
-        let len = align_up(len.max(1));
+        let Some(len) = checked_align_up(len.max(1)) else {
+            return false;
+        };
         self.free.iter().any(|&(_, span)| span >= len)
     }
 
     /// Return a range previously handed out by [`alloc`](Self::alloc) with the same `len`.
     pub fn release(&mut self, offset: u64, len: u64) {
-        let len = align_up(len.max(1));
+        let Some(len) = checked_align_up(len.max(1)) else {
+            return;
+        };
+        let Some(end) = offset.checked_add(len) else {
+            return;
+        };
+        if end > self.capacity {
+            return;
+        }
         let at = self.free.partition_point(|&(o, _)| o < offset);
         self.free.insert(at, (offset, len));
-        if at + 1 < self.free.len() && offset + len == self.free[at + 1].0 {
+        if at + 1 < self.free.len() && end == self.free[at + 1].0 {
             self.free[at].1 += self.free[at + 1].1;
             self.free.remove(at + 1);
         }
@@ -114,5 +128,15 @@ mod tests {
         assert_eq!(a.alloc(200), Some(0));
         assert_eq!(a.alloc(256), Some(512));
         assert_eq!(a.used(), 1024);
+    }
+
+    #[test]
+    fn overflow_requests_do_not_panic() {
+        let mut a = RangeAlloc::new(1024);
+        assert!(!a.fits(u64::MAX));
+        assert_eq!(a.alloc(u64::MAX), None);
+        a.release(u64::MAX, 64);
+        a.release(0, u64::MAX);
+        assert!(a.is_empty());
     }
 }

@@ -195,4 +195,31 @@ class CameraGlobeGestureTest {
         assertEquals(30.0, c.position.bearing, 1e-9)
         assertEquals(20.0, c.position.pitch, 1e-9)
     }
+
+    @Test
+    fun globe_anchored_zoom_under_bearing_keeps_anchor_fixed() {
+        // Bearing 90: east is up, north is left. Zooming about a point above centre (east)
+        // must move the camera east (positive longitude), not north.
+        val c = globeCamera(zoom = 2.0, bearing = 90.0)
+        val anchor = Offset(200f, 250f)
+        val projBefore = assertNotNull(c.projection)
+        val geoBefore = projBefore.positionFromScreenLocation(DpOffset(anchor.x.dp, anchor.y.dp))
+        c.onGesture(
+            centroidDp = anchor,
+            panDp = Offset.Zero,
+            zoomChange = 2f,
+            minZoom = 0.0,
+            maxZoom = 20.0,
+            scrollEnabled = false,
+            zoomEnabled = true,
+            rotateEnabled = false,
+        )
+        assertTrue(c.position.target.longitude > 0.0, "zooming toward screen-up at bearing 90 moves east: ${c.position.target}")
+        val projAfter = assertNotNull(c.projection)
+        val screenAfter = projAfter.screenLocationFromPosition(geoBefore)
+        assertTrue(
+            abs(screenAfter.x.value - anchor.x) < 15f && abs(screenAfter.y.value - anchor.y) < 15f,
+            "anchored geo should stay near $anchor, landed at $screenAfter",
+        )
+    }
 }

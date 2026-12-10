@@ -64,31 +64,47 @@ fn coverage(camera: &Camera) -> (crate::camera::WorldPx, crate::camera::WorldPx)
 /// behind the limb are skipped — they would bend to the far side and be depth-culled
 /// anyway, so fetching them is pure waste.
 pub fn visible(camera: &Camera, min_zoom: u8, max_zoom: u8) -> Vec<TileId> {
-    if camera.width_dp <= 0.0 || camera.height_dp <= 0.0 {
+    if !camera.width_dp.is_finite()
+        || !camera.height_dp.is_finite()
+        || !camera.zoom.is_finite()
+        || !camera.center_lon.is_finite()
+        || !camera.center_lat.is_finite()
+        || !camera.bearing_deg.is_finite()
+        || !camera.pitch_deg.is_finite()
+        || camera.width_dp <= 0.0
+        || camera.height_dp <= 0.0
+    {
         return Vec::new();
     }
+    // Clamp zoom bounds safely: a malformed header with min > max or z > 22 must not panic
+    // `clamp`, overflow `1i64 << z`, or alias 22-bit `TileId::key` coordinates.
+    let hi = max_zoom.min(22);
+    let lo = min_zoom.min(hi);
     if crate::camera::globe_active(camera) {
-        return globe_visible(camera, min_zoom, max_zoom);
+        return globe_visible(camera, lo, hi);
     }
-    let z = (camera.zoom.floor().max(0.0) as u32).clamp(min_zoom as u32, max_zoom as u32) as u8;
+    let z = (camera.zoom.floor().max(0.0) as u32).clamp(lo as u32, hi as u32) as u8;
     let n = 1i64 << z;
     let span = camera.tile_span_dp(z);
+    if !span.is_finite() || span <= 0.0 {
+        return Vec::new();
+    }
     let (min, max) = coverage(camera);
+    if !min.x.is_finite() || !min.y.is_finite() || !max.x.is_finite() || !max.y.is_finite() {
+        return Vec::new();
+    }
 
-    let min_tx = (min.x / span).floor() as i64;
-    let max_tx = (max.x / span).floor() as i64;
-    let min_ty = (min.y / span).floor() as i64;
-    let max_ty = (max.y / span).floor() as i64;
+    let min_tx = ((min.x / span).floor() as i64).max(0);
+    let max_tx = ((max.x / span).floor() as i64).min(n - 1);
+    let min_ty = ((min.y / span).floor() as i64).max(0);
+    let max_ty = ((max.y / span).floor() as i64).min(n - 1);
+    if min_tx > max_tx || min_ty > max_ty {
+        return Vec::new();
+    }
 
     let mut out = Vec::new();
     for ty in min_ty..=max_ty {
-        if ty < 0 || ty >= n {
-            continue;
-        }
         for tx in min_tx..=max_tx {
-            if tx < 0 || tx >= n {
-                continue;
-            }
             out.push(TileId { z, x: tx as u32, y: ty as u32 });
         }
     }
@@ -115,7 +131,11 @@ pub fn bound(camera: &Camera) -> usize {
 /// near side. The zoom is the same floor-then-clamp the flat path uses, so the
 /// globe and the flat map agree on tile size at the detail threshold.
 fn globe_visible(camera: &Camera, min_zoom: u8, max_zoom: u8) -> Vec<TileId> {
-    let z = (camera.zoom.floor().max(0.0) as u32).clamp(min_zoom as u32, max_zoom as u32) as u8;
+    // Globe is only active below `GLOBE_FLAT_THRESHOLD` (8.0); cap `z` at 8 so a corrupt header
+    // with a huge `min_zoom` cannot make the O(4^z) scan below hang the frame thread.
+    let hi = max_zoom.min(8);
+    let lo = min_zoom.min(hi);
+    let z = (camera.zoom.floor().max(0.0) as u32).clamp(lo as u32, hi as u32) as u8;
     let n = 1i64 << z;
     // Hemisphere cap in lon/lat: sample the tile rect's corners + edge midpoints
     // and keep the tile when any sample is within 90° of the centre. Lon/lat come
@@ -198,5 +218,45 @@ mod center_first_tests {
         let mut after = tiles.clone();
         after.sort_by_key(|t| t.key());
         assert_eq!(before, after);
+    }
+
+    #[test]
+    fn degenerate_camera_and_inverted_zoom_range_do_not_panic_or_hang() {
+        use super::visible;
+        use crate::camera::Camera;
+        let bad = Camera {
+            center_lon: f64::NAN,
+            center_lat: 0.0,
+            zoom: f64::INFINITY,
+            width_dp: f32::NAN,
+            height_dp: 800.0,
+            density: 2.0,
+            bearing_deg: 0.0,
+            pitch_deg: 0.0,
+            pivot_dp: 0.0,
+            globe: false,
+            moon: false,
+            time_seconds: 0.0,
+        };
+        assert!(visible(&bad, 0, 15).is_empty());
+        let ok = Camera {
+            center_lon: 0.0,
+            center_lat: 0.0,
+            zoom: 5.0,
+            width_dp: 400.0,
+            height_dp: 800.0,
+            density: 2.0,
+            bearing_deg: 0.0,
+            pitch_deg: 0.0,
+            pivot_dp: 0.0,
+            globe: false,
+            moon: false,
+            time_seconds: 0.0,
+        };
+        assert!(!visible(&ok, 15, 0).is_empty());
+        assert!(!visible(&ok, 0, 64).is_empty());
+        let t = TileId { z: 10, x: 5, y: 5 };
+        assert!(t.ancestor(40).is_none());
+        assert!(!t.descends_from(&TileId { z: 0, x: 0, y: 0 }, 40) || t.z <= 40);
     }
 }

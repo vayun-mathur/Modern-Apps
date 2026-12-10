@@ -31,8 +31,9 @@ impl TileId {
         if self.z < other.z || self.z - other.z > depth {
             return false;
         }
-        let shift = self.z - other.z;
-        self.x >> shift == other.x && self.y >> shift == other.y
+        let shift = u32::from(self.z - other.z);
+        self.x.checked_shr(shift).unwrap_or(0) == other.x
+            && self.y.checked_shr(shift).unwrap_or(0) == other.y
     }
 
     /// The tile `levels` levels *above* this one (its coarser ancestor), or `None` past the
@@ -42,6 +43,11 @@ impl TileId {
         if self.z < levels {
             return None;
         }
-        Some(TileId { z: self.z - levels, x: self.x >> levels, y: self.y >> levels })
+        let shift = u32::from(levels);
+        Some(TileId {
+            z: self.z - levels,
+            x: self.x.checked_shr(shift).unwrap_or(0),
+            y: self.y.checked_shr(shift).unwrap_or(0),
+        })
     }
 }

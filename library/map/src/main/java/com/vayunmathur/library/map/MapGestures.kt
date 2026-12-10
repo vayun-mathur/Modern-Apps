@@ -6,9 +6,11 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -70,6 +72,8 @@ internal fun Modifier.mapGestures(
     onMapClickWithScreen: ((MapClick) -> Unit)? = null,
 ): Modifier {
     val scope = rememberCoroutineScope()
+    val latestOnMapClick by rememberUpdatedState(onMapClick)
+    val latestOnMapClickWithScreen by rememberUpdatedState(onMapClickWithScreen)
     // In-flight double-tap zoom animation, cancelled as soon as a new gesture wants
     // to drive the camera itself.
     val zoomAnim = remember { mutableStateOf<Job?>(null) }
@@ -82,10 +86,10 @@ internal fun Modifier.mapGestures(
         // Project once: both callbacks report the same point, and the second
         // projection was a duplicate Mercator + GeoPoint allocation per tap.
         val position = projection.positionFromScreenLocation(screen)
-        onMapClick(position)
+        latestOnMapClick(position)
         // The screen point alongside the geo: hit-testing needs the Dp point
         // the tap landed on, which the geo alone cannot recover.
-        onMapClickWithScreen?.invoke(MapClick(position, screen))
+        latestOnMapClickWithScreen?.invoke(MapClick(position, screen))
     }
 
     return this
@@ -286,8 +290,8 @@ private suspend fun PointerInputScope.detectTapAndQuickZoomGestures(
     val anchor = up.position
     val slop = viewConfiguration.touchSlop
     val drag = QuickZoomDrag(slop)
-    quickZoomLoop(secondDown, drag, anchor, onQuickZoomStart, onQuickZoom)
-    if (!drag.started) onDoubleTap(anchor)
+    val liftedCleanly = quickZoomLoop(secondDown, drag, anchor, onQuickZoomStart, onQuickZoom)
+    if (liftedCleanly && !drag.started) onDoubleTap(anchor)
 }
 
 @Suppress("LoopWithTooManyJumpStatements")
@@ -297,15 +301,17 @@ private suspend fun AwaitPointerEventScope.quickZoomLoop(
     anchor: Offset,
     onQuickZoomStart: () -> Unit,
     onQuickZoom: (anchor: Offset, dragPx: Float) -> Unit
-) {
+): Boolean {
     while (true) {
         val event = awaitPointerEvent()
-        // A second finger means the user wants a pinch; hand it over untouched.
-        if (event.changes.size > 1) return
-        val change = event.changes.firstOrNull { it.id == secondDown.id } ?: break
+        // A second finger means the user wants a pinch; hand it over untouched and do not
+        // fire a spurious double-tap on return.
+        if (event.changes.size > 1) return false
+        val change = event.changes.firstOrNull { it.id == secondDown.id } ?: return false
         if (!change.pressed) {
+            val clean = !change.isConsumed
             change.consume()
-            break
+            return clean
         }
         val dy = change.position.y - secondDown.position.y
         val dragDelta = drag.advance(dy)

@@ -100,8 +100,8 @@ class Projection internal constructor(
     // renderer drew. `d` (camera-to-centre distance) cancels at pitch 0, so it only sets the
     // foreshortening strength; only used on the tilted branches below.
     private val d = 1.5 * heightDp
-    private val fx = d / halfW
-    private val fy = d / halfH
+    private val fx = if (halfW > 0.0) d / halfW else 0.0
+    private val fy = if (halfH > 0.0) d / halfH else 0.0
 
     /** Screen location (from the viewport top-left) of a geographic [position]. */
     fun screenLocationFromPosition(position: GeoPoint): DpOffset {
@@ -125,7 +125,7 @@ class Projection internal constructor(
             sx = cos * dx + sin * dy
             sy = -sin * dx + cos * dy
         }
-        if (pitchDeg == 0.0) {
+        if (pitchDeg == 0.0 || halfW <= 0.0 || halfH <= 0.0) {
             return DpOffset((sx + halfW).toFloat().dp, (sy + halfH).toFloat().dp)
         }
         val pitch = Math.toRadians(pitchDeg)
@@ -158,7 +158,7 @@ class Projection internal constructor(
         val c = Mercator.project(center.longitude, center.latitude, zoom)
         val sx: Double
         val sy: Double
-        if (pitchDeg == 0.0) {
+        if (pitchDeg == 0.0 || halfW <= 0.0 || halfH <= 0.0) {
             sx = offset.x.value - halfW
             sy = offset.y.value - halfH
         } else {
@@ -252,7 +252,7 @@ class Projection internal constructor(
      * the box to the wrong ground.
      */
     private fun globeVisibleBounds(): GeoBounds {
-        val pts = mutableListOf(center)
+        val pts = mutableListOf(GeoPoint(wrapLongitude(center.longitude), center.latitude))
         val steps = 8
         for (i in 0..steps) {
             for (j in 0..steps) {
@@ -264,15 +264,17 @@ class Projection internal constructor(
         // Antimeridian: when the disc straddles ±180 the numeric min/max spans the
         // whole planet. Detect the wrap (span > 180) and report the wrapped box.
         val lons = pts.map { it.longitude }
-        val span = lons.max() - lons.min()
+        val minLon = lons.min()
+        val maxLon = lons.max()
+        val span = maxLon - minLon
         val west: Double
         val east: Double
         if (span > ANTIMERIDIAN_SPAN_DEG) {
-            west = pts.filter { it.longitude > 0 }.minOf { it.longitude }
-            east = pts.filter { it.longitude < 0 }.maxOf { it.longitude }
+            west = pts.filter { it.longitude > 0 }.minOfOrNull { it.longitude } ?: minLon
+            east = pts.filter { it.longitude < 0 }.maxOfOrNull { it.longitude } ?: maxLon
         } else {
-            west = lons.min()
-            east = lons.max()
+            west = minLon
+            east = maxLon
         }
         return GeoBounds(
             west = west,

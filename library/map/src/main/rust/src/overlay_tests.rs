@@ -243,3 +243,11 @@ fn no_casing_means_no_casing_pass_at_all() {
     assert!(mesh.placement.casing_half(2.0).is_none());
     assert!(mesh.placement.fill_half(2.0) > 0.0);
 }
+
+#[test]
+fn non_finite_points_are_skipped_without_poisoning_the_route() {
+    let pts = vec![(-122.42, 37.77), (f64::NAN, 37.78), (f64::INFINITY, 37.78), (-122.40, 37.79)];
+    let mesh = tessellate(&one(&pts), style()).expect("two finite points still form a route");
+    assert!(mesh.vertices.iter().all(|v| v.is_finite()));
+    assert!(mesh.placement.span.is_finite() && mesh.placement.span > 0.0);
+}

@@ -69,9 +69,11 @@ class FrameLoopWakeTest {
         check("setRegionMask") { setRegionMask(null) }
         check("setRoute(points)") { setRoute(points = null) }
         check("setRoute(overlay)") { setRoute(overlay = null) }
+        check("globeEnabled setter") { globeEnabled = true }
+        check("body setter") { body = MapBody.Moon }
         check("invalidate") { invalidate() }
 
-        assertEquals(16, wakes.size, "the enumeration itself must stay complete: $wakes")
+        assertEquals(18, wakes.size, "the enumeration itself must stay complete: $wakes")
     }
 
     /** Parking the loop is not waking it: stopping, destroying or detaching owes no frame. */

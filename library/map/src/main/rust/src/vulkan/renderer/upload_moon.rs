@@ -52,34 +52,49 @@ impl Renderer {
             ring_width,
             &params,
         )?;
-        // SAFETY: fresh GPU images; the old ones retire below.
         let (color, dem, ring) = unsafe {
-            // Ringless bodies still need a binding-2 image: a 1x1 transparent
-            // dummy keeps the descriptor set valid.
             let (ring_pixels, rw, rh): (&[u8], u32, u32) = if params.has_rings() {
                 (ring_bytes, ring_width, 1)
             } else {
                 (&[0, 0, 0, 0], 1, 1)
             };
-            (
-                upload_moon_image(
-                    &self.context,
-                    self.command_pool,
-                    color_rgba,
-                    width,
-                    height,
-                    vk::Format::R8G8B8A8_UNORM,
-                )?,
-                upload_moon_rg(&self.context, self.command_pool, dem_rg, dem_width, dem_height)?,
-                upload_moon_image(
-                    &self.context,
-                    self.command_pool,
-                    ring_pixels,
-                    rw,
-                    rh,
-                    vk::Format::R8G8B8A8_UNORM,
-                )?,
-            )
+            let color = upload_moon_image(
+                &self.context,
+                self.command_pool,
+                color_rgba,
+                width,
+                height,
+                vk::Format::R8G8B8A8_UNORM,
+            )?;
+            let dem = match upload_moon_rg(
+                &self.context,
+                self.command_pool,
+                dem_rg,
+                dem_width,
+                dem_height,
+            ) {
+                Ok(d) => d,
+                Err(e) => {
+                    color.destroy(&self.context.device);
+                    return Err(e);
+                }
+            };
+            let ring = match upload_moon_image(
+                &self.context,
+                self.command_pool,
+                ring_pixels,
+                rw,
+                rh,
+                vk::Format::R8G8B8A8_UNORM,
+            ) {
+                Ok(r) => r,
+                Err(e) => {
+                    color.destroy(&self.context.device);
+                    dem.destroy(&self.context.device);
+                    return Err(e);
+                }
+            };
+            (color, dem, ring)
         };
         // Moon-owned pool for exactly 2 combined-image-sampler descriptors.
         let pool = unsafe {

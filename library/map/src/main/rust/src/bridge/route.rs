@@ -87,7 +87,7 @@ pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_setRoute<'l>(
         let mut cursor = 0usize;
         for (len, color) in lengths.into_iter().zip(colors) {
             let count = len.max(0) as usize;
-            let end = (cursor + count * 2).min(flat.len());
+            let end = cursor.saturating_add(count.saturating_mul(2)).min(flat.len());
             let run: Vec<(f64, f64)> = flat[cursor..end]
                 .chunks_exact(2)
                 .map(|pair| (pair[0] as f64, pair[1] as f64))
@@ -170,7 +170,7 @@ pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_setRailLines<'
         let mut cursor = 0usize;
         for (len, color) in lengths.into_iter().zip(colors) {
             let count = len.max(0) as usize;
-            let end = (cursor + count * 2).min(flat.len());
+            let end = cursor.saturating_add(count.saturating_mul(2)).min(flat.len());
             let run: Vec<(f64, f64)> = flat[cursor..end]
                 .chunks_exact(2)
                 .map(|pair| (pair[0] as f64, pair[1] as f64))

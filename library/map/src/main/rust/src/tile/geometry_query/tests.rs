@@ -306,6 +306,14 @@ fn tile_selection_and_zoom_are_bounded() {
     assert_eq!(z, 14);
     assert!(!stepped);
     assert!(!tiles_for_bbox(q.west, q.south, q.east, q.north, z).is_empty());
-    // A degenerate bbox selects nothing.
+    // A degenerate or non-finite bbox selects nothing.
     assert!(tiles_for_bbox(5.0, 5.0, 5.0, 6.0, 10).is_empty());
+    assert!(tiles_for_bbox(f64::NAN, 0.0, 1.0, 1.0, 10).is_empty());
+    assert!(tiles_for_bbox(f64::NEG_INFINITY, 0.0, 1.0, 1.0, 10).is_empty());
+    // A corrupt header with min_zoom=64 or a whole-world query at deep min_zoom never overflows or OOMs.
+    let (z, stepped) = choose_zoom(64, 64, &world());
+    assert!(z <= QUERY_ZOOM_CAP);
+    assert!(stepped);
+    let capped = tiles_for_bbox(-180.0, -85.0, 180.0, 85.0, 14);
+    assert!(capped.len() <= MAX_TILES);
 }

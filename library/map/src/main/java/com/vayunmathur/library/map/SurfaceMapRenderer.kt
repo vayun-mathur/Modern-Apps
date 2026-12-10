@@ -275,9 +275,17 @@ class SurfaceMapRenderer(
      * instead). Default-off; the car path never sets it.
      */
     var globeEnabled: Boolean = false
+        set(value) {
+            field = value
+            invalidate()
+        }
 
     /** Which body the globe draws: Earth (default) or a maps-pushed raster body. */
     var body: MapBody = MapBody.Earth
+        set(value) {
+            field = value
+            invalidate()
+        }
 
     /**
      * Upload the Moon raster pair after attach (and after any re-attach — the native textures
@@ -400,6 +408,7 @@ class SurfaceMapRenderer(
             renderState = MapRenderState.Unavailable(MapRenderState.Reason.RendererLibraryMissing)
             return
         }
+        renderState = MapRenderState.Initialising
         val source = tileSource
         link.create(
             surface, { cacheDir.absolutePath }, { localArchivePath(source) }, widthPx, heightPx, dark, muted,
@@ -531,6 +540,7 @@ class SurfaceMapRenderer(
         val state = composeCamera
         if (state != null) {
             val viewport = state.viewportDp ?: return null
+            if (viewport.width <= 0f || viewport.height <= 0f) return null
             val position = state.position
             val globe = state.globeEnabled && position.zoom < GLOBE_DETAIL_ZOOM
             return FrameSnapshot(

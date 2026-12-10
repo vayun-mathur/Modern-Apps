@@ -10,8 +10,9 @@ pub struct CachingRangeReader<F: RangeFetcher> {
     // as they did when they were an inline `mod tests`. No logic change.
     pub(crate) fetcher: F,
     /// Set from Kotlin, which owns the `ConnectivityManager`. When offline the network is
-    /// not attempted at all and a stale entry is served instead.
-    online: std::sync::atomic::AtomicBool,
+    /// not attempted at all and a stale entry is served instead. Shared across all workers of a
+    /// surface so live `setOnline` updates reach running workers immediately.
+    online: std::sync::Arc<std::sync::atomic::AtomicBool>,
     /// False until the first read of the session has gone to the network.
     ///
     /// That read is the archive header, and it is the one entry the cache must not answer from
@@ -108,7 +109,7 @@ impl<F: RangeFetcher> CachingRangeReader<F> {
             url: url.into(),
             cache,
             fetcher,
-            online: std::sync::atomic::AtomicBool::new(true),
+            online: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(true)),
             prefix_checked: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
             flights: std::sync::Arc::new(RangeFlights::new()),
         }
@@ -126,14 +127,27 @@ impl<F: RangeFetcher> CachingRangeReader<F> {
         prefix_checked: std::sync::Arc<std::sync::atomic::AtomicBool>,
         flights: std::sync::Arc<RangeFlights>,
     ) -> Self {
-        CachingRangeReader {
-            url: url.into(),
+        Self::new_shared_online(
+            url,
             cache,
             fetcher,
-            online: std::sync::atomic::AtomicBool::new(true),
+            std::sync::Arc::new(std::sync::atomic::AtomicBool::new(true)),
             prefix_checked,
             flights,
-        }
+        )
+    }
+
+    /// [`new_shared`](Self::new_shared) with a live shared `online` flag driven by
+    /// the host's connectivity updates, so `setOnline` reaches running workers.
+    pub fn new_shared_online(
+        url: impl Into<String>,
+        cache: RangeCache,
+        fetcher: F,
+        online: std::sync::Arc<std::sync::atomic::AtomicBool>,
+        prefix_checked: std::sync::Arc<std::sync::atomic::AtomicBool>,
+        flights: std::sync::Arc<RangeFlights>,
+    ) -> Self {
+        CachingRangeReader { url: url.into(), cache, fetcher, online, prefix_checked, flights }
     }
 
     pub fn set_online(&self, online: bool) {
@@ -153,7 +167,10 @@ impl<F: RangeFetcher> CachingRangeReader<F> {
         if length == 0 {
             return Ok(Vec::new());
         }
-        let range = format!("bytes={}-{}", offset, offset + length as u64 - 1);
+        let Some(end) = offset.checked_add(u64::from(length) - 1) else {
+            return err(format!("range offset overflow: {offset} + {length}"));
+        };
+        let range = format!("bytes={offset}-{end}");
         let key = RangeCache::key(&self.url, &range);
 
         // The archive header decides whether every other entry is still valid, so it cannot be
@@ -281,7 +298,11 @@ impl<F: RangeFetcher> RangeReader for CachingRangeReader<F> {
                 out[slot] = Some(Ok(Vec::new()));
                 continue;
             }
-            let range = format!("bytes={}-{}", offset, offset + length as u64 - 1);
+            let Some(end) = offset.checked_add(u64::from(length) - 1) else {
+                out[slot] = Some(err(format!("range offset overflow: {offset} + {length}")));
+                continue;
+            };
+            let range = format!("bytes={offset}-{end}");
             let key = RangeCache::key(&self.url, &range);
             match self.cache.read(&key) {
                 Some(entry)

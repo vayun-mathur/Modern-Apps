@@ -59,4 +59,23 @@ class CameraAnimateTest {
         assertEquals(MapRenderState.Reason.RendererLibraryMissing, un.reason)
         assertTrue(MapRenderState.Reason.entries.isNotEmpty())
     }
+
+    @Test fun angleDelta_handlesNegativeAndLargeDifferences() {
+        assertEquals(2.0, angleDelta(179.0, -179.0), absoluteTolerance = 1e-9)
+        assertEquals(-2.0, angleDelta(-179.0, 179.0), absoluteTolerance = 1e-9)
+        assertEquals(20.0, angleDelta(700.0, 0.0), absoluteTolerance = 1e-9)
+        assertEquals(170.0, angleDelta(0.0, -550.0), absoluteTolerance = 1e-9)
+    }
+
+    @Test fun zeroViewportProjection_and_unwrappedGlobeBounds_doNotProduceNaNOrThrow() {
+        val zeroProj = Projection(GeoPoint(0.0, 0.0), 10.0, 0f, 0f, pitchDeg = 45.0)
+        val screen = zeroProj.screenLocationFromPosition(GeoPoint(0.1, 0.1))
+        assertTrue(screen.x.value.isFinite() && screen.y.value.isFinite())
+        val geo = zeroProj.positionFromScreenLocation(androidx.compose.ui.unit.DpOffset(0.dp, 0.dp))
+        assertTrue(geo.longitude.isFinite() && geo.latitude.isFinite())
+
+        val unwrappedGlobe = Projection(GeoPoint(200.0, 0.0), 1.0, 400f, 800f, globe = true)
+        val bounds = unwrappedGlobe.queryVisibleBoundingBox()
+        assertTrue(bounds.west.isFinite() && bounds.east.isFinite())
+    }
 }

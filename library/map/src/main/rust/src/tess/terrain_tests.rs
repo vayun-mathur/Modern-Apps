@@ -441,3 +441,12 @@ use super::*;
             );
         }
     }
+
+    #[test]
+    fn truncated_heightmap_emits_nothing_instead_of_oom() {
+        let bad = Heightmap { dim: 1000, samples: vec![32768; 4] };
+        let mut v = Vec::new();
+        let mut idx = Vec::new();
+        tessellate(&bad, 1000.0, &mut v, &mut idx);
+        assert!(v.is_empty() && idx.is_empty());
+    }

@@ -3,7 +3,6 @@ use super::Renderer;
 use super::{BuildingBuffers, ResidentTile, TerrainBuffers, FRAMES_IN_FLIGHT};
 use crate::tile::geometry::TileMesh;
 use crate::tile::select;
-use crate::vulkan::buffers::Buffer;
 use crate::vulkan::context::Context;
 use crate::vulkan::images::{AtlasSet, SampledImage};
 use ash::vk;
@@ -118,23 +117,45 @@ impl Renderer {
                         &flat_meshes,
                     )?
                 };
-                let lines = unsafe {
+                let lines = match unsafe {
                     upload_packed(
                         &instance,
                         physical,
                         &device,
                         stroke::FLOATS_PER_VERTEX,
                         &line_meshes,
-                    )?
+                    )
+                } {
+                    Ok(v) => v,
+                    Err(e) => {
+                        if let Some((v, i, _)) = flat {
+                            unsafe {
+                                v.destroy(&device);
+                                i.destroy(&device);
+                            }
+                        }
+                        return Err(e);
+                    }
                 };
-                let ribbons = unsafe {
+                let ribbons = match unsafe {
                     upload_packed(
                         &instance,
                         physical,
                         &device,
                         ribbon::FLOATS_PER_VERTEX,
                         &ribbon_meshes,
-                    )?
+                    )
+                } {
+                    Ok(v) => v,
+                    Err(e) => {
+                        for pair in [flat, lines].into_iter().flatten() {
+                            unsafe {
+                                pair.0.destroy(&device);
+                                pair.1.destroy(&device);
+                            }
+                        }
+                        return Err(e);
+                    }
                 };
                 (flat, lines, ribbons)
             }
@@ -188,79 +209,72 @@ impl Renderer {
         let traffic = upload_tail::build_traffic(&mesh, &line_traffic_at, &line_first);
         let ribbon_first: Vec<u32> = ribbon_first_src;
         let carriageways = upload_tail::build_carriageways(&mesh, &ribbon_first);
-        // The tile's 3D buildings, if any: one combined mesh, uploaded fresh — 2 allocs
-        // when present, counted below. Buildings and terrain stay on the fresh path
-        // deliberately: they are single meshes per tile (not packed groups), rare (z13+
-        // with extruded detail only), and pooling them would complicate the arena
-        // bookkeeping for no steady-state gain — the packed groups are the per-frame cost.
         let buildings = if mesh.buildings.indices.is_empty() {
             None
         } else {
-            unsafe {
-                let vertices = Buffer::upload(
-                    &self.context.instance,
-                    self.context.physical_device,
-                    &self.context.device,
-                    vk::BufferUsageFlags::VERTEX_BUFFER,
+            match unsafe {
+                upload_tail::upload_mesh_pair(
+                    &instance,
+                    physical,
+                    &device,
                     &mesh.buildings.vertices,
-                )?;
-                let indices = match Buffer::upload(
-                    &self.context.instance,
-                    self.context.physical_device,
-                    &self.context.device,
-                    vk::BufferUsageFlags::INDEX_BUFFER,
                     &mesh.buildings.indices,
-                ) {
-                    Ok(buffer) => {
-                        UploadPool::record_allocs(self, 2);
-                        buffer
-                    }
-                    Err(e) => {
-                        vertices.destroy(&self.context.device);
-                        return Err(e);
-                    }
-                };
-                Some(BuildingBuffers {
-                    vertices,
-                    indices,
-                    index_count: mesh.buildings.indices.len() as u32,
-                })
+                )
+            } {
+                Ok((vertices, indices)) => {
+                    UploadPool::record_allocs(self, 2);
+                    Some(BuildingBuffers {
+                        vertices,
+                        indices,
+                        index_count: mesh.buildings.indices.len() as u32,
+                    })
+                }
+                Err(e) => {
+                    upload_tail::release_partial_tile(
+                        &mut self.upload_pool,
+                        &device,
+                        &pooled,
+                        flat,
+                        lines,
+                        ribbons,
+                        None,
+                    );
+                    return Err(e);
+                }
             }
         };
-        // The tile's terrain grid, if any: one combined mesh, uploaded fresh like the
-        // buildings above (see that comment for why these stay off the pooled path).
         let terrain = if mesh.terrain.indices.is_empty() {
             None
         } else {
-            unsafe {
-                let vertices = Buffer::upload(
-                    &self.context.instance,
-                    self.context.physical_device,
-                    &self.context.device,
-                    vk::BufferUsageFlags::VERTEX_BUFFER,
+            match unsafe {
+                upload_tail::upload_mesh_pair(
+                    &instance,
+                    physical,
+                    &device,
                     &mesh.terrain.vertices,
-                )?;
-                let indices = match Buffer::upload(
-                    &self.context.instance,
-                    self.context.physical_device,
-                    &self.context.device,
-                    vk::BufferUsageFlags::INDEX_BUFFER,
                     &mesh.terrain.indices,
-                ) {
-                    Ok(buffer) => {
-                        UploadPool::record_allocs(self, 2);
-                        buffer
-                    }
-                    Err(e) => {
-                        vertices.destroy(&self.context.device);
-                        return Err(e);
-                    }
-                };
-                Some(TerrainBuffers {
-                    vertices,
-                    indices,
-                    index_count: mesh.terrain.indices.len() as u32,
-                })
+                )
+            } {
+                Ok((vertices, indices)) => {
+                    UploadPool::record_allocs(self, 2);
+                    Some(TerrainBuffers {
+                        vertices,
+                        indices,
+                        index_count: mesh.terrain.indices.len() as u32,
+                    })
+                }
+                Err(e) => {
+                    upload_tail::release_partial_tile(
+                        &mut self.upload_pool,
+                        &device,
+                        &pooled,
+                        flat,
+                        lines,
+                        ribbons,
+                        buildings,
+                    );
+                    return Err(e);
+                }
             }
         };
         // A same-key replacement (toggle/palette re-tessellation) keeps the original stamp:
@@ -418,7 +432,13 @@ pub(super) unsafe fn try_upload_glyph_atlas(
         glyph::ATLAS_PX,
         vk::Format::R8_UNORM,
     )?;
-    let set = atlas_set.allocate(&context.device, &image)?;
+    let set = match atlas_set.allocate(&context.device, &image) {
+        Ok(s) => s,
+        Err(e) => {
+            image.destroy(&context.device);
+            return Err(e);
+        }
+    };
     Ok((image, set))
 }
 
@@ -456,6 +476,12 @@ pub(super) unsafe fn try_upload_sprite_atlas(
         atlas.height,
         vk::Format::R8G8B8A8_UNORM,
     )?;
-    let set = atlas_set.allocate(&context.device, &image)?;
+    let set = match atlas_set.allocate(&context.device, &image) {
+        Ok(s) => s,
+        Err(e) => {
+            image.destroy(&context.device);
+            return Err(e);
+        }
+    };
     Ok((image, set))
 }

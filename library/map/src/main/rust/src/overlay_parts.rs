@@ -34,6 +34,7 @@ pub fn tessellate(segments: &[RouteSegment], style: RouteStyle) -> Option<RouteM
             segment
                 .points
                 .iter()
+                .filter(|&&(lon, lat)| lon.is_finite() && lat.is_finite())
                 .map(|&(lon, lat)| {
                     let lon = match previous {
                         Some(p) => p + (lon - p + 540.0).rem_euclid(360.0) - 180.0,

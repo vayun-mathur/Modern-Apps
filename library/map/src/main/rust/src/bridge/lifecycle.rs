@@ -9,7 +9,7 @@ use super::workers::spawn_worker;
 use crate::style::{self, LayerToggles, Palette, SharedToggles};
 use crate::tile::select::TileId;
 use crate::tile::source::BASEMAP_ARCHIVE_URL;
-use crate::vulkan::context::{ANativeWindow_acquire, ANativeWindow_fromSurface};
+use crate::vulkan::context::ANativeWindow_fromSurface;
 use crate::vulkan::renderer::Renderer;
 use jni::objects::{JClass, JObject, JString};
 use jni::sys::{jint, jlong};
@@ -84,7 +84,8 @@ pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_create<'l>(
         log("ANativeWindow_fromSurface returned null");
         return 0;
     }
-    unsafe { ANativeWindow_acquire(window) };
+    // `ANativeWindow_fromSurface` already acquires one reference on the returned window;
+    // `Renderer::drop` (or the error branch below) releases that single reference.
 
     let renderer = match unsafe {
         Renderer::new(
@@ -103,7 +104,7 @@ pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_create<'l>(
         }
     };
 
-    let online = Arc::new(OnlineFlag(std::sync::atomic::AtomicBool::new(true)));
+    let online = Arc::new(OnlineFlag::new(true));
     let (wanted_tx, wanted_rx) = std::sync::mpsc::channel::<TileId>();
     let (finished_tx, finished_rx) = std::sync::mpsc::channel::<(u64, TileResult)>();
 

@@ -71,6 +71,33 @@ impl Pipelines {
         let symbol_globe_vert = shader_module(device, SYMBOL_GLOBE_VERT)?;
         let moon_vert = shader_module(device, MOON_VERT)?;
         let moon_frag = shader_module(device, MOON_FRAG)?;
+        let all_shaders = [
+            fill_vert,
+            fill_frag,
+            line_vert,
+            line_frag,
+            ribbon_vert,
+            ribbon_frag,
+            symbol_vert,
+            symbol_billboard_vert,
+            symbol_globe_vert,
+            symbol_frag,
+            sprite_frag,
+            puck_vert,
+            puck_frag,
+            building_vert,
+            building_frag,
+            terrain_vert,
+            terrain_frag,
+            fill_globe_vert,
+            fill_globe_frag,
+            line_globe_vert,
+            line_globe_frag,
+            ribbon_globe_vert,
+            ribbon_globe_frag,
+            moon_vert,
+            moon_frag,
+        ];
 
         let fill_attributes = fill_attributes();
         let line_attributes = line_attributes();
@@ -194,44 +221,37 @@ impl Pipelines {
         // (`moon_layouts`), built before this match so both branches below can
         // use it; the descriptor pool + sets stay Moon-owned at upload time.
         let (moon_ds_layout, moon_layout) =
-            super::pipelines_moon::moon_layouts(device, &push_range)?;
-        let symbol_layout = match atlas_layout {
-            Some(set_layout) => {
+            match super::pipelines_moon::moon_layouts(device, &push_range) {
+                Ok(pair) => pair,
+                Err(e) => {
+                    for p in [fill, line, ribbon, depth, building, terrain].into_iter().flatten() {
+                        device.destroy_pipeline(p, None);
+                    }
+                    destroy_shaders(device, &all_shaders);
+                    device.destroy_pipeline_layout(layout, None);
+                    return Err(e);
+                }
+            };
+        let symbol_layout = match atlas_layout
+            .ok_or_else(|| "symbol pipeline needs an atlas descriptor set layout".to_string())
+            .and_then(|set_layout| {
                 let symbol_layout_info = vk::PipelineLayoutCreateInfo::default()
                     .push_constant_ranges(std::slice::from_ref(&push_range))
                     .set_layouts(std::slice::from_ref(&set_layout));
                 device
                     .create_pipeline_layout(&symbol_layout_info, None)
-                    .map_err(|e| format!("create_pipeline_layout(symbol) {e:?}"))?
-            }
-            None => {
-                device.destroy_shader_module(fill_vert, None);
-                device.destroy_shader_module(fill_frag, None);
-                device.destroy_shader_module(line_vert, None);
-                device.destroy_shader_module(line_frag, None);
-                device.destroy_shader_module(ribbon_vert, None);
-                device.destroy_shader_module(ribbon_frag, None);
-                device.destroy_shader_module(symbol_vert, None);
-                device.destroy_shader_module(symbol_billboard_vert, None);
-                device.destroy_shader_module(symbol_globe_vert, None);
-                device.destroy_shader_module(moon_vert, None);
-                device.destroy_shader_module(moon_frag, None);
-                device.destroy_shader_module(symbol_frag, None);
-                device.destroy_shader_module(sprite_frag, None);
-                device.destroy_shader_module(puck_vert, None);
-                device.destroy_shader_module(puck_frag, None);
-                device.destroy_shader_module(building_vert, None);
-                device.destroy_shader_module(building_frag, None);
-                device.destroy_shader_module(terrain_vert, None);
-                device.destroy_shader_module(terrain_frag, None);
-                device.destroy_shader_module(fill_globe_vert, None);
-                device.destroy_shader_module(fill_globe_frag, None);
-                device.destroy_shader_module(line_globe_vert, None);
-                device.destroy_shader_module(line_globe_frag, None);
-                device.destroy_shader_module(ribbon_globe_vert, None);
-                device.destroy_shader_module(ribbon_globe_frag, None);
+                    .map_err(|e| format!("create_pipeline_layout(symbol) {e:?}"))
+            }) {
+            Ok(l) => l,
+            Err(e) => {
+                for p in [fill, line, ribbon, depth, building, terrain].into_iter().flatten() {
+                    device.destroy_pipeline(p, None);
+                }
+                destroy_shaders(device, &all_shaders);
+                device.destroy_pipeline_layout(moon_layout, None);
+                device.destroy_descriptor_set_layout(moon_ds_layout, None);
                 device.destroy_pipeline_layout(layout, None);
-                return Err("symbol pipeline needs an atlas descriptor set layout".into());
+                return Err(e);
             }
         };
         let (symbol, icon, sprite) = super::pipelines_symbols::symbol_pipelines(
@@ -345,31 +365,7 @@ impl Pipelines {
         );
 
         // The modules are only needed while the pipelines are being created.
-        device.destroy_shader_module(fill_vert, None);
-        device.destroy_shader_module(fill_frag, None);
-        device.destroy_shader_module(line_vert, None);
-        device.destroy_shader_module(line_frag, None);
-        device.destroy_shader_module(ribbon_vert, None);
-        device.destroy_shader_module(ribbon_frag, None);
-        device.destroy_shader_module(symbol_vert, None);
-        device.destroy_shader_module(symbol_billboard_vert, None);
-        device.destroy_shader_module(symbol_globe_vert, None);
-        device.destroy_shader_module(symbol_frag, None);
-        device.destroy_shader_module(sprite_frag, None);
-        device.destroy_shader_module(puck_vert, None);
-        device.destroy_shader_module(puck_frag, None);
-        device.destroy_shader_module(building_vert, None);
-        device.destroy_shader_module(building_frag, None);
-        device.destroy_shader_module(terrain_vert, None);
-        device.destroy_shader_module(terrain_frag, None);
-        device.destroy_shader_module(fill_globe_vert, None);
-        device.destroy_shader_module(fill_globe_frag, None);
-        device.destroy_shader_module(line_globe_vert, None);
-        device.destroy_shader_module(line_globe_frag, None);
-        device.destroy_shader_module(ribbon_globe_vert, None);
-        device.destroy_shader_module(ribbon_globe_frag, None);
-        device.destroy_shader_module(moon_vert, None);
-        device.destroy_shader_module(moon_frag, None);
+        destroy_shaders(device, &all_shaders);
 
         super::pipelines_finish::finish(
             device,
@@ -400,29 +396,50 @@ impl Pipelines {
 
     /// # Safety
     ///
-    /// The device must be idle.
-    pub unsafe fn destroy(&self, device: &ash::Device) {
-        device.destroy_pipeline(self.fill, None);
-        device.destroy_pipeline(self.line, None);
-        device.destroy_pipeline(self.ribbon, None);
-        device.destroy_pipeline(self.depth, None);
-        device.destroy_pipeline(self.building, None);
-        device.destroy_pipeline(self.terrain, None);
-        device.destroy_pipeline(self.symbol, None);
-        device.destroy_pipeline(self.icon, None);
-        device.destroy_pipeline(self.sprite, None);
-        device.destroy_pipeline(self.puck, None);
-        device.destroy_pipeline(self.mask, None);
-        device.destroy_pipeline(self.scrim, None);
-        device.destroy_pipeline(self.fill_globe, None);
-        device.destroy_pipeline(self.line_globe, None);
-        device.destroy_pipeline(self.ribbon_globe, None);
-        device.destroy_pipeline(self.symbol_globe, None);
-        device.destroy_pipeline(self.icon_globe, None);
-        device.destroy_pipeline(self.moon, None);
-        device.destroy_pipeline_layout(self.symbol_layout, None);
-        device.destroy_pipeline_layout(self.moon_layout, None);
-        device.destroy_descriptor_set_layout(self.moon_ds_layout, None);
-        device.destroy_pipeline_layout(self.layout, None);
+    /// The device must be idle. Idempotent: handles are nulled as they are destroyed so a failed
+    /// `rebuild` followed by `Drop` cannot double-destroy.
+    pub unsafe fn destroy(&mut self, device: &ash::Device) {
+        let pipelines = [
+            &mut self.fill,
+            &mut self.line,
+            &mut self.ribbon,
+            &mut self.depth,
+            &mut self.building,
+            &mut self.terrain,
+            &mut self.symbol,
+            &mut self.icon,
+            &mut self.sprite,
+            &mut self.puck,
+            &mut self.mask,
+            &mut self.scrim,
+            &mut self.fill_globe,
+            &mut self.line_globe,
+            &mut self.ribbon_globe,
+            &mut self.symbol_globe,
+            &mut self.icon_globe,
+            &mut self.moon,
+        ];
+        for p in pipelines {
+            if *p != vk::Pipeline::null() {
+                device.destroy_pipeline(*p, None);
+                *p = vk::Pipeline::null();
+            }
+        }
+        for l in [&mut self.symbol_layout, &mut self.moon_layout, &mut self.layout] {
+            if *l != vk::PipelineLayout::null() {
+                device.destroy_pipeline_layout(*l, None);
+                *l = vk::PipelineLayout::null();
+            }
+        }
+        if self.moon_ds_layout != vk::DescriptorSetLayout::null() {
+            device.destroy_descriptor_set_layout(self.moon_ds_layout, None);
+            self.moon_ds_layout = vk::DescriptorSetLayout::null();
+        }
+    }
+}
+
+unsafe fn destroy_shaders(device: &ash::Device, modules: &[vk::ShaderModule]) {
+    for &m in modules {
+        device.destroy_shader_module(m, None);
     }
 }

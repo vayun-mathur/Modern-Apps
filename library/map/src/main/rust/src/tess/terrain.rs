@@ -152,7 +152,7 @@ pub fn tessellate_masked(
     out_i: &mut Vec<u32>,
 ) {
     let dim = hm.dim as usize;
-    if dim < 2 {
+    if dim < 2 || dim.checked_mul(dim).is_none_or(|n| n > hm.samples.len()) {
         return;
     }
     // A cell (its four corners) or a skirt segment (its two ends) is drawn only when every sample

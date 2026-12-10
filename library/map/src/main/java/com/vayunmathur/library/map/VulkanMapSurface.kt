@@ -394,6 +394,10 @@ private class MapSurfaceHost(
     private var surface: Surface? = null
 
     override fun onSurfaceTextureAvailable(texture: SurfaceTexture, width: Int, height: Int) {
+        if (surface != null) {
+            renderer.detachSurface()
+            releaseSurface()
+        }
         val created = Surface(texture)
         surface = created
         renderer.attachSurface(created, width, height)

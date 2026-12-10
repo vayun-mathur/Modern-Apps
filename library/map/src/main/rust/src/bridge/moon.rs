@@ -12,11 +12,19 @@ use jni_bridge::jni_direct;
 
 /// Read a Java byte array into a fresh buffer of exactly `len` bytes.
 fn read_array(env: &mut EnvUnowned, array: &JByteArray, len: usize) -> Option<Vec<u8>> {
+    if array.is_null() {
+        return None;
+    }
     let mut buf = vec![0u8; len];
     env.with_env(|env| {
-        Ok::<bool, jni::errors::Error>(
-            env.get_byte_array_region(array, 0, bytemuck_cast(&mut buf)).is_ok(),
-        )
+        let actual = match env.get_array_length(array) {
+            Ok(n) if n >= 0 => n as usize,
+            _ => return Ok::<bool, jni::errors::Error>(false),
+        };
+        if actual != len {
+            return Ok(false);
+        }
+        Ok(env.get_byte_array_region(array, 0, bytemuck_cast(&mut buf)).is_ok())
     })
     .resolve::<jni::errors::LogErrorAndDefault>()
     .then_some(buf)
@@ -79,7 +87,10 @@ fn upload_body(
     };
     let ring = match ring_rgba {
         Some((array, ring_width)) if ring_width > 0 => {
-            let ring_len = (ring_width.max(0) as usize) * 4;
+            let Some(ring_len) = (ring_width as usize).checked_mul(4) else {
+                log("body textures: refusing an overflowing ring strip");
+                return;
+            };
             if ring_len > 1024 * 1024 {
                 log("body textures: refusing an oversized ring strip");
                 return;

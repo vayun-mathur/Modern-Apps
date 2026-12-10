@@ -28,47 +28,55 @@ impl Renderer {
         log_info("Renderer::new: creating Vulkan context");
         let context = Context::new(window)?;
         log_info("Renderer::new: creating swapchain");
-        let swapchain = Swapchain::new(&context, width, height)?;
-        let atlas_set = AtlasSet::new(&context.device)?;
-        // Before any pipeline is created, so the very first launch's twelve compiles are the ones
-        // that get recorded. Its own subdirectory of `cache_dir`, not `cache_dir` itself: the tile
-        // range cache deletes every *file* in its directory when the archive origin changes
-        // (`tile::cache::RangeCache::invalidate_on_origin_change`), so a blob there would be wiped
-        // by an unrelated archive republish and read as a random cold start. That deletion is
-        // `remove_file`, which does not recurse into a subdirectory.
+        let mut init = InitGuard {
+            device: context.device.clone(),
+            swapchain: None,
+            atlas_set: None,
+            pipeline_cache: None,
+            pipelines: None,
+            command_pool: None,
+            glyph_atlas: None,
+            sprite_atlas: None,
+            frames: Vec::new(),
+            quad_v: None,
+            quad_i: None,
+        };
+        init.swapchain = Some(Swapchain::new(&context, width, height)?);
+        init.atlas_set = Some(AtlasSet::new(&context.device)?);
         let cache_path = cache_dir.join("pipeline");
-        let mut pipeline_cache = ShaderCache::open(
+        init.pipeline_cache = Some(ShaderCache::open(
             &context.instance,
             context.physical_device,
             &context.device,
             Some(&cache_path),
-        );
+        ));
         log_info("Renderer::new: creating pipelines");
-        let pipelines = Pipelines::new(
+        let (render_pass, samples) = {
+            let sc = init.swapchain.as_ref().expect("set above");
+            (sc.render_pass, sc.samples)
+        };
+        let atlas_layout = init.atlas_set.as_ref().expect("set above").layout;
+        let cache_handle = init.pipeline_cache.as_ref().expect("set above").handle();
+        init.pipelines = Some(Pipelines::new(
             &context.device,
-            swapchain.render_pass,
-            swapchain.samples,
-            Some(atlas_set.layout),
-            pipeline_cache.handle(),
-        )?;
+            render_pass,
+            samples,
+            Some(atlas_layout),
+            cache_handle,
+        )?);
         log_info("Renderer::new: creating command pool and frames");
 
         let pool_info = vk::CommandPoolCreateInfo::default()
             .queue_family_index(context.queue_family_index)
-            // Each frame's buffer is re-recorded every frame, so it must be individually
-            // resettable rather than requiring a whole-pool reset.
             .flags(vk::CommandPoolCreateFlags::RESET_COMMAND_BUFFER);
         let command_pool = context
             .device
             .create_command_pool(&pool_info, None)
             .map_err(|e| format!("create_command_pool {e:?}"))?;
-        // The glyph atlas is a process-global built from the bundled fonts; upload
-        // it now so every symbol draw can bind it. Failure is non-fatal: labels
-        // simply don't draw until a build with working fonts (see fonts_staged).
-        // Logging goes through eprintln: bridge::log needs `__android_log_write`,
-        // which links on device but not on the host test binary.
+        init.command_pool = Some(command_pool);
         let (glyph_atlas, glyph_set) = unsafe {
-            match super::upload::try_upload_glyph_atlas(&context, &atlas_set, command_pool) {
+            let atlas_set = init.atlas_set.as_ref().expect("set above");
+            match super::upload::try_upload_glyph_atlas(&context, atlas_set, command_pool) {
                 Ok((image, set)) => (Some(image), Some(set)),
                 Err(e) => {
                     eprintln!("glyph atlas upload skipped: {e}");
@@ -76,10 +84,10 @@ impl Renderer {
                 }
             }
         };
-        // The POI sprite sheet, on the same terms: a failure costs icons, not the map.
-        // It takes the second of the two sets `AtlasSet` sizes its pool for.
+        init.glyph_atlas = glyph_atlas;
         let (sprite_atlas, sprite_set) = unsafe {
-            match super::upload::try_upload_sprite_atlas(&context, &atlas_set, command_pool) {
+            let atlas_set = init.atlas_set.as_ref().expect("set above");
+            match super::upload::try_upload_sprite_atlas(&context, atlas_set, command_pool) {
                 Ok((image, set)) => (Some(image), Some(set)),
                 Err(e) => {
                     eprintln!("sprite atlas upload skipped: {e}");
@@ -87,6 +95,7 @@ impl Renderer {
                 }
             }
         };
+        init.sprite_atlas = sprite_atlas;
 
         let allocate = vk::CommandBufferAllocateInfo::default()
             .command_pool(command_pool)
@@ -97,62 +106,67 @@ impl Renderer {
             .allocate_command_buffers(&allocate)
             .map_err(|e| format!("allocate_command_buffers {e:?}"))?;
 
-        let mut frames = Vec::with_capacity(FRAMES_IN_FLIGHT);
         for &command_buffer in &command_buffers {
-            // Created signalled, so the first frame does not wait on a fence nothing has
-            // submitted to.
             let fence_info = vk::FenceCreateInfo::default().flags(vk::FenceCreateFlags::SIGNALED);
             let semaphore_info = vk::SemaphoreCreateInfo::default();
-            frames.push(Frame {
-                command_buffer,
-                in_flight: context
-                    .device
-                    .create_fence(&fence_info, None)
-                    .map_err(|e| format!("create_fence {e:?}"))?,
-                image_available: context
-                    .device
-                    .create_semaphore(&semaphore_info, None)
-                    .map_err(|e| format!("create_semaphore {e:?}"))?,
-                render_finished: context
-                    .device
-                    .create_semaphore(&semaphore_info, None)
-                    .map_err(|e| format!("create_semaphore {e:?}"))?,
-            });
+            let in_flight = context
+                .device
+                .create_fence(&fence_info, None)
+                .map_err(|e| format!("create_fence {e:?}"))?;
+            let image_available = match context.device.create_semaphore(&semaphore_info, None) {
+                Ok(s) => s,
+                Err(e) => {
+                    context.device.destroy_fence(in_flight, None);
+                    return Err(format!("create_semaphore {e:?}"));
+                }
+            };
+            let render_finished = match context.device.create_semaphore(&semaphore_info, None) {
+                Ok(s) => s,
+                Err(e) => {
+                    context.device.destroy_semaphore(image_available, None);
+                    context.device.destroy_fence(in_flight, None);
+                    return Err(format!("create_semaphore {e:?}"));
+                }
+            };
+            init.frames.push(Frame { command_buffer, in_flight, image_available, render_finished });
         }
 
-        // Read the extent before the swapchain moves into the struct: the surface may have
-        // given us a different size than we asked for.
-        let width = swapchain.extent.width;
-        let height = swapchain.extent.height;
-
-        // The overlay geometry, uploaded once and never touched again. Unlike the
-        // atlases this is not optional: it is 32 bytes of vertices, and a device that
-        // cannot allocate that cannot draw a tile either.
-        let quad = Quad {
-            vertices: Buffer::upload(
-                &context.instance,
-                context.physical_device,
-                &context.device,
-                vk::BufferUsageFlags::VERTEX_BUFFER,
-                &QUAD_VERTICES,
-            )?,
-            indices: Buffer::upload(
-                &context.instance,
-                context.physical_device,
-                &context.device,
-                vk::BufferUsageFlags::INDEX_BUFFER,
-                &QUAD_INDICES,
-            )?,
+        let (width, height) = {
+            let sc = init.swapchain.as_ref().expect("set above");
+            (sc.extent.width, sc.extent.height)
         };
 
-        // The offscreen id-buffer pass for tap picking. Self-contained and format-stable, so it is
-        // built once here and survives swapchain rebuilds (only its target is resized).
+        init.quad_v = Some(Buffer::upload(
+            &context.instance,
+            context.physical_device,
+            &context.device,
+            vk::BufferUsageFlags::VERTEX_BUFFER,
+            &QUAD_VERTICES,
+        )?);
+        init.quad_i = Some(Buffer::upload(
+            &context.instance,
+            context.physical_device,
+            &context.device,
+            vk::BufferUsageFlags::INDEX_BUFFER,
+            &QUAD_INDICES,
+        )?);
+
         log_info("Renderer::new: creating pick pass and uploading atlases");
-        let pick = Pick::new(&context, pipeline_cache.handle())?;
-        // Everything that compiles a shader has now run once. On a cold cache this is the write
-        // that makes every later launch cheap; on a warm one the blob has not grown and this does
-        // nothing.
+        let pick = Pick::new(&context, cache_handle)?;
+        let mut pipeline_cache = init.pipeline_cache.take().expect("set above");
         pipeline_cache.persist(&context.device);
+        let swapchain = init.swapchain.take().expect("set above");
+        let atlas_set = init.atlas_set.take().expect("set above");
+        let pipelines = init.pipelines.take().expect("set above");
+        let command_pool = init.command_pool.take().expect("set above");
+        let glyph_atlas = init.glyph_atlas.take();
+        let sprite_atlas = init.sprite_atlas.take();
+        let frames = std::mem::take(&mut init.frames);
+        let quad = Quad {
+            vertices: init.quad_v.take().expect("set above"),
+            indices: init.quad_i.take().expect("set above"),
+        };
+        drop(init);
 
         Ok(Renderer {
             context,
@@ -297,5 +311,60 @@ impl Renderer {
             index_count: mesh.indices.len() as u32,
             segments: mesh.segments.clone(),
         })
+    }
+}
+
+/// Destroys any Vulkan child objects created during `Renderer::new` if a later step fails,
+/// before `Context::drop` destroys the `VkDevice`.
+struct InitGuard {
+    device: ash::Device,
+    swapchain: Option<Swapchain>,
+    atlas_set: Option<AtlasSet>,
+    pipeline_cache: Option<ShaderCache>,
+    pipelines: Option<Pipelines>,
+    command_pool: Option<vk::CommandPool>,
+    glyph_atlas: Option<crate::vulkan::images::SampledImage>,
+    sprite_atlas: Option<crate::vulkan::images::SampledImage>,
+    frames: Vec<Frame>,
+    quad_v: Option<Buffer>,
+    quad_i: Option<Buffer>,
+}
+
+impl Drop for InitGuard {
+    fn drop(&mut self) {
+        unsafe {
+            if let Some(b) = self.quad_i.take() {
+                b.destroy(&self.device);
+            }
+            if let Some(b) = self.quad_v.take() {
+                b.destroy(&self.device);
+            }
+            for f in self.frames.drain(..) {
+                self.device.destroy_fence(f.in_flight, None);
+                self.device.destroy_semaphore(f.image_available, None);
+                self.device.destroy_semaphore(f.render_finished, None);
+            }
+            if let Some(img) = self.sprite_atlas.take() {
+                img.destroy(&self.device);
+            }
+            if let Some(img) = self.glyph_atlas.take() {
+                img.destroy(&self.device);
+            }
+            if let Some(pool) = self.command_pool.take() {
+                self.device.destroy_command_pool(pool, None);
+            }
+            if let Some(mut p) = self.pipelines.take() {
+                p.destroy(&self.device);
+            }
+            if let Some(pc) = self.pipeline_cache.take() {
+                pc.destroy(&self.device);
+            }
+            if let Some(a) = self.atlas_set.take() {
+                a.destroy(&self.device);
+            }
+            if let Some(mut sc) = self.swapchain.take() {
+                sc.destroy(&self.device);
+            }
+        }
     }
 }

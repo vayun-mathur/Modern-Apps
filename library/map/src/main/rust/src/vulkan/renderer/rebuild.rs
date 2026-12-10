@@ -74,7 +74,6 @@ impl Drop for Renderer {
                 ring.destroy(&self.context.device);
             }
             self.scratch.clear();
-            super::upload_pool::destroy_pool(&mut self.upload_pool, &self.context.device);
             for frame in &self.frames {
                 self.context.device.destroy_fence(frame.in_flight, None);
                 self.context.device.destroy_semaphore(frame.image_available, None);

@@ -41,14 +41,15 @@ impl PickTarget {
         let requirements = device.get_image_memory_requirements(image);
         let properties =
             context.instance.get_physical_device_memory_properties(context.physical_device);
-        let type_index = (0..properties.memory_type_count)
-            .find(|&i| {
-                requirements.memory_type_bits & (1 << i) != 0
-                    && properties.memory_types[i as usize]
-                        .property_flags
-                        .contains(vk::MemoryPropertyFlags::DEVICE_LOCAL)
-            })
-            .ok_or("no device-local memory type for the pick target")?;
+        let Some(type_index) = (0..properties.memory_type_count).find(|&i| {
+            requirements.memory_type_bits & (1 << i) != 0
+                && properties.memory_types[i as usize]
+                    .property_flags
+                    .contains(vk::MemoryPropertyFlags::DEVICE_LOCAL)
+        }) else {
+            device.destroy_image(image, None);
+            return Err("no device-local memory type for the pick target".into());
+        };
         let allocate = vk::MemoryAllocateInfo::default()
             .allocation_size(requirements.size)
             .memory_type_index(type_index);

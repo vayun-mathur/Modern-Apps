@@ -45,6 +45,14 @@ pub const DEFAULT_MAX_BYTES: u64 = 64 * 1024 * 1024;
 
 const ORIGIN_FILE: &str = ".origin";
 
+/// Process-global sequence for unique temp-file names across all concurrent `RangeCache`
+/// instances (one per worker thread, all sharing the same PID and cache directory).
+static TMP_SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// Serialises `.origin` check-and-wipe across concurrent worker startups so one worker cannot
+/// wipe entries another worker has already written after adopting the new origin.
+static ORIGIN_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 /// A cached range and when it was fetched.
 pub struct Cached {
     pub fetched_at_ms: u64,
@@ -72,13 +80,6 @@ pub struct RangeCache {
     /// not awaited — and because a poisoned lock degrades to skipping one frame's flush
     /// (re-fetched on demand), never to losing a tile.
     pending_flush: std::sync::Mutex<Vec<String>>,
-    /// Sequence for unique temp-file names in [`write_inner`](Self::write_inner).
-    ///
-    /// Every worker of a surface opens its own `RangeCache` over one directory,
-    /// so a fixed `{key}.tmp` name meant concurrent writers of the same range
-    /// truncated and renamed each other's temp files (the loser’s rename failed
-    /// and its entry silently never cached).
-    tmp_seq: std::sync::atomic::AtomicU64,
 }
 
 /// How many unflushed keys accumulate before the oldest are dropped from the flush list.
@@ -118,7 +119,6 @@ impl RangeCache {
             clock,
             writes_since_evict: std::sync::atomic::AtomicU64::new(0),
             pending_flush: std::sync::Mutex::new(Vec::new()),
-            tmp_seq: std::sync::atomic::AtomicU64::new(0),
         };
         cache.invalidate_on_origin_change(origin);
         cache
@@ -233,23 +233,35 @@ impl RangeCache {
         // writes dozens of ranges and an fsync per range is the frame-time tail. The rename
         // is still atomic — a crash loses the entry (re-fetched on demand), never serves a
         // torn one (every read validates its recorded length).
-        let seq = self.tmp_seq.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let seq = TMP_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let tmp_suffix = format!("tmp-{}-{seq}", std::process::id());
         let meta_tmp = self.dir.join(format!("{key}.meta.{tmp_suffix}"));
-        {
-            let mut file = fs::File::create(&meta_tmp)?;
-            writeln!(file, "fetchedAt={now}")?;
-            writeln!(file, "length={}", body.len())?;
+        let meta_res = (|| -> std::io::Result<()> {
+            {
+                let mut file = fs::File::create(&meta_tmp)?;
+                writeln!(file, "fetchedAt={now}")?;
+                writeln!(file, "length={}", body.len())?;
+            }
+            fs::rename(&meta_tmp, self.dir.join(format!("{key}.meta")))
+        })();
+        if let Err(e) = meta_res {
+            let _ = fs::remove_file(&meta_tmp);
+            return Err(e);
         }
-        fs::rename(&meta_tmp, self.dir.join(format!("{key}.meta")))?;
 
         let data_tmp = self.dir.join(format!("{key}.data.{tmp_suffix}"));
-        {
-            let mut file = fs::File::create(&data_tmp)?;
-            file.write_all(body)?;
-        }
         let data_path = self.dir.join(format!("{key}.data"));
-        fs::rename(&data_tmp, &data_path)?;
+        let data_res = (|| -> std::io::Result<()> {
+            {
+                let mut file = fs::File::create(&data_tmp)?;
+                file.write_all(body)?;
+            }
+            fs::rename(&data_tmp, &data_path)
+        })();
+        if let Err(e) = data_res {
+            let _ = fs::remove_file(&data_tmp);
+            return Err(e);
+        }
         let _ = filetime_touch(&data_path, now);
         // Remember for the batched durability pass. Bounded: the drain clears it every
         // frame, and duplicates are harmless (one extra open+sync of an already-flushed
@@ -318,6 +330,7 @@ impl RangeCache {
 
     /// Wipe the cache if `origin` differs from its marker.
     fn invalidate_on_origin_change(&self, origin: &str) {
+        let _guard = ORIGIN_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let marker = self.dir.join(ORIGIN_FILE);
         if fs::read_to_string(&marker).map(|s| s.trim() == origin).unwrap_or(false) {
             return;
@@ -329,9 +342,12 @@ impl RangeCache {
                 }
             }
         }
-        // Best-effort: a failure here must not break map init. The worst case is that
-        // stale entries survive, and every read validates its recorded length.
-        let _ = fs::write(&marker, origin);
+        // Atomic temp-then-rename so concurrent readers never see a truncated `.origin`.
+        let seq = TMP_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let marker_tmp = self.dir.join(format!("{ORIGIN_FILE}.tmp-{}-{seq}", std::process::id()));
+        if fs::write(&marker_tmp, origin).is_err() || fs::rename(&marker_tmp, &marker).is_err() {
+            let _ = fs::remove_file(&marker_tmp);
+        }
     }
 }
 

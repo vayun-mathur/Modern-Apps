@@ -47,20 +47,31 @@ pub fn check_body_upload(
     ring_width: u32,
     params: &BodyParams,
 ) -> Result<(), String> {
-    if color_len != (width as usize) * (height as usize) * 4 {
+    let expected_color =
+        (width as usize).checked_mul(height as usize).and_then(|n| n.checked_mul(4));
+    if expected_color != Some(color_len) {
         return Err(format!("body color is {color_len} bytes for a {width}x{height} RGBA image"));
     }
-    if dem_len != (dem_width as usize) * (dem_height as usize) * 2 {
+    let expected_dem =
+        (dem_width as usize).checked_mul(dem_height as usize).and_then(|n| n.checked_mul(2));
+    if expected_dem != Some(dem_len) {
         return Err(format!("body dem is {dem_len} bytes for a {dem_width}x{dem_height} RG image"));
     }
+    let expected_ring = (ring_width as usize).checked_mul(4);
     if params.has_rings() {
-        if ring_width == 0 || ring_len != (ring_width as usize) * 4 {
+        if ring_width == 0 || expected_ring != Some(ring_len) {
             return Err(format!("body ring is {ring_len} bytes for a {ring_width}x1 RGBA strip"));
         }
-    } else if ring_len != 0 && ring_len != (ring_width as usize) * 4 {
+    } else if ring_len != 0 && expected_ring != Some(ring_len) {
         return Err(format!("body ring is {ring_len} bytes for a {ring_width}x1 RGBA strip"));
     }
-    if params.dem_unit_metres < 0.0
+    if !params.dem_offset.is_finite()
+        || !params.dem_unit_metres.is_finite()
+        || !params.relief.is_finite()
+        || !params.ring_inner.is_finite()
+        || !params.ring_outer.is_finite()
+        || !params.ring_opacity.is_finite()
+        || params.dem_unit_metres < 0.0
         || params.relief < 0.0
         || !(0.0..=1.0).contains(&params.ring_opacity)
     {
@@ -123,5 +134,10 @@ mod tests {
     fn out_of_range_params_rejected() {
         let bad = BodyParams { ring_opacity: 2.0, ..BodyParams::MOON };
         assert!(check_body_upload(4, 1, 1, 2, 1, 1, 0, 0, &bad).is_err());
+        let nan_relief = BodyParams { relief: f32::NAN, ..BodyParams::MOON };
+        assert!(check_body_upload(4, 1, 1, 2, 1, 1, 0, 0, &nan_relief).is_err());
+        let inf_unit = BodyParams { dem_unit_metres: f32::INFINITY, ..BodyParams::MOON };
+        assert!(check_body_upload(4, 1, 1, 2, 1, 1, 0, 0, &inf_unit).is_err());
+        assert!(check_body_upload(0, u32::MAX, u32::MAX, 2, 1, 1, 0, 0, &BodyParams::MOON).is_err());
     }
 }

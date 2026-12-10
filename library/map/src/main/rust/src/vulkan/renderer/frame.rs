@@ -216,7 +216,10 @@ impl Renderer {
         if self.needs_rebuild {
             return true;
         }
-        if !self.retiring.is_empty() || !self.transients.is_empty() {
+        if !self.retiring.is_empty()
+            || !self.transients.is_empty()
+            || !self.moon_retiring.is_empty()
+        {
             return true;
         }
         let Some(now) = self.last_camera.map(|c| c.time_seconds) else {
@@ -386,9 +389,6 @@ impl Renderer {
             // `&mut self` for transient symbol uploads, so no `&self.context`
             // borrow may live across the call.
             let device = self.context.device.clone();
-            device
-                .reset_fences(std::slice::from_ref(&in_flight))
-                .map_err(|e| format!("reset_fences {e:?}"))?;
             let record_start = std::time::Instant::now();
             let record_outcome = self.record(
                 command_buffer,
@@ -401,6 +401,11 @@ impl Renderer {
             );
             self.step_times.borrow_mut().record(Step::RecordTotal, nanos_since(record_start));
             record_outcome?;
+            // Reset the fence only after recording succeeds so a record error cannot leave
+            // `in_flight` unsignalled and deadlock `wait_for_fences` on the next frame.
+            device
+                .reset_fences(std::slice::from_ref(&in_flight))
+                .map_err(|e| format!("reset_fences {e:?}"))?;
 
             let wait_stages = [vk::PipelineStageFlags::COLOR_ATTACHMENT_OUTPUT];
             let submit = vk::SubmitInfo::default()
