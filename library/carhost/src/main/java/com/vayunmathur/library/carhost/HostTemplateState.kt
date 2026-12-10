@@ -266,13 +266,21 @@ object HostTemplateParsers {
     private fun parseLegacyMap(
         template: androidx.car.app.navigation.model.MapTemplate
     ): HostTemplate.Pane {
+        val actions = actionStripActions(runCatching { template.actionStrip }.getOrNull())
         val pane = runCatching { template.pane }.getOrNull()
             ?.let { parsePane(PaneTemplate.Builder(it).build()) }
-        if (pane != null) return HostTemplate.Pane(title = pane.title)
+        if (pane != null) return pane.copy(actions = pane.actions + actions)
         val list = runCatching { template.itemList }.getOrNull()
             ?.let { parseList(ListTemplate.Builder().setSingleList(it).build()) }
-        if (list != null) return HostTemplate.Pane(title = list.title)
-        return HostTemplate.Pane(title = "Map")
+        if (list != null) {
+            return HostTemplate.Pane(
+                title = list.title,
+                rows = list.sections.flatMap { it.rows },
+                loading = list.loading,
+                actions = list.actions + actions,
+            )
+        }
+        return HostTemplate.Pane(title = "Map", actions = actions)
     }
 
     private fun parseLegacyPlaceList(
@@ -398,6 +406,10 @@ object HostTemplateParsers {
                     runCatching { response?.get() as? List<*> }.getOrNull()
                         ?.filterIsInstance<androidx.car.app.model.Item>()
                 )
+                latch.countDown()
+            }
+
+            override fun onFailure(response: androidx.car.app.serialization.Bundleable) {
                 latch.countDown()
             }
         }
