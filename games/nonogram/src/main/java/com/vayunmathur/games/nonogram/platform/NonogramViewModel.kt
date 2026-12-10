@@ -91,16 +91,15 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
     init {
         achievementsManager.checkExistingAchievements()
 
-        // One collector drives the whole screen: whichever of mode, level or marks changes, the
-        // board is rebuilt from the stored state rather than mutated in place.
+        // One collector drives the puzzle on screen: only mode, level, and retry attempts choose
+        // which puzzle is loaded. Mark mode and streak update independently so toggling Fill/Cross
+        // or completing a daily never tears down observeMarks or flashes `generating = true`.
         viewModelScope.launch {
             combine(
                 dataStore.gameMode,
                 dataStore.currentLevel,
-                dataStore.markMode,
-                dailyStore.currentStreak,
                 _generationAttempt,
-            ) { mode, level, markMode, streak, attempt -> Session(mode, level, markMode, streak, attempt) }
+            ) { mode, level, attempt -> Session(mode, level, attempt) }
                 // distinctUntilChanged is load-bearing, not an optimisation:
                 // the upstream flows are maps over the whole preferences
                 // snapshot, so EVERY store write (each board mark a tap
@@ -112,30 +111,38 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
                 .distinctUntilChanged()
                 .collectLatest { session -> load(session) }
         }
+        viewModelScope.launch {
+            dataStore.markMode.distinctUntilChanged().collect { markMode ->
+                _uiState.update { it.copy(markMode = markMode) }
+            }
+        }
+        viewModelScope.launch {
+            dailyStore.currentStreak.distinctUntilChanged().collect { streak ->
+                _uiState.update { it.copy(dailyStreak = streak) }
+            }
+        }
     }
 
     /** The stored inputs that decide which puzzle is on screen. */
     private data class Session(
         val mode: GameMode,
         val level: Int,
-        val markMode: MarkMode,
-        val streak: Long,
         val attempt: Int,
     )
 
     private suspend fun load(session: Session) {
         val daily = session.mode == GameMode.DAILY
         val day = dailyStore.todayEpochDay()
-        if (daily) dataStore.ensureDailyDay(day)
+        if (daily) withContext(Dispatchers.IO) { dataStore.ensureDailyDay(day) }
 
-        _uiState.value = _uiState.value.copy(
-            mode = session.mode,
-            level = session.level,
-            markMode = session.markMode,
-            dailyStreak = session.streak,
-            generating = true,
-            generationFailed = false,
-        )
+        _uiState.update {
+            it.copy(
+                mode = session.mode,
+                level = session.level,
+                generating = true,
+                generationFailed = false,
+            )
+        }
 
         val size = if (daily) DAILY_SIZE else sizeForLevel(session.level)
         val seed = if (daily) DAILY_SEED_OFFSET + day else session.level.toLong()
@@ -185,8 +192,12 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
             val stale = daily && storedDay != day
             (if (stale) StoredBoard() else board) to (lastCompleted == day)
         }.collectLatest { (board, dailyDone) ->
-            // Undo history belongs to one board; a different puzzle, level or mode starts afresh.
-            if (_uiState.value.game?.isBoardFor(session, puzzle) != true) undoStack.clear()
+            // Undo history and any open stroke belong to one board; a different puzzle, level or mode starts afresh.
+            if (_uiState.value.game?.isBoardFor(session, puzzle) != true) {
+                undoStack.clear()
+                stroke = null
+                strokeBefore = null
+            }
             // Stored marks are trusted only as far as the game could have
             // produced them: a guess fills picture cells and reveals
             // non-picture ones, and both are locked afterwards. A corrupt
@@ -414,6 +425,8 @@ class NonogramViewModel(application: Application) : AndroidViewModel(application
         // A fresh board has nothing to undo; undoing into the pre-restart marks would also hand back
         // a board with full hearts.
         undoStack.clear()
+        stroke = null
+        strokeBefore = null
         commit(
             game.copy(
                 filled = emptySet(),
