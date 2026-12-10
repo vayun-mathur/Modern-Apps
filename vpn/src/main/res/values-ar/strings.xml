@@ -3,9 +3,7 @@
     <string name="no_tunnels_yet">لا أنفاق بعد</string>
     <string name="add_a_connection_by_opening_a_conf_file">أضف اتصالًا عن طريق فتح ملف .conf</string>
     <string name="open_conf_file">فتح ملف .conf</string>
-    <string name="connected_via_gotatun_wireguard">● متصل عبر gotatun (WireGuard)</string>
     <string name="export_as_conf">تصدير كـ .conf</string>
-    <string name="settings_about">الإعدادات / حول</string>
     <string name="always_on_vpn">VPN دائم التشغيل</string>
     <string name="open_system_vpn_settings">فتح إعدادات VPN النظام</string>
     <string name="bypass_list">قائمة التجاوز</string>
@@ -26,7 +24,6 @@
     <string name="allowed">مسموح: %1$s</string>
     <string name="need_activity_to_grant_vpn_permission">يلزم نشاط لمنح إذن الـ VPN</string>
     <string name="tunnel">نفق — %1$s</string>
-    <string name="imported_from_wireguard_conf_using_gotat">تم الاستيراد من WireGuard .conf يستخدم gotatun (mullvad/gotatun) — Noise IK / X25519 + ChaCha20Poly1305. للتحديث، قم باستيراد ملف .conf جديد.</string>
     <string name="name">الاسم: %1$s</string>
     <string name="endpoint">نقطة النهاية: %1$s</string>
     <string name="dns">نظام أسماء النطاقات (DNS): %1$s</string>
@@ -35,6 +32,5 @@
     <string name="publickey">المفتاح العام: %1$s</string>
     <string name="peer_publickey">المفتاح العام للنظير: %1$s</string>
     <string name="vpn_channel_name">نفق VPN</string>
-    <string name="vpn_wireguard_gotatun">VPN — WireGuard (gotatun)</string>
     <string name="mtu_keepalive_s">MTU: %1$s Keepalive: %2$ss</string>
 </resources>

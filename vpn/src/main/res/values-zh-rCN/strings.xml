@@ -1,12 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-    <string name="vpn_wireguard_gotatun">VPN — WireGuard (gotatun)</string>
     <string name="no_tunnels_yet">尚无隧道</string>
     <string name="add_a_connection_by_opening_a_conf_file">通过打开 .conf 文件添加连接</string>
     <string name="open_conf_file">打开 .conf 文件</string>
-    <string name="connected_via_gotatun_wireguard">● 已通过 gotatun（WireGuard）连接</string>
     <string name="export_as_conf">导出为 .conf</string>
-    <string name="settings_about">设置/关于</string>
     <string name="always_on_vpn">始终开启的 VPN</string>
     <string name="open_system_vpn_settings">打开系统 VPN 设置</string>
     <string name="bypass_list">绕过列表</string>
@@ -22,7 +19,6 @@
     <string name="allowed">允许：%1$s</string>
     <string name="need_activity_to_grant_vpn_permission">需要 Activity 来授予 VPN 权限</string>
     <string name="tunnel">隧道 — %1$s</string>
-    <string name="imported_from_wireguard_conf_using_gotat">已使用 gotatun（mullvad/gotatun）从 WireGuard .conf 文件导入 — Noise IK / X25519 + ChaCha20Poly1305。如需更新，请导入新的 .conf 文件。</string>
     <string name="name">名称：%1$s</string>
     <string name="endpoint">端点：%1$s</string>
     <string name="dns">DNS：%1$s</string>

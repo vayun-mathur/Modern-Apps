@@ -6,6 +6,7 @@ import android.content.Intent
 import android.net.Uri
 import android.net.VpnService
 import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.util.AppMessages
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.AndroidViewModel
@@ -156,7 +157,7 @@ class VpnViewModel(
         val ctx = getApplication<Application>()
         val permissionIntent = VpnService.prepare(ctx)
         if (permissionIntent != null) {
-            _status.value = "Granting VPN permission…"
+            postStatus("Granting VPN permission…")
             onPermissionNeeded(permissionIntent)
             return
         }
@@ -169,13 +170,13 @@ class VpnViewModel(
                 }
                 _connectingId.value = config.id
                 ctx.startService(svcIntent)
-                _status.value = "Connecting to ${config.name}…"
+                postStatus("Connecting to ${config.name}…")
             }
         }
     }
 
     fun onVpnPermissionDenied() {
-        _status.value = "VPN permission denied"
+        postStatus("VPN permission denied")
     }
 
     fun stopVpn() {
@@ -185,7 +186,7 @@ class VpnViewModel(
         }
         ctx.startService(svcIntent)
         _connectingId.value = null
-        _status.value = "Disconnected"
+        postStatus("Disconnected")
     }
 
     fun delete(config: VpnConfig) {
@@ -230,7 +231,7 @@ class VpnViewModel(
                 // which declares content/file only). Anything else is rejected
                 // before a stream is opened.
                 if (uri.scheme != "content" && uri.scheme != "file") {
-                    _status.value = "Import failed: unsupported scheme ${uri.scheme}"
+                    postStatus("Import failed: unsupported file source")
                     return@launch
                 }
                 try {
@@ -240,7 +241,7 @@ class VpnViewModel(
                     Log.status("VpnVM", "persist permission denied for $uri", expected)
                 }
                 val bytes = context.contentResolver.openInputStream(uri)?.use { readBounded(it) } ?: run {
-                    _status.value = "Failed to read file"
+                    postStatus("Failed to read file")
                     return@launch
                 }
                 if (isBundle(bytes, uri)) {
@@ -249,7 +250,7 @@ class VpnViewModel(
                 }
                 val text = bytes.decodeToString()
                 val imp = WgConfigParser.parse(text).getOrElse {
-                    _status.value = "Import failed: ${it.message}"
+                    postStatus("Import failed: ${it.message}")
                     return@launch
                 }
                 val derivedPub = runCatching {
@@ -275,16 +276,16 @@ class VpnViewModel(
                     peerKeepalive = imp.peerKeepalive,
                 )
                 dao.upsert(model.toEntity())
-                _status.value = "Imported ${model.name} from .conf"
+                postStatus("Imported ${model.name}")
             } catch (expected: IOException) {
                 Log.error("VpnVM", "importFromUri", expected)
-                _status.value = "Import failed: ${expected.message}"
+                postStatus("Import failed: ${expected.message}")
             } catch (expected: SecurityException) {
                 Log.error("VpnVM", "importFromUri", expected)
-                _status.value = "Import failed: ${expected.message}"
+                postStatus("Import failed: ${expected.message}")
             } catch (expected: IllegalStateException) {
                 Log.error("VpnVM", "importFromUri", expected)
-                _status.value = "Import failed: ${expected.message}"
+                postStatus("Import failed: ${expected.message}")
             }
         }
     }
@@ -302,14 +303,14 @@ class VpnViewModel(
      */
     private suspend fun importBundle(context: Context, bytes: ByteArray) {
         val bundle = MavpnParser.parse(bytes, WgConfigParser::parse).getOrElse {
-            _status.value = "Import failed: ${it.message}"
+            postStatus("Import failed: ${it.message}")
             return
         }
         val bundleId = bundleIdFor(bundle.manifest.provider, bundle.servers.map { it.entry.id })
         runCatching {
             MavpnBundleStore.save(context, bundleId, bundle, manifestJson(bundle))
         }.onFailure {
-            _status.value = "Import failed: could not store bundle"
+            postStatus("Import failed: couldn't save bundle")
             return
         }
         val existing = dao.getAll().map { it.toModel() }
@@ -317,7 +318,8 @@ class VpnViewModel(
             runCatching { VpnNative.derivePublicKey(privateKey) }.getOrNull() ?: ""
         }
         models.forEach { dao.upsert(it.toEntity()) }
-        _status.value = "Imported ${models.size} servers from ${bundle.manifest.provider}"
+        val unit = if (models.size == 1) "server" else "servers"
+        postStatus("Imported ${models.size} $unit from ${bundle.manifest.provider}")
     }
 
     private fun manifestJson(bundle: MavpnBundle<*>): String =
@@ -342,10 +344,15 @@ class VpnViewModel(
             logDao.deleteAll()
             ConnectionTracker.getOrCreate().clear()
         }
-        _status.value = "Logs cleared"
+        postStatus("Logs cleared")
     }
 
     fun clearStatus() { _status.value = null }
+
+    private fun postStatus(message: String) {
+        _status.value = message
+        AppMessages.show(message)
+    }
 
     @Composable
     fun configState(id: Long, default: () -> VpnConfig = { VpnConfig() }): VpnConfig {
@@ -373,7 +380,7 @@ class VpnViewModel(
                 val read = input.read(buffer)
                 if (read < 0) break
                 if (out.size() + read > MAX_IMPORT_BYTES) {
-                    throw IOException("File too large (over $MAX_IMPORT_BYTES bytes)")
+                    throw IOException("File too large (max 1 MB)")
                 }
                 out.write(buffer, 0, read)
             }

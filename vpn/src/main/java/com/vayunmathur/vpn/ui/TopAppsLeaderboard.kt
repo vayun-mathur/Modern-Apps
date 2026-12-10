@@ -16,6 +16,6 @@ fun TopAppsLeaderboard(topApps: List<AppUsageSummary>) {
                 weight = it.totalBytes,
             )
         },
-        emptyText = "No traffic yet \u2014 connect the VPN and browse",
+        emptyText = "No traffic yet",
     )
 }

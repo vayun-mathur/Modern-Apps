@@ -90,7 +90,7 @@ class NavigationAndPagesTest {
         }
         rule.onNodeWithText("No tunnels yet").assertIsDisplayed()
         // FAB (add) is a click-action node at the bottom; the empty-state button also imports.
-        rule.onNodeWithText("Open .conf file").performClick()
+        rule.onNodeWithText("Import config").performClick()
         rule.waitUntil(timeoutMillis = 10000) { dao.rows.value.isNotEmpty() }
         assertTrue(dao.rows.value.single().peerEndpoint.contains("picked.example"))
         rule.waitUntil(timeoutMillis = 10000) {

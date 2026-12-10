@@ -73,7 +73,7 @@ object WgConfigParser {
             // silently connecting to one peer with the other's routes. Reject
             // multi-peer configs instead of importing a merged, wrong tunnel.
             if (name == "peer" && !seenSections.add(name)) {
-                error("Multiple [Peer] sections are not supported (single-peer tunnel)")
+                error("Multiple [Peer] sections not supported")
             }
             seenSections.add(name)
             sections.getOrPut(name) { mutableMapOf() }
@@ -122,7 +122,7 @@ object WgConfigParser {
         // A numeric port outside 1..65535 can never connect: storing it would
         // report a successful import for a tunnel that fails at start.
         if (endpointHasInvalidPort(peerEndpoint)) {
-            error("Invalid Peer Endpoint port (must be $MIN_ENDPOINT_PORT-$MAX_ENDPOINT_PORT)")
+            error("Invalid endpoint port ($MIN_ENDPOINT_PORT–$MAX_ENDPOINT_PORT)")
         }
         return WgQuickImport(
             privateKey = iface["privatekey"]?.takeIf { it.isNotBlank() } ?: error("Missing PrivateKey"),

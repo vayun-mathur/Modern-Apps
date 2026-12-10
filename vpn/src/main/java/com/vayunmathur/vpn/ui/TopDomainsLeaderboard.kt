@@ -17,6 +17,6 @@ fun TopDomainsLeaderboard(domainsByBytes: List<DomainBytesSummary>) {
                 monospaceTitle = true,
             )
         },
-        emptyText = "No domains yet \u2014 connect the VPN and browse",
+        emptyText = "No domains yet",
     )
 }

@@ -100,10 +100,7 @@ fun VpnTabs(backStack: NavBackStack<Route>, vm: VpnViewModel) {
                 entry<Route.DeleteAllLogsDialog>(metadata = DialogPage()) {
                     DeleteAllLogsDialog(
                         onDismiss = { backStack.pop() },
-                        onConfirm = {
-                            vm.deleteAllLogs()
-                            backStack.pop()
-                        },
+                        onConfirm = { vm.deleteAllLogs() },
                     )
                 }
             }

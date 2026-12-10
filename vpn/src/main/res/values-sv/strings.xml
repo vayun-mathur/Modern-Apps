@@ -1,12 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-    <string name="vpn_wireguard_gotatun">VPN — WireGuard (gotatun)</string>
     <string name="no_tunnels_yet">Inga tunnlar ännu</string>
     <string name="add_a_connection_by_opening_a_conf_file">Lägg till en anslutning genom att öppna en .conf-fil</string>
     <string name="open_conf_file">Öppna .conf-fil</string>
-    <string name="connected_via_gotatun_wireguard">● Ansluten via gotatun (WireGuard)</string>
     <string name="export_as_conf">Exportera som .conf</string>
-    <string name="settings_about">Inställningar / Om</string>
     <string name="always_on_vpn">Alltid aktiv VPN</string>
     <string name="open_system_vpn_settings">Öppna systemets VPN-inställningar</string>
     <string name="bypass_list">Undantagslista</string>
@@ -23,7 +20,6 @@
     <string name="allowed">Tillåtet: %1$s</string>
     <string name="need_activity_to_grant_vpn_permission">En aktivitet krävs för att bevilja VPN-behörighet</string>
     <string name="tunnel">Tunnel — %1$s</string>
-    <string name="imported_from_wireguard_conf_using_gotat">Importerad från WireGuard-.conf med gotatun (mullvad/gotatun) — Noise IK / X25519 + ChaCha20Poly1305. Importera en ny .conf-fil för att uppdatera den.</string>
     <string name="name">Namn: %1$s</string>
     <string name="endpoint">Slutpunkt: %1$s</string>
     <string name="dns">DNS: %1$s</string>

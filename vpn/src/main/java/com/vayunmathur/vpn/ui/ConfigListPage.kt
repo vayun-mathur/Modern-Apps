@@ -5,33 +5,28 @@ import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import com.vayunmathur.library.ui.rememberMessenger
 import com.vayunmathur.library.util.NavBackStack
-import com.vayunmathur.library.ui.SnackbarHostState
 import com.vayunmathur.vpn.R
 import com.vayunmathur.vpn.Route
 import com.vayunmathur.vpn.data.VpnConfig
 import com.vayunmathur.vpn.platform.VpnViewModel
-import kotlinx.coroutines.launch
 
 @Composable
 fun ConfigListPage(backStack: NavBackStack<Route>, vm: VpnViewModel) {
     val configs by vm.configs.collectAsState()
     val connectingId by vm.connectingId.collectAsState()
     val activeId by vm.activeConfigId.collectAsState()
-    val status by vm.status.collectAsState()
     val context = LocalContext.current
     val activity = context as? Activity
-    val snackbar = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
+    val messenger = rememberMessenger()
     val needActivityMsg = stringResource(R.string.need_activity_to_grant_vpn_permission)
 
     // System VPN consent runs through the Activity Result API: when the user
@@ -52,35 +47,27 @@ fun ConfigListPage(backStack: NavBackStack<Route>, vm: VpnViewModel) {
         }
     }
     launchPermission = permissionLauncher::launch
-    // The only way to add a tunnel is opening a .conf file via SAF.
+    // Open a .conf or .mavpn bundle file via SAF; the ViewModel sniffs which it is.
     val filePicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument(),
     ) { uri ->
         if (uri != null) vm.importFromUri(context, uri)
     }
 
-    LaunchedEffect(status) {
-        status?.let { snackbar.showSnackbar(it); vm.clearStatus() }
-    }
-
     ConfigListContent(
         configs = configs,
         connectingId = connectingId,
         activeId = activeId,
-        snackbar = snackbar,
-        // Open a .conf or .mavpn bundle file via SAF; the ViewModel sniffs which it is.
         onImport = { filePicker.launch(arrayOf("*/*")) },
         onGeoPicker = { backStack.add(Route.GeoPicker) },
         onToggleConnect = { cfg ->
             if (activeId == cfg.id) {
                 vm.stopVpn()
+            } else if (activity != null) {
+                pendingConfig = cfg
+                vm.startVpn(cfg, permissionLauncher::launch)
             } else {
-                if (activity != null) {
-                    pendingConfig = cfg
-                    vm.startVpn(cfg, permissionLauncher::launch)
-                } else scope.launch {
-                    snackbar.showSnackbar(needActivityMsg)
-                }
+                messenger.show(needActivityMsg)
             }
         },
         onOpen = { cfg ->

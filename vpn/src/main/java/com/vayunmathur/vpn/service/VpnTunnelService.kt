@@ -142,7 +142,7 @@ class VpnTunnelService : VpnService() {
                 // Go foreground straight away — the config lookup below is async and the
                 // system will not wait for it before enforcing the background-start timeout.
                 Log.status(TAG, "onStartCommand system start — attempting Always-On restore")
-                goForeground(notification("VPN (WireGuard/gotatun)", "Connecting…"))
+                goForeground(notification("VPN", "Connecting…"))
                 synchronized(stateLock) {
                     if (job?.isActive != true) {
                         val restoreGeneration = activeGeneration.addAndFetch(1L)
@@ -241,7 +241,8 @@ class VpnTunnelService : VpnService() {
             gen to prev
         }
         closeTunPfd()
-        goForeground(notification("VPN (WireGuard/gotatun) — ${config.name}", config.peerEndpoint))
+        val notifTitle = if (config.name.isBlank()) "VPN" else "VPN — ${config.name}"
+        goForeground(notification(notifTitle, config.peerEndpoint))
         synchronized(stateLock) {
             if (activeGeneration.load() != generation) return
             job = scope.launch {

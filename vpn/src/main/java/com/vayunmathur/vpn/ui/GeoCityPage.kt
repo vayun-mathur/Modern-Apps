@@ -1,15 +1,25 @@
 package com.vayunmathur.vpn.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.vayunmathur.library.ui.IconNavigation
 import com.vayunmathur.library.ui.LazyListScaffold
+import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.util.NavBackStack
+import com.vayunmathur.vpn.R
 import com.vayunmathur.vpn.Route
+import com.vayunmathur.vpn.domain.GeoServer
 import com.vayunmathur.vpn.platform.VpnViewModel
 import com.vayunmathur.vpn.ui.components.GeoServerRow
 import com.vayunmathur.vpn.ui.components.rememberServerActivation
@@ -33,6 +43,7 @@ fun GeoCityPage(backStack: NavBackStack<Route>, vm: VpnViewModel, countryCode: S
             configs.firstOrNull { it.id == server.configId }?.let { activate(it) }
         },
         onServerOpen = { backStack.add(Route.Detail(it.configId)) },
+        onNavigateBack = { backStack.pop() },
     )
 }
 
@@ -44,20 +55,29 @@ fun GeoCityPage(backStack: NavBackStack<Route>, vm: VpnViewModel, countryCode: S
 @Composable
 internal fun GeoCityContent(
     city: String,
-    servers: List<com.vayunmathur.vpn.domain.GeoServer>?,
-    onServerConnect: (com.vayunmathur.vpn.domain.GeoServer) -> Unit,
-    onServerOpen: (com.vayunmathur.vpn.domain.GeoServer) -> Unit,
+    servers: List<GeoServer>?,
+    onServerConnect: (GeoServer) -> Unit,
+    onServerOpen: (GeoServer) -> Unit,
+    onNavigateBack: () -> Unit = {},
 ) {
-    val geoCity = servers?.let { com.vayunmathur.vpn.domain.GeoCity(city, it) }
     LazyListScaffold(
         title = city,
+        navigationIcon = { IconNavigation(onNavigateBack) },
         horizontalPadding = 16.dp,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (geoCity == null) {
-            item { Text(city) }
+        if (servers.isNullOrEmpty()) {
+            item {
+                Box(Modifier.fillParentMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+                    Text(
+                        stringResource(R.string.geo_no_matches),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
         } else {
-            items(geoCity.servers, key = { it.configId }) { server ->
+            items(servers, key = { it.configId }) { server ->
                 GeoServerRow(
                     server = server,
                     onConnect = { onServerConnect(server) },

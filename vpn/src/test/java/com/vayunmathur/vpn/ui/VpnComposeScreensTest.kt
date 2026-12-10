@@ -50,7 +50,7 @@ class VpnComposeScreensTest {
         var imported = false
         rule.setContent { DynamicTheme { ConfigListContent(emptyList(), null, null, onImport = { imported = true }) } }
         rule.onNodeWithText("No tunnels yet").assertIsDisplayed()
-        rule.onNodeWithText("Open .conf file").performClick()
+        rule.onNodeWithText("Import config").performClick()
         assertTrue(imported)
     }
 
@@ -105,7 +105,7 @@ class VpnComposeScreensTest {
         rule.onNodeWithText("Most visited").performClick()
         rule.onNodeWithText("a.com").assertIsDisplayed()
         rule.onNodeWithText("7 req").assertIsDisplayed()
-        rule.onNodeWithText("Top domains by data").performClick()
+        rule.onNodeWithText("Top domains").performClick()
         rule.onNodeWithText("b.com").assertIsDisplayed()
         rule.onNodeWithText("1.00 MB").assertIsDisplayed()
         rule.onRoot().captureToImage()
@@ -113,7 +113,7 @@ class VpnComposeScreensTest {
 
     @Test fun loggingEmptyStates() {
         rule.setContent { DynamicTheme { LoggingSiblingHost(NavBackStack(arrayOf(Route.LoggingMostVisited)), emptyList(), emptyList(), emptyList()) } }
-        rule.onNodeWithText("No domains yet — connect the VPN and browse").assertIsDisplayed()
+        rule.onNodeWithText("No domains yet").assertIsDisplayed()
     }
 
     @Test fun formatBytesUnits() {

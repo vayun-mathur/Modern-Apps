@@ -1,5 +1,6 @@
 package com.vayunmathur.vpn.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.ListItem
@@ -25,11 +27,11 @@ import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.vpn.R
 import com.vayunmathur.vpn.Route
+import com.vayunmathur.vpn.platform.BypassList
 import com.vayunmathur.vpn.ui.components.AppIconImage
 import com.vayunmathur.vpn.ui.components.BypassApp
 import com.vayunmathur.vpn.ui.components.LockdownWarning
 import com.vayunmathur.vpn.ui.components.loadApps
-import com.vayunmathur.vpn.platform.BypassList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -55,7 +57,7 @@ fun BypassListPage(backStack: NavBackStack<Route>) {
     BypassListContent(
         apps = apps,
         bypassed = bypassed,
-        onToggle = { packageName, bypassed -> BypassList.setBypassed(context, packageName, bypassed) },
+        onToggle = { packageName, isBypassed -> BypassList.setBypassed(context, packageName, isBypassed) },
         onNavigateBack = { backStack.pop() },
     )
 }
@@ -77,6 +79,7 @@ internal fun BypassListContent(
         title = stringResource(R.string.bypass_list_title),
         onNavigateBack = onNavigateBack,
         isRefreshing = apps == null,
+        refreshEnabled = false,
     ) { pad ->
         val list = apps
         if (list == null) {
@@ -96,28 +99,46 @@ internal fun BypassListContent(
             item {
                 LockdownWarning()
             }
-            item {
-                Text(
-                    pluralStringResource(R.plurals.bypass_selected_count, bypassed.size, bypassed.size),
-                    Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            items(list, key = { it.packageName }) { app ->
-                val isBypassed = app.packageName in bypassed
-                ListItem(
-                    modifier = Modifier.fillMaxWidth(),
-                    leadingContent = { AppIconImage(app.icon) },
-                    trailingContent = {
-                        Switch(
-                            checked = isBypassed,
-                            onCheckedChange = { onToggle(app.packageName, it) },
+            if (list.isEmpty()) {
+                item {
+                    Box(Modifier.fillParentMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
+                        Text(
+                            stringResource(R.string.bypass_no_apps),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                    },
-                    supportingContent = { Text(app.packageName) },
-                    content = { Text(app.label) },
-                )
+                    }
+                }
+            } else {
+                item {
+                    Text(
+                        pluralStringResource(R.plurals.bypass_selected_count, bypassed.size, bypassed.size),
+                        Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                items(list, key = { it.packageName }) { app ->
+                    val isBypassed = app.packageName in bypassed
+                    ListItem(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onToggle(app.packageName, !isBypassed) },
+                        leadingContent = { AppIconImage(app.icon) },
+                        trailingContent = {
+                            Switch(
+                                checked = isBypassed,
+                                onCheckedChange = { onToggle(app.packageName, it) },
+                            )
+                        },
+                        supportingContent = {
+                            Text(app.packageName, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        },
+                        content = {
+                            Text(app.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        },
+                    )
+                }
             }
         }
     }

@@ -1,35 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_name" translatable="false">VPN</string>
-    <string name="vpn_wireguard_gotatun">VPN — WireGuard (gotatun)</string>
     <string name="no_tunnels_yet">No tunnels yet</string>
-    <string name="add_a_connection_by_opening_a_conf_file">Add a connection by opening a .conf file</string>
-    <string name="open_conf_file">Open .conf file</string>
-    <string name="connected_via_gotatun_wireguard">\u25CF Connected via gotatun (WireGuard)</string>
+    <string name="add_a_connection_by_opening_a_conf_file">Import a .conf or .mavpn file</string>
+    <string name="open_conf_file">Import config</string>
+    <string name="connected_status">\u25CF Connected</string>
     <string name="export_as_conf">Export as .conf</string>
-    <string name="settings_about">Settings / About</string>
     <string name="always_on_vpn">Always-On VPN</string>
     <string name="open_system_vpn_settings">Open system VPN settings</string>
     <!-- SettingsPage: Row opening the per-app split-tunnel picker. Noun phrase -->
     <string name="bypass_list">Bypass list</string>
     <!-- BypassListPage: Screen title. Noun phrase -->
     <string name="bypass_list_title">Apps that bypass the VPN</string>
-    <!-- BypassListPage: Warning about the interaction with system lockdown mode. Sentence -->
-    <string name="bypass_lockdown_warning">If “Block connections without VPN” is turned on in Android\'s VPN settings, these apps get no internet at all instead of using your normal connection. Turn it off for bypass to work.</string>
+    <!-- BypassListPage: Warning about the interaction with system lockdown mode. Short sentence -->
+    <string name="bypass_lockdown_warning">Turn off “Block connections without VPN” for bypass to work.</string>
     <!-- BypassListPage: Shown while the installed-app list is being loaded. Sentence fragment -->
     <string name="bypass_loading_apps">Loading apps…</string>
+    <!-- BypassListPage: Shown when no eligible installed apps are found. Short phrase -->
+    <string name="bypass_no_apps">No apps found</string>
     <!-- BypassListPage: Count of currently bypassed apps. %1$d = number of apps, e.g. 3 -->
     <plurals name="bypass_selected_count">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> bypassing the VPN</item>
-        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> bypassing the VPN</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> app bypassing VPN</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> apps bypassing VPN</item>
     </plurals>
     <string name="delete_all_logs">Delete all logs?</string>
-    <string name="this_will_permanently_remove_all_connect">This will permanently remove all connection logs and cannot be undone.</string>
+    <string name="this_will_permanently_remove_all_connect">Permanently delete all connection logs.</string>
     <string name="address">Address: %1$s</string>
     <string name="allowed">Allowed: %1$s</string>
-    <string name="need_activity_to_grant_vpn_permission">Need Activity to grant VPN permission</string>
+    <string name="need_activity_to_grant_vpn_permission">Cannot request VPN permission</string>
     <string name="tunnel">Tunnel — %1$s</string>
-    <string name="imported_from_wireguard_conf_using_gotat">Imported from WireGuard .conf using gotatun (mullvad/gotatun) — Noise IK / X25519 + ChaCha20Poly1305. To update, import a new .conf file.</string>
     <string name="name">Name: %1$s</string>
     <string name="endpoint">Endpoint: %1$s</string>
     <string name="dns">DNS: %1$s</string>
@@ -42,9 +41,11 @@
     <!-- Geo picker (Route.GeoPicker/GeoCountry/GeoCity) for .mavpn-imported servers -->
     <string name="browse_by_location">Browse by location</string>
     <string name="geo_picker_title">Browse by location</string>
-    <string name="geo_search_hint">Search countries, cities, providers</string>
-    <string name="geo_no_bundles">No provider bundles imported yet. Import a .mavpn file from the tunnels tab to browse servers by location.</string>
-    <string name="geo_no_matches">No servers match your search</string>
-    <string name="geo_server_count">%1$d servers</string>
+    <string name="geo_no_bundles">Import a .mavpn file to browse locations.</string>
+    <string name="geo_no_matches">No matching servers</string>
+    <plurals name="geo_server_count">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> server</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> servers</item>
+    </plurals>
     <string name="geo_connect">Connect</string>
 </resources>

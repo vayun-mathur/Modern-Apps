@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -28,7 +28,7 @@ import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
 
 /** Ordered labels of the Logging sibling routes, in swipe order. */
-internal val LOGGING_TABS = listOf("Top apps", "Most visited", "Top domains by data")
+internal val LOGGING_TABS = listOf("Top apps", "Most visited", "Top domains")
 
 internal data class LeaderboardEntry(
     val key: String,
@@ -42,8 +42,13 @@ internal data class LeaderboardEntry(
 @Composable
 internal fun Leaderboard(entries: List<LeaderboardEntry>, emptyText: String) {
     if (entries.isEmpty()) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text(emptyText, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+        Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+            Text(
+                emptyText,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 13.sp,
+                textAlign = TextAlign.Center,
+            )
         }
         return
     }
@@ -70,10 +75,12 @@ private fun LeaderboardRow(rank: Int, entry: LeaderboardEntry, fraction: Float) 
         ) {
             Text(
                 "$rank",
-                modifier = Modifier.width(24.dp),
+                modifier = Modifier.widthIn(min = 28.dp),
                 textAlign = TextAlign.End,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                softWrap = false,
                 color = if (rank <= 3) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -104,6 +111,8 @@ private fun LeaderboardRow(rank: Int, entry: LeaderboardEntry, fraction: Float) 
                 fontSize = 12.sp,
                 fontFamily = FontFamily.Monospace,
                 fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                softWrap = false,
             )
         }
     }

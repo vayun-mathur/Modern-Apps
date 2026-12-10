@@ -198,7 +198,7 @@ class VpnViewModelTest {
         assertEquals("Example VPN", row.provider); assertEquals("DE", row.countryCode)
         assertEquals("Frankfurt", row.city); assertEquals("de-1", row.bundleServerId)
         assertEquals("manifest.example:9999", row.peerEndpoint)
-        withTimeout(5000) { while (vm.status.value?.startsWith("Imported 1 servers") != true) delay(25) }
+        withTimeout(5000) { while (vm.status.value?.startsWith("Imported 1 server ") != true) delay(25) }
         assertEquals(listOf("Example VPN"), withTimeout(5000) { vm.importedProviders.first { it.isNotEmpty() } })
         assertEquals("Frankfurt", withTimeout(5000) { vm.geoCountries.first { it.isNotEmpty() } }.single().cities.single().city)
         // The bundle was stored in app-private storage under its bundle id.
