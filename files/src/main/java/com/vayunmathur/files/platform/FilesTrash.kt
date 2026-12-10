@@ -34,7 +34,8 @@ private const val MILLIS_PER_SECOND = 1000L
  * in the tree was deleted.
  */
 internal fun File.deleteTreeWithoutFollowingLinks(): Boolean {
-    if (Files.isSymbolicLink(toPath()) || !isDirectory) return delete()
+    val isLink = runCatching { Files.isSymbolicLink(toPath()) }.getOrDefault(false)
+    if (isLink || !isDirectory) return delete()
     var allDeleted = true
     val children = listFiles()
     if (children == null) {
@@ -53,7 +54,8 @@ internal fun resolveTrashableUris(context: Context, files: List<File>): Map<File
     val collection = MediaStore.Files.getContentUri("external")
     val out = mutableMapOf<File, Uri>()
     for (file in files) {
-        if (file.isDirectory) continue
+        val isLink = runCatching { Files.isSymbolicLink(file.toPath()) }.getOrDefault(false)
+        if (isLink || file.isDirectory) continue
         queryTrashableUri(context, collection, file)?.let { out[file] = it }
     }
     return out
@@ -136,9 +138,8 @@ private fun readTrashRows(
         val file = File(data)
         val displayName = cursor.getString(nameIdx) ?: file.name
         val id = cursor.getLong(idIdx)
-        val size = cursor.getLong(sizeIdx).takeIf { !cursor.isNull(sizeIdx) }
-        val modified = cursor.getLong(dateIdx).takeIf { !cursor.isNull(dateIdx) }
-            ?.times(MILLIS_PER_SECOND) ?: 0L
+        val size = if (cursor.isNull(sizeIdx)) null else cursor.getLong(sizeIdx)
+        val modified = if (cursor.isNull(dateIdx)) 0L else cursor.getLong(dateIdx) * MILLIS_PER_SECOND
         out.add(
             FileBrowserItem(
                 name = displayName,

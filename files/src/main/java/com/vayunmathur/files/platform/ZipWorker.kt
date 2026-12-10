@@ -4,14 +4,19 @@ import android.content.Context
 import com.vayunmathur.library.log.Log
 import androidx.work.WorkerParameters
 import com.vayunmathur.files.R
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileInputStream
-import java.io.FileOutputStream
 import java.io.FilterOutputStream
 import java.io.IOException
 import java.io.OutputStream
 import java.nio.file.Files
 import java.nio.file.LinkOption
+import java.nio.file.StandardOpenOption
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
@@ -26,7 +31,7 @@ class ZipWorker(context: Context, params: WorkerParameters) : ProgressNotificati
     context,
     params,
     channelId = "zip_progress_channel",
-    notificationId = 1,
+    notificationIdBase = 1,
     channelNameRes = R.string.zip_channel_name,
     contentTitleRes = R.string.archiving,
 ) {
@@ -48,17 +53,38 @@ class ZipWorker(context: Context, params: WorkerParameters) : ProgressNotificati
             Log.status(TAG_ZIP, "refused archive destination", e)
             cancelNotification()
             return Result.failure()
+        } catch (e: SecurityException) {
+            Log.status(TAG_ZIP, "refused archive destination", e)
+            cancelNotification()
+            return Result.failure()
+        } catch (e: IllegalArgumentException) {
+            Log.status(TAG_ZIP, "refused archive destination", e)
+            cancelNotification()
+            return Result.failure()
         }
 
+        var createdDest = false
         return try {
-            archiveSources(sourcePaths, destFile)
+            withContext(Dispatchers.IO) {
+                archiveSources(sourcePaths, destFile) { createdDest = true }
+            }
             Result.success()
+        } catch (e: CancellationException) {
+            if (createdDest) runCatching { destFile.delete() }
+            throw e
         } catch (e: IOException) {
             Log.status(TAG_ZIP, "failed to create archive", e)
-            // The destination was verified absent above, so anything at
-            // destFile now is this run's partial output: remove it rather
-            // than leaving a corrupt archive that looks like a finished one.
-            runCatching { destFile.delete() }
+            // Only remove destFile if CREATE_NEW succeeded for this run: never
+            // delete a pre-existing file that raced us.
+            if (createdDest) runCatching { destFile.delete() }
+            Result.failure()
+        } catch (e: SecurityException) {
+            Log.status(TAG_ZIP, "failed to create archive", e)
+            if (createdDest) runCatching { destFile.delete() }
+            Result.failure()
+        } catch (e: IllegalArgumentException) {
+            Log.status(TAG_ZIP, "failed to create archive", e)
+            if (createdDest) runCatching { destFile.delete() }
             Result.failure()
         } finally {
             cancelNotification()
@@ -78,20 +104,30 @@ class ZipWorker(context: Context, params: WorkerParameters) : ProgressNotificati
         for (sourcePath in sourcePaths) {
             val source = File(sourcePath).canonicalFile
             val insideSource = destCanonical == source ||
-                (source.isDirectory &&
-                    destCanonical.path.startsWith(source.path + File.separator))
+                (source.isDirectory && isPathWithin(source.path, destCanonical.path))
             if (insideSource) throw IOException("Archive would contain itself: ${destFile.path}")
         }
     }
 
-    private fun archiveSources(sourcePaths: Array<String>, destFile: File) {
+    private suspend fun archiveSources(
+        sourcePaths: Array<String>,
+        destFile: File,
+        onDestCreated: () -> Unit,
+    ) {
         var totalSize = 0L
         sourcePaths.forEach { totalSize += calculateTotalSize(File(it)) }
 
         var bytesZipped = 0L
-        FileOutputStream(destFile).use { fos ->
+        val outStream = Files.newOutputStream(
+            destFile.toPath(),
+            StandardOpenOption.CREATE_NEW,
+            StandardOpenOption.WRITE,
+        )
+        onDestCreated()
+        outStream.use { fos ->
             ZipOutputStream(fos).use { zipOut ->
-                sourcePaths.forEach { pathString ->
+                for (pathString in sourcePaths) {
+                    currentCoroutineContext().ensureActive()
                     addToZip(File(pathString), "", zipOut) { bytes ->
                         bytesZipped += bytes
                         updateProgress(bytesZipped, totalSize)
@@ -112,12 +148,13 @@ class ZipWorker(context: Context, params: WorkerParameters) : ProgressNotificati
         }
     }
 
-    private fun addToZip(
+    private suspend fun addToZip(
         file: File,
         base: String,
         zipOutputStream: ZipOutputStream,
         onProgress: (Long) -> Unit
     ) {
+        currentCoroutineContext().ensureActive()
         if (Files.isSymbolicLink(file.toPath()) || !file.exists()) return
         val entryName = if (base.isEmpty()) file.name else "$base/${file.name}"
 
@@ -128,24 +165,25 @@ class ZipWorker(context: Context, params: WorkerParameters) : ProgressNotificati
         }
     }
 
-    private fun addDirectoryToZip(
+    private suspend fun addDirectoryToZip(
         dir: File,
         entryName: String,
         zipOutputStream: ZipOutputStream,
         onProgress: (Long) -> Unit
     ) {
-        val children = dir.listFiles()?.filterNot { Files.isSymbolicLink(it.toPath()) }
-        if (children == null || children.isEmpty()) {
+        val rawChildren = dir.listFiles() ?: throw IOException("Could not list directory: ${dir.path}")
+        val children = rawChildren.filterNot { Files.isSymbolicLink(it.toPath()) }
+        if (children.isEmpty()) {
             zipOutputStream.putNextEntry(ZipEntry("$entryName/"))
             zipOutputStream.closeEntry()
         } else {
-            children.forEach { child ->
+            for (child in children) {
                 addToZip(child, entryName, zipOutputStream, onProgress)
             }
         }
     }
 
-    private fun addFileToZip(
+    private suspend fun addFileToZip(
         file: File,
         entryName: String,
         zipOutputStream: ZipOutputStream,
@@ -153,8 +191,14 @@ class ZipWorker(context: Context, params: WorkerParameters) : ProgressNotificati
     ) {
         zipOutputStream.putNextEntry(ZipEntry(entryName))
         val countingOut = CountingOutputStream(zipOutputStream, onProgress)
+        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
         FileInputStream(file).use { input ->
-            input.copyTo(countingOut)
+            while (true) {
+                currentCoroutineContext().ensureActive()
+                val read = input.read(buffer)
+                if (read == -1) break
+                countingOut.write(buffer, 0, read)
+            }
         }
         countingOut.flush()
         zipOutputStream.closeEntry()

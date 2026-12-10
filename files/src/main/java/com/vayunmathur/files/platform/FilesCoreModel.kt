@@ -82,6 +82,8 @@ abstract class FilesCoreModel(application: Application) : AndroidViewModel(appli
     internal val categoryTitleState = MutableStateFlow<String?>(null)
     val categoryTitle: StateFlow<String?> = categoryTitleState.asStateFlow()
 
+    internal val currentCategoryState = MutableStateFlow<FileCategory?>(null)
+
     internal val entriesState = MutableStateFlow<DirListing>(
         emptyList<FileBrowserItem>() to emptyList()
     )
@@ -120,10 +122,12 @@ abstract class FilesCoreModel(application: Application) : AndroidViewModel(appli
         trashConsentRequestsFlow.asSharedFlow()
 
     /** Snackbar for the operation whose consent dialog just resolved. Set before emitting. */
+    @Volatile
     internal var pendingTrashMessage: String? = null
 
     // ---- APK install ----
     /** The APK waiting to be installed once the user grants the "install unknown apps" permission. */
+    @Volatile
     internal var pendingApkInstall: File? = null
 
     internal val installPermissionRequestsFlow = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
@@ -131,19 +135,20 @@ abstract class FilesCoreModel(application: Application) : AndroidViewModel(appli
     /** Emitted when an APK was tapped but Files lacks permission to install; UI opens settings. */
     val installPermissionRequests: SharedFlow<Unit> = installPermissionRequestsFlow.asSharedFlow()
 
-    private var directoryObserverJob: Job? = null
-    private var directoryLoadJob: Job? = null
+    private val directoryObserverJob = java.util.concurrent.atomic.AtomicReference<Job?>(null)
+    private val directoryLoadJob = java.util.concurrent.atomic.AtomicReference<Job?>(null)
 
     // Guards against a stale reload (e.g. a FileObserver event that snapshots the
     // directory mid-deletion) overwriting a newer one. Only the latest load wins.
     private val loadGeneration = AtomicInteger(0)
 
     internal fun cancelDirectoryObserver() {
-        directoryObserverJob?.cancel()
-        directoryObserverJob = null
+        directoryObserverJob.getAndSet(null)?.cancel()
     }
 
     internal fun isZipMode(): Boolean = zipPathState.value != null
+
+    internal fun isCategoryMode(): Boolean = currentCategoryState.value != null
 
     internal fun emit(message: String) {
         viewModelScope.launch { snackbarMessagesFlow.emit(message) }
@@ -163,34 +168,34 @@ abstract class FilesCoreModel(application: Application) : AndroidViewModel(appli
 
     internal fun loadDirectory() {
         val gen = loadGeneration.incrementAndGet()
-        directoryLoadJob?.cancel()
         val zipFile = zipPathState.value
+        val category = currentCategoryState.value
         val dir = currentDirectoryState.value
         val inner = zipInternalPathState.value
         val showHidden = showHiddenState.value
         val sort = sortByState.value
         val ascending = sortAscendingState.value
-        directoryLoadJob = viewModelScope.launch(Dispatchers.IO) {
-            val raw = if (zipFile == null) {
-                listRealDirItems(dir, showHidden)
-            } else {
-                listZipDirItems(zipFile, inner)
+        val job = viewModelScope.launch(Dispatchers.IO) {
+            val raw = when {
+                zipFile != null -> listZipDirItems(zipFile, inner)
+                category != null -> emptyList<FileBrowserItem>() to queryCategoryItems(getApplication(), category)
+                else -> listRealDirItems(dir, showHidden)
             }
             val sorted = sortListing(raw, sort, ascending)
             if (gen == loadGeneration.get()) {
                 entriesState.value = sorted
             }
         }
+        directoryLoadJob.getAndSet(job)?.cancel()
     }
 
     internal fun restartObserver() {
-        directoryObserverJob?.cancel()
-        if (isZipMode()) {
-            directoryObserverJob = null
+        if (isZipMode() || isCategoryMode()) {
+            cancelDirectoryObserver()
             return
         }
         val dir = currentDirectoryState.value
-        directoryObserverJob = viewModelScope.launch {
+        val job = viewModelScope.launch {
             val observer = object : FileObserver(dir, CREATE or DELETE or MOVED_FROM or MOVED_TO) {
                 override fun onEvent(event: Int, path: String?) {
                     loadDirectory()
@@ -203,6 +208,7 @@ abstract class FilesCoreModel(application: Application) : AndroidViewModel(appli
                 observer.stopWatching()
             }
         }
+        directoryObserverJob.getAndSet(job)?.cancel()
     }
 
     // ---- Sort state lives here so loadDirectory can apply it; behaviour in FilesBrowseModel. ----
@@ -289,15 +295,28 @@ internal fun sortItemsList(
  * `uniqueDestination` first (paste, create), so refusing here does not change them.
  */
 internal fun File.atomicMoveTo(target: File) {
-    if (canonicalFile == target.canonicalFile) return
-    if (isDirectory && target.isSameOrDescendantOf(this)) {
+    val srcPath = toPath().toAbsolutePath().normalize()
+    val dstPath = target.toPath().toAbsolutePath().normalize()
+    if (srcPath == dstPath) return
+    val srcParent = parentFile?.let { runCatching { it.canonicalFile }.getOrNull() }
+    val dstParent = target.parentFile?.let { runCatching { it.canonicalFile }.getOrNull() }
+    if (srcParent != null && srcParent == dstParent && name == target.name) return
+    val isCaseOnlySameFile = srcParent != null && srcParent == dstParent &&
+        name.equals(target.name, ignoreCase = true) &&
+        !java.nio.file.Files.isSymbolicLink(dstPath) &&
+        runCatching { java.nio.file.Files.isSameFile(srcPath, dstPath) }.getOrDefault(false)
+    if (isCaseOnlySameFile) {
+        moveCaseOnly(target)
+        return
+    }
+    if (!java.nio.file.Files.isSymbolicLink(srcPath) && isDirectory && target.isSameOrDescendantOf(this)) {
         throw IOException("Cannot move a folder into itself: $absolutePath")
     }
     checkMoveTargetAbsent(target)
     try {
         java.nio.file.Files.move(
-            this.toPath(),
-            target.toPath(),
+            srcPath,
+            dstPath,
             java.nio.file.StandardCopyOption.ATOMIC_MOVE
         )
     } catch (e: java.nio.file.FileAlreadyExistsException) {
@@ -308,11 +327,38 @@ internal fun File.atomicMoveTo(target: File) {
     }
 }
 
+/** Case-only rename on a case-insensitive filesystem (same directory, same inode). */
+private fun File.moveCaseOnly(target: File) {
+    try {
+        java.nio.file.Files.move(
+            toPath(),
+            target.toPath(),
+            java.nio.file.StandardCopyOption.ATOMIC_MOVE,
+            java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+        )
+    } catch (_: IOException) {
+        val parent = parentFile ?: throw IOException("Cannot rename $absolutePath")
+        val tmp = uniqueDestination(parent, ".rename_tmp_${name}")
+        if (!renameTo(tmp)) throw IOException("Could not rename $absolutePath")
+        if (!tmp.renameTo(target)) {
+            tmp.renameTo(this)
+            throw IOException("Could not rename $absolutePath to ${target.name}")
+        }
+    }
+}
+
+/** True when [path] equals [rootPath] or sits strictly beneath it (handles root `"/"`). */
+internal fun isPathWithin(rootPath: String, path: String): Boolean {
+    if (path == rootPath) return true
+    val prefix = if (rootPath.endsWith(File.separator)) rootPath else rootPath + File.separator
+    return path.startsWith(prefix)
+}
+
 /** True when this file resolves to [ancestor] itself or any path inside it. */
 internal fun File.isSameOrDescendantOf(ancestor: File): Boolean {
     val ancestorPath = runCatching { ancestor.canonicalPath }.getOrDefault(ancestor.absolutePath)
     val path = runCatching { canonicalPath }.getOrDefault(absolutePath)
-    return path == ancestorPath || path.startsWith(ancestorPath + File.separator)
+    return isPathWithin(ancestorPath, path)
 }
 
 /** Refuses a move whose destination already exists (including dangling symlinks). */
@@ -349,10 +395,14 @@ private fun File.copyMoveTo(target: File) {
  * symlink cycles and removing any partial output on failure.
  */
 internal fun File.copyTreeSafely(target: File) {
+    checkMoveTargetAbsent(target)
+    var createdRoot = false
     try {
-        copyNodeSafely(target, mutableSetOf())
+        copyNodeSafely(target, mutableSetOf()) { createdRoot = true }
     } catch (e: java.nio.file.FileAlreadyExistsException) {
-        // A concurrent creation raced the copy: never delete a file we did not create.
+        // Root collision: never delete a pre-existing file/dir that raced us.
+        // Child collision after we created the root: clean up our partial tree.
+        if (createdRoot) target.deleteTreeWithoutFollowingLinks()
         throw e
     } catch (e: IOException) {
         target.deleteTreeWithoutFollowingLinks()
@@ -360,22 +410,34 @@ internal fun File.copyTreeSafely(target: File) {
     }
 }
 
-private fun File.copyNodeSafely(target: File, activeDirs: MutableSet<String>) {
+private fun File.copyNodeSafely(
+    target: File,
+    activeDirs: MutableSet<String>,
+    onRootCreated: () -> Unit = {},
+) {
     checkMoveTargetAbsent(target)
     if (!exists()) throw IOException("Source does not exist: $absolutePath")
     if (isDirectory) {
-        copyDirectorySafely(target, activeDirs)
+        copyDirectorySafely(target, activeDirs, onRootCreated)
     } else {
-        copyTo(target, overwrite = false)
+        target.parentFile?.mkdirs()
+        java.nio.file.Files.copy(toPath(), target.toPath())
+        onRootCreated()
     }
 }
 
-private fun File.copyDirectorySafely(target: File, activeDirs: MutableSet<String>) {
+private fun File.copyDirectorySafely(
+    target: File,
+    activeDirs: MutableSet<String>,
+    onRootCreated: () -> Unit,
+) {
     val canon = canonicalPath
     if (!activeDirs.add(canon)) throw IOException("Symlink cycle detected: $absolutePath")
     try {
-        val children = if (target.mkdirs() || target.isDirectory) listFiles() else null
-        if (children == null) throw IOException("Could not copy directory: $absolutePath")
+        target.parentFile?.mkdirs()
+        java.nio.file.Files.createDirectory(target.toPath())
+        onRootCreated()
+        val children = listFiles() ?: throw IOException("Could not copy directory: $absolutePath")
         for (child in children) {
             child.copyNodeSafely(File(target, child.name), activeDirs)
         }

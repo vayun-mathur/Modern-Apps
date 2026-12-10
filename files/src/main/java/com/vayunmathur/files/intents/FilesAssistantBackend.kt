@@ -80,7 +80,13 @@ internal fun searchFiles(
     } else {
         input.limit.coerceAtMost(MAX_FILE_SEARCH_LIMIT)
     }
-    val entries = runCatching { backend.loadEntries(context) }.getOrDefault(emptyList())
+    val entries = try {
+        backend.loadEntries(context)
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        emptyList()
+    }
     return entries.asSequence()
         .filter { searchMatches(it.name, query) }
         .take(limit)

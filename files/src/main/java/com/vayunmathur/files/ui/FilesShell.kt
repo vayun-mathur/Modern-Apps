@@ -81,16 +81,24 @@ fun FilesShell(
                 modifier = Modifier.padding(32.dp),
             ) {
                 Text(stringResource(UiR.string.permission_purpose_all_files))
-            Button(
-                onClick = {
-                    val intent =
-                        Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION).apply {
-                            data = Uri.fromParts(
-                                "package", context.packageName, null
-                            )
+                Button(
+                    onClick = {
+                        val intent =
+                            Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION).apply {
+                                data = Uri.fromParts(
+                                    "package", context.packageName, null
+                                )
+                            }
+                        try {
+                            filesLauncher.launch(intent)
+                        } catch (_: android.content.ActivityNotFoundException) {
+                            runCatching {
+                                filesLauncher.launch(
+                                    Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION),
+                                )
+                            }
                         }
-                    filesLauncher.launch(intent)
-                }) { Text(stringResource(R.string.grant_all_files_access)) }
+                    }) { Text(stringResource(R.string.grant_all_files_access)) }
             }
         }
     } else {
@@ -111,6 +119,8 @@ fun FilesShell(
                     trashConsentLauncher.launch(
                         androidx.activity.result.IntentSenderRequest.Builder(pendingIntent.intentSender).build(),
                     )
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
                 } catch (_: Exception) {
                     viewModel.showMessage(trashRequestFailedMessage)
                 }

@@ -54,16 +54,20 @@ fun DirectoryPage(
     val resources = LocalResources.current
     val snackbarHostState = remember { SnackbarHostState() }
 
-    LaunchedEffect(snackbarHostState) {
+    LaunchedEffect(isCurrent, snackbarHostState) {
+        if (!isCurrent) return@LaunchedEffect
         viewModel.snackbarMessages.collect { message ->
             snackbarHostState.showSnackbar(message)
         }
     }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(isCurrent) {
+        if (!isCurrent) return@LaunchedEffect
         viewModel.intents.collect { intent ->
             try {
                 context.startActivity(intent)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (_: Exception) {
                 viewModel.showMessage(resources.getString(R.string.no_app_found_to_open_file))
             }
@@ -74,9 +78,14 @@ fun DirectoryPage(
         rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
             viewModel.onInstallPermissionResult()
         }
-    LaunchedEffect(Unit) {
+    LaunchedEffect(isCurrent) {
+        if (!isCurrent) return@LaunchedEffect
         viewModel.installPermissionRequests.collect {
-            installPermissionLauncher.launch(unknownAppSourcesSettings(context))
+            try {
+                installPermissionLauncher.launch(unknownAppSourcesSettings(context))
+            } catch (_: android.content.ActivityNotFoundException) {
+                viewModel.showMessage(resources.getString(R.string.install_permission_denied))
+            }
         }
     }
 

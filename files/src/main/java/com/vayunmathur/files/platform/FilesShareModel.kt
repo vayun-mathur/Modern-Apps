@@ -31,6 +31,8 @@ abstract class FilesShareModel(application: Application) :
     ClipboardActions,
     FeedbackActions {
 
+    private val savingIncomingUris = java.util.concurrent.atomic.AtomicBoolean(false)
+
     // ---- Clipboard (copy/cut/paste) ----
     override fun copySelection() {
         if (isZipMode()) return
@@ -58,7 +60,7 @@ abstract class FilesShareModel(application: Application) :
     }
 
     override fun pasteHere() {
-        if (isZipMode()) return
+        if (isZipMode() || isCategoryMode()) return
         val sources = clipboardState.value
         if (sources.isEmpty()) return
         pasteSources(sources, currentDirectoryState.value, clipboardIsCutState.value)
@@ -72,24 +74,25 @@ abstract class FilesShareModel(application: Application) :
             // failed) must stay on the clipboard: its file is untouched, so
             // clearing here would silently discard the user's cut and the
             // paste action would disappear, leaving no way to retry in a
-            // valid folder. Only sources that were moved are dropped.
-            val unmoved = mutableListOf<File>()
+            // valid folder. Only sources that were moved are dropped, and
+            // a newer clipboard replaced mid-paste is never wiped.
+            val moved = mutableSetOf<File>()
             sources.forEach { source ->
                 try {
                     pasteOne(source, target, isCut)
+                    moved.add(source)
                 } catch (e: IOException) {
-                    unmoved.add(source)
                     lastError = e
                 } catch (e: SecurityException) {
-                    unmoved.add(source)
                     lastSecurityError = e
                 }
             }
-            if (isCut) {
-                if (unmoved.isEmpty()) {
+            if (isCut && moved.isNotEmpty() && clipboardIsCutState.value) {
+                val remaining = clipboardState.value.filterNot { it in moved }
+                if (remaining.isEmpty()) {
                     clearClipboard()
                 } else {
-                    clipboardState.value = unmoved
+                    clipboardState.value = remaining
                     clipboardIsCutState.value = true
                 }
             }
@@ -100,16 +103,20 @@ abstract class FilesShareModel(application: Application) :
     }
 
     private fun pasteOne(source: File, target: File, isCut: Boolean) {
-        if (!source.exists()) return
+        if (!java.nio.file.Files.exists(source.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS)) return
         // Don't paste a folder into itself or a descendant (including via symlinks).
         if (target.isSameOrDescendantOf(source)) {
             throw IOException("Cannot paste a folder into itself")
         }
-        val dest = uniqueDestination(target, source.name)
         if (isCut) {
-            source.atomicMoveTo(dest)
+            // Cutting and pasting into the source's own parent folder is an in-place
+            // no-op — never rename the file to "name (1)" in its own folder.
+            val srcParent = source.parentFile?.let { runCatching { it.canonicalFile }.getOrNull() }
+            val dstCanon = runCatching { target.canonicalFile }.getOrNull()
+            if (srcParent != null && srcParent == dstCanon) return
+            source.atomicMoveTo(uniqueDestination(target, source.name))
         } else {
-            source.copyTreeSafely(dest)
+            source.copyTreeSafely(uniqueDestination(target, source.name))
         }
     }
 
@@ -151,7 +158,7 @@ abstract class FilesShareModel(application: Application) :
 
     // ---- Archive ----
     override fun archive(archiveName: String) {
-        if (isZipMode()) return
+        if (isZipMode() || isCategoryMode()) return
         // The dialog asks for a file name, not a path, and the archive must
         // not clobber an existing file (ZipWorker refuses that too): pick a
         // fresh "name (n).zip" on collision, like create and paste do.
@@ -186,6 +193,10 @@ abstract class FilesShareModel(application: Application) :
             zipOpenedState.emit(file)
         } catch (e: IOException) {
             emitZipOpenFailed(e.localizedMessage)
+        } catch (e: IllegalArgumentException) {
+            emitZipOpenFailed(e.localizedMessage)
+        } catch (e: SecurityException) {
+            emitZipOpenFailed(e.localizedMessage)
         }
     }
 
@@ -203,8 +214,9 @@ abstract class FilesShareModel(application: Application) :
     }
 
     override fun saveIncomingUris() {
-        if (isZipMode()) return
+        if (isZipMode() || isCategoryMode()) return
         val uris = incomingUrisState.value ?: return
+        if (!savingIncomingUris.compareAndSet(false, true)) return
         saveUris(uris, currentDirectoryState.value)
     }
 
@@ -212,26 +224,30 @@ abstract class FilesShareModel(application: Application) :
         val ctx = getApplication<Application>()
         viewModelScope.launch(Dispatchers.IO) {
             var lastError: IOException? = null
-            var lastSecurityError: SecurityException? = null
-            uris.forEach { uri ->
-                try {
-                    saveUriToPath(ctx, uri, target)
-                } catch (e: IOException) {
-                    lastError = e
-                } catch (e: SecurityException) {
-                    lastSecurityError = e
+            var lastDetailError: String? = null
+            try {
+                uris.forEach { uri ->
+                    try {
+                        saveUriToPath(ctx, uri, target)
+                    } catch (e: IOException) {
+                        lastError = e
+                    } catch (e: SecurityException) {
+                        lastDetailError = e.localizedMessage
+                    } catch (e: IllegalArgumentException) {
+                        lastDetailError = e.localizedMessage
+                    }
                 }
-            }
-            incomingUrisState.value = null
-            loadDirectory()
-            if (lastError != null) {
-                emitMoveFailed(lastError)
-            } else if (lastSecurityError != null) {
-                emitMoveFailedMessage(lastSecurityError.localizedMessage)
-            } else {
-                viewModelScope.launch {
+                incomingUrisState.value = null
+                loadDirectory()
+                if (lastError != null) {
+                    emitMoveFailed(lastError)
+                } else if (lastDetailError != null) {
+                    emitMoveFailedMessage(lastDetailError)
+                } else {
                     snackbarMessagesFlow.emit(ctx.getString(R.string.files_saved))
                 }
+            } finally {
+                savingIncomingUris.set(false)
             }
         }
     }
@@ -346,10 +362,17 @@ internal fun saveUriToPath(context: Context, uri: Uri, targetDir: File) {
     val targetFile = uniqueDestination(targetDir, name)
     val input = context.contentResolver.openInputStream(uri)
         ?: throw IOException("Could not open shared file: $uri")
+    var created = false
     var completed = false
     try {
         input.use {
-            targetFile.outputStream().use { out ->
+            val out = java.nio.file.Files.newOutputStream(
+                targetFile.toPath(),
+                java.nio.file.StandardOpenOption.CREATE_NEW,
+                java.nio.file.StandardOpenOption.WRITE,
+            )
+            created = true
+            out.use { stream ->
                 val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
                 var copied = 0L
                 while (true) {
@@ -359,14 +382,15 @@ internal fun saveUriToPath(context: Context, uri: Uri, targetDir: File) {
                     if (copied > MAX_INCOMING_FILE_BYTES) {
                         throw IOException("Shared file is too large (over 100 MB): $name")
                     }
-                    out.write(buffer, 0, read)
+                    stream.write(buffer, 0, read)
                 }
             }
         }
         completed = true
     } finally {
-        // Never leave a truncated or oversized partial copy behind.
-        if (!completed) targetFile.delete()
+        // Never leave a truncated or oversized partial copy behind, and never
+        // delete a pre-existing file if CREATE_NEW refused a concurrent race.
+        if (created && !completed) targetFile.delete()
     }
 }
 

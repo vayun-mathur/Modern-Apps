@@ -51,9 +51,9 @@ object ArchiveLimits {
      * name merely starts the same way, so `../out-evil/x` would pass for a destination of `out`.
      */
     fun resolveEntry(destDirCanonical: File, entryName: String): File? {
+        if ('\u0000' in entryName) return null
         val resolved = File(destDirCanonical, entryName).canonicalFile
-        val root = destDirCanonical.path
-        val inside = resolved.path == root || resolved.path.startsWith(root + File.separator)
+        val inside = isPathWithin(destDirCanonical.path, resolved.path)
         return resolved.takeIf { inside }
     }
 }

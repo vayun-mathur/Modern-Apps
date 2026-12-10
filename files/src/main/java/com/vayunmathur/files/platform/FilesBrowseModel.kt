@@ -177,6 +177,7 @@ abstract class FilesBrowseModel(application: Application) :
             zipInternalPathState.value = ""
         }
         categoryTitleState.value = null
+        currentCategoryState.value = null
         currentDirectoryState.value = path
         applyDirDefaults(path)
         clearSelection()
@@ -202,12 +203,7 @@ abstract class FilesBrowseModel(application: Application) :
 
     override fun navigateToZipParentRealFolder(target: File) {
         // breadcrumb click on real-FS part while in zip mode → exit zip
-        zipPathState.value = null
-        zipInternalPathState.value = ""
-        currentDirectoryState.value = target
-        clearSelection()
-        loadDirectory()
-        restartObserver()
+        navigateTo(target)
     }
 
     /**
@@ -229,6 +225,7 @@ abstract class FilesBrowseModel(application: Application) :
     /** Loads a location inside an archive. Called by the navigation layer for a `Route.Zip`. */
     override fun showZip(zip: File, internalPath: String) {
         categoryTitleState.value = null
+        currentCategoryState.value = null
         zipPathState.value = zip
         zipInternalPathState.value = internalPath
         currentDirectoryState.value = File("/") // placeholder not used in zip mode
@@ -240,6 +237,7 @@ abstract class FilesBrowseModel(application: Application) :
     /** Reloads the system-trash listing. Called by the navigation layer for a `Route.Trash`. */
     override fun showTrash() {
         categoryTitleState.value = null
+        currentCategoryState.value = null
         zipPathState.value = null
         zipInternalPathState.value = ""
         clearSelection()

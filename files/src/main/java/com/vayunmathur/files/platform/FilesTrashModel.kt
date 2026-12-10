@@ -48,9 +48,19 @@ abstract class FilesTrashModel(application: Application) :
         val pending = pendingPermanentDeleteState.value ?: return
         pendingPermanentDeleteState.value = null
         viewModelScope.launch(Dispatchers.IO) {
-            pending.mapNotNull { it.realFile }.forEach { it.deleteTreeWithoutFollowingLinks() }
+            var lastError: String? = null
+            pending.mapNotNull { it.realFile }.forEach { file ->
+                try {
+                    if (!file.deleteTreeWithoutFollowingLinks()) {
+                        lastError = file.name
+                    }
+                } catch (e: SecurityException) {
+                    lastError = e.localizedMessage
+                }
+            }
             selectedPathsState.value = emptySet()
             loadDirectory()
+            lastError?.let { emitMoveFailedMessage(it) }
         }
     }
 
@@ -63,6 +73,7 @@ abstract class FilesTrashModel(application: Application) :
 
     override fun openTrash() {
         categoryTitleState.value = null
+        currentCategoryState.value = null
         zipPathState.value = null
         zipInternalPathState.value = ""
         clearSelection()

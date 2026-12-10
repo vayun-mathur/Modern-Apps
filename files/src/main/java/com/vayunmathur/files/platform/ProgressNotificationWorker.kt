@@ -21,14 +21,21 @@ abstract class ProgressNotificationWorker(
     context: Context,
     params: WorkerParameters,
     private val channelId: String,
-    private val notificationId: Int,
+    notificationIdBase: Int,
     @StringRes private val channelNameRes: Int,
     @StringRes private val contentTitleRes: Int,
 ) : CoroutineWorker(context, params) {
 
     private companion object {
         const val FULL_PROGRESS = 100
+        const val ID_HASH_MASK = 0x0FFFFFFF
+        const val ID_PREFIX_SHIFT = 28
     }
+
+    /** Per-work-request notification ID so concurrent workers do not cancel each other's notifications. */
+    private val notificationId: Int =
+        ((params.id.hashCode() and ID_HASH_MASK) or ((notificationIdBase and 0x7) shl ID_PREFIX_SHIFT))
+            .let { if (it == 0) notificationIdBase else it }
 
     private val notificationManager =
         context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -87,7 +94,9 @@ abstract class ProgressNotificationWorker(
 
     protected fun updateProgress(current: Long, total: Long) {
         if (total <= 0) return
-        val progress = (current * FULL_PROGRESS / total).toInt()
+        val progress = ((current.coerceAtLeast(0L).toDouble() / total.toDouble()) * FULL_PROGRESS)
+            .toInt()
+            .coerceIn(0, FULL_PROGRESS)
         if (progress != lastProgress) {
             lastProgress = progress
             try {

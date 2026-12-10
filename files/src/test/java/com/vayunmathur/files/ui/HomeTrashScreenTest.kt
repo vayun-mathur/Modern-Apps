@@ -91,6 +91,10 @@ class HomeTrashScreenTest {
         )
         rule.setContent { TrashScreen(state = state.value, actions = actions) }
         rule.onNodeWithText("ghost.txt").assertIsDisplayed()
+        // single tap toggles selection even when nothing is selected yet
+        rule.onNodeWithText("ghost.txt").performClick()
+        assertTrue(actions.calls.contains("trashToggle:ghost.txt"))
+        actions.calls.clear()
         // long press selects via toggle
         rule.onNodeWithText("ghost.txt").performTouchInput { down(center); advanceEventTime(700); up() }
         assertTrue(actions.calls.contains("trashToggle:ghost.txt"))

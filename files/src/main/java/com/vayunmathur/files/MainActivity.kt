@@ -53,7 +53,7 @@ class MainActivity : MaActivity() {
                 intent,
                 Intent.EXTRA_STREAM,
                 Uri::class.java,
-            )?.let { viewModel.setIncomingUris(it) }
+            )?.takeIf { it.isNotEmpty() }?.let { viewModel.setIncomingUris(it) }
         }
     }
 

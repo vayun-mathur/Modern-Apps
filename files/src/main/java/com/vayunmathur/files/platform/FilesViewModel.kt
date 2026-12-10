@@ -82,7 +82,12 @@ class FilesViewModel(application: Application) : FilesTrashModel(application), F
     }
 
     private fun freeBytesOf(destPath: File): Long = runCatching {
-        StatFs(destPath.absolutePath).availableBytes
+        var probe: File? = destPath
+        while (probe != null && !probe.exists()) {
+            probe = probe.parentFile
+        }
+        val target = probe ?: return@runCatching 0L
+        StatFs(target.absolutePath).availableBytes
     }.getOrDefault(0L)
 
     private fun declaredSizeOf(zipFile: File): Long? = runCatching {
@@ -122,6 +127,20 @@ class FilesViewModel(application: Application) : FilesTrashModel(application), F
                 ZipFile(zipFile).use { _ -> }
                 zipOpenedState.emit(zipFile)
             } catch (e: IOException) {
+                emit(
+                    getApplication<Application>().getString(
+                        R.string.could_not_open_zip,
+                        e.localizedMessage
+                    )
+                )
+            } catch (e: IllegalArgumentException) {
+                emit(
+                    getApplication<Application>().getString(
+                        R.string.could_not_open_zip,
+                        e.localizedMessage
+                    )
+                )
+            } catch (e: SecurityException) {
                 emit(
                     getApplication<Application>().getString(
                         R.string.could_not_open_zip,

@@ -67,14 +67,18 @@ fun Navigation(viewModel: FilesViewModel) {
     }
 
     FilesShell(viewModel, actions) { openDrawer ->
+        // The top non-dialog content destination owns the view model so opening
+        // or dismissing a modal dialog never flips isCurrent and spurs a reload
+        // that wipes the user's selection or resets folder sort defaults.
+        val activeContent = backStack.backStack.lastOrNull { !it.isDialog }
         MainNavigation(backStack) {
             entry<Route.Home> {
-                val isCurrent = backStack.last() == Route.Home
+                val isCurrent = activeContent == Route.Home
                 LaunchedEffect(isCurrent) { if (isCurrent) viewModel.goHome() }
-                HomeScreenBinder(viewModel, actions, openDrawer)
+                HomeScreenBinder(viewModel, actions, openDrawer, isCurrent = isCurrent)
             }
             entry<Route.Directory> { route ->
-                val isCurrent = backStack.last() == route
+                val isCurrent = activeContent == route
                 LaunchedEffect(route, isCurrent) {
                     if (isCurrent) viewModel.navigateTo(File(route.path))
                 }
@@ -95,7 +99,7 @@ fun Navigation(viewModel: FilesViewModel) {
             // A category listing spans every folder, so it has nowhere to go "up" to: it always
             // sits directly on Home rather than on the folder it was opened from.
             entry<Route.Category> { route ->
-                val isCurrent = backStack.last() == route
+                val isCurrent = activeContent == route
                 LaunchedEffect(route, isCurrent) {
                     if (isCurrent) viewModel.openCategory(route.category)
                 }
@@ -114,7 +118,7 @@ fun Navigation(viewModel: FilesViewModel) {
                 )
             }
             entry<Route.Zip> { route ->
-                val isCurrent = backStack.last() == route
+                val isCurrent = activeContent == route
                 LaunchedEffect(route, isCurrent) {
                     if (isCurrent) viewModel.showZip(File(route.zipPath), route.internalPath)
                 }
@@ -135,7 +139,7 @@ fun Navigation(viewModel: FilesViewModel) {
             // The system trash is a flat listing like a category: nowhere to go "up" to, so it
             // always sits directly on Home rather than on the folder it was opened from.
             entry<Route.Trash> {
-                val isCurrent = backStack.last() == Route.Trash
+                val isCurrent = activeContent == Route.Trash
                 LaunchedEffect(isCurrent) {
                     if (isCurrent) viewModel.showTrash()
                 }

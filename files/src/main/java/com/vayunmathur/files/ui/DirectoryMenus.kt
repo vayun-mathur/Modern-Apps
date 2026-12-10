@@ -120,11 +120,13 @@ internal fun DirectoryTopActions(
                 leadingIcon = { IconArchive() },
                 onClick = { showSelectionOverflow = false; actions.cutSelection() },
             )
-            DropdownMenuItem(
-                text = { Text(stringResource(UiR.string.share)) },
-                leadingIcon = { IconShare() },
-                onClick = { showSelectionOverflow = false; actions.shareSelection() },
-            )
+            if (selectedPaths.any { !it.isDirectory && it.realFile != null }) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(UiR.string.share)) },
+                    leadingIcon = { IconShare() },
+                    onClick = { showSelectionOverflow = false; actions.shareSelection() },
+                )
+            }
             val single = selectedPaths.singleOrNull()
             if (single != null && !single.isDirectory) {
                 DropdownMenuItem(
@@ -172,7 +174,7 @@ internal fun DirectoryTopActions(
                     onClick = { showSelectionOverflow = false; onPickUnzipDestination() },
                 )
             }
-            if (hasIncomingUris) {
+            if (hasIncomingUris && canModifyHere) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.files_saved)) },
                     leadingIcon = { IconSave() },
@@ -181,7 +183,7 @@ internal fun DirectoryTopActions(
             }
         }
     } else {
-        if (hasIncomingUris && !isReadOnly) {
+        if (hasIncomingUris && canModifyHere) {
             IconButton(onClick = { actions.saveIncomingUris() }) { IconSave() }
         }
         IconButton(onClick = { actions.setSearchActive(true) }) { IconSearch() }

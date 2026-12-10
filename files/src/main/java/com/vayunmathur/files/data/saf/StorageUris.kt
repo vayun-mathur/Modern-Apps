@@ -74,8 +74,12 @@ object StorageUris {
         val rootCanonical = runCatching { root.canonicalFile }.getOrNull() ?: return null
         val resolved = runCatching { File(rootCanonical, relative).canonicalFile }.getOrNull()
             ?: return null
-        val inside = resolved.path == rootCanonical.path ||
-            resolved.path.startsWith(rootCanonical.path + File.separator)
+        val prefix = if (rootCanonical.path.endsWith(File.separator)) {
+            rootCanonical.path
+        } else {
+            rootCanonical.path + File.separator
+        }
+        val inside = resolved.path == rootCanonical.path || resolved.path.startsWith(prefix)
         return resolved.takeIf { inside }
     }
 
@@ -107,12 +111,14 @@ object StorageUris {
     }
 
     private fun mimeMatches(filter: String, mime: String): Boolean {
-        if (filter == mime) return true
-        val slash = filter.indexOf('/')
+        val normalizedFilter = filter.substringBefore(';').trim().lowercase()
+        val normalizedMime = mime.substringBefore(';').trim().lowercase()
+        if (normalizedFilter == normalizedMime) return true
+        val slash = normalizedFilter.indexOf('/')
         if (slash < 0) return false
-        val fType = filter.substring(0, slash)
-        val fSub = filter.substring(slash + 1)
-        if (fType != "*" && !mime.startsWith("$fType/")) return false
-        return fSub == "*" || mime.endsWith("/$fSub")
+        val fType = normalizedFilter.substring(0, slash)
+        val fSub = normalizedFilter.substring(slash + 1)
+        if (fType != "*" && !normalizedMime.startsWith("$fType/")) return false
+        return fSub == "*" || normalizedMime.endsWith("/$fSub")
     }
 }

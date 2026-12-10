@@ -84,11 +84,17 @@ class DocumentPickerActivity : ComponentActivity() {
     private var allowMultiple = false
     private var mimeFilters: List<String> = emptyList()
     private var initialName: String = "untitled"
+    private var isCreating = false
 
     /** True when Files holds MANAGE_DOCUMENTS, i.e. it is the system documents UI. */
     private val privileged: Boolean
         get() = checkSelfPermission(android.Manifest.permission.MANAGE_DOCUMENTS) ==
             PackageManager.PERMISSION_GRANTED
+
+    override fun onResume() {
+        super.onResume()
+        vm.refreshPermissions()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -164,7 +170,13 @@ class DocumentPickerActivity : ComponentActivity() {
                     visibleFiles = visibleFiles,
                     selected = selected,
                     onOpenDir = { dir -> dir.realFile?.let { vm.navigateTo(it) } },
-                    onPickFile = { file -> toggleOrReturnFile(file, selected) },
+                    onPickFile = { file ->
+                        if (mode == Mode.CREATE) {
+                            createName = file.name
+                        } else {
+                            toggleOrReturnFile(file, selected)
+                        }
+                    },
                 )
 
                 BottomBar(
@@ -367,24 +379,30 @@ class DocumentPickerActivity : ComponentActivity() {
     }
 
     private fun createAndReturn(dir: File, rawName: String) {
+        if (isCreating) return
         // The initial name comes from the calling app (EXTRA_TITLE) and is
         // only user-editable text, so it must never act as a path: reduce it
         // to a plain file name inside the folder the user actually picked.
         val name = sanitizedFileName(rawName) ?: return
+        isCreating = true
         lifecycleScope.launch {
-            val file = withContext(Dispatchers.IO) {
-                val target = uniqueDestination(dir, name)
-                runCatching { target.createNewFile() }
-                target.takeIf { it.exists() }
+            try {
+                val file = withContext(Dispatchers.IO) {
+                    val target = uniqueDestination(dir, name)
+                    val created = runCatching { target.createNewFile() }.getOrDefault(false)
+                    target.takeIf { created }
+                }
+                if (file == null) { cancel(); return@launch }
+                val uri = uriForFile(file)
+                if (uri == null) {
+                    withContext(Dispatchers.IO) { runCatching { file.delete() } }
+                    cancel()
+                    return@launch
+                }
+                finishWithResult(listOf(uri), write = true, persistable = privileged)
+            } finally {
+                isCreating = false
             }
-            if (file == null) { cancel(); return@launch }
-            val uri = uriForFile(file)
-            if (uri == null) {
-                withContext(Dispatchers.IO) { runCatching { file.delete() } }
-                cancel()
-                return@launch
-            }
-            finishWithResult(listOf(uri), write = true, persistable = privileged)
         }
     }
 

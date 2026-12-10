@@ -82,4 +82,22 @@ sealed interface Route : NavKey {
      */
     @Serializable
     data object EnableNotificationsDialog : Route
+
+    /** True for modal dialog destinations stacked over a content page. */
+    val isDialog: Boolean
+        get() = when (this) {
+            Home,
+            is Directory,
+            is Category,
+            Trash,
+            is Zip -> false
+            is ArchiveDialog,
+            is RenameDialog,
+            NewFolderDialog,
+            NewFileDialog,
+            is PropertiesDialog,
+            EmptyTrashDialog,
+            is PermanentDeleteDialog,
+            EnableNotificationsDialog -> true
+        }
 }

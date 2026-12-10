@@ -63,17 +63,13 @@ abstract class FilesHomeModel(application: Application) :
             return
         }
         zipPathState.value = null
-        val downloadsLabel = getApplication<Application>().getString(categoryLabel(category))
-        categoryTitleState.value = downloadsLabel
+        zipInternalPathState.value = ""
+        currentCategoryState.value = category
+        val label = getApplication<Application>().getString(categoryLabel(category))
+        categoryTitleState.value = label
         clearSelection()
         cancelDirectoryObserver()
-        viewModelScope.launch(Dispatchers.IO) {
-            entriesState.value = emptyList<FileBrowserItem>() to sortItemsList(
-                queryCategoryItems(getApplication(), category),
-                sortByState.value,
-                sortAscendingState.value
-            )
-        }
+        loadDirectory()
     }
 
     override fun addBookmark(item: FileBrowserItem) {
@@ -95,6 +91,7 @@ abstract class FilesHomeModel(application: Application) :
     /** Clears category/zip state before a home-screen reload. */
     private fun clearCategoryMode() {
         categoryTitleState.value = null
+        currentCategoryState.value = null
         zipPathState.value = null
         zipInternalPathState.value = ""
     }

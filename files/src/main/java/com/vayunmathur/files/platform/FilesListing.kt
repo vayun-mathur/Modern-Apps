@@ -85,8 +85,10 @@ internal fun queryMediaItems(
     try {
         context.contentResolver.query(uri, projection, selection, args, sort)?.use { c ->
             val idx = c.getColumnIndexOrThrow(MediaStore.MediaColumns.DATA)
+            val seen = HashSet<String>()
             while (c.moveToNext() && out.size < limit) {
                 val path = c.getString(idx) ?: continue
+                if (!seen.add(path)) continue
                 val f = File(path)
                 if (f.isFile) out.add(f.toBrowserItem())
             }
@@ -252,7 +254,17 @@ internal fun listZipDirItems(
                 classifyZipEntry(entry.name, entry.isDirectory, entry.size, canonicalInternal)
                     ?.let { acc.addEntry(it) }
             }
-            acc.dirs.values.toList() to acc.files.values.toList()
+            // A malformed archive can declare both a file and a folder under the
+            // same path (e.g. "foo" and "foo/bar.txt"). Ensure distinct LazyList
+            // keys so rendering directories + files together never crashes Compose.
+            val files = acc.files.values.map { fileItem ->
+                if (fileItem.name in acc.dirs) {
+                    fileItem.copy(key = "zip-file:${fileItem.zipInnerPath ?: fileItem.name}")
+                } else {
+                    fileItem
+                }
+            }
+            acc.dirs.values.toList() to files
         }
     } catch (_: java.io.IOException) {
         emptyList<FileBrowserItem>() to emptyList()

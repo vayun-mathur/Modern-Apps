@@ -4,15 +4,20 @@ import android.content.Context
 import com.vayunmathur.library.log.Log
 import androidx.work.WorkerParameters
 import com.vayunmathur.files.R
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileInputStream
-import java.io.FileOutputStream
 import java.io.FilterInputStream
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.nio.file.Files
 import java.nio.file.LinkOption
+import java.nio.file.StandardOpenOption
 import java.util.zip.ZipInputStream
 
 private const val TAG_UNZIP = "UnzipWorker"
@@ -22,7 +27,7 @@ class UnzipWorker(context: Context, params: WorkerParameters) : ProgressNotifica
     context,
     params,
     channelId = "unzip_progress_channel",
-    notificationId = 2,
+    notificationIdBase = 2,
     channelNameRes = R.string.unzip_channel_name,
     contentTitleRes = R.string.unzipping,
 ) {
@@ -42,8 +47,13 @@ class UnzipWorker(context: Context, params: WorkerParameters) : ProgressNotifica
         val createdDirs = mutableListOf<File>()
 
         return try {
-            extractArchive(File(zipPathString), File(destPathString), budget, extracted, createdDirs)
+            withContext(Dispatchers.IO) {
+                extractArchive(File(zipPathString), File(destPathString), budget, extracted, createdDirs)
+            }
             Result.success()
+        } catch (e: CancellationException) {
+            cleanUpPartial(extracted, createdDirs)
+            throw e
         } catch (e: ArchiveTooLargeException) {
             Log.status(TAG_UNZIP, "archive exceeds its extraction budget", e)
             cleanUpPartial(extracted, createdDirs)
@@ -52,12 +62,21 @@ class UnzipWorker(context: Context, params: WorkerParameters) : ProgressNotifica
             Log.status(TAG_UNZIP, "failed to extract archive", e)
             cleanUpPartial(extracted, createdDirs)
             Result.failure()
+        } catch (e: IllegalArgumentException) {
+            // Malformed UTF-8 entry names in ZipInputStream or invalid path characters.
+            Log.status(TAG_UNZIP, "failed to extract archive", e)
+            cleanUpPartial(extracted, createdDirs)
+            Result.failure()
+        } catch (e: SecurityException) {
+            Log.status(TAG_UNZIP, "failed to extract archive", e)
+            cleanUpPartial(extracted, createdDirs)
+            Result.failure()
         } finally {
             cancelNotification()
         }
     }
 
-    private fun extractArchive(
+    private suspend fun extractArchive(
         zipFile: File,
         destDir: File,
         budget: Long,
@@ -73,6 +92,7 @@ class UnzipWorker(context: Context, params: WorkerParameters) : ProgressNotifica
                 var entryCount = 0
                 var entry = zipInputStream.nextEntry
                 while (entry != null) {
+                    currentCoroutineContext().ensureActive()
                     if (++entryCount > ArchiveLimits.MAX_ENTRIES) {
                         throw ArchiveTooLargeException()
                     }
@@ -93,7 +113,7 @@ class UnzipWorker(context: Context, params: WorkerParameters) : ProgressNotifica
         }
     }
 
-    private fun extractOneEntry(
+    private suspend fun extractOneEntry(
         zipInputStream: ZipInputStream,
         destDirCanonical: File,
         entryName: String,
@@ -109,6 +129,9 @@ class UnzipWorker(context: Context, params: WorkerParameters) : ProgressNotifica
             ensureDirectory(entryFile, createdDirs)
             return totalWritten
         }
+        // A non-directory entry resolving to the destination root itself (e.g. "" or ".")
+        // cannot be written as a file without clobbering or replacing the target folder.
+        if (entryFile == destDirCanonical) return totalWritten
         // Never overwrite what was already in the destination. Truncating an
         // existing file here would destroy it even when a later entry then
         // fails (budget, corrupt data), because cleanup can only delete the
@@ -120,9 +143,14 @@ class UnzipWorker(context: Context, params: WorkerParameters) : ProgressNotifica
             throw IOException("File already exists: $entryName")
         }
         entryFile.parentFile?.let { ensureDirectory(it, createdDirs) }
+        val out = Files.newOutputStream(
+            entryFile.toPath(),
+            StandardOpenOption.CREATE_NEW,
+            StandardOpenOption.WRITE,
+        )
         extracted.add(entryFile)
-        FileOutputStream(entryFile).use { out ->
-            return totalWritten + copyBounded(zipInputStream, out, budget - totalWritten)
+        out.use { stream ->
+            return totalWritten + copyBounded(zipInputStream, stream, budget - totalWritten)
         }
     }
 
@@ -161,11 +189,12 @@ class UnzipWorker(context: Context, params: WorkerParameters) : ProgressNotifica
      * A plain copy would follow the entry to its end, which is exactly what a zip bomb relies on: a
      * few kilobytes of input can ask for gigabytes of output.
      */
-    private fun copyBounded(input: InputStream, out: OutputStream, remaining: Long): Long {
+    private suspend fun copyBounded(input: InputStream, out: OutputStream, remaining: Long): Long {
         if (remaining < 0) throw ArchiveTooLargeException()
         val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
         var written = 0L
         while (true) {
+            currentCoroutineContext().ensureActive()
             val read = input.read(buffer)
             if (read == -1) break
             if (read > remaining - written) throw ArchiveTooLargeException()

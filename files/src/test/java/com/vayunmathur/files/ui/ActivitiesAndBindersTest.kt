@@ -158,6 +158,27 @@ class ActivitiesAndBindersTest {
         actions.setSearchQuery("hello")
         assertEquals("hello", vm.searchQuery.value)
         actions.clearSelection()
+
+        // Route.isDialog classifies content vs modal destinations so dialogs never flip isCurrent.
+        val contentRoutes = listOf(
+            Route.Home,
+            Route.Directory("/tmp"),
+            com.vayunmathur.files.Route.Category(com.vayunmathur.files.platform.FileCategory.IMAGES),
+            Route.Trash,
+            Route.Zip("/tmp/a.zip"),
+        )
+        val dialogRoutes = listOf(
+            Route.ArchiveDialog("a.zip"),
+            Route.RenameDialog("k", "n"),
+            Route.NewFolderDialog,
+            Route.NewFileDialog,
+            Route.PropertiesDialog("k", "n"),
+            Route.EmptyTrashDialog,
+            Route.PermanentDeleteDialog(1),
+            Route.EnableNotificationsDialog,
+        )
+        assertTrue(contentRoutes.none { it.isDialog })
+        assertTrue(dialogRoutes.all { it.isDialog })
     }
 }
 

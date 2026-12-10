@@ -21,6 +21,7 @@ fun HomeScreenBinder(
     viewModel: FilesViewModel,
     actions: FilesActions,
     onOpenDrawer: () -> Unit = {},
+    isCurrent: Boolean = true,
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -30,13 +31,17 @@ fun HomeScreenBinder(
     val recents by viewModel.recents.collectAsState()
     val bookmarks by viewModel.bookmarks.collectAsState()
 
-    LaunchedEffect(snackbarHostState) {
+    LaunchedEffect(isCurrent, snackbarHostState) {
+        if (!isCurrent) return@LaunchedEffect
         viewModel.snackbarMessages.collect { snackbarHostState.showSnackbar(it) }
     }
-    LaunchedEffect(Unit) {
+    LaunchedEffect(isCurrent) {
+        if (!isCurrent) return@LaunchedEffect
         viewModel.intents.collect { intent ->
             try {
                 context.startActivity(intent)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (_: Exception) {
                 viewModel.showMessage(resources.getString(R.string.no_app_found_to_open_file))
             }
@@ -47,9 +52,14 @@ fun HomeScreenBinder(
         rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
             viewModel.onInstallPermissionResult()
         }
-    LaunchedEffect(Unit) {
+    LaunchedEffect(isCurrent) {
+        if (!isCurrent) return@LaunchedEffect
         viewModel.installPermissionRequests.collect {
-            installPermissionLauncher.launch(unknownAppSourcesSettings(context))
+            try {
+                installPermissionLauncher.launch(unknownAppSourcesSettings(context))
+            } catch (_: android.content.ActivityNotFoundException) {
+                viewModel.showMessage(resources.getString(R.string.install_permission_denied))
+            }
         }
     }
 

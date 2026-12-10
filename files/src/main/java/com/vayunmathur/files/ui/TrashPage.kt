@@ -36,7 +36,8 @@ fun TrashPage(
     val trashedItems by viewModel.trashedItems.collectAsState()
     val trashSelection by viewModel.trashSelection.collectAsState()
 
-    LaunchedEffect(snackbarHostState) {
+    LaunchedEffect(isCurrent, snackbarHostState) {
+        if (!isCurrent) return@LaunchedEffect
         viewModel.snackbarMessages.collect { message ->
             snackbarHostState.showSnackbar(message)
         }

@@ -40,7 +40,6 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/files/platform/FilesViewModel.kt
 - com/vayunmathur/files/platform/FilesUiContract.kt
 - com/vayunmathur/files/platform/FilesListing.kt
-- com/vayunmathur/files/platform/FilesClipboard.kt
 - com/vayunmathur/files/platform/TextEditorViewModel.kt
 - com/vayunmathur/files/platform/ZipWorker.kt
 - com/vayunmathur/files/platform/UnzipWorker.kt

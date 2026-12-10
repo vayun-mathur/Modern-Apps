@@ -44,12 +44,12 @@ abstract class FilesEditModel(application: Application) :
     }
 
     override fun createFolder(name: String) {
-        if (isZipMode() || name.isBlank()) return
+        if (isZipMode() || isCategoryMode() || name.isBlank()) return
         createDestination(name.trim(), mkdir = true)
     }
 
     override fun createFile(name: String) {
-        if (isZipMode() || name.isBlank()) return
+        if (isZipMode() || isCategoryMode() || name.isBlank()) return
         createDestination(name.trim(), mkdir = false)
     }
 
@@ -93,14 +93,23 @@ abstract class FilesEditModel(application: Application) :
         if (isZipMode()) return
         if (!target.isDirectory) return
         // Don't move a folder into itself or a descendant (including via symlinks).
-        moveFiles(sources, target) { source -> !target.isSameOrDescendantOf(source) }
+        moveFiles(sources, target) { source ->
+            !sameParentDir(source, target) && !target.isSameOrDescendantOf(source)
+        }
     }
 
     override fun moveToBreadcrumb(sources: List<File>, target: File) {
-        if (isZipMode()) return
+        if (isZipMode() || !target.isDirectory) return
         moveFiles(sources, target) { source ->
-            source.parentFile != target && !target.isSameOrDescendantOf(source)
+            !sameParentDir(source, target) && !target.isSameOrDescendantOf(source)
         }
+    }
+
+    private fun sameParentDir(source: File, target: File): Boolean {
+        val srcParent = source.parentFile ?: return false
+        val srcCanon = runCatching { srcParent.canonicalFile }.getOrDefault(srcParent.absoluteFile)
+        val dstCanon = runCatching { target.canonicalFile }.getOrDefault(target.absoluteFile)
+        return srcCanon == dstCanon
     }
 
     private fun moveFiles(sources: List<File>, target: File, canMove: (File) -> Boolean) {

@@ -1,4 +1,5 @@
 package com.vayunmathur.files.ui
+import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -21,6 +22,7 @@ import com.vayunmathur.library.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -38,6 +40,7 @@ import com.vayunmathur.library.ui.IconVisible
 /** Built-in text editor for a single file Uri, with view/edit toggling and save-on-exit from edit mode. */
 class TextEditorActivity : ComponentActivity() {
     private val viewModel: TextEditorViewModel by viewModels()
+    private var activeUri by mutableStateOf<Uri?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -46,12 +49,25 @@ class TextEditorActivity : ComponentActivity() {
             finish()
             return
         }
-        viewModel.load(uri)
+        activeUri = uri
+        viewModel.loadIfNeeded(uri)
         enableEdgeToEdge()
         setContent {
             DynamicTheme {
-                TextEditorScreen(uri, viewModel)
+                activeUri?.let { currentUri ->
+                    TextEditorScreen(currentUri, viewModel)
+                }
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        val uri = intent.data ?: return
+        setIntent(intent)
+        if (uri != activeUri) {
+            activeUri = uri
+            viewModel.load(uri)
         }
     }
 }
@@ -79,16 +95,18 @@ private fun TextEditorScreen(uri: Uri, viewModel: TextEditorViewModel) {
             title = uri.lastPathSegment ?: stringResource(R.string.type_file),
         ) { }
     } else {
-        TextEditorLoaded(uri, content, viewModel)
+        key(uri) {
+            TextEditorLoaded(uri, content, viewModel)
+        }
     }
 }
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
 private fun TextEditorLoaded(uri: Uri, initialContent: String, viewModel: TextEditorViewModel) {
-    val state = remember { TextFieldState(initialText = initialContent) }
+    val state = remember(uri) { TextFieldState(initialText = initialContent) }
     val saveFailed by viewModel.saveFailed.collectAsState()
-    var isEditing by remember { mutableStateOf(false) }
+    var isEditing by remember(uri) { mutableStateOf(false) }
 
     AppScaffold(
         title = uri.lastPathSegment ?: stringResource(R.string.type_file),

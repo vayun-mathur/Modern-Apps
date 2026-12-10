@@ -325,6 +325,8 @@ class WorkersAndStorageTest {
         assertFalse(StorageUris.matchesMime(File("a.txt"), listOf("image/*")))
         assertFalse(StorageUris.matchesMime(File("a.txt"), listOf("noslash")))
         assertTrue(StorageUris.matchesMime(File("a.txt"), listOf("*/plain")))
+        assertTrue(StorageUris.matchesMime(File("a.txt"), listOf("TEXT/PLAIN; charset=utf-8")))
+        assertTrue(StorageUris.matchesMime(File("photo.jpg"), listOf("Image/*")))
         // no known volume in the sandbox: document ids are unavailable rather than wrong
         val anyFile = File(ctx.cacheDir, "x.txt").apply { writeText("x") }
         val docId = StorageUris.documentIdFor(ctx, anyFile)

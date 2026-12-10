@@ -150,6 +150,21 @@ class FilesListingTest {
     }
 
     @Test
+    fun `list zip assigns distinct keys when archive has colliding file and folder name`() {
+        val dir = tempDir("zip-collide")
+        val zip = makeZip(
+            dir,
+            "collide.zip",
+            mapOf("foo" to "file-body", "foo/bar.txt" to "nested"),
+        )
+        val (dirs, files) = listZipDirItems(zip, "")
+        val all = dirs + files
+        assertEquals(2, all.size)
+        assertEquals(all.size, all.map { it.key }.distinct().size)
+        dir.deleteRecursively()
+    }
+
+    @Test
     fun `list zip of corrupt or missing file is empty`() {
         val dir = tempDir("badzip")
         val bad = File(dir, "bad.zip").apply { writeText("not a zip") }

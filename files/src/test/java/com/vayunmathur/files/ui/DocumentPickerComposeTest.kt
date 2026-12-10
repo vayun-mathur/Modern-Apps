@@ -292,6 +292,15 @@ class PickerCreateTest {
         rule.onNodeWithText("File name").performTextReplacement("created-doc.txt")
         rule.onNodeWithText("Save").assertIsDisplayed()
         rule.onNodeWithText("created-doc.txt").assertIsDisplayed()
+        // Tapping an existing file in CREATE_DOCUMENT must populate the name field,
+        // never finish immediately with a read-only URI.
+        rule.waitUntil(timeoutMillis = 10_000) {
+            rule.onAllNodesWithText("pickme.txt").fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onNodeWithText("pickme.txt").performClick()
+        rule.waitForIdle()
+        assertTrue(!rule.activity.isFinishing)
+        assertTrue(rule.onAllNodesWithText("pickme.txt").fetchSemanticsNodes().size >= 2)
     }
 }
 

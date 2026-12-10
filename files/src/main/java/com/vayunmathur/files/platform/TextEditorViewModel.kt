@@ -4,14 +4,22 @@ import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.FileOutputStream
 import java.io.IOException
 import java.io.InputStream
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 
 /** Largest text file [TextEditorViewModel.load] will read into memory (10 MiB). */
 internal const val MAX_TEXT_EDITOR_BYTES = 10L * 1024 * 1024
@@ -42,15 +50,32 @@ class TextEditorViewModel(application: Application) : AndroidViewModel(applicati
     private val _saveFailed = MutableStateFlow(false)
     val saveFailed: StateFlow<Boolean> = _saveFailed.asStateFlow()
 
+    private var loadedUri: Uri? = null
+    private var loadJob: Job? = null
+    private val saveMutex = Mutex()
+
+    /** Loads [uri] only if it has not already been loaded into this ViewModel instance. */
+    fun loadIfNeeded(uri: Uri) {
+        if (loadedUri == uri && (_initialContent.value != null || loadJob?.isActive == true)) return
+        load(uri)
+    }
+
     fun load(uri: Uri) {
         val ctx = getApplication<Application>()
-        viewModelScope.launch(Dispatchers.IO) {
+        loadedUri = uri
+        loadJob?.cancel()
+        _initialContent.value = null
+        _loadFailed.value = false
+        _saveFailed.value = false
+        loadJob = viewModelScope.launch(Dispatchers.IO) {
             try {
                 val text = ctx.contentResolver.openInputStream(uri)?.use {
                     readBoundedUtf8(it, MAX_TEXT_EDITOR_BYTES)
                 } ?: throw IOException("Could not open $uri")
                 _loadFailed.value = false
                 _initialContent.value = text
+            } catch (e: CancellationException) {
+                throw e
             } catch (_: Exception) {
                 _loadFailed.value = true
                 _initialContent.value = ""
@@ -61,24 +86,68 @@ class TextEditorViewModel(application: Application) : AndroidViewModel(applicati
     fun save(uri: Uri, content: String) {
         val ctx = getApplication<Application>()
         viewModelScope.launch(Dispatchers.IO) {
-            try {
-                // Mode "wt" truncates before writing: on Android 10+, plain "w" leaves
-                // trailing bytes behind when saving shorter text through SAF/MediaStore/file URIs.
-                val out = try {
-                    ctx.contentResolver.openOutputStream(uri, "wt")
-                } catch (_: IllegalArgumentException) {
-                    ctx.contentResolver.openOutputStream(uri, "rwt")
-                } ?: throw IOException("Could not open $uri")
-                out.use {
-                    it.writer().use { w -> w.write(content) }
+            saveMutex.withLock {
+                try {
+                    if (uri.scheme == "file" && uri.path != null) {
+                        saveFileAtomically(File(uri.path!!), content)
+                    } else {
+                        saveContentUri(ctx, uri, content)
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    _saveFailed.value = true
+                    return@withLock
                 }
-            } catch (_: Exception) {
-                _saveFailed.value = true
-                return@launch
+                _saveFailed.value = false
+                _initialContent.value = content
             }
-            _saveFailed.value = false
-            _initialContent.value = content
         }
+    }
+}
+
+/**
+ * Atomic write-and-replace for local `file://` URIs so a write failure or crash
+ * never truncates the original file on disk. Preserves symlinks by targeting the
+ * resolved file.
+ */
+private fun saveFileAtomically(target: File, content: String) {
+    val resolved = if (Files.isSymbolicLink(target.toPath())) target.canonicalFile else target
+    val parent = resolved.parentFile ?: throw IOException("No parent directory for $resolved")
+    if (!parent.exists()) parent.mkdirs()
+    val tmp = Files.createTempFile(parent.toPath(), ".edit-", ".tmp").toFile()
+    try {
+        FileOutputStream(tmp).use { fos ->
+            fos.write(content.toByteArray(Charsets.UTF_8))
+            fos.flush()
+            fos.fd.sync()
+        }
+        try {
+            Files.move(
+                tmp.toPath(),
+                resolved.toPath(),
+                StandardCopyOption.REPLACE_EXISTING,
+                StandardCopyOption.ATOMIC_MOVE,
+            )
+        } catch (_: IOException) {
+            Files.move(tmp.toPath(), resolved.toPath(), StandardCopyOption.REPLACE_EXISTING)
+        }
+    } catch (e: IOException) {
+        runCatching { tmp.delete() }
+        throw e
+    }
+}
+
+private fun saveContentUri(ctx: Application, uri: Uri, content: String) {
+    // Mode "wt" truncates before writing: on Android 10+, plain "w" leaves
+    // trailing bytes behind when saving shorter text through SAF/MediaStore/file URIs.
+    val out = try {
+        ctx.contentResolver.openOutputStream(uri, "wt")
+    } catch (_: IllegalArgumentException) {
+        ctx.contentResolver.openOutputStream(uri, "rwt")
+    } ?: throw IOException("Could not open $uri")
+    out.use {
+        it.writer().use { w -> w.write(content) }
     }
 }
 

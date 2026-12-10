@@ -216,4 +216,176 @@ class FilesHardeningTest {
             dir.deleteRecursively()
         }
     }
+
+    @Test
+    fun `category mode stays on category when sort or hidden changes`() {
+        val dir = tempDir("cat-sort")
+        try {
+            File(dir, "unrelated-real-file.txt").writeText("real")
+            val vm = FilesViewModel(app)
+            vm.navigateTo(dir)
+            awaitCondition { vm.entries.value.second.any { it.name == "unrelated-real-file.txt" } }
+            vm.openCategory(FileCategory.IMAGES)
+            awaitCondition { vm.categoryTitle.value != null && vm.entries.value.second.isEmpty() }
+            // Changing sort or hidden must reload the category, never the old real folder.
+            vm.setSortBy(SortBy.DATE)
+            vm.toggleHidden()
+            Thread.sleep(250)
+            ShadowLooper.idleMainLooper()
+            assertTrue(vm.isCategoryMode())
+            assertTrue(
+                vm.entries.value.second.none { it.name == "unrelated-real-file.txt" },
+                "category listing was clobbered by real directory files: ${vm.entries.value}",
+            )
+            vm.toggleHidden()
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `atomicMoveTo refuses moving file onto symlink pointing to itself`() {
+        val root = tempDir("move-self-link")
+        try {
+            val file = File(root, "real.txt").apply { writeText("keep") }
+            val link = File(root, "alias.txt")
+            val linked = runCatching {
+                Files.createSymbolicLink(link.toPath(), file.toPath())
+            }.isSuccess
+            if (!linked) return
+            assertFailsWith<java.nio.file.FileAlreadyExistsException> { file.atomicMoveTo(link) }
+            assertTrue(file.isFile)
+            assertTrue(Files.isSymbolicLink(link.toPath()))
+            assertEquals("keep", file.readText())
+        } finally {
+            root.deleteTreeWithoutFollowingLinks()
+        }
+    }
+
+    @Test
+    fun `isPathWithin handles filesystem root and ArchiveLimits rejects nul bytes`() {
+        assertTrue(isPathWithin("/", "/storage/emulated/0"))
+        assertTrue(isPathWithin("/", "/"))
+        assertFalse(isPathWithin("/out", "/out-evil/x"))
+        assertTrue(isPathWithin("/out", "/out/sub"))
+        assertNull(ArchiveLimits.resolveEntry(File("/tmp/out").canonicalFile, "bad\u0000name.txt"))
+    }
+
+    @Test
+    fun `cut paste into same directory keeps original name without suffixing`() {
+        val dir = tempDir("cut-same-dir")
+        try {
+            val original = File(dir, "report.txt").apply { writeText("body") }
+            val vm = FilesViewModel(app)
+            vm.navigateTo(dir)
+            awaitCondition { vm.entries.value.second.any { it.name == "report.txt" } }
+            vm.addToSelection(vm.entries.value.second.first { it.name == "report.txt" })
+            vm.cutSelection()
+            vm.pasteHere()
+            awaitCondition { vm.clipboard.value.isEmpty() }
+            assertEquals("body", original.readText())
+            assertFalse(File(dir, "report (1).txt").exists())
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `text editor saves file uri atomically and preserves symlinks`() {
+        val dir = tempDir("editor-atomic")
+        try {
+            val real = File(dir, "doc.txt").apply { writeText("before") }
+            val link = File(dir, "link.txt")
+            val editor = TextEditorViewModel(app)
+            editor.save(Uri.fromFile(real), "after")
+            awaitCondition { editor.initialContent.value == "after" }
+            assertEquals("after", real.readText())
+            assertTrue(dir.listFiles()?.none { it.name.endsWith(".tmp") } == true)
+
+            val linked = runCatching {
+                Files.createSymbolicLink(link.toPath(), real.toPath())
+            }.isSuccess
+            if (linked) {
+                editor.save(Uri.fromFile(link), "via-link")
+                awaitCondition { editor.initialContent.value == "via-link" }
+                assertTrue(Files.isSymbolicLink(link.toPath()), "symlink must remain a symlink")
+                assertEquals("via-link", real.readText())
+            }
+        } finally {
+            dir.deleteTreeWithoutFollowingLinks()
+        }
+    }
+
+    @Test
+    fun `unzip worker handles malformed utf8 entry and non-dir root entry cleanly`() {
+        val dir = tempDir("unzip-malformed")
+        try {
+            // Craft a zip with a normal file followed by an entry whose filename has invalid UTF-8.
+            val zipFile = File(dir, "bad-utf8.zip")
+            java.util.zip.ZipOutputStream(zipFile.outputStream()).use { out ->
+                out.putNextEntry(java.util.zip.ZipEntry("first.txt"))
+                out.write("ok".toByteArray())
+                out.closeEntry()
+                out.putNextEntry(java.util.zip.ZipEntry("XXXX"))
+                out.write("bad".toByteArray())
+                out.closeEntry()
+            }
+            // Corrupt "XXXX" to invalid UTF-8 bytes (0xFF 0xFE 0xFD 0xFC) in both local & central headers.
+            val bytes = zipFile.readBytes()
+            val marker = "XXXX".toByteArray()
+            val bad = byteArrayOf(0xFF.toByte(), 0xFE.toByte(), 0xFD.toByte(), 0xFC.toByte())
+            for (i in 0..bytes.size - marker.size) {
+                if (marker.indices.all { bytes[i + it] == marker[it] }) {
+                    for (j in bad.indices) bytes[i + j] = bad[j]
+                }
+            }
+            zipFile.writeBytes(bytes)
+
+            val dest = File(dir, "out").apply { mkdirs() }
+            val worker = androidx.work.testing.TestListenableWorkerBuilder<UnzipWorker>(app)
+                .setInputData(
+                    androidx.work.workDataOf(
+                        "zip_path" to zipFile.absolutePath,
+                        "dest_path" to dest.absolutePath,
+                        "size_budget" to 100_000L,
+                    ),
+                )
+                .build()
+            val result = kotlinx.coroutines.runBlocking { worker.doWork() }
+            assertEquals(androidx.work.ListenableWorker.Result.failure(), result)
+            assertFalse(
+                File(dest, "first.txt").exists(),
+                "partial output must be cleaned up when ZipInputStream throws IllegalArgumentException",
+            )
+
+            // Non-directory entry "." must be ignored instead of clobbering destDir.
+            val dotZip = File(dir, "dot.zip")
+            java.util.zip.ZipOutputStream(dotZip.outputStream()).use { out ->
+                out.putNextEntry(java.util.zip.ZipEntry("."))
+                out.write("ignored".toByteArray())
+                out.closeEntry()
+                out.putNextEntry(java.util.zip.ZipEntry("good.txt"))
+                out.write("good".toByteArray())
+                out.closeEntry()
+            }
+            val destDot = File(dir, "out-dot")
+            val dotWorker = androidx.work.testing.TestListenableWorkerBuilder<UnzipWorker>(app)
+                .setInputData(
+                    androidx.work.workDataOf(
+                        "zip_path" to dotZip.absolutePath,
+                        "dest_path" to destDot.absolutePath,
+                        "size_budget" to 100_000L,
+                    ),
+                )
+                .build()
+            assertEquals(
+                androidx.work.ListenableWorker.Result.success(),
+                kotlinx.coroutines.runBlocking { dotWorker.doWork() },
+            )
+            assertTrue(destDot.isDirectory)
+            assertEquals("good", File(destDot, "good.txt").readText())
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
 }

@@ -114,9 +114,7 @@ fun TrashScreen(
                         TrashRow(
                             item = item,
                             isSelected = isSelected,
-                            onClick = {
-                                if (state.selectedItems.isNotEmpty()) actions.toggleTrashSelection(item)
-                            },
+                            onClick = { actions.toggleTrashSelection(item) },
                             onLongClick = { actions.toggleTrashSelection(item) },
                         )
                         HorizontalDivider(

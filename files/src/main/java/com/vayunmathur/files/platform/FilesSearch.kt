@@ -109,8 +109,5 @@ internal suspend fun recursiveSearch(
 private fun canonicalKey(file: File): String =
     runCatching { file.canonicalPath }.getOrDefault(file.absolutePath)
 
-private fun isWithin(root: File, file: File): Boolean {
-    val rootPath = canonicalKey(root)
-    val path = canonicalKey(file)
-    return path == rootPath || path.startsWith(rootPath + File.separator)
-}
+private fun isWithin(root: File, file: File): Boolean =
+    isPathWithin(canonicalKey(root), canonicalKey(file))
