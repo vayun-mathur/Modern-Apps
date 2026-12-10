@@ -20,9 +20,14 @@ import com.vayunmathur.flashcards.data.NoteTypeKind
 import com.vayunmathur.flashcards.data.ReviewLog
 import com.vayunmathur.flashcards.data.cardsForImpl
 import com.vayunmathur.flashcards.data.deleteReviewLogByIdImpl
+import com.vayunmathur.flashcards.data.getAllCardTemplatesImpl
 import com.vayunmathur.flashcards.data.getAllCardsImpl
 import com.vayunmathur.flashcards.data.getAllDecksImpl
+import com.vayunmathur.flashcards.data.getAllNoteTypeFieldsImpl
+import com.vayunmathur.flashcards.data.getAllNoteTypesImpl
 import com.vayunmathur.flashcards.data.getAllNotesImpl
+import com.vayunmathur.flashcards.ui.NoteTypeWithConfig
+import kotlinx.coroutines.sync.withLock
 import com.vayunmathur.flashcards.data.getCardsByDeckImpl
 import com.vayunmathur.flashcards.data.getDeckImpl
 import com.vayunmathur.flashcards.data.getNoteImpl
@@ -153,83 +158,106 @@ internal fun FlashcardsViewModel.setReminderTimeImpl(hour: Int, minute: Int) = l
     ReviewReminder.update(getApplication(), settings.value.reminderEnabled, hour, minute)
 }
 
+internal suspend fun FlashcardsViewModel.loadNoteTypesImpl(): List<NoteTypeWithConfig> {
+    noteTypes.value.takeIf { it.isNotEmpty() }?.let { return it }
+    FlashcardsViewModelHelper.ensureBuiltInNoteTypes(repository)
+    val types = repository.getAllNoteTypesImpl()
+    val fields = repository.getAllNoteTypeFieldsImpl()
+    val templates = repository.getAllCardTemplatesImpl()
+    return types.map { type ->
+        NoteTypeWithConfig(
+            noteType = type,
+            fields = fields.filter { it.noteTypeId == type.id }.sortedBy { it.ord },
+            templates = templates.filter { it.noteTypeId == type.id }.sortedBy { it.ord },
+        )
+    }
+}
+
 internal fun FlashcardsViewModel.startSessionImpl(
     deckId: Long,
     params: StudyParams = StudyParams(),
     tagFilter: Set<String> = emptySet(),
 ) = launchIoImpl {
-    val deck = repository.getDeckImpl(deckId) ?: return@launchIoImpl
-    val notes = repository.getNotesByDeckImpl(deckId)
-    sessionNotes = notes.associateBy { it.id }
-    sessionDeck = deck
-    val allCards = repository.getCardsByDeckImpl(deckId)
-    val cards = if (tagFilter.isEmpty()) {
-        allCards
-    } else {
-        val allowedNoteIds = notes
-            .filter { note -> note.tags.split(" ").any { it in tagFilter } }
-            .map { it.id }
-            .toSet()
-        allCards.filter { it.noteId in allowedNoteIds }
+    sessionMutex.withLock {
+        val deck = repository.getDeckImpl(deckId) ?: return@withLock
+        val notes = repository.getNotesByDeckImpl(deckId)
+        sessionNotes = notes.associateBy { it.id }
+        sessionDeck = deck
+        sessionNoteTypes = loadNoteTypesImpl()
+        val allCards = repository.getCardsByDeckImpl(deckId)
+        val cards = if (tagFilter.isEmpty()) {
+            allCards
+        } else {
+            val allowedNoteIds = notes
+                .filter { note -> note.tags.split(" ").any { it in tagFilter } }
+                .map { it.id }
+                .toSet()
+            allCards.filter { it.noteId in allowedNoteIds }
+        }
+        val now = System.currentTimeMillis()
+        // newPerDay is a *daily* limit ("New cards per day"), not a per-session
+        // one: subtract the new cards already introduced today (their first-ever
+        // review is in today's log) so restarting a session cannot exceed it.
+        // Explicit custom-study modes ignore newPerDay and are unaffected.
+        val dayStartMs = java.time.LocalDate.now()
+            .atStartOfDay(java.time.ZoneId.systemDefault())
+            .toInstant()
+            .toEpochMilli()
+        val introducedToday = ReviewSession.newCardsIntroducedSince(
+            repository.getReviewLogsByDeckOrderedImpl(deckId),
+            dayStartMs,
+        )
+        session = ReviewSession(
+            cards = cards,
+            newPerDay = (deck.newPerDay - introducedToday).coerceAtLeast(0),
+            maxReviews = deck.maxReviewsPerDay,
+            now = now,
+            desiredRetention = deck.desiredRetention,
+            weights = Scheduler.parseWeights(deck.fsrsWeights),
+            params = params,
+        )
+        reviewLogUndoStack.clear()
+        reviewCardKey++
+        publishReviewImpl()
     }
-    val now = System.currentTimeMillis()
-    // newPerDay is a *daily* limit ("New cards per day"), not a per-session
-    // one: subtract the new cards already introduced today (their first-ever
-    // review is in today's log) so restarting a session cannot exceed it.
-    // Explicit custom-study modes ignore newPerDay and are unaffected.
-    val dayStartMs = java.time.LocalDate.now()
-        .atStartOfDay(java.time.ZoneId.systemDefault())
-        .toInstant()
-        .toEpochMilli()
-    val introducedToday = ReviewSession.newCardsIntroducedSince(
-        repository.getReviewLogsByDeckOrderedImpl(deckId),
-        dayStartMs,
-    )
-    session = ReviewSession(
-        cards = cards,
-        newPerDay = (deck.newPerDay - introducedToday).coerceAtLeast(0),
-        maxReviews = deck.maxReviewsPerDay,
-        now = now,
-        desiredRetention = deck.desiredRetention,
-        weights = Scheduler.parseWeights(deck.fsrsWeights),
-        params = params,
-    )
-    reviewLogUndoStack.clear()
-    publishReviewImpl()
 }
 
 internal fun FlashcardsViewModel.gradeCurrentImpl(grade: Grade) = launchIoImpl {
-    val s = session ?: return@launchIoImpl
-    val original = s.current ?: return@launchIoImpl
-    val now = System.currentTimeMillis()
-    val prevLastReview = original.lastReview
-    val wasReview = original.state == CardState.REVIEW
-    val updated = s.grade(grade, now) ?: return@launchIoImpl
-    // Cram mode is preview-only: don't persist scheduling or a review log.
-    if (s.previewOnly) {
-        reviewLogUndoStack.addLast(null)
+    sessionMutex.withLock {
+        val s = session ?: return@withLock
+        val original = s.current ?: return@withLock
+        val now = System.currentTimeMillis()
+        val prevLastReview = original.lastReview
+        val wasReview = original.state == CardState.REVIEW
+        val updated = s.grade(grade, now) ?: return@withLock
+        // Cram mode is preview-only: don't persist scheduling or a review log.
+        if (s.previewOnly) {
+            reviewLogUndoStack.addLast(null)
+            reviewCardKey++
+            publishReviewImpl()
+            return@withLock
+        }
+        repository.upsertCardImpl(updated)
+        maybeMarkLeechImpl(updated, grade, wasReview)
+        reviewCardKey++
         publishReviewImpl()
-        return@launchIoImpl
+        val elapsedDays =
+            if (prevLastReview > 0) ((now - prevLastReview).toDouble() / Scheduler.DAY_MS).coerceAtLeast(0.0) else 0.0
+        val scheduledDays = (updated.dueDate - now).toDouble() / Scheduler.DAY_MS
+        reviewLogUndoStack.addLast(
+            repository.insertReviewLogImpl(
+                ReviewLog(
+                    cardId = original.id,
+                    deckId = original.deckId,
+                    reviewedAt = now,
+                    grade = grade.value,
+                    elapsedDays = elapsedDays,
+                    scheduledDays = scheduledDays,
+                    state = updated.state,
+                ),
+            ),
+        )
     }
-    repository.upsertCardImpl(updated)
-    maybeMarkLeechImpl(updated, grade, wasReview)
-    val elapsedDays =
-        if (prevLastReview > 0) (now - prevLastReview).toDouble() / Scheduler.DAY_MS else 0.0
-    val scheduledDays = (updated.dueDate - now).toDouble() / Scheduler.DAY_MS
-    reviewLogUndoStack.addLast(
-        repository.insertReviewLogImpl(
-        ReviewLog(
-            cardId = original.id,
-            deckId = original.deckId,
-            reviewedAt = now,
-            grade = grade.value,
-            elapsedDays = elapsedDays,
-            scheduledDays = scheduledDays,
-            state = updated.state,
-        ),
-        ),
-    )
-    publishReviewImpl()
 }
 
 /**
@@ -251,11 +279,14 @@ internal suspend fun FlashcardsViewModel.maybeMarkLeechImpl(updated: Card, grade
 }
 
 internal fun FlashcardsViewModel.undoReviewImpl() = launchIoImpl {
-    val s = session ?: return@launchIoImpl
-    val restored = s.undo() ?: return@launchIoImpl
-    repository.upsertCardImpl(restored)
-    reviewLogUndoStack.removeLastOrNull()?.let { repository.deleteReviewLogByIdImpl(it) }
-    publishReviewImpl()
+    sessionMutex.withLock {
+        val s = session ?: return@withLock
+        val restored = s.undo() ?: return@withLock
+        repository.upsertCardImpl(restored)
+        reviewLogUndoStack.removeLastOrNull()?.let { repository.deleteReviewLogByIdImpl(it) }
+        reviewCardKey++
+        publishReviewImpl()
+    }
 }
 
 /** Speaks [text] aloud (markdown/HTML stripped). No-op on blank. */
@@ -298,6 +329,7 @@ internal fun FlashcardsViewModel.publishReviewImpl() {
             typeField = rendered.typeField,
             typeAnswer = rendered.typeAnswer,
             autoPlay = settings.value.autoPlay,
+            cardKey = reviewCardKey,
         )
     }
 }
@@ -305,7 +337,8 @@ internal fun FlashcardsViewModel.publishReviewImpl() {
 /** Renders a card's markdown (+ any type-in field) from its note and template. */
 internal fun FlashcardsViewModel.renderCardImpl(card: Card): RenderedCardImpl {
     val note = sessionNotes[card.noteId] ?: return RenderedCardImpl("", "", null, null)
-    val cfg = noteTypes.value.firstOrNull { it.noteType.id == note.noteTypeId }
+    val configs = noteTypes.value.ifEmpty { sessionNoteTypes }
+    val cfg = configs.firstOrNull { it.noteType.id == note.noteTypeId }
         ?: return RenderedCardImpl(note.sortField, "", null, null)
     val values = note.fieldValues(cfg.fields)
     val template = if (cfg.noteType.type == NoteTypeKind.CLOZE) {
@@ -328,7 +361,7 @@ internal fun FlashcardsViewModel.exportApkgImpl(deckId: Long?) = launchIoImpl {
     val notes = if (deckId == null) repository.getAllNotesImpl() else repository.getNotesByDeckImpl(deckId)
     val noteIds = notes.map { it.id }.toSet()
     val exportedCards = repository.getAllCardsImpl().filter { it.noteId in noteIds }
-    val configs = noteTypes.value
+    val configs = loadNoteTypesImpl()
     val uri = withContext(Dispatchers.IO) {
         val name = exportedDecks.singleOrNull()?.name ?: "collection"
         val file = ApkgExport.write(context, name, exportedDecks, notes, exportedCards, configs)
@@ -350,7 +383,7 @@ internal fun FlashcardsViewModel.importApkgImpl(uri: Uri) = launchIoImpl {
 internal fun FlashcardsViewModel.importCsvImpl(deckId: Long, uri: Uri) = launchIoImpl {
     val context = getApplication<Application>()
     val basicId = FlashcardsViewModel.BASIC_NOTE_TYPE_ID
-    val cfg = noteTypes.value.firstOrNull { it.noteType.id == basicId } ?: return@launchIoImpl
+    val cfg = loadNoteTypesImpl().firstOrNull { it.noteType.id == basicId } ?: return@launchIoImpl
     val text = withContext(Dispatchers.IO) {
         context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
     } ?: return@launchIoImpl

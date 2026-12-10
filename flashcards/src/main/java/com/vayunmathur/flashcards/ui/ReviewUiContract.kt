@@ -69,6 +69,8 @@ data class ReviewUiState(
     val typeAnswer: String? = null,
     /** When true, the front is read aloud automatically as each card appears. */
     val autoPlay: Boolean = false,
+    /** Monotonic counter incremented on every card transition so same-front re-queues reset UI state. */
+    val cardKey: Int = 0,
 ) {
     fun label(grade: Grade): String = intervalLabels[grade] ?: ""
 }

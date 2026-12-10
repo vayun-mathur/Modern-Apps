@@ -124,7 +124,9 @@ class ReviewSession(
      * a card is auto-suspended as a leech mid-session).
      */
     fun removeFromQueue(id: Long) {
-        queue.removeAll { it.id == id }
+        if (queue.removeAll { it.id == id }) {
+            completed++
+        }
     }
 
     /**

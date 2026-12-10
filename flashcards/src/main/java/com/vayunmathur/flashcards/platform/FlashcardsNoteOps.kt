@@ -43,6 +43,7 @@ import com.vayunmathur.flashcards.data.upsertNotesImpl
 import com.vayunmathur.flashcards.R
 import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.util.AppMessages
+import kotlinx.coroutines.sync.withLock
 
 // ------------------------------------------------------------------
 // Note writes + bulk operations + note-type CRUD + scheduling reset —
@@ -57,7 +58,7 @@ internal fun FlashcardsViewModel.saveNoteImpl(
     fieldValues: List<String>,
     tags: String,
 ) = launchIoImpl {
-    val cfg = noteTypes.value.firstOrNull { it.noteType.id == noteTypeId } ?: return@launchIoImpl
+    val cfg = loadNoteTypesImpl().firstOrNull { it.noteType.id == noteTypeId } ?: return@launchIoImpl
     val flds = fieldValues.joinToString(FIELD_SEPARATOR)
     val sortField = fieldValues.firstOrNull().orEmpty()
     val existing = if (noteId != 0L) repository.getNoteImpl(noteId) else null
@@ -112,11 +113,14 @@ internal fun FlashcardsViewModel.setNoteSuspendedImpl(noteId: Long, suspended: B
 
 /** Suspends the card currently shown in the review session and advances. */
 internal fun FlashcardsViewModel.suspendCurrentCardImpl() = launchIoImpl {
-    val s = session ?: return@launchIoImpl
-    val card = s.removeCurrent() ?: return@launchIoImpl
-    reviewLogUndoStack.addLast(null)
-    repository.setCardsSuspendedImpl(listOf(card.id), 1)
-    publishReviewImpl()
+    sessionMutex.withLock {
+        val s = session ?: return@withLock
+        val card = s.removeCurrent() ?: return@withLock
+        reviewLogUndoStack.addLast(null)
+        repository.setCardsSuspendedImpl(listOf(card.id), 1)
+        reviewCardKey++
+        publishReviewImpl()
+    }
 }
 
 internal fun FlashcardsViewModel.reorderNotesImpl(notes: List<Note>) =

@@ -76,13 +76,13 @@ fun ReviewScreen(
 ) {
     var revealed by remember { mutableStateOf(initialRevealed) }
     var typed by remember { mutableStateOf(TextFieldValue("")) }
-    LaunchedEffect(state.front, state.done) {
+    LaunchedEffect(state.cardKey, state.front, state.done) {
         revealed = initialRevealed
         typed = TextFieldValue("")
     }
 
     // Auto-play: speak the front as each card appears, and the back on reveal.
-    LaunchedEffect(state.front) {
+    LaunchedEffect(state.cardKey, state.front) {
         if (state.autoPlay && !state.done && state.front.isNotBlank()) actions.speak(state.front)
     }
     LaunchedEffect(revealed) {
@@ -144,7 +144,7 @@ fun ReviewScreen(
                     .clickable { revealed = true }
                     .then(
                         if (revealed) {
-                            Modifier.pointerInput(state.front) {
+                            Modifier.pointerInput(state.cardKey, state.front) {
                                 var total = androidx.compose.ui.geometry.Offset.Zero
                                 detectDragGestures(
                                     onDragStart = { total = androidx.compose.ui.geometry.Offset.Zero },

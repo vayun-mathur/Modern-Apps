@@ -88,9 +88,12 @@ object Scheduler {
 
     /** Days until recall probability decays to [desiredRetention]. */
     fun nextIntervalDays(stability: Double, desiredRetention: Double): Double {
-        val r = desiredRetention.coerceIn(0.01, 0.999)
-        return (stability / FACTOR) * (r.pow(1.0 / DECAY) - 1.0)
+        val s = clampStability(stability)
+        val r = (if (desiredRetention.isFinite()) desiredRetention else DEFAULT_RETENTION).coerceIn(0.01, 0.999)
+        return (s / FACTOR) * (r.pow(1.0 / DECAY) - 1.0)
     }
+
+    private const val DEFAULT_RETENTION = 0.9
 
     // NaN fails every coerceIn comparison and would survive as NaN, so
     // non-finite memory state (e.g. persisted by the negative-elapsed bug)
@@ -193,12 +196,13 @@ object Scheduler {
         if (firstReview) {
             return initialDifficulty(w, grade) to initialStability(w, grade)
         }
-        val r = retrievability(elapsedDays, card.stability)
+        val s = clampStability(card.stability)
+        val r = retrievability(elapsedDays, s)
         val difficulty = nextDifficulty(w, clampDifficulty(card.difficulty), grade)
         val stability = if (grade == Grade.AGAIN) {
-            stabilityAfterForget(w, difficulty, card.stability, r)
+            stabilityAfterForget(w, difficulty, s, r)
         } else {
-            stabilityAfterRecall(w, difficulty, card.stability, r, grade)
+            stabilityAfterRecall(w, difficulty, s, r, grade)
         }
         return difficulty to stability
     }
@@ -224,7 +228,7 @@ object Scheduler {
         }
         val days = nextIntervalDays(newStability, desiredRetention)
             .roundToLong()
-            .coerceAtLeast(1)
+            .coerceIn(1L, MAX_STABILITY.toLong())
         return CardState.REVIEW to (now + days * DAY_MS)
     }
 

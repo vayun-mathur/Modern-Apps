@@ -93,13 +93,16 @@ object ApkgImport {
         val manifest = File(work, "media")
         if (!manifest.exists()) return
         val map = runCatching { JSONObject(manifest.readText()) }.getOrNull() ?: return
+        val workCanonical = work.canonicalPath
         val store = MediaStore(context)
         val keys = map.keys()
         while (keys.hasNext()) {
             val key = keys.next()
             val name = map.optString(key)
             val src = File(work, key)
-            if (name.isNotBlank() && src.exists()) {
+            val srcCanonical = runCatching { src.canonicalPath }.getOrNull() ?: continue
+            if (!srcCanonical.startsWith(workCanonical + File.separator)) continue
+            if (name.isNotBlank() && src.isFile) {
                 runCatching { store.resolve(name).writeBytes(src.readBytes()) }
             }
         }

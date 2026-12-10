@@ -16,7 +16,8 @@ object DeckIo {
     }
 
     private fun escapeCsv(field: String): String {
-        val needsQuoting = field.contains(',') || field.contains('"') || field.contains('\n')
+        val needsQuoting = field.contains(',') || field.contains('"') ||
+            field.contains('\n') || field.contains('\r')
         if (!needsQuoting) return field
         return "\"" + field.replace("\"", "\"\"") + "\""
     }

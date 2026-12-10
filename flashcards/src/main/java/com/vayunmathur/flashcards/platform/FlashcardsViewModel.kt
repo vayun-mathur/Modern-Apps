@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
 import kotlin.random.Random
 
 /**
@@ -91,7 +92,7 @@ class FlashcardsViewModel(
                 templates = templates.filter { it.noteTypeId == type.id }.sortedBy { it.ord },
             )
         }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     init {
         launchIoImpl { FlashcardsViewModelHelper.ensureBuiltInNoteTypes(repository) }
@@ -123,7 +124,7 @@ class FlashcardsViewModel(
                 autoPlay = autoPlay,
             )
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
+        .stateIn(viewModelScope, SharingStarted.Eagerly, SettingsUiState())
 
     // -- Deck presets ------------------------------------------------------
 
@@ -143,7 +144,10 @@ class FlashcardsViewModel(
 
     // -- Review session ----------------------------------------------------
 
+    internal val sessionMutex = Mutex()
     internal var session: ReviewSession? = null
+    internal var reviewCardKey: Int = 0
+    internal var sessionNoteTypes: List<NoteTypeWithConfig> = emptyList()
 
     /**
      * ReviewLog id written by each undoable session action, in action order

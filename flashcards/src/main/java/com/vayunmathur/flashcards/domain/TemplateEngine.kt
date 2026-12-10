@@ -58,10 +58,7 @@ object TemplateEngine {
         text = typeRegex.replace(text) { match ->
             if (frontSide == null) "" else fields[match.groupValues[1].trim()] ?: ""
         }
-        if (frontSide != null) {
-            text = text.replace("{{FrontSide}}", frontSide)
-        }
-        text = substituteFields(text, fields)
+        text = substituteFields(text, fields, frontSide)
         return text.trim()
     }
 
@@ -69,14 +66,21 @@ object TemplateEngine {
     private fun processConditionals(fmt: String, fields: Map<String, String>, clozeOrd: Int?): String {
         var text = fmt
         var guard = 0
-        while (guard++ < MAX_CONDITIONAL_PASSES) {
-            val match = sectionRegex.find(text) ?: break
+        var startIndex = 0
+        while (guard++ < MAX_CONDITIONAL_PASSES && startIndex < text.length) {
+            val match = sectionRegex.find(text, startIndex) ?: break
             val kind = match.groupValues[1]
             val name = match.groupValues[2].trim()
+            val closeName = match.groupValues[4].trim()
+            if (name != closeName) {
+                startIndex = match.range.first + 2
+                continue
+            }
             val body = match.groupValues[3]
             val present = fieldPresent(name, fields, clozeOrd)
             val keep = if (kind == "#") present else !present
             text = text.replaceRange(match.range, if (keep) body else "")
+            startIndex = 0
         }
         return text
     }
@@ -109,10 +113,10 @@ object TemplateEngine {
         }
     }
 
-    private fun substituteFields(text: String, fields: Map<String, String>): String {
+    private fun substituteFields(text: String, fields: Map<String, String>, frontSide: String?): String {
         return Regex("""\{\{([^}]+)\}\}""").replace(text) { match ->
             val key = match.groupValues[1].trim()
-            fields[key] ?: ""
+            if (key == "FrontSide" && frontSide != null) frontSide else fields[key] ?: ""
         }
     }
 }
