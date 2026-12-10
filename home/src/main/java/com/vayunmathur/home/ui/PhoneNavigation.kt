@@ -17,15 +17,22 @@ import com.vayunmathur.home.network.DiscoveredHub
 import com.vayunmathur.home.platform.HomeViewModel
 import com.vayunmathur.home.platform.WifiHomeDetector
 import com.vayunmathur.home.protocol.HomeContract
+import com.vayunmathur.library.util.LoadingPage
 import com.vayunmathur.library.util.MainNavigation
-import com.vayunmathur.library.util.rememberNavBackStack
+import com.vayunmathur.library.util.rememberLoadingNavBackStack
 import kotlinx.coroutines.launch
 
 /** Phone client navigation host: hub picker, BLE hub setup, hub, device, and commissioning routes. */
 @Composable
 fun PhoneNavigation(viewModel: HomeViewModel) {
     val state by viewModel.state.collectAsState()
-    val backStack = rememberNavBackStack<Route>(Route.Hubs)
+    val hasLoaded by viewModel.hasLoaded.collectAsState()
+    val backStack =
+        rememberLoadingNavBackStack<Route>(
+            loading = Route.Loading,
+            ready = hasLoaded,
+            target = { Route.Hubs },
+        )
     val currentRoute = backStack.backStack.lastOrNull()
     LaunchedEffect(currentRoute) {
         if (currentRoute is Route.Hubs) {
@@ -33,6 +40,14 @@ fun PhoneNavigation(viewModel: HomeViewModel) {
         }
     }
     MainNavigation(backStack) {
+        entry<Route.Loading>(metadata = LoadingPage()) {
+            HomeLoadingScreen(
+                onSetupNewHub = {
+                    viewModel.clearBleProvisionStatus()
+                    backStack.add(Route.HubSetup)
+                },
+            )
+        }
         entry<Route.Hubs> {
             HubPickerScreen(
                 hubs = state.hubs,

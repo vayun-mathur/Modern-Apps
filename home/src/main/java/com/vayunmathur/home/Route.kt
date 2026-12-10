@@ -12,6 +12,10 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 sealed interface Route : NavKey {
+    /** Startup loading hold while initial persisted hub preferences load. */
+    @Serializable
+    data object Loading : Route
+
     /** Phone: hardware Matter hubs found on the LAN (plus last hub and BLE setup). */
     @Serializable
     data object Hubs : Route

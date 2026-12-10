@@ -6,14 +6,21 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import com.vayunmathur.home.Route
 import com.vayunmathur.home.platform.HomeViewModel
+import com.vayunmathur.library.util.LoadingPage
 import com.vayunmathur.library.util.MainNavigation
-import com.vayunmathur.library.util.rememberNavBackStack
+import com.vayunmathur.library.util.rememberLoadingNavBackStack
 
 /** TV client navigation host: D-pad hub picker, connected hub grid, and device controls. */
 @Composable
 fun TvNavigation(viewModel: HomeViewModel) {
     val state by viewModel.state.collectAsState()
-    val backStack = rememberNavBackStack<Route>(Route.TvHubs)
+    val hasLoaded by viewModel.hasLoaded.collectAsState()
+    val backStack =
+        rememberLoadingNavBackStack<Route>(
+            loading = Route.Loading,
+            ready = hasLoaded,
+            target = { Route.TvHubs },
+        )
     val currentRoute = backStack.backStack.lastOrNull()
     LaunchedEffect(currentRoute) {
         if (currentRoute is Route.TvHubs) {
@@ -21,6 +28,9 @@ fun TvNavigation(viewModel: HomeViewModel) {
         }
     }
     MainNavigation(backStack) {
+        entry<Route.Loading>(metadata = LoadingPage()) {
+            TvHomeLoadingScreen()
+        }
         entry<Route.TvHubs> {
             TvHubPickerScreen(
                 hubs = state.hubs,

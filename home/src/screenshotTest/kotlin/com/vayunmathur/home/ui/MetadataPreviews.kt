@@ -230,6 +230,15 @@ class MetadataPreviews {
     }
 
     @PreviewTest
+    @Preview(name = "8-loading", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview8Loading() {
+        DynamicTheme(darkTheme = true) {
+            HomeLoadingScreen()
+        }
+    }
+
+    @PreviewTest
     @Preview(name = "1-tv-hubs", device = TV, group = "tv")
     @Composable
     fun Preview1TvHubs() {

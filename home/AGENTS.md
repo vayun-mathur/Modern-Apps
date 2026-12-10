@@ -21,7 +21,7 @@ _Install: ./install home (release by default). One pure-client APK for phones an
 - Matter commissioning from phone (`Route.Commission`) via QR payload (`MT:...`) or 11/21-digit manual code (`HomeMessage.CommissionByPayload`), device rename, multi-admin sharing window (`OpenCommissioningWindow`), and removal (`RemoveDevice`)
 - Shared `HomeViewModel` driving touch phone UI (`PhoneNavigation`) and D-pad TV UI (`TvNavigation`, `TvHubPickerScreen`, `TvHubScreen`, `TvDeviceScreen`)
 - Phone-local arrive/leave automations (`Route.Automations` / `Route.AutomationEditor`): each phone independently watches its own Wi-Fi (`platform/WifiHomeDetector`, one TRANSPORT_WIFI NetworkCallback, no polling), matches designated home networks from `HomePrefs` (SSID when readable, BSSID when the SSID is redacted; neither readable means no guess), and runs enabled rules through `platform/AutomationRunner` (Matter command via a remembered-hub session, Todo task via `intents/TodoTaskClient`, or a local notification). Leave is debounced 2 min and each rule has a cooldown in the pure `domain/AutomationEvaluator`; detection runs without the UI from `HomeApplication` + `service/AutomationBootReceiver`, phones only via `FormFactor`, and only while automations are enabled.
-**Architecture / data-flow:** `MainActivity` (`FormFactor.isTv` selects only UI layout) → `Navigation` → `PhoneNavigation` / `TvNavigation` → `platform/HomeViewModel` → `network/Networking` (NSD discovery, framed TCP `HubConnection`, internal `HubBleProvisioner`) → dedicated hardware Matter hub. A dropped TCP session auto-reconnects via `domain/ReconnectPolicy` backoff (1 s doubling to 30 s cap) while keeping the last snapshot visible; the hub's `HelloAck` + `Snapshot` resyncs state. Wire contracts live in `:home:protocol` and are mirrored in `firmware/matter-hub/src/`.
+**Architecture / data-flow:** `MainActivity` (`FormFactor.isTv` selects only UI layout) → `Navigation` → `PhoneNavigation` / `TvNavigation` → `platform/HomeViewModel` → `network/Networking` (NSD discovery, framed TCP `HubConnection`, internal `HubBleProvisioner`) → dedicated hardware Matter hub. Startup holds `Route.Loading` (`ui/HomeLoadingScreen.kt` on phone with `AppScaffold(isRefreshing = true, refreshEnabled = false)` keeping top-bar chrome over a clean empty body; `ui/TvHomeLoadingScreen.kt` on TV with `TvGrid` header + `TvLoading()`) via `rememberLoadingNavBackStack` until `HomeViewModel.hasLoaded` flips true after initial `HomePrefs.lastHub` DataStore load completes (even when empty), then crossfades (`LoadingPage()`) to `Route.Hubs` or `Route.TvHubs`. A dropped TCP session auto-reconnects via `domain/ReconnectPolicy` backoff (1 s doubling to 30 s cap) while keeping the last snapshot visible; the hub's `HelloAck` + `Snapshot` resyncs state. Wire contracts live in `:home:protocol` and are mirrored in `firmware/matter-hub/src/`.
 **Entry points + reading order:** `Route.kt` → `MainActivity.kt` → `Navigation.kt` → `platform/HomeViewModel.kt` → `network/Networking.kt` → wire: `home/protocol/HomeContract.kt`, `HubBleContract.kt`, `HomeMessages.kt`.
 
 ## Android XR (same APK on headsets)
@@ -65,6 +65,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/home/platform/AutomationRunner.kt — executes fired rules (hub session, Todo client, notification) and records honest results
 ### ui/ — phone + TV client surfaces
 - com/vayunmathur/home/ui/PhoneNavigation.kt — phone navigation host
+- com/vayunmathur/home/ui/HomeLoadingScreen.kt — phone startup `Route.Loading` screen keeping home top bar and setup-hub action over a clean empty body
 - com/vayunmathur/home/ui/HubPickerScreen.kt — phone hub list, remembered hub, BLE setup entry
 - com/vayunmathur/home/ui/HubSetupScreen.kt — phone BLE scan + Wi-Fi credential provisioning
 - com/vayunmathur/home/ui/HubScreen.kt — phone hub health, rooms, device list, add-device action
@@ -75,6 +76,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/home/ui/AutomationEditorScreen.kt — phone route-based rule editor
 - com/vayunmathur/home/ui/HomeDeviceIcon.kt — device-type icon mapping and state summary formatting
 - com/vayunmathur/home/ui/TvNavigation.kt — TV client navigation host
+- com/vayunmathur/home/ui/TvHomeLoadingScreen.kt — TV startup `Route.Loading` screen keeping the hub-picker header over a clean empty grid with `TvLoading()`
 - com/vayunmathur/home/ui/TvHubPickerScreen.kt — TV D-pad hub picker
 - com/vayunmathur/home/ui/TvHubScreen.kt — TV D-pad device grid
 - com/vayunmathur/home/ui/TvDeviceScreen.kt — TV D-pad device controls

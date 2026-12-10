@@ -2,6 +2,7 @@ package com.vayunmathur.home.platform
 
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
+import com.vayunmathur.home.Route
 import com.vayunmathur.home.data.HomePrefs
 import com.vayunmathur.home.network.DiscoveredHub
 import com.vayunmathur.home.network.Networking
@@ -21,6 +22,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import kotlinx.serialization.json.Json
 import org.junit.After
 import org.junit.Before
 import org.junit.runner.RunWith
@@ -380,6 +382,23 @@ class HomeViewModelSessionTest {
                 networking.close()
                 server.close()
                 serverThread.join(TIMEOUT_MS)
+                executor.shutdownNow()
+            }
+        }
+
+    @Test
+    fun hasLoadedFlipsTrueEvenWhenNoRememberedHubExists() =
+        runBlocking {
+            val executor = Executors.newSingleThreadExecutor()
+            val networking = Networking(app, executor.asCoroutineDispatcher())
+            val viewModel = HomeViewModel(app, HomePrefs(app), networking)
+            try {
+                awaitCondition { viewModel.hasLoaded.value }
+                assertTrue(viewModel.hasLoaded.value)
+                val encoded = Json.encodeToString(Route.serializer(), Route.Loading)
+                assertEquals(Route.Loading, Json.decodeFromString(Route.serializer(), encoded))
+            } finally {
+                networking.close()
                 executor.shutdownNow()
             }
         }

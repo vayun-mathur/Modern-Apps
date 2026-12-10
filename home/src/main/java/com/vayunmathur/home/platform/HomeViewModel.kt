@@ -81,6 +81,15 @@ class HomeViewModel internal constructor(
     private val _state = MutableStateFlow(HomeUiState())
     val state: StateFlow<HomeUiState> = _state.asStateFlow()
 
+    private val _hasLoaded = MutableStateFlow(false)
+
+    /**
+     * True once initial persisted preferences ([HomePrefs.lastHub]) finish
+     * loading (even when no hub is remembered), so startup holds on
+     * [com.vayunmathur.home.Route.Loading] until local state is ready.
+     */
+    val hasLoaded: StateFlow<Boolean> = _hasLoaded.asStateFlow()
+
     /** True when the device's Bluetooth adapter is enabled for BLE hub setup. */
     val bluetoothReady: Boolean get() = networking.isBluetoothReady()
 
@@ -98,8 +107,12 @@ class HomeViewModel internal constructor(
 
     init {
         viewModelScope.launch {
-            val loaded = prefs.lastHub.first()
-            _state.update { current -> if (current.lastHub == null) current.copy(lastHub = loaded) else current }
+            try {
+                val loaded = prefs.lastHub.first()
+                _state.update { current -> if (current.lastHub == null) current.copy(lastHub = loaded) else current }
+            } finally {
+                _hasLoaded.value = true
+            }
         }
         viewModelScope.launch {
             networking.hubs.collect { hubs -> _state.update { it.copy(hubs = hubs) } }
