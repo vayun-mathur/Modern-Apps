@@ -46,11 +46,17 @@ object SqlCipherDbCodec : DbBackupCodec {
             SQLiteDatabase.OPEN_READWRITE,
             null
         )
-        db.rawExecSQL("PRAGMA cipher_compatibility = 4")
-        db.rawExecSQL("ATTACH DATABASE ${sqlStringLiteral(outputPath)} AS plaintext KEY ''")
-        db.rawExecSQL("SELECT sqlcipher_export('plaintext')")
-        db.rawExecSQL("DETACH DATABASE plaintext")
-        db.close()
+        try {
+            db.rawExecSQL("PRAGMA cipher_compatibility = 4")
+            db.rawExecSQL("ATTACH DATABASE ${sqlStringLiteral(outputPath)} AS plaintext KEY ''")
+            try {
+                db.rawExecSQL("SELECT sqlcipher_export('plaintext')")
+            } finally {
+                runCatching { db.rawExecSQL("DETACH DATABASE plaintext") }
+            }
+        } finally {
+            db.close()
+        }
     }
 
     /**

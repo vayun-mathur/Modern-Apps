@@ -13,6 +13,7 @@ import net.zetetic.database.sqlcipher.driver.SQLCipherDriver
 import java.io.File
 import java.io.FileInputStream
 
+@Volatile
 private var sqlCipherLoaded = false
 fun loadSqlCipher() {
     if (sqlCipherLoaded) return
@@ -194,9 +195,9 @@ fun encryptExistingDatabase(context: Context, dbName: String, password: String) 
 
     if (isEncrypted) return
 
-    // It's not encrypted. Let's encrypt it.
+    // It's not encrypted. Let's encrypt it into a sibling temp file, then swap safely.
     val tempFile = context.getDatabasePath("${dbName}_temp")
-    if (tempFile.exists()) tempFile.delete()
+    deleteFileAndSidecars(tempFile)
     tempFile.parentFile?.mkdirs()
     tempFile.createNewFile()
 
@@ -208,26 +209,70 @@ fun encryptExistingDatabase(context: Context, dbName: String, password: String) 
             net.zetetic.database.sqlcipher.SQLiteDatabase.OPEN_READWRITE,
             null
         )
-        db.rawExecSQL("PRAGMA cipher_compatibility = 4")
-        db.rawExecSQL(
-            "ATTACH DATABASE ${sqlStringLiteral(tempFile.absolutePath)} AS encrypted " +
-                "KEY ${sqlStringLiteral(password)}",
-        )
-        db.rawExecSQL("SELECT sqlcipher_export('encrypted')")
-        db.rawExecSQL("DETACH DATABASE encrypted")
-        db.close()
+        try {
+            db.rawExecSQL("PRAGMA cipher_compatibility = 4")
+            db.rawExecSQL(
+                "ATTACH DATABASE ${sqlStringLiteral(tempFile.absolutePath)} AS encrypted " +
+                    "KEY ${sqlStringLiteral(password)}",
+            )
+            try {
+                db.rawExecSQL("SELECT sqlcipher_export('encrypted')")
+            } finally {
+                runCatching { db.rawExecSQL("DETACH DATABASE encrypted") }
+            }
+        } finally {
+            db.close()
+        }
 
-        // Delete the original plain database and its journal/WAL files
-        dbFile.delete()
-        File("${dbFile.path}-wal").delete()
-        File("${dbFile.path}-shm").delete()
-        File("${dbFile.path}-journal").delete()
-
-        tempFile.renameTo(dbFile)
+        swapEncryptedIntoPlace(tempFile, dbFile)
     } catch (expected: net.zetetic.database.sqlcipher.SQLiteNotADatabaseException) {
         Log.status(TAG, "Database is not a plain SQLite file; skipping encryption", expected)
-        tempFile.delete()
+    } finally {
+        // No-op once swapEncryptedIntoPlace renamed tempFile into dbFile.
+        deleteFileAndSidecars(tempFile)
     }
+}
+
+internal fun swapEncryptedIntoPlace(tempFile: File, dbFile: File) {
+    val suffix = ".enc-bak-${java.util.UUID.randomUUID()}"
+    val liveFiles = listOf(
+        dbFile,
+        File("${dbFile.path}-wal"),
+        File("${dbFile.path}-shm"),
+        File("${dbFile.path}-journal"),
+    )
+    val backedUp = mutableListOf<Pair<File, File>>()
+    try {
+        liveFiles.forEach { live ->
+            if (!live.exists()) return@forEach
+            val bak = File("${live.path}$suffix")
+            if (!live.renameTo(bak)) {
+                throw java.io.IOException("Failed to move ${live.path} aside during encryption")
+            }
+            backedUp += live to bak
+        }
+        if (!tempFile.renameTo(dbFile)) {
+            throw java.io.IOException("Failed to move encrypted database into place")
+        }
+        listOf("-wal", "-shm", "-journal").forEach { ext ->
+            val tmpSide = File("${tempFile.path}$ext")
+            if (tmpSide.exists()) tmpSide.renameTo(File("${dbFile.path}$ext"))
+        }
+    } catch (e: Exception) {
+        if (dbFile.exists() && backedUp.any { it.first == dbFile }) dbFile.delete()
+        backedUp.asReversed().forEach { (live, bak) ->
+            if (bak.exists()) bak.renameTo(live)
+        }
+        throw e
+    }
+    backedUp.forEach { (_, bak) -> bak.delete() }
+}
+
+private fun deleteFileAndSidecars(file: File) {
+    file.delete()
+    File("${file.path}-wal").delete()
+    File("${file.path}-shm").delete()
+    File("${file.path}-journal").delete()
 }
 
 private val SQLITE_MAGIC = "SQLite format 3\u0000".toByteArray(Charsets.UTF_8)

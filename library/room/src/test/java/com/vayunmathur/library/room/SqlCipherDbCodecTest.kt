@@ -118,4 +118,38 @@ class SqlCipherDbCodecTest {
         assertFalse(output.exists(), "a missing source must not produce an export file")
         assertFalse(context.getDatabasePath("no-such-db-xyz").exists())
     }
+
+    @Test
+    fun `swapEncryptedIntoPlace rolls back live file when temp is missing`() {
+        val dir = File(context.cacheDir, "swap-enc-test").apply { mkdirs() }
+        val live = File(dir, "app.db").apply { writeBytes("plain-db".toByteArray()) }
+        val wal = File("${live.path}-wal").apply { writeBytes("wal-bytes".toByteArray()) }
+        val missingTemp = File(dir, "app.db_temp").apply { delete() }
+        try {
+            kotlin.test.assertFailsWith<java.io.IOException> {
+                swapEncryptedIntoPlace(missingTemp, live)
+            }
+            kotlin.test.assertTrue(live.exists(), "original database must be restored on failed swap")
+            kotlin.test.assertEquals("plain-db", live.readText())
+            kotlin.test.assertEquals("wal-bytes", wal.readText())
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `swapEncryptedIntoPlace replaces live file and removes stale sidecars`() {
+        val dir = File(context.cacheDir, "swap-enc-ok").apply { mkdirs() }
+        val live = File(dir, "app.db").apply { writeBytes("plain-db".toByteArray()) }
+        val wal = File("${live.path}-wal").apply { writeBytes("old-wal".toByteArray()) }
+        val temp = File(dir, "app.db_temp").apply { writeBytes("encrypted-db".toByteArray()) }
+        try {
+            swapEncryptedIntoPlace(temp, live)
+            kotlin.test.assertEquals("encrypted-db", live.readText())
+            assertFalse(wal.exists(), "old plaintext WAL sidecar must be removed")
+            assertFalse(temp.exists(), "temp file must be moved into place")
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
 }
