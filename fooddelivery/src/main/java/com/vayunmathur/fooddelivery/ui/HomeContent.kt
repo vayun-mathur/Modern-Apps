@@ -1,51 +1,22 @@
 package com.vayunmathur.fooddelivery.ui
-import androidx.compose.ui.res.stringResource
-import com.vayunmathur.fooddelivery.R
-import android.content.Context
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.vayunmathur.library.image.compose.AsyncImage
-import com.vayunmathur.library.ui.Button
-import com.vayunmathur.library.ui.Card
-import com.vayunmathur.library.ui.IconHome
-import com.vayunmathur.library.ui.IconStar
-import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.AppScaffold
-import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.util.sharedContainer
-import com.vayunmathur.library.util.sharedText
-import com.vayunmathur.fooddelivery.network.BitesMerchants
-import com.vayunmathur.fooddelivery.data.AddressStore
+import com.vayunmathur.fooddelivery.R
 import com.vayunmathur.fooddelivery.data.Merchant
-import com.vayunmathur.fooddelivery.platform.AppInit
+import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.EmptyState
+import com.vayunmathur.library.ui.IconHome
 
 /**
  * The nearby-restaurant list, with no API call or address lookup of its own so it can be
@@ -64,28 +35,18 @@ fun HomeContent(
             // First load: content stays under the scaffold refresh indicator, no premature empty/no-address state.
             Box(Modifier.fillMaxSize().padding(padding))
         } else if (noAddress) {
-            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    IconHome(modifier = Modifier.size(48.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Spacer(Modifier.height(12.dp))
-                    Text(stringResource(R.string.set_your_address), style = MaterialTheme.typography.titleMedium)
-                    Spacer(Modifier.height(4.dp))
-                    Text(stringResource(R.string.add_an_address_in_account_to_see_nearby),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
+            EmptyState(
+                title = stringResource(R.string.set_your_address),
+                message = stringResource(R.string.add_an_address_in_account_to_see_nearby),
+                icon = { IconHome() },
+                modifier = Modifier.fillMaxSize().padding(padding),
+            )
         } else if (merchants.isEmpty()) {
-            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(stringResource(R.string.no_restaurants_found), style = MaterialTheme.typography.titleMedium)
-                    Spacer(Modifier.height(8.dp))
-                    Text(stringResource(R.string.check_your_connection_or_try_again_later),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
+            EmptyState(
+                title = stringResource(R.string.no_restaurants_found),
+                message = stringResource(R.string.check_your_connection_or_try_again_later),
+                modifier = Modifier.fillMaxSize().padding(padding),
+            )
         } else {
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(minSize = 300.dp),

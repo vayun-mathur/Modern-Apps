@@ -1,9 +1,6 @@
 package com.vayunmathur.fooddelivery.ui
 
-import androidx.compose.ui.res.stringResource
-import com.vayunmathur.fooddelivery.R
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -12,31 +9,29 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.vayunmathur.fooddelivery.R
+import com.vayunmathur.fooddelivery.data.CartItem
+import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Card
+import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.HorizontalDivider
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconDelete
 import com.vayunmathur.library.ui.IconEdit
 import com.vayunmathur.library.ui.IconShoppingCart
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.fooddelivery.data.CartItem
-import com.vayunmathur.fooddelivery.data.SelectedModifier
 
 @Composable
 fun CartScreen(
@@ -46,21 +41,14 @@ fun CartScreen(
     // Asks the host to open the modifier picker route for a cart line.
     onEditModifiers: (Int, CartItem) -> Unit = { _, _ -> },
 ) {
-
     AppScaffold(topBar = {}) { padding ->
         if (items.isEmpty()) {
-            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    IconShoppingCart(modifier = Modifier.size(48.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Spacer(Modifier.height(12.dp))
-                    Text(stringResource(R.string.your_cart_is_empty), style = MaterialTheme.typography.titleMedium)
-                    Spacer(Modifier.height(4.dp))
-                    Text(stringResource(R.string.add_items_from_a_restaurant),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
+            EmptyState(
+                title = stringResource(R.string.your_cart_is_empty),
+                message = stringResource(R.string.add_items_from_a_restaurant),
+                icon = { IconShoppingCart() },
+                modifier = Modifier.fillMaxSize().padding(padding),
+            )
         } else {
             val subtotal = items.sumOf { it.totalPrice }
             Column(Modifier.fillMaxSize().padding(padding)) {
@@ -130,14 +118,20 @@ private fun CartItemRow(item: CartItem, onRemove: () -> Unit, onEdit: (() -> Uni
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
-            Text("${item.quantity}x ${item.menuItem.name}",
+            Text(
+                "${item.quantity}x ${item.menuItem.name}",
                 style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Medium)
+                fontWeight = FontWeight.Medium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
             if (item.selectedModifiers.isNotEmpty()) {
                 Text(
                     item.selectedModifiers.joinToString(", ") { it.name },
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }

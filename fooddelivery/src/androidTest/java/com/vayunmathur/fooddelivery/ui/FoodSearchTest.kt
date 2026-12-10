@@ -115,7 +115,7 @@ class FoodSearchTest {
         private const val GATE_TIMEOUT_MS = 5_000L
         private const val SHORT_TIMEOUT_MS = 5_000L
         private const val DEEP_LINK = "fooddelivery://restaurant/1"
-        private const val SEARCH_MENU_LABEL = "Search menu"
+        private const val SEARCH_MENU_LABEL = "Search"
         private const val EDIT_TEXT_CLASS = "android.widget.EditText"
         private const val GIBBERISH_QUERY = "zzz-no-such-dish-zzz"
         private const val EMPTY_MATCH_SNIPPET = "No menu items match"

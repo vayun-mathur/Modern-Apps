@@ -65,6 +65,7 @@ import com.vayunmathur.fooddelivery.data.MenuItem
 import com.vayunmathur.fooddelivery.data.MerchantRewards
 import com.vayunmathur.fooddelivery.data.SelectedModifier
 import com.vayunmathur.fooddelivery.platform.AppInit
+import com.vayunmathur.library.util.AppMessages
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
@@ -100,6 +101,8 @@ fun RestaurantScreen(
             scope.launch {
                 if (BitesCustomers.createCustomerMerchantLoyalty(code, merchantId)) {
                     rewards = BitesRewards.getCustomerMerchantRewards().firstOrNull { it.merchantId == merchantId }
+                } else {
+                    AppMessages.show("Couldn't join loyalty")
                 }
             }
         },
@@ -107,6 +110,8 @@ fun RestaurantScreen(
             scope.launch {
                 if (BitesCustomers.deleteCustomerMerchantLoyalty(merchantId)) {
                     rewards = BitesRewards.getCustomerMerchantRewards().firstOrNull { it.merchantId == merchantId }
+                } else {
+                    AppMessages.show("Couldn't leave loyalty")
                 }
             }
         },

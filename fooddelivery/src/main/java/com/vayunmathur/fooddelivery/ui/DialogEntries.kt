@@ -61,7 +61,7 @@ internal fun EntryProviderScope<Route>.dialogEntries(
                         registry.dispatchResult(RESULT_PROFILE_UPDATED, saved)
                         backStack.pop()
                     } else {
-                        AppMessages.show("Couldn't update your profile")
+                        AppMessages.show("Couldn't update profile")
                     }
                 }
             },
@@ -81,7 +81,7 @@ internal fun EntryProviderScope<Route>.dialogEntries(
                         registry.dispatchResult(RESULT_ACCOUNT_DELETED, true)
                         backStack.pop()
                     } else {
-                        AppMessages.show("Couldn't delete the account")
+                        AppMessages.show("Couldn't delete account")
                     }
                 }
             },
@@ -155,7 +155,11 @@ internal fun EntryProviderScope<Route>.dialogEntries(
                     } == true
                     // Only dismiss on success: closing unconditionally made a failed
                     // submit look exactly like a delivered rating.
-                    if (submitted) backStack.pop()
+                    if (submitted) {
+                        backStack.pop()
+                    } else {
+                        AppMessages.show("Couldn't submit rating")
+                    }
                 }
             },
         )

@@ -1,5 +1,6 @@
 package com.vayunmathur.fooddelivery.ui.dialogs
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.fooddelivery.R
 import com.vayunmathur.library.ui.R as UiR
@@ -84,7 +86,14 @@ fun ModifierDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(item.name, fontWeight = FontWeight.Bold) },
+        title = {
+            Text(
+                item.name,
+                fontWeight = FontWeight.Bold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 if (item.description.isNotEmpty()) {
@@ -99,16 +108,26 @@ fun ModifierDialog(
                     Spacer(Modifier.height(12.dp))
                     HorizontalDivider()
                     Spacer(Modifier.height(8.dp))
-                    Row {
-                        Text(group.name, fontWeight = FontWeight.Bold,
-                            style = MaterialTheme.typography.titleSmall)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            group.name,
+                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.titleSmall,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
                         if (group.required) {
-                            Spacer(Modifier.width(4.dp))
-                            Text(stringResource(R.string.required), style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.error)
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                stringResource(R.string.required),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.error,
+                                maxLines = 1,
+                            )
                         }
                     }
-                    if (group.maxSelections > 1 || !group.required) {
+                    if (group.maxSelections > 0 && (group.maxSelections > 1 || !group.required)) {
                         Text(stringResource(R.string.select_up_to, group.maxSelections),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -119,38 +138,50 @@ fun ModifierDialog(
 
                     group.modifiers.forEach { mod ->
                         val isSelected = mod.id in selected
+                        val onToggle = {
+                            if (isSingleSelect) {
+                                selections[group.id] = if (!group.required && group.minSelections == 0 && isSelected) {
+                                    mutableSetOf()
+                                } else {
+                                    mutableSetOf(mod.id)
+                                }
+                            } else {
+                                val set = selections.getOrPut(group.id) { mutableSetOf() }
+                                if (!isSelected && set.size < group.maxSelections) {
+                                    set.add(mod.id)
+                                } else if (isSelected) {
+                                    set.remove(mod.id)
+                                }
+                                selections[group.id] = set.toMutableSet()
+                            }
+                        }
                         Row(
-                            Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable(onClick = onToggle)
+                                .padding(vertical = 2.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             if (isSingleSelect) {
                                 RadioButton(
                                     selected = isSelected,
-                                    onClick = {
-                                        selections[group.id] = if (!group.required && group.minSelections == 0 && isSelected) {
-                                            mutableSetOf()
-                                        } else {
-                                            mutableSetOf(mod.id)
-                                        }
-                                    }
+                                    onClick = onToggle,
                                 )
                             } else {
                                 Checkbox(
                                     checked = isSelected,
-                                    onCheckedChange = { checked ->
-                                        val set = selections.getOrPut(group.id) { mutableSetOf() }
-                                        if (checked && set.size < group.maxSelections) {
-                                            set.add(mod.id)
-                                        } else {
-                                            set.remove(mod.id)
-                                        }
-                                        selections[group.id] = set.toMutableSet()
-                                    }
+                                    onCheckedChange = { onToggle() },
                                 )
                             }
-                            Text(mod.name, style = MaterialTheme.typography.bodyMedium,
-                                modifier = Modifier.weight(1f))
+                            Text(
+                                mod.name,
+                                style = MaterialTheme.typography.bodyMedium,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
                             if (mod.price > 0) {
+                                Spacer(Modifier.width(8.dp))
                                 Text("+$%.2f".format(mod.priceDollars),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant)

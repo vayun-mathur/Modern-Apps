@@ -132,7 +132,7 @@ fun CheckoutScreen(
                     lastOrderUuid = draft.orderUuid
                     if (action == CheckoutDraftAction.CheckOrders) {
                         paymentOutcomeUnknown = true
-                        error = "Your last payment may have completed. Check Orders before paying again."
+                        error = "Payment may have completed; check Orders first."
                     }
                 }
                 CheckoutDraftAction.None -> Unit

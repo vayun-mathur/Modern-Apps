@@ -149,7 +149,7 @@ class FoodFlow2Test {
         awaitNode("Delete account")
         rule.onNodeWithText("Delete account")
             .performSemanticsAction(SemanticsActions.OnClick)
-        awaitNode("permanently deletes", substring = true)
+        awaitNode("Permanently deletes", substring = true)
         // Confirm in the warning dialog (same label, second node — the dialog's button).
         val nodes = rule.onAllNodesWithText("Delete account").fetchSemanticsNodes().size
         assertTrue(nodes >= 1)

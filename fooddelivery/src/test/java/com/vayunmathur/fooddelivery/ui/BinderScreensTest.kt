@@ -126,7 +126,7 @@ class BinderScreensTest {
 
     @Test fun ordersBinderSignedOut() {
         rule.setContent { OrdersScreen {} }
-        awaitText("Sign in to view your orders", substring = true)
+        awaitText("Sign in to view orders", substring = true)
     }
 
     @Test fun ordersBinderSignedInListsOrders() {

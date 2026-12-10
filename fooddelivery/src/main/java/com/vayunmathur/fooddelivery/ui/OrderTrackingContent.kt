@@ -30,6 +30,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.ExternalIntents
 import com.vayunmathur.library.image.compose.AsyncImage
@@ -79,12 +80,14 @@ internal fun OrderTrackingContent(
     onCallCourier: (String) -> Unit = {},
     onOpenUrl: (String) -> Unit = {},
 ) {
-AppScaffold(
+    AppScaffold(
         // Title slot rather than the string overload so the merchant name can carry the shared
         // key it travels in on from the Orders row.
         title = {
             Text(
                 order?.merchant?.name ?: stringResource(R.string.tracking),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.sharedText("food-order-merchant-$orderId"),
             )
         },
@@ -299,10 +302,16 @@ private fun CourierCard(order: Order, onCall: (String) -> Unit) {
                     Text(stringResource(R.string.your_courier),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(name, style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Medium)
+                    Text(
+                        name,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
                 order.courierPhone?.takeIf { it.isNotBlank() }?.let { phone ->
+                    Spacer(Modifier.width(8.dp))
                     OutlinedButton(onClick = { onCall(phone) }) {
                         Text(stringResource(UiR.string.call))
                     }

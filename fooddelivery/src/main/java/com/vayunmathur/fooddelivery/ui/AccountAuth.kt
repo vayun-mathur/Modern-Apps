@@ -6,13 +6,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.fooddelivery.R
 import com.vayunmathur.library.ui.Button
@@ -42,16 +45,19 @@ internal fun AccountAuthCard(
                 tint = MaterialTheme.colorScheme.primary
             )
             Spacer(Modifier.height(12.dp))
+            val canSubmit = !authLoading && (if (codeSent) code.isNotBlank() else phone.isNotBlank())
             Text(
                 stringResource(R.string.sign_in_to_food_delivery),
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(4.dp))
             Text(
                 stringResource(R.string.view_orders_earn_rewards_and_more),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(16.dp))
 
@@ -59,7 +65,14 @@ internal fun AccountAuthCard(
                 value = phone,
                 onValueChange = onPhoneChange,
                 label = { Text(stringResource(R.string.phone_number)) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Phone,
+                    imeAction = if (codeSent) ImeAction.Next else ImeAction.Done,
+                ),
+                keyboardActions = KeyboardActions(
+                    onDone = { if (!codeSent && canSubmit) onAuthClick() }
+                ),
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -69,7 +82,14 @@ internal fun AccountAuthCard(
                     value = code,
                     onValueChange = onCodeChange,
                     label = { Text(stringResource(R.string.verification_code)) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Number,
+                        imeAction = ImeAction.Done,
+                    ),
+                    keyboardActions = KeyboardActions(
+                        onDone = { if (canSubmit) onAuthClick() }
+                    ),
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -79,7 +99,7 @@ internal fun AccountAuthCard(
             // Busy is encoded by the disabled button, no spinner icon.
             Button(
                 onClick = onAuthClick,
-                enabled = !authLoading,
+                enabled = canSubmit,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(if (codeSent) "Verify" else "Send Code")

@@ -21,16 +21,13 @@ fun PendingCartDialog(
         onDismissRequest = onDismiss,
         title = { Text("Start a new cart?") },
         text = {
-            Text(
-                "Your cart has items from $currentName. Ordering is from one " +
-                    "restaurant at a time, so adding from $newName will clear it."
-            )
+            Text("Adding from $newName will clear your $currentName cart.")
         },
         confirmButton = {
             Button(onClick = onConfirm) { Text("Start new cart") }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Keep my cart") }
+            TextButton(onClick = onDismiss) { Text("Keep cart") }
         },
     )
 }

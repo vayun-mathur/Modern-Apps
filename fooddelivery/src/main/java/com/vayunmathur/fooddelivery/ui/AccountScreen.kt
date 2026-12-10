@@ -49,6 +49,7 @@ import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
+import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.library.util.ResultEffect
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.launch
@@ -88,6 +89,12 @@ fun AccountScreen(
         loggedIn = false
         customer = null
         savings = null
+        referrals = emptyList()
+        platformSavings = null
+        notice = null
+        stateId = null
+        code = ""
+        codeSent = false
     }
 
     var addresses by remember { mutableStateOf<List<SavedAddress>>(emptyList()) }
@@ -138,20 +145,30 @@ fun AccountScreen(
         onPhoneChange = { phone = it },
         onCodeChange = { code = it },
         onAuthClick = {
+            if (!codeSent && phone.isBlank()) return@AccountContent
+            if (codeSent && code.isBlank()) return@AccountContent
             scope.launch {
                 authLoading = true
                 if (!codeSent) {
-                    val sid = BitesAuth.verifyPhone(phone)
+                    val sid = BitesAuth.verifyPhone(phone.trim())
                     if (sid != null) {
                         stateId = sid
                         codeSent = true
+                    } else {
+                        AppMessages.show("Couldn't send verification code")
                     }
                 } else {
-                    val sid = stateId ?: return@launch
-                    val token = BitesAuth.exchangeOtpCodeForToken(sid, code)
+                    val sid = stateId
+                    if (sid == null) {
+                        authLoading = false
+                        return@launch
+                    }
+                    val token = BitesAuth.exchangeOtpCodeForToken(sid, code.trim())
                     if (token != null && token.accessToken.isNotEmpty()) {
                         BitesAuth.setToken(token)
                         loggedIn = true
+                    } else {
+                        AppMessages.show("Invalid verification code")
                     }
                 }
                 authLoading = false
@@ -163,7 +180,7 @@ fun AccountScreen(
             scope.launch {
                 val ok = BitesCustomers.sendEmailVerification(c.email)
                 notice = if (ok) "Verification email sent to ${c.email}"
-                else "Couldn't send the verification email"
+                else "Couldn't send verification email"
             }
         },
         onSignOut = {
@@ -173,6 +190,12 @@ fun AccountScreen(
             loggedIn = false
             customer = null
             savings = null
+            referrals = emptyList()
+            platformSavings = null
+            notice = null
+            stateId = null
+            code = ""
+            codeSent = false
         },
         onAddressesChange = { addresses = it },
         onAddressFormChange = { addressForm = it },
@@ -208,7 +231,7 @@ internal fun AccountContent(
     onAddressFormChange: (AddressFormState) -> Unit = {},
     onResetAddressForm: () -> Unit = {},
 ) {
-AppScaffold(topBar = {}) { padding ->
+    AppScaffold(topBar = {}) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding)
                 .verticalScroll(rememberScrollState()).padding(16.dp),
@@ -291,8 +314,7 @@ AppScaffold(topBar = {}) { padding ->
                     fontWeight = FontWeight.Bold
                 )
                 IconButton(onClick = {
-                    onResetAddressForm()
-onAddressFormChange(addressForm.copy(showing = true))
+                    onAddressFormChange(AddressFormState(showing = true))
                 }) {
                     IconAdd(tint = MaterialTheme.colorScheme.primary)
                 }

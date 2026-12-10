@@ -27,6 +27,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.vayunmathur.library.image.compose.AsyncImage
@@ -92,7 +93,7 @@ internal fun DealsContent(
     loading: Boolean,
     onMerchantClick: (Int) -> Unit = {},
 ) {
-AppScaffold(topBar = {}, isRefreshing = loading) { padding ->
+    AppScaffold(topBar = {}, isRefreshing = loading) { padding ->
         when {
             loading -> Box(Modifier.fillMaxSize().padding(padding))
             deals.isEmpty() -> EmptyState(
@@ -114,7 +115,11 @@ AppScaffold(topBar = {}, isRefreshing = loading) { padding ->
                     DealCard(
                         deal = deal,
                         progress = progress[deal.id],
-                        onClick = { if (deal.merchantId != 0) onMerchantClick(deal.merchantId) },
+                        onClick = if (deal.merchantId != 0) {
+                            { onMerchantClick(deal.merchantId) }
+                        } else {
+                            null
+                        },
                     )
                 }
             }
@@ -123,8 +128,8 @@ AppScaffold(topBar = {}, isRefreshing = loading) { padding ->
 }
 
 @Composable
-private fun DealCard(deal: Deal, progress: DealProgress?, onClick: () -> Unit) {
-    Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+private fun DealCard(deal: Deal, progress: DealProgress?, onClick: (() -> Unit)?) {
+    val body: @Composable () -> Unit = {
         Column {
             if (deal.image.isNotEmpty()) {
                 AsyncImage(
@@ -135,22 +140,37 @@ private fun DealCard(deal: Deal, progress: DealProgress?, onClick: () -> Unit) {
                 )
             }
             Column(Modifier.padding(12.dp)) {
-                Text(deal.title, style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold)
+                Text(
+                    deal.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 if (deal.merchantName.isNotEmpty()) {
                     // Shares the restaurant's name key with the Home card. Home and Deals are
                     // sibling routes, so only one tab destination is composed at a time and the
                     // morph never has two origins to choose from. Guarded on
                     // merchantId because a deal without one opens nothing and several such deals
                     // would collide on the same key.
-                    Text(deal.merchantName, style = MaterialTheme.typography.bodySmall,
+                    Text(
+                        deal.merchantName,
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = if (deal.merchantId == 0) Modifier
-                            else Modifier.sharedText("food-merchant-name-${deal.merchantId}"))
+                        else Modifier.sharedText("food-merchant-name-${deal.merchantId}"),
+                    )
                 }
                 if (deal.description.isNotEmpty()) {
                     Spacer(Modifier.height(4.dp))
-                    Text(deal.description, style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        deal.description,
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
 
                 val savings = when {
@@ -184,5 +204,10 @@ private fun DealCard(deal: Deal, progress: DealProgress?, onClick: () -> Unit) {
                 }
             }
         }
+    }
+    if (onClick != null) {
+        Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) { body() }
+    } else {
+        Card(modifier = Modifier.fillMaxWidth()) { body() }
     }
 }

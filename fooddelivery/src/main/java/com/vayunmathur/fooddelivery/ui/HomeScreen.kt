@@ -32,6 +32,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.image.compose.AsyncImage
 import com.vayunmathur.library.ui.Button
@@ -118,20 +119,28 @@ internal fun MerchantCard(merchant: Merchant, onClick: () -> Unit) {
                             Spacer(Modifier.width(8.dp))
                         }
                         Column {
-                            Text(merchant.name, fontWeight = FontWeight.Bold,
+                            Text(
+                                merchant.name,
+                                fontWeight = FontWeight.Bold,
                                 style = MaterialTheme.typography.titleSmall,
-                                modifier = Modifier.sharedText("food-merchant-name-${merchant.id}"))
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.sharedText("food-merchant-name-${merchant.id}")
+                            )
                             if (merchant.merchantTags.isNotEmpty()) {
                                 Text(
                                     merchant.merchantTags.joinToString(" · "),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.sharedText("food-merchant-tags-${merchant.id}")
                                 )
                             }
                         }
                     }
                     if (merchant.displayRating > 0) {
+                        Spacer(Modifier.width(8.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             IconStar(modifier = Modifier.size(16.dp),
                                 tint = MaterialTheme.colorScheme.primary)
@@ -143,14 +152,22 @@ internal fun MerchantCard(merchant: Merchant, onClick: () -> Unit) {
                 }
                 if (!merchant.isOpen) {
                     Spacer(Modifier.height(4.dp))
-                    Text(merchant.closingTime.ifEmpty { "Closed" },
+                    Text(
+                        merchant.closingTime.ifEmpty { "Closed" },
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.error)
+                        color = MaterialTheme.colorScheme.error,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 } else if (merchant.nextOpenWindow.isNotEmpty()) {
                     Spacer(Modifier.height(4.dp))
-                    Text(merchant.nextOpenWindow,
+                    Text(
+                        merchant.nextOpenWindow,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary)
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
                 Spacer(Modifier.height(4.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -159,9 +176,14 @@ internal fun MerchantCard(merchant: Merchant, onClick: () -> Unit) {
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     } else if (merchant.address.isNotEmpty()) {
-                        Text(merchant.addressCity.ifEmpty { merchant.address },
+                        Text(
+                            merchant.addressCity.ifEmpty { merchant.address },
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
                     }
                     if ((merchant.doordashMarkup ?: 0) > 0) {
                         val saving = ((merchant.doordashMarkupComparison ?: 0) - (merchant.doordashMarkup ?: 0)) / 100.0

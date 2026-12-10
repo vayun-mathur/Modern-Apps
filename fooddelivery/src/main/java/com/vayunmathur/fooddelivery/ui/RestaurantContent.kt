@@ -1,6 +1,5 @@
 package com.vayunmathur.fooddelivery.ui
-import androidx.compose.ui.res.stringResource
-import com.vayunmathur.fooddelivery.R
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,55 +15,38 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.vayunmathur.library.image.compose.AsyncImage
-import com.vayunmathur.library.ui.EmptyState
-import com.vayunmathur.library.ui.AlertDialog
-import com.vayunmathur.library.ui.Button
-import com.vayunmathur.library.ui.Card
-import com.vayunmathur.library.ui.Checkbox
-import com.vayunmathur.library.ui.HorizontalDivider
-import com.vayunmathur.library.ui.IconAdd
-import com.vayunmathur.library.ui.IconStar
-import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.OutlinedButton
-import com.vayunmathur.library.ui.RadioButton
-import com.vayunmathur.library.ui.AppScaffold
-import com.vayunmathur.library.ui.ScaffoldSearch
-import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.TextButton
-import com.vayunmathur.library.util.sharedContainer
-import com.vayunmathur.library.util.sharedText
-import com.vayunmathur.fooddelivery.network.BitesCustomers
-import com.vayunmathur.fooddelivery.network.BitesMerchants
-import com.vayunmathur.fooddelivery.network.BitesRewards
-import com.vayunmathur.fooddelivery.data.CartItem
-import com.vayunmathur.fooddelivery.data.MerchantDetail
+import com.vayunmathur.fooddelivery.R
 import com.vayunmathur.fooddelivery.data.MenuItem
+import com.vayunmathur.fooddelivery.data.MerchantDetail
 import com.vayunmathur.fooddelivery.data.MerchantRewards
 import com.vayunmathur.fooddelivery.data.SelectedModifier
-import com.vayunmathur.fooddelivery.platform.AppInit
-import androidx.compose.runtime.rememberCoroutineScope
+import com.vayunmathur.library.image.compose.AsyncImage
+import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.EmptyState
+import com.vayunmathur.library.ui.HorizontalDivider
+import com.vayunmathur.library.ui.IconStar
+import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.R as UiR
+import com.vayunmathur.library.ui.ScaffoldSearch
+import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.util.sharedContainer
+import com.vayunmathur.library.util.sharedText
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.launch
 
 /**
  * The menu, with no API call of its own so it can be rendered from a `@Preview` — see
@@ -97,7 +79,7 @@ fun RestaurantContent(
         search = if (loading || merchant == null) null else ScaffoldSearch(
             query = query,
             onQueryChange = { query = it },
-            placeholder = stringResource(R.string.search_menu),
+            placeholder = stringResource(UiR.string.search),
         ),
     ) { padding ->
         if (loading) {
@@ -149,18 +131,30 @@ fun RestaurantContent(
                 }
                 item {
                     Column(Modifier.padding(16.dp)) {
-                        Text(m.name, style = MaterialTheme.typography.headlineSmall,
+                        Text(
+                            m.name,
+                            style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Bold,
-                            modifier = Modifier.sharedText("food-merchant-name-${m.id}"))
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.sharedText("food-merchant-name-${m.id}")
+                        )
                         if (m.merchantTags.isNotEmpty()) {
                             Spacer(Modifier.height(4.dp))
-                            Text(m.merchantTags.joinToString(" · "),
+                            Text(
+                                m.merchantTags.joinToString(" · "),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.sharedText("food-merchant-tags-${m.id}"))
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.sharedText("food-merchant-tags-${m.id}")
+                            )
                         }
                         Spacer(Modifier.height(8.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
                             if ((m.averageRating ?: 0.0) > 0) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     IconStar(Modifier.size(16.dp),
@@ -171,8 +165,14 @@ fun RestaurantContent(
                                 }
                             }
                             if (m.nextOpenWindow.isNotEmpty()) {
-                                Text(m.nextOpenWindow, style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.primary)
+                                Text(
+                                    m.nextOpenWindow,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false),
+                                )
                             }
                             if ((m.rewardsPercentage ?: 0.0) > 0) {
                                 Text(stringResource(R.string.back, (m.rewardsPercentage?.toInt()).toString()),
@@ -194,7 +194,11 @@ fun RestaurantContent(
                 if (sections.isEmpty()) {
                     item {
                         Text(
-                            stringResource(R.string.no_menu_items_match, q),
+                            if (q.isNotEmpty()) {
+                                stringResource(R.string.no_menu_items_match, q)
+                            } else {
+                                stringResource(R.string.no_menu_items)
+                            },
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(16.dp),
@@ -206,10 +210,14 @@ fun RestaurantContent(
                     item {
                         HorizontalDivider(Modifier.padding(horizontal = 16.dp))
                         Spacer(Modifier.height(12.dp))
-                        Text(category.name,
+                        Text(
+                            category.name,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 16.dp))
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        )
                         Spacer(Modifier.height(8.dp))
                     }
                     // An item can sit in more than one category, so the key has to include the

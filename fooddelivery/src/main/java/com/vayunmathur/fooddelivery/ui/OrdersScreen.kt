@@ -1,8 +1,5 @@
 package com.vayunmathur.fooddelivery.ui
 
-import androidx.compose.ui.res.stringResource
-import com.vayunmathur.fooddelivery.R
-import com.vayunmathur.library.ui.R as UiR
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,13 +15,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -32,38 +25,34 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.vayunmathur.library.image.compose.AsyncImage
-import com.vayunmathur.library.ui.AlertDialog
-import com.vayunmathur.library.ui.Button
-import com.vayunmathur.library.ui.Card
-import com.vayunmathur.library.ui.FilterChip
-import com.vayunmathur.library.ui.IconButton
-import com.vayunmathur.library.ui.IconPackage
-import com.vayunmathur.library.ui.IconPerson
-import com.vayunmathur.library.ui.IconStar
-import com.vayunmathur.library.ui.OutlinedButton
-import com.vayunmathur.library.ui.OutlinedTextField
-import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.AppScaffold
-import com.vayunmathur.library.ui.Surface
-import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.TextButton
-import com.vayunmathur.library.util.sharedText
+import com.vayunmathur.fooddelivery.R
+import com.vayunmathur.fooddelivery.data.Order
 import com.vayunmathur.fooddelivery.network.BitesAuth
 import com.vayunmathur.fooddelivery.network.BitesOrders
-import com.vayunmathur.fooddelivery.data.FeedbackRequest
-import com.vayunmathur.fooddelivery.data.Order
 import com.vayunmathur.fooddelivery.platform.AppInit
+import com.vayunmathur.library.image.compose.AsyncImage
+import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.Button
+import com.vayunmathur.library.ui.Card
+import com.vayunmathur.library.ui.DateString
+import com.vayunmathur.library.ui.EmptyState
+import com.vayunmathur.library.ui.IconPackage
+import com.vayunmathur.library.ui.IconPerson
+import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.OutlinedButton
+import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.rememberIs24Hour
+import com.vayunmathur.library.util.sharedText
 import java.util.Locale
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
-import com.vayunmathur.library.ui.DateString
-import com.vayunmathur.library.ui.rememberIs24Hour
 
 @Composable
 fun OrdersScreen(
@@ -111,35 +100,23 @@ internal fun OrdersContent(
     onRateOrder: (Order) -> Unit = {},
     onPickUp: (Order) -> Unit = {},
 ) {
-AppScaffold(topBar = {}, isRefreshing = loading) { padding ->
+    AppScaffold(topBar = {}, isRefreshing = loading) { padding ->
         if (loading) {
             Box(Modifier.fillMaxSize().padding(padding))
         } else if (!isLoggedIn) {
-            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    IconPerson(modifier = Modifier.size(48.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Spacer(Modifier.height(12.dp))
-                    Text(stringResource(R.string.sign_in_to_view_your_orders), style = MaterialTheme.typography.titleMedium)
-                    Spacer(Modifier.height(4.dp))
-                    Text(stringResource(R.string.go_to_account_to_sign_in),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
+            EmptyState(
+                title = stringResource(R.string.sign_in_to_view_your_orders),
+                message = stringResource(R.string.go_to_account_to_sign_in),
+                icon = { IconPerson() },
+                modifier = Modifier.fillMaxSize().padding(padding),
+            )
         } else if (orders.isEmpty()) {
-            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    IconPackage(modifier = Modifier.size(48.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Spacer(Modifier.height(12.dp))
-                    Text(stringResource(R.string.no_orders_yet), style = MaterialTheme.typography.titleMedium)
-                    Spacer(Modifier.height(4.dp))
-                    Text(stringResource(R.string.your_order_history_will_appear_here),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
+            EmptyState(
+                title = stringResource(R.string.no_orders_yet),
+                message = stringResource(R.string.your_order_history_will_appear_here),
+                icon = { IconPackage() },
+                modifier = Modifier.fillMaxSize().padding(padding),
+            )
         } else {
             // uuid is the server's per-order key (every /orders/{uuid}/... endpoint is keyed by
             // it) and the id is already load-bearing as a unique lookup elsewhere
@@ -223,13 +200,24 @@ private fun OrderCard(
                         Spacer(Modifier.width(8.dp))
                     }
                     Column {
-                        Text(merchantName, fontWeight = FontWeight.Bold,
+                        Text(
+                            merchantName,
+                            fontWeight = FontWeight.Bold,
                             style = MaterialTheme.typography.titleSmall,
-                            modifier = Modifier.sharedText("food-order-merchant-${order.id}"))
-                        Text(formatDate(order.createdAt, is24), style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.sharedText("food-order-merchant-${order.id}")
+                        )
+                        Text(
+                            formatDate(order.createdAt, is24),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                 }
+                Spacer(Modifier.width(8.dp))
                 OrdersScreenSection(order.displayStatus)
             }
             Spacer(Modifier.height(8.dp))
@@ -239,14 +227,23 @@ private fun OrderCard(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text("${item.quantity}x ${item.name ?: ""}",
-                            style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            "${item.quantity}x ${item.name ?: ""}",
+                            style = MaterialTheme.typography.bodySmall,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                         if (item.modifiers.isNotEmpty()) {
-                            Text(item.modifiers.mapNotNull { it.name }.joinToString(", "),
+                            Text(
+                                item.modifiers.mapNotNull { it.name }.joinToString(", "),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                         }
                     }
+                    Spacer(Modifier.width(8.dp))
                     Text("$%.2f".format(item.priceDollars * item.quantity),
                         style = MaterialTheme.typography.bodySmall)
                 }

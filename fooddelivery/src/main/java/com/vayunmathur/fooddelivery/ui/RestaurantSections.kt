@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,11 +23,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.fooddelivery.R
 import com.vayunmathur.fooddelivery.data.MenuItem
+import com.vayunmathur.fooddelivery.data.MerchantRewards
 import com.vayunmathur.library.image.compose.AsyncImage
+import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.IconAdd
 import com.vayunmathur.library.ui.IconButton
@@ -33,7 +38,6 @@ import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.fooddelivery.data.MerchantRewards
 
 @Composable
 internal fun MenuItemRow(item: MenuItem, onAdd: () -> Unit) {
@@ -43,8 +47,13 @@ internal fun MenuItemRow(item: MenuItem, onAdd: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
-            Text(item.name, style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Medium)
+            Text(
+                item.name,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
             if (item.description.isNotEmpty()) {
                 Text(item.description, style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -118,16 +127,25 @@ internal fun MerchantRewardsCard(
                 OutlinedButton(onClick = onLeave) { Text(stringResource(R.string.leave_loyalty)) }
             } else {
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    val submitJoin = {
+                        val trimmed = code.trim()
+                        if (trimmed.isNotEmpty()) {
+                            onJoin(trimmed)
+                            code = ""
+                        }
+                    }
                     OutlinedTextField(
                         value = code,
                         onValueChange = { code = it },
                         label = { Text(stringResource(R.string.invite_code)) },
                         singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { submitJoin() }),
                         modifier = Modifier.weight(1f),
                     )
                     Spacer(Modifier.width(8.dp))
-                    com.vayunmathur.library.ui.Button(
-                        onClick = { onJoin(code.trim()); code = "" },
+                    Button(
+                        onClick = submitJoin,
                         enabled = code.isNotBlank(),
                     ) { Text(stringResource(R.string.join)) }
                 }

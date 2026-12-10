@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.fooddelivery.R
 import com.vayunmathur.fooddelivery.data.AddressStore
@@ -92,27 +93,44 @@ internal fun AccountAddressesSection(
                                 Text(
                                     addr.label.ifEmpty { "Address" },
                                     fontWeight = FontWeight.Bold,
-                                    style = MaterialTheme.typography.titleSmall
+                                    style = MaterialTheme.typography.titleSmall,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false),
                                 )
                                 if (addr.isDefault) {
                                     Spacer(Modifier.width(6.dp))
                                     Text(
                                         stringResource(R.string.default_address),
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.primary
+                                        color = MaterialTheme.colorScheme.primary,
+                                        maxLines = 1,
                                     )
                                 }
                             }
                             Text(
                                 addr.addressStreet,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
                             )
-                            Text(
-                                "${addr.addressCity}, ${addr.addressState} ${addr.addressZip}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            val cityStateZip = listOfNotNull(
+                                addr.addressCity.ifEmpty { null },
+                                listOfNotNull(
+                                    addr.addressState.ifEmpty { null },
+                                    addr.addressZip.ifEmpty { null },
+                                ).joinToString(" ").ifEmpty { null },
+                            ).joinToString(", ")
+                            if (cityStateZip.isNotEmpty()) {
+                                Text(
+                                    cityStateZip,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
                         }
                     }
                     IconButton(onClick = {
@@ -143,7 +161,7 @@ internal fun AccountAddressesSection(
                     }
                     TextButton(onClick = {
                         onFormChange(
-                            form.copy(
+                            AddressFormState(
                                 label = addr.label,
                                 street = addr.addressStreet,
                                 city = addr.addressCity,
@@ -179,13 +197,16 @@ internal fun AccountAddressesSection(
                 ) return@AddressFormCard
                 scope.launch {
                     onFormChange(form.copy(saving = true, error = null, triedSubmit = true))
-                    val fullAddress =
-                        "${form.street}, ${form.city}, ${form.state} ${form.zip}"
+                    val street = form.street.trim()
+                    val city = form.city.trim()
+                    val state = form.state.trim()
+                    val zip = form.zip.trim()
+                    val fullAddress = "$street, $city, $state $zip"
                     val coords = geocodeAddress(context, fullAddress)
                     if (coords == null) {
                         onFormChange(
                             form.copy(
-                                error = "Could not verify this address. Check the details and try again.",
+                                error = "Couldn't verify this address",
                                 saving = false,
                                 triedSubmit = true,
                             )
@@ -194,14 +215,14 @@ internal fun AccountAddressesSection(
                     }
                     val addr = SavedAddress(
                         id = form.editing?.id ?: Uuid.random().toString(),
-                        label = form.label,
-                        addressStreet = form.street,
-                        addressCity = form.city,
-                        addressState = form.state,
-                        addressZip = form.zip,
-                        aptUnit = form.aptUnit,
-                        gateCode = form.gateCode,
-                        deliveryInstructions = form.instructions,
+                        label = form.label.trim(),
+                        addressStreet = street,
+                        addressCity = city,
+                        addressState = state,
+                        addressZip = zip,
+                        aptUnit = form.aptUnit.trim(),
+                        gateCode = form.gateCode.trim(),
+                        deliveryInstructions = form.instructions.trim(),
                         latitude = coords.first,
                         longitude = coords.second,
                         isDefault = form.editing?.isDefault ?: addresses.isEmpty()

@@ -4,7 +4,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -12,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.fooddelivery.R
@@ -30,21 +34,33 @@ fun EditProfileDialog(
     onDismiss: () -> Unit,
     onSave: (Customer) -> Unit,
 ) {
-    var firstName by remember { mutableStateOf(customer.firstName) }
-    var lastName by remember { mutableStateOf(customer.lastName) }
-    var email by remember { mutableStateOf(customer.email) }
+    var firstName by remember(customer) { mutableStateOf(customer.firstName) }
+    var lastName by remember(customer) { mutableStateOf(customer.lastName) }
+    var email by remember(customer) { mutableStateOf(customer.email) }
+    val submit = {
+        onSave(
+            customer.copy(
+                firstName = firstName.trim(),
+                lastName = lastName.trim(),
+                email = email.trim(),
+            )
+        )
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.edit_profile)) },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 OutlinedTextField(
                     value = firstName,
                     onValueChange = { firstName = it },
                     label = { Text(stringResource(R.string.first_name)) },
                     singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.PersonName),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.PersonName,
+                        imeAction = ImeAction.Next,
+                    ),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(Modifier.height(8.dp))
@@ -53,7 +69,10 @@ fun EditProfileDialog(
                     onValueChange = { lastName = it },
                     label = { Text(stringResource(R.string.last_name)) },
                     singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.PersonName),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.PersonName,
+                        imeAction = ImeAction.Next,
+                    ),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(Modifier.height(8.dp))
@@ -62,21 +81,17 @@ fun EditProfileDialog(
                     onValueChange = { email = it },
                     label = { Text(stringResource(UiR.string.email)) },
                     singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Email,
+                        imeAction = ImeAction.Done,
+                    ),
+                    keyboardActions = KeyboardActions(onDone = { submit() }),
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
         },
         confirmButton = {
-            Button(onClick = {
-                onSave(
-                    customer.copy(
-                        firstName = firstName.trim(),
-                        lastName = lastName.trim(),
-                        email = email.trim(),
-                    )
-                )
-            }) { Text(stringResource(R.string.save_changes)) }
+            Button(onClick = submit) { Text(stringResource(R.string.save_changes)) }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) }

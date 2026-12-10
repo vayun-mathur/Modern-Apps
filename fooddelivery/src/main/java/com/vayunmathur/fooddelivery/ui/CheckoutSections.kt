@@ -12,11 +12,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.fooddelivery.R
 import com.vayunmathur.fooddelivery.data.CartItem
@@ -47,16 +50,21 @@ internal fun CheckoutOrderSummary(items: List<CartItem>) {
             Column(Modifier.weight(1f)) {
                 Text(
                     "${item.quantity}x ${item.menuItem.name}",
-                    style = MaterialTheme.typography.bodyMedium
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 if (item.selectedModifiers.isNotEmpty()) {
                     Text(
                         item.selectedModifiers.joinToString(", ") { it.name },
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
+            Spacer(Modifier.width(8.dp))
             Text("$%.2f".format(item.totalPrice), style = MaterialTheme.typography.bodyMedium)
         }
     }
@@ -141,12 +149,16 @@ internal fun CheckoutAddressPicker(
                         Text(
                             addr.label.ifEmpty { "Address" },
                             fontWeight = FontWeight.Medium,
-                            style = MaterialTheme.typography.bodyMedium
+                            style = MaterialTheme.typography.bodyMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                         Text(
                             addr.addressStreet,
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
                         )
                         val cityStateZip = listOfNotNull(
                             addr.addressCity.ifEmpty { null },
@@ -157,25 +169,32 @@ internal fun CheckoutAddressPicker(
                             Text(
                                 cityStateZip,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                         if (addr.aptUnit.isNotEmpty()) {
                             Text(
                                 stringResource(R.string.apt_unit_2, addr.aptUnit),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                         if (addr.gateCode.isNotEmpty()) {
                             Text(
                                 stringResource(R.string.gate, addr.gateCode),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
                     if (isSelected) {
+                        Spacer(Modifier.width(8.dp))
                         IconCheck(
                             modifier = Modifier.size(20.dp),
                             tint = MaterialTheme.colorScheme.primary
@@ -191,6 +210,8 @@ internal fun CheckoutAddressPicker(
         value = deliveryInstructions,
         onValueChange = onInstructionsChange,
         label = { Text(stringResource(R.string.delivery_instructions_optional)) },
+        maxLines = 3,
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
         modifier = Modifier.fillMaxWidth()
     )
 }
@@ -261,18 +282,24 @@ internal fun CheckoutDealsPicker(
                 Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(
-                            deal.title, fontWeight = FontWeight.Medium,
-                            style = MaterialTheme.typography.bodyMedium
+                            deal.title,
+                            fontWeight = FontWeight.Medium,
+                            style = MaterialTheme.typography.bodyMedium,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
                         )
                         if (deal.description.isNotEmpty()) {
                             Text(
                                 deal.description,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
                     if (chosen) {
+                        Spacer(Modifier.width(8.dp))
                         IconCheck(
                             modifier = Modifier.size(20.dp),
                             tint = MaterialTheme.colorScheme.primary
@@ -295,6 +322,7 @@ internal fun CheckoutDealsPicker(
         onValueChange = onPromoChange,
         label = { Text(stringResource(R.string.promo_code_optional)) },
         singleLine = true,
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
         modifier = Modifier.fillMaxWidth()
     )
 }

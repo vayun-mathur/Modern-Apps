@@ -92,7 +92,7 @@ fun CheckoutPricingEffect(
             tips = tipCents,
             promoCode = promoCode.trim().ifBlank { null },
             dealId = selectedDealId,
-            deliveryInstructions = deliveryInstructions.ifBlank { null },
+            deliveryInstructions = deliveryInstructions.trim().ifBlank { null },
             gateCode = selectedAddress?.gateCode?.ifBlank { null },
             uuid = lastOrderUuid,
             firstName = customer?.firstName?.ifBlank { null },
@@ -116,9 +116,9 @@ fun CheckoutPricingEffect(
         // don't keep asking the server to update an order it can't find.
         onLastOrderUuidChange(response?.order?.uuid)
         if (response == null) {
-            onErrorChange("Failed to load pricing. Please try again.")
+            onErrorChange("Couldn't load pricing")
         } else if (!response.isServiceable) {
-            onErrorChange("This address is not serviceable for delivery.")
+            onErrorChange("Delivery unavailable for this address")
         } else {
             onCheckoutResponseChange(response)
         }

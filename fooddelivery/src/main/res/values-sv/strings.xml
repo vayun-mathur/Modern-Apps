@@ -18,7 +18,6 @@
     <string name="delivery_instructions_optional">Leveransinstruktioner (valfritt)</string>
     <string name="tip">Dricks</string>
     <string name="promo_code">Rabattkod</string>
-    <string name="search_menu">Sök i menyn</string>
     <string name="no_menu_items_match">Inga menyalternativ matchar ”%1$s”</string>
     <string name="save_changes">Spara ändringar</string>
     <string name="deals">Erbjudanden</string>
