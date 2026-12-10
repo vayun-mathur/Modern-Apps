@@ -231,7 +231,6 @@ class DeepInteractionsPass2Test {
     fun contactListWithAccountLabelsAndSortModes() {
         val actions = RecordingActions()
         val contact = contact()
-        var sortChanged: com.vayunmathur.contacts.domain.ContactSorting.ContactSortMode? = null
         rule.setContent {
             DynamicTheme {
                 ContactListScreen(
@@ -242,14 +241,12 @@ class DeepInteractionsPass2Test {
                     ),
                     actions,
                     sortMode = com.vayunmathur.contacts.domain.ContactSorting.ContactSortMode.LastName,
-                    onSortModeChange = { sortChanged = it },
                 )
             }
         }
         rule.onNodeWithText("Google", substring = true).assertExists()
         rule.onNodeWithText("Aisha", substring = true).performClick()
         assertEquals(listOf(contact), actions.opened)
-        assertEquals(null, sortChanged)
     }
 
     @Test

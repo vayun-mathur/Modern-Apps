@@ -134,6 +134,32 @@ class SettingsInteractionsPass2Test {
     }
 
     @Test
+    fun sortBySettingChangesPersistedSortMode() {
+        val vm = vm()
+        rule.setContent {
+            DynamicTheme { SettingsPage(vm, NavBackStack<Route>(arrayOf(Route.ContactsList))) }
+        }
+        rule.onNode(hasScrollAction()).performScrollToNode(hasText(str(R.string.sort_by), substring = true))
+        rule.onNodeWithText(str(R.string.sort_by), substring = true).assertExists()
+        rule.onNodeWithText(str(R.string.last_name), substring = true).performClick()
+        val deadline = System.nanoTime() + 15_000_000_000L
+        while (System.nanoTime() < deadline) {
+            if (vm.dataStore.getString("sort_mode") ==
+                com.vayunmathur.contacts.domain.ContactSorting.ContactSortMode.LastName.name
+            ) break
+            Thread.sleep(25)
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+        }
+        assertEquals(
+            com.vayunmathur.contacts.domain.ContactSorting.ContactSortMode.LastName.name,
+            vm.dataStore.getString("sort_mode"),
+        )
+        rule.waitUntil(15_000) {
+            vm.sortMode.value == com.vayunmathur.contacts.domain.ContactSorting.ContactSortMode.LastName
+        }
+    }
+
+    @Test
     fun exportAndImportRowsRender() {
         val vm = vm()
         rule.setContent {

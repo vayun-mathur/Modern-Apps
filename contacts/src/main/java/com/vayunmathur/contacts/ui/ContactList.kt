@@ -83,7 +83,6 @@ fun ContactList(
             isLoading = !hasLoadedContacts,
         ),
         sortMode = sortMode,
-        onSortModeChange = viewModel::setSortMode,
         actions = object : ContactsActions by viewModel {
             override fun refreshContacts() = viewModel.loadContacts()
 

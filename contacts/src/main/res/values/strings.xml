@@ -162,6 +162,8 @@
     <string name="display">Display</string>
     <!-- Settings toggle: show account label chips in contact list -->
     <string name="show_account_labels">Show contact accounts</string>
+    <!-- Settings choice: which name field contacts are sorted by -->
+    <string name="sort_by">Sort by</string>
     <!-- EventDatePickerDialog: toggle whether year is included for birthday (yearless birthdays) -->
     <string name="include_year">Include year</string>
     <!-- Dropdown option: use system default app for calling/messaging -->

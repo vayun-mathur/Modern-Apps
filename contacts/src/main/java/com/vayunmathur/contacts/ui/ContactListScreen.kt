@@ -34,7 +34,6 @@ import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.FloatingActionButton
 import com.vayunmathur.library.ui.IconAdd
 import com.vayunmathur.library.ui.IconButton
-import com.vayunmathur.library.ui.IconCheck
 import com.vayunmathur.library.ui.IconClose
 import com.vayunmathur.library.ui.IconDelete
 import com.vayunmathur.library.ui.IconGroup
@@ -42,7 +41,6 @@ import com.vayunmathur.library.ui.IconMove
 import com.vayunmathur.library.ui.IconPerson
 import com.vayunmathur.library.ui.IconShare
 import com.vayunmathur.library.ui.LazyListScaffold
-import com.vayunmathur.library.ui.OverflowMenu
 import com.vayunmathur.library.ui.PopVisibility
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
@@ -60,7 +58,6 @@ fun ContactListScreen(
     state: ContactListUiState,
     actions: ContactsActions,
     sortMode: ContactSortMode = ContactSortMode.FirstName,
-    onSortModeChange: (ContactSortMode) -> Unit = {},
 ) {
     val contacts = state.contacts
     val selectedIds = remember { mutableStateListOf<Long>() }
@@ -135,22 +132,6 @@ fun ContactListScreen(
         actions = {
             IconButton(onClick = { actions.shareContacts(contacts, "all_contacts.vcf") }) {
                 IconShare()
-            }
-            OverflowMenu {
-                Item(
-                    text = stringResource(R.string.first_name),
-                    trailingIcon = if (sortMode == ContactSortMode.FirstName) {
-                        { IconCheck() }
-                    } else null,
-                    onClick = { onSortModeChange(ContactSortMode.FirstName) },
-                )
-                Item(
-                    text = stringResource(R.string.last_name),
-                    trailingIcon = if (sortMode == ContactSortMode.LastName) {
-                        { IconCheck() }
-                    } else null,
-                    onClick = { onSortModeChange(ContactSortMode.LastName) },
-                )
             }
         },
         topBar = {

@@ -36,6 +36,7 @@ import com.vayunmathur.library.ui.LazyListScaffold
 import com.vayunmathur.library.ui.ListItem
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OverflowMenu
+import com.vayunmathur.library.ui.SettingsRadioRow
 import com.vayunmathur.library.ui.SettingsRow
 import com.vayunmathur.library.ui.SettingsSwitchRow
 import com.vayunmathur.library.ui.Switch
@@ -51,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.vayunmathur.contacts.data.isDefaultLocalAccount
 import com.vayunmathur.contacts.data.isLocalAccountType
+import com.vayunmathur.contacts.domain.ContactSorting
 import com.vayunmathur.contacts.platform.ContactAccount
 import com.vayunmathur.contacts.platform.ContactViewModel
 import com.vayunmathur.contacts.platform.setAccountVisibility
@@ -190,6 +192,24 @@ fun SettingsPage(viewModel: ContactViewModel, backStack: NavBackStack<Route>) {
                     title = stringResource(R.string.show_account_labels),
                     checked = showAccountLabels,
                     onCheckedChange = { viewModel.setShowAccountLabels(it) },
+                )
+                HorizontalDivider()
+                val sortMode by viewModel.sortMode.collectAsStateWithLifecycle()
+                Text(
+                    text = stringResource(R.string.sort_by),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(top = 16.dp, bottom = 4.dp)
+                )
+                SettingsRadioRow(
+                    label = stringResource(R.string.first_name),
+                    selected = sortMode == ContactSorting.ContactSortMode.FirstName,
+                    onSelect = { viewModel.setSortMode(ContactSorting.ContactSortMode.FirstName) },
+                )
+                SettingsRadioRow(
+                    label = stringResource(R.string.last_name),
+                    selected = sortMode == ContactSorting.ContactSortMode.LastName,
+                    onSelect = { viewModel.setSortMode(ContactSorting.ContactSortMode.LastName) },
                 )
                 HorizontalDivider()
             }
