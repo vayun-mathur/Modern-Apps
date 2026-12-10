@@ -14,7 +14,7 @@
     <!-- GameBoardScreen give-up confirmation: Title asking whether to abandon the deal. Question -->
     <string name="confirm_give_up_title">Give up this game?</string>
     <!-- GameBoardScreen give-up confirmation: Explains abandoning counts as a loss. Sentence -->
-    <string name="confirm_give_up_message">Giving up counts as a loss and ends this game.</string>
+    <string name="confirm_give_up_message">Counts as a loss.</string>
     <!-- GameScreen TopAppBar / WinOverlay: Label for move counter HUD. Noun -->
     <string name="moves">Moves</string>
     <!-- MainActivity: Klondike draw mode option 1 card. Noun phrase -->
@@ -30,7 +30,7 @@
     <!-- GameConfigDialog: Pyramid mode option relaxed unlimited redeals. Adjective -->
     <string name="mode_relaxed">Relaxed</string>
     <!-- GameConfigDialog: Caption above the Klondike option row choosing how many times the player may go through the draw pile (stock). Noun phrase -->
-    <string name="stock_passes">Passes through the stock</string>
+    <string name="stock_passes">Stock passes</string>
     <!-- GameConfigDialog: Spoken label of the Klondike option allowing unlimited passes through the stock (shown as ∞); KlondikeBoard: spoken label of the empty stock in such a game. Noun phrase -->
     <string name="passes_unlimited">Unlimited passes</string>
     <!-- GameConfigDialog: Spoken label of a Klondike option allowing %1$d passes through the stock (shown as the bare number). Noun phrase -->

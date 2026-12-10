@@ -77,7 +77,7 @@ class KlondikeStockPassesTest {
         composeRule.setContent {
             GameConfigDialog(mode = GameMode.KLONDIKE, onStart = { started = it }, onDismiss = {})
         }
-        composeRule.onNodeWithText("Passes through the stock").assertIsDisplayed()
+        composeRule.onNodeWithText("Stock passes").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Unlimited passes").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("3 passes").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("1 pass").assertIsDisplayed()

@@ -6,8 +6,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -17,14 +17,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.vayunmathur.games.solitaire.R
 import com.vayunmathur.games.solitaire.data.PyramidState
 import com.vayunmathur.games.solitaire.platform.SolitaireActions
 
 private val SelectionColor = Color(0xFFFFC107)
 
 @Composable
-fun PyramidBoard(state: PyramidState, actions: SolitaireActions, modifier: Modifier = Modifier) {
+fun PyramidBoard(
+    state: PyramidState,
+    actions: SolitaireActions,
+    modifier: Modifier = Modifier,
+) {
     BoxWithConstraints(modifier) {
         val cardWidth = (maxWidth - 8.dp) / 7
         val cardHeight = cardWidth * 1.4f
@@ -36,7 +45,7 @@ fun PyramidBoard(state: PyramidState, actions: SolitaireActions, modifier: Modif
             Box(
                 Modifier
                     .fillMaxWidth()
-                    .height(cardHeight + verticalStep * (state.pyramid.size - 1))
+                    .height(cardHeight + verticalStep * (state.pyramid.size - 1)),
             ) {
                 state.pyramid.forEachIndexed { r, row ->
                     row.forEachIndexed { c, card ->
@@ -45,13 +54,13 @@ fun PyramidBoard(state: PyramidState, actions: SolitaireActions, modifier: Modif
                             val xOffset = cardWidth * (c + 3f - r / 2f)
                             val yOffset = verticalStep * r
                             Box(
-                                Modifier.offset(x = xOffset, y = yOffset)
+                                Modifier.offset(x = xOffset, y = yOffset),
                             ) {
                                 SelectableCard(
                                     selected = state.selectedId == id,
                                     onClick = { actions.pyramidTapCard(id) },
                                     cardWidth = cardWidth,
-                                    cardHeight = cardHeight
+                                    cardHeight = cardHeight,
                                 ) {
                                     CardFace(card, cardWidth = cardWidth, cardHeight = cardHeight)
                                 }
@@ -66,7 +75,7 @@ fun PyramidBoard(state: PyramidState, actions: SolitaireActions, modifier: Modif
             Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 // Stock: deal one card to the waste, or recycle when empty
                 // (recycling only in Relaxed mode).
@@ -75,14 +84,17 @@ fun PyramidBoard(state: PyramidState, actions: SolitaireActions, modifier: Modif
                     CardBack(
                         modifier = Modifier.clickable { actions.pyramidDealStock() },
                         cardWidth = cardWidth,
-                        cardHeight = cardHeight
+                        cardHeight = cardHeight,
                     )
                 } else {
+                    val recycleDescription = stringResource(R.string.passes_unlimited)
                     EmptySlot(
-                        modifier = Modifier.clickable(enabled = canRecycle) { actions.pyramidDealStock() },
+                        modifier = Modifier
+                            .clickable(enabled = canRecycle) { actions.pyramidDealStock() }
+                            .semantics { if (canRecycle) contentDescription = recycleDescription },
                         label = if (canRecycle) "↻" else "",
                         cardWidth = cardWidth,
-                        cardHeight = cardHeight
+                        cardHeight = cardHeight,
                     )
                 }
 
@@ -93,7 +105,7 @@ fun PyramidBoard(state: PyramidState, actions: SolitaireActions, modifier: Modif
                         selected = state.selectedId == "waste",
                         onClick = { actions.pyramidTapCard("waste") },
                         cardWidth = cardWidth,
-                        cardHeight = cardHeight
+                        cardHeight = cardHeight,
                     ) {
                         CardFace(wasteTop, cardWidth = cardWidth, cardHeight = cardHeight)
                     }
@@ -110,9 +122,9 @@ fun PyramidBoard(state: PyramidState, actions: SolitaireActions, modifier: Modif
 private fun SelectableCard(
     selected: Boolean,
     onClick: () -> Unit,
-    cardWidth: androidx.compose.ui.unit.Dp,
-    cardHeight: androidx.compose.ui.unit.Dp,
-    content: @Composable () -> Unit
+    cardWidth: Dp,
+    cardHeight: Dp,
+    content: @Composable () -> Unit,
 ) {
     val scale = cardWidth.value / CARD_WIDTH.value
     val corner = (8 * scale).dp
@@ -125,4 +137,3 @@ private fun SelectableCard(
     }
     Box(m) { content() }
 }
-

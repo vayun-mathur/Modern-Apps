@@ -2,25 +2,21 @@ package com.vayunmathur.games.solitaire.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.games.solitaire.R
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.game.GameResultOverlay
 import com.vayunmathur.library.ui.game.formatDuration
+import com.vayunmathur.library.ui.R as UiR
 
-/**
- * Solitaire's win card.
- *
- * A thin wrapper over the shared [GameResultOverlay] — solitaire used to carry its own scrim alpha,
- * corner radius and type sizes, which drifted from the other games for no reason anyone could point at.
- */
+/** Solitaire's win card, delegating to the shared [GameResultOverlay]. */
 @Composable
 fun WinOverlay(
     elapsedSeconds: Int,
     moveCount: Int,
     onNewGame: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
 ) {
     GameResultOverlay(
         title = stringResource(R.string.congratulations),
@@ -33,10 +29,14 @@ fun WinOverlay(
         Text(
             "${stringResource(UiR.string.time)}: ${formatDuration(elapsedSeconds)}",
             style = MaterialTheme.typography.titleMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
         Text(
             "${stringResource(R.string.moves)}: $moveCount",
             style = MaterialTheme.typography.titleMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }

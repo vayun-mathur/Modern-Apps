@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -25,23 +24,26 @@ import com.vayunmathur.games.solitaire.data.KlondikeState
 import com.vayunmathur.games.solitaire.platform.SolitaireActions
 
 @Composable
-fun KlondikeBoard(state: KlondikeState, actions: SolitaireActions, modifier: Modifier = Modifier) {
+fun KlondikeBoard(
+    state: KlondikeState,
+    actions: SolitaireActions,
+    modifier: Modifier = Modifier,
+) {
     BoxWithConstraints(modifier) {
         val cardWidth = (maxWidth - 48.dp) / 7
         val cardHeight = cardWidth * 1.5f
 
-        Box {
         Column {
             Row(
                 Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(2.dp)
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 // Stock
                 if (state.stock.isNotEmpty()) {
                     CardBack(
                         modifier = Modifier.clickable { actions.drawFromStock() },
                         cardWidth = cardWidth,
-                        cardHeight = cardHeight
+                        cardHeight = cardHeight,
                     )
                 } else {
                     // Empty stock: show the passes still to come, like Pyramid's ↻ (#911).
@@ -57,7 +59,7 @@ fun KlondikeBoard(state: KlondikeState, actions: SolitaireActions, modifier: Mod
                             .semantics { if (description.isNotEmpty()) contentDescription = description },
                         label = klondikeStockLabel(passesLeft),
                         cardWidth = cardWidth,
-                        cardHeight = cardHeight
+                        cardHeight = cardHeight,
                     )
                 }
 
@@ -90,7 +92,7 @@ fun KlondikeBoard(state: KlondikeState, actions: SolitaireActions, modifier: Mod
                                     card,
                                     modifier = Modifier.offset(x = fanOffset * index),
                                     cardWidth = cardWidth,
-                                    cardHeight = cardHeight
+                                    cardHeight = cardHeight,
                                 )
                             }
                         }
@@ -99,7 +101,7 @@ fun KlondikeBoard(state: KlondikeState, actions: SolitaireActions, modifier: Mod
                     EmptySlot(cardWidth = cardWidth, cardHeight = cardHeight)
                 }
 
-                Spacer(Modifier.width(cardWidth))
+                Spacer(Modifier.weight(1f))
 
                 // Foundations
                 for (i in 0 until 4) {
@@ -111,7 +113,7 @@ fun KlondikeBoard(state: KlondikeState, actions: SolitaireActions, modifier: Mod
 
             Row(
                 Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(2.dp)
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 for (i in 0 until 7) {
                     TableauColumn(
@@ -120,12 +122,10 @@ fun KlondikeBoard(state: KlondikeState, actions: SolitaireActions, modifier: Mod
                         actions = actions,
                         modifier = Modifier.weight(1f),
                         cardWidth = cardWidth,
-                        cardHeight = cardHeight
+                        cardHeight = cardHeight,
                     )
                 }
             }
-        }
-
         }
     }
 }
@@ -138,15 +138,17 @@ internal const val UNLIMITED_PASSES = Int.MAX_VALUE
  * empty stock cannot be recycled (no redeals left, or nothing in the waste),
  * [UNLIMITED_PASSES] for unlimited games, else the count.
  */
-internal fun klondikePassesLeft(state: KlondikeState): Int? = when {
-    state.waste.isEmpty() || state.redealsRemaining <= 0 -> null
-    state.redealsRemaining == Int.MAX_VALUE -> UNLIMITED_PASSES
-    else -> state.redealsRemaining
-}
+internal fun klondikePassesLeft(state: KlondikeState): Int? =
+    when {
+        state.waste.isEmpty() || state.redealsRemaining <= 0 -> null
+        state.redealsRemaining == Int.MAX_VALUE -> UNLIMITED_PASSES
+        else -> state.redealsRemaining
+    }
 
 /** Empty-stock label: blank when it cannot recycle, ↻ when unlimited, else "↻ n". */
-internal fun klondikeStockLabel(passesLeft: Int?): String = when (passesLeft) {
-    null -> ""
-    UNLIMITED_PASSES -> "↻"
-    else -> "↻ $passesLeft"
-}
+internal fun klondikeStockLabel(passesLeft: Int?): String =
+    when (passesLeft) {
+        null -> ""
+        UNLIMITED_PASSES -> "↻"
+        else -> "↻ $passesLeft"
+    }

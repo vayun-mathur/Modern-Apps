@@ -3,13 +3,8 @@ package com.vayunmathur.games.solitaire.ui.dialogs
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import com.vayunmathur.library.ui.ExperimentalMaterial3Api
-import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.R as UiR
-import com.vayunmathur.library.ui.SegmentedButton
-import com.vayunmathur.library.ui.SegmentedButtonDefaults
-import com.vayunmathur.library.ui.SingleChoiceSegmentedButtonRow
-import com.vayunmathur.library.ui.Text
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -22,6 +17,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.games.solitaire.R
 import com.vayunmathur.games.solitaire.data.DrawMode
@@ -33,44 +29,112 @@ import com.vayunmathur.games.solitaire.data.passes
 import com.vayunmathur.games.solitaire.ui.displayName
 import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.Button
+import com.vayunmathur.library.ui.ExperimentalMaterial3Api
+import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.SegmentedButton
+import com.vayunmathur.library.ui.SegmentedButtonDefaults
+import com.vayunmathur.library.ui.SingleChoiceSegmentedButtonRow
+import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
+import com.vayunmathur.library.ui.R as UiR
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GameConfigDialog(mode: GameMode, onStart: (GameConfig) -> Unit, onDismiss: () -> Unit) {
-    var drawMode by remember { mutableStateOf(DrawMode.DRAW_ONE) }
-    var klondikeDifficulty by remember { mutableStateOf(KlondikeDifficulty.REGULAR) }
-    var relaxed by remember { mutableStateOf(false) }
-    var spiderSuits by remember { mutableIntStateOf(4) }
+    var drawMode by remember(mode) { mutableStateOf(DrawMode.DRAW_ONE) }
+    var klondikeDifficulty by remember(mode) { mutableStateOf(KlondikeDifficulty.REGULAR) }
+    var relaxed by remember(mode) { mutableStateOf(false) }
+    var spiderSuits by remember(mode) { mutableIntStateOf(4) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(mode.displayName()) },
+        title = {
+            Text(
+                mode.displayName(),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
         text = {
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
                 when (mode) {
                     GameMode.KLONDIKE -> {
-                        SingleChoiceSegmentedButtonRow {
-                            listOf(DrawMode.DRAW_ONE to R.string.draw_one, DrawMode.DRAW_THREE to R.string.draw_three).forEachIndexed { idx, (value, label) ->
-                                SegmentedButton(shape = SegmentedButtonDefaults.itemShape(idx, 2), onClick = { drawMode = value }, selected = drawMode == value) { Text(stringResource(label)) }
+                        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                            listOf(
+                                DrawMode.DRAW_ONE to R.string.draw_one,
+                                DrawMode.DRAW_THREE to R.string.draw_three,
+                            ).forEachIndexed { idx, (value, label) ->
+                                SegmentedButton(
+                                    shape = SegmentedButtonDefaults.itemShape(idx, 2),
+                                    onClick = { drawMode = value },
+                                    selected = drawMode == value,
+                                ) {
+                                    Text(
+                                        stringResource(label),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
                             }
                         }
                         KlondikePassesRow(klondikeDifficulty) { klondikeDifficulty = it }
                     }
                     GameMode.SPIDER -> {
-                        SingleChoiceSegmentedButtonRow {
-                            listOf(1 to UiR.string.easy, 2 to UiR.string.medium, 4 to UiR.string.hard).forEachIndexed { idx, (value, label) ->
-                                SegmentedButton(shape = SegmentedButtonDefaults.itemShape(idx, 3), onClick = { spiderSuits = value }, selected = spiderSuits == value) { Text(stringResource(label)) }
+                        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                            listOf(
+                                1 to UiR.string.easy,
+                                2 to UiR.string.medium,
+                                4 to UiR.string.hard,
+                            ).forEachIndexed { idx, (value, label) ->
+                                SegmentedButton(
+                                    shape = SegmentedButtonDefaults.itemShape(idx, 3),
+                                    onClick = { spiderSuits = value },
+                                    selected = spiderSuits == value,
+                                ) {
+                                    Text(
+                                        stringResource(label),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
                             }
                         }
                     }
                     GameMode.PYRAMID -> DifficultyRow(relaxed) { relaxed = it }
                     GameMode.FREECELL -> {}
                 }
-                Button(onClick = { onStart(GameConfig(drawMode = drawMode, klondikeDifficulty = klondikeDifficulty, relaxed = relaxed, spiderSuits = spiderSuits)) }, Modifier.fillMaxWidth()) { Text(stringResource(UiR.string.new_game)) }
             }
         },
-        confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.back)) } }
+        confirmButton = {
+            Button(
+                onClick = {
+                    onStart(
+                        GameConfig(
+                            drawMode = drawMode,
+                            klondikeDifficulty = klondikeDifficulty,
+                            relaxed = relaxed,
+                            spiderSuits = spiderSuits,
+                        ),
+                    )
+                },
+            ) {
+                Text(
+                    stringResource(UiR.string.new_game),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(UiR.string.back))
+            }
+        },
     )
 }
 
@@ -82,9 +146,18 @@ fun GameConfigDialog(mode: GameMode, onStart: (GameConfig) -> Unit, onDismiss: (
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun KlondikePassesRow(selected: KlondikeDifficulty, onChange: (KlondikeDifficulty) -> Unit) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(stringResource(R.string.stock_passes), style = MaterialTheme.typography.labelLarge)
-        SingleChoiceSegmentedButtonRow {
+    Column(
+        Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(
+            stringResource(R.string.stock_passes),
+            style = MaterialTheme.typography.labelLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
             KLONDIKE_DIFFICULTY_ORDER.forEachIndexed { idx, value ->
                 val passes = value.passes()
                 val spoken = if (passes == null) {
@@ -98,7 +171,11 @@ private fun KlondikePassesRow(selected: KlondikeDifficulty, onChange: (KlondikeD
                     selected = selected == value,
                     modifier = Modifier.semantics { contentDescription = spoken },
                 ) {
-                    Text(passes?.toString() ?: "\u221E")
+                    Text(
+                        passes?.toString() ?: "\u221E",
+                        maxLines = 1,
+                        softWrap = false,
+                    )
                 }
             }
         }
@@ -108,9 +185,22 @@ private fun KlondikePassesRow(selected: KlondikeDifficulty, onChange: (KlondikeD
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DifficultyRow(relaxed: Boolean, onChange: (Boolean) -> Unit) {
-    SingleChoiceSegmentedButtonRow {
-        listOf(false to R.string.mode_original, true to R.string.mode_relaxed).forEachIndexed { idx, (value, label) ->
-            SegmentedButton(shape = SegmentedButtonDefaults.itemShape(idx, 2), onClick = { onChange(value) }, selected = relaxed == value) { Text(stringResource(label)) }
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        listOf(
+            false to R.string.mode_original,
+            true to R.string.mode_relaxed,
+        ).forEachIndexed { idx, (value, label) ->
+            SegmentedButton(
+                shape = SegmentedButtonDefaults.itemShape(idx, 2),
+                onClick = { onChange(value) },
+                selected = relaxed == value,
+            ) {
+                Text(
+                    stringResource(label),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }

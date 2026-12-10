@@ -57,7 +57,9 @@ _Install: ./install games/solitaire (dev by default)._
 - com/vayunmathur/games/solitaire/ui/FreeCellTableauColumn.kt
 - com/vayunmathur/games/solitaire/ui/FoundationSlot.kt
 - com/vayunmathur/games/solitaire/ui/FreeCellSlot.kt
-- com/vayunmathur/games/solitaire/ui/CardView.kt
+- com/vayunmathur/games/solitaire/ui/CardFace.kt
+- com/vayunmathur/games/solitaire/ui/CardBack.kt
+- com/vayunmathur/games/solitaire/ui/EmptySlot.kt
 - com/vayunmathur/games/solitaire/ui/DraggableCard.kt — pick-up/tap source; hidden while it is carried or in flight
 - com/vayunmathur/games/solitaire/ui/DropTarget.kt
 - com/vayunmathur/games/solitaire/ui/CardMotionLayer.kt — top-level layer drawing the drag + every flight (outside the scroll clip)

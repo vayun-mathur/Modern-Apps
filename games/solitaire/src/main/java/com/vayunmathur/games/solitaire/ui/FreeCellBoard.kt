@@ -1,7 +1,6 @@
 package com.vayunmathur.games.solitaire.ui
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,16 +14,19 @@ import com.vayunmathur.games.solitaire.data.FreeCellState
 import com.vayunmathur.games.solitaire.platform.SolitaireActions
 
 @Composable
-fun FreeCellBoard(state: FreeCellState, actions: SolitaireActions, modifier: Modifier = Modifier) {
+fun FreeCellBoard(
+    state: FreeCellState,
+    actions: SolitaireActions,
+    modifier: Modifier = Modifier,
+) {
     BoxWithConstraints(modifier) {
         val cardWidth = (maxWidth - 48.dp) / 8
         val cardHeight = cardWidth * 1.4f
 
-        Box {
         Column {
             Row(
                 Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 for (i in 0 until 4) {
                     FreeCellSlot(state.freeCells[i], i, actions, cardWidth = cardWidth, cardHeight = cardHeight)
@@ -38,7 +40,7 @@ fun FreeCellBoard(state: FreeCellState, actions: SolitaireActions, modifier: Mod
 
             Row(
                 Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 for (i in 0 until 8) {
                     FreeCellTableauColumn(
@@ -47,13 +49,10 @@ fun FreeCellBoard(state: FreeCellState, actions: SolitaireActions, modifier: Mod
                         actions = actions,
                         modifier = Modifier.weight(1f),
                         cardWidth = cardWidth,
-                        cardHeight = cardHeight
+                        cardHeight = cardHeight,
                     )
                 }
             }
         }
-
-        }
     }
 }
-
