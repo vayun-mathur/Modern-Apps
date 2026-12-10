@@ -8,22 +8,24 @@ import com.vayunmathur.library.util.DialogPage
 import com.vayunmathur.library.util.FullscreenPage
 import com.vayunmathur.library.util.ListDetailPage
 import com.vayunmathur.library.util.ListPage
+import com.vayunmathur.library.util.LoadingPage
 import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.MorphPage
-import com.vayunmathur.library.util.rememberNavBackStack
-import com.vayunmathur.notes.domain.tagCounts
+import com.vayunmathur.library.util.rememberLoadingNavBackStack
 import com.vayunmathur.notes.domain.tagKey
 import com.vayunmathur.notes.platform.NotesViewModel
 import com.vayunmathur.notes.ui.ExternalNoteScreen
 import com.vayunmathur.notes.ui.InkEditorPage
 import com.vayunmathur.notes.ui.NotePage
 import com.vayunmathur.notes.ui.NotesListPage
+import com.vayunmathur.notes.ui.NotesLoadingScreen
 import com.vayunmathur.notes.ui.dialogs.DeleteTagDialog
 import com.vayunmathur.notes.ui.dialogs.RenameTagDialog
 
 @Composable
 fun Navigation(notesViewModel: NotesViewModel) {
-    val backStack = rememberNavBackStack<Route>(Route.NotesList)
+    val hasLoaded by notesViewModel.hasLoaded.collectAsStateWithLifecycle()
+    val backStack = rememberLoadingNavBackStack<Route>(Route.Loading, hasLoaded, { Route.NotesList })
     val externalOpens by notesViewModel.externalOpens.collectAsStateWithLifecycle()
     val noteOpens by notesViewModel.noteOpens.collectAsStateWithLifecycle()
     LaunchedEffect(externalOpens, noteOpens) {
@@ -37,6 +39,14 @@ fun Navigation(notesViewModel: NotesViewModel) {
         }
     }
     MainNavigation(backStack) {
+        entry<Route.Loading>(metadata = LoadingPage()) {
+            val searchQuery by notesViewModel.searchQuery.collectAsStateWithLifecycle()
+            NotesLoadingScreen(
+                searchQuery = searchQuery,
+                onSearchQueryChange = notesViewModel::setSearchQuery,
+                onCreateNote = { backStack.pushOrReplace(Route.Note(0)) },
+            )
+        }
         entry<Route.NotesList>(metadata = ListPage()) { NotesListPage(backStack, notesViewModel) }
         entry<Route.Note>(metadata = ListDetailPage() + MorphPage()) { NotePage(backStack, notesViewModel, it.id) }
         entry<Route.ExternalNote>(metadata = ListDetailPage()) { ExternalNoteScreen(backStack, notesViewModel, it.uri) }
@@ -44,37 +54,22 @@ fun Navigation(notesViewModel: NotesViewModel) {
             InkEditorPage(backStack, notesViewModel, it.noteId, it.blockId)
         }
         entry<Route.RenameTagDialog>(metadata = DialogPage()) { route ->
-            val notes by notesViewModel.notes.collectAsStateWithLifecycle()
+            val tags by notesViewModel.tagCounts.collectAsStateWithLifecycle()
             RenameTagDialog(
                 tag = route.tag,
-                existingTags = tagCounts(notes.map { it.tags }).map { it.name },
-                onRename = { to ->
-                    val selected = notesViewModel.selectedTag.value
-                    if (selected != null && tagKey(selected) == tagKey(route.tag)) {
-                        notesViewModel.setSelectedTag(to)
-                    }
-                    notesViewModel.renameTag(route.tag, to)
-                },
-                onDismiss = { backStack.pop() },
+                existingTags = tags.map { it.name },
+                onRename = { to -> notesViewModel.renameTag(route.tag, to) },
+                onDismiss = backStack::pop,
             )
         }
         entry<Route.DeleteTagDialog>(metadata = DialogPage()) { route ->
-            val notes by notesViewModel.notes.collectAsStateWithLifecycle()
-            val count =
-                tagCounts(notes.map { it.tags })
-                    .firstOrNull { tagKey(it.name) == tagKey(route.tag) }
-                    ?.count ?: 0
+            val tags by notesViewModel.tagCounts.collectAsStateWithLifecycle()
+            val count = tags.firstOrNull { tagKey(it.name) == tagKey(route.tag) }?.count ?: 0
             DeleteTagDialog(
                 tag = route.tag,
                 count = count,
-                onConfirm = {
-                    val selected = notesViewModel.selectedTag.value
-                    if (selected != null && tagKey(selected) == tagKey(route.tag)) {
-                        notesViewModel.setSelectedTag(null)
-                    }
-                    notesViewModel.deleteTag(route.tag)
-                },
-                onDismiss = { backStack.pop() },
+                onConfirm = { notesViewModel.deleteTag(route.tag) },
+                onDismiss = backStack::pop,
             )
         }
     }

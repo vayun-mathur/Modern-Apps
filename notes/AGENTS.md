@@ -17,7 +17,7 @@ _Install: ./install notes (dev by default)._
 - `.md` import/export — opens files shared from other apps, desktop file-drop, shares notes back out
 - OpenAssistant read/add via `intents/`; local backup/restore via the in-app backup buttons (`BackupButtons`); platform backup via `platform/AppBackupAgent` (key/value `BaseBackupAgent` + `SqlCipherDbCodec`: the DB is exported to plaintext in the backup payload and re-encrypted under the new device's passphrase on restore; `data_extraction_rules.xml` excludes the raw `notes-db`/`passwords-db` files and `secure_prefs` from file copy on both channels, and carries `note_images`/settings/watch store by device transfer)
 **Architecture / data-flow:** `ui/` Compose list/detail → `platform/NotesViewModel` (+ `NotesUiContract`) → `data/NotesRepository` singleton over Room (`Note`/`NoteBlock`/`NoteDatabase`). `MainActivity.onCreateBeforeContent`: cheap repo construction (Room opens lazily on first query) so `Navigation` composes on the first frame; the one-time legacy-notes clear + image `img_<uuid>.jpg → sha256.jpg` migration with block-reference rewrite + tombstone GC run on `Dispatchers.IO` in the background and land through the notes Flow.
-**Entry points + reading order:** `Route` (`NotesList` / `Note(id)` / `ExternalNote(uri)`) → `MainActivity.kt` → `Navigation.kt` → `platform/NotesViewModel.kt` → `data/NotesRepository.kt`.
+**Entry points + reading order:** `Route` (`Loading` / `NotesList` / `Note(id)` / `ExternalNote(uri)`) → `MainActivity.kt` → `Navigation.kt` → `platform/NotesViewModel.kt` → `data/NotesRepository.kt`. `Navigation` starts at `Route.Loading` (`NotesLoadingScreen`) until `NotesViewModel.hasLoaded` flips true on the first DAO emission and initial filter pass, then resolves in place to `Route.NotesList`.
 
 ## One APK, two form factors (phone + watch)
 This module is the single Notes APK for phones and watches: same
@@ -82,6 +82,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/notes/platform/NoteImageStore.kt — content-addressed image copy + migration
 - com/vayunmathur/notes/platform/NoteMarkdownExporter.kt
 ### ui/ — list/detail/ink/external screens
+- com/vayunmathur/notes/ui/NotesLoadingScreen.kt
 - com/vayunmathur/notes/ui/NotesListScreen.kt
 - com/vayunmathur/notes/ui/NotesListPage.kt
 - com/vayunmathur/notes/ui/NoteScreen.kt

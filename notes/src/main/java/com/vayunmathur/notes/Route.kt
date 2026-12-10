@@ -10,6 +10,9 @@ import kotlinx.serialization.Serializable
 /** Navigation destinations for the notes app. */
 @Serializable
 sealed interface Route: NavKey {
+    /** Startup loading destination shown until the initial notes query emits. */
+    @Serializable
+    data object Loading: Route
     /** Notes list destination. */
     @Serializable
     data object NotesList: Route

@@ -117,6 +117,8 @@ class IntentsAndRouteTest {
 
     @Test fun routeSerializationRoundTrips() {
         val json = Json { }
+        val loading = Json.decodeFromString(Route.serializer(), json.encodeToString(Route.serializer(), Route.Loading))
+        assertEquals(Route.Loading, loading)
         val list = Json.decodeFromString(Route.serializer(), json.encodeToString(Route.serializer(), Route.NotesList))
         assertEquals(Route.NotesList, list)
         val note = Json.decodeFromString(Route.serializer(), json.encodeToString(Route.serializer(), Route.Note(77)))

@@ -28,6 +28,7 @@ import com.vayunmathur.notes.domain.TagCount
 import com.vayunmathur.notes.domain.filterIndexedNotes
 import com.vayunmathur.notes.domain.noteSearchHaystack
 import com.vayunmathur.notes.domain.tagCounts as countTags
+import com.vayunmathur.notes.domain.tagKey
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
@@ -56,14 +57,14 @@ class NotesViewModel(
     private val repository: NotesRepository,
 ) : AndroidViewModel(application) {
 
-    private val _hasLoadedNotes = MutableStateFlow(false)
+    private val loadedNotes: StateFlow<Pair<List<Note>, Boolean>> =
+        repository.notes
+            .map { it to true }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList<Note>() to false)
 
-    /** Flips true once the notes DAO emits at least once; the list starts empty. */
-    val hasLoadedNotes: StateFlow<Boolean> = _hasLoadedNotes.asStateFlow()
-
-    val notes: StateFlow<List<Note>> = repository.notes
-        .onEach { _hasLoadedNotes.value = true }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val notes: StateFlow<List<Note>> = loadedNotes
+        .map { it.first }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     /** Every tag across the live notes, most used first: the list filter row and editor autocomplete. */
     val tagCounts: StateFlow<List<TagCount>> = notes
@@ -91,11 +92,19 @@ class NotesViewModel(
      * between frames of typing was the expensive half of list search, and
      * none of it depends on what was typed.
      */
-    private val searchIndex: StateFlow<List<Pair<Note, String>>> =
-        notes
-            .map { all -> all.map { it to noteSearchHaystack(it) } }
+    private val searchIndex: StateFlow<Pair<List<Pair<Note, String>>, Boolean>> =
+        loadedNotes
+            .map { (all, loaded) -> all.map { it to noteSearchHaystack(it) } to loaded }
             .flowOn(Dispatchers.Default)
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList<Pair<Note, String>>() to false)
+
+    private val _hasLoaded = MutableStateFlow(false)
+
+    /** Flips true once the notes DAO emits at least once and initial filtering finishes. */
+    val hasLoaded: StateFlow<Boolean> = _hasLoaded.asStateFlow()
+
+    /** Alias kept for callers checking whether initial notes have loaded. */
+    val hasLoadedNotes: StateFlow<Boolean> = hasLoaded
 
     /**
      * The list the UI draws: [searchIndex] filtered by the debounced query
@@ -105,13 +114,15 @@ class NotesViewModel(
     @OptIn(FlowPreview::class)
     val filteredNotes: StateFlow<List<Note>> = combine(
         searchIndex,
-        _searchQuery.debounce(SEARCH_DEBOUNCE_MS),
+        _searchQuery.debounce { if (it.isEmpty()) 0L else SEARCH_DEBOUNCE_MS },
         _selectedTag,
-    ) { indexed, query, tag ->
-        filterIndexedNotes(indexed, query, tag)
+    ) { (indexed, loaded), query, tag ->
+        filterIndexedNotes(indexed, query, tag) to loaded
     }
         .flowOn(Dispatchers.Default)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        .onEach { (_, loaded) -> if (loaded) _hasLoaded.value = true }
+        .map { it.first }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     // Ids and syncIds deleted from the UI, so a debounced save or dispose-time
     // flush cannot resurrect a note the user just deleted. Never records id 0:
@@ -157,10 +168,18 @@ class NotesViewModel(
     }
 
     fun renameTag(from: String, to: String) {
+        val selected = _selectedTag.value
+        if (selected != null && tagKey(selected) == tagKey(from)) {
+            _selectedTag.value = to
+        }
         viewModelScope.launch(Dispatchers.IO) { repository.renameTag(from, to) }
     }
 
     fun deleteTag(tag: String) {
+        val selected = _selectedTag.value
+        if (selected != null && tagKey(selected) == tagKey(tag)) {
+            _selectedTag.value = null
+        }
         viewModelScope.launch(Dispatchers.IO) { repository.deleteTag(tag) }
     }
 
