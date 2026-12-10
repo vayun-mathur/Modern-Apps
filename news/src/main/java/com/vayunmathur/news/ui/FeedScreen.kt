@@ -1,5 +1,6 @@
 package com.vayunmathur.news.ui
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,20 +13,28 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.Button
+import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.ExpandVisibility
-import com.vayunmathur.library.ui.R as UiR
-import com.vayunmathur.library.ui.ScaffoldSearch
-import com.vayunmathur.library.ui.adaptiveGridCells
-import com.vayunmathur.library.ui.isMediumWidth
 import com.vayunmathur.library.ui.FilterChip
 import com.vayunmathur.library.ui.IconBookmark
 import com.vayunmathur.library.ui.IconButton
+import com.vayunmathur.library.ui.IconLocationOn
+import com.vayunmathur.library.ui.IconNewspaper
+import com.vayunmathur.library.ui.IconSearch
 import com.vayunmathur.library.ui.IconSettings
+import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.R as UiR
+import com.vayunmathur.library.ui.ScaffoldSearch
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.adaptiveGridCells
+import com.vayunmathur.library.ui.isMediumWidth
 import com.vayunmathur.news.R
 import com.vayunmathur.news.data.CachedArticle
 import com.vayunmathur.news.domain.NewsCategory
@@ -121,40 +130,60 @@ internal fun FeedContent(
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
             ExpandVisibility(visible = !searching) {
-            // Category chips (single-select, "All" = no category filter).
-            val categories = (SourceCatalog.categoriesAmong(SourceCatalog.sources) +
-                listOfNotNull(categoryFilter)).distinct()
-                .sortedBy { it.ordinal }
-            LazyRow(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-                item {
-                    FilterChip(
-                        selected = categoryFilter == null,
-                        onClick = { onCategoryFilterChange(null) },
-                        label = { Text(stringResource(R.string.feed_all_categories)) },
-                    )
+                // Category chips (single-select, "All" = no category filter).
+                val categories = remember(categoryFilter) {
+                    (SourceCatalog.categoriesAmong(SourceCatalog.sources) +
+                        listOfNotNull(categoryFilter)).distinct()
+                        .sortedBy { it.ordinal }
                 }
-                items(categories) { category ->
-                    // The Local chip indicates the chosen location, if any.
-                    val label = if (category == NewsCategory.LOCAL && localLocation != null) {
-                        stringResource(
-                            R.string.feed_local_with_location,
-                            localLocation!!.substringBefore(",").trim(),
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    item {
+                        FilterChip(
+                            selected = categoryFilter == null,
+                            onClick = { onCategoryFilterChange(null) },
+                            label = {
+                                Text(
+                                    stringResource(R.string.feed_all_categories),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            },
                         )
-                    } else {
-                        category.label
                     }
-                    FilterChip(
-                        selected = categoryFilter == category,
-                        onClick = { onCategoryFilterChange(category) },
-                        label = { Text(label) },
-                        modifier = Modifier.padding(start = 8.dp),
-                    )
+                    items(categories) { category ->
+                        // The Local chip indicates the chosen location, if any.
+                        val label = if (category == NewsCategory.LOCAL && !localLocation.isNullOrBlank()) {
+                            stringResource(
+                                R.string.feed_local_with_location,
+                                localLocation.substringBefore(",").trim(),
+                            )
+                        } else {
+                            categoryLabel(category)
+                        }
+                        FilterChip(
+                            selected = categoryFilter == category,
+                            onClick = { onCategoryFilterChange(category) },
+                            label = {
+                                Text(
+                                    label,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            },
+                        )
+                    }
                 }
-            }
             }
             if (refreshFailed && !searching) {
                 Text(
                     stringResource(R.string.feed_refresh_failed),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                 )
             }
@@ -162,20 +191,40 @@ internal fun FeedContent(
                 // Local is honest when empty: no location set, or a set
                 // location with no matching downloaded sources — never a
                 // silent fall-back to national/world/other-local news.
+                val needsLocation = !searching &&
+                    categoryFilter == NewsCategory.LOCAL &&
+                    localLocation.isNullOrBlank()
                 val emptyText = when {
                     searching -> stringResource(R.string.feed_search_empty)
-                    categoryFilter == NewsCategory.LOCAL && localLocation.isNullOrBlank() ->
-                        stringResource(R.string.feed_local_no_location)
+                    needsLocation -> stringResource(R.string.feed_local_no_location)
                     categoryFilter == NewsCategory.LOCAL ->
                         stringResource(R.string.feed_local_empty, localLocation!!)
                     else -> stringResource(R.string.feed_empty)
                 }
-                Text(emptyText, modifier = Modifier.padding(16.dp))
-            }
-            // Wide windows get story cards in as many ~280dp columns as fit
-            // (in the two-pane list pane that collapses back to one column);
-            // phones keep the single-column list. Same rows, same actions.
-            if (isMediumWidth()) {
+                EmptyState(
+                    title = emptyText,
+                    modifier = Modifier.weight(1f),
+                    icon = {
+                        when {
+                            searching -> IconSearch()
+                            categoryFilter == NewsCategory.LOCAL -> IconLocationOn()
+                            else -> IconNewspaper()
+                        }
+                    },
+                    action = if (needsLocation) {
+                        {
+                            Button(onClick = onOpenSettings) {
+                                Text(stringResource(R.string.feed_local_open_settings))
+                            }
+                        }
+                    } else {
+                        null
+                    },
+                )
+            } else if (isMediumWidth()) {
+                // Wide windows get story cards in as many ~280dp columns as fit
+                // (in the two-pane list pane that collapses back to one column);
+                // phones keep the single-column list. Same rows, same actions.
                 LazyVerticalGrid(
                     columns = adaptiveGridCells(280.dp),
                     modifier = Modifier.weight(1f).fillMaxSize(),
@@ -190,6 +239,7 @@ internal fun FeedContent(
                             onToggleBookmark = {
                                 if (representativeCached != null) onToggleBookmark(representativeCached)
                             },
+                            bookmarkEnabled = representativeCached != null,
                         )
                     }
                 }
@@ -204,10 +254,20 @@ internal fun FeedContent(
                             onToggleBookmark = {
                                 if (representativeCached != null) onToggleBookmark(representativeCached)
                             },
+                            bookmarkEnabled = representativeCached != null,
                         )
                     }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun categoryLabel(category: NewsCategory): String = when (category) {
+    NewsCategory.WORLD -> stringResource(R.string.category_world)
+    NewsCategory.US -> stringResource(R.string.category_us)
+    NewsCategory.TECHNOLOGY -> stringResource(R.string.category_technology)
+    NewsCategory.SCIENCE -> stringResource(R.string.category_science)
+    NewsCategory.LOCAL -> stringResource(R.string.category_local)
 }

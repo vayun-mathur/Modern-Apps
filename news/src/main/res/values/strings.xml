@@ -2,35 +2,46 @@
 <resources>
     <string name="app_name">News</string>
     <!-- FeedScreen -->
-    <string name="feed_title">News</string>
     <string name="feed_empty">No articles yet. Pull to refresh.</string>
     <string name="feed_all_categories">All</string>
-    <string name="feed_refresh_failed">Could not refresh all sources; showing the cached feed.</string>
-    <string name="feed_search_empty">No downloaded articles match. Search covers titles and articles you have opened.</string>
+    <string name="feed_refresh_failed">Couldn\'t refresh. Showing cached feed.</string>
+    <string name="feed_search_empty">No matching articles.</string>
+    <string name="feed_local_with_location">Local · %1$s</string>
+    <string name="feed_local_no_location">Set your location in Settings for local news.</string>
+    <string name="feed_local_open_settings">Open Settings</string>
+    <string name="feed_local_empty">No news from %1$s yet.</string>
+    <string name="category_world">World</string>
+    <string name="category_us">US</string>
+    <string name="category_technology">Technology</string>
+    <string name="category_science">Science</string>
+    <string name="category_local">Local</string>
+    <string name="time_just_now">now</string>
     <!-- ReaderScreen -->
     <string name="reader_text_smaller">Smaller text</string>
     <string name="reader_text_larger">Larger text</string>
     <string name="reader_serif">Serif</string>
     <string name="reader_sans">Sans</string>
     <string name="reader_loading_failed">Could not load this article.</string>
-    <string name="feed_local_with_location">Local · %1$s</string>
-    <string name="feed_local_no_location">No local location is set, so Local is empty. Set your place in Settings to see news from your area — Local never substitutes national or world news.</string>
-    <string name="feed_local_empty">No downloaded news from %1$s yet. Pull to refresh, or pick a wider place (for example your state or region) in Settings.</string>
     <!-- SettingsScreen -->
     <string name="settings_title">Settings</string>
     <!-- LocalLocationScreen / SettingsScreen setting -->
     <string name="local_location_title">Local news location</string>
-    <string name="local_location_search_placeholder">Search or type a place</string>
-    <string name="local_location_unset">Not set — Local is empty until you choose a place</string>
+    <string name="local_location_unset">Not set</string>
     <string name="local_location_current">Current: %1$s</string>
     <string name="local_location_clear">Tap to clear</string>
     <string name="local_location_use_typed">Use “%1$s”</string>
     <string name="local_location_empty">No places available.</string>
-    <!-- StoryScreen -->
-    <string name="story_not_found">This story is no longer in the downloaded feed.</string>
+    <!-- StoryScreen / StoryRow -->
+    <plurals name="story_sources">
+        <item quantity="one">%d source</item>
+        <item quantity="other">%d sources</item>
+    </plurals>
+    <string name="story_from">from %1$s</string>
+    <string name="story_updated">updated %1$s</string>
+    <string name="story_not_found">Story no longer available.</string>
     <string name="story_summary_label">Summary</string>
     <string name="story_timeline_label">How it developed</string>
     <!-- SavedScreen -->
     <string name="saved_title">Saved for later</string>
-    <string name="saved_empty">Nothing saved yet. Save an article from the reader to read it offline later.</string>
+    <string name="saved_empty">No saved articles.</string>
 </resources>

@@ -41,7 +41,7 @@ class CoreJourneyTest {
         val storyRow = rows.firstOrNull { it.visibleBounds.top > 300 && it.visibleBounds.height() > 60 }
         if (storyRow != null) {
             val b = storyRow.visibleBounds; device.click(b.centerX(), b.centerY())
-            val landed = waitAny(device, "Summary", "How it developed", "1 source", "This story is no longer in the downloaded feed.", "Search")
+            val landed = waitAny(device, "Summary", "How it developed", "1 source", "Story no longer available.", "Search")
             if (landed == "Summary" || landed == "How it developed" || landed == "1 source") {
                 // Open the first article in the reader.
                 val arts = device.findObjects(By.clickable(true))

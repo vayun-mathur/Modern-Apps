@@ -1,6 +1,7 @@
 package com.vayunmathur.news.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,11 +12,15 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.DesktopMaxWidthContainer
+import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.IconBookmark
 import com.vayunmathur.library.ui.IconBookmarkBorder
 import com.vayunmathur.library.ui.IconButton
@@ -69,70 +74,96 @@ internal fun StoryContent(
 ) {
     AppScaffold(title = "", onNavigateBack = onBack) { padding ->
         if (story == null) {
-            Text(
-                stringResource(R.string.story_not_found),
-                modifier = Modifier.padding(padding).padding(16.dp),
+            EmptyState(
+                title = stringResource(R.string.story_not_found),
+                modifier = Modifier.padding(padding),
             )
             return@AppScaffold
         }
         val single = story.articles.size == 1
         DesktopMaxWidthContainer(modifier = Modifier.padding(padding)) {
-        LazyColumn(modifier = Modifier.fillMaxSize()) {
-            item {
-                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                    Text(story.title, style = MaterialTheme.typography.headlineSmall)
-                    val range = buildString {
-                        append(story.sourceCountLabel)
+            LazyColumn(modifier = Modifier.fillMaxSize()) {
+                item {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                        Text(story.title, style = MaterialTheme.typography.headlineSmall)
+                        val sourcesLabel = pluralStringResource(
+                            R.plurals.story_sources,
+                            story.sourceCount,
+                            story.sourceCount,
+                        )
                         val first = relativeTime(story.firstSeenMillis)
                         val latest = relativeTime(story.latestMillis)
-                        if (first.isNotEmpty()) append(" · from $first")
-                        if (latest.isNotEmpty() && latest != first) append(" · updated $latest")
-                    }
-                    Text(
-                        range,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(top = 6.dp),
-                    )
-                    if (story.oneLiner != null) {
+                        val fromPart = if (first.isNotEmpty()) {
+                            stringResource(R.string.story_from, first)
+                        } else {
+                            null
+                        }
+                        val updatedPart = if (latest.isNotEmpty() && latest != first) {
+                            stringResource(R.string.story_updated, latest)
+                        } else {
+                            null
+                        }
+                        val range = listOfNotNull(sourcesLabel, fromPart, updatedPart).joinToString(" · ")
                         Text(
-                            stringResource(R.string.story_summary_label),
-                            style = MaterialTheme.typography.labelMedium,
-                            modifier = Modifier.padding(top = 10.dp),
-                        )
-                        Text(story.oneLiner!!, style = MaterialTheme.typography.bodyMedium)
-                    }
-                    if (!single) {
-                        Text(
-                            stringResource(R.string.story_timeline_label),
-                            style = MaterialTheme.typography.labelLarge,
-                            modifier = Modifier.padding(top = 14.dp, bottom = 4.dp),
-                        )
-                    }
-                }
-            }
-            items(story.articles, key = { it.url }) { article ->
-                val cached = cachedByUrl[article.url]
-                Row(
-                    modifier = Modifier.fillMaxWidth()
-                        .clickable { onOpenArticle(article.url) }.padding(horizontal = 16.dp, vertical = 10.dp),
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            "${SourceCatalog.byId(article.sourceId)?.name ?: article.sourceId} · ${relativeTime(article.publishedAtMillis)}",
+                            range,
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(top = 6.dp),
                         )
-                        Text(article.title, style = MaterialTheme.typography.titleMedium)
+                        if (story.oneLiner != null) {
+                            Text(
+                                stringResource(R.string.story_summary_label),
+                                style = MaterialTheme.typography.labelMedium,
+                                modifier = Modifier.padding(top = 10.dp),
+                            )
+                            Text(story.oneLiner!!, style = MaterialTheme.typography.bodyMedium)
+                        }
+                        if (!single) {
+                            Text(
+                                stringResource(R.string.story_timeline_label),
+                                style = MaterialTheme.typography.labelLarge,
+                                modifier = Modifier.padding(top = 14.dp, bottom = 4.dp),
+                            )
+                        }
                     }
-                    if (cached != null) {
-                        IconButton(onClick = { onToggleBookmark(cached) }) {
-                            if (cached.bookmarked) IconBookmark() else IconBookmarkBorder()
+                }
+                items(story.articles, key = { it.url }) { article ->
+                    val cached = cachedByUrl[article.url]
+                    Row(
+                        modifier = Modifier.fillMaxWidth()
+                            .clickable { onOpenArticle(article.url) }
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            val sourceName = SourceCatalog.byId(article.sourceId)?.name ?: article.sourceId
+                            val whenText = relativeTime(article.publishedAtMillis)
+                            val meta = if (whenText.isNotEmpty()) "$sourceName · $whenText" else sourceName
+                            Text(
+                                meta,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                article.title,
+                                style = MaterialTheme.typography.titleMedium,
+                                maxLines = 3,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        if (cached != null) {
+                            IconButton(onClick = { onToggleBookmark(cached) }) {
+                                if (cached.bookmarked) IconBookmark() else IconBookmarkBorder()
+                            }
                         }
                     }
                 }
             }
-        }
         }
     }
 }

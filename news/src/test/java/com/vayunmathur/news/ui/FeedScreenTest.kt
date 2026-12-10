@@ -86,9 +86,7 @@ class FeedScreenTest {
         ShadowSystemClock.advanceBy(Duration.ofMillis(300))
         org.robolectric.Shadows.shadowOf(Looper.getMainLooper()).idle()
         rule.waitForIdle()
-        rule.onNodeWithText(
-            "No downloaded articles match. Search covers titles and articles you have opened."
-        ).assertIsDisplayed()
+        rule.onNodeWithText("No matching articles.").assertIsDisplayed()
         // Clearing returns to feed mode: placeholder back, source chips back.
         // (Asserted this way, not via the empty-feed text: the shared test DB
         // may hold articles from repository tests in a full-suite run.)
@@ -101,7 +99,10 @@ class FeedScreenTest {
         rule.onNodeWithText("All").assertIsDisplayed()
     }
 
-    private fun setLocalEmpty(location: String?) {
+    private fun setLocalEmpty(
+        location: String?,
+        onOpenSettings: () -> Unit = {},
+    ) {
         rule.setContent {
             FeedContent(
                 stories = emptyList(), searchStories = emptyList(), cachedByUrl = emptyMap(),
@@ -109,25 +110,22 @@ class FeedScreenTest {
                 categoryFilter = com.vayunmathur.news.domain.NewsCategory.LOCAL,
                 localLocation = location, searchQuery = "",
                 onSearchQueryChange = {}, onRefresh = {}, onCategoryFilterChange = {},
-                onToggleBookmark = {}, onOpenSaved = {}, onOpenStory = {}, onOpenSettings = {},
+                onToggleBookmark = {}, onOpenSaved = {}, onOpenStory = {}, onOpenSettings = onOpenSettings,
             )
         }
     }
 
     @Test fun localWithoutLocationSaysItIsEmptyUntilSet() {
-        setLocalEmpty(null)
-        rule.onNodeWithText(
-            "No local location is set, so Local is empty. Set your place in Settings to see " +
-                "news from your area — Local never substitutes national or world news."
-        ).assertIsDisplayed()
+        var openedSettings = 0
+        setLocalEmpty(null, onOpenSettings = { openedSettings++ })
+        rule.onNodeWithText("Set your location in Settings for local news.").assertIsDisplayed()
+        rule.onNodeWithText("Open Settings").assertIsDisplayed().performClick()
+        assertEquals(1, openedSettings)
     }
 
     @Test fun localWithLocationButNoNewsNamesThePlace() {
         setLocalEmpty("Chicago, Illinois, United States")
-        rule.onNodeWithText(
-            "No downloaded news from Chicago, Illinois, United States yet. Pull to refresh, " +
-                "or pick a wider place (for example your state or region) in Settings."
-        ).assertIsDisplayed()
+        rule.onNodeWithText("No news from Chicago, Illinois, United States yet.").assertIsDisplayed()
     }
 
     @Test fun topBarActionsNavigate() {

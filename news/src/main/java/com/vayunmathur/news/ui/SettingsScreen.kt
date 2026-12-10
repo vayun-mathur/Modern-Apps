@@ -1,18 +1,10 @@
 package com.vayunmathur.news.ui
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import com.vayunmathur.library.ui.AppScaffold
-import com.vayunmathur.library.ui.DesktopMaxWidthContainer
-import com.vayunmathur.library.ui.ListItem
-import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.SettingsPage
 import com.vayunmathur.news.R
 import com.vayunmathur.news.platform.NewsViewModel
 
@@ -46,20 +38,14 @@ internal fun SettingsContent(
     onBack: () -> Unit,
     onOpenLocalLocation: () -> Unit,
 ) {
-    AppScaffold(
+    SettingsPage(
         title = stringResource(R.string.settings_title),
         onNavigateBack = onBack,
-    ) { padding ->
-        DesktopMaxWidthContainer(modifier = Modifier.padding(padding)) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.local_location_title)) },
-                supportingContent = {
-                    Text(localLocation ?: stringResource(R.string.local_location_unset))
-                },
-                modifier = Modifier.clickable { onOpenLocalLocation() },
-            )
-        }
-        }
+    ) {
+        Action(
+            title = stringResource(R.string.local_location_title),
+            description = localLocation ?: stringResource(R.string.local_location_unset),
+            onClick = onOpenLocalLocation,
+        )
     }
 }

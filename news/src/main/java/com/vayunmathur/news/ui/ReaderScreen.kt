@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.sp
 import com.vayunmathur.library.image.compose.AsyncImage
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.DesktopMaxWidthContainer
+import com.vayunmathur.library.ui.ErrorState
 import com.vayunmathur.library.ui.IconBookmark
 import com.vayunmathur.library.ui.IconBookmarkBorder
 import com.vayunmathur.library.ui.IconButton
@@ -29,8 +30,10 @@ import com.vayunmathur.library.ui.IconTextTool
 import com.vayunmathur.library.ui.IconZoomIn
 import com.vayunmathur.library.ui.IconZoomOut
 import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.news.R
+import com.vayunmathur.news.data.NewsPrefs
 import com.vayunmathur.news.domain.ArticleBlock
 import com.vayunmathur.news.platform.NewsViewModel
 
@@ -59,6 +62,7 @@ fun ReaderScreen(viewModel: NewsViewModel, url: String, onBack: () -> Unit) {
         onToggleBookmark = viewModel::toggleReaderBookmark,
         onTextSp = viewModel::setReaderTextSp,
         onSerif = viewModel::setReaderSerif,
+        onRetry = { viewModel.openArticle(url) },
         onBack = onBack,
     )
 }
@@ -79,41 +83,58 @@ internal fun ReaderContent(
     onTextSp: (Int) -> Unit,
     onSerif: (Boolean) -> Unit,
     onBack: () -> Unit,
+    onRetry: () -> Unit = {},
 ) {
+    val scrollState = rememberScrollState()
+    LaunchedEffect(body?.url) {
+        if (body != null) scrollState.scrollTo(0)
+    }
     AppScaffold(
         // No generic "Article" title: the article's own headline is in
         // the content, so the bar carries only back navigation (the
         // empty-title placement the feed uses for its search bar).
         title = "",
         onNavigateBack = onBack,
+        isRefreshing = body == null && !error,
+        refreshEnabled = false,
     ) { padding ->
+        if (error) {
+            ErrorState(
+                title = stringResource(R.string.reader_loading_failed),
+                retryLabel = stringResource(UiR.string.retry),
+                onRetry = onRetry,
+                modifier = Modifier.padding(padding),
+            )
+            return@AppScaffold
+        }
         // Article text keeps a comfortable measure on wide windows instead
         // of stretching edge to edge; the scroll and actions are unchanged.
         DesktopMaxWidthContainer(modifier = Modifier.padding(padding)) {
-        Column(
-            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 12.dp),
-        ) {
             if (body != null) {
-                Text(body!!.title, style = MaterialTheme.typography.headlineMedium)
-                if (!body!!.byline.isNullOrBlank()) {
-                    Text(
-                        body!!.byline!!, style = MaterialTheme.typography.labelLarge,
-                        modifier = Modifier.padding(top = 6.dp),
+                Column(
+                    modifier = Modifier.fillMaxSize().verticalScroll(scrollState)
+                        .padding(horizontal = 20.dp, vertical = 12.dp),
+                ) {
+                    Text(body.title, style = MaterialTheme.typography.headlineMedium)
+                    if (!body.byline.isNullOrBlank()) {
+                        Text(
+                            body.byline,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 6.dp),
+                        )
+                    }
+                    ReaderActionRow(
+                        bookmarked = bookmarked,
+                        textSp = textSp,
+                        serif = serif,
+                        onToggleBookmark = onToggleBookmark,
+                        onTextSp = onTextSp,
+                        onSerif = onSerif,
                     )
+                    ReaderBody(textSp = textSp, serif = serif, blocks = body.blocks)
                 }
             }
-            ReaderActionRow(
-                bookmarked = bookmarked, textSp = textSp, serif = serif,
-                onToggleBookmark = onToggleBookmark,
-                onTextSp = onTextSp, onSerif = onSerif,
-            )
-            when {
-                error -> Text(stringResource(R.string.reader_loading_failed))
-                body == null -> Text("…")
-                else -> ReaderBody(textSp = textSp, serif = serif, blocks = body!!.blocks)
-            }
-        }
         }
     }
 }
@@ -154,12 +175,14 @@ private fun ReaderActionRow(
         }
         IconButton(
             onClick = { onTextSp(textSp - 1) },
+            enabled = textSp > NewsPrefs.MIN_TEXT_SP,
             modifier = Modifier.semantics { contentDescription = smallerDescription },
         ) {
             IconZoomOut()
         }
         IconButton(
             onClick = { onTextSp(textSp + 1) },
+            enabled = textSp < NewsPrefs.MAX_TEXT_SP,
             modifier = Modifier.semantics { contentDescription = largerDescription },
         ) {
             IconZoomIn()

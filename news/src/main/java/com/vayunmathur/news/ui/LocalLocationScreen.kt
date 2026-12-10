@@ -13,10 +13,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.DesktopMaxWidthContainer
+import com.vayunmathur.library.ui.EmptyState
+import com.vayunmathur.library.ui.IconClear
 import com.vayunmathur.library.ui.ListItem
+import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.ScaffoldSearch
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.news.R
@@ -79,53 +84,81 @@ internal fun LocalLocationContent(
         search = ScaffoldSearch(
             query = query,
             onQueryChange = { query = it },
-            placeholder = stringResource(R.string.local_location_search_placeholder),
+            placeholder = stringResource(UiR.string.search),
         ),
     ) { padding ->
+        if (current == null && filtered.isEmpty() && trimmed.isEmpty()) {
+            EmptyState(
+                title = stringResource(R.string.local_location_empty),
+                modifier = Modifier.padding(padding),
+            )
+            return@AppScaffold
+        }
         DesktopMaxWidthContainer(modifier = Modifier.padding(padding)) {
-        LazyColumn(modifier = Modifier.fillMaxSize()) {
-            if (current != null) {
-                item {
-                    ListItem(
-                        headlineContent = { Text(stringResource(R.string.local_location_current, current!!)) },
-                        supportingContent = { Text(stringResource(R.string.local_location_clear)) },
-                        modifier = Modifier.clickable {
-onSelect(null)
-                        },
-                    )
-                }
-            }
-            if (trimmed.isNotEmpty() && !exactOffered) {
-                item {
-                    ListItem(
-                        headlineContent = {
-                            Text(stringResource(R.string.local_location_use_typed, trimmed))
-                        },
-                        modifier = Modifier.clickable {
-onSelect(trimmed)
-                        },
-                    )
-                }
-            }
-            grouped.forEach { (country, regions) ->
-                if (country.isNotEmpty()) {
-                    item(key = "country-$country") {
-                        Text(country, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+            LazyColumn(modifier = Modifier.fillMaxSize()) {
+                if (current != null) {
+                    item {
+                        ListItem(
+                            headlineContent = {
+                                Text(
+                                    stringResource(R.string.local_location_current, current),
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            },
+                            supportingContent = {
+                                Text(
+                                    stringResource(R.string.local_location_clear),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            },
+                            trailingContent = { IconClear(contentDescription = null) },
+                            modifier = Modifier.clickable { onSelect(null) },
+                        )
                     }
                 }
-                items(regions, key = { it }) { region ->
-                    ListItem(
-                        headlineContent = { Text(region) },
-                        modifier = Modifier.clickable {
-onSelect(region)
-                        },
-                    )
+                if (trimmed.isNotEmpty() && !exactOffered) {
+                    item {
+                        ListItem(
+                            headlineContent = {
+                                Text(
+                                    stringResource(R.string.local_location_use_typed, trimmed),
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            },
+                            modifier = Modifier.clickable { onSelect(trimmed) },
+                        )
+                    }
+                }
+                grouped.forEach { (country, regions) ->
+                    if (country.isNotEmpty()) {
+                        item(key = "country-$country") {
+                            Text(
+                                country,
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp),
+                            )
+                        }
+                    }
+                    items(regions, key = { it }) { region ->
+                        ListItem(
+                            headlineContent = {
+                                Text(
+                                    region,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            },
+                            modifier = Modifier.clickable { onSelect(region) },
+                        )
+                    }
                 }
             }
-            if (filtered.isEmpty() && trimmed.isEmpty()) {
-                item { Text(stringResource(R.string.local_location_empty), modifier = Modifier.padding(16.dp)) }
-            }
-        }
         }
     }
 }
