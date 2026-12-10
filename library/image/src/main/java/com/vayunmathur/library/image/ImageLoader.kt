@@ -14,6 +14,7 @@ import com.vayunmathur.library.image.fetchers.FetchResult
 import com.vayunmathur.library.image.fetchers.Fetcher
 import com.vayunmathur.library.image.fetchers.FileFetcher
 import com.vayunmathur.library.image.util.sha256
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
@@ -198,7 +199,9 @@ class ImageLoader private constructor(
         }
 
     private fun memoryHit(scope: LoadScope): ImageResult? {
-        val cached = runCatching { memoryCache?.get(scope.cacheKey) }.getOrNull() ?: return null
+        val cached = runCatching { memoryCache?.get(scope.cacheKey) }.getOrNull()
+            ?.takeIf { !it.isRecycled }
+            ?: return null
         return ImageResult.Success(
             cached,
             isFromMemory = true,
@@ -209,7 +212,13 @@ class ImageLoader private constructor(
     private suspend fun diskHit(scope: LoadScope): ImageResult? {
         val cache = diskCache
         if (cache == null || scope.isLocal) return null
-        val diskBytes = runCatching { cache.get(scope.diskKey) }.getOrNull() ?: return null
+        val diskBytes = try {
+            cache.get(scope.diskKey)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        } ?: return null
         scope.diskBytes = diskBytes
         val decoded = decodeBytes(diskBytes, scope.request) ?: return null
         return bitmapResult(decoded, scope, ImageResult.DataSource.DISK)
@@ -217,14 +226,23 @@ class ImageLoader private constructor(
 
     private suspend fun videoHit(scope: LoadScope): ImageResult? {
         if (scope.request.videoFrameMillis == null) return null
-        val videoBmp = runCatching {
+        val videoBmp = try {
             VideoFrameDecoder.decode(scope.request, scope.context)
-        }.getOrNull() ?: return null
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        } ?: return null
         return bitmapResult(videoBmp, scope, ImageResult.DataSource.MEMORY)
     }
 
-    private suspend fun resolveFromFetchers(scope: LoadScope): ImageResult? =
-        runCatching { resolveFromFetchersOrNull(scope) }.getOrElse { ImageResult.Error(it) }
+    private suspend fun resolveFromFetchers(scope: LoadScope): ImageResult? = try {
+        resolveFromFetchersOrNull(scope)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (t: Throwable) {
+        ImageResult.Error(t)
+    }
 
     private suspend fun resolveFromFetchersOrNull(scope: LoadScope): ImageResult? =
         when (val outcome = collectFetchOutcome(scope)) {
@@ -234,9 +252,13 @@ class ImageLoader private constructor(
 
     private suspend fun collectFetchOutcome(scope: LoadScope): FetchOutcome {
         for (fetcher in fetchers) {
-            val result = runCatching {
+            val result = try {
                 fetcher.fetch(scope.request.data, scope.context)
-            }.getOrNull() ?: continue
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            } ?: continue
             return classifyFetchResult(result, scope)
         }
         return FetchOutcome.PendingBytes
@@ -341,6 +363,8 @@ class ImageLoader private constructor(
         for (t in request.transformations) {
             try {
                 current = t.transform(current, request.size ?: Size.Original)
+            } catch (e: CancellationException) {
+                throw e
             } catch (_: Exception) {}
         }
         return current

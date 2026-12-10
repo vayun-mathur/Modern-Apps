@@ -248,10 +248,16 @@ object BitmapDecoder {
         // (file/content/bytes) showed rotated JPEGs sideways. Apply the
         // correction to the already-sampled bitmap (sampling is unchanged).
         val oriented = applyExifOrientation(bmp, readExifOrientation(bytes))
-        // If hardware requested, convert roughly by copying with HARDWARE.
+        // If hardware requested, convert by copying with HARDWARE and recycle the software copy.
         if (allowHardware) {
             return try {
-                oriented.copy(Bitmap.Config.HARDWARE, false) ?: oriented
+                val hw = oriented.copy(Bitmap.Config.HARDWARE, false)
+                if (hw != null && hw !== oriented) {
+                    oriented.recycle()
+                    hw
+                } else {
+                    oriented
+                }
             } catch (_: Exception) { oriented }
         }
         return oriented

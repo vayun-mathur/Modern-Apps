@@ -71,6 +71,9 @@ class SvgDeepTest {
         assertNotNull(combined)
         combined.getValues(v)
         assertEquals(2f, v[Matrix.MSCALE_X])
+        // SVG order is left-to-right matrix multiplication: translate(5,5) * scale(2) -> tx = 5, not 10.
+        assertEquals(5f, v[Matrix.MTRANS_X])
+        assertEquals(5f, v[Matrix.MTRANS_Y])
 
         assertNull(parseTransform(null))
         assertNull(parseTransform(""))

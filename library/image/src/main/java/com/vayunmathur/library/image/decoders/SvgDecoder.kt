@@ -67,8 +67,9 @@ object SvgDecoder {
 
     private fun resolveOutputSize(request: ImageRequest): Pair<Int, Int> {
         val reqSize = request.size
-        if (reqSize != null && !reqSize.isOriginal()) {
-            return reqSize.width to reqSize.height
+        if (reqSize != null && !reqSize.isOriginal() && reqSize.width > 0 && reqSize.height > 0) {
+            return reqSize.width.coerceAtMost(BitmapDecoder.MAX_ORIGINAL_DIMENSION) to
+                reqSize.height.coerceAtMost(BitmapDecoder.MAX_ORIGINAL_DIMENSION)
         }
         return DEFAULT_OUTPUT_DIMENSION to DEFAULT_OUTPUT_DIMENSION
     }
@@ -212,8 +213,9 @@ internal fun parseTransform(tr: String?): Matrix? {
         .mapNotNull { parseTransformOperation(it) }
         .toList()
     if (operations.isEmpty()) return null
+    // SVG transforms compose left-to-right: `T1 T2` means M = T1 * T2 (preConcat).
     for (operation in operations) {
-        result.postConcat(operation)
+        result.preConcat(operation)
     }
     return result
 }

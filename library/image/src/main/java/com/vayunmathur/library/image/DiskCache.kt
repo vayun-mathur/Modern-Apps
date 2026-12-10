@@ -62,21 +62,23 @@ class DiskCache internal constructor(
 
         val file = fileFor(key)
         val delta = stripeFor(key).withLock {
+            var tmp: File? = null
             try {
                 directory.ensureExists()
                 val previous = if (file.exists()) file.length() else 0L
-                // atomic write via temp
-                val tmp = File(directory, "${file.name}$TMP_MARKER${System.nanoTime()}")
-                tmp.writeBytes(bytes)
-                if (file.exists()) file.delete()
-                if (!tmp.renameTo(file)) {
-                    tmp.delete()
-                    // The old file was already deleted above, so account for it.
-                    -previous
+                // Atomic write via sibling temp file; POSIX renameTo replaces in place
+                // without deleting the existing cache entry first.
+                val temp = File(directory, "${file.name}$TMP_MARKER${System.nanoTime()}")
+                tmp = temp
+                temp.writeBytes(bytes)
+                if (!temp.renameTo(file)) {
+                    temp.delete()
+                    0L
                 } else {
                     bytes.size.toLong() - previous
                 }
             } catch (_: Exception) {
+                tmp?.delete()
                 return
             }
         }
