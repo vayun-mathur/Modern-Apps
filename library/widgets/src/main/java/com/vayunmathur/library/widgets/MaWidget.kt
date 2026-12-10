@@ -12,6 +12,7 @@ import androidx.glance.layout.Box
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.text.Text
 import com.vayunmathur.library.log.Log
+import kotlinx.coroutines.CancellationException
 
 /**
  * Shared Glance widget shell for every Modern App widget.
@@ -72,6 +73,8 @@ abstract class MaWidget<D> : GlanceAppWidget() {
     final override suspend fun provideGlance(context: Context, id: GlanceId) {
         val data = try {
             loadData(context, id)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.error(logTag, "loadData failed", e)
             provideContent {
@@ -87,6 +90,8 @@ abstract class MaWidget<D> : GlanceAppWidget() {
                     Content(data)
                 }
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.error(logTag, "provideContent failed", e)
             try {
@@ -95,6 +100,8 @@ abstract class MaWidget<D> : GlanceAppWidget() {
                         FallbackContent()
                     }
                 }
+            } catch (ce: CancellationException) {
+                throw ce
             } catch (_: Throwable) {
             }
         }
@@ -109,6 +116,8 @@ abstract class MaWidget<D> : GlanceAppWidget() {
                     PreviewContent()
                 }
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.error(logTag, "providePreview failed", e)
             try {
@@ -117,6 +126,8 @@ abstract class MaWidget<D> : GlanceAppWidget() {
                         FallbackContent()
                     }
                 }
+            } catch (ce: CancellationException) {
+                throw ce
             } catch (_: Throwable) {
             }
         }

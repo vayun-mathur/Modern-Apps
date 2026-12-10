@@ -19,11 +19,14 @@ import kotlin.math.max
  * scaled to fill [sizePx] while keeping its aspect ratio and staying centred.
  */
 fun RoundedPolygon.toWidgetBitmap(sizePx: Int, @ColorInt color: Int): Bitmap {
+    require(sizePx > 0) { "sizePx must be positive: $sizePx" }
     // Exact (not control-point) bounds, so the shape touches the edges of the bitmap.
     val bounds = calculateBounds(approximate = false)
     val width = bounds[2] - bounds[0]
     val height = bounds[3] - bounds[1]
-    val scale = sizePx / max(width, height)
+    val span = max(width, height)
+    if (span <= 0f || !span.isFinite()) return createBitmap(sizePx, sizePx)
+    val scale = sizePx / span
 
     val path = toPath().apply {
         transform(
