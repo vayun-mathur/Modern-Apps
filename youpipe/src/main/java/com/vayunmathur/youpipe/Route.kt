@@ -6,6 +6,10 @@ import kotlinx.serialization.Serializable
 /** Contract for route. */
 @Serializable
 sealed interface Route : NavKey {
+    /** Startup loading destination shown until initial local Room data has loaded. */
+    @Serializable
+    data object Loading : Route
+
     /** Home tab (search / recommendations feed). */
     @Serializable
     data object Home : Route

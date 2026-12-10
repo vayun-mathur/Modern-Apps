@@ -1,12 +1,14 @@
 package com.vayunmathur.youpipe.ui.tv
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.library.tv.TvAppFrame
 import com.vayunmathur.library.tv.TvIcon
 import com.vayunmathur.library.tv.TvRouteDestination
@@ -18,10 +20,11 @@ import com.vayunmathur.library.ui.IconSettings
 import com.vayunmathur.library.ui.IconSubscriptions
 import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.util.DialogPage
+import com.vayunmathur.library.util.LoadingPage
 import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.SiblingPage
-import com.vayunmathur.library.util.rememberNavBackStack
+import com.vayunmathur.library.util.rememberLoadingNavBackStack
 import com.vayunmathur.youpipe.platform.DEFAULT_PAGE_ALL_SUBSCRIPTIONS
 import com.vayunmathur.youpipe.platform.DEFAULT_PAGE_DOWNLOADS
 import com.vayunmathur.youpipe.platform.DEFAULT_PAGE_HISTORY
@@ -46,7 +49,15 @@ import com.vayunmathur.youpipe.platform.YouPipeViewModel
  */
 @Composable
 fun TvNavigation(ypvm: YouPipeViewModel, initialBackStack: List<TvRoute> = listOf(TvRoute.Home)) {
-    val backStack = rememberNavBackStack(initialBackStack)
+    val hasLoaded by ypvm.hasLoaded.collectAsStateWithLifecycle()
+    val targetRoot = initialBackStack.firstOrNull()?.takeUnless { it is TvRoute.Loading } ?: TvRoute.Home
+    val extraRoutes = initialBackStack.drop(1).filterNot { it is TvRoute.Loading }
+    val backStack = rememberLoadingNavBackStack(
+        loading = TvRoute.Loading,
+        ready = hasLoaded,
+        target = { targetRoot },
+        extra = extraRoutes,
+    )
     // The remote map lives here, not in an Activity dispatchKeyEvent override: preview key
     // events reach this root before the focus system, so TvDpadInput claims a key only while
     // there is something to act on (player attached, overlay up); everything else falls
@@ -57,6 +68,9 @@ fun TvNavigation(ypvm: YouPipeViewModel, initialBackStack: List<TvRoute> = listO
             .onPreviewKeyEvent { TvDpadInput.onKeyEvent(it.nativeKeyEvent) },
     ) {
     MainNavigation(backStack) {
+        entry<TvRoute.Loading>(metadata = LoadingPage()) {
+            TvTabFrame(backStack, isRefreshing = true) { Box(Modifier.fillMaxSize()) }
+        }
         entry<TvRoute.Search>(metadata = SiblingPage()) {
             TvTabFrame(backStack) { TvSearchPage(backStack, ypvm) }
         }
@@ -126,13 +140,18 @@ fun tvDefaultBackStack(key: String?): List<TvRoute> = when (key) {
  * BACK on a root tab returns to the rail; BACK from the rail exits.
  */
 @Composable
-private fun TvTabFrame(backStack: NavBackStack<TvRoute>, content: @Composable () -> Unit) {
+private fun TvTabFrame(
+    backStack: NavBackStack<TvRoute>,
+    isRefreshing: Boolean = false,
+    content: @Composable () -> Unit,
+) {
     TvAppFrame(
         backStack = backStack,
         destinations = railDestinations(),
         // This frame is always the bottom of the TV stack: BACK from content returns to
         // the rail, and BACK from the rail exits (the activity finishes).
         backReturnsToRail = backStack.backStack.size <= 1,
+        isRefreshing = isRefreshing,
     ) { content() }
 }
 

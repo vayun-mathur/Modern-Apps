@@ -39,6 +39,7 @@ fun TvHomeFeedPage(
 ) {
     val recommendations by ypvm.recommendations.collectAsState()
     val recommendationsLoading by ypvm.recommendationsLoading.collectAsState()
+    val hasLoadedRecommendations by ypvm.hasLoadedRecommendations.collectAsState()
     val history by ypvm.historyVideos.collectAsState()
     LaunchedEffect(Unit) { ypvm.loadRecommendations() }
     val historyById = remember(history) { history.associate { it.id to it.progress } }
@@ -56,12 +57,12 @@ fun TvHomeFeedPage(
     )
     var optionsFor by remember { mutableStateOf<TvVideoRow?>(null) }
     val firstFocus = remember { FocusRequester() }
-    if (rows.isEmpty() && !recommendationsLoading) {
-        TvHomeEmptyState(onRetry = { ypvm.loadRecommendations() })
+    if (rows.isEmpty() && (!hasLoadedRecommendations || recommendationsLoading)) {
+        TvLoading()
         return
     }
     if (rows.isEmpty()) {
-        TvLoading()
+        TvHomeEmptyState(onRetry = { ypvm.loadRecommendations() })
         return
     }
     TvInitialFocus(firstFocus)

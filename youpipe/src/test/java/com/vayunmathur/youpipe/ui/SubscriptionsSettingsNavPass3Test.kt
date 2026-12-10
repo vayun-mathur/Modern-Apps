@@ -93,4 +93,16 @@ class SubscriptionsSettingsNavPass3Test {
         rule.onNodeWithText(app.getString(R.string.settings_data), substring = true).performClick()
         assertEquals(Route.SettingsData, stack.backStack.last())
     }
+
+    @Test
+    fun loadingScreen_rendersSearchChromeWithoutEmptyState_andVmHasLoadedFlipsTrue() {
+        rule.setContent { YouPipeLoadingScreen() }
+        rule.onNodeWithText(app.getString(com.vayunmathur.library.ui.R.string.search)).assertExists()
+        assertEquals(
+            0,
+            rule.onAllNodes(hasText(app.getString(R.string.empty_recommendations))).fetchSemanticsNodes().size,
+        )
+        rule.waitUntil(timeoutMillis = 10_000) { vm.hasLoaded.value }
+        assertEquals(true, vm.hasLoaded.value)
+    }
 }

@@ -11,6 +11,7 @@ import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.RouteTab
 import com.vayunmathur.library.util.DialogPage
 import com.vayunmathur.library.util.EntryProviderScope
+import com.vayunmathur.library.util.LoadingPage
 import com.vayunmathur.library.util.MorphPage
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.SiblingPage
@@ -37,6 +38,7 @@ internal fun EntryProviderScope<Route>.siblingEntries(
     backStack: NavBackStack<Route>,
     ypvm: YouPipeViewModel,
 ) {
+    entry<Route.Loading>(metadata = LoadingPage()) { YouPipeLoadingScreen() }
     entry<Route.Home>(metadata = SiblingPage()) { SearchPage(backStack, ypvm) }
     entry<Route.Subscriptions>(metadata = SiblingPage()) { SubscriptionsPage(backStack, ypvm) }
     entry<Route.History>(metadata = SiblingPage()) { HistoryPage(backStack, ypvm) }

@@ -101,6 +101,7 @@ class RootSlice3RouteTest {
         // The back stack is persisted; every Route subtype must stay
         // @Serializable or restores silently drop entries.
         val variants: List<Route> = listOf(
+            Route.Loading,
             Route.Home,
             Route.Subscriptions,
             Route.History,
@@ -124,7 +125,7 @@ class RootSlice3RouteTest {
             Route.SettingsData,
             Route.ManageInterests,
         )
-        assertEquals(22, variants.size)
+        assertEquals(23, variants.size)
         for (route in variants) {
             val annotation = route.javaClass.getAnnotation(Serializable::class.java)
             assertTrue(annotation != null, "${route.javaClass.simpleName} lost @Serializable")

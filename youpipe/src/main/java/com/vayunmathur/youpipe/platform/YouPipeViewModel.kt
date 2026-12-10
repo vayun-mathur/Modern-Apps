@@ -36,6 +36,7 @@ import com.vayunmathur.youpipe.ui.VideoStream
 import com.vayunmathur.youpipe.ui.fromHTML
 import com.vayunmathur.youpipe.ui.getVideoCodecName
 import com.vayunmathur.youpipe.ui.getAudioCodecName
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -47,6 +48,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
@@ -129,10 +131,23 @@ class YouPipeViewModel(
 
     // ===================== Data StateFlows =====================
 
+    private val _hasLoaded = MutableStateFlow(false)
+
+    /** Flips true once initial Room local-data emissions land (even when every table is empty). */
+    val hasLoaded: StateFlow<Boolean> = _hasLoaded.asStateFlow()
+
+    private val _hasLoadedSubscriptions = MutableStateFlow(false)
+    val hasLoadedSubscriptions: StateFlow<Boolean> = _hasLoadedSubscriptions.asStateFlow()
+
+    private val _hasLoadedSubscriptionCategories = MutableStateFlow(false)
+    val hasLoadedSubscriptionCategories: StateFlow<Boolean> = _hasLoadedSubscriptionCategories.asStateFlow()
+
     val subscriptions: StateFlow<List<Subscription>> = repository.subscriptions
+        .onEach { _hasLoadedSubscriptions.value = true }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val subscriptionCategories: StateFlow<List<SubscriptionCategory>> = repository.subscriptionCategories
+        .onEach { _hasLoadedSubscriptionCategories.value = true }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private val _hasLoadedSubscriptionVideos = MutableStateFlow(false)
@@ -196,6 +211,7 @@ class YouPipeViewModel(
 
     /** Distinct subscription-category names, as listed by the Subscriptions screen. */
     val categoryNames: StateFlow<List<String>> = repository.subscriptionCategories
+        .onEach { _hasLoadedSubscriptionCategories.value = true }
         .map { cats -> cats.map { it.category }.distinct() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
@@ -296,6 +312,9 @@ class YouPipeViewModel(
 
     internal val recommendationsLoadingMutable = MutableStateFlow(false)
     val recommendationsLoading: StateFlow<Boolean> = recommendationsLoadingMutable.asStateFlow()
+
+    internal val hasLoadedRecommendationsMutable = MutableStateFlow(false)
+    val hasLoadedRecommendations: StateFlow<Boolean> = hasLoadedRecommendationsMutable.asStateFlow()
 
     /** User-facing recommendation controls, defaulting to today's balanced behavior. */
     val recommendationPreferences: StateFlow<RecommendationPreferences> =
@@ -637,12 +656,28 @@ class YouPipeViewModel(
             repository.recommendationStore.deleteCachedRelatedOlderThan(cutoff)
             repository.recommendationStore.deleteRecommendationImpressionsOlderThan(cutoff)
         }
-        // Seed the mandatory "Watch later" playlist once (covers fresh installs and upgrades).
+        // Seed the mandatory "Watch later" playlist once and wait for the initial Room emissions
+        // before flipping hasLoaded, so startup navigation never flashes an empty state.
         viewModelScope.launch(Dispatchers.IO) {
-            if (repository.playlistStore.getAllPlaylists().none { it.mandatory }) {
-                repository.playlistStore.upsertPlaylist(
-                    Playlist(name = "Watch later", position = 0.0, mandatory = true),
-                )
+            try {
+                if (repository.playlistStore.getAllPlaylists().none { it.mandatory }) {
+                    repository.playlistStore.upsertPlaylist(
+                        Playlist(name = "Watch later", position = 0.0, mandatory = true),
+                    )
+                }
+                combine(
+                    repository.subscriptions,
+                    repository.subscriptionCategories,
+                    repository.historyVideos,
+                    repository.downloadedVideos,
+                    repository.playlists,
+                ) { _, _, _, _, _ -> Unit }.first()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.error(TAG, "Initial local load error", e)
+            } finally {
+                _hasLoaded.value = true
             }
         }
     }

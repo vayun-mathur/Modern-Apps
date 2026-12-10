@@ -75,6 +75,7 @@ fun SearchPage(
     val searchResults by youPipeViewModel.searchResults.collectAsState()
     val recommendations by youPipeViewModel.recommendations.collectAsState()
     val recommendationsLoading by youPipeViewModel.recommendationsLoading.collectAsState()
+    val hasLoadedRecommendations by youPipeViewModel.hasLoadedRecommendations.collectAsState()
 
     // Resume bars used to come from a per-row flow. One flow over the whole history table
     // gets the same numbers while letting a row stay a plain value.
@@ -124,7 +125,7 @@ fun SearchPage(
                 }
             },
             recommendations = recommendations.map { rowFor(it.video, it.reason) },
-            recommendationsLoading = recommendationsLoading,
+            recommendationsLoading = recommendationsLoading || !hasLoadedRecommendations,
         ),
         actions = object : SearchActions {
             override fun setSearchQuery(query: String) = youPipeViewModel.setSearchQuery(query)

@@ -119,6 +119,7 @@ fun YouPipeViewModel.loadRecommendations() {
             Log.error(TAG, "Recommendation error", e)
         } finally {
             if (recommendationsJob === thisJob) {
+                hasLoadedRecommendationsMutable.value = true
                 recommendationsLoadingMutable.value = false
             }
         }

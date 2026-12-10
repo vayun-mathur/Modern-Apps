@@ -31,6 +31,7 @@ import com.vayunmathur.library.tv.TvChip
 import com.vayunmathur.library.tv.TvEmptyState
 import com.vayunmathur.library.tv.TvGrid
 import com.vayunmathur.library.tv.TvInitialFocus
+import com.vayunmathur.library.tv.TvLoading
 import com.vayunmathur.library.tv.TvMediaCard
 import com.vayunmathur.library.tv.TvProgressStrip
 import com.vayunmathur.library.tv.tvFullWidth
@@ -56,6 +57,8 @@ fun TvSubscriptionsPage(
 ) {
     val subscriptions by ypvm.subscriptions.collectAsState()
     val categories by ypvm.categoryNames.collectAsState()
+    val hasLoadedSubscriptions by ypvm.hasLoadedSubscriptions.collectAsState()
+    val hasLoadedCategories by ypvm.hasLoadedSubscriptionCategories.collectAsState()
     val fetchProgress by ypvm.fetchProgress.collectAsState()
     val history by ypvm.historyVideos.collectAsState()
     val historyById = remember(history) { history.associate { it.id to it.progress } }
@@ -64,6 +67,10 @@ fun TvSubscriptionsPage(
         .collectAsState(initial = emptyList())
     val latestRows = rememberTvVideoRows(latestSubs, ypvm, historyById)
     val firstFocus = remember { FocusRequester() }
+    if ((!hasLoadedSubscriptions || !hasLoadedCategories) && subscriptions.isEmpty() && categories.isEmpty()) {
+        TvLoading()
+        return
+    }
     if (subscriptions.isEmpty() && categories.isEmpty()) {
         TvEmptyState(title = stringResource(R.string.empty_subscriptions))
         return

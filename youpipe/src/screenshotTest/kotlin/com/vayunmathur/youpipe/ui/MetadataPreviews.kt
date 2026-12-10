@@ -514,8 +514,8 @@ class MetadataPreviews {
                             onClick = {},
                         )
                         SettingsSwitchRow(
-                            title = stringResource(R.string.label_dearrow),
-                            supportingText = stringResource(R.string.label_dearrow_description),
+                            title = stringResource(R.string.label_clickbait),
+                            supportingText = stringResource(R.string.label_clickbait_description),
                             checked = true,
                             onCheckedChange = {},
                         )
@@ -721,6 +721,30 @@ class MetadataPreviews {
                 onDismiss = {},
                 onDownload = { _, _ -> },
             )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "27-loading", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview27Loading() {
+        DynamicTheme(darkTheme = true) {
+            val tabs = listOf<RouteTab<Route>>(
+                RouteTab(Route.Home, "Home", { IconHome() }),
+                RouteTab(Route.Subscriptions, "Subscriptions", { IconSubscriptions() }),
+                RouteTab(Route.History, "History", { IconHistory() }),
+                RouteTab(Route.Saved, "Saved", { IconSave() }),
+                RouteTab(Route.Settings, "Settings", { IconSettings() }),
+            )
+            val backStack = NavBackStack<Route>(arrayOf(Route.Loading))
+            TabbedPagerScaffold(
+                backStack = backStack,
+                tabs = tabs,
+                loadingRoute = Route.Loading,
+                loadingTabRoute = Route.Home,
+            ) {
+                YouPipeLoadingScreen()
+            }
         }
     }
 
