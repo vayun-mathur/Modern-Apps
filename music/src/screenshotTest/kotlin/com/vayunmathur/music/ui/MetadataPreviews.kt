@@ -377,4 +377,13 @@ class MetadataPreviews {
             RenamePlaylistDialogContent(initialName = "Driving", onConfirm = {}, onDismiss = {})
         }
     }
+
+    @PreviewTest
+    @Preview(name = "14-loading", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview14Loading() {
+        Tabbed(selectedTab = 0) {
+            MusicLoadingScreen()
+        }
+    }
 }

@@ -61,9 +61,12 @@ class MusicViewModel(
     private val matchings: StateFlow<List<ManyManyMatching>> = repository.matchings
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    /** False until the first MediaStore read lands; lets a tab show a spinner, not an empty list. */
-    val loaded: StateFlow<Boolean> = repository.loaded
+    /** False until the first MediaStore read lands; true even when the library is empty. */
+    val hasLoaded: StateFlow<Boolean> = repository.loaded
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    /** Alias for [hasLoaded] kept for existing tab bindings and callers. */
+    val loaded: StateFlow<Boolean> get() = hasLoaded
 
     /**
      * Re-reads the library from MediaStore, then backfills the tags MediaStore does not carry.

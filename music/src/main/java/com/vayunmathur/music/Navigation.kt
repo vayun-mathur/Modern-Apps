@@ -2,14 +2,17 @@ package com.vayunmathur.music
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
 import com.vayunmathur.library.util.DialogPage
 import com.vayunmathur.library.util.ListDetailPage
 import com.vayunmathur.library.util.ListPage
+import com.vayunmathur.library.util.LoadingPage
 import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.MorphPage
 import com.vayunmathur.library.util.SiblingPage
-import com.vayunmathur.library.util.rememberNavBackStack
+import com.vayunmathur.library.util.rememberLoadingNavBackStack
 import com.vayunmathur.music.platform.MusicViewModel
 import com.vayunmathur.music.platform.SyncWorker
 import com.vayunmathur.music.ui.AlbumDetailScreen
@@ -41,10 +44,22 @@ fun Navigation(musicViewModel: MusicViewModel) {
         SyncWorker.enqueue(context)
     }
 
-    // Start destination is Route.Home (the Songs tab): deep links and
-    // process restore land there unless the retained stack says otherwise.
-    val backStack = rememberNavBackStack<Route>(Route.Home)
+    // Keep the songs StateFlow active while loading so transitioning from
+    // Route.Loading to Route.Home sees populated rows on its very first frame.
+    musicViewModel.music.collectAsState()
+    val hasLoaded by musicViewModel.hasLoaded.collectAsState()
+
+    // Start on Route.Loading until the first MediaStore read lands, then resolve
+    // in place to Route.Home (the Songs tab).
+    val backStack = rememberLoadingNavBackStack<Route>(
+        loading = Route.Loading,
+        ready = hasLoaded,
+        target = { Route.Home },
+    )
     MainNavigation(backStack) {
+        entry<Route.Loading>(metadata = LoadingPage()) {
+            MusicTabsScreen(backStack, musicViewModel, Route.Loading)
+        }
         entry<Route.Home>(metadata = ListPage() + SiblingPage()) {
             MusicTabsScreen(backStack, musicViewModel, Route.Home)
         }

@@ -17,7 +17,7 @@ _Install: ./install music (dev by default)._
 - Embedded + synced lyrics views; playlist CRUD as dialog routes (`CreatePlaylistDialog`, `DeletePlaylistDialog`, `RenamePlaylistDialog`, `AddToPlaylistDialog` with `DialogPage()` metadata and stateless contents under `ui/dialogs/`); audio-preview + play/search assistant intents + capped assistant reads (now-playing summary, playlist names/counts ≤10, playlist track titles ≤10, search capped at 20 hits)
 - Playback in `service/PlaybackService` (local) / `CastingPlayer` (remote via `:sdk:cast`); `MusicLibraryTree` exposes the Auto tree
 **Architecture / data-flow:** `ui/` tabs + now-playing → `platform/MusicViewModel` (+ `MusicUiContract`) + `platform/PlaybackManager` → `data/MusicRepository` over Room + `service/PlaybackService`; `platform/CastPlayback` + `service/CastQueue` take over when casting.
-**Entry points + reading order:** `Route` → `MainActivity.kt` → `Navigation.kt` → `ui/MusicTabsScreen.kt` → `platform/PlaybackManager.kt` → `service/PlaybackService.kt` → `data/MusicRepository.kt`.
+**Entry points + reading order:** `Route` (`Loading` resolves in place to `Home` once `MusicViewModel.hasLoaded` emits) → `MainActivity.kt` → `Navigation.kt` → `ui/MusicTabsScreen.kt` (renders `ui/MusicLoadingScreen.kt` on `Route.Loading` with the bottom tabs and mini-player slot intact) → `platform/PlaybackManager.kt` → `service/PlaybackService.kt` → `data/MusicRepository.kt`.
 **Gotchas:**
 - Playback state lives in the service, not the ViewModel — UI binds, never owns. The watch UI is bound the same way: it renders phone-reported state from `data/WearMusicStore` and sends ops, never owns playback.
 - Cast and local are separate player paths sharing one queue model; test handoff, not just each side
@@ -102,6 +102,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/music/intents/AudioPreviewActivity.kt
 ### ui/ + ui/components/ + ui/dialogs/ — library, player, playlists
 - com/vayunmathur/music/ui/MusicTabsScreen.kt
+- com/vayunmathur/music/ui/MusicLoadingScreen.kt — stateless `Route.Loading` tab content (search bar + scaffold refresh indicator, no empty state)
 - com/vayunmathur/music/ui/HomeScreen.kt
 - com/vayunmathur/music/ui/SongsScreen.kt
 - com/vayunmathur/music/ui/SongScreen.kt

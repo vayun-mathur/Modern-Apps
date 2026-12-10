@@ -6,6 +6,10 @@ import kotlinx.serialization.Serializable
 /** Contract for route. */
 @Serializable
 sealed interface Route : NavKey {
+    /** Startup loading destination shown until the initial MediaStore library read finishes. */
+    @Serializable
+    data object Loading : Route
+
     /** Singleton holding home state and operations. */
     @Serializable
     data object Home : Route

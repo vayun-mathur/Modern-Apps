@@ -73,10 +73,13 @@ fun MusicTabsScreen(
                 onOpen = { tappedSongRow = false; backStack.add(Route.Song) },
             )
         },
+        loadingRoute = Route.Loading,
+        loadingTabRoute = Route.Home,
     ) {
         // Ignore the scaffold's top-of-stack route: on a detail destination
         // this host is the list pane underneath, and must keep showing its tab.
         when (currentTab) {
+            Route.Loading -> MusicLoadingScreen()
             Route.Albums -> AlbumsTabContent(backStack, musicViewModel)
             Route.Artists -> ArtistsTabContent(backStack, musicViewModel)
             Route.Playlists -> PlaylistsTabContent(backStack, musicViewModel)
