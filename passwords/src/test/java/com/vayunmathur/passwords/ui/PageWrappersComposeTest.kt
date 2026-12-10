@@ -265,4 +265,16 @@ class PageWrappersComposeTest {
         rule.onNodeWithText("GitHub").assertIsDisplayed()
         rule.onAllNodesWithText("octocat")[0].assertIsDisplayed()
     }
+
+    @Test fun navigationStartsOnLoadingUntilVaultEmits() {
+        val viewModel = vm(passwords = listOf(github), passkeys = listOf(passkey), loaded = false)
+        rule.setContent { Navigation(viewModel) }
+        // While hasLoaded is false, Route.Loading keeps home chrome visible without vault rows.
+        assertEquals(0, rule.onAllNodesWithText("GitHub").fetchSemanticsNodes().size)
+        rule.runOnIdle { setLoaded(viewModel) }
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodesWithText("GitHub").fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onNodeWithText("GitHub").assertIsDisplayed()
+    }
 }

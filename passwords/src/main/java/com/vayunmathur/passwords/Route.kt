@@ -6,6 +6,10 @@ import kotlinx.serialization.Serializable
 /** Contract for route. */
 @Serializable
 sealed interface Route : NavKey {
+    /** Startup placeholder shown while the unlocked vault loads its initial rows. */
+    @Serializable
+    data object Loading : Route
+
     /** Singleton holding menu state and operations. */
     @Serializable
     data object Menu : Route

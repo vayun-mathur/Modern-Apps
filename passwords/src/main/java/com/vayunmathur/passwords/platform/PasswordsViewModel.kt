@@ -69,6 +69,10 @@ class PasswordsViewModel(
 
     // -- Data -------------------------------------------------------------
 
+    private val loadedLock = Any()
+    private var passwordsLoaded = false
+    private var passkeysLoaded = false
+
     /**
      * False until the vault's first rows have arrived, so the list can tell "still opening the
      * database" apart from "you have no passwords" - which look identical when both are an empty
@@ -77,13 +81,33 @@ class PasswordsViewModel(
     private val _loaded = MutableStateFlow(false)
     val loaded: StateFlow<Boolean> = _loaded.asStateFlow()
 
+    /**
+     * Flips true once the vault's initial passwords and passkeys queries have both emitted —
+     * even when empty — so [com.vayunmathur.passwords.Route.Loading] never resolves early.
+     */
+    val hasLoaded: StateFlow<Boolean> = loaded
+
+    private fun markPasswordsLoaded() {
+        synchronized(loadedLock) {
+            passwordsLoaded = true
+            if (passkeysLoaded) _loaded.value = true
+        }
+    }
+
+    private fun markPasskeysLoaded() {
+        synchronized(loadedLock) {
+            passkeysLoaded = true
+            if (passwordsLoaded) _loaded.value = true
+        }
+    }
+
     // `flow { emitAll(...) }` rather than `repository.passwords` directly: the property getter
     // touches the lazy database, and evaluating it here would build it - loading the SQLCipher
     // native library, unwrapping the Keystore passphrase and deriving the page key - on whichever
     // thread constructed this ViewModel, which is the main thread during composition. Wrapping it
     // defers that to first collection, and flowOn puts that collection on IO.
     val passwords: StateFlow<List<Password>> = flow { emitAll(repository.passwords) }
-        .onEach { _loaded.value = true }
+        .onEach { markPasswordsLoaded() }
         .flowOn(Dispatchers.IO)
         .stateIn(
             viewModelScope,
@@ -92,6 +116,7 @@ class PasswordsViewModel(
         )
 
     val passkeys: StateFlow<List<Passkey>> = flow { emitAll(repository.passkeys) }
+        .onEach { markPasskeysLoaded() }
         .flowOn(Dispatchers.IO)
         .stateIn(
             viewModelScope,

@@ -63,6 +63,7 @@ class PasswordsViewModelTest {
         assertEquals(emptyList(), viewModel.passwords.value)
         assertEquals(emptyList(), viewModel.passkeys.value)
         assertEquals(false, viewModel.loaded.value)
+        assertEquals(false, viewModel.hasLoaded.value)
         assertEquals(false, viewModel.importing.value)
         assertNull(viewModel.importMessage.value)
     }
