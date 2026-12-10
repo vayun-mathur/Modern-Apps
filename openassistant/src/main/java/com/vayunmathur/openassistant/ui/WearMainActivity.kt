@@ -50,7 +50,7 @@ class WearMainActivity : WearShellActivity<WearRoute, WearAssistantStore>(WearRo
                 startListeningWhenPermitted?.invoke()
             } else {
                 WearAssistantStore.get().dispatch(
-                    WearQueryEvent.RecognitionFailed("Microphone permission is needed to ask by voice."),
+                    WearQueryEvent.PermissionDenied("Microphone permission is needed to ask by voice."),
                 )
             }
             startListeningWhenPermitted = null
@@ -117,6 +117,11 @@ class WearMainActivity : WearShellActivity<WearRoute, WearAssistantStore>(WearRo
             onDispose {
                 voiceInput.stop()
                 voiceOutput.shutdown()
+                if (store.queryState.value is WearQueryState.Listening ||
+                    store.queryState.value is WearQueryState.Speaking
+                ) {
+                    store.dispatch(WearQueryEvent.Reset)
+                }
             }
         }
 
@@ -149,14 +154,17 @@ class WearMainActivity : WearShellActivity<WearRoute, WearAssistantStore>(WearRo
             state = queryState,
             linkState = linkState,
             onMicTap = {
-                voiceInput.stop()
-                voiceOutput.stop()
-                if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
-                    PackageManager.PERMISSION_GRANTED
-                ) {
-                    startListening()
-                } else {
-                    micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                val current = store.queryState.value
+                if (current !is WearQueryState.Listening && current !is WearQueryState.Thinking) {
+                    voiceInput.stop()
+                    voiceOutput.stop()
+                    if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+                        PackageManager.PERMISSION_GRANTED
+                    ) {
+                        startListening()
+                    } else {
+                        micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                    }
                 }
             },
             onStopSpeakingTap = {

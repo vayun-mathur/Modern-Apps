@@ -68,4 +68,46 @@ class InferenceServiceConcurrencyTest {
         val seq = synchronized(chunkOrder) { chunkOrder.toList() }
         assertTrue(seq.indexOf("two1") in 0 until seq.indexOf("one4"), "chunks should interleave, got $seq")
     }
+
+    @Test fun concurrentConversationsKeepSeparateTitles() {
+        kotlinx.coroutines.runBlocking {
+            conversationDao.upsert(com.vayunmathur.openassistant.data.Conversation("Untitled", timestamp = 1L, id = 1L))
+            conversationDao.upsert(com.vayunmathur.openassistant.data.Conversation("Untitled", timestamp = 2L, id = 2L))
+        }
+        val engine = InferenceServiceFakeEngineTest.FakeEngine(
+            chatBehavior = { request, onText ->
+                val isOne = request.conversationId == 1L
+                ConversationTitleRouter.withTarget(request.conversationId) {
+                    ConversationTitleRouter.record(if (isOne) "Recipes" else "Travel")
+                }
+                onText(if (isOne) "one chunk" else "two chunk")
+                delay(150)
+                ChatResult.Reply(if (isOne) "one done" else "two done", halted = false)
+            },
+        )
+        val c = Robolectric.buildService(InferenceService::class.java)
+        controller = c
+        val service = c.get()
+        service.messageDaoOverride = messageDao
+        service.conversationDaoOverride = conversationDao
+        service.memoryDaoOverride = InferenceServiceFakeEngineTest.FakeMemoryDao()
+        service.engineFactory = { engine }
+        c.create()
+        service.onStartCommand(Intent(ctx, InferenceService::class.java).apply {
+            putExtra("conversation_id", 1L); putExtra("user_text", "pasta")
+        }, 0, 1)
+        service.onStartCommand(Intent(ctx, InferenceService::class.java).apply {
+            putExtra("conversation_id", 2L); putExtra("user_text", "flights")
+        }, 0, 2)
+        val deadline = System.currentTimeMillis() + 20_000
+        fun done(): Boolean =
+            messageDao.assistantTexts(1L).any { it.contains("one done") } &&
+                messageDao.assistantTexts(2L).any { it.contains("two done") }
+        while (System.currentTimeMillis() < deadline && !done()) Thread.sleep(25)
+        assertTrue(done(), "both conversations should finish")
+        val title1 = kotlinx.coroutines.runBlocking { conversationDao.getById(1L)?.title }
+        val title2 = kotlinx.coroutines.runBlocking { conversationDao.getById(2L)?.title }
+        kotlin.test.assertEquals("Recipes", title1)
+        kotlin.test.assertEquals("Travel", title2)
+    }
 }

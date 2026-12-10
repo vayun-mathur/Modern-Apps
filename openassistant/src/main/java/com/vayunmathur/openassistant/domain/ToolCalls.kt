@@ -64,7 +64,7 @@ fun coerceToolArgs(spec: ToolSpec, raw: Map<String, String>): ToolArgsResult {
         }
         values[param.name] = when (param.type) {
             ToolParamType.STRING -> value
-            ToolParamType.NUMBER -> value.trim().toDoubleOrNull()
+            ToolParamType.NUMBER -> value.trim().toDoubleOrNull()?.takeIf { it.isFinite() }
                 ?: return ToolArgsResult.Invalid("Error: ${param.name} must be a number, got '$value'")
         }
     }

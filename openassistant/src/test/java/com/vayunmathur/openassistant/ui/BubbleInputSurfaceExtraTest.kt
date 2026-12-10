@@ -67,6 +67,18 @@ class BubbleInputSurfaceExtraTest {
         assertTrue(intent?.dataString?.contains("example.com") == true, "intent=$intent")
     }
 
+    @Test fun toolBubbleButtonRefusesNonHttpLink() {
+        Shadows.shadowOf(app).clearNextStartedActivities()
+        rule.setContent {
+            DynamicTheme {
+                ChatBubble(Message(1L, "Open [Secret](file:///etc/passwd)", "tool", id = 120L))
+            }
+        }
+        rule.onNodeWithText("Secret").performClick()
+        val intent = Shadows.shadowOf(app).nextStartedActivity
+        assertEquals(null, intent, "non-http(s) tool link must not launch an activity")
+    }
+
     @Test fun assistantBlankMessageHasNoCopyButton() {
         rule.setContent { DynamicTheme { ChatBubble(Message(1L, "", "assistant", id = 13L)) } }
         rule.onAllNodesWithText("Copy").assertCountEquals(0)

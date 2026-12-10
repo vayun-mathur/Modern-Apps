@@ -70,6 +70,10 @@ class WearVoiceInput(
         recognizer = created
         created.setRecognitionListener(
             object : RecognitionListener {
+                private var terminated = false
+
+                private fun isCurrentSession(): Boolean = !terminated && recognizer === created
+
                 override fun onReadyForSpeech(params: Bundle?) = Unit
 
                 override fun onBeginningOfSpeech() = Unit
@@ -81,6 +85,7 @@ class WearVoiceInput(
                 override fun onEndOfSpeech() = Unit
 
                 override fun onPartialResults(partialResults: Bundle?) {
+                    if (!isCurrentSession()) return
                     val text =
                         partialResults
                             ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
@@ -90,15 +95,21 @@ class WearVoiceInput(
                 }
 
                 override fun onResults(results: Bundle?) {
+                    if (!isCurrentSession()) return
+                    terminated = true
                     val text =
                         results
                             ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                             ?.firstOrNull()
                             .orEmpty()
+                    stop()
                     callbacks.onFinal(text)
                 }
 
                 override fun onError(error: Int) {
+                    if (!isCurrentSession()) return
+                    terminated = true
+                    stop()
                     callbacks.onError(messageFor(error))
                 }
 

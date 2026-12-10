@@ -90,6 +90,15 @@ class AssistantViewModelTest {
         assertNull(vm.awaitRecordedAudio())
     }
 
+    @Test fun copyImageAsyncCopiesOnViewModelScope() = runTest {
+        val uri = android.net.Uri.parse("content://test/vm-img/1")
+        Shadows.shadowOf(app.contentResolver)
+            .registerInputStream(uri, java.io.ByteArrayInputStream(byteArrayOf(7, 8, 9)))
+        val copied = vm.copyImageAsync(uri).await()
+        assertTrue(copied != null && copied.length() == 3L)
+        copied.delete()
+    }
+
     @Test fun factoryCreatesViewModelAndRejectsOthers() {
         val factory = AssistantViewModelFactory(app, OpenAssistantRepository.get(app))
         val created = factory.create(AssistantViewModel::class.java)

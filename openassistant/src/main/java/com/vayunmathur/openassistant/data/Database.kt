@@ -84,10 +84,10 @@ interface ConversationDao {
 /** Contract for message dao. */
 @Dao
 interface MessageDao {
-    @Query("SELECT * FROM Message WHERE conversationId = :conversationId ORDER BY timestamp ASC")
+    @Query("SELECT * FROM Message WHERE conversationId = :conversationId ORDER BY timestamp ASC, id ASC")
     fun getByConversationFlow(conversationId: Long): Flow<List<Message>>
 
-    @Query("SELECT * FROM Message WHERE conversationId = :conversationId ORDER BY timestamp ASC")
+    @Query("SELECT * FROM Message WHERE conversationId = :conversationId ORDER BY timestamp ASC, id ASC")
     suspend fun getByConversation(conversationId: Long): List<Message>
 
     @Query("SELECT * FROM Message WHERE id = :id")

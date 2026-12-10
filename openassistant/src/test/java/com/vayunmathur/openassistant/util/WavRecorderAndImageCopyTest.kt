@@ -53,5 +53,12 @@ class WavRecorderAndImageCopyTest {
         assertTrue(copied.readBytes().contentEquals(byteArrayOf(1, 2, 3, 4)))
         // An unregistered uri cannot be opened and copies to nothing.
         assertNull(copyUriToFile(ctx, Uri.parse("content://test/missing")))
+        // An empty stream must not leave a 0-byte temp file behind.
+        val emptyUri = Uri.parse("content://test/image/empty")
+        Shadows.shadowOf(ctx.contentResolver).registerInputStream(emptyUri, ByteArrayInputStream(ByteArray(0)))
+        val before = ctx.cacheDir.listFiles()?.map { it.name }?.toSet().orEmpty()
+        assertNull(copyUriToFile(ctx, emptyUri))
+        val after = ctx.cacheDir.listFiles()?.map { it.name }?.toSet().orEmpty()
+        assertEquals(before, after, "empty URI copy must delete its temp file")
     }
 }

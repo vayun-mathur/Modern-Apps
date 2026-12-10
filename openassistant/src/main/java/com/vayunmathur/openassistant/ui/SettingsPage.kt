@@ -17,6 +17,7 @@ import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.ui.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,11 +49,19 @@ fun SettingsPage(backStack: NavBackStack<Route>, viewModel: AssistantViewModel) 
     val scope = rememberCoroutineScope()
     val ds = remember(context) { DataStoreUtils.getInstance(context) }
 
+    var userEdited by remember { mutableStateOf(false) }
     var systemPrompt by remember {
         mutableStateOf(
             ds.getString(InferenceService.KEY_SYSTEM_PROMPT)
                 ?: InferenceService.DEFAULT_SYSTEM_PROMPT
         )
+    }
+
+    LaunchedEffect(ds) {
+        val persisted = ds.getStringAwait(InferenceService.KEY_SYSTEM_PROMPT)
+        if (!userEdited && persisted != null) {
+            systemPrompt = persisted
+        }
     }
 
     SettingsScreen(
@@ -61,10 +70,12 @@ fun SettingsPage(backStack: NavBackStack<Route>, viewModel: AssistantViewModel) 
             override fun back() = backStack.pop()
             override fun deleteMemory(memory: Memory) = viewModel.deleteMemory(memory)
             override fun setSystemPrompt(prompt: String) {
+                userEdited = true
                 systemPrompt = prompt
                 scope.launch { ds.setString(InferenceService.KEY_SYSTEM_PROMPT, prompt) }
             }
             override fun resetSystemPrompt() {
+                userEdited = true
                 systemPrompt = InferenceService.DEFAULT_SYSTEM_PROMPT
                 scope.launch {
                     ds.setString(

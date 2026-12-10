@@ -5,6 +5,7 @@ import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import com.vayunmathur.library.log.Log
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * Spoken answers on the watch through the system text-to-speech engine
@@ -32,11 +33,19 @@ class WearVoiceOutput(
     }
 
     private val tts: TextToSpeech = TextToSpeech(context.applicationContext, this)
+    private val utteranceSeq = AtomicLong(0L)
+
+    @Volatile
+    private var activeUtteranceId: String? = null
 
     @Volatile
     private var ready = false
 
+    @Volatile
+    private var shutDown = false
+
     override fun onInit(status: Int) {
+        if (shutDown) return
         if (status != TextToSpeech.SUCCESS) {
             Log.status(TAG, "TTS init failed with status $status")
             ready = false
@@ -49,6 +58,7 @@ class WearVoiceOutput(
                 Log.error(TAG, "TTS setLanguage failed", e)
                 TextToSpeech.LANG_NOT_SUPPORTED
             }
+        if (shutDown) return
         ready = languageResult != TextToSpeech.LANG_MISSING_DATA &&
             languageResult != TextToSpeech.LANG_NOT_SUPPORTED
         if (ready) {
@@ -56,16 +66,27 @@ class WearVoiceOutput(
                 object : UtteranceProgressListener() {
                     override fun onStart(utteranceId: String?) = Unit
 
-                    override fun onDone(utteranceId: String?) = callbacks.onDone()
+                    override fun onDone(utteranceId: String?) {
+                        if (utteranceId == null || utteranceId != activeUtteranceId) return
+                        activeUtteranceId = null
+                        callbacks.onDone()
+                    }
 
                     @Deprecated("Legacy error callback")
-                    override fun onError(utteranceId: String?) =
+                    override fun onError(utteranceId: String?) {
+                        if (utteranceId == null || utteranceId != activeUtteranceId) return
+                        activeUtteranceId = null
                         callbacks.onError("Speech output failed. The answer is on screen.")
+                    }
 
                     override fun onError(
                         utteranceId: String?,
                         errorCode: Int,
-                    ) = callbacks.onError("Speech output failed. The answer is on screen.")
+                    ) {
+                        if (utteranceId == null || utteranceId != activeUtteranceId) return
+                        activeUtteranceId = null
+                        callbacks.onError("Speech output failed. The answer is on screen.")
+                    }
                 },
             )
         } else {
@@ -74,7 +95,7 @@ class WearVoiceOutput(
     }
 
     /** True once the engine is initialised with a usable voice. */
-    fun isReady(): Boolean = ready
+    fun isReady(): Boolean = ready && !shutDown
 
     /**
      * Speaks [text]; false when the engine is not ready (the caller then
@@ -82,19 +103,27 @@ class WearVoiceOutput(
      * never to a fake "spoken" claim).
      */
     fun speak(text: String): Boolean {
-        if (!ready || text.isBlank()) return false
+        if (shutDown || !ready || text.isBlank()) return false
+        val id = "$UTTERANCE_ID-${utteranceSeq.incrementAndGet()}"
+        activeUtteranceId = id
         val result =
             try {
-                tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, UTTERANCE_ID)
+                tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, id)
             } catch (e: RuntimeException) {
+                activeUtteranceId = null
                 Log.error(TAG, "TTS speak failed", e)
                 return false
             }
-        return result == TextToSpeech.SUCCESS
+        if (result != TextToSpeech.SUCCESS) {
+            activeUtteranceId = null
+            return false
+        }
+        return true
     }
 
     /** Stops any current utterance (tap-to-stop while speaking). */
     fun stop() {
+        activeUtteranceId = null
         try {
             tts.stop()
         } catch (e: RuntimeException) {
@@ -104,13 +133,15 @@ class WearVoiceOutput(
 
     /** Releases the engine; the owning screen calls this when it leaves. */
     fun shutdown() {
+        shutDown = true
+        ready = false
+        activeUtteranceId = null
         try {
             tts.stop()
             tts.shutdown()
         } catch (e: RuntimeException) {
             Log.error(TAG, "TTS shutdown failed", e)
         }
-        ready = false
     }
 
     private companion object {

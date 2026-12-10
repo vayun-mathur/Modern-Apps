@@ -116,7 +116,7 @@ class A2uiController(
     }
 
     private fun formatMessage(pattern: String, locale: java.util.Locale, arguments: Map<String, Any>): String =
-        MessageFormat(pattern, locale).format(arguments)
+        runCatching { MessageFormat(pattern, locale).format(arguments) }.getOrDefault(pattern)
 
     private companion object {
         const val TAG = "A2uiController"

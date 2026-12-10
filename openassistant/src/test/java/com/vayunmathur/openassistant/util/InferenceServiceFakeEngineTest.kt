@@ -71,15 +71,22 @@ class InferenceServiceFakeEngineTest {
     class FakeConversationDao : ConversationDao {
         val conversations = mutableListOf<Conversation>()
         private var nextId = 1L
-        override suspend fun upsert(value: Conversation): Long {
+        override suspend fun upsert(value: Conversation): Long = synchronized(this) {
             val id = if (value.id == 0L) nextId++ else value.id
-            conversations.removeAll { it.id == id }; conversations += value.copy(id = id); return id
+            conversations.removeAll { it.id == id }; conversations += value.copy(id = id); id
         }
-        override suspend fun getById(id: Long): Conversation? = conversations.firstOrNull { it.id == id }
-        override fun getByIdFlow(id: Long): Flow<Conversation?> = MutableStateFlow(conversations.firstOrNull { it.id == id })
-        override fun getAllFlow(): Flow<List<Conversation>> = MutableStateFlow(conversations.toList())
-        override suspend fun delete(value: Conversation): Int =
+        override suspend fun getById(id: Long): Conversation? = synchronized(this) {
+            conversations.firstOrNull { it.id == id }
+        }
+        override fun getByIdFlow(id: Long): Flow<Conversation?> = synchronized(this) {
+            MutableStateFlow(conversations.firstOrNull { it.id == id })
+        }
+        override fun getAllFlow(): Flow<List<Conversation>> = synchronized(this) {
+            MutableStateFlow(conversations.toList())
+        }
+        override suspend fun delete(value: Conversation): Int = synchronized(this) {
             if (conversations.removeAll { it.id == value.id }) 1 else 0
+        }
     }
 
     class FakeMemoryDao : MemoryDao {
@@ -574,6 +581,23 @@ class InferenceServiceFakeEngineTest {
         assertTrue(data?.getString("error")!!.isNotBlank())
     }
 
+    // Regression: cancelling ensureEngineInitialized while created.load() is in
+    // flight (e.g. onDestroy during cold load) used to skip created.close() and
+    // leak both the maml-engine thread and native handle.
+    @Test fun cancelledEngineLoadOnDestroyClosesCreatedEngine() {
+        val loadStarted = CountDownLatch(1)
+        val fake = FakeEngine(loadBehavior = {
+            loadStarted.countDown()
+            kotlinx.coroutines.delay(60_000)
+            true
+        })
+        startService(fake)
+        assertTrue(loadStarted.await(10, TimeUnit.SECONDS), "pre-warm load should begin")
+        controller?.destroy()
+        controller = null
+        await("cancelled engine load must close created engine") { fake.closed }
+    }
+
     // An Error escaping inference (native linkage, OOM) is not an Exception:
     // it must still be converted into an error reply, never logged-and-dropped.
     @Test fun intentErrorEscapingInferenceStillReplies() {
@@ -622,5 +646,56 @@ class InferenceServiceFakeEngineTest {
         service.onStartCommand(intent, 0, 1)
         await("standard reply") { messageDao.assistantTexts(15L).contains("default reply") }
         assertEquals("fallback", assertNotNull(fake.lastRequest).userText)
+    }
+
+    @Test fun wearQueryStripsA2uiBlockAndDiscardsConversationTitle() {
+        val receiver = CapturingReceiver()
+        val fake = FakeEngine(
+            chatBehavior = { req, _ ->
+                ConversationTitleRouter.withTarget(req.conversationId) {
+                    ConversationTitleRouter.record("Watch Weather Title")
+                }
+                val reply = "It is 72 degrees.\n```a2ui\n{\"components\":[{\"id\":\"root\",\"component\":\"Text\",\"text\":\"72F\"}]}\n```"
+                ChatResult.Reply(reply, halted = false)
+            },
+        )
+        val service = startService(fake)
+        val intent = Intent(ctx, InferenceService::class.java).apply {
+            putExtra("user_text", "weather"); putExtra(InferenceService.EXTRA_WEAR_QUERY, true); putExtra("RECEIVER", receiver)
+        }
+        service.onStartCommand(intent, 0, 1)
+        assertTrue(receiver.latch.await(15, TimeUnit.SECONDS), "wear query must reply")
+        val (code, data) = synchronized(receiver.results) { receiver.results.first() }
+        assertEquals(0, code)
+        assertEquals("It is 72 degrees.", data?.getString("text_result"))
+        assertNull(InferenceService.newTitle, "wear query must not leak title to phone conversations")
+    }
+
+    @Test fun wearQueryStopsStreamingAfterTimeout() {
+        val receiver = CapturingReceiver()
+        val sawStop = java.util.concurrent.atomic.AtomicBoolean(false)
+        val fake = FakeEngine(
+            chatBehavior = { _, onText ->
+                var ticks = 0
+                while (ticks++ < 200) {
+                    if (!onText("tick $ticks")) {
+                        sawStop.set(true)
+                        break
+                    }
+                    Thread.sleep(20)
+                }
+                ChatResult.Reply("late", halted = sawStop.get())
+            },
+        )
+        val service = startService(fake)
+        service.intentInferenceTimeoutMillis = 200L
+        val intent = Intent(ctx, InferenceService::class.java).apply {
+            putExtra("user_text", "slow wear"); putExtra(InferenceService.EXTRA_WEAR_QUERY, true); putExtra("RECEIVER", receiver)
+        }
+        service.onStartCommand(intent, 0, 1)
+        assertTrue(receiver.latch.await(15, TimeUnit.SECONDS), "timed-out wear query must reply")
+        val (code, _) = synchronized(receiver.results) { receiver.results.first() }
+        assertEquals(-1, code)
+        await("wear onText callback must observe cancellation") { sawStop.get() }
     }
 }

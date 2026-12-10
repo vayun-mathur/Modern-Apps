@@ -49,6 +49,7 @@ data class ChatRequest(
     val userText: String,
     val imagePaths: List<String> = emptyList(),
     val audioPath: String? = null,
+    val conversationId: Long? = null,
 )
 
 /** Contract for chat result. */
@@ -306,7 +307,11 @@ open class MamlChatEngine(private val modelDir: File) : AutoCloseable {
                 // plus the next generation round. The next generated
                 // token overwrites this with the cumulative reply text.
                 onText(toolProgressLabel(call.name))
-                withContext(Dispatchers.IO) { tools.invoke(call) }.also {
+                withContext(Dispatchers.IO) {
+                    com.vayunmathur.openassistant.util.ConversationTitleRouter.withTarget(request.conversationId) {
+                        tools.invoke(call)
+                    }
+                }.also {
                     Log.status(TAG, "tool ${call.name} -> ${it.take(LOG_CHARS)}")
                 }
             },

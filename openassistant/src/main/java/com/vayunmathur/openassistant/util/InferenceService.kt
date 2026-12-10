@@ -6,7 +6,6 @@ import android.annotation.SuppressLint
 import android.app.Service
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
 import android.os.ResultReceiver
@@ -106,16 +105,10 @@ class InferenceService : Service() {
         private const val STANDARD_INFERENCE_TIMEOUT_MILLIS = 300_000L
 
         /**
-         * Per-request budget for a cross-app (intent) inference. This was
-         * 45 s while the SDK waited 60 s and a vision encode plus up to
-         * 1,024 greedy generation tokens on device routinely takes longer
-         * than both, so healthy extractions were cut off mid-generation.
-         * It now matches the chat budget above; the SDK default (330 s in
-         * sdk:openassistant) sits above it so this timeout's error reply is
-         * what callers normally see. The budget covers the whole job —
-         * queue wait, engine initialisation and generation — enforced by
-         * [executeIntentInference] plus a watchdog in the job loop, so an
-         * intent request always ends in a result or an explicit error.
+         * Per-request budget for a cross-app (intent) inference, matching the chat
+         * budget above (the SDK default sits at 330 s in sdk:openassistant). Covers
+         * queue wait, engine initialisation, and generation, enforced by
+         * [executeIntentInference] plus a watchdog in the job loop.
          */
         private const val INTENT_INFERENCE_TIMEOUT_MILLIS = STANDARD_INFERENCE_TIMEOUT_MILLIS
         private const val INTENT_QUEUE_TTL_MILLIS = 45000L
@@ -134,6 +127,7 @@ class InferenceService : Service() {
 
     private var engine: MamlChatEngine? = null
     private val engineLock = Mutex()
+    private val destroyed = AtomicBoolean(false)
 
     // Behavior-preserving test seams: production always uses the defaults
     // (real MamlChatEngine, repository DAOs, wall clock); tests substitute
@@ -258,7 +252,7 @@ class InferenceService : Service() {
         WearInferenceRunner(
             scope = serviceScope,
             turnGate = turnGate,
-            timeoutMillis = intentInferenceTimeoutMillis,
+            timeoutMillis = { intentInferenceTimeoutMillis },
             nowMillis = nowMillis,
             ensureEngineReady = { ensureEngineInitialized() },
             engineOrThrow = { engine ?: failEngine() },
@@ -458,7 +452,6 @@ class InferenceService : Service() {
         }
     }
 
-
     private suspend fun runIntentInference(job: InferenceJob.Intent) {
         val schema = job.schema
         val chat = engine ?: failEngine()
@@ -501,6 +494,7 @@ class InferenceService : Service() {
         throw IllegalStateException(getString(R.string.error_ai_engine_failed))
 
     private suspend fun ensureEngineInitialized(): MamlChatEngine = engineLock.withLock {
+        if (destroyed.get()) throw CancellationException("InferenceService destroyed")
         engine?.let { return@withLock it }
         val dir = ModelUrls.GemmaMaml.modelDir(applicationContext)
         // Factory/load failure can be an Error (native linkage), not Exception (#928/#917).
@@ -509,8 +503,8 @@ class InferenceService : Service() {
             throw modelLoadFailure(dir, it.message ?: it.toString())
         }
         val loaded = runCatching { created.load() }.getOrElse {
-            if (it is CancellationException) throw it
             runCatching { created.close() }
+            if (it is CancellationException) throw it
             throw modelLoadFailure(dir, it.message ?: it.toString())
         }
         if (!loaded) {
@@ -518,9 +512,13 @@ class InferenceService : Service() {
             runCatching { created.close() }
             throw modelLoadFailure(dir, detail)
         }
+        if (destroyed.get()) {
+            runCatching { created.close() }
+            throw CancellationException("InferenceService destroyed")
+        }
         engine = created
         // Pay the header cost at pre-warm, not first send (see preparePrefix); never fatal.
-        runCatching { created.preparePrefix(systemPrompt(), tools.declarations) }
+        runCatchingNonCancellation { created.preparePrefix(systemPrompt(), tools.declarations) }
             .onFailure { Log.error("InferenceService", "Prefix pre-warm failed", it) }
         created
     }
@@ -541,12 +539,12 @@ class InferenceService : Service() {
 
     private suspend fun loadPendingDomain(id: String): PendingToolCall? {
         tools.pendingById(id)?.let { return it }
-        val entity = runCatching { pendingDao?.getById(id) }.getOrNull() ?: return null
+        val entity = runCatchingNonCancellation { pendingDao?.getById(id) }.getOrNull() ?: return null
         return store.pendingToDomain(entity).also { tools.restorePending(it) }
     }
 
     private suspend fun persistPending(conversationId: Long, pending: PendingToolCall) {
-        runCatching { pendingDao?.upsert(store.pendingToEntity(pending, conversationId)) }
+        runCatchingNonCancellation { pendingDao?.upsert(store.pendingToEntity(pending, conversationId)) }
             .onFailure { Log.error("InferenceService", "persistPending failed for ${pending.id}", it) }
     }
 
@@ -595,7 +593,7 @@ class InferenceService : Service() {
         if (cancelId != null) {
             val pending = loadPendingDomain(cancelId)
             tools.removePending(cancelId)
-            runCatching { pendingDao?.deleteById(cancelId) }
+            runCatchingNonCancellation { pendingDao?.deleteById(cancelId) }
                 .onFailure { Log.error("InferenceService", "delete pending $cancelId failed", it) }
             return "[Cancelled \"${pending?.name ?: "tool"}\"]"
         }
@@ -607,7 +605,7 @@ class InferenceService : Service() {
         if (!wasValid) {
             return "[Confirmed \"${pending.name}\" could not be completed: $result]"
         }
-        runCatching {
+        runCatchingNonCancellation {
             auditDao?.upsert(
                 AuditRecord(
                     toolName = pending.name,
@@ -617,7 +615,7 @@ class InferenceService : Service() {
                 ),
             )
         }
-        runCatching {
+        runCatchingNonCancellation {
             pendingDao?.upsert(store.pendingToEntity(pending.copy(consumed = true), conversationId))
         }.onFailure { Log.error("InferenceService", "mark pending ${pending.id} consumed failed", it) }
         store.upsert(
@@ -645,6 +643,7 @@ class InferenceService : Service() {
             userText = effectiveUserText,
             imagePaths = turn.imagePaths.toList(),
             audioPath = turn.audioPath?.takeIf { File(it).exists() },
+            conversationId = conversationId,
         )
 
         val aiMsgId = store.upsert(
@@ -749,7 +748,6 @@ class InferenceService : Service() {
         }
     }
 
-
     /** Periodically flushes the streaming reply and any new title to the DB. */
     private fun launchReplyWriter(
         conversationId: Long,
@@ -781,14 +779,13 @@ class InferenceService : Service() {
         }
     }
     private suspend fun flushTitle(conversationId: Long) {
-        val title = newTitle ?: return
-        newTitle = null
+        val title = ConversationTitleRouter.takeFor(conversationId) ?: return
         store.updateTitle(conversationId, title)
     }
 
-    /** Stores a finished reply: the prose as its text, any A2UI block beside it. */
-
     override fun onDestroy() {
+        destroyed.set(true)
+        ConversationTitleRouter.clear()
         serviceScope.cancel()
         val toClose = engine
         engine = null

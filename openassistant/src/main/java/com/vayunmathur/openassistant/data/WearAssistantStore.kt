@@ -32,6 +32,7 @@ class WearAssistantStore {
     var pendingQueryId: String? = null
         private set
 
+    @Synchronized
     fun setLinkState(state: WearLinkState) {
         _linkState.value = state
         if (state !is WearLinkState.Connected && _queryState.value is WearQueryState.Thinking) {
@@ -44,6 +45,7 @@ class WearAssistantStore {
     }
 
     /** Applies one event to the query state machine. */
+    @Synchronized
     fun dispatch(event: WearQueryEvent) {
         _queryState.value = reduceWearQuery(_queryState.value, event)
         if (_queryState.value is WearQueryState.Idle || _queryState.value is WearQueryState.Failed) {
@@ -52,11 +54,13 @@ class WearAssistantStore {
     }
 
     /** Marks [id] as the query whose answer the watch is waiting for. */
+    @Synchronized
     fun expectAnswer(id: String) {
         pendingQueryId = id
     }
 
     /** Applies a phone answer; answers for any other id are stale and dropped. */
+    @Synchronized
     fun applyAnswer(answer: WearAssistantAnswer) {
         if (answer.id != pendingQueryId) return
         if (answer.error.isNotBlank()) {

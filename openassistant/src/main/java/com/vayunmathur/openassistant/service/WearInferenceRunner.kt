@@ -3,15 +3,19 @@ package com.vayunmathur.openassistant.service
 import android.os.Bundle
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.openassistant.domain.TurnGate
+import com.vayunmathur.openassistant.domain.splitA2ui
 import com.vayunmathur.openassistant.platform.AssistantTools
 import com.vayunmathur.openassistant.platform.ChatRequest
 import com.vayunmathur.openassistant.platform.ChatResult
 import com.vayunmathur.openassistant.platform.MamlChatEngine
+import com.vayunmathur.openassistant.util.ConversationTitleRouter
 import com.vayunmathur.openassistant.util.InferenceJob
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.channels.ReceiveChannel
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
@@ -34,7 +38,7 @@ import kotlinx.coroutines.withTimeout
 internal class WearInferenceRunner(
     private val scope: CoroutineScope,
     private val turnGate: TurnGate,
-    private val timeoutMillis: Long,
+    private val timeoutMillis: () -> Long,
     private val nowMillis: () -> Long,
     private val ensureEngineReady: suspend () -> Unit,
     private val engineOrThrow: () -> MamlChatEngine,
@@ -49,20 +53,21 @@ internal class WearInferenceRunner(
         scope.launch {
             for (job in queue) {
                 scope.launch {
+                    val budget = timeoutMillis()
                     // Watchdog on its own coroutine: fires even when the
                     // job is stuck in native generation.
                     val watchdog =
                         scope.launch {
-                            delay(timeoutMillis)
+                            delay(budget)
                             job.trySendResult(
                                 RESULT_ERROR_CODE,
                                 Bundle().apply { putString("error", timeoutError()) },
                             )
                         }
                     try {
-                        val remaining = (job.enqueuedTime + timeoutMillis - nowMillis()).coerceAtLeast(1L)
+                        val remaining = (job.enqueuedTime + budget - nowMillis()).coerceAtLeast(1L)
                         withTimeout(remaining) {
-                            turnGate.withTurn(GATE_KEY) { execute(job) }
+                            turnGate.withTurn(GATE_KEY) { execute(job, budget) }
                         }
                     } catch (e: TimeoutCancellationException) {
                         Log.error(TAG, "Wear job timed out", e)
@@ -88,17 +93,24 @@ internal class WearInferenceRunner(
         }
     }
 
-    private suspend fun execute(job: InferenceJob.Wear) {
+    private suspend fun execute(job: InferenceJob.Wear, budget: Long) {
         try {
-            withTimeout(timeoutMillis) {
+            withTimeout(budget) {
                 ensureEngineReady()
+                val currentJob = currentCoroutineContext()[Job]
                 val result =
                     engineOrThrow().chat(
-                        ChatRequest(system = systemPrompt(), history = emptyList(), userText = job.userText),
+                        ChatRequest(
+                            system = systemPrompt(),
+                            history = emptyList(),
+                            userText = job.userText,
+                            conversationId = ConversationTitleRouter.EPHEMERAL_CONVERSATION_ID,
+                        ),
                         tools(),
-                    ) { true }
+                    ) { currentJob?.isActive != false }
                 when (result) {
-                    is ChatResult.Reply ->
+                    is ChatResult.Reply -> {
+                        val spoken = splitA2ui(result.text, streaming = false).visible
                         when {
                             result.halted ->
                                 job.trySendResult(
@@ -110,7 +122,7 @@ internal class WearInferenceRunner(
                                         )
                                     },
                                 )
-                            result.text.isBlank() ->
+                            spoken.isBlank() ->
                                 job.trySendResult(
                                     RESULT_ERROR_CODE,
                                     Bundle().apply { putString("error", emptyReplyError()) },
@@ -118,9 +130,10 @@ internal class WearInferenceRunner(
                             else ->
                                 job.trySendResult(
                                     RESULT_OK_CODE,
-                                    Bundle().apply { putString("text_result", result.text) },
+                                    Bundle().apply { putString("text_result", spoken) },
                                 )
                         }
+                    }
                     is ChatResult.Pending ->
                         job.trySendResult(
                             RESULT_ERROR_CODE,

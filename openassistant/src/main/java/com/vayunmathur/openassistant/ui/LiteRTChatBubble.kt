@@ -108,8 +108,14 @@ fun ChatBubble(message: Message, surface: A2uiCoreSurfaceModel? = null, a2uiEnab
                         Spacer(Modifier.padding(top = 8.dp))
                         Button(
                             onClick = {
+                                val uri = runCatching { url.trim().toUri() }.getOrNull()
+                                val scheme = uri?.scheme?.lowercase()
+                                if (scheme != "http" && scheme != "https") {
+                                    Log.status("LiteRTChatUi", "Refused non-web link scheme '$scheme'")
+                                    return@Button
+                                }
                                 try {
-                                    val intent = Intent(Intent.ACTION_VIEW, url.toUri()).apply {
+                                    val intent = Intent(Intent.ACTION_VIEW, uri).apply {
                                         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                                     }
                                     context.startActivity(intent)

@@ -94,14 +94,14 @@ class AssistantWebTools(
     private val pageTransport: suspend (url: String) -> FetchedPage = { url -> defaultPageTransport(url) },
     private val nowMillis: () -> Long = { System.currentTimeMillis() },
 ) {
-    private var lastHits: List<WebHit> = emptyList()
-    private var lastAtMillis: Long = 0L
-    private var lastQuery: String = ""
+    @Volatile private var lastSearch: SearchSnapshot = SearchSnapshot.EMPTY
 
     /** A2UI searchResults template stashed by the last successful search, if any. */
+    @Volatile
     var pendingTemplate: String? = null
         private set
 
+    @Synchronized
     fun takeTemplate(): String? {
         val t = pendingTemplate
         pendingTemplate = null
@@ -109,7 +109,7 @@ class AssistantWebTools(
     }
 
     /** Snapshot for tests / host code. */
-    fun lastResults(): List<WebHit> = lastHits
+    fun lastResults(): List<WebHit> = lastSearch.hits
 
     suspend fun webSearch(query: String, count: Int = 5, kind: String = "text"): String {
         val clamped = count.coerceIn(1, 10)
@@ -146,14 +146,15 @@ class AssistantWebTools(
             val (hitUrl, snippet) = urlSnippet
             WebHit(i + 1, title, hitUrl, snippet, domainOf(hitUrl))
         }
-        lastHits = hits
-        lastAtMillis = nowMillis()
-        lastQuery = query
-        mirrorShared(hits, lastAtMillis, query)
-        pendingTemplate = A2uiTemplates.searchResults(
-            query,
-            hits.map { SearchResultItem(it.index, it.title, it.snippet, it.domain, it.url) },
-        )
+        val snapshot = SearchSnapshot(hits, nowMillis(), query)
+        lastSearch = snapshot
+        sharedSearch = snapshot
+        synchronized(this) {
+            pendingTemplate = A2uiTemplates.searchResults(
+                query,
+                hits.map { SearchResultItem(it.index, it.title, it.snippet, it.domain, it.url) },
+            )
+        }
         if (hits.isEmpty()) return "No results for \"$query\""
         return formatSearchResults(hits)
     }
@@ -244,13 +245,12 @@ class AssistantWebTools(
 
     private fun resolveHits(): List<WebHit>? {
         val now = nowMillis()
-        if (lastHits.isNotEmpty() && now - lastAtMillis <= EXPIRY_MILLIS) return lastHits
-        val shared = sharedHits
-        if (shared.isNotEmpty() && now - sharedAtMillis <= EXPIRY_MILLIS) {
-            lastHits = shared
-            lastAtMillis = sharedAtMillis
-            lastQuery = sharedQuery
-            return shared
+        val local = lastSearch
+        if (local.hits.isNotEmpty() && now - local.atMillis <= EXPIRY_MILLIS) return local.hits
+        val shared = sharedSearch
+        if (shared.hits.isNotEmpty() && now - shared.atMillis <= EXPIRY_MILLIS) {
+            lastSearch = shared
+            return shared.hits
         }
         return null
     }
@@ -273,25 +273,25 @@ class AssistantWebTools(
 
         private val json = Json { ignoreUnknownKeys = true; isLenient = true }
 
+        private data class SearchSnapshot(
+            val hits: List<WebHit>,
+            val atMillis: Long,
+            val query: String,
+        ) {
+            companion object {
+                val EMPTY = SearchSnapshot(emptyList(), 0L, "")
+            }
+        }
+
         // Process-wide mirror so a fresh AssistantWebTools in the ViewModel
         // (host web.read intercept) can resolve indices from the search the
-        // InferenceService-side instance stored. One conversation at a time
-        // (MamlChatEngine mutex) makes a single shared slot safe for v1.
-        @Volatile private var sharedHits: List<WebHit> = emptyList()
-        @Volatile private var sharedAtMillis: Long = 0L
-        @Volatile private var sharedQuery: String = ""
-
-        private fun mirrorShared(hits: List<WebHit>, at: Long, query: String) {
-            sharedHits = hits
-            sharedAtMillis = at
-            sharedQuery = query
-        }
+        // InferenceService-side instance stored. Published as one immutable
+        // snapshot so concurrent readers never pair hits with a stale timestamp.
+        @Volatile private var sharedSearch: SearchSnapshot = SearchSnapshot.EMPTY
 
         /** Test hook: clears the process-wide mirror. */
         fun clearSharedForTest() {
-            sharedHits = emptyList()
-            sharedAtMillis = 0L
-            sharedQuery = ""
+            sharedSearch = SearchSnapshot.EMPTY
             PageCache.clear()
         }
 

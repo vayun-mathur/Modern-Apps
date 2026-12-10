@@ -6,7 +6,69 @@ import android.annotation.SuppressLint
 import android.os.Bundle
 import android.os.ResultReceiver
 import com.vayunmathur.library.log.Log
+import kotlinx.coroutines.CancellationException
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
+
+/** Like [runCatching], but never swallows coroutine [CancellationException]. */
+internal inline fun <T> runCatchingNonCancellation(block: () -> T): Result<T> =
+    try {
+        Result.success(block())
+    } catch (e: CancellationException) {
+        throw e
+    } catch (expected: Throwable) {
+        Result.failure(expected)
+    }
+
+/**
+ * Per-conversation routing for `set_conversation_title` tool calls.
+ *
+ * Multiple conversations run concurrently via [com.vayunmathur.openassistant.domain.TurnGate],
+ * and Wear queries run tool-enabled turns with no persisted conversation at all. Routing
+ * titles through this thread-bound target prevents a Wear query from overwriting a phone
+ * conversation's title and prevents concurrent conversations from stealing each other's
+ * title. Standalone calls outside any turn scope still fall back to [InferenceService.newTitle].
+ */
+internal object ConversationTitleRouter {
+    /** Sentinel target for ephemeral watch queries whose titles must be discarded. */
+    const val EPHEMERAL_CONVERSATION_ID = -2L
+
+    private val activeConversationId = ThreadLocal<Long?>()
+    private val pendingByConversation = ConcurrentHashMap<Long, String>()
+
+    /** Binds [conversationId] on the current thread while [block] runs synchronously. */
+    inline fun <T> withTarget(conversationId: Long?, block: () -> T): T {
+        val previous = activeConversationId.get()
+        activeConversationId.set(conversationId)
+        return try {
+            block()
+        } finally {
+            if (previous == null) activeConversationId.remove() else activeConversationId.set(previous)
+        }
+    }
+
+    /** Records a model-chosen title for the currently executing turn. */
+    fun record(title: String) {
+        when (val target = activeConversationId.get()) {
+            EPHEMERAL_CONVERSATION_ID -> return
+            null -> InferenceService.newTitle = title
+            else -> pendingByConversation[target] = title
+        }
+    }
+
+    /** Takes the pending title for [conversationId], falling back to the legacy static slot. */
+    fun takeFor(conversationId: Long): String? {
+        pendingByConversation.remove(conversationId)?.let { return it }
+        val legacy = InferenceService.newTitle ?: return null
+        InferenceService.newTitle = null
+        return legacy
+    }
+
+    /** Drops any unconsumed per-conversation titles on service teardown. */
+    fun clear() {
+        pendingByConversation.clear()
+    }
+}
 
 /** One queued inference request for [InferenceService]. */
 internal sealed class InferenceJob {

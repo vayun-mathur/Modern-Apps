@@ -74,7 +74,7 @@ internal class AssistantDeviceTools(private val context: Context) {
     }
 
     fun setConversationTitle(newTitle: String): String {
-        InferenceService.newTitle = newTitle
+        com.vayunmathur.openassistant.util.ConversationTitleRouter.record(newTitle)
         return "Conversation title set successfully"
     }
 

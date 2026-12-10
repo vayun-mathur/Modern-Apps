@@ -2,6 +2,7 @@ package com.vayunmathur.openassistant.platform
 
 import android.app.Application
 import android.content.Intent
+import android.net.Uri
 import androidx.core.net.toUri
 import com.vayunmathur.library.log.Log
 import androidx.compose.runtime.Composable
@@ -36,7 +37,9 @@ import com.vayunmathur.openassistant.domain.hostConfirmId
 import com.vayunmathur.openassistant.domain.hostSendMsgJson
 import com.vayunmathur.openassistant.network.AssistantWebTools
 import com.vayunmathur.openassistant.util.InferenceService
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 
 /**
@@ -114,7 +117,13 @@ class AssistantViewModel(
         },
         onSurfaceData = { messageId, dataJson ->
             viewModelScope.launch {
-                val existing = runCatching { repository.getMessage(messageId) }.getOrNull()
+                val existing = try {
+                    repository.getMessage(messageId)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Throwable) {
+                    null
+                }
                 if (existing != null && existing.a2uiData != dataJson) {
                     upsertMessage(existing.copy(a2uiData = dataJson))
                 }
@@ -373,6 +382,15 @@ class AssistantViewModel(
     }
 
     /**
+     * Copies a picked image [uri] into app cache on [viewModelScope] so leaving
+     * the composer screen while Send is awaiting the copy never cancels it.
+     */
+    fun copyImageAsync(uri: Uri): Deferred<File?> {
+        val context = getApplication<Application>()
+        return viewModelScope.async(Dispatchers.IO) { copyUriToFile(context, uri) }
+    }
+
+    /**
      * Persists a chat message (creating a new conversation when [conversationId] is 0),
      * dispatches inference, and only then notifies [onConversationCreated] so navigating
      * away from ConversationPage(0) never cancels the send coroutine mid-flight.
@@ -387,6 +405,9 @@ class AssistantViewModel(
         if (_isRecording.value) stopRecording()
         viewModelScope.launch {
             val audioPath = awaitRecordedAudio()
+            if (audioPath != null && _recordedAudioPath.value == audioPath) {
+                consumeRecordedAudio()
+            }
             val imagePaths = pendingImageCopies.awaitAll().filterNotNull().map { it.absolutePath }
             var currentId = conversationId
             val isNew = currentId == 0L
@@ -397,7 +418,6 @@ class AssistantViewModel(
                 Message(currentId, text, "user", imagePaths, audioPath != null),
             )
             requestInference(currentId, text, imagePaths, audioPath, userMessageId)
-            consumeRecordedAudio()
             if (isNew) onConversationCreated(currentId)
         }
     }

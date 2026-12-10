@@ -88,7 +88,12 @@ sealed interface WearQueryEvent {
         val message: String,
     ) : WearQueryEvent
 
-    /** Leave a terminal state back to rest (e.g. screen re-entry after Failed). */
+    /** Microphone permission was denied before capture could begin. */
+    data class PermissionDenied(
+        val message: String,
+    ) : WearQueryEvent
+
+    /** Leave a terminal or interrupted state back to rest (e.g. screen re-entry). */
     data object Reset : WearQueryEvent
 }
 
@@ -106,6 +111,7 @@ fun reduceWearQuery(
         WearQueryState.Idle ->
             when (event) {
                 WearQueryEvent.MicTapped -> WearQueryState.Listening()
+                is WearQueryEvent.PermissionDenied -> WearQueryState.Failed(event.message)
                 else -> state
             }
         is WearQueryState.Listening ->
@@ -118,6 +124,8 @@ fun reduceWearQuery(
                         WearQueryState.Thinking(event.text)
                     }
                 is WearQueryEvent.RecognitionFailed -> WearQueryState.Failed(event.message)
+                is WearQueryEvent.PermissionDenied -> WearQueryState.Failed(event.message)
+                WearQueryEvent.Reset -> WearQueryState.Idle
                 WearQueryEvent.MicTapped -> state // already listening; a second tap never restarts capture
                 else -> state
             }
@@ -137,11 +145,13 @@ fun reduceWearQuery(
             when (event) {
                 WearQueryEvent.SpeechFinished -> WearQueryState.Idle
                 is WearQueryEvent.SpeechFailed -> WearQueryState.Failed(event.message, answer = state.answer)
+                WearQueryEvent.Reset -> WearQueryState.Idle
                 else -> state
             }
         is WearQueryState.Failed ->
             when (event) {
                 WearQueryEvent.MicTapped -> WearQueryState.Listening()
+                is WearQueryEvent.PermissionDenied -> WearQueryState.Failed(event.message)
                 WearQueryEvent.Reset -> WearQueryState.Idle
                 else -> state
             }

@@ -98,4 +98,23 @@ class WearQueryStateTest {
         val speaking = WearQueryState.Speaking("q", "a")
         assertSame(speaking, reduceWearQuery(speaking, WearQueryEvent.AnswerReceived("other")))
     }
+
+    @Test
+    fun permissionDeniedSurfacesFailureFromIdleAndFailed() {
+        val denied = WearQueryEvent.PermissionDenied("Microphone permission is needed to ask by voice.")
+        assertEquals(
+            WearQueryState.Failed("Microphone permission is needed to ask by voice."),
+            reduceWearQuery(WearQueryState.Idle, denied),
+        )
+        assertEquals(
+            WearQueryState.Failed("Microphone permission is needed to ask by voice."),
+            reduceWearQuery(WearQueryState.Failed("old error"), denied),
+        )
+    }
+
+    @Test
+    fun resetReturnsInterruptedListeningOrSpeakingToIdle() {
+        assertEquals(WearQueryState.Idle, reduceWearQuery(WearQueryState.Listening("hi"), WearQueryEvent.Reset))
+        assertEquals(WearQueryState.Idle, reduceWearQuery(WearQueryState.Speaking("q", "a"), WearQueryEvent.Reset))
+    }
 }

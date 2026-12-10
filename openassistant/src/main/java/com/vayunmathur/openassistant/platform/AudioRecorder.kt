@@ -29,6 +29,7 @@ class WavRecorder(val context: Context, val outputFile: File, val scope: Corouti
 
     @SuppressLint("MissingPermission")
     fun start() {
+        if (isRecording) return
         val minBuffer = AudioRecord.getMinBufferSize(sampleRate, channelConfig, audioFormat)
         check(minBuffer > 0) { "Unsupported AudioRecord configuration (minBuffer=$minBuffer)" }
         val record = AudioRecord(MediaRecorder.AudioSource.MIC, sampleRate, channelConfig, audioFormat, minBuffer)
@@ -169,6 +170,7 @@ fun copyUriToFile(context: Context, uri: Uri): File? {
             if (tempFile.exists() && tempFile.length() > 0) {
                 tempFile
             } else {
+                tempFile.delete()
                 Log.error("AudioRecorder", "Copy failed: File is empty or does not exist for $uri")
                 null
             }

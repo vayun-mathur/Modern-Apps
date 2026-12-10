@@ -3,8 +3,11 @@ import android.Manifest
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import com.vayunmathur.library.ui.DrawerValue
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.IconButton
@@ -41,10 +44,7 @@ import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.util.NavBackStack
 import androidx.window.core.layout.WindowSizeClass.Companion.WIDTH_DP_EXPANDED_LOWER_BOUND
 import com.vayunmathur.library.ui.IconDelete
-import com.vayunmathur.openassistant.platform.copyUriToFile
 import kotlinx.coroutines.Deferred
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -98,7 +98,7 @@ fun LiteRTChatUi(
         uris.forEach { uri ->
             if (uri !in selectedImageUris) {
                 selectedImageUris.add(uri)
-                selectedImageCopies.add(scope.async(Dispatchers.IO) { copyUriToFile(context, uri) })
+                selectedImageCopies.add(assistantViewModel.copyImageAsync(uri))
             }
         }
     }
@@ -183,14 +183,19 @@ fun LiteRTChatUi(
     }) {
         ModalNavigationDrawer({
             ModalDrawerSheet {
-                allConversations.forEach { NavigationDrawerItem({ Text(it.title) }, it.id == conversationId, { backStack.reset(Route.ConversationPage(it.id)) }, Modifier.fillMaxWidth(), icon = {}, badge = {
-                    IconButton({
-                        assistantViewModel.deleteConversation(it)
-                        if (it.id == conversationId) backStack.reset(Route.ConversationPage(0))
-                    }, Modifier.offset(x=15.dp)) {
-                        IconDelete()
-                    }
-                }) }
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    allConversations.forEach { NavigationDrawerItem({ Text(it.title) }, it.id == conversationId, {
+                        scope.launch { drawerState.close() }
+                        backStack.reset(Route.ConversationPage(it.id))
+                    }, Modifier.fillMaxWidth(), icon = {}, badge = {
+                        IconButton({
+                            assistantViewModel.deleteConversation(it)
+                            if (it.id == conversationId) backStack.reset(Route.ConversationPage(0))
+                        }, Modifier.offset(x = 15.dp)) {
+                            IconDelete()
+                        }
+                    }) }
+                }
             }
         }, drawerState = drawerState) {
             ChatScreen(

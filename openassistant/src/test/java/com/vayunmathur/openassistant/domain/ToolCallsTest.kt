@@ -47,5 +47,8 @@ class ToolCallsTest {
         assertTrue(bad.message.startsWith("Error:"))
         assertIs<ToolArgsResult.Invalid>(coerceToolArgs(spec, emptyMap()))
         assertIs<ToolArgsResult.Invalid>(coerceToolArgs(spec, mapOf("seconds" to "")))
+        assertIs<ToolArgsResult.Invalid>(coerceToolArgs(spec, mapOf("seconds" to "NaN")))
+        assertIs<ToolArgsResult.Invalid>(coerceToolArgs(spec, mapOf("seconds" to "Infinity")))
+        assertIs<ToolArgsResult.Invalid>(coerceToolArgs(spec, mapOf("seconds" to "-Infinity")))
     }
 }
