@@ -1,5 +1,6 @@
 package com.vayunmathur.todo.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -10,10 +11,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.Checkbox
 import com.vayunmathur.library.ui.ListItem
+import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.todo.R
@@ -23,19 +26,30 @@ import com.vayunmathur.library.ui.R as UiR
 /** Choose which open tasks must be done before this one. */
 @Composable
 fun BlockedByDialog(candidates: List<Todo>, selected: List<String>, onSet: (List<String>) -> Unit, onDismiss: () -> Unit) {
-    var chosen by remember { mutableStateOf(selected.toSet()) }
+    var chosen by remember(selected) { mutableStateOf(selected.toSet()) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.blocked_by)) },
         text = {
-            LazyColumn(Modifier.heightIn(max = 400.dp)) {
-                items(candidates, key = { it.syncId }) { todo ->
-                    val on = todo.syncId in chosen
-                    val toggle = { chosen = if (on) chosen - todo.syncId else chosen + todo.syncId }
-                    ListItem(
-                        headlineContent = { Text(todo.title.ifBlank { stringResource(R.string.untitled) }) },
-                        leadingContent = { Checkbox(checked = on, onCheckedChange = { toggle() }) },
-                    )
+            if (candidates.isEmpty()) {
+                Text(stringResource(R.string.empty_title), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else {
+                LazyColumn(Modifier.heightIn(max = 400.dp)) {
+                    items(candidates, key = { it.syncId }) { todo ->
+                        val on = todo.syncId in chosen
+                        val toggle = { chosen = if (on) chosen - todo.syncId else chosen + todo.syncId }
+                        ListItem(
+                            headlineContent = {
+                                Text(
+                                    todo.title.ifBlank { stringResource(R.string.untitled) },
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            },
+                            leadingContent = { Checkbox(checked = on, onCheckedChange = { toggle() }) },
+                            modifier = Modifier.clickable(onClick = toggle),
+                        )
+                    }
                 }
             }
         },

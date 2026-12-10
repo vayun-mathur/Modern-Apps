@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.IconCheck
@@ -41,14 +42,14 @@ fun ListSectionPickerDialog(
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 ListItem(
-                    headlineContent = { Text(stringResource(R.string.view_inbox)) },
+                    headlineContent = { Text(stringResource(R.string.view_inbox), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     leadingContent = { IconInbox() },
                     trailingContent = check(currentList == null),
                     modifier = Modifier.clickable { onPick(null, null) },
                 )
                 lists.forEach { list ->
                     ListItem(
-                        headlineContent = { Text(list.name) },
+                        headlineContent = { Text(list.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         leadingContent = {
                             val color = list.color?.let { Color(it) } ?: MaterialTheme.colorScheme.primary
                             Box(Modifier.size(16.dp).background(color, CircleShape))
@@ -58,7 +59,7 @@ fun ListSectionPickerDialog(
                     )
                     list.sections.forEach { section ->
                         ListItem(
-                            headlineContent = { Text(section) },
+                            headlineContent = { Text(section, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                             trailingContent = check(currentList == list.syncId && currentSection == section),
                             modifier = Modifier.clickable { onPick(list.syncId, section) }.padding(start = 32.dp),
                         )

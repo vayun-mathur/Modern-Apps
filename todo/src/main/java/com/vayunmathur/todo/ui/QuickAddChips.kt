@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AssistChip
 import com.vayunmathur.library.ui.IconEvent
@@ -35,10 +36,18 @@ fun QuickAddChips(parsed: QuickAddParser.Result, lists: List<QuickAddParser.List
     }
     parsed.listSyncId?.let { id ->
         lists.firstOrNull { it.syncId == id }?.let { list ->
-            AssistChip(onClick = {}, label = { Text(list.name) }, leadingIcon = { IconList(icon) })
+            AssistChip(
+                onClick = {},
+                label = { Text(list.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                leadingIcon = { IconList(icon) },
+            )
         }
     }
     parsed.tags.forEach { tag ->
-        AssistChip(onClick = {}, label = { Text(tag) }, leadingIcon = { IconLocalOffer(icon) })
+        AssistChip(
+            onClick = {},
+            label = { Text(tag, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            leadingIcon = { IconLocalOffer(icon) },
+        )
     }
 }

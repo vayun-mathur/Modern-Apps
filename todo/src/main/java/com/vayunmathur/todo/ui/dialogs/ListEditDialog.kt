@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -23,6 +25,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.IconButton
@@ -48,6 +53,11 @@ fun ListEditDialog(list: TodoList?, onSave: (TodoList) -> Unit, onDelete: ((Todo
     var icon by remember(list?.syncId) { mutableStateOf(base.icon) }
     var sections by remember(list?.syncId) { mutableStateOf(base.sections) }
     var newSection by remember(list?.syncId) { mutableStateOf("") }
+    val addSection = {
+        val s = newSection.trim()
+        if (s.isNotEmpty() && s !in sections) sections = sections + s
+        newSection = ""
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -59,6 +69,10 @@ fun ListEditDialog(list: TodoList?, onSave: (TodoList) -> Unit, onDelete: ((Todo
                     onValueChange = { name = it },
                     label = { Text(stringResource(R.string.list_name)) },
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(
+                        capitalization = KeyboardCapitalization.Sentences,
+                        imeAction = ImeAction.Done,
+                    ),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -82,7 +96,7 @@ fun ListEditDialog(list: TodoList?, onSave: (TodoList) -> Unit, onDelete: ((Todo
                 Text(stringResource(R.string.sections), style = MaterialTheme.typography.titleSmall)
                 sections.forEachIndexed { i, section ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(section, modifier = Modifier.weight(1f))
+                        Text(section, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                         if (i > 0) {
                             IconButton(onClick = { sections = sections.toMutableList().apply { add(i - 1, removeAt(i)) } }) {
                                 IconKeyboardArrowUp()
@@ -96,13 +110,16 @@ fun ListEditDialog(list: TodoList?, onSave: (TodoList) -> Unit, onDelete: ((Todo
                     onValueChange = { newSection = it },
                     placeholder = { Text(stringResource(R.string.add_section)) },
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(
+                        capitalization = KeyboardCapitalization.Sentences,
+                        imeAction = ImeAction.Done,
+                    ),
+                    keyboardActions = KeyboardActions(onDone = { addSection() }),
                     modifier = Modifier.fillMaxWidth(),
                     trailingIcon = {
-                        TextButton(onClick = {
-                            val s = newSection.trim()
-                            if (s.isNotEmpty() && s !in sections) sections = sections + s
-                            newSection = ""
-                        }) { Text(stringResource(R.string.add)) }
+                        TextButton(enabled = newSection.isNotBlank(), onClick = addSection) {
+                            Text(stringResource(R.string.add))
+                        }
                     },
                 )
                 if (list != null && onDelete != null) {

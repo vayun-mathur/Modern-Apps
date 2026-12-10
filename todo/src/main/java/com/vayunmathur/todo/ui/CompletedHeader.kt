@@ -11,6 +11,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.IconKeyboardArrowDown
 import com.vayunmathur.library.ui.MaterialTheme
@@ -34,6 +35,8 @@ fun CompletedHeader(count: Int, expanded: Boolean, onToggle: () -> Unit, onClear
         Text(
             pluralStringResource(R.plurals.completed_count, count, count),
             style = MaterialTheme.typography.titleSmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f).padding(start = 8.dp),
         )
         TextButton(onClick = onClear) { Text(stringResource(R.string.clear_completed)) }

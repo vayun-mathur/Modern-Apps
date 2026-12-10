@@ -54,6 +54,7 @@ fun TodoListScreen(
 ) {
     var selected by remember { mutableStateOf(emptySet<Long>()) }
     var completedExpanded by rememberSaveable { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(state.view) { selected = emptySet() }
     BackHandler(enabled = state.searchQuery.isNotEmpty()) { actions.setSearchQuery("") }
     BackHandler(enabled = selected.isNotEmpty()) { selected = emptySet() }
 
@@ -68,6 +69,7 @@ fun TodoListScreen(
     val openRows = model.groups.flatMap { it.rows }
     val allRows = openRows + model.completed
     val byId = allRows.associateBy { it.todo.id }
+    val activeSelected = selected.filter { it in byId }.toSet()
     val listState = rememberLazyListState()
     val reorder = rememberTodoReorderState(
         todos = openRows.map { it.todo },
@@ -75,7 +77,7 @@ fun TodoListScreen(
         indexOffset = 1,
         onMoveTick = { haptics.tick() },
         onCommit = { actions.upsertAll(it) },
-    ).takeIf { model.canReorder && selected.isEmpty() }
+    ).takeIf { model.canReorder && activeSelected.isEmpty() }
     val title = viewTitle(state.view, state.lists)
     val listNames = remember(state.lists) { state.lists.map { QuickAddParser.ListName(it.syncId, it.name) } }
 
@@ -102,17 +104,17 @@ fun TodoListScreen(
             withUndoDelete(deletedMsg, listOf(row.todo))
         },
         onClick = { row ->
-            if (selected.isEmpty()) actions.openTodo(row.todo.id) else selected = selected.toggle(row.todo.id)
+            if (activeSelected.isEmpty()) actions.openTodo(row.todo.id) else selected = activeSelected.toggle(row.todo.id)
         },
         onLongClick = { row ->
             haptics.longPress()
-            selected = selected.toggle(row.todo.id)
+            selected = activeSelected.toggle(row.todo.id)
         },
         onMoveUp = if (model.canReorder) { row -> move(openRows, row, -1)?.let { actions.upsertAll(listOf(it)) } } else null,
         onMoveDown = if (model.canReorder) { row -> move(openRows, row, 1)?.let { actions.upsertAll(listOf(it)) } } else null,
     )
 
-    val selectedTodos = selected.mapNotNull { byId[it]?.todo }
+    val selectedTodos = activeSelected.mapNotNull { byId[it]?.todo }
     val bulk = object : BulkActions {
         override fun clear() { selected = emptySet() }
         override fun selectAll() { selected = openRows.map { it.todo.id }.toSet() }
@@ -142,10 +144,10 @@ fun TodoListScreen(
             selected = emptySet()
         }
         override fun openMovePicker() {
-            actions.openBulkMove(selected.map { it })
+            actions.openBulkMove(activeSelected.map { it })
         }
         override fun openDatePicker() {
-            actions.openBulkDate(selected.map { it })
+            actions.openBulkDate(activeSelected.map { it })
         }
     }
     // Bulk dialog routes act through the ViewModel and report back to the
@@ -159,7 +161,7 @@ fun TodoListScreen(
         // Search owns the bar's title slot (scaffold param); the drawer button
         // and sort menu ride along as the bar's icon/actions. While bulk
         // selection is active the search gives way to the bulk bar.
-        search = if (selected.isNotEmpty()) null else ScaffoldSearch(
+        search = if (activeSelected.isNotEmpty()) null else ScaffoldSearch(
             query = state.searchQuery,
             onQueryChange = actions::setSearchQuery,
             placeholder = stringResource(R.string.search_in, title),
@@ -171,11 +173,11 @@ fun TodoListScreen(
             SortMenu(state.sort, actions::setSort)
             extraActions()
         },
-        topBar = if (selected.isNotEmpty()) {
-            { BulkActionBar(selected.size, state.lists, bulk) }
+        topBar = if (activeSelected.isNotEmpty()) {
+            { BulkActionBar(activeSelected.size, state.lists, bulk) }
         } else null,
         floatingActionButton = {
-            if (state.showAddButton && selected.isEmpty()) {
+            if (state.showAddButton && activeSelected.isEmpty()) {
                 FloatingActionButton(onClick = { actions.createTodo() }) { IconAdd() }
             }
         },
@@ -189,8 +191,8 @@ fun TodoListScreen(
                 query = state.searchQuery,
                 now = state.now,
                 showList = state.view !is TodoView.InList,
-                selected = row.todo.id in selected,
-                selectionMode = selected.isNotEmpty(),
+                selected = row.todo.id in activeSelected,
+                selectionMode = activeSelected.isNotEmpty(),
                 grocery = state.view == TodoView.Grocery,
             )
         }

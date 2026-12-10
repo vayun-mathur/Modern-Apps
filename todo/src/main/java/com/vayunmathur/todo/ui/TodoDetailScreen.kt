@@ -19,6 +19,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
@@ -102,14 +103,17 @@ fun TodoDetailScreen(state: TodoUiState, actions: TodoActions) {
             )
             TextField(
                 value = todo.title,
-                onValueChange = { title -> actions.update { it.copy(title = title) } },
+                onValueChange = { title -> actions.update { it.copy(title = title.replace('\n', ' ')) } },
                 modifier = Modifier.weight(1f).focusRequester(titleFocus)
                     .then(if (todo.id != 0L) Modifier.sharedContainer(sharedTitleKey(todo.id)) else Modifier),
                 placeholder = { Text(stringResource(R.string.todo_title)) },
                 textStyle = MaterialTheme.typography.headlineSmall.copy(
                     textDecoration = if (todo.done) TextDecoration.LineThrough else null,
                 ),
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                keyboardOptions = KeyboardOptions(
+                    capitalization = KeyboardCapitalization.Sentences,
+                    imeAction = ImeAction.Done,
+                ),
                 colors = TextFieldDefaults.colors(
                     focusedContainerColor = Color.Transparent,
                     unfocusedContainerColor = Color.Transparent,

@@ -2,7 +2,10 @@ package com.vayunmathur.todo.ui
 // DIALOG LOCAL EXCEPTION: date/time pickers are the second step of the reminder bottom sheet; the sheet host is not a route yet, so the picked date awaiting a time has no route/result shape
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -12,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.DateString
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
@@ -49,42 +53,52 @@ fun ReminderSheet(todo: Todo, onSet: (Long?) -> Unit, onDismiss: () -> Unit) {
     var pickedDate by remember { mutableStateOf<LocalDate?>(null) }
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
-        Text(
-            stringResource(if (repeating) R.string.remind_each_time else R.string.reminder),
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
-        )
-        val option: @Composable (String, Long?) -> Unit = { label, value ->
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
+            Text(
+                stringResource(if (repeating) R.string.remind_each_time else R.string.reminder),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+            )
+            val option: @Composable (String, Long?) -> Unit = { label, value ->
+                ListItem(
+                    headlineContent = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    trailingContent = if (value == reminderAt) ({ IconCheck() }) else null,
+                    modifier = Modifier.clickable { onSet(value) },
+                )
+            }
+            option(stringResource(R.string.no_reminder), null)
+            if (dueAt != null) {
+                Reminders.offsetsFor(allDay).forEach { offset ->
+                    option(offsetLabel(offset, allDay), Reminders.at(dueAt, allDay, offset, zone))
+                }
+            }
+            val is24 = rememberIs24Hour()
             ListItem(
-                headlineContent = { Text(label) },
-                trailingContent = if (value == reminderAt) ({ IconCheck() }) else null,
-                modifier = Modifier.clickable { onSet(value) },
+                headlineContent = {
+                    Text(
+                        stringResource(if (repeating) R.string.pick_time else R.string.pick_date_time),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+                supportingContent = reminderAt?.let { at ->
+                    {
+                        Text(
+                            if (repeating) DateString.time(DueDates.localTime(at, zone), is24) else dueLabel(at, false, System.currentTimeMillis()),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                },
+                modifier = Modifier.clickable {
+                    if (repeating) {
+                        pickedDate = DueDates.localDate(dueAt ?: System.currentTimeMillis(), zone)
+                    } else {
+                        pickDate = true
+                    }
+                },
             )
         }
-        option(stringResource(R.string.no_reminder), null)
-        if (dueAt != null) {
-            Reminders.offsetsFor(allDay).forEach { offset ->
-                option(offsetLabel(offset, allDay), Reminders.at(dueAt, allDay, offset, zone))
-            }
-        }
-        val is24 = rememberIs24Hour()
-        ListItem(
-            headlineContent = { Text(stringResource(if (repeating) R.string.pick_time else R.string.pick_date_time)) },
-            supportingContent = reminderAt?.let { at ->
-                {
-                    Text(
-                        if (repeating) DateString.time(DueDates.localTime(at, zone), is24) else dueLabel(at, false, System.currentTimeMillis()),
-                    )
-                }
-            },
-            modifier = Modifier.clickable {
-                if (repeating) {
-                    pickedDate = DueDates.localDate(dueAt ?: System.currentTimeMillis(), zone)
-                } else {
-                    pickDate = true
-                }
-            },
-        )
     }
 
     if (pickDate) {

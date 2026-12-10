@@ -19,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
@@ -95,8 +96,16 @@ internal fun WearTodoTaskContent(
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
-
     val scope = rememberCoroutineScope()
+    val untitledLabel = stringResource(R.string.untitled)
+    val repeatsLabel = stringResource(R.string.wear_repeats)
+    val blockedLabel = stringResource(R.string.blocked)
+    val deleteLabel = stringResource(R.string.wear_delete)
+    val dueMeta = task?.dueAt?.let { due ->
+        val date = Instant.ofEpochMilli(due).atZone(ZoneId.systemDefault())
+        stringResource(R.string.wear_due_date, DateTimeFormatter.ofPattern("EEE d MMM").format(date))
+    }
+    val priorityMeta = task?.priority?.takeIf { it > 0 }?.let { stringResource(R.string.priority_n, it) }
 
     ScalingLazyColumn(state = rememberScalingLazyListState()) {
         if (task == null) {
@@ -111,22 +120,21 @@ internal fun WearTodoTaskContent(
         } else {
             item {
                 Text(
-                    task.title.ifBlank { "Untitled" },
+                    task.title.ifBlank { untitledLabel },
                     style = MaterialTheme.typography.title3,
                     textAlign = TextAlign.Center,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
                 )
             }
             val meta = listOfNotNull(
-                task.dueAt?.let { due ->
-                    val date = Instant.ofEpochMilli(due).atZone(ZoneId.systemDefault())
-                    "Due " + DateTimeFormatter.ofPattern("EEE d MMM").format(date)
-                },
+                dueMeta,
                 task.listName,
-                if (task.priority > 0) "Priority ${task.priority}" else null,
+                priorityMeta,
                 task.tags.takeIf { it.isNotEmpty() }?.joinToString(" ") { "#$it" },
-                task.recurrence?.let { "Repeats" },
-                if (task.blocked) "Blocked" else null,
+                task.recurrence?.let { repeatsLabel },
+                if (task.blocked) blockedLabel else null,
             )
             if (meta.isNotEmpty()) {
                 item {
@@ -167,6 +175,7 @@ internal fun WearTodoTaskContent(
                             Text(
                                 (if (sub.done) "✓ " else "") + sub.title,
                                 maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         },
                         colors = ChipDefaults.secondaryChipColors(),
@@ -183,6 +192,7 @@ internal fun WearTodoTaskContent(
                                 if (task.done) R.string.wear_uncomplete else R.string.wear_complete,
                             ),
                             maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     },
                     icon = { IconCheck(tint = LocalContentColor.current) },
@@ -193,7 +203,7 @@ internal fun WearTodoTaskContent(
             item {
                 Chip(
                     onClick = { onSnooze(task.syncId, false) },
-                    label = { Text(stringResource(R.string.wear_snooze_hour), maxLines = 1) },
+                    label = { Text(stringResource(R.string.wear_snooze_hour), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     icon = { IconSnooze(tint = LocalContentColor.current) },
                     colors = ChipDefaults.secondaryChipColors(),
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
@@ -203,7 +213,7 @@ internal fun WearTodoTaskContent(
                 Chip(
                     onClick = { onSnooze(task.syncId, true) },
                     label = {
-                        Text(stringResource(R.string.wear_snooze_tomorrow), maxLines = 1)
+                        Text(stringResource(R.string.wear_snooze_tomorrow), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     },
                     icon = { IconSnooze(tint = LocalContentColor.current) },
                     colors = ChipDefaults.secondaryChipColors(),
@@ -213,7 +223,7 @@ internal fun WearTodoTaskContent(
             item {
                 Chip(
                     onClick = { onEdit(task.syncId) },
-                    label = { Text(stringResource(R.string.wear_edit), maxLines = 1) },
+                    label = { Text(stringResource(R.string.wear_edit), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     icon = { IconEdit(tint = LocalContentColor.current) },
                     colors = ChipDefaults.secondaryChipColors(),
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
@@ -232,7 +242,7 @@ internal fun WearTodoTaskContent(
             icon = { IconMobileArrowRight(tint = LocalContentColor.current) },
         )
         if (task != null) {
-            wearDeleteItem(label = "Delete task", onClick = { onConfirmDelete(task.syncId) }, icon = { IconDelete(tint = LocalContentColor.current) })
+            wearDeleteItem(label = deleteLabel, onClick = { onConfirmDelete(task.syncId) }, icon = { IconDelete(tint = LocalContentColor.current) })
         }
     }
 }

@@ -49,8 +49,11 @@ fun SubtaskList(subtasks: List<Todo>, canAdd: Boolean, actions: TodoActions, mod
         subtasks.forEach { sub -> key(sub.syncId) { SubtaskRow(sub, actions) } }
         var text by remember { mutableStateOf("") }
         val add = {
-            actions.addSubtask(text)
-            text = ""
+            val trimmed = text.trim()
+            if (canAdd && trimmed.isNotEmpty()) {
+                actions.addSubtask(trimmed)
+                text = ""
+            }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = add, enabled = canAdd && text.isNotBlank()) { IconAdd() }
@@ -72,7 +75,10 @@ fun SubtaskList(subtasks: List<Todo>, canAdd: Boolean, actions: TodoActions, mod
 @Composable
 private fun SubtaskRow(sub: Todo, actions: TodoActions) {
     var text by remember(sub.syncId, sub.title) { mutableStateOf(sub.title) }
-    val commit = { if (text != sub.title) actions.updateSubtask(sub.copy(title = text)) }
+    val commit = {
+        val trimmed = text.trim()
+        if (trimmed.isNotEmpty() && trimmed != sub.title) actions.updateSubtask(sub.copy(title = trimmed))
+    }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Checkbox(checked = sub.done, onCheckedChange = { actions.toggleSubtask(sub) })
         TextField(
@@ -83,7 +89,10 @@ private fun SubtaskRow(sub: Todo, actions: TodoActions) {
             textStyle = MaterialTheme.typography.bodyLarge.copy(
                 textDecoration = if (sub.done) TextDecoration.LineThrough else null,
             ),
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardOptions = KeyboardOptions(
+                capitalization = KeyboardCapitalization.Sentences,
+                imeAction = ImeAction.Done,
+            ),
             keyboardActions = KeyboardActions(onDone = { commit() }),
             colors = transparentFieldColors(),
         )

@@ -43,8 +43,7 @@ fun TodoEmptyState(kind: EmptyKind, modifier: Modifier = Modifier) {
         Text(stringResource(title), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
         val body = when (kind) {
             EmptyKind.NOTHING -> R.string.empty_body
-            EmptyKind.ALL_DONE -> R.string.all_done_body
-            EmptyKind.SEARCH -> null
+            EmptyKind.ALL_DONE, EmptyKind.SEARCH -> null
         }
         body?.let { Text(stringResource(it), color = muted, textAlign = TextAlign.Center) }
     }

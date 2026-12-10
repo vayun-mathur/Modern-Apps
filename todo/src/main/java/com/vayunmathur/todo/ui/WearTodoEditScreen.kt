@@ -8,9 +8,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -19,6 +21,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
@@ -116,7 +122,7 @@ internal fun WearTodoEditContent(
     var dueAt by remember(syncId) { mutableStateOf(initialDueAt) }
     var clearDue by remember(syncId) { mutableStateOf(false) }
     var dueChanged by remember(syncId) { mutableStateOf(false) }
-    var priority by remember(syncId) { mutableStateOf(initialPriority) }
+    var priority by remember(syncId) { mutableIntStateOf(initialPriority) }
     val zone = ZoneId.systemDefault()
     val today = LocalDate.now(zone)
     fun startOfDay(date: LocalDate): Long =
@@ -128,9 +134,12 @@ internal fun WearTodoEditContent(
     ScalingLazyColumn(state = rememberScalingLazyListState()) {
         item {
             Text(
-                stringResource(R.string.wear_title_hint),
-                style = MaterialTheme.typography.caption1,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                stringResource(R.string.wear_edit),
+                style = MaterialTheme.typography.title3,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
             )
         }
         item {
@@ -139,6 +148,10 @@ internal fun WearTodoEditContent(
                 onValueChange = { title = it },
                 textStyle = MaterialTheme.typography.body1.copy(color = MaterialTheme.colors.onSurface),
                 cursorBrush = SolidColor(MaterialTheme.colors.primary),
+                keyboardOptions = KeyboardOptions(
+                    capitalization = KeyboardCapitalization.Sentences,
+                    imeAction = ImeAction.Done,
+                ),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 8.dp, vertical = 4.dp)
@@ -155,10 +168,11 @@ internal fun WearTodoEditContent(
                     Box(contentAlignment = Alignment.CenterStart) {
                         if (title.isEmpty()) {
                             Text(
-                                text = stringResource(R.string.wear_title_hint),
+                                text = stringResource(R.string.todo_title),
                                 style = MaterialTheme.typography.body2,
                                 color = MaterialTheme.colors.onSurfaceVariant,
                                 maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                         innerTextField()
@@ -204,7 +218,7 @@ internal fun WearTodoEditContent(
             item {
                 Chip(
                     onClick = apply,
-                    label = { Text(stringResource(label), maxLines = 1) },
+                    label = { Text(stringResource(label), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     colors = if (selected) {
                         ChipDefaults.primaryChipColors()
                     } else {
@@ -220,11 +234,13 @@ internal fun WearTodoEditContent(
                     onClick = { priority = p },
                     label = {
                         Text(
-                            stringResource(
-                                R.string.wear_priority,
-                                if (p == 0) "none" else p.toString(),
-                            ),
+                            if (p == 0) {
+                                stringResource(R.string.no_priority)
+                            } else {
+                                stringResource(R.string.priority_n, p)
+                            },
                             maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     },
                     colors = if (priority == p) {
@@ -244,7 +260,8 @@ internal fun WearTodoEditContent(
                     onSave(title.trim().takeIf { it.isNotEmpty() }, savedDueAt, savedClearDue, priority)
                     onDone()
                 },
-                label = { Text(stringResource(R.string.wear_save), maxLines = 1) },
+                enabled = title.isNotBlank(),
+                label = { Text(stringResource(R.string.wear_save), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 colors = ChipDefaults.primaryChipColors(),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
             )

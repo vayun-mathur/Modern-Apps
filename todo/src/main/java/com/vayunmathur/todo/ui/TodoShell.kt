@@ -1,5 +1,6 @@
 package com.vayunmathur.todo.ui
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.width
@@ -60,7 +61,7 @@ fun TodoShell(
     if (wide) {
         Row {
             Surface(Modifier.width(PANEL).fillMaxHeight()) { ViewDrawerContent(state, actions) }
-            content()
+            Box(Modifier.weight(1f).fillMaxHeight()) { content() }
         }
     } else {
         ModalNavigationDrawer(

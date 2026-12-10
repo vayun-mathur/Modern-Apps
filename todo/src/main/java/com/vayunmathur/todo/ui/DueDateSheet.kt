@@ -3,9 +3,12 @@ package com.vayunmathur.todo.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -13,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.FilterChip
@@ -56,43 +60,53 @@ fun DueDateSheet(
     }
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
-        Text(
-            stringResource(if (repeating) R.string.next_occurrence else R.string.add_due_date),
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
-        )
-        FlowRow(
-            modifier = Modifier.padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            DueShortcuts.entries.filter { !repeating || it != DueShortcuts.NONE }.forEach { shortcut ->
-                val target = shortcut.dueAt()
-                val selected = target?.let { t -> dueAt?.let { DueDates.localDate(it, zone) == DueDates.localDate(t, zone) } }
-                    ?: (dueAt == null)
-                FilterChip(
-                    selected = selected,
-                    onClick = { setDate(target?.let { DueDates.localDate(it, zone) }) },
-                    label = { Text(stringResource(shortcutLabel(shortcut))) },
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
+            Text(
+                stringResource(if (repeating) R.string.next_occurrence else R.string.add_due_date),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+            )
+            FlowRow(
+                modifier = Modifier.padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                DueShortcuts.entries.filter { !repeating || it != DueShortcuts.NONE }.forEach { shortcut ->
+                    val target = shortcut.dueAt()
+                    val selected = target?.let { t -> dueAt?.let { DueDates.localDate(it, zone) == DueDates.localDate(t, zone) } }
+                        ?: (dueAt == null)
+                    FilterChip(
+                        selected = selected,
+                        onClick = { setDate(target?.let { DueDates.localDate(it, zone) }) },
+                        label = { Text(stringResource(shortcutLabel(shortcut)), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    )
+                }
+            }
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.pick_date), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                leadingContent = { IconCalendar() },
+                modifier = Modifier.clickable { pickDate = true },
+            )
+            ListItem(
+                headlineContent = {
+                    Text(
+                        stringResource(if (time == null) R.string.add_time else R.string.change_time),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+                supportingContent = time?.let { t ->
+                    { Text(dueLabel(dueAt, false, System.currentTimeMillis()), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                },
+                leadingContent = { IconAccessTime() },
+                modifier = Modifier.clickable { pickTime = true },
+            )
+            if (time != null) {
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.all_day), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    leadingContent = { IconToday() },
+                    modifier = Modifier.clickable { onSet(DueDates.startOfDay(DueDates.localDate(dueAt, zone), zone), true) },
                 )
             }
-        }
-        ListItem(
-            headlineContent = { Text(stringResource(R.string.pick_date)) },
-            leadingContent = { IconCalendar() },
-            modifier = Modifier.clickable { pickDate = true },
-        )
-        ListItem(
-            headlineContent = { Text(stringResource(if (time == null) R.string.add_time else R.string.change_time)) },
-            supportingContent = time?.let { t -> { Text(dueLabel(dueAt, false, System.currentTimeMillis())) } },
-            leadingContent = { IconAccessTime() },
-            modifier = Modifier.clickable { pickTime = true },
-        )
-        if (time != null) {
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.all_day)) },
-                leadingContent = { IconToday() },
-                modifier = Modifier.clickable { onSet(DueDates.startOfDay(DueDates.localDate(dueAt, zone), zone), true) },
-            )
         }
     }
 

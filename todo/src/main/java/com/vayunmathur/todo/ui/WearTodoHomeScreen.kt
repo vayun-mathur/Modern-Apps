@@ -5,10 +5,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
@@ -51,13 +52,15 @@ internal fun WearTodoHomeContent(
                 stringResource(R.string.app_name),
                 style = MaterialTheme.typography.title3,
                 textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
             )
         }
         if (pendingCount > 0) {
             item {
                 Text(
-                    stringResource(R.string.wear_pending, pendingCount),
+                    pluralStringResource(R.plurals.wear_pending, pendingCount, pendingCount),
                     style = MaterialTheme.typography.body2,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
@@ -67,7 +70,7 @@ internal fun WearTodoHomeContent(
         item {
             Chip(
                 onClick = onQuickAdd,
-                label = { Text(stringResource(R.string.wear_quick_add), maxLines = 1) },
+                label = { Text(stringResource(R.string.wear_quick_add), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 colors = ChipDefaults.primaryChipColors(),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
             )
@@ -85,9 +88,13 @@ internal fun WearTodoHomeContent(
             items(catalog.views, key = { it.key }) { view ->
                 Chip(
                     onClick = { onOpenPage(view.key) },
-                    label = { Text(view.title.ifBlank { view.key }, maxLines = 1) },
+                    label = { Text(view.title.ifBlank { view.key }, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     secondaryLabel = {
-                        Text("${view.openCount} open", maxLines = 1)
+                        Text(
+                            pluralStringResource(R.plurals.wear_open_count, view.openCount, view.openCount),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     },
                     colors = ChipDefaults.secondaryChipColors(),
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),

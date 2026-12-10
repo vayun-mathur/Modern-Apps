@@ -57,8 +57,8 @@ class WearTodoUiTest {
         }
 
         // Change only priority (do NOT touch due-date chips).
-        rule.onNode(hasScrollAction()).performScrollToNode(hasText("Priority: 3"))
-        rule.onNodeWithText("Priority: 3").performClick()
+        rule.onNode(hasScrollAction()).performScrollToNode(hasText("Priority 3"))
+        rule.onNodeWithText("Priority 3").performClick()
 
         // Simulate a background sync pushing updated initial* values for the same syncId.
         rule.runOnIdle {

@@ -11,6 +11,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -26,6 +27,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.IconButton
@@ -50,16 +52,17 @@ fun QuickAddBar(
     leading: (@Composable () -> Unit)? = null,
     autoFocus: Boolean = false,
 ) {
-    val initialLines = remember { initialText.lines().map { it.trim() }.filter { it.isNotEmpty() } }
-    var text by remember { mutableStateOf(if (initialLines.size > 1) "" else initialText.trim()) }
-    var pasted by remember { mutableStateOf(initialLines.takeIf { it.size > 1 }) }
+    val initialLines = remember(initialText) { initialText.lines().map { it.trim() }.filter { it.isNotEmpty() } }
+    var text by remember(initialText) { mutableStateOf(if (initialLines.size > 1) "" else initialText.trim()) }
+    var pasted by remember(initialText) { mutableStateOf(initialLines.takeIf { it.size > 1 }) }
     val focus = remember { FocusRequester() }
     LaunchedEffect(autoFocus) { if (autoFocus) focus.requestFocus() }
     val parsed = remember(text, lists) {
         QuickAddParser.parse(text, System.currentTimeMillis(), TimeZone.currentSystemDefault(), lists)
     }
     val submit = {
-        if (text.isNotBlank()) onAdd(listOf(text))
+        val trimmed = text.trim()
+        if (trimmed.isNotEmpty()) onAdd(listOf(trimmed))
         text = ""
     }
     val submitLabel = stringResource(R.string.add_task)
@@ -100,7 +103,14 @@ fun QuickAddBar(
         AlertDialog(
             onDismissRequest = { pasted = null },
             title = { Text(stringResource(R.string.paste_title)) },
-            text = { Text(lines.take(PREVIEW_LINES).joinToString("\n") + if (lines.size > PREVIEW_LINES) "\n…" else "") },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    lines.take(PREVIEW_LINES).forEach { line ->
+                        Text(line, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
+                    if (lines.size > PREVIEW_LINES) Text("…")
+                }
+            },
             confirmButton = {
                 TextButton(onClick = {
                     onAdd(lines)

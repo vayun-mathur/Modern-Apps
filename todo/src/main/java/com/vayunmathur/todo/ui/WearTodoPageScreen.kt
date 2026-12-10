@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
@@ -87,6 +88,8 @@ internal fun WearTodoPageContent(
     onBack: () -> Unit,
 ) {
     val allTasks = tasks
+    val untitledLabel = stringResource(R.string.untitled)
+    val overdueLabel = stringResource(R.string.bucket_overdue)
 
     ScalingLazyColumn(state = rememberScalingLazyListState()) {
         item {
@@ -94,13 +97,15 @@ internal fun WearTodoPageContent(
                 title,
                 style = MaterialTheme.typography.title3,
                 textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
             )
         }
         item {
             Chip(
                 onClick = onQuickAdd,
-                label = { Text(stringResource(R.string.wear_quick_add), maxLines = 1) },
+                label = { Text(stringResource(R.string.wear_quick_add), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 colors = ChipDefaults.primaryChipColors(),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
             )
@@ -117,7 +122,7 @@ internal fun WearTodoPageContent(
         } else if (allTasks.isEmpty()) {
             item {
                 Text(
-                    stringResource(R.string.wear_empty),
+                    stringResource(R.string.empty_title),
                     style = MaterialTheme.typography.body2,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
@@ -125,22 +130,23 @@ internal fun WearTodoPageContent(
             }
         } else {
             items(allTasks, key = { it.syncId }) { task ->
+                val meta = listOfNotNull(
+                    task.groupLabel.takeIf { it.isNotBlank() },
+                    task.listName,
+                    if (task.priority > 0) "P${task.priority}" else null,
+                    if (task.overdue) overdueLabel else null,
+                ).joinToString(" · ")
                 Chip(
                     onClick = { onOpenTask(task.syncId) },
                     label = {
                         Text(
-                            (if (task.done) "✓ " else "") + task.title.ifBlank { "Untitled" },
+                            (if (task.done) "✓ " else "") + task.title.ifBlank { untitledLabel },
                             maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     },
-                    secondaryLabel = {
-                        val meta = listOfNotNull(
-                            task.groupLabel.takeIf { it.isNotBlank() },
-                            task.listName,
-                            if (task.priority > 0) "P${task.priority}" else null,
-                            if (task.overdue) "Overdue" else null,
-                        ).joinToString(" · ")
-                        Text(meta, maxLines = 1)
+                    secondaryLabel = meta.takeIf { it.isNotEmpty() }?.let {
+                        { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                     },
                     colors = ChipDefaults.secondaryChipColors(),
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
@@ -151,7 +157,7 @@ internal fun WearTodoPageContent(
             item {
                 Chip(
                     onClick = onLoadMore,
-                    label = { Text(stringResource(R.string.wear_load_more), maxLines = 1) },
+                    label = { Text(stringResource(R.string.wear_load_more), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     colors = ChipDefaults.secondaryChipColors(),
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
                 )

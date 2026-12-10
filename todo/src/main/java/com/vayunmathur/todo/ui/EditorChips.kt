@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.DateString
 import com.vayunmathur.library.ui.DropdownMenu
@@ -59,7 +60,12 @@ fun EditorChips(state: TodoUiState, actions: TodoActions, modifier: Modifier = M
     var sheet by remember { mutableStateOf<EditorSheet?>(null) }
     val icon = Modifier.size(18.dp)
     val chip: @Composable (Boolean, String, @Composable () -> Unit, () -> Unit) -> Unit = { on, label, lead, click ->
-        FilterChip(selected = on, onClick = click, label = { Text(label) }, leadingIcon = lead)
+        FilterChip(
+            selected = on,
+            onClick = click,
+            label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            leadingIcon = lead,
+        )
     }
     val recurrence = Recurrence.parse(todo.recurrence)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -129,13 +135,13 @@ private fun TaskKindToggle(repeating: Boolean, onOnce: () -> Unit, onRepeating: 
             selected = !repeating,
             onClick = { if (repeating) onOnce() },
             shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-            label = { Text(stringResource(R.string.kind_once)) },
+            label = { Text(stringResource(R.string.kind_once), maxLines = 1, overflow = TextOverflow.Ellipsis) },
         )
         SegmentedButton(
             selected = repeating,
             onClick = { if (!repeating) onRepeating() },
             shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-            label = { Text(stringResource(R.string.kind_repeating)) },
+            label = { Text(stringResource(R.string.kind_repeating), maxLines = 1, overflow = TextOverflow.Ellipsis) },
         )
     }
 }

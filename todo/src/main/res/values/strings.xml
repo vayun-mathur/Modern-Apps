@@ -10,7 +10,7 @@
     <!-- TodoDetailScreen: Delete confirmation dialog title. Noun phrase. -->
     <string name="delete_todo">Delete task?</string>
     <!-- TodoDetailScreen: Delete confirmation dialog message. -->
-    <string name="delete_todo_confirm">This task will be deleted everywhere it is synced.</string>
+    <string name="delete_todo_confirm">Deleted across synced devices.</string>
     <!-- TodoDetailScreen: Delete confirmation confirm button. Verb. -->
     <string name="delete">Delete</string>
     <!-- Dialog confirm button. Noun. -->
@@ -118,13 +118,11 @@
     <!-- Empty state title. Noun phrase. -->
     <string name="empty_title">No tasks</string>
     <!-- Empty state body. -->
-    <string name="empty_body">Type a task above, like \"Call mom tomorrow 6pm\".</string>
+    <string name="empty_body">Add a task above</string>
     <!-- Empty state when search finds nothing. -->
     <string name="empty_search">No matching tasks</string>
     <!-- Empty state when everything in view is done. Exclamation. -->
     <string name="all_done">All done!</string>
-    <!-- Empty state body when everything in view is done. -->
-    <string name="all_done_body">Nothing left here. Enjoy it.</string>
 
     <!-- Multi-line paste dialog title. -->
     <string name="paste_title">Add several tasks?</string>
@@ -348,7 +346,7 @@
     <!-- Delete list confirmation title; the argument is the list name. -->
     <string name="delete_list_title">Delete \"<xliff:g id="name" example="Work">%s</xliff:g>\"?</string>
     <!-- Delete list confirmation message. -->
-    <string name="delete_list_message">Its tasks move to the Inbox.</string>
+    <string name="delete_list_message">Tasks move to Inbox.</string>
     <!-- Drawer item and settings screen title. Noun. -->
     <string name="settings">Settings</string>
     <!-- Settings section header. Adjective. -->
@@ -369,13 +367,13 @@
     <!-- Settings: daily digest toggle. Noun phrase. -->
     <string name="settings_digest">Daily summary</string>
     <!-- Settings: daily digest explanation. -->
-    <string name="settings_digest_summary">A morning notification with what is due today and overdue</string>
+    <string name="settings_digest_summary">Morning summary of due and overdue tasks</string>
     <!-- Settings: daily digest time. Noun phrase. -->
     <string name="settings_digest_time">Summary time</string>
     <!-- Settings: exact alarm access row, shown only when missing. Noun phrase. -->
     <string name="settings_exact_alarms">Allow exact reminders</string>
     <!-- Settings: exact alarm access explanation. -->
-    <string name="settings_exact_alarms_summary">Without it, reminders may arrive a few minutes late</string>
+    <string name="settings_exact_alarms_summary">Reminders may arrive late without it</string>
     <!-- Notification channel name for the daily digest. Noun phrase. -->
     <string name="digest_channel">Daily summary</string>
     <!-- Daily digest notification title. Noun phrase. -->
@@ -406,7 +404,7 @@
     <!-- Widget picker label for the Today widget. Noun. -->
     <string name="widget_today_label">Today</string>
     <!-- Widget picker description for the Today widget. -->
-    <string name="widget_today_description">Tasks due today; check them off from the home screen</string>
+    <string name="widget_today_description">Tasks due today</string>
     <!-- Widget picker label for the quick-add widget. Verb phrase. -->
     <string name="widget_quick_add_label">Add task</string>
     <!-- Widget picker description for the quick-add widget. -->
@@ -427,11 +425,11 @@
     <!-- Settings: calendar mirror toggle. Verb phrase. -->
     <string name="settings_calendar_mirror">Show tasks in calendar</string>
     <!-- Settings: calendar mirror explanation. -->
-    <string name="settings_calendar_mirror_summary">Due tasks appear in a read-only \"Tasks\" calendar in any calendar app</string>
+    <string name="settings_calendar_mirror_summary">Mirror due tasks to a read-only calendar</string>
     <!-- Settings: EverySync sync status row title. Proper noun. -->
     <string name="settings_everysync">EverySync</string>
     <!-- Settings: sync status when never synced. -->
-    <string name="settings_everysync_never">Not synced. Set up encrypted sync in EverySync.</string>
+    <string name="settings_everysync_never">Set up sync in EverySync</string>
     <!-- Settings: local changes not yet synced. -->
     <plurals name="pending_changes">
         <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> change waiting</item>
@@ -440,7 +438,7 @@
     <!-- Settings: import row title. Verb phrase. -->
     <string name="import_tasks">Import tasks</string>
     <!-- Settings: import row explanation. -->
-    <string name="import_summary">From a todo.txt, CSV or iCalendar file</string>
+    <string name="import_summary">todo.txt, CSV, or iCalendar</string>
     <!-- Settings: export as todo.txt. Verb phrase. -->
     <string name="export_todo_txt">Export as todo.txt</string>
     <!-- Settings: export as CSV. Verb phrase. -->
@@ -450,7 +448,7 @@
     <!-- Snackbar after exporting. -->
     <string name="export_done">Tasks exported</string>
     <!-- Snackbar when the chosen file had no tasks. -->
-    <string name="import_nothing">No tasks found in that file</string>
+    <string name="import_nothing">No tasks found</string>
     <!-- Import confirmation title. -->
     <plurals name="import_confirm">
         <item quantity="one">Import <xliff:g id="count" example="1">%d</xliff:g> task?</item>

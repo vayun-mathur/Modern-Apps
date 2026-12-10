@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.HorizontalDivider
 import com.vayunmathur.library.ui.IconAdd
@@ -65,7 +66,7 @@ fun ViewDrawerContent(state: DrawerUiState, actions: DrawerActions, modifier: Mo
         TodoView.smartViews.forEach { view ->
             val count = state.counts[view]
             NavigationDrawerItem(
-                label = { Text(viewTitle(view, state.lists)) },
+                label = { Text(viewTitle(view, state.lists), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 selected = state.view == view,
                 onClick = { actions.select(view) },
                 icon = { SmartViewIcon(view) },
@@ -78,7 +79,7 @@ fun ViewDrawerContent(state: DrawerUiState, actions: DrawerActions, modifier: Mo
             val view = TodoView.InList(list.syncId)
             val tint = list.color?.let { Color(it) } ?: MaterialTheme.colorScheme.primary
             NavigationDrawerItem(
-                label = { Text(list.name) },
+                label = { Text(list.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 selected = state.view == view,
                 onClick = { actions.select(view) },
                 icon = { ListIcon(list.icon, tint = tint) },
@@ -87,7 +88,7 @@ fun ViewDrawerContent(state: DrawerUiState, actions: DrawerActions, modifier: Mo
             )
         }
         NavigationDrawerItem(
-            label = { Text(stringResource(R.string.new_list)) },
+            label = { Text(stringResource(R.string.new_list), maxLines = 1, overflow = TextOverflow.Ellipsis) },
             selected = false,
             onClick = actions::newList,
             icon = { IconAdd() },
@@ -98,7 +99,7 @@ fun ViewDrawerContent(state: DrawerUiState, actions: DrawerActions, modifier: Mo
             state.tags.forEach { tag ->
                 val view = TodoView.Tagged(tag)
                 NavigationDrawerItem(
-                    label = { Text(tag) },
+                    label = { Text(tag, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     selected = state.view == view,
                     onClick = { actions.select(view) },
                     icon = { IconLocalOffer() },
@@ -107,7 +108,7 @@ fun ViewDrawerContent(state: DrawerUiState, actions: DrawerActions, modifier: Mo
         }
         HorizontalDivider(Modifier.padding(vertical = 8.dp))
         NavigationDrawerItem(
-            label = { Text(stringResource(R.string.settings)) },
+            label = { Text(stringResource(R.string.settings), maxLines = 1, overflow = TextOverflow.Ellipsis) },
             selected = false,
             onClick = actions::openSettings,
             icon = { IconSettings() },
@@ -117,6 +118,8 @@ fun ViewDrawerContent(state: DrawerUiState, actions: DrawerActions, modifier: Mo
                 it,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             )
         }

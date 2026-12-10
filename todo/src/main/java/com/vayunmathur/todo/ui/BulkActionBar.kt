@@ -7,6 +7,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.library.ui.DropdownMenu
 import com.vayunmathur.library.ui.DropdownMenuItem
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
@@ -47,7 +48,13 @@ fun BulkActionBar(count: Int, lists: List<TodoList>, actions: BulkActions) {
     var menu by remember { mutableStateOf(false) }
 
     TopAppBar(
-        title = { Text(pluralStringResource(R.plurals.selected_count, count, count)) },
+        title = {
+            Text(
+                pluralStringResource(R.plurals.selected_count, count, count),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
         navigationIcon = { IconButton(onClick = actions::clear) { IconClose() } },
         actions = {
             IconButton(onClick = actions::complete) { IconCheck() }

@@ -13,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.IconAlarm
 import com.vayunmathur.library.ui.IconChecklist
@@ -68,10 +69,12 @@ fun TodoRowMeta(row: TodoRow, now: Long, showList: Boolean, modifier: Modifier =
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 val dot = row.list.color?.let { Color(it) } ?: MaterialTheme.colorScheme.primary
                 Box(Modifier.size(8.dp).background(dot, CircleShape))
-                Text(row.list.name, color = muted, style = style)
+                Text(row.list.name, color = muted, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        todo.tags.forEach { Text("#$it", color = MaterialTheme.colorScheme.tertiary, style = style) }
+        todo.tags.forEach {
+            Text("#$it", color = MaterialTheme.colorScheme.tertiary, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
         if (row.blocked) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 IconLock(iconSize, tint = muted)

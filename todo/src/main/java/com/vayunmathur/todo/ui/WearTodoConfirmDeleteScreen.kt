@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
@@ -52,7 +53,7 @@ internal fun WearTodoConfirmDeleteContent(onConfirm: () -> Unit, onCancel: () ->
         item {
             Chip(
                 onClick = onCancel,
-                label = { Text(stringResource(R.string.wear_cancel), maxLines = 1) },
+                label = { Text(stringResource(R.string.wear_cancel), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 colors = ChipDefaults.secondaryChipColors(),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
             )
