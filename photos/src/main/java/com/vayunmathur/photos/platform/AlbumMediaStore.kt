@@ -29,8 +29,10 @@ object AlbumMediaStore {
     private const val TAG = "AlbumMediaStore"
 
     /** Collapse a user-entered name into a single safe path segment. */
-    fun sanitizeAlbumName(raw: String): String =
-        raw.trim().replace(Regex("""[/\\]+"""), "_")
+    fun sanitizeAlbumName(raw: String): String {
+        val cleaned = raw.replace("\u0000", "").trim().replace(Regex("""[/\\]+"""), "_")
+        return if (cleaned == "." || cleaned == "..") "" else cleaned
+    }
 
     /** The write-consent target URIs for [photos]. */
     fun urisOf(photos: List<Photo>): List<Uri> = photos.map { it.uri.toUri() }

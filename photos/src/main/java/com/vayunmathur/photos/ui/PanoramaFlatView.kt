@@ -29,7 +29,7 @@ fun PanoramaFlatView(photo: Photo, modifier: Modifier = Modifier) {
 
     BoxWithConstraints(modifier) {
         val viewportHeight = maxHeight
-        val aspect = if (photo.height > 0) photo.width.toFloat() / photo.height.toFloat() else 1f
+        val aspect = if (photo.width > 0 && photo.height > 0) photo.width.toFloat() / photo.height.toFloat() else 1f
         val imageWidth = viewportHeight * aspect
 
         // Start centered so the user sees the middle of the panorama on open.

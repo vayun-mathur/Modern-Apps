@@ -1,6 +1,7 @@
 package com.vayunmathur.photos.platform
 
 import android.content.Context
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * The CLIP text tokenizer, ported to Kotlin from OpenAI's reference
@@ -36,7 +37,7 @@ class ClipTokenizer private constructor(
     private val bpeRanks: Map<Pair<String, String>, Int>,
     private val byteEncoder: Map<Int, String>,
 ) {
-    private val cache = HashMap<String, String>()
+    private val cache = ConcurrentHashMap<String, String>()
 
     /** Encode [text] into a fixed-length [CONTEXT_LENGTH] array of token ids. */
     fun tokenize(text: String): IntArray {

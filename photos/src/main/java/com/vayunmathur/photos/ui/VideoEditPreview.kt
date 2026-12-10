@@ -18,6 +18,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
@@ -78,12 +81,15 @@ internal fun VideoEditPreview(
     // Trim preview: re-clip the source when the committed range changes.
     LaunchedEffect(state.trimStartMs, state.trimEndMs, state.durationMs) {
         if (state.durationMs <= 0L) return@LaunchedEffect
+        val startMs = state.trimStartMs.coerceIn(0L, state.durationMs)
+        val rawEnd = if (state.trimEndMs > 0L) state.trimEndMs else state.durationMs
+        val endMs = rawEnd.coerceIn(startMs, state.durationMs)
         val item = MediaItem.Builder()
             .setUri(uri)
             .setClippingConfiguration(
                 MediaItem.ClippingConfiguration.Builder()
-                    .setStartPositionMs(state.trimStartMs)
-                    .setEndPositionMs(if (state.trimEndMs > 0L) state.trimEndMs else state.durationMs)
+                    .setStartPositionMs(startMs)
+                    .setEndPositionMs(endMs)
                     .build()
             )
             .build()
@@ -98,13 +104,26 @@ internal fun VideoEditPreview(
         exoPlayer.volume = if (state.muted) 0f else 1f
     }
 
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, exoPlayer) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP) {
+                exoPlayer.pause()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
     DisposableEffect(exoPlayer) {
         val listener = object : Player.Listener {
             override fun onIsPlayingChanged(playing: Boolean) { isPlaying = playing }
             override fun onVideoSizeChanged(videoSize: VideoSize) {
                 if (videoSize.width > 0 && videoSize.height > 0) {
-                    videoAspectRatio =
-                        (videoSize.width * videoSize.pixelWidthHeightRatio) / videoSize.height
+                    val ratio = (videoSize.width * videoSize.pixelWidthHeightRatio) / videoSize.height
+                    if (ratio.isFinite() && ratio > 0f) {
+                        videoAspectRatio = ratio
+                    }
                 }
             }
         }

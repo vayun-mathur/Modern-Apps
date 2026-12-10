@@ -45,6 +45,7 @@ data class VideoEditState(
     /** True if a crop rectangle smaller than the full frame is set. */
     val isCropped: Boolean
         get() = cropLeft != null && cropTop != null && cropRight != null && cropBottom != null &&
+            cropLeft < cropRight && cropTop < cropBottom &&
             (cropLeft > 0f || cropTop > 0f || cropRight < 1f || cropBottom < 1f)
 
     /** True if any edit is active — used to warn/enable Save. */

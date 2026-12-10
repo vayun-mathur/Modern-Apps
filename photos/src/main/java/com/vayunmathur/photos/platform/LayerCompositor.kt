@@ -32,6 +32,7 @@ import kotlin.math.roundToInt
  * call [invalidateCache] when needed (the cache also self-invalidates on content change).
  */
 class LayerCompositor {
+    private val cacheLock = Any()
     private var belowKey: String? = null
     private var belowCache: IntArray? = null
 
@@ -46,8 +47,10 @@ class LayerCompositor {
     }
 
     fun invalidateCache() {
-        belowKey = null
-        belowCache = null
+        synchronized(cacheLock) {
+            belowKey = null
+            belowCache = null
+        }
     }
 
     /** Full render of all layers (no cache). Use for export, merge and flatten. */
@@ -79,14 +82,20 @@ class LayerCompositor {
 
         val below = if (active > 0) layers.subList(0, active) else emptyList()
         val key = cacheKey(below, w, h)
-        if (key != belowKey || belowCache == null) {
+        val cached = synchronized(cacheLock) {
+            if (key == belowKey) belowCache?.copyOf() else null
+        }
+        val backdrop = if (cached != null) {
+            cached
+        } else {
             val base = IntArray(w * h)
             renderLayersInto(base, below, document, w, h)
-            belowCache = base
-            belowKey = key
+            synchronized(cacheLock) {
+                belowCache = base
+                belowKey = key
+                base.copyOf()
+            }
         }
-
-        val backdrop = belowCache!!.copyOf()
         val rest = if (active < layers.size) layers.subList(active, layers.size) else emptyList()
         renderLayersInto(backdrop, rest, document, w, h)
         return applyDocumentTransforms(bitmapFromInts(backdrop, w, h), document)
@@ -124,7 +133,7 @@ class LayerCompositor {
             locked = true,
         )
         invalidateCache()
-        return document.copy(layers = listOf(flat), activeLayerIndex = 0)
+        return document.copy(layers = listOf(flat), activeLayerIndex = 0, groups = emptyList())
     }
 
     // --- internal rendering ---------------------------------------------------
@@ -434,12 +443,13 @@ class LayerCompositor {
     }
 
     private fun scaleMask(mask: LayerMask, w: Int, h: Int): FloatArray {
+        if (mask.width <= 0 || mask.height <= 0 || mask.alphaData.isEmpty()) return FloatArray(w * h) { 1f }
         if (mask.width == w && mask.height == h) return mask.alphaData
         val out = FloatArray(w * h)
         for (y in 0 until h) {
-            val sy = (y * mask.height / h).coerceIn(0, mask.height - 1)
+            val sy = ((y.toLong() * mask.height) / h).toInt().coerceIn(0, mask.height - 1)
             for (x in 0 until w) {
-                val sx = (x * mask.width / w).coerceIn(0, mask.width - 1)
+                val sx = ((x.toLong() * mask.width) / w).toInt().coerceIn(0, mask.width - 1)
                 out[y * w + x] = mask.alphaData[sy * mask.width + sx]
             }
         }

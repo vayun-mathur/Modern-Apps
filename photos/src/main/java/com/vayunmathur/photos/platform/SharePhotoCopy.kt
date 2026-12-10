@@ -84,23 +84,32 @@ object SharePhotoCopy {
     suspend fun shareUri(context: Context, source: Uri, displayName: String, mimeType: String?): Uri? =
         withContext(Dispatchers.IO) {
             if (mimeType != null && !mimeType.startsWith("image/")) return@withContext source
+            var copy: File? = null
             try {
                 val dir = File(context.cacheDir, "share_stripped").apply { mkdirs() }
-                val safeName = displayName.substringAfterLast('/').ifBlank { "photo" }
+                val rawSafe = displayName.substringAfterLast('/').substringAfterLast('\\')
                     .replace(Regex("[^A-Za-z0-9._-]"), "_")
-                val copy = File(dir, safeName)
+                val safeName = if (rawSafe.isBlank() || rawSafe == "." || rawSafe == "..") "photo" else rawSafe
+                val target = File(dir, safeName)
+                copy = target
                 context.contentResolver.openInputStream(source)?.use { input ->
-                    copy.outputStream().use { output -> input.copyTo(output) }
-                } ?: return@withContext null
-                stripGpsExif(copy)
-                FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", copy)
+                    target.outputStream().use { output -> input.copyTo(output) }
+                } ?: run {
+                    target.delete()
+                    return@withContext null
+                }
+                stripGpsExif(target)
+                FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", target)
             } catch (e: IOException) {
+                copy?.delete()
                 Log.error(TAG, "Could not prepare a location-stripped copy for sharing", e)
                 null
             } catch (e: IllegalArgumentException) {
+                copy?.delete()
                 Log.error(TAG, "Could not prepare a location-stripped copy for sharing", e)
                 null
             } catch (e: SecurityException) {
+                copy?.delete()
                 Log.error(TAG, "Could not prepare a location-stripped copy for sharing", e)
                 null
             }

@@ -55,12 +55,27 @@ fun rememberAlbumMoveLauncher(
         { photos, target, onDone ->
             pendingDone = onDone
             ensureManageMedia {
+                if (photos.isEmpty()) {
+                    pendingDone = null
+                    onDone(false)
+                    return@ensureManageMedia
+                }
                 galleryViewModel.requestAlbumMove(photos, target)
-                val pendingIntent = MediaStore.createWriteRequest(
-                    context.contentResolver,
-                    AlbumMediaStore.urisOf(photos),
-                )
-                launcher.launch(IntentSenderRequest.Builder(pendingIntent.intentSender).build())
+                try {
+                    val pendingIntent = MediaStore.createWriteRequest(
+                        context.contentResolver,
+                        AlbumMediaStore.urisOf(photos),
+                    )
+                    launcher.launch(IntentSenderRequest.Builder(pendingIntent.intentSender).build())
+                } catch (_: IllegalArgumentException) {
+                    galleryViewModel.abandonPendingMove()
+                    pendingDone = null
+                    onDone(false)
+                } catch (_: SecurityException) {
+                    galleryViewModel.abandonPendingMove()
+                    pendingDone = null
+                    onDone(false)
+                }
             }
         }
     }

@@ -68,6 +68,8 @@ class SecureFolderManager(val context: Context) {
         private const val LEGACY_IV_SUFFIX = 8
         private const val THUMBNAIL_SIZE = 512
         private const val GCM_TAG_BITS = 128
+        private const val GCM_TAG_BYTES = GCM_TAG_BITS / 8
+        private const val MAX_ENCRYPTED_CHUNK_SIZE = CHUNK_SIZE + GCM_TAG_BYTES
         private const val THUMBNAIL_JPEG_QUALITY = 80
     }
 
@@ -159,7 +161,7 @@ class SecureFolderManager(val context: Context) {
                 ((lenBytes[1].toInt() and BYTE_MASK) shl INT_BYTE_2_SHIFT) or
                 ((lenBytes[2].toInt() and BYTE_MASK) shl INT_BYTE_1_SHIFT) or
                 (lenBytes[3].toInt() and BYTE_MASK)
-        if (encLen <= 0) return false
+        if (encLen < GCM_TAG_BYTES || encLen > MAX_ENCRYPTED_CHUNK_SIZE) return false
         val encData = ByteArray(encLen)
         if (!input.readFully(encData)) return false
         return try {
@@ -193,11 +195,19 @@ class SecureFolderManager(val context: Context) {
         }
     }
 
+    private fun safeVaultFileName(name: String): String {
+        val cleaned = name.substringAfterLast('/').substringAfterLast('\\')
+            .replace(Regex("[^A-Za-z0-9._-]"), "_")
+        return if (cleaned.isBlank() || cleaned == "." || cleaned == "..") "photo" else cleaned
+    }
+
     fun encryptAndMove(uri: Uri, name: String, password: String): Pair<String, String> {
         val key = getSecretKey(password)
         val timestamp = System.currentTimeMillis()
-        val fileName = "${timestamp}_${name}.enc"
-        val thumbName = "${timestamp}_${name}_thumb.enc"
+        val unique = java.util.UUID.randomUUID().toString().substring(0, 8)
+        val safeName = safeVaultFileName(name)
+        val fileName = "${timestamp}_${unique}_${safeName}.enc"
+        val thumbName = "${timestamp}_${unique}_${safeName}_thumb.enc"
 
         val outputFile = File(secureFolder, fileName)
         val thumbFile = File(secureFolder, thumbName)
@@ -207,10 +217,13 @@ class SecureFolderManager(val context: Context) {
             val bitmap = context.contentResolver.loadThumbnail(uri, Size(THUMBNAIL_SIZE, THUMBNAIL_SIZE), null)
 
             // 2. Encrypt Thumbnail (small, but also use chunked format for consistency)
-            val baos = ByteArrayOutputStream()
-            bitmap.compress(Bitmap.CompressFormat.JPEG, THUMBNAIL_JPEG_QUALITY, baos)
-            bitmap.recycle()
-            val thumbBytes = baos.toByteArray()
+            val thumbBytes = try {
+                val baos = ByteArrayOutputStream()
+                bitmap.compress(Bitmap.CompressFormat.JPEG, THUMBNAIL_JPEG_QUALITY, baos)
+                baos.toByteArray()
+            } finally {
+                bitmap.recycle()
+            }
 
             FileOutputStream(thumbFile).use { fos ->
                 ByteArrayInputStream(thumbBytes).use { input ->
@@ -223,7 +236,7 @@ class SecureFolderManager(val context: Context) {
                 FileOutputStream(outputFile).use { fos ->
                     encryptStreamChunked(input, fos, key)
                 }
-            } ?: throw IllegalStateException("Unable to open input stream for $uri")
+            } ?: throw IOException("Unable to open input stream for $uri")
 
             return outputFile.absolutePath to thumbFile.absolutePath
         } catch (e: IOException) {

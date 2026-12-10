@@ -73,8 +73,12 @@ mod jni_bindings {
             if w <= 0 || h <= 0 {
                 return Ok(null);
             }
+            let expected = match (w as usize).checked_mul(h as usize) {
+                Some(n) => n,
+                None => return Ok(null),
+            };
             let buf = match read_ints(env, &pixels) {
-                Some(b) if b.len() == (w as usize) * (h as usize) => b,
+                Some(b) if b.len() == expected => b,
                 _ => return Ok(null),
             };
             let result = match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
@@ -91,8 +95,12 @@ mod jni_bindings {
             if w <= 0 || h <= 0 {
                 return Ok(null);
             }
+            let expected = match (w as usize).checked_mul(h as usize) {
+                Some(n) => n,
+                None => return Ok(null),
+            };
             let buf = match read_ints(env, &pixels) {
-                Some(b) if b.len() == (w as usize) * (h as usize) => b,
+                Some(b) if b.len() == expected => b,
                 _ => return Ok(null),
             };
             let result = match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
@@ -109,8 +117,12 @@ mod jni_bindings {
             if w <= 0 || h <= 0 {
                 return Ok(null);
             }
+            let expected = match (w as usize).checked_mul(h as usize) {
+                Some(n) => n,
+                None => return Ok(null),
+            };
             let buf = match read_ints(env, &pixels) {
-                Some(b) if b.len() == (w as usize) * (h as usize) => b,
+                Some(b) if b.len() == expected => b,
                 _ => return Ok(null),
             };
             let tools_v = match read_ints(env, &tools) {
@@ -135,8 +147,12 @@ mod jni_bindings {
             if w <= 0 || h <= 0 {
                 return Ok(null);
             }
+            let expected = match (w as usize).checked_mul(h as usize) {
+                Some(n) => n,
+                None => return Ok(null),
+            };
             let buf = match read_ints(env, &pixels) {
-                Some(b) if b.len() == (w as usize) * (h as usize) => b,
+                Some(b) if b.len() == expected => b,
                 _ => return Ok(null),
             };
             let result = match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
@@ -156,8 +172,12 @@ mod jni_bindings {
             if w <= 0 || h <= 0 {
                 return Ok(null);
             }
+            let expected = match (w as usize).checked_mul(h as usize) {
+                Some(n) => n,
+                None => return Ok(null),
+            };
             let buf = match read_ints(env, &pixels) {
-                Some(b) if b.len() == (w as usize) * (h as usize) => b,
+                Some(b) if b.len() == expected => b,
                 _ => return Ok(null),
             };
             let result = match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
@@ -176,12 +196,20 @@ mod jni_bindings {
             if w <= 0 || h <= 0 || mask_w <= 0 || mask_h <= 0 {
                 return Ok(null);
             }
+            let expected = match (w as usize).checked_mul(h as usize) {
+                Some(n) => n,
+                None => return Ok(null),
+            };
             let buf = match read_ints(env, &pixels) {
-                Some(b) if b.len() == (w as usize) * (h as usize) => b,
+                Some(b) if b.len() == expected => b,
                 _ => return Ok(null),
             };
+            let expected_mask = match (mask_w as usize).checked_mul(mask_h as usize) {
+                Some(n) => n,
+                None => return Ok(null),
+            };
             let mask = match read_floats(env, &hole_mask) {
-                Some(m) if m.len() == (mask_w as usize) * (mask_h as usize) => m,
+                Some(m) if m.len() == expected_mask => m,
                 _ => return Ok(null),
             };
             let result = match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {

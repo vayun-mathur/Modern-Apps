@@ -79,8 +79,16 @@ fun AlbumDetailPage(
         if (photos.isEmpty()) return
         ensureManageMedia {
             galleryViewModel.requestAlbumMove(photos, target)
-            val pendingIntent = MediaStore.createWriteRequest(context.contentResolver, AlbumMediaStore.urisOf(photos))
-            mediaResultLauncher.launch(IntentSenderRequest.Builder(pendingIntent.intentSender).build())
+            try {
+                val pendingIntent = MediaStore.createWriteRequest(context.contentResolver, AlbumMediaStore.urisOf(photos))
+                mediaResultLauncher.launch(IntentSenderRequest.Builder(pendingIntent.intentSender).build())
+            } catch (_: IllegalArgumentException) {
+                pendingPop = false
+                galleryViewModel.abandonPendingMove()
+            } catch (_: SecurityException) {
+                pendingPop = false
+                galleryViewModel.abandonPendingMove()
+            }
         }
     }
 

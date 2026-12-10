@@ -92,6 +92,7 @@ class SecureFolderViewModel(application: Application) : AndroidViewModel(applica
      * scrolling a vault cost O(visible items) recompositions per decrypt.
      */
     private val thumbStates = mutableMapOf<String, MutableState<Bitmap?>>()
+    private var lockGeneration = 0L
 
     // Bounded LRU cache for decrypted thumbnails. Cap 64 to prevent unbounded
     // bitmap retention while scrolling large vaults.
@@ -135,6 +136,7 @@ class SecureFolderViewModel(application: Application) : AndroidViewModel(applica
      */
     fun lock() {
         synchronized(thumbCache) {
+            lockGeneration++
             thumbStates.values.forEach { it.value = null }
             thumbCache.clear()
         }
@@ -172,7 +174,7 @@ class SecureFolderViewModel(application: Application) : AndroidViewModel(applica
      * [thumbnailState]). Cached results return immediately without re-decrypting.
      */
     fun requestThumbnail(thumbnailPath: String, password: String) {
-        synchronized(thumbCache) {
+        val gen = synchronized(thumbCache) {
             val cached = thumbCache[thumbnailPath]
             if (cached != null) {
                 if (!cached.isRecycled) {
@@ -184,28 +186,33 @@ class SecureFolderViewModel(application: Application) : AndroidViewModel(applica
                     thumbStates[thumbnailPath]?.value = null
                 }
             }
+            lockGeneration
         }
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 val bmp = sfm.decryptThumbnail(thumbnailPath, password) ?: return@launch
-                val published: Bitmap
                 synchronized(thumbCache) {
+                    if (gen != lockGeneration) {
+                        // Vault was locked while decrypting; never repopulate cache.
+                        runCatching { bmp.recycle() }
+                        return@launch
+                    }
                     val existing = thumbCache[thumbnailPath]
-                    if (existing != null && !existing.isRecycled) {
+                    val published = if (existing != null && !existing.isRecycled) {
                         // Another thread already inserted, recycle the duplicate we just decrypted
                         try {
                             bmp.recycle()
                         } catch (e: IllegalStateException) {
                             Log.status(TAG, "Failed to recycle duplicate thumbnail", e)
                         }
-                        published = existing
+                        existing
                     } else {
                         if (existing != null) {
                             // Existing was recycled, remove it
                             thumbCache.remove(thumbnailPath)
                         }
                         thumbCache[thumbnailPath] = bmp
-                        published = bmp
+                        bmp
                     }
                     thumbStates[thumbnailPath]?.value = published
                 }

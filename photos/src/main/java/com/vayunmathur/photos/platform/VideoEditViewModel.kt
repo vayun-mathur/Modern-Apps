@@ -83,6 +83,7 @@ class VideoEditViewModel(
 
     private var transformer: Transformer? = null
     private var progressJob: Job? = null
+    private var finishJob: Job? = null
 
     // Kept alive across the overwrite-permission round-trip.
     private var pendingExportFile: File? = null
@@ -131,10 +132,12 @@ class VideoEditViewModel(
     }
 
     fun setTrim(startMs: Long, endMs: Long) = update {
-        val d = it.durationMs
+        val d = it.durationMs.coerceAtLeast(0L)
+        val clampedStart = startMs.coerceIn(0L, d)
+        val clampedEnd = endMs.coerceIn(clampedStart, d)
         it.copy(
-            trimStartMs = startMs.coerceIn(0L, d),
-            trimEndMs = endMs.coerceIn(0L, d),
+            trimStartMs = clampedStart,
+            trimEndMs = clampedEnd,
         )
     }
 
@@ -143,7 +146,19 @@ class VideoEditViewModel(
     fun toggleFlip() = update { it.copy(flipHorizontal = !it.flipHorizontal) }
 
     fun setCrop(left: Float?, top: Float?, right: Float?, bottom: Float?) = update {
-        it.copy(cropLeft = left, cropTop = top, cropRight = right, cropBottom = bottom)
+        if (left == null || top == null || right == null || bottom == null) {
+            it.copy(cropLeft = null, cropTop = null, cropRight = null, cropBottom = null)
+        } else {
+            val l = left.coerceIn(0f, 1f)
+            val t = top.coerceIn(0f, 1f)
+            val r = right.coerceIn(0f, 1f)
+            val b = bottom.coerceIn(0f, 1f)
+            if (l < r && t < b) {
+                it.copy(cropLeft = l, cropTop = t, cropRight = r, cropBottom = b)
+            } else {
+                it
+            }
+        }
     }
     fun clearCrop() = update { it.copy(cropLeft = null, cropTop = null, cropRight = null, cropBottom = null) }
 
@@ -175,10 +190,14 @@ class VideoEditViewModel(
             effects.add(HslAdjustment.Builder().adjustSaturation(state.saturation * SATURATION_PERCENT).build())
         }
         if (state.isCropped) {
-            val l = state.cropLeft!!; val t = state.cropTop!!
-            val r = state.cropRight!!; val b = state.cropBottom!!
-            // Normalized [0,1] top-left rect → NDC [-1,1] (Crop: left, right, bottom, top).
-            effects.add(Crop(l * 2f - 1f, r * 2f - 1f, 1f - b * 2f, 1f - t * 2f))
+            val l = state.cropLeft!!.coerceIn(0f, 1f)
+            val t = state.cropTop!!.coerceIn(0f, 1f)
+            val r = state.cropRight!!.coerceIn(0f, 1f)
+            val b = state.cropBottom!!.coerceIn(0f, 1f)
+            if (l < r && t < b) {
+                // Normalized [0,1] top-left rect → NDC [-1,1] (Crop: left, right, bottom, top).
+                effects.add(Crop(l * 2f - 1f, r * 2f - 1f, 1f - b * 2f, 1f - t * 2f))
+            }
         }
         if (state.rotationDegrees != 0 || state.flipHorizontal) {
             val builder = ScaleAndRotateTransformation.Builder()
@@ -194,10 +213,12 @@ class VideoEditViewModel(
     private fun buildMediaItem(uri: Uri, state: VideoEditState): MediaItem {
         val builder = MediaItem.Builder().setUri(uri)
         if (state.isTrimmed) {
+            val startMs = state.trimStartMs.coerceIn(0L, state.durationMs)
+            val endMs = state.trimEndMs.coerceIn(startMs, state.durationMs)
             builder.setClippingConfiguration(
                 MediaItem.ClippingConfiguration.Builder()
-                    .setStartPositionMs(state.trimStartMs)
-                    .setEndPositionMs(state.trimEndMs)
+                    .setStartPositionMs(startMs)
+                    .setEndPositionMs(endMs)
                     .build()
             )
         }
@@ -289,12 +310,15 @@ class VideoEditViewModel(
     fun cancelExport() {
         transformer?.cancel()
         stopProgress()
+        finishJob?.cancel()
+        finishJob = null
         activeExportFile?.delete()
         activeExportFile = null
         pendingExportFile?.delete()
         pendingExportFile = null
         pendingExportUri = null
         pendingOnComplete = null
+        _writePermissionRequest.value = null
         _exporting.value = false
     }
 
@@ -305,10 +329,13 @@ class VideoEditViewModel(
         tempFile: File,
         onComplete: () -> Unit,
     ) {
-        viewModelScope.launch {
+        activeExportFile = tempFile
+        finishJob?.cancel()
+        finishJob = viewModelScope.launch {
             val result = withContext(Dispatchers.IO) {
                 writeVideo(context, photo, tempFile, asCopy)
             }
+            activeExportFile = null
             when (result) {
                 is WriteResult.Success -> {
                     _exporting.value = false
@@ -371,6 +398,7 @@ class VideoEditViewModel(
 
     override fun onCleared() {
         progressJob?.cancel()
+        finishJob?.cancel()
         transformer?.cancel()
         transformer = null
         activeExportFile?.delete()

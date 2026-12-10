@@ -81,9 +81,10 @@ fun rememberGalleryActions(
         // The ViewModel is the actions implementation; the two MediaStore operations are
         // the exception, because they need the launchers created above.
         object : GalleryActions by galleryViewModel {
-            override fun moveSelectionToSecureFolder() = ensureManageMedia {
-                val activity = context as FragmentActivity
+            override fun moveSelectionToSecureFolder() = ensureManageMedia gate@{
+                val activity = context as? FragmentActivity ?: return@gate
                 val selectedPhotos = currentPhotos.filter { it.id in currentSelectedIds }
+                if (selectedPhotos.isEmpty()) return@gate
 
                 secureFolderViewModel.unlock(
                     activity,
@@ -109,6 +110,10 @@ fun rememberGalleryActions(
                                 // Fallback: clear selection and refresh anyway
                                 galleryViewModel.clearSelection()
                                 galleryViewModel.runSync()
+                            } catch (e: IllegalArgumentException) {
+                                Log.error("GalleryPage", "MediaStore delete request failed", e)
+                                galleryViewModel.clearSelection()
+                                galleryViewModel.runSync()
                             } catch (e: ActivityNotFoundException) {
                                 Log.error("GalleryPage", "MediaStore delete request failed", e)
                                 // Fallback: clear selection and refresh anyway
@@ -124,8 +129,14 @@ fun rememberGalleryActions(
             override fun trashSelection() = ensureManageMedia gate@{
                 val uris = currentPhotos.filter { it.id in currentSelectedIds }.map { it.uri.toUri() }
                 if (uris.isEmpty()) return@gate
-                val pendingIntent = MediaStore.createTrashRequest(context.contentResolver, uris, true)
-                mediaResultLauncher.launch(IntentSenderRequest.Builder(pendingIntent.intentSender).build())
+                try {
+                    val pendingIntent = MediaStore.createTrashRequest(context.contentResolver, uris, true)
+                    mediaResultLauncher.launch(IntentSenderRequest.Builder(pendingIntent.intentSender).build())
+                } catch (e: IllegalArgumentException) {
+                    Log.error("GalleryPage", "MediaStore trash request failed", e)
+                } catch (e: SecurityException) {
+                    Log.error("GalleryPage", "MediaStore trash request failed", e)
+                }
             }
 
             override fun toggleFavoriteSelection() {
@@ -138,11 +149,19 @@ fun rememberGalleryActions(
                 val selected = currentPhotos.filter { it.id in currentSelectedIds }
                 if (selected.isEmpty()) return@gate
                 galleryViewModel.requestAlbumMove(selected, album)
-                val pendingIntent = MediaStore.createWriteRequest(
-                    context.contentResolver,
-                    com.vayunmathur.photos.platform.AlbumMediaStore.urisOf(selected),
-                )
-                mediaResultLauncher.launch(IntentSenderRequest.Builder(pendingIntent.intentSender).build())
+                try {
+                    val pendingIntent = MediaStore.createWriteRequest(
+                        context.contentResolver,
+                        com.vayunmathur.photos.platform.AlbumMediaStore.urisOf(selected),
+                    )
+                    mediaResultLauncher.launch(IntentSenderRequest.Builder(pendingIntent.intentSender).build())
+                } catch (e: IllegalArgumentException) {
+                    galleryViewModel.abandonPendingMove()
+                    Log.error("GalleryPage", "MediaStore write request failed", e)
+                } catch (e: SecurityException) {
+                    galleryViewModel.abandonPendingMove()
+                    Log.error("GalleryPage", "MediaStore write request failed", e)
+                }
             }
         }
     }

@@ -71,17 +71,20 @@ object ImageDimensionParser {
 
     private fun boxes(bytes: ByteArray, start: Int, end: Int): List<Box> {
         val out = mutableListOf<Box>()
+        val limit = minOf(end, bytes.size)
         var off = start
-        while (off + 8 <= end && off + 8 <= bytes.size) {
+        while (off >= 0 && off + 8 <= limit) {
             val size32 = u32(bytes, off)
             val (size, header) = when {
-                size32 == 1L && off + 16 <= bytes.size -> u64(bytes, off + 8).toInt() to 16
-                size32 == 0L -> (end - off) to 8
-                else -> size32.toInt() to 8
+                size32 == 1L && off + 16 <= limit -> u64(bytes, off + 8) to 16
+                size32 == 0L -> (limit - off).toLong() to 8
+                else -> size32 to 8
             }
-            if (size < header || off + size > bytes.size) break
-            out.add(Box(String(bytes, off + 4, 4, Charsets.ISO_8859_1), off + header, off + size))
-            off += size
+            val remaining = (limit - off).toLong()
+            if (size < header || size > remaining) break
+            val boxEnd = off + size.toInt()
+            out.add(Box(String(bytes, off + 4, 4, Charsets.ISO_8859_1), off + header, boxEnd))
+            off = boxEnd
         }
         return out
     }
@@ -89,6 +92,7 @@ object ImageDimensionParser {
     private fun avif(bytes: ByteArray): ImageDimensions? {
         if (bytes.size < 12 || String(bytes, 4, 4, Charsets.ISO_8859_1) != "ftyp") return null
         val meta = boxes(bytes, 0, bytes.size).firstOrNull { it.type == "meta" } ?: return null
+        if (meta.payloadStart + 4 > meta.payloadEnd) return null
         val children = boxes(bytes, meta.payloadStart + 4, meta.payloadEnd)
         val iprp = children.firstOrNull { it.type == "iprp" } ?: return null
         val iprpChildren = boxes(bytes, iprp.payloadStart, iprp.payloadEnd)
@@ -103,7 +107,7 @@ object ImageDimensionParser {
     }
 
     private fun ispeDimensions(bytes: ByteArray, ispe: Box): ImageDimensions? {
-        if (ispe.payloadStart + 12 > bytes.size) return null
+        if (ispe.payloadStart + 12 > ispe.payloadEnd) return null
         return ImageDimensions(
             u32(bytes, ispe.payloadStart + 4).toInt(),
             u32(bytes, ispe.payloadStart + 8).toInt(),
@@ -117,43 +121,47 @@ object ImageDimensionParser {
         allProps: List<Box>,
     ): ImageDimensions? {
         val pitm = metaChildren.firstOrNull { it.type == "pitm" } ?: return null
+        if (pitm.payloadStart + 4 > pitm.payloadEnd) return null
         val primaryId = if ((bytes[pitm.payloadStart].toInt() and 0xFF) == 1) {
-            if (pitm.payloadStart + 8 > bytes.size) return null
+            if (pitm.payloadStart + 8 > pitm.payloadEnd) return null
             u32(bytes, pitm.payloadStart + 4).toInt()
         } else {
-            if (pitm.payloadStart + 6 > bytes.size) return null
+            if (pitm.payloadStart + 6 > pitm.payloadEnd) return null
             u16(bytes, pitm.payloadStart + 4)
         }
         val ipma = iprpChildren.firstOrNull { it.type == "ipma" } ?: return null
+        if (ipma.payloadStart + 4 > ipma.payloadEnd) return null
         var pos = ipma.payloadStart + 4
         val version = bytes[ipma.payloadStart].toInt() and 0xFF
-        val flags = u32(bytes, ipma.payloadStart)
+        val flags = u32(bytes, ipma.payloadStart) and 0x00FFFFFFL
+        val largeIndex = (flags and 1L) != 0L
         val entryCount: Int
-        if (flags and 1L != 0L) {
-            entryCount = readUint(bytes, pos, 4)?.also { pos += 4 } ?: return null
+        if (largeIndex) {
+            entryCount = readUint(bytes, pos, 4, ipma.payloadEnd)?.also { pos += 4 } ?: return null
         } else {
-            val asU16 = readUint(bytes, pos, 2)?.also { pos += 2 } ?: return null
+            val asU16 = readUint(bytes, pos, 2, ipma.payloadEnd)?.also { pos += 2 } ?: return null
             entryCount = if (asU16 == 0) {
-                readUint(bytes, pos, 2)?.also { pos += 2 } ?: return null
+                readUint(bytes, pos, 2, ipma.payloadEnd)?.also { pos += 2 } ?: return null
             } else {
                 asU16
             }
         }
+        if (entryCount < 0) return null
         repeat(entryCount) {
             val itemId = if (version >= 1) {
-                readUint(bytes, pos, 4)?.also { pos += 4 } ?: return null
+                readUint(bytes, pos, 4, ipma.payloadEnd)?.also { pos += 4 } ?: return null
             } else {
-                readUint(bytes, pos, 2)?.also { pos += 2 } ?: return null
+                readUint(bytes, pos, 2, ipma.payloadEnd)?.also { pos += 2 } ?: return null
             }
-            val count = readUint(bytes, pos, 1)?.also { pos += 1 } ?: return null
+            val count = readUint(bytes, pos, 1, ipma.payloadEnd)?.also { pos += 1 } ?: return null
             var dims: ImageDimensions? = null
             repeat(count) {
-                val raw = if (version >= 1) {
-                    readUint(bytes, pos, 2)?.also { pos += 2 } ?: return null
+                val raw = if (largeIndex) {
+                    readUint(bytes, pos, 2, ipma.payloadEnd)?.also { pos += 2 } ?: return null
                 } else {
-                    readUint(bytes, pos, 1)?.also { pos += 1 } ?: return null
+                    readUint(bytes, pos, 1, ipma.payloadEnd)?.also { pos += 1 } ?: return null
                 }
-                val index = raw and if (version >= 1) 0x7FFF else 0x7F
+                val index = raw and if (largeIndex) 0x7FFF else 0x7F
                 val named = allProps.getOrNull(index - 1)
                 if (itemId == primaryId && named?.type == "ispe") dims = ispeDimensions(bytes, named)
             }
@@ -162,8 +170,8 @@ object ImageDimensionParser {
         return null
     }
 
-    private fun readUint(b: ByteArray, off: Int, size: Int): Int? {
-        if (off < 0 || off + size > b.size) return null
+    private fun readUint(b: ByteArray, off: Int, size: Int, limit: Int = b.size): Int? {
+        if (size < 0 || size > 4 || off < 0 || off + size > minOf(limit, b.size)) return null
         var v = 0
         repeat(size) { v = (v shl 8) or (b[off + it].toInt() and 0xFF) }
         return v

@@ -93,16 +93,18 @@ object FaceRecognizer {
     private fun ensureInit(context: Context): Boolean {
         if (detector != null && embedder != null) return true
         if (initFailed) return false
+        var newDetector: FaceDetector? = null
+        var newEmbedder: FaceEmbedder? = null
         return try {
             val app = context.applicationContext
-            val newDetector = FaceDetector(app)
-            val newEmbedder = FaceEmbedder(app)
+            newDetector = FaceDetector(app)
+            newEmbedder = FaceEmbedder(app)
             // GPU-only: a device without Vulkan fp16 compute reports unavailable rather
             // than throwing, so the constructors succeeding is not enough.
             if (!newDetector.isAvailable || !newEmbedder.isAvailable) {
                 Log.status(TAG, "no Vulkan fp16 compute; face clustering is off")
-                newDetector.close()
-                newEmbedder.close()
+                runCatching { newDetector.close() }
+                runCatching { newEmbedder.close() }
                 initFailed = true
                 return false
             }
@@ -111,6 +113,8 @@ object FaceRecognizer {
             true
         } catch (e: IllegalStateException) {
             Log.error(TAG, "Face models unavailable", e)
+            runCatching { newDetector?.close() }
+            runCatching { newEmbedder?.close() }
             closeQuietly()
             detector = null
             embedder = null
@@ -118,6 +122,8 @@ object FaceRecognizer {
             false
         } catch (e: IOException) {
             Log.error(TAG, "Face models unavailable", e)
+            runCatching { newDetector?.close() }
+            runCatching { newEmbedder?.close() }
             closeQuietly()
             detector = null
             embedder = null
@@ -128,6 +134,8 @@ object FaceRecognizer {
             // an Error, not an Exception: without this the "models unavailable"
             // degradation crashes instead of reporting unavailable.
             Log.error(TAG, "Face models unavailable", e)
+            runCatching { newDetector?.close() }
+            runCatching { newEmbedder?.close() }
             closeQuietly()
             detector = null
             embedder = null
@@ -142,27 +150,31 @@ object FaceRecognizer {
         val det = detector ?: return emptyList()
         val emb = embedder ?: return emptyList()
 
-        val argb = if (bitmap.config == Bitmap.Config.ARGB_8888) bitmap
-        else bitmap.copy(Bitmap.Config.ARGB_8888, false)
-
-        val faces = try {
-            det.detect(argb)
-        } catch (e: IllegalStateException) {
-            Log.error(TAG, "Face detection failed", e)
-            if (argb != bitmap) argb.recycle()
-            return emptyList()
-        } catch (e: IllegalArgumentException) {
-            Log.error(TAG, "Face detection failed", e)
-            if (argb != bitmap) argb.recycle()
-            return emptyList()
+        val argb = if (bitmap.config == Bitmap.Config.ARGB_8888) {
+            bitmap
+        } else {
+            bitmap.copy(Bitmap.Config.ARGB_8888, false) ?: return emptyList()
         }
 
-        val out = ArrayList<DetectedFace>(faces.size)
-        for (f in faces) {
-            embedOneFace(emb, argb, f)?.let { out += it }
+        try {
+            val faces = try {
+                det.detect(argb)
+            } catch (e: IllegalStateException) {
+                Log.error(TAG, "Face detection failed", e)
+                return emptyList()
+            } catch (e: IllegalArgumentException) {
+                Log.error(TAG, "Face detection failed", e)
+                return emptyList()
+            }
+
+            val out = ArrayList<DetectedFace>(faces.size)
+            for (f in faces) {
+                embedOneFace(emb, argb, f)?.let { out += it }
+            }
+            return out
+        } finally {
+            if (argb !== bitmap) argb.recycle()
         }
-        if (argb != bitmap) argb.recycle()
-        return out
     }
 
     /** Embed a single detected face, or null when it should be skipped. */

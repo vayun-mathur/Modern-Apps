@@ -26,6 +26,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -77,12 +80,23 @@ fun VideoPlayer(
     }
 
     var isPlaying by remember { mutableStateOf(isSettledPage) }
-    LaunchedEffect(isSettledPage) {
+    LaunchedEffect(exoPlayer, isSettledPage) {
         if (isSettledPage) {
             exoPlayer.play()
         } else {
             exoPlayer.pause()
         }
+    }
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, exoPlayer) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP) {
+                exoPlayer.pause()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     // Seek bar state. durationMs is 0 until the player is ready (duration is C.TIME_UNSET,
@@ -112,9 +126,10 @@ fun VideoPlayer(
                 override fun onVideoSizeChanged(videoSize: androidx.media3.common.VideoSize) {
                     // Calculate ratio from the actual video stream
                     if (videoSize.width > 0 && videoSize.height > 0) {
-                        videoAspectRatio =
-                            (videoSize.width * videoSize.pixelWidthHeightRatio) /
-                                videoSize.height
+                        val ratio = (videoSize.width * videoSize.pixelWidthHeightRatio) / videoSize.height
+                        if (ratio.isFinite() && ratio > 0f) {
+                            videoAspectRatio = ratio
+                        }
                     }
                 }
             }

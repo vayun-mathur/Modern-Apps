@@ -101,6 +101,7 @@ fun Content(bitmap: Bitmap, newPhoto: () -> Unit) {
 }
 
 fun getResizedBitmap(context: Context, uri: Uri, maxSize: Int = 600): Bitmap? {
+    if (maxSize <= 0) return null
     return try {
         val contentResolver = context.contentResolver
 
@@ -111,6 +112,7 @@ fun getResizedBitmap(context: Context, uri: Uri, maxSize: Int = 600): Bitmap? {
         contentResolver.openInputStream(uri)?.use {
             BitmapFactory.decodeStream(it, null, options)
         }
+        if (options.outWidth <= 0 || options.outHeight <= 0) return null
 
         // 2. Calculate the sample size (power of 2)
         options.inSampleSize = calculateInSampleSize(options, maxSize, maxSize)

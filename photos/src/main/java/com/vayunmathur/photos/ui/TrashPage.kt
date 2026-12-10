@@ -58,12 +58,18 @@ fun TrashPage(backStack: NavBackStack<Route>, galleryViewModel: GalleryViewModel
         ensureManageMedia gate@{
             val uris = photos.map { it.uri.toUri() }
             if (uris.isEmpty()) return@gate
-            val pendingIntent = if (trash) {
-                MediaStore.createTrashRequest(context.contentResolver, uris, false)
-            } else {
-                MediaStore.createDeleteRequest(context.contentResolver, uris)
+            try {
+                val pendingIntent = if (trash) {
+                    MediaStore.createTrashRequest(context.contentResolver, uris, false)
+                } else {
+                    MediaStore.createDeleteRequest(context.contentResolver, uris)
+                }
+                trashLauncher.launch(IntentSenderRequest.Builder(pendingIntent.intentSender).build())
+            } catch (_: IllegalArgumentException) {
+                // MediaStore rejected stale/non-MediaStore URI.
+            } catch (_: SecurityException) {
+                // MediaStore denied write access.
             }
-            trashLauncher.launch(IntentSenderRequest.Builder(pendingIntent.intentSender).build())
         }
     }
 
@@ -79,20 +85,10 @@ fun TrashPage(backStack: NavBackStack<Route>, galleryViewModel: GalleryViewModel
             launchTrashRequest(trashedPhotos.filter { it.id in selectedIds }, trash = true)
         },
         onDeleteSelected = {
-            ensureManageMedia gate@{
-                val uris = trashedPhotos.filter { it.id in selectedIds }.map { it.uri.toUri() }
-                if (uris.isEmpty()) return@gate
-                val pendingIntent = MediaStore.createDeleteRequest(context.contentResolver, uris)
-                trashLauncher.launch(IntentSenderRequest.Builder(pendingIntent.intentSender).build())
-            }
+            launchTrashRequest(trashedPhotos.filter { it.id in selectedIds }, trash = false)
         },
         onDeleteAll = {
-            ensureManageMedia gate@{
-                val uris = trashedPhotos.map { it.uri.toUri() }
-                if (uris.isEmpty()) return@gate
-                val pendingIntent = MediaStore.createDeleteRequest(context.contentResolver, uris)
-                trashLauncher.launch(IntentSenderRequest.Builder(pendingIntent.intentSender).build())
-            }
+            launchTrashRequest(trashedPhotos, trash = false)
         },
     )
 }

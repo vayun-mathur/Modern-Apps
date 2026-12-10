@@ -3,14 +3,15 @@ package com.vayunmathur.photos.platform
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Rect
 import android.net.Uri
-import androidx.core.graphics.scale
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ml.ClipHandle
 import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
-import kotlin.math.roundToInt
 import kotlin.math.sqrt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -202,6 +203,7 @@ object ClipEmbedder {
         val resolver = context.contentResolver
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
         var scale = 1
         while (bounds.outWidth / (scale * 2) >= IMAGE_SIZE &&
             bounds.outHeight / (scale * 2) >= IMAGE_SIZE
@@ -231,19 +233,31 @@ object ClipEmbedder {
         } else {
             src
         }
-
-        // Shortest-edge resize preserving aspect ratio, then centre crop.
-        val ratio = IMAGE_SIZE.toFloat() / minOf(safe.width, safe.height)
-        val rw = (safe.width * ratio).roundToInt().coerceAtLeast(IMAGE_SIZE)
-        val rh = (safe.height * ratio).roundToInt().coerceAtLeast(IMAGE_SIZE)
-        val scaled = safe.scale(rw, rh)
-        val left = (rw - IMAGE_SIZE) / 2
-        val top = (rh - IMAGE_SIZE) / 2
-
         val px = IntArray(IMAGE_SIZE * IMAGE_SIZE)
-        scaled.getPixels(px, 0, IMAGE_SIZE, left, top, IMAGE_SIZE, IMAGE_SIZE)
-        if (scaled !== safe) scaled.recycle()
-        if (safe !== src) safe.recycle()
+        try {
+            if (safe.width <= 0 || safe.height <= 0) {
+                throw ImageFailedException("empty bitmap dimensions ${safe.width}x${safe.height}")
+            }
+            // Center-crop the largest square before scaling to IMAGE_SIZE x IMAGE_SIZE:
+            // equivalent to shortest-edge resize + center crop without OOMing on panoramas.
+            val side = minOf(safe.width, safe.height)
+            val srcLeft = (safe.width - side) / 2
+            val srcTop = (safe.height - side) / 2
+            val dst = Bitmap.createBitmap(IMAGE_SIZE, IMAGE_SIZE, Bitmap.Config.ARGB_8888)
+            try {
+                Canvas(dst).drawBitmap(
+                    safe,
+                    Rect(srcLeft, srcTop, srcLeft + side, srcTop + side),
+                    Rect(0, 0, IMAGE_SIZE, IMAGE_SIZE),
+                    Paint(Paint.FILTER_BITMAP_FLAG),
+                )
+                dst.getPixels(px, 0, IMAGE_SIZE, 0, 0, IMAGE_SIZE, IMAGE_SIZE)
+            } finally {
+                dst.recycle()
+            }
+        } finally {
+            if (safe !== src) safe.recycle()
+        }
 
         val area = IMAGE_SIZE * IMAGE_SIZE
         val out = FloatArray(RGB_CHANNELS * area)

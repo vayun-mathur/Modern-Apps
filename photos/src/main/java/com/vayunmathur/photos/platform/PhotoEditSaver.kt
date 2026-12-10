@@ -49,10 +49,20 @@ class PhotoEditSaver(private val vm: PhotoEditViewModel) {
         val doc = vm.document.value
         vm.editScope.launch {
             val result = withContext(Dispatchers.Default) {
-                val composite = vm.compositor.composite(doc, Int.MAX_VALUE)
+                val rawComposite = vm.compositor.composite(doc, Int.MAX_VALUE)
+                val needsOverlays = strokes.isNotEmpty() || texts.isNotEmpty()
+                val composite = if (needsOverlays && !rawComposite.isMutable) {
+                    val copy = rawComposite.copy(Bitmap.Config.ARGB_8888, true)
+                    rawComposite.recycle()
+                    copy
+                } else {
+                    rawComposite
+                }
                 try {
                     bakeOverlays(composite, strokes, texts, viewportWidth, viewportHeight)
-                    writeBitmap(ctx, photo, composite, asCopy, format)
+                    withContext(Dispatchers.IO) {
+                        writeBitmap(ctx, photo, composite, asCopy, format)
+                    }
                 } finally {
                     composite.recycle()
                 }
@@ -96,7 +106,7 @@ class PhotoEditSaver(private val vm: PhotoEditViewModel) {
         _writePermissionRequest.value = null
         val ctx: Context = vm.appContext
         vm.editScope.launch {
-            withContext(Dispatchers.Default) {
+            withContext(Dispatchers.IO) {
                 try {
                     val resolver = ctx.contentResolver
                     resolver.openOutputStream(uri, "wt")?.use { it.write(bytes) }
@@ -174,9 +184,11 @@ class PhotoEditSaver(private val vm: PhotoEditViewModel) {
         }
 
         val uri = photo.uri.toUri()
-        val bytes = ByteArrayOutputStream().also {
-            bitmap.compress(format.compress, format.quality, it)
-        }.toByteArray()
+        val baos = ByteArrayOutputStream()
+        if (!bitmap.compress(format.compress, format.quality, baos)) {
+            return WriteResult.Error(IOException("Bitmap compression failed for $uri"))
+        }
+        val bytes = baos.toByteArray()
         try {
             resolver.openOutputStream(uri, "wt")?.use { it.write(bytes) }
                 ?: throw IOException("openOutputStream returned null for $uri")

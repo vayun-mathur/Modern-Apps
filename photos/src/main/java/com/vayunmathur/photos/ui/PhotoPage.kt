@@ -120,10 +120,16 @@ fun PhotoPage(galleryViewModel: GalleryViewModel, photoMapViewModel: PhotoMapVie
     val onDeletePhoto: (Photo) -> Unit = { p ->
         ensureManageMedia {
             pendingDelete = p
-            val pendingIntent = MediaStore.createTrashRequest(
-                context.contentResolver, listOf(p.uri.toUri()), true
-            )
-            deleteLauncher.launch(IntentSenderRequest.Builder(pendingIntent.intentSender).build())
+            try {
+                val pendingIntent = MediaStore.createTrashRequest(
+                    context.contentResolver, listOf(p.uri.toUri()), true
+                )
+                deleteLauncher.launch(IntentSenderRequest.Builder(pendingIntent.intentSender).build())
+            } catch (_: IllegalArgumentException) {
+                pendingDelete = null
+            } catch (_: SecurityException) {
+                pendingDelete = null
+            }
         }
     }
 

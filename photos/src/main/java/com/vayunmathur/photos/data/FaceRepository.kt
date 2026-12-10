@@ -36,7 +36,12 @@ class FaceRepository private constructor(context: Context) :
     }
 
     /** Delete every face row belonging to [photoIds] (their photos are gone). */
-    suspend fun deletePhotoFaces(photoIds: List<Long>) = faceDao.deletePhotoFacesByPhotoIds(photoIds)
+    suspend fun deletePhotoFaces(photoIds: List<Long>) {
+        if (photoIds.isEmpty()) return
+        db.withWriteTransaction {
+            photoIds.chunked(ASSIGN_CHUNK).forEach { faceDao.deletePhotoFacesByPhotoIds(it) }
+        }
+    }
     suspend fun clearPhotoFaces() = faceDao.clearPhotoFaces()
     suspend fun getClusterRows(): List<FaceClusterRow> = faceDao.getClusterRows()
     suspend fun photoIdsForCluster(clusterId: Long): List<Long> = faceDao.photoIdsForCluster(clusterId)
@@ -73,9 +78,9 @@ class FaceRepository private constructor(context: Context) :
      */
     suspend fun commitFaceScan(photoIds: List<Long>, faces: List<PhotoFace>) =
         db.withWriteTransaction {
-            faceDao.deletePhotoFacesByPhotoIds(photoIds)
+            photoIds.chunked(ASSIGN_CHUNK).forEach { faceDao.deletePhotoFacesByPhotoIds(it) }
             if (faces.isNotEmpty()) faceDao.insertPhotoFaces(faces)
-            scanDao.setFaceScanned(photoIds)
+            photoIds.chunked(ASSIGN_CHUNK).forEach { scanDao.setFaceScanned(it) }
         }
 
     /** Shared constants and helpers for FaceRepository. */

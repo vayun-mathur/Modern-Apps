@@ -18,6 +18,7 @@ import com.vayunmathur.library.util.DataStoreUtils
 import com.vayunmathur.photos.platform.FavoriteToggler
 import com.vayunmathur.photos.platform.MediaStoreFavoriteRequests
 import java.io.IOException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.Flow
@@ -560,7 +561,13 @@ class GalleryViewModel(
     fun resolveAndIndex(uri: Uri, onResolved: (Long?) -> Unit) {
         viewModelScope.launch {
             val id = withContext(Dispatchers.IO) {
-                runCatching { syncPhotos(getApplication(), resolveRepository(), listOf(uri)) }
+                try {
+                    syncPhotos(getApplication(), resolveRepository(), listOf(uri))
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.error(TAG, "resolveAndIndex sync failed for $uri", e)
+                }
                 repository.getByUri(uri.toString()).firstOrNull()?.id
             }
             runSync()

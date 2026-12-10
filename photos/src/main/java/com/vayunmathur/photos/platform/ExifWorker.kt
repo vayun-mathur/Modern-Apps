@@ -79,11 +79,15 @@ suspend fun setExifData(scanRepository: PhotoScanRepository, context: Context) =
         val results = chunk.map { target ->
             async(Dispatchers.IO) {
                 try {
-                    val (latLong, panoData) = context.contentResolver.openInputStream(
-                        MediaStore.setRequireOriginal(
-                            target.uri.toUri()
-                        )
-                    )?.use { inputStream ->
+                    val targetUri = target.uri.toUri()
+                    val stream = try {
+                        context.contentResolver.openInputStream(MediaStore.setRequireOriginal(targetUri))
+                    } catch (_: SecurityException) {
+                        context.contentResolver.openInputStream(targetUri)
+                    } catch (_: UnsupportedOperationException) {
+                        context.contentResolver.openInputStream(targetUri)
+                    }
+                    val (latLong, panoData) = stream?.use { inputStream ->
                         val exif = ExifInterface(inputStream)
                         val ll = exif.latLong
                         val pano = PanoXmpParser.parse(exif.getAttribute(ExifInterface.TAG_XMP))

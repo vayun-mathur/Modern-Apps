@@ -34,18 +34,26 @@ class PixelEditController(private val vm: PhotoEditViewModel) {
         val doc = vm.document.value
         val index = doc.activeLayerIndex
         val layer = doc.layers.getOrNull(index) as? PixelLayer ?: return
+        val layerId = layer.id
         val sel = vm.selection.value
         if (sel != null && sel.isEmpty()) return
         vm.editScope.launch(Dispatchers.Default) {
             val src = layer.bitmapRef.bitmap
             val edited = transform(src)
             val finalBmp = if (sel != null && !sel.isEmpty()) {
-                blendWithSelection(src, edited, sel)
-            } else edited
+                try {
+                    blendWithSelection(src, edited, sel)
+                } finally {
+                    if (edited !== src) edited.recycle()
+                }
+            } else {
+                edited
+            }
             withContext(Dispatchers.Main) {
-                vm.updateDocument {
-                    it.updateLayer(index) { l ->
-                        // Layer may have been replaced while the transform ran off-thread.
+                vm.updateDocument { d ->
+                    val targetIdx = d.layers.indexOfFirst { it.id == layerId }
+                    if (targetIdx < 0) return@updateDocument d
+                    d.updateLayer(targetIdx) { l ->
                         (l as? PixelLayer)?.copy(bitmapRef = BitmapReference(finalBmp)) ?: l
                     }
                 }
@@ -60,13 +68,16 @@ class PixelEditController(private val vm: PhotoEditViewModel) {
         val doc = vm.document.value
         val index = doc.activeLayerIndex
         val layer = doc.layers.getOrNull(index) as? PixelLayer ?: return
+        val layerId = layer.id
         vm.editScope.launch(Dispatchers.Default) {
             val filled = com.vayunmathur.photos.data.inpaintBitmap(
                 layer.bitmapRef.bitmap, sel.mask, sel.width, sel.height,
             )
             withContext(Dispatchers.Main) {
-                vm.updateDocument {
-                    it.updateLayer(index) { l -> (l as? PixelLayer)?.copy(bitmapRef = BitmapReference(filled)) ?: l }
+                vm.updateDocument { d ->
+                    val targetIdx = d.layers.indexOfFirst { it.id == layerId }
+                    if (targetIdx < 0) return@updateDocument d
+                    d.updateLayer(targetIdx) { l -> (l as? PixelLayer)?.copy(bitmapRef = BitmapReference(filled)) ?: l }
                 }
             }
         }
@@ -92,6 +103,7 @@ class PixelEditController(private val vm: PhotoEditViewModel) {
         val doc = vm.document.value
         val index = doc.activeLayerIndex
         val layer = doc.layers.getOrNull(index) as? PixelLayer ?: return
+        val layerId = layer.id
         vm.editScope.launch(Dispatchers.Default) {
             val src = layer.bitmapRef.bitmap
             val m = Matrix().apply {
@@ -100,8 +112,10 @@ class PixelEditController(private val vm: PhotoEditViewModel) {
             }
             val flipped = Bitmap.createBitmap(src, 0, 0, src.width, src.height, m, true)
             withContext(Dispatchers.Main) {
-                vm.updateDocument { doc ->
-                    doc.updateLayer(index) { l -> (l as? PixelLayer)?.copy(bitmapRef = BitmapReference(flipped)) ?: l }
+                vm.updateDocument { d ->
+                    val targetIdx = d.layers.indexOfFirst { it.id == layerId }
+                    if (targetIdx < 0) return@updateDocument d
+                    d.updateLayer(targetIdx) { l -> (l as? PixelLayer)?.copy(bitmapRef = BitmapReference(flipped)) ?: l }
                 }
             }
         }
@@ -116,6 +130,7 @@ class PixelEditController(private val vm: PhotoEditViewModel) {
         val doc = vm.document.value
         val index = doc.activeLayerIndex
         val layer = doc.layers.getOrNull(index) as? PixelLayer ?: return
+        val layerId = layer.id
         vm.editScope.launch(Dispatchers.Default) {
             val src = layer.bitmapRef.bitmap
             val out = createBitmap(src.width, src.height)
@@ -126,8 +141,10 @@ class PixelEditController(private val vm: PhotoEditViewModel) {
                 android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG),
             )
             withContext(Dispatchers.Main) {
-                vm.updateDocument { doc ->
-                    doc.updateLayer(index) { l ->
+                vm.updateDocument { d ->
+                    val targetIdx = d.layers.indexOfFirst { it.id == layerId }
+                    if (targetIdx < 0) return@updateDocument d
+                    d.updateLayer(targetIdx) { l ->
                         (l as? PixelLayer)?.copy(bitmapRef = BitmapReference(out)) ?: l
                     }
                 }
@@ -142,7 +159,11 @@ class PixelEditController(private val vm: PhotoEditViewModel) {
         val orig = IntArray(w * h)
         val origScaled = if (original.width == w && original.height == h) original
         else original.scale(w, h)
-        origScaled.getPixels(orig, 0, w, 0, 0, w, h)
+        try {
+            origScaled.getPixels(orig, 0, w, 0, 0, w, h)
+        } finally {
+            if (origScaled !== original) origScaled.recycle()
+        }
         val edt = IntArray(w * h)
         out.getPixels(edt, 0, w, 0, 0, w, h)
         for (y in 0 until h) {

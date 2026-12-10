@@ -111,10 +111,13 @@ fun PhotoDetailView(
     val updatedOnZoomUpdate by rememberUpdatedState(onZoomUpdate)
     val updatedOnToggleMetadata by rememberUpdatedState(onToggleMetadata)
 
-    // Derived state for how far this specific page is from the center
-    val pageOffset by remember {
+    // Derived state for how far this specific page is from the center.
+    // currentPageIndex is a State so list insertions/deletions before this photo
+    // update pageOffset without stale-index zoom resets or metadata fade-outs.
+    val currentPageIndex by rememberUpdatedState(pageIndex)
+    val pageOffset by remember(pagerState) {
         derivedStateOf {
-            ((pagerState.currentPage - pageIndex) + pagerState.currentPageOffsetFraction)
+            ((pagerState.currentPage - currentPageIndex) + pagerState.currentPageOffsetFraction)
                 .absoluteValue
         }
     }

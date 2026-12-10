@@ -16,6 +16,7 @@ import com.vayunmathur.photos.data.Photo
 import com.vayunmathur.photos.ui.MapCluster
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -45,6 +46,7 @@ class PhotoMapViewModel(application: Application) : AndroidViewModel(application
     val countryNames: StateFlow<Map<Long, String>> = _countryNames.asStateFlow()
 
     private val pendingCountryRequests = mutableSetOf<Long>()
+    private var clusterJob: Job? = null
 
     // Bounded LRU cache for resolved country names keyed by lat/long bucket so
     // that nearby photos share a cached result.
@@ -66,7 +68,8 @@ class PhotoMapViewModel(application: Application) : AndroidViewModel(application
         items: List<Triple<DpOffset, GeoPoint, Photo>>,
         threshold: Dp = 50.dp,
     ) {
-        viewModelScope.launch(Dispatchers.Default) {
+        clusterJob?.cancel()
+        clusterJob = viewModelScope.launch(Dispatchers.Default) {
             val result = clusterPhotos(items, threshold)
             _generatedClusters.value = result
         }
@@ -88,22 +91,29 @@ class PhotoMapViewModel(application: Application) : AndroidViewModel(application
             if (!pendingCountryRequests.add(photoId)) return
         }
         viewModelScope.launch {
-            val name = withContext(Dispatchers.IO) {
-                try {
-                    geocoder.getFromLocation(lat, long, 1)?.firstOrNull()?.countryName ?: "Unknown"
-                } catch (e: IOException) {
-                    Log.error(TAG, "geocoder failed", e)
-                    "Unknown"
-                } catch (e: IllegalArgumentException) {
-                    Log.error(TAG, "geocoder failed", e)
-                    "Unknown"
+            try {
+                val resolved = withContext(Dispatchers.IO) {
+                    try {
+                        geocoder.getFromLocation(lat, long, 1)?.firstOrNull()?.countryName ?: "Unknown"
+                    } catch (e: IOException) {
+                        Log.error(TAG, "geocoder failed", e)
+                        null
+                    } catch (e: IllegalArgumentException) {
+                        Log.error(TAG, "geocoder failed", e)
+                        "Unknown"
+                    }
+                }
+                if (resolved != null) {
+                    synchronized(countryCache) {
+                        countryCache[key] = resolved
+                    }
+                    _countryNames.update { it + (photoId to resolved) }
+                }
+            } finally {
+                synchronized(countryCache) {
+                    pendingCountryRequests.remove(photoId)
                 }
             }
-            synchronized(countryCache) {
-                countryCache[key] = name
-                pendingCountryRequests.remove(photoId)
-            }
-            _countryNames.update { it + (photoId to name) }
         }
     }
 

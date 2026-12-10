@@ -31,8 +31,12 @@ jni_fn! { Java_com_vayunmathur_photos_platform_PhotosNative_stylizeInPlace -> jn
     if w <= 0 || h <= 0 {
         return Ok(false);
     }
+    let expected = match (w as usize).checked_mul(h as usize) {
+        Some(n) => n,
+        None => return Ok(false),
+    };
     let buf = match read_ints(env, &pixels) {
-        Some(b) if b.len() == (w as usize) * (h as usize) => b,
+        Some(b) if b.len() == expected => b,
         _ => return Ok(false),
     };
     let mut ok = false;
@@ -50,8 +54,12 @@ jni_fn! { Java_com_vayunmathur_photos_platform_PhotosNative_unsharpInPlace -> jn
     if w <= 0 || h <= 0 {
         return Ok(false);
     }
+    let expected = match (w as usize).checked_mul(h as usize) {
+        Some(n) => n,
+        None => return Ok(false),
+    };
     let buf = match read_ints(env, &pixels) {
-        Some(b) if b.len() == (w as usize) * (h as usize) => b,
+        Some(b) if b.len() == expected => b,
         _ => return Ok(false),
     };
     let mut ok = false;
@@ -69,8 +77,12 @@ jni_fn! { Java_com_vayunmathur_photos_platform_PhotosNative_blurParamsInPlace ->
     if w <= 0 || h <= 0 {
         return Ok(false);
     }
+    let expected = match (w as usize).checked_mul(h as usize) {
+        Some(n) => n,
+        None => return Ok(false),
+    };
     let buf = match read_ints(env, &pixels) {
-        Some(b) if b.len() == (w as usize) * (h as usize) => b,
+        Some(b) if b.len() == expected => b,
         _ => return Ok(false),
     };
     let mut ok = false;
@@ -91,8 +103,12 @@ jni_fn! { Java_com_vayunmathur_photos_platform_PhotosNative_filterBlurInPlace ->
     if w <= 0 || h <= 0 {
         return Ok(false);
     }
+    let expected = match (w as usize).checked_mul(h as usize) {
+        Some(n) => n,
+        None => return Ok(false),
+    };
     let buf = match read_ints(env, &pixels) {
-        Some(b) if b.len() == (w as usize) * (h as usize) => b,
+        Some(b) if b.len() == expected => b,
         _ => return Ok(false),
     };
     let mut ok = false;

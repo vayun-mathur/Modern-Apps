@@ -15,8 +15,11 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import com.vayunmathur.library.util.DataStoreUtils
+import java.io.IOException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
@@ -44,6 +47,7 @@ class LiveWallpaperService : WallpaperService() {
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
         private var exoPlayer: ExoPlayer? = null
+        private var surfaceJob: Job? = null
 
         private var gifDrawable: AnimatedImageDrawable? = null
         private var surfaceWidth = 0
@@ -64,12 +68,13 @@ class LiveWallpaperService : WallpaperService() {
 
         override fun onSurfaceCreated(holder: SurfaceHolder) {
             super.onSurfaceCreated(holder)
-            scope.launch {
+            surfaceJob?.cancel()
+            surfaceJob = scope.launch {
                 val ds = DataStoreUtils.getInstance(applicationContext)
                 val uriStr = ds.getStringAwait(KEY_WALLPAPER_URI) ?: return@launch
                 isVideo = ds.getBooleanAwait(KEY_WALLPAPER_IS_VIDEO)
                 uri = uriStr.toUri()
-                if (isVideo) startVideo(holder) else startGif()
+                if (isVideo) startVideo(holder) else loadAndStartGif()
             }
         }
 
@@ -91,6 +96,8 @@ class LiveWallpaperService : WallpaperService() {
 
         override fun onSurfaceDestroyed(holder: SurfaceHolder) {
             super.onSurfaceDestroyed(holder)
+            surfaceJob?.cancel()
+            surfaceJob = null
             releaseVideo()
             stopDrawLoop()
             gifDrawable = null
@@ -98,6 +105,8 @@ class LiveWallpaperService : WallpaperService() {
 
         override fun onDestroy() {
             super.onDestroy()
+            surfaceJob?.cancel()
+            surfaceJob = null
             scope.cancel()
             releaseVideo()
             stopDrawLoop()
@@ -108,6 +117,8 @@ class LiveWallpaperService : WallpaperService() {
 
         private fun startVideo(holder: SurfaceHolder) {
             val u = uri ?: return
+            if (!holder.surface.isValid) return
+            releaseVideo()
             exoPlayer = ExoPlayer.Builder(applicationContext).build().apply {
                 setMediaItem(MediaItem.fromUri(u))
                 repeatMode = Player.REPEAT_MODE_ONE
@@ -126,22 +137,28 @@ class LiveWallpaperService : WallpaperService() {
 
         // --- GIF --------------------------------------------------------------
 
-        private fun startGif() {
+        private suspend fun loadAndStartGif() {
             val u = uri ?: return
-            scope.launch {
-                val d = withContext(Dispatchers.IO) {
-                    runCatching {
-                        ImageDecoder.decodeDrawable(
-                            ImageDecoder.createSource(contentResolver, u)
-                        ) as? AnimatedImageDrawable
-                    }.getOrNull()
-                } ?: return@launch
-                d.repeatCount = AnimatedImageDrawable.REPEAT_INFINITE
-                d.callback = drawableCallback
-                gifDrawable = d
-                updateGifBounds(d)
-                if (isVisible) startDrawLoop()
-            }
+            val d = withContext(Dispatchers.IO) {
+                try {
+                    ImageDecoder.decodeDrawable(
+                        ImageDecoder.createSource(contentResolver, u)
+                    ) as? AnimatedImageDrawable
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: IOException) {
+                    null
+                } catch (_: SecurityException) {
+                    null
+                } catch (_: IllegalArgumentException) {
+                    null
+                }
+            } ?: return
+            d.repeatCount = AnimatedImageDrawable.REPEAT_INFINITE
+            d.callback = drawableCallback
+            gifDrawable = d
+            updateGifBounds(d)
+            if (isVisible) startDrawLoop()
         }
 
         /** Center-crop the drawable to fill the surface (scale = max(sw/iw, sh/ih)). */
@@ -182,12 +199,19 @@ class LiveWallpaperService : WallpaperService() {
 
         private fun drawGifFrame() {
             val d = gifDrawable ?: return
-            val canvas = surfaceHolder.lockCanvas() ?: return
+            if (!surfaceHolder.surface.isValid) return
+            val canvas = try {
+                surfaceHolder.lockCanvas()
+            } catch (_: IllegalArgumentException) {
+                null
+            } catch (_: IllegalStateException) {
+                null
+            } ?: return
             try {
                 canvas.drawColor(Color.BLACK)
                 d.draw(canvas)
             } finally {
-                surfaceHolder.unlockCanvasAndPost(canvas)
+                runCatching { surfaceHolder.unlockCanvasAndPost(canvas) }
             }
         }
     }

@@ -66,14 +66,26 @@ open class PhotosRepository internal constructor(context: Context) :
     open suspend fun deleteByIds(ids: List<Long>) {
         if (ids.isEmpty()) return
         db.withWriteTransaction {
-            faceDao.deletePhotoFacesByPhotoIds(ids)
+            ids.chunked(SQLITE_BIND_CHUNK).forEach { chunk ->
+                faceDao.deletePhotoFacesByPhotoIds(chunk)
+                photoDao.deleteByIds(chunk)
+            }
             faceDao.deletePersonsWithNoFaces()
-            photoDao.deleteByIds(ids)
         }
     }
     suspend fun setTrashed(id: Long) = photoDao.setTrashed(id)
-    suspend fun setAlbum(ids: List<Long>, album: String?) = photoDao.setAlbum(ids, album)
-    open suspend fun setFavorite(ids: List<Long>, value: Boolean) = photoDao.setFavorite(ids, value)
+    suspend fun setAlbum(ids: List<Long>, album: String?) {
+        if (ids.isEmpty()) return
+        db.withWriteTransaction {
+            ids.chunked(SQLITE_BIND_CHUNK).forEach { photoDao.setAlbum(it, album) }
+        }
+    }
+    open suspend fun setFavorite(ids: List<Long>, value: Boolean) {
+        if (ids.isEmpty()) return
+        db.withWriteTransaction {
+            ids.chunked(SQLITE_BIND_CHUNK).forEach { photoDao.setFavorite(it, value) }
+        }
+    }
     suspend fun searchPhotos(query: String): List<Photo> = photoDao.searchPhotos(query)
 
     /** Metadata-only assistant search (see [PhotoDao.searchPhotoMetadata]). */
@@ -95,6 +107,9 @@ open class PhotosRepository internal constructor(context: Context) :
 
     /** Shared constants and helpers for PhotosRepository. */
     companion object {
+        /** Below SQLite's 999 bound-parameter limit for `IN (:ids)` clauses. */
+        private const val SQLITE_BIND_CHUNK = 900
+
         @Volatile
         private var instance: PhotosRepository? = null
 

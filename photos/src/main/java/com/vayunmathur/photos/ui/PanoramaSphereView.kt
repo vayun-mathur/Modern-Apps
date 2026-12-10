@@ -11,6 +11,7 @@ import androidx.core.net.toUri
 import com.vayunmathur.library.ui.PanoramaCrop
 import com.vayunmathur.library.ui.PanoramaSphere
 import com.vayunmathur.photos.data.Photo
+import java.io.IOException
 
 /**
  * Interactive 360 viewer for a photo: hands the shared [PanoramaSphere] renderer
@@ -43,17 +44,25 @@ fun PanoramaSphereView(
 
 /** Decode [uri] halved until both dimensions fit [maxTextureSize]. */
 private fun decodeWithin(context: Context, uri: Uri, maxTextureSize: Int): Bitmap? {
-    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-    context.contentResolver.openInputStream(uri)?.use {
-        BitmapFactory.decodeStream(it, null, bounds)
-    }
-    var sample = 1
-    while (bounds.outWidth / sample > maxTextureSize || bounds.outHeight / sample > maxTextureSize) {
-        sample *= 2
-    }
+    if (maxTextureSize <= 0) return null
+    return try {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        context.contentResolver.openInputStream(uri)?.use {
+            BitmapFactory.decodeStream(it, null, bounds)
+        }
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        var sample = 1
+        while (bounds.outWidth / sample > maxTextureSize || bounds.outHeight / sample > maxTextureSize) {
+            sample *= 2
+        }
 
-    val opts = BitmapFactory.Options().apply { inSampleSize = sample }
-    return context.contentResolver.openInputStream(uri)?.use {
-        BitmapFactory.decodeStream(it, null, opts)
+        val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+        context.contentResolver.openInputStream(uri)?.use {
+            BitmapFactory.decodeStream(it, null, opts)
+        }
+    } catch (_: IOException) {
+        null
+    } catch (_: SecurityException) {
+        null
     }
 }

@@ -28,12 +28,12 @@ object PanoXmpParser {
     }
 
     private fun panoDimensions(xmp: String, projection: String): PanoData? {
-        val fullWidth = intAttr(xmp, "FullPanoWidthPixels") ?: return null
-        val fullHeight = intAttr(xmp, "FullPanoHeightPixels") ?: return null
-        val croppedWidth = intAttr(xmp, "CroppedAreaImageWidthPixels") ?: return null
-        val croppedHeight = intAttr(xmp, "CroppedAreaImageHeightPixels") ?: return null
-        val croppedLeft = intAttr(xmp, "CroppedAreaLeftPixels") ?: 0
-        val croppedTop = intAttr(xmp, "CroppedAreaTopPixels") ?: 0
+        val fullWidth = intAttr(xmp, "FullPanoWidthPixels")?.takeIf { it > 0 } ?: return null
+        val fullHeight = intAttr(xmp, "FullPanoHeightPixels")?.takeIf { it > 0 } ?: return null
+        val croppedWidth = intAttr(xmp, "CroppedAreaImageWidthPixels")?.takeIf { it > 0 } ?: return null
+        val croppedHeight = intAttr(xmp, "CroppedAreaImageHeightPixels")?.takeIf { it > 0 } ?: return null
+        val croppedLeft = (intAttr(xmp, "CroppedAreaLeftPixels") ?: 0).coerceAtLeast(0)
+        val croppedTop = (intAttr(xmp, "CroppedAreaTopPixels") ?: 0).coerceAtLeast(0)
         return PanoData(fullWidth, fullHeight, croppedWidth, croppedHeight, croppedLeft, croppedTop, projection)
     }
 

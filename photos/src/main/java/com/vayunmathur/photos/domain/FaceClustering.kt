@@ -64,14 +64,19 @@ class ClusteringResult(val clusters: List<FaceCluster>, val unassigned: LongArra
  */
 suspend fun clusterFaces(faces: List<ClusterInput>): ClusteringResult {
     val sorted = faces.sortedBy { it.faceId }
-    val core = sorted.filter { it.clusterable }
+    val dim = sorted.firstOrNull { it.clusterable && it.embedding.isNotEmpty() }?.embedding?.size
+        ?: return ClusteringResult(emptyList(), sorted.map { it.faceId }.toLongArray())
+    val (valid, invalid) = sorted.partition { it.embedding.size == dim }
+    val core = valid.filter { it.clusterable }
     val merged = averageLinkage(microClusters(core), FaceClusterConfig.AVERAGE_LINK)
         .sortedBy { it.members.min() }
     val (kept, dissolved) = merged.partition {
         it.members.size >= FaceClusterConfig.MIN_CLUSTER_FACES || it.label != null
     }
-    val pool = sorted.filter { !it.clusterable } + dissolved.flatMap { g -> g.members.map { core[it] } }
-    return attach(kept.map { g -> g to g.members.map { core[it].faceId } }, pool.sortedBy { it.faceId })
+    val pool = valid.filter { !it.clusterable } + dissolved.flatMap { g -> g.members.map { core[it] } }
+    val res = attach(kept.map { g -> g to g.members.map { core[it].faceId } }, pool.sortedBy { it.faceId })
+    if (invalid.isEmpty()) return res
+    return ClusteringResult(res.clusters, (res.unassigned.toList() + invalid.map { it.faceId }).sorted().toLongArray())
 }
 
 private class Group(val sum: FloatArray, val members: MutableList<Int>, var label: String?)

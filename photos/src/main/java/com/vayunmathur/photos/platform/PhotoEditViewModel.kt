@@ -112,6 +112,7 @@ class PhotoEditViewModel(
     val writePermissionRequest: StateFlow<IntentSender?> get() = saver.writePermissionRequest
 
     private var previewJob: Job? = null
+    private var decodeJob: Job? = null
     private var lastDecodedUri: String? = null
 
     val activeLayer: Layer? get() = _document.value.activeLayer
@@ -124,9 +125,9 @@ class PhotoEditViewModel(
         val uriStr = uri.toString()
         if (uriStr == lastDecodedUri && _document.value.layers.isNotEmpty()) return
         val ctx: Context = getApplication()
-        viewModelScope.launch(Dispatchers.Default) {
+        decodeJob?.cancel()
+        decodeJob = viewModelScope.launch(Dispatchers.Default) {
             try {
-                val previousBase = _baseBitmap.value
                 val source = android.graphics.ImageDecoder.createSource(ctx.contentResolver, uri)
                 val bmp = android.graphics.ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
                     val w = info.size.width
@@ -138,11 +139,17 @@ class PhotoEditViewModel(
                     }
                     decoder.allocator = android.graphics.ImageDecoder.ALLOCATOR_SOFTWARE
                 }
-                val argb = if (bmp.config == Bitmap.Config.ARGB_8888) bmp
-                else bmp.copy(Bitmap.Config.ARGB_8888, true)
+                val argb = if (bmp.config == Bitmap.Config.ARGB_8888) {
+                    bmp
+                } else {
+                    bmp.copy(Bitmap.Config.ARGB_8888, true).also {
+                        if (it !== bmp) runCatching { bmp.recycle() }
+                    }
+                }
                 lastDecodedUri = uriStr
+                // Drop reference to prior base without synchronously recycling:
+                // Compose or an in-flight preview composite may still hold it.
                 _baseBitmap.value = argb
-                previousBase?.recycle()
                 history.clear()
                 _canUndo.value = false
                 _canRedo.value = false
@@ -225,9 +232,8 @@ class PhotoEditViewModel(
     }
 
     override fun onCleared() {
+        decodeJob?.cancel()
         previewJob?.cancel()
-        _compositedPreview.value?.recycle()
-        _baseBitmap.value?.recycle()
         _compositedPreview.value = null
         _baseBitmap.value = null
         _document.value = EditDocument()

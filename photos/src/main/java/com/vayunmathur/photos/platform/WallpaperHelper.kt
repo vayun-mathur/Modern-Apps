@@ -246,7 +246,7 @@ object WallpaperUtil {
         containerW: Float,
         containerH: Float,
     ): Rect {
-        if (!hasValidCropInputs(srcW, srcH, baseDisplayW, baseDisplayH)) {
+        if (!hasValidCropInputs(srcW, srcH, baseDisplayW, baseDisplayH) || !zoom.isFinite() || zoom <= 0f) {
             return Rect(0, 0, srcW.coerceAtLeast(1), srcH.coerceAtLeast(1))
         }
         val effW = baseDisplayW * zoom

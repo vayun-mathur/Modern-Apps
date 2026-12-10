@@ -46,18 +46,21 @@ object AvifMotionPhoto {
 
     private fun boxes(bytes: ByteArray, from: Int, until: Int): List<Box> {
         val out = mutableListOf<Box>()
+        val limit = minOf(until, bytes.size)
         var off = from
-        while (off + 8 <= until && off + 8 <= bytes.size) {
+        while (off >= 0 && off + 8 <= limit) {
             val size32 = u32(bytes, off) ?: break
             val (size, header) = when {
-                size32 == 1L && off + 16 <= bytes.size -> (u64(bytes, off + 8) ?: break) to 16
-                size32 == 0L -> (until - off).toLong() to 8
+                size32 == 1L && off + 16 <= limit -> (u64(bytes, off + 8) ?: break) to 16
+                size32 == 0L -> (limit - off).toLong() to 8
                 else -> size32 to 8
             }
-            if (size < header || off + size > bytes.size) break
+            val remaining = (limit - off).toLong()
+            if (size < header || size > remaining) break
             val type = String(bytes, off + 4, 4, Charsets.US_ASCII)
-            out.add(Box(type, off, off + header.toInt(), (off + size).toInt()))
-            off += size.toInt()
+            val end = off + size.toInt()
+            out.add(Box(type, off, off + header, end))
+            off = end
         }
         return out
     }
@@ -81,24 +84,35 @@ object AvifMotionPhoto {
 
     private fun xmpItem(bytes: ByteArray): String? {
         val meta = boxes(bytes, 0, bytes.size).firstOrNull { it.type == "meta" } ?: return null
+        if (meta.payloadStart + 4 > meta.end) return null
         val children = boxes(bytes, meta.payloadStart + 4, meta.end)
         val iinf = children.firstOrNull { it.type == "iinf" } ?: return null
-        val countLen = if (bytes.getOrNull(iinf.payloadStart)?.toInt() == 1) 4 else 2
+        if (iinf.payloadStart + 4 > iinf.end) return null
+        val iinfVersion = bytes[iinf.payloadStart].toInt() and 0xFF
+        val countLen = if (iinfVersion == 1) 4 else 2
+        if (iinf.payloadStart + 4 + countLen > iinf.end) return null
         val infes = boxes(bytes, iinf.payloadStart + 4 + countLen, iinf.end)
         var xmpId: Int? = null
         for (infe in infes) {
+            if (infe.payloadStart + 4 > infe.end) continue
+            val infeVersion = bytes[infe.payloadStart].toInt() and 0xFF
+            val idSize = if (infeVersion >= 3) 4 else 2
             val p = infe.payloadStart + 4
-            if (String(bytes, p + 4, 4, Charsets.US_ASCII) != "mime") continue
+            val typeOff = p + idSize + 2
+            if (typeOff + 4 > infe.end) continue
+            if (String(bytes, typeOff, 4, Charsets.US_ASCII) != "mime") continue
             // mime infe: name (null-terminated), then content type.
-            var pos = p + 8
+            var pos = typeOff + 4
             while (pos < infe.end && bytes[pos].toInt() != 0) pos++
+            if (pos >= infe.end) continue
             pos++
             val typeStart = pos
             while (pos < infe.end && bytes[pos].toInt() != 0) pos++
+            if (typeStart > infe.end) continue
             val contentType = String(bytes, typeStart, pos - typeStart, Charsets.US_ASCII)
             if (!contentType.startsWith("application/rdf+xml")) continue
-            xmpId = u16(bytes, p) ?: return null
-            break
+            xmpId = if (idSize == 4) u32(bytes, p)?.toInt() else u16(bytes, p)
+            if (xmpId != null) break
         }
         val id = xmpId ?: return null
         val iloc = children.firstOrNull { it.type == "iloc" } ?: return null
@@ -106,44 +120,43 @@ object AvifMotionPhoto {
     }
 
     private fun readIlocItem(bytes: ByteArray, iloc: Box, wantedId: Int): ByteArray? {
+        if (iloc.payloadStart + 6 > iloc.end) return null
         var pos = iloc.payloadStart + 4
-        val version = bytes.getOrNull(iloc.payloadStart)?.toInt() ?: return null
-        val sizes = bytes.getOrNull(pos)?.toInt() ?: return null
-        pos++
-        val offsetSize = sizes shr 4
+        val version = bytes[iloc.payloadStart].toInt() and 0xFF
+        val sizes = bytes[pos++].toInt() and 0xFF
+        val offsetSize = sizes ushr 4
         val lengthSize = sizes and 0x0F
-        val baseSizes = bytes.getOrNull(pos)?.toInt() ?: return null
-        pos++
-        val baseOffsetSize = baseSizes shr 4
+        val baseSizes = bytes[pos++].toInt() and 0xFF
+        val baseOffsetSize = baseSizes ushr 4
         val indexSize = baseSizes and 0x0F
         fun read(size: Int): Long? {
+            if (size < 0 || size > 8 || pos + size > iloc.end) return null
             var value = 0L
             repeat(size) {
-                val b = bytes.getOrNull(pos) ?: return null
-                value = (value shl 8) or (b.toLong() and 0xFF)
-                pos++
+                value = (value shl 8) or (bytes[pos++].toLong() and 0xFF)
             }
             return value
         }
-        val count = read(if (version == 2) 4 else 2)?.toInt() ?: return null
+        val count = read(if (version == 2) 4 else 2)?.takeIf { it in 0..Int.MAX_VALUE }?.toInt() ?: return null
+        val itemIdSize = if (version == 2) 4 else 2
         repeat(count) {
-            val itemId = read(2)?.toInt() ?: return null
+            val itemId = read(itemIdSize)?.toInt() ?: return null
             if (version == 1 || version == 2) read(2) ?: return null
             read(2) ?: return null
             val base = read(baseOffsetSize) ?: return null
-            val extentCount = read(2)?.toInt() ?: return null
+            val extentCount = read(2)?.takeIf { it in 0..Int.MAX_VALUE }?.toInt() ?: return null
             val extents = mutableListOf<Pair<Long, Long>>()
             repeat(extentCount) {
                 if ((version == 1 || version == 2) && indexSize > 0) read(indexSize) ?: return null
                 val offset = read(offsetSize) ?: return null
                 val length = read(lengthSize) ?: return null
+                if (base < 0 || offset < 0 || length < 0) return null
                 extents.add(base + offset to length)
             }
             if (itemId == wantedId) {
                 val out = java.io.ByteArrayOutputStream()
                 for ((offset, length) in extents) {
-                    val end = offset + length
-                    if (offset < 0 || end > bytes.size) return null
+                    if (offset < 0 || length < 0 || offset > bytes.size || length > bytes.size - offset) return null
                     out.write(bytes, offset.toInt(), length.toInt())
                 }
                 return out.toByteArray()

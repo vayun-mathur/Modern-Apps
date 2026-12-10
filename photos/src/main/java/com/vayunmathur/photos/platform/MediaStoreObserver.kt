@@ -7,10 +7,13 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.MediaStore
 import com.vayunmathur.library.log.Log
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * Registration seam for [ForegroundMediaObserver]: production talks to the
@@ -78,6 +81,8 @@ class ForegroundMediaObserver(
 
     private val pending = linkedSetOf<Uri>()
     private var pendingJob: Job? = null
+    private val inFlightJobs = mutableSetOf<Job>()
+    private val dispatchMutex = Mutex()
 
     fun start() {
         if (isRegistered) return
@@ -91,6 +96,10 @@ class ForegroundMediaObserver(
         registrar.unregister(observer)
         pendingJob?.cancel()
         pendingJob = null
+        synchronized(inFlightJobs) {
+            inFlightJobs.toList().forEach { it.cancel() }
+            inFlightJobs.clear()
+        }
         synchronized(pending) { pending.clear() }
     }
 
@@ -108,14 +117,22 @@ class ForegroundMediaObserver(
                 pending.toList().also { pending.clear() }
             }
             if (batch.isEmpty()) return@launch
-            try {
-                onTriggered(batch)
-            } catch (e: Exception) {
-                // A failed fast import must not kill the observer: the
-                // background WorkManager trigger remains as the safety net,
-                // and the next change retries.
-                Log.error(TAG, "Foreground media import failed for $batch", e)
+            val job = scope.launch {
+                dispatchMutex.withLock {
+                    try {
+                        onTriggered(batch)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        // A failed fast import must not kill the observer: the
+                        // background WorkManager trigger remains as the safety net,
+                        // and the next change retries.
+                        Log.error(TAG, "Foreground media import failed for $batch", e)
+                    }
+                }
             }
+            synchronized(inFlightJobs) { inFlightJobs += job }
+            job.invokeOnCompletion { synchronized(inFlightJobs) { inFlightJobs -= job } }
         }
     }
 
