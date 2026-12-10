@@ -18,7 +18,7 @@ _Install: ./install photos (dev by default)._
 - On-device search by content (CLIP), by text (OCR layout), and by person (face recognition + segmentation); biometric-locked secure folder with optional relock-on-exit
 - Wallpaper/live-wallpaper, Glance home widget, motion-photo support, and background sync worker
 **Architecture / data-flow:** `ui/` pages over `platform/` ViewModels (`GalleryViewModel`, `PhotoEditViewModel`, `VideoEditViewModel`, `PhotoMapViewModel`, `SecureFolderViewModel`) → `data/` Room (`PhotoDatabase`, `VaultDatabase`, `PhotosRepository`/`VaultRepository`) plus MediaStore indexing (`AlbumMediaStore`); ML (faces, CLIP, OCR, segmentation) runs on `:library:ml` with a Rust native bridge (`PhotosNative`). `onCreateBeforeContent`: widget previews + `ImageLoader.init`; `Content()` provides the column-count state behind a media-permissions gate into inline `Navigation()`.
-**Entry points + reading order:** `Route` (`Gallery` / `PhotoPage` / `Map` / `People` / `Albums` / `Trash` / `SecureFolder` / `VaultViewer` / `Wallpaper`, inline) → `MainActivity.kt` → `ui/GalleryPage.kt` → `platform/GalleryViewModel.kt` → `data/PhotosRepository.kt`.
+**Entry points + reading order:** `Route` (`Loading` / `Gallery` / `PhotoPage` / `Map` / `People` / `Albums` / `Trash` / `SecureFolder` / `VaultViewer` / `Wallpaper`, inline) → `MainActivity.kt` → `Navigation.kt` (`rememberLoadingNavBackStack` starts on `Route.Loading` until `GalleryViewModel.hasLoaded` emits, or directly on `Route.PhotoPage` for `ACTION_VIEW`) → `ui/PhotosLoadingScreen.kt` → `ui/GalleryPage.kt` → `platform/GalleryViewModel.kt` → `data/PhotosRepository.kt`.
 **Gotchas:**
 - Re-tapping a photo replaces the viewer (`pushPhoto`/`setLast`) instead of stacking — don't `add()` photo routes or back steps through stale viewers
 - `ACTION_VIEW` from another app (e.g. the camera) makes that one photo the stack root with no gallery beneath; in-app back handling must not swallow the system predictive-back gesture there
@@ -96,6 +96,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 ### service/ — live wallpaper
 - com/vayunmathur/photos/service/LiveWallpaperService.kt
 ### ui/ — gallery, albums, people, map
+- com/vayunmathur/photos/ui/PhotosLoadingScreen.kt — stateless `Route.Loading` screen (search bar + bottom nav chrome with scaffold refresh indicator, no empty state)
 - com/vayunmathur/photos/ui/GalleryPage.kt
 - com/vayunmathur/photos/ui/GalleryScreen.kt
 - com/vayunmathur/photos/ui/GalleryGrouping.kt

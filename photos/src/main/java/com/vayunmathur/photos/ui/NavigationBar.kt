@@ -22,13 +22,14 @@ private enum class MainRoute(val route: Route, @StringRes val titleRes: Int, val
 
 @Composable
 fun NavigationBar(currentRoute: Route, backStack: NavBackStack<Route>) {
+    val activeRoute = if (currentRoute is Route.Loading) Route.Gallery else currentRoute
     BottomNavBar {
         MainRoute.entries.forEach {
             BottomNavBarItem(
-                selected = it.route == currentRoute,
+                selected = it.route == activeRoute,
                 // Photos pushes rather than resetting, so back returns to the
                 // previous tab instead of leaving the app.
-                onClick = { backStack.add(it.route) },
+                onClick = { if (it.route != activeRoute) backStack.add(it.route) },
                 icon = { it.icon() },
                 label = stringResource(it.titleRes),
             )

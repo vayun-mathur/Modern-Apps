@@ -33,7 +33,6 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -80,47 +79,25 @@ class GalleryViewModel(
      */
     private var pendingMove: Pair<List<Photo>, String?>? = null
 
-    /**
-     * The library flow, obtained once and handed to every consumer below
-     * ([photos] directly, [albums]/[people] via combine, [galleryPhotos]
-     * via [photos]). Previously each consumer called
-     * `repository.getAllFlow()` separately at ViewModel construction.
-     * Consumers still collect the one flow instance; deriving albums and
-     * people through the [photos] StateFlow instead stalls their first
-     * emission behind a second WhileSubscribed hop, so they combine on
-     * this flow directly.
-     */
+    /** Single shared library flow; albums and people combine on it directly to avoid a second WhileSubscribed hop. */
     private val allPhotosFlow: Flow<List<Photo>> = repository.getAllFlow()
 
-    /**
-     * True until the library flow's first emission, false forever after.
-     *
-     * [photos]/[galleryPhotos] start at `emptyList()` (their StateFlow
-     * initial value), which is indistinguishable from a genuinely empty
-     * library — so the binder reads this flag to show a loading indicator
-     * instead of a fake-empty grid while the first Room emission is in
-     * flight. It is only ever cleared, never re-set: once rows (or a
-     * genuine empty) have been seen, a WhileSubscribed restart replays
-     * the retained value and must not flash loading again.
-     */
-    private val _galleryLoading = MutableStateFlow(true)
-    val galleryLoading: StateFlow<Boolean> = _galleryLoading.asStateFlow()
+    /** True once the first library emission has been projected into [galleryPhotos] (even when empty). */
+    private val _hasLoaded = MutableStateFlow(false)
+    val hasLoaded: StateFlow<Boolean> = _hasLoaded.asStateFlow()
+
+    /** True until the first library emission has been projected, false forever after. */
+    val galleryLoading: StateFlow<Boolean> = _hasLoaded
+        .map { !it }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, true)
 
     val photos: StateFlow<List<Photo>> = allPhotosFlow
-        .onEach { _galleryLoading.value = false }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    /**
-     * The gallery grid's rows (untrashed), filtered off the main thread.
-     * The binder used to filter the whole library in a `derivedStateOf`
-     * read during composition — O(library) on the main thread per DB
-     * emission, exactly while sync/indexing emits most.
-     */
-    val galleryPhotos: StateFlow<List<Photo>> = photos
-        .map { all -> all.filter { !it.isTrashed } }
-        .flowOn(Dispatchers.Default)
-        .distinctUntilChanged()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    private val _galleryPhotos = MutableStateFlow<List<Photo>>(emptyList())
+
+    /** Untrashed gallery rows, filtered off-main and written before [hasLoaded] flips true. */
+    val galleryPhotos: StateFlow<List<Photo>> = _galleryPhotos.asStateFlow()
 
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
@@ -352,6 +329,17 @@ class GalleryViewModel(
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     init {
+        viewModelScope.launch {
+            allPhotosFlow
+                .map { all -> all.filter { !it.isTrashed } }
+                .flowOn(Dispatchers.Default)
+                .distinctUntilChanged()
+                .collect { visible ->
+                    _galleryPhotos.value = visible
+                    _hasLoaded.value = true
+                }
+        }
+
         // Restore user-chosen album covers.
         viewModelScope.launch {
             val json = dataStore.getStringAwait(ALBUM_COVERS_KEY)

@@ -214,6 +214,7 @@ class GalleryLoadProfileTest {
         // StateFlow initial empty list, and the model must say "loading" —
         // not collapse into a genuine empty library.
         assertTrue(vm.galleryPhotos.value.isEmpty())
+        assertEquals(false, vm.hasLoaded.value)
         assertEquals(true, awaitValue { vm.galleryLoading.value.takeIf { it } })
 
         gate.complete(
@@ -225,6 +226,7 @@ class GalleryLoadProfileTest {
         )
         val visible = awaitValue { vm.galleryPhotos.value.takeIf { it.size == 2 } }
         assertEquals(listOf(3L, 1L), visible.map { it.id })
+        assertEquals(true, awaitValue { vm.hasLoaded.value.takeIf { it } })
         assertEquals(false, awaitValue { vm.galleryLoading.value.takeIf { !it } })
         scope.cancel()
     }
@@ -236,10 +238,12 @@ class GalleryLoadProfileTest {
         val scope = CoroutineScope(Dispatchers.Default)
         scope.launch { vm.galleryPhotos.collect {} }
         scope.launch { vm.galleryLoading.collect {} }
+        assertEquals(false, vm.hasLoaded.value)
         assertEquals(true, awaitValue { vm.galleryLoading.value.takeIf { it } })
         gate.complete(emptyList())
         // An emitted empty library is a real empty (the screen may now show
         // its empty state): loading cleared even though rows stayed empty.
+        assertEquals(true, awaitValue { vm.hasLoaded.value.takeIf { it } })
         assertEquals(false, awaitValue { vm.galleryLoading.value.takeIf { !it } })
         assertTrue(vm.galleryPhotos.value.isEmpty())
         scope.cancel()

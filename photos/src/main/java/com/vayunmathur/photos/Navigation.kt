@@ -21,10 +21,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.library.util.DialogPage
 import com.vayunmathur.library.util.ListDetailPage
 import com.vayunmathur.library.util.ListPage
+import com.vayunmathur.library.util.LoadingPage
 import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.MorphPage
 import com.vayunmathur.library.util.SiblingPage
-import com.vayunmathur.library.util.rememberNavBackStack
+import com.vayunmathur.library.util.rememberLoadingNavBackStack
 import com.vayunmathur.photos.platform.GalleryViewModel
 import com.vayunmathur.photos.platform.PhotoMapViewModel
 import com.vayunmathur.photos.platform.SecureFolderViewModel
@@ -36,6 +37,7 @@ import com.vayunmathur.photos.ui.FavoritesPage
 import com.vayunmathur.photos.ui.IndexViewUriEffect
 import com.vayunmathur.photos.ui.MapPage
 import com.vayunmathur.photos.ui.PeoplePage
+import com.vayunmathur.photos.ui.PhotosLoadingScreen
 import com.vayunmathur.photos.ui.RelockEffect
 import com.vayunmathur.photos.ui.SecureFolderEntry
 import com.vayunmathur.photos.ui.VaultViewerEntry
@@ -60,8 +62,13 @@ fun Navigation(
     // render the incoming URI directly while the background index writes the row and the full sync
     // populates the rest of the library for swiping. PhotoPage reconciles to the DB-backed pager.
     val viewerRoute = remember(viewUri) { viewerRouteFor(viewUri) }
+    val hasLoaded by galleryViewModel.hasLoaded.collectAsStateWithLifecycle()
 
-    val backStack = rememberNavBackStack<Route>(viewerRoute ?: Route.Gallery)
+    val backStack = rememberLoadingNavBackStack<Route>(
+        loading = Route.Loading,
+        ready = hasLoaded || viewerRoute != null,
+        target = { viewerRoute ?: Route.Gallery },
+    )
     val vaultPhotoDao by secureFolderViewModel.vaultPhotoDao.collectAsStateWithLifecycle()
     val vaultPassword by secureFolderViewModel.vaultPassword.collectAsStateWithLifecycle()
     val relockOnExit by secureFolderViewModel.relockOnExit.collectAsStateWithLifecycle()
@@ -102,6 +109,10 @@ fun Navigation(
             )
         }
         MainNavigation(backStack, containerColor = Color.Transparent) {
+        entry<Route.Loading>(metadata = LoadingPage()) {
+            PhotosLoadingScreen(backStack)
+        }
+
         // List role for the gallery so medium widths pair it with the viewer; Sibling motion
         // kept so switching bottom-nav tabs still crossfades instead of sliding.
         entry<Route.Gallery>(metadata = ListPage() + SiblingPage()) {

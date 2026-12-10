@@ -67,7 +67,7 @@ private const val EXPANDED = "spec:width=1280dp,height=800dp,dpi=420"
  * The map screen is gone from the listing entirely; it is a MapLibre GL surface and there
  * is nothing for Layoutlib to draw.
  *
- * Coverage: `Gallery`, `People`, `Albums`, `AlbumDetail` and `Favorites` on phone,
+ * Coverage: `Loading`, `Gallery`, `People`, `Albums`, `AlbumDetail` and `Favorites` on phone,
  * plus the wide viewer layout on large-tablet; `PhotoPage` as the wide viewer
  * layout, `Trash`, `VaultViewer`, `Wallpaper` (failed-load slice) and the five
  * dialog routes on phone.
@@ -323,6 +323,17 @@ class MetadataPreviews {
     fun Preview17SecureFolderRelockDialog() {
         DynamicTheme(darkTheme = true) {
             SecureFolderRelockDialog(relockOnExit = true, onCheckedChange = {}, onDismiss = {})
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "18-loading", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview18Loading() {
+        DynamicTheme(darkTheme = true) {
+            PhotosLoadingScreen(
+                backStack = NavBackStack(arrayOf<Route>(Route.Loading)),
+            )
         }
     }
 }

@@ -9,6 +9,10 @@ import kotlinx.serialization.Serializable
 /** Contract for route. */
 @Serializable
 sealed interface Route: NavKey {
+    /** Startup loading destination shown until the initial library emission lands. */
+    @Serializable
+    data object Loading : Route
+
     /** Singleton holding gallery state and operations. */
     @Serializable
     data object Gallery: Route
