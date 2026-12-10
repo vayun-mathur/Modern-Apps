@@ -59,8 +59,8 @@
     <string name="passkey_link_auto">Matched automatically</string>
     <!-- Shown under the linked entry name when the user chose the link by hand -->
     <string name="passkey_link_manual">Linked by you</string>
-    <!-- Shown in place of an entry name when the user disconnected this passkey. Explains why it does not re-match -->
-    <string name="passkey_link_detached">Disconnected. It will not be matched automatically.</string>
+    <!-- Shown in place of an entry name when the user disconnected this passkey -->
+    <string name="passkey_link_detached">Unlinked (auto-match off)</string>
     <!-- Button. Detaches this passkey from its password entry. Verb -->
     <string name="passkey_disconnect">Unlink</string>
     <!-- Button. Returns a disconnected passkey to being matched automatically. Verb phrase -->
@@ -78,8 +78,12 @@
     <!-- Biometric/auth prompt action label shown when database needs unlocking (PasskeyCredentialService pending intent). Verb phrase -->
     <string name="unlock_database">Unlock Passwords</string>
 
-    <!-- Warning text above import button about CSV being plaintext -->
-    <string name="import_csv_warning">Importing a CSV will bring plaintext credentials into this app. Please delete the export after importing.</string>
+    <!-- Warning text under import button about CSV being plaintext -->
+    <string name="import_csv_warning">Delete the plaintext CSV after importing.</string>
+    <!-- Progress label shown while importing passwords from a CSV file -->
+    <string name="importing">Importing…</string>
+    <!-- Confirmation snackbar shown when a TOTP code is copied to clipboard -->
+    <string name="totp_copied">TOTP copied</string>
     <!-- Button that opens dropdown of import sources. Verb phrase -->
     <string name="import_passwords">Import Passwords</string>
     <!-- Import source: Bitwarden brand name. Noun -->
@@ -123,9 +127,9 @@
     <!-- Notification text when the other device cancelled the request -->
     <string name="cable_status_cancelled">Cancelled by the other device</string>
     <!-- Message when Bluetooth is off and the user dismisses the enable-Bluetooth prompt instead of turning it on -->
-    <string name="cable_bluetooth_disabled_message">Bluetooth is off. Turn it on to continue with this passkey request.</string>
+    <string name="cable_bluetooth_disabled_message">Turn on Bluetooth to continue.</string>
     <!-- Message when the device has no Bluetooth adapter, so cross-device passkeys cannot run -->
-    <string name="cable_bluetooth_unsupported_message">This device does not support Bluetooth, so cross-device sign-in is unavailable.</string>
+    <string name="cable_bluetooth_unsupported_message">Bluetooth is not supported on this device.</string>
     <string name="name_required">Name cannot be empty</string>
     <!-- Error under the edit form when the pending website text cannot be a website. Sentence -->
     <string name="website_invalid">Enter a website without spaces, e.g. example.com</string>
@@ -135,7 +139,7 @@
     <!-- Toggle row title. Verb phrase enabling two-way sync with a KeePass file -->
     <string name="sync_enable">Sync with a KDBX file</string>
     <!-- Supporting text under the sync toggle explaining the behaviour -->
-    <string name="sync_enable_description">Keeps this vault and a KeePass file in agreement every 15 minutes and after each change.</string>
+    <string name="sync_enable_description">Syncs every 15 minutes and on changes.</string>
     <!-- Row title for choosing which file to sync with. Noun phrase -->
     <string name="sync_file">KDBX file</string>
     <!-- Supporting text when no file has been picked yet. Parentheses intentional -->
@@ -155,21 +159,21 @@
     <!-- Row title triggering an immediate sync. Verb phrase, Title Case -->
     <string name="sync_now">Sync now</string>
     <!-- Error: the chosen file could not be opened, e.g. moved, deleted, or permission revoked -->
-    <string name="sync_error_file_missing">The KDBX file could not be opened. Nothing was changed locally.</string>
+    <string name="sync_error_file_missing">Could not open KDBX file.</string>
     <!-- Error: the stored vault password does not unlock the file -->
-    <string name="sync_error_wrong_password">Wrong vault password. Nothing was changed locally.</string>
+    <string name="sync_error_wrong_password">Wrong vault password.</string>
     <!-- Error: the merged vault failed its re-parse check, so the file was left untouched -->
-    <string name="sync_error_verify_failed">The merged vault failed verification, so the file was not written.</string>
+    <string name="sync_error_verify_failed">Vault verification failed; file not written.</string>
     <!-- Error with details. %1$s = raw failure message from the sync -->
     <string name="sync_error_generic">Sync failed: <xliff:g id="reason" example="No space left on device">%1$s</xliff:g></string>
     <!-- Status: entries vanished from the file without deletion markers, so sync halted with nothing changed -->
-    <string name="sync_error_quarantined">Sync paused: entries vanished from the file without deletion markers. Nothing was changed. Review below to resolve.</string>
+    <string name="sync_error_quarantined">Sync paused: entries missing from file.</string>
     <!-- Quarantine row title. Noun phrase -->
     <string name="sync_quarantine_title">Review paused sync</string>
     <!-- Quarantine row supporting text. %1$s = date/time the sync was paused -->
-    <string name="sync_quarantine_description">Paused <xliff:g id="when" example="Oct 14, 2026 9:41 PM">%1$s</xliff:g>. Your passwords are untouched.</string>
+    <string name="sync_quarantine_description">Paused <xliff:g id="when" example="Oct 14, 2026 9:41 PM">%1$s</xliff:g></string>
     <!-- Quarantine dialog body. %1$s = internal reason code for support -->
-    <string name="sync_quarantine_dialog">Another app appears to have deleted entries from the sync file (reason: <xliff:g id="reason" example="foreign_delete">%1$s</xliff:g>). If that deletion was intentional, open the file in that app and delete the same entries there, or re-add them here — then resume. Resuming re-checks the file; if the entries are still missing, the sync pauses again instead of deleting anything.</string>
+    <string name="sync_quarantine_dialog">Entries missing from sync file (<xliff:g id="reason" example="foreign_delete">%1$s</xliff:g>). Resume to re-check.</string>
     <!-- Quarantine dialog confirm button. Verb phrase -->
     <string name="sync_quarantine_resolve">Re-check and resume</string>
 </resources>

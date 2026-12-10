@@ -11,12 +11,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.IconCopy
 import com.vayunmathur.library.ui.IconKey
 import com.vayunmathur.library.ui.ListPage
 import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.sharedText
@@ -41,14 +42,16 @@ fun MenuScreen(
         } + merged.standalone.map { CredentialItem.PasskeyItem(it) }
     }
 
-    ListPage<CredentialItem, Route, Route.PasswordEditPage>(backStack, items, "Passwords", {
+    ListPage<CredentialItem, Route, Route.PasswordEditPage>(backStack, items, stringResource(UiR.string.search), {
         when (it) {
             // Same keys as the detail page, so the row's name and user travel there rather than
             // crossfading.
             is CredentialItem.PasswordItem -> Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     it.password.name.ifBlank { stringResource(R.string.no_name) },
-                    modifier = Modifier.sharedText("password-name-${it.password.id}"),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false).sharedText("password-name-${it.password.id}"),
                 )
                 if (it.passkeys.isNotEmpty()) {
                     Spacer(Modifier.width(6.dp))
@@ -57,6 +60,7 @@ fun MenuScreen(
                         Text(
                             stringResource(R.string.passkey_count, it.passkeys.size),
                             style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1,
                         )
                     }
                 }
@@ -66,7 +70,9 @@ fun MenuScreen(
                 Spacer(Modifier.width(4.dp))
                 Text(
                     it.passkey.rpName.ifBlank { it.passkey.rpId },
-                    modifier = Modifier.sharedText("passkey-name-${it.passkey.id}"),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false).sharedText("passkey-name-${it.passkey.id}"),
                 )
             }
         }
@@ -74,10 +80,14 @@ fun MenuScreen(
         when (it) {
             is CredentialItem.PasswordItem -> Text(
                 it.password.username.ifBlank { it.password.email },
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.sharedText("password-user-${it.password.id}"),
             )
             is CredentialItem.PasskeyItem -> Text(
                 it.passkey.userName,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.sharedText("passkey-user-${it.passkey.id}"),
             )
         }
@@ -102,7 +112,7 @@ fun MenuScreen(
             Row(Modifier.clickable {
                 actions.copyToClipboard("totp", currentCode)
             }.wrapContentHeight(), verticalAlignment = Alignment.CenterVertically) {
-                Text(currentCode, style = MaterialTheme.typography.bodyLarge)
+                Text(currentCode, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
                 Spacer(Modifier.width(8.dp))
                 Box(contentAlignment = Alignment.Center) {
                     IconCopy(Modifier.size(16.dp))

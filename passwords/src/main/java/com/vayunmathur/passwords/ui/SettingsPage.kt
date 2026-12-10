@@ -48,6 +48,8 @@ fun SettingsPage(
     DetailScaffold(
         title = stringResource(UiR.string.settings),
         backStack = backStack,
+        isRefreshing = importing,
+        refreshEnabled = false,
         actions = {
             BackupButtons(
                 format = passwordsViewModel.buildBackupFormat(),
@@ -71,7 +73,7 @@ fun SettingsPage(
             )
             if (importing) {
                 SettingsFooter(
-                    text = "Loading\u2026",
+                    text = stringResource(R.string.importing),
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
             }

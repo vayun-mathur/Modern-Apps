@@ -1,7 +1,5 @@
 package com.vayunmathur.passwords.ui
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,6 +17,9 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Card
@@ -52,10 +53,10 @@ fun PasswordEditScreen(
     val draft = state.draft
     val current = draft ?: state.saved
 
-    var websiteInput by remember { mutableStateOf("") }
-    var showPassword by remember { mutableStateOf(false) }
+    var websiteInput by remember(current.id) { mutableStateOf("") }
+    var showPassword by remember(current.id) { mutableStateOf(false) }
 
-    var saveError by remember { mutableStateOf<String?>(null) }
+    var saveError by remember(current.id) { mutableStateOf<String?>(null) }
     val nameRequired = stringResource(R.string.name_required)
     val websiteInvalid = stringResource(R.string.website_invalid)
     val focusManager = LocalFocusManager.current
@@ -99,10 +100,17 @@ fun PasswordEditScreen(
                     saveError = nameRequired
                     return@Button
                 }
-                // Normalize empty TOTP to null before saving. The website field's
-                // pending text is deliberately not committed here: it is added
-                // only via the field's IME action or its trailing + icon.
-                actions.updateDraft { it.copy(totpSecret = it.totpSecret?.ifBlank { null }) }
+                // Normalize empty TOTP to null and trim non-secret fields before saving.
+                // The website field's pending text is deliberately not committed here:
+                // it is added only via the field's IME action or its trailing + icon.
+                actions.updateDraft {
+                    it.copy(
+                        name = it.name.trim(),
+                        username = it.username.trim(),
+                        email = it.email.trim(),
+                        totpSecret = it.totpSecret?.trim()?.ifBlank { null },
+                    )
+                }
                 if (d.id == 0L) {
                     actions.saveDraft { newId -> onCreated(newId) }
                 } else {
@@ -123,22 +131,33 @@ fun PasswordEditScreen(
                     // Null on a brand-new entry, whose id is 0 until it is first saved.
                     LabeledTextField(
                         value = current.name,
-                        onValueChange = { v -> actions.updateDraft { it.copy(name = v) } },
+                        onValueChange = { v ->
+                            if (saveError == nameRequired) saveError = null
+                            actions.updateDraft { it.copy(name = v) }
+                        },
                         label = stringResource(UiR.string.name),
+                        imeAction = ImeAction.Next,
+                        isError = saveError == nameRequired,
                         sharedTextKey = "password-name-${current.id}".takeIf { current.id != 0L },
                     )
                     OutlinedTextField(
                         value = current.username,
                         onValueChange = { v -> actions.updateDraft { it.copy(username = v) } },
                         label = { Text(stringResource(R.string.label_username)) },
+                        singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                     )
                     OutlinedTextField(
                         value = current.email,
                         onValueChange = { v -> actions.updateDraft { it.copy(email = v) } },
                         label = { Text(stringResource(UiR.string.email)) },
+                        singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Email,
+                            imeAction = ImeAction.Next,
+                        ),
                     )
                 }
             }
@@ -149,11 +168,17 @@ fun PasswordEditScreen(
                         value = current.password,
                         onValueChange = { v -> actions.updateDraft { it.copy(password = v) } },
                         label = { Text(stringResource(R.string.label_password)) },
+                        singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                        visualTransformation = if (showPassword) androidx.compose.ui.text.input.VisualTransformation.None else androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Password,
+                            imeAction = ImeAction.Next,
+                        ),
+                        visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
                         trailingIcon = {
-                            TextButton(onClick = { showPassword = !showPassword }) { Text(if (showPassword) stringResource(R.string.hide) else stringResource(R.string.show)) }
+                            TextButton(onClick = { showPassword = !showPassword }) {
+                                Text(if (showPassword) stringResource(R.string.hide) else stringResource(R.string.show))
+                            }
                         }
                     )
 
@@ -161,8 +186,12 @@ fun PasswordEditScreen(
                         value = current.totpSecret ?: "",
                         onValueChange = { v -> actions.updateDraft { it.copy(totpSecret = v) } },
                         label = { Text(stringResource(R.string.label_totp_secret)) },
+                        singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Ascii,
+                            imeAction = ImeAction.Next,
+                        ),
                     )
                 }
             }
@@ -186,8 +215,13 @@ fun PasswordEditScreen(
                     // + icon adds the typed text to the list below.
                     OutlinedTextField(
                         value = websiteInput,
-                        onValueChange = { websiteInput = it },
+                        onValueChange = {
+                            websiteInput = it
+                            if (saveError == websiteInvalid) saveError = null
+                        },
                         label = { Text(stringResource(R.string.label_add_website)) },
+                        singleLine = true,
+                        isError = saveError == websiteInvalid,
                         modifier = Modifier.fillMaxWidth(),
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Uri,
@@ -214,16 +248,17 @@ fun PasswordEditScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             for ((index, w) in current.websites.withIndex()) {
-                                InputChip(true, {}, label = { Text(w)}, modifier = Modifier.padding(vertical = 4.dp),
-                                    trailingIcon = {
-                                        Box(Modifier.clickable {
+                                InputChip(
+                                    selected = true,
+                                    onClick = {
                                         actions.updateDraft { d ->
-                                                d.copy(websites = d.websites.filterIndexed { i, _ -> i != index })
-                                            }
-                                        }) {
-                                            IconClose()
+                                            d.copy(websites = d.websites.filterIndexed { i, _ -> i != index })
                                         }
-                                    })
+                                    },
+                                    label = { Text(w, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                    modifier = Modifier.padding(vertical = 4.dp),
+                                    trailingIcon = { IconClose() },
+                                )
                             }
                         }
                     }

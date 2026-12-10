@@ -342,6 +342,6 @@ class PasswordScreensComposeTest {
                 actions = PasswordsActions.Noop,
             )
         }
-        rule.onNodeWithText("Passwords").assertIsDisplayed()
+        rule.onNodeWithText("Search").assertIsDisplayed()
     }
 }

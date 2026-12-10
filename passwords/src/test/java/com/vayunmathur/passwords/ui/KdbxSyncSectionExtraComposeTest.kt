@@ -72,8 +72,8 @@ class KdbxSyncSectionExtraComposeTest {
     @Test fun errorStatusShowsSpecificReason() {
         runBlocking { KdbxSyncSettings.recordFailure(ctx, "wrong_password") }
         rule.setContent { KdbxSyncSection() }
-        awaitText("Wrong vault password. Nothing was changed locally.")
-        rule.onNodeWithText("Wrong vault password. Nothing was changed locally.", substring = true)
+        awaitText("Wrong vault password.")
+        rule.onNodeWithText("Wrong vault password.", substring = true)
             .assertIsDisplayed()
     }
 

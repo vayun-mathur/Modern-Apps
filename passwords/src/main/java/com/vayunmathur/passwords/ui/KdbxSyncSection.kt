@@ -121,7 +121,6 @@ fun KdbxSyncSection(
 
         if (status == KdbxSyncSettings.STATUS_QUARANTINED) {
             QuarantineSection(
-                reason = quarantine,
                 quarantinedAt = quarantineAt,
                 onResolveKeepFile = { onOpenResolveQuarantine(quarantine) },
             )
@@ -163,21 +162,21 @@ private fun syncStatusText(lastSync: Long, status: String, error: String): Strin
 
 @Composable
 private fun QuarantineSection(
-    reason: String,
     quarantinedAt: Long,
     onResolveKeepFile: () -> Unit,
 ) {
     val context = LocalContext.current
-    val whenText = if (quarantinedAt == 0L) {
-        ""
+    val supporting = if (quarantinedAt == 0L) {
+        null
     } else {
-        DateFormat.getMediumDateFormat(context).format(Date(quarantinedAt)) + " " +
+        val whenText = DateFormat.getMediumDateFormat(context).format(Date(quarantinedAt)) + " " +
             DateFormat.getTimeFormat(context).format(Date(quarantinedAt))
+        stringResource(R.string.sync_quarantine_description, whenText)
     }
 
     SettingsRow(
         title = stringResource(R.string.sync_quarantine_title),
-        supportingText = stringResource(R.string.sync_quarantine_description, whenText),
+        supportingText = supporting,
         onClick = onResolveKeepFile,
     )
 }

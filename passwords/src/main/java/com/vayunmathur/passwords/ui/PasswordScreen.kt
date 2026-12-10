@@ -31,7 +31,6 @@ import androidx.core.net.toUri
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.util.sharedText
-import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.ExternalIntents
 import com.vayunmathur.library.ui.FloatingActionButton
 import com.vayunmathur.library.ui.IconButton
@@ -45,12 +44,10 @@ import com.vayunmathur.library.ui.IconVisibilityOff
 import com.vayunmathur.library.ui.IconVisible
 import com.vayunmathur.library.ui.LazyListScaffold
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.SnackbarHost
-import com.vayunmathur.library.ui.SnackbarHostState
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TopAppBar
+import com.vayunmathur.library.ui.rememberMessenger
 import com.vayunmathur.passwords.R
-import com.vayunmathur.passwords.data.Password
 import com.vayunmathur.passwords.data.Passkey
 import com.vayunmathur.passwords.platform.PasswordUiState
 import com.vayunmathur.passwords.platform.PasswordsActions
@@ -70,19 +67,26 @@ fun PasswordScreen(
 ) {
     val password = state.password
     val context = LocalContext.current
-    var showPassword by remember { mutableStateOf(initialShowPassword) }
-    val snackbarHostState = remember { SnackbarHostState() }
+    var showPassword by remember(password.id) { mutableStateOf(initialShowPassword) }
+    val messenger = rememberMessenger()
+    val totpCopied = stringResource(R.string.totp_copied)
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(actions) {
         actions.copyEvents.collect { msg ->
-            snackbarHostState.showSnackbar(msg)
+            messenger.show(msg)
         }
     }
 
     LazyListScaffold(
         topBar = {
             TopAppBar(
-                title = { Text(password.name.ifBlank { stringResource(R.string.label_password) }) },
+                title = {
+                    Text(
+                        password.name.ifBlank { stringResource(R.string.label_password) },
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
                 actions = {
                     IconButton(onClick = { actions.delete(password); onBack() }) {
                         IconDelete()
@@ -98,7 +102,6 @@ fun PasswordScreen(
                 IconEdit()
             }
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
         horizontalPadding = 16.dp,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -137,6 +140,8 @@ fun PasswordScreen(
                             subtitle.ifBlank { stringResource(R.string.no_user) },
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.sharedText("password-user-${password.id}"),
                         )
                     }
@@ -207,7 +212,7 @@ fun PasswordScreen(
             PasswordTotpCard(
                 password = password,
                 now = state.now,
-                onCopy = { code -> actions.copyToClipboard("totp", code, "TOTP copied") },
+                onCopy = { code -> actions.copyToClipboard("totp", code, totpCopied) },
             )
         }
 
@@ -262,7 +267,14 @@ fun PasswordScreen(
                                     ExternalIntents.launch(context, intent)
                                 }
                                 .padding(vertical = 6.dp)) {
-                                Text(w, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                                Text(
+                                    w,
+                                    modifier = Modifier.weight(1f),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Spacer(Modifier.width(8.dp))
                                 IconLink()
                             }
                         }
