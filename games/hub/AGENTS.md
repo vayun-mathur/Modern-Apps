@@ -14,8 +14,8 @@ _Install: ./install games/hub (dev by default)._
 ## Overview
 **Purpose:** Achievements sink for all MA games — profile, XP levels, daily streaks, activity feed, per-game detail. Games report in over local `:sdk:games` IPC; nothing leaves the device.
 **Key features:** Dashboard + games list/detail, achievements + XP/level progression, streaks (`StreakCalculator`), local-IPC ingestion via `provider/GamesHubProvider`, OpenAssistant aggregates-only summary intent (`games_get_achievements_summary`: level/XP/streak/counts + ≤5 recent unlocks, no per-game dumps).
-**Architecture:** `ui/screens/` + `ui/components/` (shared `library/ui/game/` chrome) → `viewmodel/GameHubViewModel` → `data/GamesHubRepository` over Room (achievements, activity, sessions, streaks, profiles); `util/` holds pure calculators + icon resolution.
-**Entry points:** `MainActivity.kt` → `ui/screens/DashboardScreen.kt` → `viewmodel/GameHubViewModel.kt` → `data/GamesHubRepository.kt`.
+**Architecture:** `ui/screens/` + `ui/components/` (shared `library/ui/game/` chrome) → `viewmodel/GameHubViewModel` → `data/GamesHubRepository` over Room (achievements, activity, sessions, streaks, profiles); `util/` holds pure calculators + icon resolution. `HubNavigation` starts on `MainRoute.Loading` (`rememberLoadingNavBackStack` + `LoadingPage()` + `TabbedPagerScaffold(..., loadingRoute = MainRoute.Loading)` keeping the bottom nav bar visible on `ui/screens/HubLoadingScreen.kt`) until `GameHubViewModel.hasLoaded` flips true after initial Room queries and the startup installed-games check finish (even when empty), then resolves to `MainRoute.Dashboard`.
+**Entry points:** `MainActivity.kt` → `ui/screens/HubLoadingScreen.kt` → `ui/screens/DashboardScreen.kt` → `viewmodel/GameHubViewModel.kt` → `data/GamesHubRepository.kt`.
 **Gotchas:**
 - `util/` + `viewmodel/` are NOT closed package roots — don't add more files there
 - Games report via `:sdk:games` contract — hub schema changes must stay compatible with every game's reporter
@@ -52,6 +52,7 @@ _Install: ./install games/hub (dev by default)._
 ### platform/ — backup agent
 - com/vayunmathur/games/hub/platform/AppBackupAgent.kt — key/value platform backup: `SqlCipherDbCodec` export/re-encrypt of `games-hub-db` (achievements/XP/streaks/profile survive restore; raw DB + `secure_prefs` + `hub_controller` pairings never ship) + `datastore_default`; DB passphrase config is `hubDbConfigs` in `data/GamesHubDatabase.kt`
 ### ui/ — dashboard, lists, profile (shared game chrome from library/ui/game/)
+- com/vayunmathur/games/hub/ui/screens/HubLoadingScreen.kt — stateless startup loading screen for `MainRoute.Loading` (GameHub top app bar inside `AppScaffold(isRefreshing = true, refreshEnabled = false)` over a clean empty body)
 - com/vayunmathur/games/hub/ui/screens/DashboardScreen.kt
 - com/vayunmathur/games/hub/ui/screens/DashboardPage.kt
 - com/vayunmathur/games/hub/ui/screens/GamesListScreen.kt

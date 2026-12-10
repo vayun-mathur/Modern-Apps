@@ -33,12 +33,16 @@ fun GamesListPage(
     // Checked off the main thread and again on every resume (see rememberInstalledGameIds).
     // Until the first check lands, registered games count as installed - they were when they
     // registered - so cards do not flash "Not installed"; Play re-checks at tap time anyway.
+    val initialInstalledGameIds by viewModel.initialInstalledGameIds.collectAsStateWithLifecycle()
     val packagesByGameId = remember(games) { games.associate { it.gameId to it.packageName } }
     // Also check the first-party catalog so the empty first-run state can say Play vs Install.
     val candidates = remember(packagesByGameId) {
         KnownGames.all.associate { it.gameId to it.packageName } + packagesByGameId
     }
-    val installedGameIds = rememberInstalledGameIds(candidates) ?: packagesByGameId.keys
+    val installedGameIds =
+        rememberInstalledGameIds(candidates)
+            ?: initialInstalledGameIds?.intersect(candidates.keys)
+            ?: packagesByGameId.keys
     val openGame = rememberGameOpener()
 
     val achievementProgressByGame = remember(allAchievements) {

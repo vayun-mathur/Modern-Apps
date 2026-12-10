@@ -14,6 +14,8 @@ import com.vayunmathur.games.hub.data.entities.HubGameEntity
 import com.vayunmathur.games.hub.data.entities.PlayerProfileEntity
 import com.vayunmathur.games.hub.data.entities.PlaySessionEntity
 import com.vayunmathur.games.hub.data.entities.YuuFaceConfig
+import com.vayunmathur.games.hub.domain.KnownGames
+import com.vayunmathur.games.hub.platform.GameLauncher
 import com.vayunmathur.games.hub.util.ProfileActions
 import com.vayunmathur.games.hub.util.StreakCalculator
 import com.vayunmathur.games.hub.util.XpLevelCalculator
@@ -49,32 +51,83 @@ class GameHubViewModel(
     private val repository: GamesHubRepository,
 ) : AndroidViewModel(application), ProfileActions {
 
+    private val _hasLoadedGames = MutableStateFlow(false)
+    private val _hasLoadedGamePlaytime = MutableStateFlow(false)
+    private val _hasLoadedSessionPlaytime = MutableStateFlow(false)
+    private val _hasLoadedTotalSessions = MutableStateFlow(false)
+    private val _hasLoadedAllAchievements = MutableStateFlow(false)
+    private val _hasLoadedUnlockedAchievements = MutableStateFlow(false)
+    private val _hasLoadedTotalXp = MutableStateFlow(false)
+    private val _hasLoadedProfile = MutableStateFlow(false)
+    private val _hasLoadedSessions = MutableStateFlow(false)
+    private val _hasLoadedStreaks = MutableStateFlow(false)
+    private val _hasLoadedRecentActivity = MutableStateFlow(false)
+    private val _hasLoadedTotalDefs = MutableStateFlow(false)
+    private val _hasLoadedInstalledGames = MutableStateFlow(false)
+    private val _initialInstalledGameIds = MutableStateFlow<Set<String>?>(null)
+
+    /** Installed game ids resolved during startup before the first screen renders. */
+    val initialInstalledGameIds: StateFlow<Set<String>?> = _initialInstalledGameIds.asStateFlow()
+
+    /**
+     * Flips true once initial Room queries (games, activity, achievements,
+     * sessions, streaks, profile, and totals) and the startup installed-games
+     * check have completed (even when empty), so `MainRoute.Loading` never
+     * resolves to a premature empty state.
+     */
+    val hasLoaded: StateFlow<Boolean> =
+        combine(
+            listOf(
+                _hasLoadedGames,
+                _hasLoadedGamePlaytime,
+                _hasLoadedSessionPlaytime,
+                _hasLoadedTotalSessions,
+                _hasLoadedAllAchievements,
+                _hasLoadedUnlockedAchievements,
+                _hasLoadedTotalXp,
+                _hasLoadedProfile,
+                _hasLoadedSessions,
+                _hasLoadedStreaks,
+                _hasLoadedRecentActivity,
+                _hasLoadedTotalDefs,
+                _hasLoadedInstalledGames,
+            )
+        ) { flags -> flags.all { it } }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
     val gamesFlow: StateFlow<List<HubGameEntity>> =
         repository.games.gamesFlow()
+            .onEach { _hasLoadedGames.value = true }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val totalPlaytimeFromGamesFlow: StateFlow<Long> =
         repository.games.totalPlaytimeFlow()
+            .onEach { _hasLoadedGamePlaytime.value = true }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0L)
 
     val totalPlaytimeSessionsFlow: StateFlow<Long> =
         repository.sessions.totalPlaytimeSessionsFlow()
+            .onEach { _hasLoadedSessionPlaytime.value = true }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0L)
 
     val totalSessionsFlow: StateFlow<Int> =
         repository.games.totalSessionsFlow()
+            .onEach { _hasLoadedTotalSessions.value = true }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
     val allAchievementsFlow: StateFlow<List<AchievementWithProgress>> =
         repository.achievements.allWithProgressFlow()
+            .onEach { _hasLoadedAllAchievements.value = true }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val unlockedAchievementsFlow: StateFlow<List<AchievementWithProgress>> =
         repository.achievements.unlockedWithProgressFlow()
+            .onEach { _hasLoadedUnlockedAchievements.value = true }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val totalXpFlow: StateFlow<Int> =
         repository.achievements.totalXpFlow()
+            .onEach { _hasLoadedTotalXp.value = true }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
     val levelFlow: StateFlow<Int> =
@@ -91,6 +144,7 @@ class GameHubViewModel(
 
     val profileFlow: StateFlow<PlayerProfileEntity?> =
         repository.profile.profileFlow()
+            .onEach { _hasLoadedProfile.value = true }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val yuuListFlow: StateFlow<List<YuuUiModel>> =
@@ -103,9 +157,16 @@ class GameHubViewModel(
 
     init {
         viewModelScope.launch(Dispatchers.IO) {
-            val existing = repository.profile.getProfile()
-            if (existing == null) {
-                repository.profile.upsertProfile(PlayerProfileEntity(displayName = "Player"))
+            try {
+                val existing = repository.profile.getProfile()
+                if (existing == null) {
+                    repository.profile.upsertProfile(PlayerProfileEntity(displayName = "Player"))
+                }
+                val registered = repository.games.getAllGames().associate { it.gameId to it.packageName }
+                val candidates = KnownGames.all.associate { it.gameId to it.packageName } + registered
+                _initialInstalledGameIds.value = GameLauncher.installedGameIds(getApplication(), candidates)
+            } finally {
+                _hasLoadedInstalledGames.value = true
             }
         }
     }
@@ -169,6 +230,7 @@ class GameHubViewModel(
 
     val sessionsFlow: StateFlow<List<PlaySessionEntity>> =
         repository.sessions.allSessionsFlow()
+            .onEach { _hasLoadedSessions.value = true }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val streakFlow: StateFlow<StreakCalculator.StreakResult> =
@@ -178,11 +240,13 @@ class GameHubViewModel(
     /** gameId -> (current, longest) daily-puzzle streak, as pushed by each game. */
     val dailyStreaksFlow: StateFlow<Map<String, Pair<Int, Int>>> =
         repository.streaks.allStreaksFlow()
+            .onEach { _hasLoadedStreaks.value = true }
             .map { streaks -> streaks.associate { it.gameId to (it.currentStreak to it.longestStreak) } }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     val recentActivityFlow: StateFlow<List<ActivityEventEntity>> =
         repository.activity.recentActivityFlow(RECENT_ACTIVITY_LIMIT)
+            .onEach { _hasLoadedRecentActivity.value = true }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val allActivityFlow: StateFlow<List<ActivityEventEntity>> =
@@ -228,7 +292,7 @@ class GameHubViewModel(
     val crossGameStatsFlowWithDefs: StateFlow<CrossGameStats> =
         combine(
             crossGameStatsFlow,
-            repository.achievements.totalDefsCountFlow()
+            repository.achievements.totalDefsCountFlow().onEach { _hasLoadedTotalDefs.value = true }
         ) { stats, totalDefs ->
             stats.copy(totalAchievements = totalDefs)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CrossGameStats())

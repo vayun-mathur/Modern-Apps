@@ -19,6 +19,7 @@ import com.vayunmathur.games.hub.ui.screens.ActivityFeedScreen
 import com.vayunmathur.games.hub.ui.screens.DashboardPage
 import com.vayunmathur.games.hub.ui.screens.GameDetailScreen
 import com.vayunmathur.games.hub.ui.screens.GamesListPage
+import com.vayunmathur.games.hub.ui.screens.HubLoadingScreen
 import com.vayunmathur.games.hub.ui.screens.PlayOnTvScreen
 import com.vayunmathur.games.hub.ui.screens.ProfilePage
 import com.vayunmathur.games.hub.ui.screens.SettingsScreen
@@ -29,11 +30,12 @@ import com.vayunmathur.games.hub.viewmodel.GameHubViewModelFactory
 import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.util.ListDetailPage
 import com.vayunmathur.library.util.ListPage
+import com.vayunmathur.library.util.LoadingPage
 import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.MorphPage
 import com.vayunmathur.library.util.NavKey
 import com.vayunmathur.library.util.SiblingPage
-import com.vayunmathur.library.util.rememberNavBackStack
+import com.vayunmathur.library.util.rememberLoadingNavBackStack
 import kotlinx.serialization.Serializable
 
 /** Main Activity: a ma activity implementation for main activity. */
@@ -52,6 +54,8 @@ class MainActivity : MaActivity() {
 /** Contract for main route. */
 @Serializable
 sealed interface MainRoute : NavKey {
+    /** Startup loading hold while initial Room and installed-games data loads. */
+    @Serializable data object Loading : MainRoute
     /** Hub dashboard route. */
     @Serializable data object Dashboard : MainRoute
     /** Games list route. */
@@ -82,10 +86,26 @@ sealed interface MainRoute : NavKey {
 fun HubNavigation(
     viewModel: GameHubViewModel
 ) {
-    // Dashboard is the start tab (the pager's page 0), so a fresh or
-    // deep-linked launch with no tab named lands where it always did.
-    val backStack = rememberNavBackStack<MainRoute>(MainRoute.Dashboard)
+    val hasLoaded by viewModel.hasLoaded.collectAsStateWithLifecycle()
     val profile by viewModel.profileFlow.collectAsStateWithLifecycle()
+    // Keep initial Room flows subscribed while on MainRoute.Loading so every
+    // snapshot emits and populates the ViewModel before resolving to Dashboard.
+    viewModel.gamesFlow.collectAsStateWithLifecycle()
+    viewModel.statsFlow.collectAsStateWithLifecycle()
+    viewModel.totalXpFlow.collectAsStateWithLifecycle()
+    viewModel.allAchievementsFlow.collectAsStateWithLifecycle()
+    viewModel.unlockedAchievementsFlow.collectAsStateWithLifecycle()
+    viewModel.sessionsFlow.collectAsStateWithLifecycle()
+    viewModel.dailyStreaksFlow.collectAsStateWithLifecycle()
+    viewModel.recentActivityFlow.collectAsStateWithLifecycle()
+    // Dashboard is the start tab (the pager's page 0), so a fresh or
+    // deep-linked launch with no tab named lands where it always did once
+    // initial Room and installed-games data finishes loading.
+    val backStack = rememberLoadingNavBackStack<MainRoute>(
+        loading = MainRoute.Loading,
+        ready = hasLoaded,
+        target = { MainRoute.Dashboard },
+    )
 
     // Home and Games show the same games (recentlyPlayed is a subset of the
     // full list), so "hub-game-<id>" would have two live origins if both
@@ -107,8 +127,15 @@ fun HubNavigation(
         }
     }
 
-    TabbedPagerScaffold(backStack = backStack, tabs = tabs) {
+    TabbedPagerScaffold(
+        backStack = backStack,
+        tabs = tabs,
+        loadingRoute = MainRoute.Loading,
+    ) {
         MainNavigation(backStack) {
+            entry<MainRoute.Loading>(metadata = LoadingPage()) {
+                HubLoadingScreen()
+            }
             entry<MainRoute.Dashboard>(metadata = ListPage() + SiblingPage()) {
                 DashboardPage(
                     viewModel = viewModel,

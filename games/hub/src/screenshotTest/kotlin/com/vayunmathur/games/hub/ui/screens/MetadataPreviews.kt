@@ -57,7 +57,7 @@ private const val DAY = 24 * HOUR
  * labels stay in their intended bucket and the rendered text is identical on
  * every run (no relative-to-now fixtures).
  *
- * Coverage: `Dashboard`, `Games`, `Profile`, `Yuu` (list/empty/editor) and
+ * Coverage: `Loading`, `Dashboard`, `Games`, `Profile`, `Yuu` (list/empty/editor) and
  * `PlayOnTv` (controller-pad discovery) on phone, plus the dashboard on
  * large-tablet.
  * Exceptions (no stateless slice; GameHubViewModel over Room): `Achievements`,
@@ -309,6 +309,25 @@ class MetadataPreviews {
                     initialConfig = YuuFaceConfig(faceShape = 1, hairStyle = 2, eyeStyle = 1),
                 ),
                 actions = YuuEditorActions.Noop,
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "9-loading", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview9Loading() {
+        DynamicTheme(darkTheme = true) {
+            val tabs = listOf(
+                PagerTab("Home", { IconDashboard() }) { HubLoadingScreen() },
+                PagerTab("Games", { IconSportsEsports() }) { GamesContent() },
+                PagerTab("Achievements", { IconEmojiEvents() }) { Box(Modifier.fillMaxSize()) },
+                PagerTab("Profile", { AvatarIcon(symbol = "stadia_controller") }) { ProfileContent() },
+            )
+            TabbedPagerScaffold(
+                tabs = tabs,
+                pagerState = rememberPagerState(initialPage = 0, pageCount = { tabs.size }),
+                tabStyle = TabStyle.BottomNav,
             )
         }
     }

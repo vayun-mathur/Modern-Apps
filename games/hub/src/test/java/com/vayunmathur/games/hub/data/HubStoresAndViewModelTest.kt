@@ -122,6 +122,8 @@ class HubStoresAndViewModelTest {
 
     @Test
     fun profileSeedingAndViewModelProfileEdits() {
+        await("initial load complete") { vm.hasLoaded.value }
+        assertTrue(vm.hasLoaded.value)
         await("profile seeded") { runBlocking { repo.profile.getProfile() } != null }
         assertEquals("Player", vm.profileFlow.value?.displayName)
         vm.updateDisplayName("Ada")
