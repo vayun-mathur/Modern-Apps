@@ -147,7 +147,7 @@ private fun NumericInput(question: NumericQuestion, enabled: Boolean, onAnswer: 
         value = text,
         onValueChange = {
             text = it
-            onAnswer(it.toDoubleOrNull()?.let { v -> NumericAnswer(v) })
+            onAnswer(it.trim().toDoubleOrNull()?.takeIf { v -> v.isFinite() }?.let { v -> NumericAnswer(v) })
         },
         enabled = enabled,
         singleLine = true,

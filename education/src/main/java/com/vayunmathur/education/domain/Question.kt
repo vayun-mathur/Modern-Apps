@@ -182,7 +182,11 @@ data object TraceAnswer : Answer
 fun Question.isCorrect(answer: Answer?): Boolean = when (this) {
     is MultipleChoiceQuestion -> answer is ChoiceAnswer && answer.index == correctIndex
     is MultipleSelectQuestion -> answer is MultiChoiceAnswer && answer.indices == correctIndices.toSet()
-    is NumericQuestion -> answer is NumericAnswer && abs(answer.value - this.answer) <= tolerance
+    is NumericQuestion -> answer is NumericAnswer &&
+        answer.value.isFinite() &&
+        this.answer.isFinite() &&
+        tolerance >= 0.0 &&
+        abs(answer.value - this.answer) <= tolerance
     is ShortTextQuestion -> answer is TextAnswer && acceptedAnswers.any {
         it.trim().equals(answer.text.trim(), ignoreCase = !caseSensitive)
     }

@@ -7,6 +7,7 @@ import com.vayunmathur.education.data.SkillProgress
 import com.vayunmathur.education.domain.Band
 import com.vayunmathur.education.domain.Grades
 import com.vayunmathur.education.domain.ModuleType
+import com.vayunmathur.education.platform.EducationViewModel
 import com.vayunmathur.library.intents.education.CourseProgressData
 import com.vayunmathur.library.intents.education.EducationProgressData
 import com.vayunmathur.library.intents.education.SubjectProgressData
@@ -103,7 +104,15 @@ object EducationProgressSummary {
                 ?.trim()?.split(Regex("\\s+"))?.firstOrNull()
                 ?.take(MAX_FIRST_NAME_CHARS)?.takeIf { it.isNotBlank() },
             band = learner?.let { bandOf(it).name },
-            streakDays = (learner?.streakCount ?: 0).coerceAtLeast(0),
+            streakDays = when {
+                learner == null -> 0
+                learner.lastActivityEpochDay > 0L -> EducationViewModel.effectiveStreak(
+                    learner.streakCount,
+                    learner.lastActivityEpochDay,
+                    todayEpochDay,
+                )
+                else -> learner.streakCount.coerceAtLeast(0)
+            },
             totalStars = (learner?.totalStars ?: 0).coerceAtLeast(0),
             totalSkills = allSkillIds.size,
             skillsStarted = started(allSkillIds),

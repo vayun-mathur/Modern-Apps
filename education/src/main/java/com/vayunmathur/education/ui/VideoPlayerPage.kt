@@ -106,10 +106,10 @@ private fun VideoSurface(videoUrl: String, retryCount: Int, onError: () -> Unit)
         }
     }
 
-    var position by remember { mutableLongStateOf(0L) }
-    var duration by remember { mutableLongStateOf(0L) }
-    var dragging by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
+    var position by remember(player) { mutableLongStateOf(0L) }
+    var duration by remember(player) { mutableLongStateOf(0L) }
+    var dragging by remember(player) { mutableStateOf(false) }
+    LaunchedEffect(player) {
         while (true) {
             if (!dragging) {
                 position = player.currentPosition.coerceAtLeast(0L)
@@ -147,11 +147,12 @@ private fun VideoSurface(videoUrl: String, retryCount: Int, onError: () -> Unit)
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(DateUtils.formatElapsedTime(position / 1000), style = MaterialTheme.typography.labelSmall)
+            val maxPos = duration.toFloat().coerceAtLeast(1f)
             Slider(
-                value = position.toFloat(),
+                value = position.toFloat().coerceIn(0f, maxPos),
                 onValueChange = { dragging = true; position = it.toLong() },
                 onValueChangeFinished = { player.seekTo(position); dragging = false },
-                valueRange = 0f..duration.toFloat().coerceAtLeast(1f),
+                valueRange = 0f..maxPos,
                 modifier = Modifier
                     .weight(1f)
                     .padding(horizontal = 8.dp),

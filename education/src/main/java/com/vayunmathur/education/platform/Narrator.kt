@@ -47,20 +47,28 @@ class Narrator(context: Context) {
     // Broad catch is deliberate: asset reads and MediaPlayer setup throw undocumented
     // RuntimeExceptions (not just IOException), which read as "no bundled clip".
     @Suppress("TooGenericExceptionCaught")
-    private fun playAsset(path: String): Boolean = try {
-        appContext.assets.openFd(path).use { afd ->
-            val mp = MediaPlayer()
-            mp.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
-            mp.setOnCompletionListener { it.release() }
-            mp.prepare()
-            mp.start()
-            player?.release()
-            player = mp
+    private fun playAsset(path: String): Boolean {
+        var mp: MediaPlayer? = null
+        return try {
+            appContext.assets.openFd(path).use { afd ->
+                val created = MediaPlayer()
+                mp = created
+                created.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
+                created.setOnCompletionListener {
+                    if (player === it) player = null
+                    it.release()
+                }
+                created.prepare()
+                created.start()
+                player?.release()
+                player = created
+            }
+            true
+        } catch (e: Exception) {
+            if (mp != null && player !== mp) runCatching { mp.release() }
+            Log.status(TAG, "could not play bundled clip $path", e)
+            false
         }
-        true
-    } catch (e: Exception) {
-        Log.status(TAG, "could not play bundled clip $path", e)
-        false
     }
 
     fun stop() {

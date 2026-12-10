@@ -13,9 +13,20 @@ import kotlinx.coroutines.flow.Flow
 
 const val DB_NAME = "education-db"
 
-/** Backup config shared by [com.vayunmathur.education.platform.AppBackupAgent]. */
-fun educationDbConfigs(context: Context): List<Pair<String, String>> =
-    listOf(DB_NAME to DatabaseHelper(context).getPassphrase())
+/**
+ * Backup config shared by [com.vayunmathur.education.platform.AppBackupAgent].
+ * Mints a passphrase when none exists yet (platform restore before first launch).
+ */
+fun educationDbConfigs(context: Context): List<Pair<String, String>> {
+    val helper = DatabaseHelper(context)
+    val passphrase = if (helper.isKeyGenerated()) {
+        helper.getPassphrase()
+    } else {
+        helper.generateKey()
+        helper.createAndStorePassphrase(helper.getCipherForEncryption())
+    }
+    return listOf(DB_NAME to passphrase)
+}
 
 @Dao
 /** Data-access object for the single [Learner] row. */

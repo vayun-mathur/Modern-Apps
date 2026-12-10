@@ -57,7 +57,7 @@ fun TracingCanvas(
         Canvas(
             Modifier
                 .fillMaxSize()
-                .pointerInput(enabled) {
+                .pointerInput(glyph, enabled) {
                     if (!enabled) return@pointerInput
                     detectDragGestures(
                         onDragStart = { offset ->
@@ -75,6 +75,9 @@ fun TracingCanvas(
                                 onTraced()
                             }
                         },
+                        onDragCancel = {
+                            currentPath = null
+                        },
                         onDragEnd = {
                             currentPath?.let { strokes.add(it) }
                             currentPath = null
@@ -82,6 +85,8 @@ fun TracingCanvas(
                     )
                 },
         ) {
+            // Read tracedLength so mutating currentPath in place invalidates and draws live ink.
+            tracedLength
             val stroke = Stroke(width = 22f, cap = StrokeCap.Round)
             strokes.forEach { drawPath(it, inkColor, style = stroke) }
             currentPath?.let { drawPath(it, inkColor, style = stroke) }

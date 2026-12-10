@@ -55,14 +55,14 @@ class EducationViewModel(
     private val writeMutex = Mutex()
 
     val learner: StateFlow<Learner?> = repository.learnerFlow()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     val progress: StateFlow<Map<String, SkillProgress>> = repository.skillProgressFlow()
         .map { list -> list.associateBy { it.skillId } }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
     val deadlines: StateFlow<List<Deadline>> = repository.deadlinesFlow()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     // --- Badges / stickers -----------------------------------------------
 
@@ -129,7 +129,9 @@ class EducationViewModel(
     }
 
     fun removeDeadline(deadline: Deadline) {
-        viewModelScope.launch(Dispatchers.IO) { repository.deleteDeadline(deadline) }
+        viewModelScope.launch(Dispatchers.IO) {
+            writeMutex.withLock { repository.deleteDeadline(deadline) }
+        }
     }
 
     // --- Quiz grading -----------------------------------------------------

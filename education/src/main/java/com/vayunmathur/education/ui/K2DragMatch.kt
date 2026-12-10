@@ -14,6 +14,7 @@ import com.vayunmathur.library.ui.CardDefaults
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -93,47 +94,52 @@ fun K2DragMatch(question: MatchingQuestion, enabled: Boolean, onSolved: () -> Un
         ) {
             question.right.forEachIndexed { ri, text ->
                 if (assigned.containsValue(ri)) return@forEachIndexed
-                val offset = dragOffset[ri] ?: Offset.Zero
-                Card(
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .offset { IntOffset(offset.x.roundToInt(), offset.y.roundToInt()) }
-                        .onGloballyPositioned { chipBounds[ri] = it.boundsInRoot() }
-                        .pointerInput(enabled) {
-                            if (!enabled) return@pointerInput
-                            detectDragGestures(
-                                onDrag = { change, delta ->
-                                    dragOffset[ri] = (dragOffset[ri] ?: Offset.Zero) + delta
-                                    change.consume()
-                                },
-                                onDragEnd = {
-                                    val center = chipBounds[ri]?.center
-                                    val hit = center?.let { c ->
-                                        targetBounds.entries.firstOrNull { it.value.contains(c) }?.key
-                                    }
-                                    if (hit != null &&
-                                        !assigned.containsKey(hit) &&
-                                        question.correctRightForLeft.getOrNull(hit) == ri
-                                    ) {
-                                        assigned[hit] = ri
-                                        if (assigned.size == question.left.size) onSolved()
-                                    } else {
-                                        dragOffset[ri] = Offset.Zero
-                                    }
-                                },
-                            )
-                        },
-                ) {
-                    Box(
-                        Modifier
+                key(ri) {
+                    val offset = dragOffset[ri] ?: Offset.Zero
+                    Card(
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        ),
+                        modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 24.dp),
-                        contentAlignment = Alignment.Center,
+                            .offset { IntOffset(offset.x.roundToInt(), offset.y.roundToInt()) }
+                            .onGloballyPositioned { chipBounds[ri] = it.boundsInRoot() }
+                            .pointerInput(question.id, ri, enabled) {
+                                if (!enabled) return@pointerInput
+                                detectDragGestures(
+                                    onDrag = { change, delta ->
+                                        dragOffset[ri] = (dragOffset[ri] ?: Offset.Zero) + delta
+                                        change.consume()
+                                    },
+                                    onDragCancel = {
+                                        dragOffset[ri] = Offset.Zero
+                                    },
+                                    onDragEnd = {
+                                        val center = chipBounds[ri]?.center
+                                        val hit = center?.let { c ->
+                                            targetBounds.entries.firstOrNull { it.value.contains(c) }?.key
+                                        }
+                                        if (hit != null &&
+                                            !assigned.containsKey(hit) &&
+                                            question.correctRightForLeft.getOrNull(hit) == ri
+                                        ) {
+                                            assigned[hit] = ri
+                                            if (assigned.size == question.left.size) onSolved()
+                                        } else {
+                                            dragOffset[ri] = Offset.Zero
+                                        }
+                                    },
+                                )
+                            },
                     ) {
-                        Text(text, fontSize = 28.sp, textAlign = TextAlign.Center)
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 24.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(text, fontSize = 28.sp, textAlign = TextAlign.Center)
+                        }
                     }
                 }
             }
