@@ -245,6 +245,7 @@ fun TextTranslatePage(
                 viewModel.swap()
             }
             override fun setInput(text: String) {
+                speechError = null
                 inputText = text
             }
 

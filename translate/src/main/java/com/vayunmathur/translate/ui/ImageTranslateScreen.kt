@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -32,10 +34,13 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.exifinterface.media.ExifInterface
 import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.ui.IconBack
+import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.translate.R
@@ -166,7 +171,7 @@ fun ImageTranslateScreen(
                                 // scale is left to disagree with the overlay.
                                 contentScale = ContentScale.FillBounds,
                             )
-                            CameraOverlay(
+                            CameraOverlayPlates(
                                 overlays = overlays.value,
                                 translations = translations.value,
                                 translationAvailable = translationAvailable,
@@ -174,29 +179,35 @@ fun ImageTranslateScreen(
                                 frameH = bmp.height,
                                 viewW = dispWpx,
                                 viewH = dispHpx,
-                                sourceLang = sourceLang,
-                                targetLang = targetLang,
-                                paused = false,
-                                onTogglePaused = {},
-                                torchOn = false,
-                                onToggleTorch = {},
-                                onBack = onBack,
-                                onOpenLanguagePicker = onOpenLanguagePicker,
-                                showCaptureControls = false,
                             )
                         }
                     }
+                    // Chrome lives on the full-screen box, not inside the fitted image rect,
+                    // so wide or narrow images never squash the back button or language bar.
+                    CameraOverlayChrome(
+                        translationAvailable = translationAvailable,
+                        sourceLang = sourceLang,
+                        targetLang = targetLang,
+                        paused = false,
+                        onTogglePaused = {},
+                        torchOn = false,
+                        onToggleTorch = {},
+                        onBack = onBack,
+                        onOpenLanguagePicker = onOpenLanguagePicker,
+                        showCaptureControls = false,
+                    )
                 }
             }
             failed -> {
                 Column(
                     modifier = Modifier.fillMaxSize().padding(24.dp),
-                    verticalArrangement = Arrangement.Center,
+                    verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
                         text = stringResource(R.string.could_not_read_image),
                         color = Color.White,
+                        textAlign = TextAlign.Center,
                     )
                     TextButton(onClick = onPickAnother) {
                         Text(
@@ -205,10 +216,28 @@ fun ImageTranslateScreen(
                         )
                     }
                 }
+                IconButton(
+                    onClick = onBack,
+                    modifier = Modifier
+                        .statusBarsPadding()
+                        .padding(8.dp)
+                        .background(Color(0x99000000), RoundedCornerShape(24.dp)),
+                ) {
+                    IconBack(tint = Color.White)
+                }
             }
             else -> {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("Loading\u2026", color = Color.White)
+                    Text(stringResource(R.string.loading), color = Color.White)
+                }
+                IconButton(
+                    onClick = onBack,
+                    modifier = Modifier
+                        .statusBarsPadding()
+                        .padding(8.dp)
+                        .background(Color(0x99000000), RoundedCornerShape(24.dp)),
+                ) {
+                    IconBack(tint = Color.White)
                 }
             }
         }

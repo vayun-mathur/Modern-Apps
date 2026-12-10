@@ -8,6 +8,7 @@ import android.net.Uri
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
@@ -84,11 +85,12 @@ class ImageTranslateScreenTest {
     @Test
     fun `image screen with unreadable uri shows failure state`() {
         var picked = 0
+        var back = 0
         rule.setContent {
             ImageTranslateScreen(
                 viewModel = vm(),
                 imageUri = Uri.fromFile(File("/nonexistent-dir/missing.png")).toString(),
-                onBack = {},
+                onBack = { back++ },
                 onPickAnother = { picked++ },
                 onOpenLanguagePicker = {},
             )
@@ -98,6 +100,8 @@ class ImageTranslateScreenTest {
         }
         rule.onNodeWithText("Pick another image").performClick()
         assertEquals(1, picked)
+        rule.onNodeWithContentDescription("Back").performClick()
+        assertEquals(1, back)
     }
 
     @Test

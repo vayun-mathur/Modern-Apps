@@ -104,10 +104,10 @@ class DbBackedPagesTest {
         // No model files in this sandbox: the failed-load state with retry
         // is the terminal honest output (#842), not an endless loading label.
         rule.waitUntil(8_000) {
-            rule.onAllNodesWithText("Couldn’t load the translator. The model may not be downloaded yet, or it failed to start on this device.")
+            rule.onAllNodesWithText("Couldn’t load translator")
                 .fetchSemanticsNodes().isNotEmpty()
         }
-        rule.onNodeWithText("Couldn’t load the translator. The model may not be downloaded yet, or it failed to start on this device.").assertIsDisplayed()
+        rule.onNodeWithText("Couldn’t load translator").assertIsDisplayed()
         rule.onNodeWithContentDescription("History").performClick()
         assertEquals(1, history)
         rule.onNodeWithContentDescription("Camera").performClick()
@@ -142,7 +142,7 @@ class DbBackedPagesTest {
         rule.waitForIdle()
         assertTrue(
             rule.onAllNodesWithText("Translation will appear here").fetchSemanticsNodes().isNotEmpty() ||
-                rule.onAllNodesWithText("Couldn’t load the translator. The model may not be downloaded yet, or it failed to start on this device.").fetchSemanticsNodes().isNotEmpty(),
+                rule.onAllNodesWithText("Couldn’t load translator").fetchSemanticsNodes().isNotEmpty(),
         )
     }
 
@@ -188,7 +188,7 @@ class DbBackedPagesTest {
         // Without the model the output card reaches its failed-load state;
         // the star/copy wiring for a landed translation is covered on the
         // stateless screen (TranslateScreensTest) and needs a real model here.
-        rule.onNodeWithText("Couldn’t load the translator. The model may not be downloaded yet, or it failed to start on this device.").assertIsDisplayed()
+        rule.onNodeWithText("Couldn’t load translator").assertIsDisplayed()
     }
 
     /** Pumps the paused main looper until a reuse request has been consumed once. */
@@ -448,6 +448,8 @@ class DbBackedPagesTest {
     @Test
     fun `navigation language picker selects and returns`() {
         val viewModel = vm()
+        viewModel.setSource("en")
+        viewModel.setTarget("es")
         idle()
         rule.setContent { Navigation(viewModel, "") }
         rule.waitUntil(8_000) {

@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
@@ -47,7 +46,7 @@ import kotlin.math.atan2
 import kotlin.math.hypot
 import kotlin.math.roundToInt
 
-/** Overlay plates for the detected lines plus the bottom control bar. */
+/** Overlay plates for the detected lines plus the top/bottom control bars. */
 @Composable
 internal fun CameraOverlay(
     overlays: List<OverlayBox>,
@@ -68,31 +67,42 @@ internal fun CameraOverlay(
     // False on the gallery-image screen, which has no live capture to pause or torch.
     showCaptureControls: Boolean = true,
 ) {
+    // Draw plates first so the top/bottom controls always sit above detected text.
+    CameraOverlayPlates(
+        overlays = overlays,
+        translations = translations,
+        translationAvailable = translationAvailable,
+        frameW = frameW,
+        frameH = frameH,
+        viewW = viewW,
+        viewH = viewH,
+    )
+    CameraOverlayChrome(
+        translationAvailable = translationAvailable,
+        sourceLang = sourceLang,
+        targetLang = targetLang,
+        paused = paused,
+        onTogglePaused = onTogglePaused,
+        torchOn = torchOn,
+        onToggleTorch = onToggleTorch,
+        onBack = onBack,
+        onOpenLanguagePicker = onOpenLanguagePicker,
+        showCaptureControls = showCaptureControls,
+    )
+}
+
+/** Translated text plates mapped onto the visible frame/image rect. */
+@Composable
+internal fun CameraOverlayPlates(
+    overlays: List<OverlayBox>,
+    translations: Map<String, String>,
+    translationAvailable: Boolean,
+    frameW: Int,
+    frameH: Int,
+    viewW: Int,
+    viewH: Int,
+) {
     val density = LocalDensity.current
-    // Back button (top-left). The preview runs edge-to-edge behind the system bars,
-    // so every control on top of it has to inset itself out from under them.
-    IconButton(
-        onClick = onBack,
-        modifier = Modifier
-            .statusBarsPadding()
-            .padding(8.dp)
-            .background(Color(0x99000000), RoundedCornerShape(24.dp)),
-    ) {
-        IconBack(tint = Color.White)
-    }
-
-    if (!translationAvailable) {
-        Text(
-            text = stringResource(R.string.translation_model_not_installed_showing),
-            color = Color.White,
-            modifier = Modifier
-                .statusBarsPadding()
-                .padding(top = 12.dp)
-                .background(Color(0xB3000000), RoundedCornerShape(12.dp))
-                .padding(horizontal = 12.dp, vertical = 6.dp),
-        )
-    }
-
     // The analysed frame *is* the visible region now, so placing a box is a
     // straight stretch — no centre-crop arithmetic that can disagree with what
     // PreviewView chose to show.
@@ -155,6 +165,50 @@ internal fun CameraOverlay(
             }
         }
     }
+}
+
+/** Fullscreen top bar (back + optional model banner) and bottom language/capture bar. */
+@Composable
+internal fun CameraOverlayChrome(
+    translationAvailable: Boolean,
+    sourceLang: String,
+    targetLang: String,
+    paused: Boolean,
+    onTogglePaused: () -> Unit,
+    torchOn: Boolean,
+    onToggleTorch: () -> Unit,
+    onBack: () -> Unit,
+    onOpenLanguagePicker: (Boolean) -> Unit,
+    showCaptureControls: Boolean = true,
+) {
+    // Top bar: back button beside optional status pill so they never overlap.
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .statusBarsPadding()
+            .padding(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        IconButton(
+            onClick = onBack,
+            modifier = Modifier.background(Color(0x99000000), RoundedCornerShape(24.dp)),
+        ) {
+            IconBack(tint = Color.White)
+        }
+        if (!translationAvailable) {
+            Text(
+                text = stringResource(R.string.translation_model_not_installed_showing),
+                color = Color.White,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .background(Color(0xB3000000), RoundedCornerShape(12.dp))
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+            )
+        }
+    }
 
     // Bottom controls: language pickers + pause/resume + torch. Inset above the
     // gesture bar — sitting in it meant a tap on pause was liable to be swallowed by
@@ -173,12 +227,12 @@ internal fun CameraOverlay(
                 .background(Color(0xB3000000), RoundedCornerShape(24.dp))
                 .padding(horizontal = 8.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             LanguageFieldButton(
                 label = Languages.displayName(sourceLang),
                 onClick = { onOpenLanguagePicker(true) },
-                modifier = Modifier.width(120.dp),
+                modifier = Modifier.weight(1f),
             )
             FadeVisibility(visible = showCaptureControls) {
                 Row {
@@ -193,7 +247,7 @@ internal fun CameraOverlay(
             LanguageFieldButton(
                 label = Languages.displayName(targetLang),
                 onClick = { onOpenLanguagePicker(false) },
-                modifier = Modifier.width(120.dp),
+                modifier = Modifier.weight(1f),
             )
         }
     }

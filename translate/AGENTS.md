@@ -55,6 +55,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/translate/intents/TranslateContract.kt — validated contract (`validateTranslateQuery`, `capTranslateOutput`, `translateForAssistant` over `TranslationEngine`)
 ### ui/ — text, camera, image, picker
 - com/vayunmathur/translate/ui/TextTranslateScreen.kt
+- com/vayunmathur/translate/ui/TextTranslateOutputCard.kt
 - com/vayunmathur/translate/ui/TextTranslatePage.kt
 - com/vayunmathur/translate/ui/CameraTranslateScreen.kt
 - com/vayunmathur/translate/ui/CameraPreviewLayer.kt

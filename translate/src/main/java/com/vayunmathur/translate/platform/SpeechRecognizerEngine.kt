@@ -9,6 +9,7 @@ import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import com.vayunmathur.library.log.Log
+import com.vayunmathur.translate.R
 import java.util.Locale
 
 /**
@@ -68,7 +69,7 @@ class AndroidSpeechRecognizer(private val context: Context) : SpeechRecognizerEn
         onEndOfSpeech: () -> Unit,
     ) {
         if (!isAvailable()) {
-            onError("Speech recognition unavailable on this device")
+            onError(context.getString(R.string.speech_unavailable))
             return
         }
         // Reuse a single recognizer across sessions and cancel any prior/finishing one
@@ -148,13 +149,13 @@ class AndroidSpeechRecognizer(private val context: Context) : SpeechRecognizerEn
             Log.error(TAG, "startListening failed", e)
             if (activeSessionId == thisSession) {
                 activeSessionId = 0L
-                onError("Could not start speech recognition")
+                onError(context.getString(R.string.speech_start_failed))
             }
         } catch (e: Exception) {
             Log.error(TAG, "startListening failed", e)
             if (activeSessionId == thisSession) {
                 activeSessionId = 0L
-                onError("Could not start speech recognition")
+                onError(context.getString(R.string.speech_start_failed))
             }
         }
     }
@@ -181,18 +182,20 @@ class AndroidSpeechRecognizer(private val context: Context) : SpeechRecognizerEn
             ?.firstOrNull()
             ?.takeIf { it.isNotBlank() }
 
-    private fun describeError(error: Int): String = when (error) {
-        SpeechRecognizer.ERROR_AUDIO -> "Audio recording error"
-        SpeechRecognizer.ERROR_CLIENT -> "Client error"
-        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Microphone permission denied"
-        SpeechRecognizer.ERROR_NETWORK -> "Network error"
-        SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "Network timeout"
-        SpeechRecognizer.ERROR_NO_MATCH -> "No speech recognized"
-        SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "Recognizer busy"
-        SpeechRecognizer.ERROR_SERVER -> "Server error"
-        SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "No speech input"
-        else -> "Speech recognition error"
-    }
+    private fun describeError(error: Int): String = context.getString(
+        when (error) {
+            SpeechRecognizer.ERROR_AUDIO -> R.string.speech_error_audio
+            SpeechRecognizer.ERROR_CLIENT -> R.string.speech_error_client
+            SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> R.string.speech_error_permission
+            SpeechRecognizer.ERROR_NETWORK -> R.string.speech_error_network
+            SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> R.string.speech_error_network_timeout
+            SpeechRecognizer.ERROR_NO_MATCH -> R.string.speech_error_no_match
+            SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> R.string.speech_error_busy
+            SpeechRecognizer.ERROR_SERVER -> R.string.speech_error_server
+            SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> R.string.speech_error_timeout
+            else -> R.string.speech_error_generic
+        },
+    )
 
     /** Logging constants for the Android speech recognizer. */
     companion object {

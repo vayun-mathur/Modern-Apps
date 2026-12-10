@@ -12,6 +12,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.ScaffoldSearch
@@ -111,8 +113,9 @@ fun LanguagePickerScreen(state: LanguagePickerUiState, actions: LanguagePickerAc
                 if (filtered.isEmpty() && filteredRecents.isEmpty() && !showAuto) {
                     item(key = "empty") {
                         Text(
-                            text = stringResource(R.string.no_languages_match, state.query),
+                            text = stringResource(R.string.no_languages_match, state.query.trim()),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(24.dp),
@@ -125,10 +128,11 @@ fun LanguagePickerScreen(state: LanguagePickerUiState, actions: LanguagePickerAc
 }
 
 private fun Language.matches(query: String): Boolean {
-    if (query.isBlank()) return true
-    return nativeName.contains(query, ignoreCase = true) ||
-        englishName.contains(query, ignoreCase = true) ||
-        code.contains(query, ignoreCase = true)
+    val trimmed = query.trim()
+    if (trimmed.isEmpty()) return true
+    return nativeName.contains(trimmed, ignoreCase = true) ||
+        englishName.contains(trimmed, ignoreCase = true) ||
+        code.contains(trimmed, ignoreCase = true)
 }
 
 @Composable
@@ -137,6 +141,8 @@ private fun SectionHeader(text: String) {
         text = text,
         fontWeight = FontWeight.Medium,
         color = MaterialTheme.colorScheme.primary,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp),
@@ -150,9 +156,26 @@ private fun LanguageRow(
     leading: (@Composable () -> Unit)?,
     onSelect: () -> Unit,
 ) {
+    val showEnglishSubtitle = !language.nativeName.equals(language.englishName, ignoreCase = true)
     ListItem(
-        headlineContent = { Text(language.nativeName) },
-        supportingContent = { Text(language.englishName) },
+        headlineContent = {
+            Text(
+                language.nativeName,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        supportingContent = if (showEnglishSubtitle) {
+            {
+                Text(
+                    language.englishName,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        } else {
+            null
+        },
         leadingContent = leading,
         trailingContent = if (selected) {
             { IconCheck() }

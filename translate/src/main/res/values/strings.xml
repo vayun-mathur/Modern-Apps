@@ -4,12 +4,12 @@
     <string name="enter_text">Enter text</string>
     <string name="loading_translator">Loading translator…</string>
     <!-- Error in the translation output card when the on-device translator failed to load (model missing or native session failed); shown with a retry action. -->
-    <string name="translator_load_failed">Couldn’t load the translator. The model may not be downloaded yet, or it failed to start on this device.</string>
+    <string name="translator_load_failed">Couldn’t load translator</string>
     <string name="retry_translator_load">Retry</string>
     <string name="copy">Copy</string>
     <string name="speak">Speak</string>
     <string name="translation">Translation</string>
-    <string name="translation_model_not_installed_showing">Translation model not installed — showing detected text only</string>
+    <string name="translation_model_not_installed_showing">Model not installed — detected text only</string>
     <string name="grant_camera_access">Grant camera access to translate what you see</string>
     <string name="no_voice_installed">No %1$s voice installed</string>
     <string name="install_voice">Install</string>
@@ -26,7 +26,7 @@
     <!-- History screen title (saved translations). -->
     <string name="history">History</string>
     <!-- Empty state when no translations have been saved yet. -->
-    <string name="history_empty">Translations you make will appear here</string>
+    <string name="history_empty">No translations yet</string>
     <!-- Clear-history action: removes every non-favorite entry. -->
     <string name="clear_history">Clear</string>
     <!-- History row subtitle: the language pair; %1$s source, %2$s target. -->
@@ -40,7 +40,9 @@
     <!-- Image translate: retry action after a failed image load. -->
     <string name="pick_another_image">Pick another image</string>
     <!-- Image translate: an image shared to / opened with the app exceeds the size limit. -->
-    <string name="shared_image_too_large">That image is too large to translate</string>
+    <string name="shared_image_too_large">Image is too large</string>
+    <!-- Image translate: shown while a picked image is decoding. -->
+    <string name="loading">Loading…</string>
     <!-- Placeholder in the translation output card before any input is typed. -->
     <string name="translation_placeholder">Translation will appear here</string>
     <!-- Mic status under the source field while audio is being captured. -->
@@ -49,4 +51,17 @@
     <string name="transcribing">Transcribing…</string>
     <!-- Error shown when microphone permission is denied for speech input. -->
     <string name="mic_permission_required">Microphone permission is required</string>
+    <!-- Speech recognizer error messages. -->
+    <string name="speech_unavailable">Speech recognition unavailable</string>
+    <string name="speech_start_failed">Couldn’t start speech recognition</string>
+    <string name="speech_error_audio">Audio recording error</string>
+    <string name="speech_error_client">Client error</string>
+    <string name="speech_error_permission">Microphone permission denied</string>
+    <string name="speech_error_network">Network error</string>
+    <string name="speech_error_network_timeout">Network timeout</string>
+    <string name="speech_error_no_match">No speech recognized</string>
+    <string name="speech_error_busy">Recognizer busy</string>
+    <string name="speech_error_server">Server error</string>
+    <string name="speech_error_timeout">No speech input</string>
+    <string name="speech_error_generic">Speech recognition error</string>
 </resources>

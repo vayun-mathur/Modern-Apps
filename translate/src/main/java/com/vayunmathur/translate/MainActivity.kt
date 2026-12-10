@@ -11,7 +11,6 @@ import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.util.DataStoreUtils
 import com.vayunmathur.library.xr.ui.SpatialAppHost
-import com.vayunmathur.translate.platform.MadladModel
 import com.vayunmathur.translate.platform.NllbModel
 import com.vayunmathur.translate.platform.SharedImageIntent
 import com.vayunmathur.translate.platform.TranslateViewModel

@@ -47,8 +47,8 @@ internal fun CameraPreviewLayer(
     val targetLang by viewModel.targetLang.collectAsState()
     val translationAvailable by viewModel.translationAvailable.collectAsState()
 
-    var camera by remember { mutableStateOf<androidx.camera.core.Camera?>(null) }
-    var provider by remember { mutableStateOf<androidx.camera.lifecycle.ProcessCameraProvider?>(null) }
+    val camera = remember { mutableStateOf<androidx.camera.core.Camera?>(null) }
+    val provider = remember { mutableStateOf<androidx.camera.lifecycle.ProcessCameraProvider?>(null) }
     var torchOn by remember { mutableStateOf(false) }
     var paused by remember { mutableStateOf(false) }
 
@@ -80,10 +80,10 @@ internal fun CameraPreviewLayer(
         return display?.rotation ?: Surface.ROTATION_0
     }
 
-    // Keyed on `camera` too: the first pass runs before binding completes, when
+    // Keyed on `camera.value` too: the first pass runs before binding completes, when
     // there is no CameraControl to talk to yet.
-    LaunchedEffect(camera, torchOn) {
-        camera?.cameraControl?.enableTorch(torchOn)
+    LaunchedEffect(camera.value, torchOn) {
+        camera.value?.cameraControl?.enableTorch(torchOn)
     }
 
     CameraBinding(
@@ -104,8 +104,8 @@ internal fun CameraPreviewLayer(
         frameH = frameH,
         overlays = overlays,
         frozenFrame = frozenFrame,
-        camera = remember { mutableStateOf(camera) }.also { it.value = camera },
-        provider = remember { mutableStateOf(provider) }.also { it.value = provider },
+        camera = camera,
+        provider = provider,
     )
 
     TranslationLoop(

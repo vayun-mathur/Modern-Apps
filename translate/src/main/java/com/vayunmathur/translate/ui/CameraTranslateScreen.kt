@@ -9,7 +9,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.library.ui.AppPermissionsGate
 import com.vayunmathur.library.ui.AppPermissionsSpec
-import com.vayunmathur.library.ui.DynamicTheme
 import com.vayunmathur.library.ui.IconCamera
 import com.vayunmathur.library.ui.PermissionRequirement
 import com.vayunmathur.translate.R

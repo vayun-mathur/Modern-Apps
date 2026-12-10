@@ -78,7 +78,7 @@ class TranslateScreensTest {
                 actions,
             )
         }
-        rule.onNodeWithText("Couldn’t load the translator. The model may not be downloaded yet, or it failed to start on this device.").assertIsDisplayed()
+        rule.onNodeWithText("Couldn’t load translator").assertIsDisplayed()
         rule.onNodeWithText("Retry").performClick()
         assertEquals(1, actions.retryLoad)
         assertTrue(rule.onAllNodesWithText("Loading translator…").fetchSemanticsNodes().isEmpty())
@@ -98,6 +98,8 @@ class TranslateScreensTest {
             )
         }
         rule.onNodeWithText("bonjour").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Clear").performClick()
+        assertEquals("", actions.typed)
         rule.onNodeWithText("Copy").performClick()
         assertEquals(1, actions.copy)
         rule.onNodeWithText("Speak").performClick()
@@ -245,7 +247,7 @@ class TranslateScreensTest {
         val actions = RecPicker()
         rule.setContent {
             LanguagePickerScreen(
-                LanguagePickerUiState(forSource = false, selectedCode = "en", query = "German"),
+                LanguagePickerUiState(forSource = false, selectedCode = "en", query = " German "),
                 actions,
             )
         }
@@ -288,7 +290,7 @@ class TranslateScreensTest {
     @Test
     fun `history empty state renders`() {
         rule.setContent { HistoryScreen(HistoryUiState(), RecHistory()) }
-        rule.onNodeWithText("Translations you make will appear here").assertIsDisplayed()
+        rule.onNodeWithText("No translations yet").assertIsDisplayed()
     }
 
     @Test

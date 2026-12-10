@@ -55,7 +55,7 @@ class SpeechAndTtsReadyTest {
             // Shadow says no service: the unavailable contract is the coverage.
             var error: String? = null
             recognizer.start("en", {}, {}, { error = it })
-            assertEquals("Speech recognition unavailable on this device", error)
+            assertEquals("Speech recognition unavailable", error)
             return
         }
         val partials = mutableListOf<String>()

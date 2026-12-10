@@ -214,7 +214,7 @@ class PlatformEnginesTest {
             onError = { error = it },
         )
         if (!recognizer.isAvailable()) {
-            assertEquals("Speech recognition unavailable on this device", error)
+            assertEquals("Speech recognition unavailable", error)
         }
         error = null
         recognizer.start(

@@ -30,7 +30,7 @@ fun LanguagePickerPage(
     val recentSourceCodes by viewModel.recentSourceLangs.collectAsState()
     val recentTargetCodes by viewModel.recentTargetLangs.collectAsState()
 
-    var query by remember { mutableStateOf("") }
+    var searchQuery by remember(forSource) { mutableStateOf("") }
 
     // Stale codes (removed from Languages.ALL since they were stored) resolve
     // to nothing rather than to the English fallback byCode would give.
@@ -44,7 +44,7 @@ fun LanguagePickerPage(
             forSource = forSource,
             selectedCode = if (forSource) sourceLang else targetLang,
             recents = recents,
-            query = query,
+            query = searchQuery,
         ),
         actions = object : LanguagePickerActions {
             override fun select(code: String) {
@@ -52,8 +52,8 @@ fun LanguagePickerPage(
                 onBack()
             }
 
-            override fun setQuery(text: String) {
-                query = text
+            override fun setQuery(query: String) {
+                searchQuery = query
             }
 
             override fun goBack() = onBack()
