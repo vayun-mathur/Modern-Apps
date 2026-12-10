@@ -122,4 +122,13 @@ class MetadataPreviews {
             )
         }
     }
+
+    @PreviewTest
+    @Preview(name = "7-loading", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview7Loading() {
+        DynamicTheme(darkTheme = true) {
+            UpdaterLoadingScreen()
+        }
+    }
 }

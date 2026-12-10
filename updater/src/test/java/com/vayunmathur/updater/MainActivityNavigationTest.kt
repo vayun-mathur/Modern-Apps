@@ -29,13 +29,14 @@ class MainActivityNavigationTest {
     }
 
     @Test
-    fun `navigation hosts the updater screen for the home route`() {
+    fun `navigation resolves loading to the updater screen for the home route`() {
         TestSysProps.setRunningBuild(dateUtcSeconds = 1000L)
         val app = ApplicationProvider.getApplicationContext<Application>()
         val viewModel = UpdaterViewModel(app)
         composeRule.setContent {
             DynamicTheme { Navigation(viewModel) }
         }
+        composeRule.waitUntil(timeoutMillis = 10_000) { viewModel.hasLoaded.value }
         composeRule.onNodeWithText("Check now").assertIsDisplayed()
         composeRule.onNodeWithText("Install updates automatically").assertIsDisplayed()
     }

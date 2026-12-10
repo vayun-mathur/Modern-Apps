@@ -10,6 +10,9 @@ import com.vayunmathur.library.util.DataStoreUtils
 import com.vayunmathur.updater.domain.UpdateComparison
 import com.vayunmathur.updater.domain.UpdateMetadata
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -22,47 +25,59 @@ class UpdaterViewModel(application: Application) : AndroidViewModel(application)
     private var meteredAllowedTouched = false
     private var manualCheckCompleted = false
 
+    private val _hasLoaded = MutableStateFlow(false)
+
+    /**
+     * True once initial running-build and persisted preference reads finish
+     * (even when the running build is unreadable or no check has ever run).
+     */
+    val hasLoaded: StateFlow<Boolean> = _hasLoaded.asStateFlow()
+
     var state by mutableStateOf(UpdaterUiState())
         private set
 
     init {
         viewModelScope.launch {
-            val current = SystemBuild.current()
-            val availableBuild = store.getStringAwait(UpdaterPreferences.AVAILABLE_BUILD)
-            val availableDate = store.getLongAwait(UpdaterPreferences.AVAILABLE_BUILD_DATE) ?: 0L
-            val persisted = if (!availableBuild.isNullOrEmpty() && availableDate > 0L) {
-                UpdateMetadata(availableBuild, availableDate)
-            } else {
-                null
+            try {
+                val current = SystemBuild.current()
+                val availableBuild = store.getStringAwait(UpdaterPreferences.AVAILABLE_BUILD)
+                val availableDate = store.getLongAwait(UpdaterPreferences.AVAILABLE_BUILD_DATE) ?: 0L
+                val persisted = if (!availableBuild.isNullOrEmpty() && availableDate > 0L) {
+                    UpdateMetadata(availableBuild, availableDate)
+                } else {
+                    null
+                }
+                // Restore the update an earlier check found, but only while it is still newer
+                // than what is running: after the reboot into it, the same persisted entry is
+                // stale and must not be offered again. An unreadable running build proves
+                // nothing either way, so nothing is offered then — the same fail-closed
+                // direction UpdateChecker and SystemBuild.current take — and the persisted
+                // entry is left in place for a later init that can read the build and judge
+                // it. Offering it sight-unseen would offer the very build the device may
+                // already have rebooted into.
+                val available = persisted?.takeIf {
+                    current != null && UpdateComparison.isNewer(current, it)
+                }
+                if (!manualCheckCompleted && persisted != null && available == null && current != null) {
+                    store.setString(UpdaterPreferences.AVAILABLE_BUILD, "")
+                    store.setLong(UpdaterPreferences.AVAILABLE_BUILD_DATE, 0L)
+                }
+                val loadedAutoInstall = store.getBooleanAwait(UpdaterPreferences.AUTO_INSTALL, default = true)
+                val loadedMeteredAllowed = store.getBooleanAwait(
+                    UpdaterPreferences.METERED_ALLOWED,
+                    default = false,
+                )
+                val loadedLastChecked = store.getLongAwait(UpdaterPreferences.LAST_CHECKED) ?: 0L
+                state = state.copy(
+                    currentBuild = current?.build.orEmpty(),
+                    available = if (manualCheckCompleted) state.available else available,
+                    autoInstall = if (autoInstallTouched) state.autoInstall else loadedAutoInstall,
+                    meteredAllowed = if (meteredAllowedTouched) state.meteredAllowed else loadedMeteredAllowed,
+                    lastCheckedMillis = if (manualCheckCompleted) state.lastCheckedMillis else loadedLastChecked,
+                )
+            } finally {
+                _hasLoaded.value = true
             }
-            // Restore the update an earlier check found, but only while it is still newer
-            // than what is running: after the reboot into it, the same persisted entry is
-            // stale and must not be offered again. An unreadable running build proves
-            // nothing either way, so nothing is offered then — the same fail-closed
-            // direction UpdateChecker and SystemBuild.current take — and the persisted
-            // entry is left in place for a later init that can read the build and judge
-            // it. Offering it sight-unseen would offer the very build the device may
-            // already have rebooted into.
-            val available = persisted?.takeIf {
-                current != null && UpdateComparison.isNewer(current, it)
-            }
-            if (!manualCheckCompleted && persisted != null && available == null && current != null) {
-                store.setString(UpdaterPreferences.AVAILABLE_BUILD, "")
-                store.setLong(UpdaterPreferences.AVAILABLE_BUILD_DATE, 0L)
-            }
-            val loadedAutoInstall = store.getBooleanAwait(UpdaterPreferences.AUTO_INSTALL, default = true)
-            val loadedMeteredAllowed = store.getBooleanAwait(
-                UpdaterPreferences.METERED_ALLOWED,
-                default = false,
-            )
-            val loadedLastChecked = store.getLongAwait(UpdaterPreferences.LAST_CHECKED) ?: 0L
-            state = state.copy(
-                currentBuild = current?.build.orEmpty(),
-                available = if (manualCheckCompleted) state.available else available,
-                autoInstall = if (autoInstallTouched) state.autoInstall else loadedAutoInstall,
-                meteredAllowed = if (meteredAllowedTouched) state.meteredAllowed else loadedMeteredAllowed,
-                lastCheckedMillis = if (manualCheckCompleted) state.lastCheckedMillis else loadedLastChecked,
-            )
         }
     }
 

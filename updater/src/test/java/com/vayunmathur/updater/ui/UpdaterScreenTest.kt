@@ -123,6 +123,15 @@ class UpdaterScreenTest {
     }
 
     @Test
+    fun `loading screen shows top bar without unknown-build or empty prompts`() {
+        rule.setContent { DynamicTheme { UpdaterLoadingScreen() } }
+        rule.onNodeWithText("System update").assertIsDisplayed()
+        rule.onNodeWithText("Not checked yet").assertDoesNotExist()
+        rule.onNodeWithText("Current build unknown").assertDoesNotExist()
+        rule.onNodeWithText("Check now").assertDoesNotExist()
+    }
+
+    @Test
     fun `mobile data toggle is disabled when auto-install is off`() {
         var metered: Boolean? = null
         setScreen(

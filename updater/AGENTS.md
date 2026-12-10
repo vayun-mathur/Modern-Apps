@@ -8,16 +8,16 @@ _Install: ./install updater (dev by default)._
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt
 - Deps: :library:work, :library:aosp-stubs, :library:xr
 - Metadata: metadata_data/updater.md (present)
-- Rust: no / screenshotTest: no
+- Rust: no / screenshotTest: yes
 
 ## Overview
 **Purpose:** Verified A/B OTA system updates — background check/download/apply to the inactive slot, release-key signature verification, idle-only reboot. Internet only for update traffic; metered-gated.
 **Key features:** `UpdateCheckWorker` polling → `UpdateChecker` → `OtaDownloader` (incremental plans) → `OtaInstaller`/`UpdateInstallService` → `IdleReboot`; `domain/` validates packages/metadata against the release key before anything is written.
-**Entry points:** `Route` → `MainActivity.kt` → `Navigation.kt` → `ui/UpdaterScreen.kt` → `platform/UpdateChecker.kt` → `domain/OtaPackageValidation.kt`.
+**Entry points:** `Route` (`Loading` / `Home`) → `MainActivity.kt` → `Navigation.kt` (`rememberLoadingNavBackStack` holds on `Route.Loading` / `ui/UpdaterLoadingScreen.kt` until `UpdaterViewModel.hasLoaded` flips true after initial build + preference reads, then resolves in place to `Route.Home`) → `ui/UpdaterScreen.kt` → `platform/UpdateChecker.kt` → `domain/OtaPackageValidation.kt`.
 
 ## Android XR (same APK on headsets)
 The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps `Navigation` in `:library:xr`'s `SpatialAppHost`: on headsets with spatial UI the updater UI renders in a spatial panel; everywhere else it renders directly, unchanged. The install service, boot/reboot receivers and other secondary entry points are untouched.
-**Gotchas:** Signature verification is the product — never weaken it for UX; failed updates must leave the device bootable (A/B invariant); screenshot tests off, verify on device.
+**Gotchas:** Signature verification is the product — never weaken it for UX; failed updates must leave the device bootable (A/B invariant).
 
 ## Key files
 ### Root — entry + navigation
@@ -49,6 +49,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/updater/service/UpdateInstallService.kt
 - com/vayunmathur/updater/notifications/UpdateNotifications.kt
 ### ui/ — updater surface
+- com/vayunmathur/updater/ui/UpdaterLoadingScreen.kt — stateless startup loading screen for `Route.Loading` (System update top bar, scaffold refresh indicator, empty content area)
 - com/vayunmathur/updater/ui/UpdaterScreen.kt
 
 ## Verify (this module only)

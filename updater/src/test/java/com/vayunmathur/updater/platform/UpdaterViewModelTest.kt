@@ -66,6 +66,7 @@ class UpdaterViewModelTest {
         store.setLong(UpdaterPreferences.LAST_CHECKED, 777L)
         val vm = UpdaterViewModel(app)
         awaitState(vm) { it.currentBuild == "2026090500" && it.lastCheckedMillis == 777L }
+        assertTrue(vm.hasLoaded.value)
         assertEquals("2026090500", vm.state.currentBuild)
         assertFalse(vm.state.autoInstall)
         assertTrue(vm.state.meteredAllowed)
@@ -136,6 +137,7 @@ class UpdaterViewModelTest {
         store.setLong(UpdaterPreferences.AVAILABLE_BUILD_DATE, 2000L)
         val vm = UpdaterViewModel(app)
         awaitState(vm) { it.lastCheckedMillis == 777L }
+        assertTrue(vm.hasLoaded.value)
         assertNull(vm.state.available)
         assertEquals("2026090700", store.getStringAwait(UpdaterPreferences.AVAILABLE_BUILD))
         assertEquals(2000L, store.getLongAwait(UpdaterPreferences.AVAILABLE_BUILD_DATE))

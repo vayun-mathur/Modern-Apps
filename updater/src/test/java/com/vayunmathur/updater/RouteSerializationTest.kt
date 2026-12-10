@@ -7,10 +7,15 @@ import kotlinx.serialization.json.Json
 class RouteSerializationTest {
 
     @Test
-    fun `the home route round-trips through its nav-key serializer`() {
-        val encoded = Json.encodeToString(Route.serializer(), Route.Home)
-        val decoded = Json.decodeFromString(Route.serializer(), encoded)
-        assertEquals(Route.Home, decoded)
-        assertEquals(Route.Home, Json.decodeFromString(Route.Home.serializer(), Json.encodeToString(Route.Home.serializer(), Route.Home)))
+    fun `every route round-trips through its nav-key serializer`() {
+        for (route in listOf(Route.Loading, Route.Home)) {
+            val encoded = Json.encodeToString(Route.serializer(), route)
+            val decoded = Json.decodeFromString(Route.serializer(), encoded)
+            assertEquals(route, decoded)
+        }
+        val encodedLoading = Json.encodeToString(Route.Loading.serializer(), Route.Loading)
+        assertEquals(Route.Loading, Json.decodeFromString(Route.Loading.serializer(), encodedLoading))
+        val encodedHome = Json.encodeToString(Route.Home.serializer(), Route.Home)
+        assertEquals(Route.Home, Json.decodeFromString(Route.Home.serializer(), encodedHome))
     }
 }
