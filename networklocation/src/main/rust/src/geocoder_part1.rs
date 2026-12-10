@@ -1,13 +1,16 @@
 impl Reader {
     #[cfg(unix)]
     fn open(fd: i32, offset: i64) -> Option<Reader> {
+        if offset < 0 {
+            return None;
+        }
         let dupfd = unsafe { libc::dup(fd) };
         if dupfd < 0 {
             return None;
         }
         // The mapping outlives the descriptor, so the dup'd fd is closed as soon as it is made.
         let file = unsafe { File::from_raw_fd(dupfd) };
-        Reader::map_file(&file, offset.max(0) as u64)
+        Reader::map_file(&file, offset as u64)
     }
 
     /// Host fallback: `fd` is an Android descriptor, meaningless off-device.
@@ -105,14 +108,14 @@ impl Reader {
     /// is found on ring 1, while something genuinely closer sits on ring 2. This keeps going
     /// until the next ring cannot possibly hold anything nearer than the best already seen.
     fn reverse(&mut self, lat: f64, lon: f64) -> Option<i32> {
-        if self.n == 0 {
+        if self.n == 0 || !lat.is_finite() || !lon.is_finite() {
             return None;
         }
-        let q_lat = to_e5(lat);
-        let q_lon = to_e5(lon);
+        let q_lat = to_e5(lat.clamp(-90.0, 90.0));
+        let q_lon = to_e5(((lon + 180.0).rem_euclid(360.0)) - 180.0);
         let row = (q_lat as i64 - MIN_LAT as i64) / CELL;
         let col = (q_lon as i64 - MIN_LON as i64) / CELL;
-        let lon_scale = lat.to_radians().cos();
+        let lon_scale = lat.clamp(-90.0, 90.0).to_radians().cos();
 
         let mut best_rec = -1i32;
         let mut best_dist = f64::MAX;
@@ -136,8 +139,14 @@ impl Reader {
                     let start = self.grid_start(gi);
                     let end = if gi + 1 < self.grid_count { self.grid_start(gi + 1) } else { self.n };
                     for i in start..end {
-                        let d_lat = (self.col(C_LAT, i) - q_lat) as f64;
-                        let d_lon = (self.col(C_LON, i) - q_lon) as f64 * lon_scale;
+                        let d_lat = (self.col(C_LAT, i) as i64 - q_lat as i64) as f64;
+                        let mut dl = self.col(C_LON, i) as i64 - q_lon as i64;
+                        if dl > 18_000_000 {
+                            dl -= 36_000_000;
+                        } else if dl < -18_000_000 {
+                            dl += 36_000_000;
+                        }
+                        let d_lon = dl as f64 * lon_scale;
                         let d = d_lat * d_lat + d_lon * d_lon;
                         if d < best_dist {
                             best_dist = d;

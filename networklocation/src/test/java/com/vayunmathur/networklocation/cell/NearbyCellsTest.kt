@@ -86,6 +86,7 @@ class NearbyCellsTest {
                 lte(ci = Int.MAX_VALUE), // CellInfo.UNAVAILABLE
                 lte(ci = 0),
                 lte(tac = Int.MAX_VALUE), // CellInfo.UNAVAILABLE
+                lte(tac = -1),
                 lte(),
             ),
         )

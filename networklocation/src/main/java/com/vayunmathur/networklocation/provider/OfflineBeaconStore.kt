@@ -54,13 +54,19 @@ class OfflineBeaconStore(context: Context) {
 
     private fun openStore(name: String, keep: (ParcelFileDescriptor) -> Unit): Long {
         val fd = OfflineDatabases.openReadOnly(appContext, name) ?: return 0L
-        keep(fd)
         // Standalone file: the reader's base offset is 0, unlike the old APK-asset path.
-        return WpsStoreNative.open(fd.fd, 0L, fd.statSize)
+        val opened = WpsStoreNative.open(fd.fd, 0L, fd.statSize)
+        if (opened == 0L) {
+            fd.close()
+            return 0L
+        }
+        keep(fd)
+        return opened
     }
 
     /**
-     * Reopen both stores if either handle is still 0 and its file has since appeared.
+     * Open any store whose handle is still 0 and whose file has since appeared, without tearing
+     * down an already-open healthy sibling store.
      *
      * The stores are downloaded on demand and nothing signals completion, so without this a
      * provider bound at boot keeps missing until the process restarts. Costs one stat per
@@ -68,11 +74,17 @@ class OfflineBeaconStore(context: Context) {
      */
     private fun reopenIfArrived() {
         synchronized(lock) {
-            val wifiArrived =
-                wifiHandle == 0L && OfflineDatabases.isPresent(appContext, OfflineDatabases.WIFI)
-            val cellArrived =
-                cellHandle == 0L && OfflineDatabases.isPresent(appContext, OfflineDatabases.CELL)
-            if (wifiArrived || cellArrived) open()
+            if (!WpsStoreNative.available) return
+            if (wifiHandle == 0L && OfflineDatabases.isPresent(appContext, OfflineDatabases.WIFI)) {
+                wifiPfd?.close()
+                wifiPfd = null
+                wifiHandle = openStore(OfflineDatabases.WIFI) { wifiPfd = it }
+            }
+            if (cellHandle == 0L && OfflineDatabases.isPresent(appContext, OfflineDatabases.CELL)) {
+                cellPfd?.close()
+                cellPfd = null
+                cellHandle = openStore(OfflineDatabases.CELL) { cellPfd = it }
+            }
         }
     }
 
@@ -168,7 +180,7 @@ class OfflineBeaconStore(context: Context) {
         const val ALTITUDE_FIELD = 3
 
         fun accuracyOf(stored: Double): Double =
-            if (stored < 0.0) UNKNOWN_ACCURACY_METERS else stored
+            if (!stored.isFinite() || stored < 0.0) UNKNOWN_ACCURACY_METERS else stored
 
         /** The native reader reports an absent altitude as NaN; null is the Kotlin shape. */
         fun altitudeOf(stored: Double): Double? =

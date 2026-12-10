@@ -201,4 +201,20 @@ class GeocodeServiceTest {
         assertNotNull(controller.get())
         controller.destroy()
     }
+
+    @Test
+    fun `zero maxResults returns immediately without appending addresses`() {
+        installDb()
+        val controller = Robolectric.buildService(GeocodeService::class.java).create()
+        val service = controller.get()
+        val addrs = mutableListOf<Address>()
+        assertNull(service.provider.onGetFromLocation(37.4215, -122.084, 0, params(), addrs))
+        assertNull(
+            service.provider.onGetFromLocationName(
+                "Main St, Springfield, CA, US", 0.0, 0.0, 0.0, 0.0, 0, params(), addrs,
+            ),
+        )
+        assertTrue(addrs.isEmpty())
+        controller.destroy()
+    }
 }

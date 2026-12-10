@@ -65,6 +65,7 @@ class NearbyCells(context: Context) {
         areaCode: Int,
     ): BeaconId.Cell? {
         if (mcc == null || mnc == null) return null
+        if (mcc < 0 || mnc < 0 || areaCode < 0) return null
         if (cellId == CellInfo.UNAVAILABLE.toLong() || cellId == CellInfo.UNAVAILABLE_LONG) {
             return null
         }

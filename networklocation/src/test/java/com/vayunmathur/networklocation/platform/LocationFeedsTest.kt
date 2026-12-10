@@ -100,4 +100,10 @@ class LocationFeedsTest {
         assertTrue(result.isSuccess)
         assertNull(result.getOrNull())
     }
+
+    @Test
+    fun `reverse geocode with out-of-range coordinates returns failure instead of throwing`() = runBlocking {
+        val result = reverseGeocode(context, 999.0, -122.084)
+        assertTrue(result.isFailure)
+    }
 }

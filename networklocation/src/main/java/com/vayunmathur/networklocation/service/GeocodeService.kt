@@ -22,6 +22,7 @@ import com.vayunmathur.networklocation.platform.OfflineDatabases
  * There is no online fallback, so until the download lands every request reports unavailable.
  */
 class GeocodeService : Service() {
+    private val lock = Any()
     private var pfd: ParcelFileDescriptor? = null
     private var handle: Long = 0L
 
@@ -34,8 +35,11 @@ class GeocodeService : Service() {
                 params: GeocoderParams,
                 addrs: MutableList<Address>,
             ): String? {
-                if (!ensureOpen()) return "geocoder database unavailable"
-                val flat = GeocoderNative.reverse(handle, latitude, longitude) ?: return null
+                if (maxResults <= 0) return null
+                val flat = synchronized(lock) {
+                    if (!ensureOpenLocked()) return "geocoder database unavailable"
+                    GeocoderNative.reverse(handle, latitude, longitude)
+                } ?: return null
                 if (flat.size >= GeocoderNative.FIELDS_PER_RESULT) {
                     addrs.add(flat.toAddress(0, params.locale))
                 }
@@ -52,7 +56,7 @@ class GeocodeService : Service() {
                 params: GeocoderParams,
                 addrs: MutableList<Address>,
             ): String? {
-                if (!ensureOpen()) return "geocoder database unavailable"
+                if (maxResults <= 0) return null
                 val limit = maxResults.coerceIn(1, 50)
                 val parts = locationName.split(",").map { it.trim() }.filter { it.isNotEmpty() }
 
@@ -60,21 +64,24 @@ class GeocodeService : Service() {
                 // Callers write the street part as "<number> <street>", but the index keys
                 // streets by name alone (the house number is a separate column), so retry
                 // without a leading house number when the verbatim street misses.
-                val flat = if (parts.size >= 4) {
-                    val country = parts[parts.size - 1]
-                    val state = parts[parts.size - 2]
-                    val city = parts[parts.size - 3]
-                    val street = parts[parts.size - 4]
-                    GeocoderNative.forward(handle, country, state, city, street, limit)
-                        ?.takeIf { it.isNotEmpty() }
-                        ?: streetWithoutHouseNumber(street)?.let {
-                            GeocoderNative.forward(handle, country, state, city, it, limit)
-                        }
-                } else {
-                    // Anything else is treated as a feature name. v2 had no name column, so a
-                    // query like "Golden Gate Park" could not be answered at all and this
-                    // returned nothing.
-                    GeocoderNative.searchName(handle, parts.firstOrNull() ?: locationName.trim(), limit)
+                val flat = synchronized(lock) {
+                    if (!ensureOpenLocked()) return "geocoder database unavailable"
+                    if (parts.size >= 4) {
+                        val country = parts[parts.size - 1]
+                        val state = parts[parts.size - 2]
+                        val city = parts[parts.size - 3]
+                        val street = parts[parts.size - 4]
+                        GeocoderNative.forward(handle, country, state, city, street, limit)
+                            ?.takeIf { it.isNotEmpty() }
+                            ?: streetWithoutHouseNumber(street)?.let {
+                                GeocoderNative.forward(handle, country, state, city, it, limit)
+                            }
+                    } else {
+                        // Anything else is treated as a feature name. v2 had no name column, so a
+                        // query like "Golden Gate Park" could not be answered at all and this
+                        // returned nothing.
+                        GeocoderNative.searchName(handle, parts.firstOrNull() ?: locationName.trim(), limit)
+                    }
                 } ?: return null
 
                 val stride = GeocoderNative.FIELDS_PER_RESULT
@@ -112,10 +119,9 @@ class GeocodeService : Service() {
      * so retry here: a single stat on the miss path is far cheaper than a geocode, and it
      * means the geocoder starts answering without waiting for a reboot.
      */
-    @Synchronized
-    private fun ensureOpen(): Boolean {
+    private fun ensureOpenLocked(): Boolean {
         if (handle == 0L && OfflineDatabases.isPresent(this, OfflineDatabases.GEOCODER)) {
-            openDatabase()
+            openDatabaseLocked()
         }
         return handle != 0L
     }
@@ -124,17 +130,32 @@ class GeocodeService : Service() {
      * (Re)open the geocoder DB. Safe to call again once a download completes: the previous
      * handle is released first, and a still-absent file just leaves the handle at 0.
      */
-    @Synchronized
     fun openDatabase() {
-        closeDatabase()
-        if (!GeocoderNative.available) return
-        val fd = OfflineDatabases.openReadOnly(this, OfflineDatabases.GEOCODER) ?: return
-        pfd = fd
-        handle = GeocoderNative.open(fd.fd, 0L, fd.statSize)
+        synchronized(lock) {
+            openDatabaseLocked()
+        }
     }
 
-    @Synchronized
+    private fun openDatabaseLocked() {
+        closeDatabaseLocked()
+        if (!GeocoderNative.available) return
+        val fd = OfflineDatabases.openReadOnly(this, OfflineDatabases.GEOCODER) ?: return
+        val opened = GeocoderNative.open(fd.fd, 0L, fd.statSize)
+        if (opened == 0L) {
+            fd.close()
+            return
+        }
+        pfd = fd
+        handle = opened
+    }
+
     private fun closeDatabase() {
+        synchronized(lock) {
+            closeDatabaseLocked()
+        }
+    }
+
+    private fun closeDatabaseLocked() {
         if (handle != 0L) {
             GeocoderNative.close(handle)
             handle = 0L

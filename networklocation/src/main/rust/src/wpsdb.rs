@@ -104,22 +104,23 @@ struct Src {
 impl Src {
     /// Same contract as the geocoder's `Src::read` (see `geocoder.rs`).
     fn read(&self, pos: u64, len: usize) -> Option<Vec<u8>> {
+        let off = self.base.checked_add(pos)?;
         let mut b = vec![0u8; len];
         #[cfg(unix)]
         {
             use std::os::unix::fs::FileExt;
-            self.file.read_exact_at(&mut b, self.base + pos).ok()?;
+            self.file.read_exact_at(&mut b, off).ok()?;
         }
         #[cfg(windows)]
         {
             use std::os::windows::fs::FileExt;
-            self.file.seek_read(&mut b, self.base + pos).ok()?;
+            self.file.seek_read(&mut b, off).ok()?;
         }
         #[cfg(not(any(unix, windows)))]
         {
             use std::io::{Read, Seek, SeekFrom};
             let mut f = self.file.try_clone().ok()?;
-            f.seek(SeekFrom::Start(self.base + pos)).ok()?;
+            f.seek(SeekFrom::Start(off)).ok()?;
             f.read_exact(&mut b).ok()?;
         }
         Some(b)
@@ -161,6 +162,9 @@ pub struct Reader {
 impl Reader {
     #[cfg(unix)]
     fn open(fd: i32, offset: i64) -> Option<Reader> {
+        if offset < 0 {
+            return None;
+        }
         let dupfd = unsafe { libc::dup(fd) };
         if dupfd < 0 {
             return None;
@@ -220,35 +224,37 @@ impl Reader {
             return None;
         }
 
-        let zeros_len_off = HIGH_OFF + high_len;
+        let zeros_len_off = HIGH_OFF.checked_add(high_len)?;
         let zeros_len = src.rd_u64(zeros_len_off)?;
-        let zeros_off = zeros_len_off + 8;
+        let zeros_off = zeros_len_off.checked_add(8)?;
         if zeros_len % 8 != 0 {
             return None;
         }
         // One sample per block, plus the leading zero. Bounded by high_len_bits, so a
         // corrupt length cannot make this allocate wildly.
-        let expect_zeros = (high_len_bits >> sample_log2) + 1;
+        let expect_zeros = (high_len_bits >> sample_log2).checked_add(1)?;
         if zeros_len / 8 != expect_zeros {
             return None;
         }
-        let zeros_raw = src.read(zeros_off, zeros_len as usize)?;
+        let zeros_raw = src.read(zeros_off, usize::try_from(zeros_len).ok()?)?;
         let zero_samples: Vec<u64> = zeros_raw
             .chunks_exact(8)
             .map(|c| u64::from_le_bytes([c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7]]))
             .collect();
 
-        let low_len_off = zeros_off + zeros_len;
+        let low_len_off = zeros_off.checked_add(zeros_len)?;
         let low_len = src.rd_u64(low_len_off)?;
-        let low_off = low_len_off + 8;
-        if low_len < (n * l as u64).div_ceil(8) {
+        let low_off = low_len_off.checked_add(8)?;
+        let low_bits = n.checked_mul(l as u64)?;
+        if low_len < low_bits.div_ceil(8) {
             return None;
         }
 
-        let payload_len_off = low_off + low_len;
+        let payload_len_off = low_off.checked_add(low_len)?;
         let payload_len = src.rd_u64(payload_len_off)?;
-        let payload_off = payload_len_off + 8;
-        if payload_len < (n * record_bits as u64).div_ceil(8) {
+        let payload_off = payload_len_off.checked_add(8)?;
+        let payload_bits = n.checked_mul(record_bits as u64)?;
+        if payload_len < payload_bits.div_ceil(8) {
             return None;
         }
 
@@ -256,12 +262,13 @@ impl Reader {
         // downloaded store, whose header parses fine and whose sizes are self-consistent;
         // without it the `high` mapping would extend past EOF and a probe into the missing
         // tail would raise SIGBUS rather than miss.
-        let need = src.base + payload_off + payload_len;
+        let need = src.base.checked_add(payload_off)?.checked_add(payload_len)?;
         if src.file.metadata().ok()?.len() < need {
             return None;
         }
 
-        let high = Map::new(&src.file, src.base + HIGH_OFF, high_len as usize)?;
+        let high_off = src.base.checked_add(HIGH_OFF)?;
+        let high = Map::new(&src.file, high_off, usize::try_from(high_len).ok()?)?;
 
         Some(Reader {
             src,

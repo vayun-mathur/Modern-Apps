@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.resume
 
 // 1s is deliberate and scoped to the foreground: the sole caller is the
@@ -42,10 +43,13 @@ fun locationUpdates(context: Context, provider: String): Flow<Location> = callba
         awaitClose { }
         return@callbackFlow
     }
-    lm.getLastKnownLocation(provider)?.let { trySend(it) }
+    runCatching { lm.getLastKnownLocation(provider) }.getOrNull()?.let { trySend(it) }
     val listener = LocationListener { trySend(it) }
-    lm.requestLocationUpdates(provider, UPDATE_INTERVAL_MS, 0f, listener, Looper.getMainLooper())
-    awaitClose { lm.removeUpdates(listener) }
+    val registered = runCatching {
+        lm.requestLocationUpdates(provider, UPDATE_INTERVAL_MS, 0f, listener, Looper.getMainLooper())
+        true
+    }.getOrDefault(false)
+    awaitClose { if (registered) runCatching { lm.removeUpdates(listener) } }
 }
 
 /**
@@ -57,15 +61,25 @@ suspend fun reverseGeocode(context: Context, lat: Double, lon: Double): Result<A
     val geocoder = Geocoder(context, Locale.getDefault())
     return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         suspendCancellableCoroutine { cont ->
-            geocoder.getFromLocation(lat, lon, 1, object : Geocoder.GeocodeListener {
-                override fun onGeocode(addresses: MutableList<Address>) {
-                    cont.resume(Result.success(addresses.firstOrNull()))
-                }
+            val resumed = AtomicBoolean(false)
+            fun finish(result: Result<Address?>) {
+                if (resumed.compareAndSet(false, true) && cont.isActive) cont.resume(result)
+            }
+            try {
+                geocoder.getFromLocation(lat, lon, 1, object : Geocoder.GeocodeListener {
+                    override fun onGeocode(addresses: MutableList<Address>) {
+                        finish(Result.success(addresses.firstOrNull()))
+                    }
 
-                override fun onError(errorMessage: String?) {
-                    cont.resume(Result.failure(IllegalStateException(errorMessage ?: "geocoder error")))
-                }
-            })
+                    override fun onError(errorMessage: String?) {
+                        finish(Result.failure(IllegalStateException(errorMessage ?: "geocoder error")))
+                    }
+                })
+            } catch (e: IllegalArgumentException) {
+                finish(Result.failure(e))
+            } catch (e: RuntimeException) {
+                finish(Result.failure(e))
+            }
         }
     } else {
         withContext(Dispatchers.IO) {

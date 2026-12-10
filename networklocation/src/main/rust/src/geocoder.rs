@@ -165,7 +165,9 @@ impl Column {
             let raw_len = be32(d, self.dir + b * 8)? as usize;
             let end = be32(d, self.dir + b * 8 + 4)? as usize;
             let start = if b == 0 { 0 } else { be32(d, self.dir + (b - 1) * 8 + 4)? as usize };
-            let raw = zstd_decompress(d.get(self.data + start..self.data + end)?, raw_len)?;
+            let s = self.data.checked_add(start)?;
+            let e = self.data.checked_add(end)?;
+            let raw = zstd_decompress(d.get(s..e)?, raw_len)?;
             let count = std::cmp::min(BLOCK, self.n - block * BLOCK) as usize;
             let mut vals = Vec::with_capacity(count);
             let (mut rp, mut prev) = (0usize, 0i32);
@@ -252,7 +254,9 @@ impl Dict {
         let range = (|| {
             let start = if b == 0 { 0 } else { be32(d, self.first_dir + (b - 1) * 4)? as usize };
             let end = be32(d, self.first_dir + b * 4)? as usize;
-            std::str::from_utf8(d.get(self.firsts + start..self.firsts + end)?).ok()
+            let s = self.firsts.checked_add(start)?;
+            let e = self.firsts.checked_add(end)?;
+            std::str::from_utf8(d.get(s..e)?).ok()
         })();
         range.unwrap_or("")
     }
@@ -267,16 +271,19 @@ impl Dict {
         let decoded = (|| {
             let start = if b == 0 { 0 } else { be32(d, self.block_dir + (b - 1) * 4)? as usize };
             let end = be32(d, self.block_dir + b * 4)? as usize;
-            let raw = zstd_decompress(d.get(self.data + start..self.data + end)?, 0)?;
+            let s = self.data.checked_add(start)?;
+            let e = self.data.checked_add(end)?;
+            let raw = zstd_decompress(d.get(s..e)?, 0)?;
             let want = self.per.min(self.count - b * self.per);
             let mut spans = Vec::with_capacity(want);
             let mut p = 0usize;
             for _ in 0..want {
                 let len = be32(&raw, p)? as usize;
                 p += 4;
-                raw.get(p..p + len)?;
-                spans.push((p as u32, len as u32));
-                p += len;
+                let end_p = p.checked_add(len)?;
+                raw.get(p..end_p)?;
+                spans.push((u32::try_from(p).ok()?, u32::try_from(len).ok()?));
+                p = end_p;
             }
             Some((raw, spans))
         })();
