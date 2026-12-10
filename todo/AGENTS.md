@@ -14,7 +14,7 @@ _Install: ./install todo (dev by default)._
 ## Overview
 **Purpose:** Offline task manager: lists, smart views (including Habits and Grocery), subtasks, priorities, timed due dates, repeats, reminders, natural-language quick add, widgets, calendar mirror, import/export, and E2EE sync via EverySync. A habit is a recurring task (`recurrence != null`); its completions are kept as local history so streaks survive the roll-forward.
 **Architecture / data-flow:** `ui/` (stateless `*Screen` + binding `*Page`) → `platform/TodoViewModel` / `platform/TodoEditor` → `data/TodoRepository` over Room (`Todo`, `TodoList`, `SyncSnapshot`, `HabitLog`). Pure logic lives in `domain/` (no Android): `TodoQuery` (views/sort/groups), `QuickAddParser`, `Recurrence`, `Completion`, `Habits` (streaks/rates from logged days), `Grocery` (quantity/unit parsing from titles), `Positions`, `DueDates`, `format/` (todo.txt, CSV, VTODO). `platform/TodoBackground` (started by `TodoApplication`) reacts to any data change: reminder alarms, digest, per-list channels, widgets, calendar mirror.
-**Entry points + reading order:** `Route` → `Navigation.kt` → `ui/TodoShell` → `ui/TodoListPage` → `platform/TodoViewModel` → `domain/TodoQuery` → `data/TodoRepository` → `sync/RelayTodoProvider`.
+**Entry points + reading order:** `Route` (`Loading` / `TodoList` / `TodoDetail` / `Settings` / dialog routes) → `Navigation.kt` → `ui/TodoShell` → `ui/TodoLoadingScreen` / `ui/TodoListPage` → `platform/TodoViewModel` → `domain/TodoQuery` → `data/TodoRepository` → `sync/RelayTodoProvider`. `Navigation` starts at `Route.Loading` (`TodoLoadingScreen`) until `TodoViewModel.hasLoaded` flips true once Room queries (todos, lists, habit logs) and startup settings (default view, showCompleted) emit, then resolves in place to `Route.TodoList(defaultView.key)`.
 
 ## One APK, two form factors (phone + watch)
 This module is the single Todo APK for phones and watches: same
@@ -68,6 +68,8 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - TodoQuery.kt, TodoView.kt, QuickAddParser.kt + QuickAddWords.kt, Recurrence.kt, Completion.kt, Habits.kt, Grocery.kt, DueDates.kt, DueBuckets.kt, Positions.kt, Reminders.kt, format/
 ### platform/
 - TodoViewModel.kt, TodoEditor.kt, TodoListUiContract.kt, TodoEditorUiContract.kt, TodoBackground.kt, IntentRouter.kt, TodoDataTransfer.kt, AppBackupAgent.kt
+### ui/
+- TodoLoadingScreen.kt, TodoShell.kt, TodoListPage.kt, TodoListScreen.kt, TodoDetailPage.kt, TodoDetailScreen.kt, SettingsPage.kt, SettingsScreen.kt, IntentEffect.kt
 ### ui/dialogs/
 - ListPickerDialog.kt, ListSectionPickerDialog.kt, ListEditDialog.kt, TodoDatePickerDialog.kt, TodoTimePickerDialog.kt, DeleteTodoDialog.kt, DeleteListDialog.kt, ImportConfirmDialog.kt (stateless dialog content for the dialog routes)
 ### sync/

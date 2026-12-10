@@ -120,6 +120,7 @@ class NavigationAndMainActivityTest {
     }
 
     @Test fun routeTypesAreDistinctNavKeys() {
+        assertEquals(Route.Loading, Json.decodeFromString<Route>(Json.encodeToString<Route>(Route.Loading)))
         assertEquals(Route.TodoList(TodoView.All.key), Route.TodoList("all"))
         assertTrue(Route.TodoList(TodoView.All.key) != Route.TodoList(TodoView.Inbox.key))
         // viewKey round-trips through TodoView and through serialization.

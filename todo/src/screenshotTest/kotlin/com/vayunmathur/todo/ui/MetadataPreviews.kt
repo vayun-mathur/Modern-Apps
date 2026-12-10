@@ -65,7 +65,7 @@ private fun at(offset: Int, h: Int, m: Int = 0) = DueDates.at(TODAY.plus(offset,
  * Everything here is a literal - no ViewModel, no database, no device - which is also what
  * makes the images reproducible from a clean checkout.
  *
- * Coverage: every `Route` destination is shown — `TodoList` (Today/All/search),
+ * Coverage: every `Route` destination is shown — `Loading`, `TodoList` (Today/All/search),
  * `TodoDetail` (editor), `Settings` and the dialog routes on phone, plus the main list on large-tablet.
  */
 class MetadataPreviews {
@@ -281,6 +281,15 @@ class MetadataPreviews {
     fun Preview16DigestTimeDialog() {
         DynamicTheme(darkTheme = true) {
             TodoTimePickerDialog(initial = LocalTime(8, 0), onConfirm = {}, onDismiss = {})
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "17-loading", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview17Loading() {
+        DynamicTheme(darkTheme = true) {
+            TodoLoadingScreen(title = "Today", onOpenDrawer = {}, onCreateTodo = {})
         }
     }
 }

@@ -6,6 +6,10 @@ import kotlinx.serialization.Serializable
 /** Navigation destinations for the todo app; the back stack is the source of truth for the selected view. */
 @Serializable
 sealed interface Route : NavKey {
+    /** Startup loading destination shown until initial tasks, lists, and default view load. */
+    @Serializable
+    data object Loading : Route
+
     /** The task list showing [viewKey] (a `TodoView.key`); the route is the source of truth for the selected view. */
     @Serializable
     data class TodoList(val viewKey: String) : Route

@@ -68,23 +68,68 @@ class TodoViewModel(
     }
 
     private val _hasLoadedTodos = MutableStateFlow(false)
+    private val _hasLoadedLists = MutableStateFlow(false)
+    private val _hasLoadedHabitLogs = MutableStateFlow(false)
 
     /** Flips true once the todos DAO emits at least once; the list starts empty. */
     val hasLoadedTodos: StateFlow<Boolean> = _hasLoadedTodos.asStateFlow()
 
+    /** The user's configured default view, or null until DataStore emits its first value. */
+    val defaultView: StateFlow<TodoView?> = settings.defaultView
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    private val showCompletedState: StateFlow<Boolean?> = settings.showCompleted
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /**
+     * Flips true once the initial Room queries (todos, lists, habit logs) and startup
+     * settings (default view, showCompleted) have all emitted at least once — even when
+     * the database is empty.
+     */
+    val hasLoaded: StateFlow<Boolean> =
+        combine(
+            _hasLoadedTodos,
+            _hasLoadedLists,
+            _hasLoadedHabitLogs,
+            defaultView,
+            showCompletedState,
+        ) { todosLoaded, listsLoaded, logsLoaded, initialView, showDone ->
+            todosLoaded && listsLoaded && logsLoaded && initialView != null && showDone != null
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
     val todos: StateFlow<List<Todo>> = repository.todos
         .onEach { _hasLoadedTodos.value = true }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyList())
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     val lists: StateFlow<List<TodoList>> = repository.lists
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyList())
+        .onEach { _hasLoadedLists.value = true }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     /** Local-only habit history, grouped for streak computation in [modelFor]. */
     val habitLogs = repository.habitLogs
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyList())
+        .onEach { _hasLoadedHabitLogs.value = true }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     private data class Params(val query: String, val sort: SortMode, val now: Long)
 
     private val params = combine(searchQuery, sort, clock) { q, s, now -> Params(q, s, now) }
+
+    private fun buildModel(
+        view: TodoView,
+        todos: List<Todo>,
+        lists: List<TodoList>,
+        query: String,
+        sort: SortMode,
+        now: Long,
+        showDone: Boolean,
+        logs: List<com.vayunmathur.todo.data.HabitLog>,
+    ): Pair<TodoListModel, Long> {
+        val zone = TimeZone.currentSystemDefault()
+        val streaks = habitStreaks(todos, logs, now, zone)
+        val built = TodoQuery.build(
+            TodoQuery.Input(todos, lists, view, query, sort, now, zone, habitStreaks = streaks),
+        )
+        return (if (showDone) built else built.copy(completed = emptyList())) to now
+    }
 
     /**
      * The list model for [view] (the view named by the current `Route.TodoList` entry).
@@ -92,19 +137,25 @@ class TodoViewModel(
      * derived from it, never from persisted view state. Each call creates a flow
      * scoped to [viewModelScope]; pages should remember one instance per view.
      */
-    fun modelFor(view: TodoView): StateFlow<Pair<TodoListModel, Long>> =
-        combine(todos, lists, params, settings.showCompleted, habitLogs) { todos, lists, p, showDone, logs ->
-            val zone = TimeZone.currentSystemDefault()
-            val streaks = habitStreaks(todos, logs, p.now, zone)
-            val built = TodoQuery.build(
-                TodoQuery.Input(todos, lists, view, p.query, p.sort, p.now, zone, habitStreaks = streaks),
-            )
-            (if (showDone) built else built.copy(completed = emptyList())) to p.now
+    fun modelFor(view: TodoView): StateFlow<Pair<TodoListModel, Long>> {
+        val initial = buildModel(
+            view = view,
+            todos = todos.value,
+            lists = lists.value,
+            query = searchQuery.value,
+            sort = sort.value,
+            now = System.currentTimeMillis(),
+            showDone = showCompletedState.value ?: true,
+            logs = habitLogs.value,
+        )
+        return combine(todos, lists, params, settings.showCompleted, habitLogs) { todos, lists, p, showDone, logs ->
+            buildModel(view, todos, lists, p.query, p.sort, p.now, showDone, logs)
         }.stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
-            TodoListModel() to System.currentTimeMillis(),
+            initial,
         )
+    }
 
     /** Open-task counts per view, for the drawer badges. */
     val counts: StateFlow<Map<TodoView, Int>> = combine(todos, lists, clock) { todos, lists, now ->

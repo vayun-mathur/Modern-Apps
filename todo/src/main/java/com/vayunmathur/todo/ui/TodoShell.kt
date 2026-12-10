@@ -35,7 +35,8 @@ fun TodoShell(
     // The selected view lives in the back stack: the deepest TodoList entry is
     // the list underneath any detail/settings entry pushed on top of it.
     val currentRoute = backStack.backStack.filterIsInstance<Route.TodoList>().lastOrNull()
-    val view = currentRoute?.let { TodoView.fromKey(it.viewKey) } ?: TodoView.Inbox
+    val defaultView by viewModel.defaultView.collectAsStateWithLifecycle()
+    val view = currentRoute?.let { TodoView.fromKey(it.viewKey) } ?: defaultView ?: TodoView.Today
     val counts by viewModel.counts.collectAsStateWithLifecycle()
     val lists by viewModel.lists.collectAsStateWithLifecycle()
     val tags by viewModel.tags.collectAsStateWithLifecycle()

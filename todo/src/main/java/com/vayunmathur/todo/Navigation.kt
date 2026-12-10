@@ -10,10 +10,12 @@ import com.vayunmathur.library.util.DetailPage
 import com.vayunmathur.library.util.DialogPage
 import com.vayunmathur.library.util.ListDetailPage
 import com.vayunmathur.library.util.ListPage
+import com.vayunmathur.library.util.LoadingPage
 import com.vayunmathur.library.util.LocalNavResultRegistry
 import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.MorphPage
-import com.vayunmathur.library.util.rememberNavBackStack
+import com.vayunmathur.library.util.rememberLoadingNavBackStack
+import com.vayunmathur.todo.data.newSyncId
 import com.vayunmathur.todo.domain.TodoView
 import com.vayunmathur.todo.platform.TodoViewModel
 import com.vayunmathur.todo.ui.BULK_RESULT_KEY
@@ -21,6 +23,7 @@ import com.vayunmathur.todo.ui.IntentEffect
 import com.vayunmathur.todo.ui.SettingsPage
 import com.vayunmathur.todo.ui.TodoDetailPage
 import com.vayunmathur.todo.ui.TodoListPage
+import com.vayunmathur.todo.ui.TodoLoadingScreen
 import com.vayunmathur.todo.ui.TodoShell
 import com.vayunmathur.todo.ui.dialogs.DeleteListDialog
 import com.vayunmathur.todo.ui.dialogs.DeleteTodoDialog
@@ -31,22 +34,43 @@ import com.vayunmathur.todo.ui.dialogs.ListSectionPickerDialog
 import com.vayunmathur.todo.ui.dialogs.TodoDatePickerDialog
 import com.vayunmathur.todo.ui.dialogs.TodoTimePickerDialog
 import com.vayunmathur.todo.ui.rememberTodoShellState
+import com.vayunmathur.todo.ui.viewTitle
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalTime
 
 @Composable
 fun Navigation(todoViewModel: TodoViewModel) {
-    // The initial route is the user's default view. Wait for its first emission
-    // so the retained back stack is created with that view, not a placeholder;
-    // later default-view changes do not rewrite the live stack.
-    val defaultView by todoViewModel.settings.defaultView
-        .collectAsStateWithLifecycle(initialValue = null)
-    val initialView = defaultView ?: return
-    val backStack = rememberNavBackStack<Route>(Route.TodoList(initialView.key))
+    // Start on Route.Loading until initial tasks, lists, habit logs, and startup
+    // settings (including defaultView) have emitted, then resolve in place to the
+    // user's default view; later default-view changes do not rewrite the live stack.
+    val hasLoaded by todoViewModel.hasLoaded.collectAsStateWithLifecycle()
+    val defaultView by todoViewModel.defaultView.collectAsStateWithLifecycle()
+    val backStack =
+        rememberLoadingNavBackStack<Route>(
+            loading = Route.Loading,
+            ready = hasLoaded,
+            target = { Route.TodoList((defaultView ?: TodoView.Today).key) },
+        )
     val shell = rememberTodoShellState()
     IntentEffect(backStack, todoViewModel)
     TodoShell(shell, todoViewModel, backStack) {
         MainNavigation(backStack) {
+            entry<Route.Loading>(metadata = LoadingPage()) {
+                val searchQuery by todoViewModel.searchQuery.collectAsStateWithLifecycle()
+                val sort by todoViewModel.sort.collectAsStateWithLifecycle()
+                val lists by todoViewModel.lists.collectAsStateWithLifecycle()
+                val title = defaultView?.let { viewTitle(it, lists) }
+                TodoLoadingScreen(
+                    title = title,
+                    searchQuery = searchQuery,
+                    sort = sort,
+                    showMenu = !shell.permanent,
+                    onSearchQueryChange = todoViewModel::setSearchQuery,
+                    onOpenDrawer = shell::openDrawer,
+                    onSort = todoViewModel::setSort,
+                    onCreateTodo = { backStack.add(Route.TodoDetail(0, newSyncId())) },
+                )
+            }
             entry<Route.TodoList>(metadata = ListPage()) { route ->
                 TodoListPage(
                     backStack,

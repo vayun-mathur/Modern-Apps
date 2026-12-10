@@ -39,7 +39,7 @@ fun TodoListPage(
     val query by viewModel.searchQuery.collectAsStateWithLifecycle()
     val sort by viewModel.sort.collectAsStateWithLifecycle()
     val lists by viewModel.lists.collectAsStateWithLifecycle()
-    val hasLoaded by viewModel.hasLoadedTodos.collectAsStateWithLifecycle()
+    val hasLoaded by viewModel.hasLoaded.collectAsStateWithLifecycle()
     val quickAddRequest by viewModel.quickAddRequest.collectAsStateWithLifecycle()
     var bulkClearSignal by remember { mutableIntStateOf(0) }
     ResultEffect<Boolean>(com.vayunmathur.todo.ui.BULK_RESULT_KEY) { bulkClearSignal++ }

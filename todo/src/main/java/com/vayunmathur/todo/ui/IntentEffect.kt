@@ -17,14 +17,20 @@ fun IntentEffect(backStack: NavBackStack<Route>, viewModel: TodoViewModel) {
     LaunchedEffect(request) {
         when (val r = request ?: return@LaunchedEffect) {
             is IntentRouter.Request.OpenTask -> viewModel.idForSyncId(r.syncId)?.let { id ->
-                backStack.reset(Route.TodoList(currentViewKey(backStack)), Route.TodoDetail(id))
+                if (Route.Loading in backStack.backStack) {
+                    backStack.pushOrReplace(Route.TodoDetail(id))
+                } else {
+                    backStack.reset(Route.TodoList(currentViewKey(backStack)), Route.TodoDetail(id))
+                }
             }
             is IntentRouter.Request.OpenView -> {
                 viewModel.clearSearchQuery()
                 backStack.reset(Route.TodoList(TodoView.fromKey(r.viewKey).key))
             }
             is IntentRouter.Request.QuickAdd -> {
-                backStack.reset(Route.TodoList(currentViewKey(backStack)))
+                if (Route.Loading !in backStack.backStack) {
+                    backStack.reset(Route.TodoList(currentViewKey(backStack)))
+                }
                 viewModel.requestQuickAdd(r.text)
             }
         }
