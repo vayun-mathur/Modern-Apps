@@ -87,8 +87,11 @@ private fun PoiIndex.Mapped.skipWord(i: Int): Int {
     return j
 }
 
-private fun PoiIndex.Mapped.entryWord(i: Int): IntRange? =
-    wordRange(nameOff(entryOrdinal(i)), entryWordIdx(i))
+private fun PoiIndex.Mapped.entryWord(i: Int): IntRange? {
+    val ordinal = entryOrdinal(i)
+    if (ordinal !in 0 until count) return null
+    return wordRange(nameOff(ordinal), entryWordIdx(i))
+}
 
 /** ASCII-lowercased byte compare of the word at [range] against [key]. */
 private fun PoiIndex.Mapped.compareWord(range: IntRange, key: ByteArray): Int {

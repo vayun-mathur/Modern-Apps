@@ -113,11 +113,15 @@ internal fun MapSheetEffects(
         // (toFeature1 is a companion extension; the with() scopes it.)
         if (candidates.isEmpty()) return@LaunchedEffect
         val parsed = candidates.mapNotNull { raw ->
-            runCatching {
+            try {
                 kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                     com.vayunmathur.maps.data.parse(raw)
                 }
-            }.getOrNull()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
         }
         val upgrade = com.vayunmathur.maps.ui.map.adminUpgradeFor(place, parsed)
         // The selection may have moved on while parsing; only upgrade the
@@ -163,7 +167,7 @@ internal fun MapSheetEffects(
     // found what they were looking for by pointing at it. Guarded the same way
     // as the sheet effects below: in wide mode the panel reads this state directly.
     LaunchedEffect(selectedFeature, wide) {
-        if (!wide && selectedFeature != null && sheetRoutes.last() is SheetRoute.Search) {
+        if (!wide && selectedFeature != null && sheetRoutes.lastOrNull() is SheetRoute.Search) {
             backStack.popSheetRoute()
         }
     }

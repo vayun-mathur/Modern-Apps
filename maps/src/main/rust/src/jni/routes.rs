@@ -76,26 +76,32 @@ pub(crate) fn ensure_traffic_loaded(
     let (lat_idx, lon_idx, packed) = traffic_square(lat_e7, lon_e7);
 
     {
-        let mut meta = traffic_meta().lock().unwrap();
+        let mut meta = traffic_meta().lock().unwrap_or_else(|e| e.into_inner());
         if meta.requested.contains(&packed) {
             return;
         }
         meta.requested.push(packed);
     }
 
-    let _ = env.call_method(
-        thiz,
-        jni_str!("fetchTrafficData"),
-        jni_sig!("(DDDDIZ)V"),
-        &[
-            JValue::Double(lat_idx as f64),
-            JValue::Double(lon_idx as f64),
-            JValue::Double(lat_idx as f64 + 1.0),
-            JValue::Double(lon_idx as f64 + 1.0),
-            JValue::Int(packed as i32),
-            JValue::Bool(force_async),
-        ],
-    );
+    if env
+        .call_method(
+            thiz,
+            jni_str!("fetchTrafficData"),
+            jni_sig!("(DDDDIZ)V"),
+            &[
+                JValue::Double(lat_idx as f64),
+                JValue::Double(lon_idx as f64),
+                JValue::Double(lat_idx as f64 + 1.0),
+                JValue::Double(lon_idx as f64 + 1.0),
+                JValue::Int(packed as i32),
+                JValue::Bool(force_async),
+            ],
+        )
+        .is_err()
+        && env.exception_check()
+    {
+        env.exception_clear();
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -142,7 +148,7 @@ jni_fn! { Java_com_vayunmathur_maps_util_OfflineRouter_findRouteNative -> jobjec
     let speeds: TrafficSpeeds = traffic_speeds().read().map(|m| m.clone()).unwrap_or_default();
 
     let state_mutex = route_state();
-    let mut state = state_mutex.lock().unwrap();
+    let mut state = state_mutex.lock().unwrap_or_else(|e| e.into_inner());
     let RouteState { scratch, heap } = &mut *state;
 
     // prepare + search need the JNI env for the driving traffic prefetch.

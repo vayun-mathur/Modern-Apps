@@ -133,8 +133,9 @@ object NavigationSessionManager {
 
     private lateinit var appContext: Context
 
-    private var polylineIndex: PolylineIndex? = null
-    private var destination: GeoPoint? = null
+    private val stateLock = Any()
+    @Volatile private var polylineIndex: PolylineIndex? = null
+    @Volatile private var destination: GeoPoint? = null
     private var lastSegmentIndex: Int = 0
     private var offRouteSinceMs: Long? = null
     private var lastRecalcMs: Long = 0L
@@ -184,13 +185,15 @@ object NavigationSessionManager {
         )
         // One emission, so an observer never sees a route from this session paired with a
         // destination from the last one.
-        _session.value = NavSession(route = route, travelMode = mode, destinationName = destinationLabel)
-        this.destination = destination
-        polylineIndex = PolylineIndex(route)
-        lastSegmentIndex = 0
-        offRouteSinceMs = null
-        recalcAttempts = 0
-        _state.value = NavState.Starting
+        synchronized(stateLock) {
+            _session.value = NavSession(route = route, travelMode = mode, destinationName = destinationLabel)
+            this.destination = destination
+            polylineIndex = PolylineIndex(route)
+            lastSegmentIndex = 0
+            offRouteSinceMs = null
+            recalcAttempts = 0
+            _state.value = NavState.Starting
+        }
         startLocationCollection()
     }
 
@@ -208,12 +211,15 @@ object NavigationSessionManager {
         // when the service is destroyed; this is the in-process equivalent
         // for stop-without-service-teardown paths.
         NavigationTts.reset()
-        polylineIndex = null
-        _session.value = NavSession()
-        destination = null
-        lastSegmentIndex = 0
-        offRouteSinceMs = null
-        _state.value = NavState.Idle
+        synchronized(stateLock) {
+            polylineIndex = null
+            _session.value = NavSession()
+            destination = null
+            lastSegmentIndex = 0
+            offRouteSinceMs = null
+            recalcAttempts = 0
+            _state.value = NavState.Idle
+        }
     }
 
     // ----------------------------------------------------------------
@@ -253,6 +259,7 @@ object NavigationSessionManager {
             override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
         }
         registeredLocationListener = locListener
+        val mainLooper = android.os.Looper.getMainLooper()
         runCatching {
             if (lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
                 lm.requestLocationUpdates(
@@ -260,17 +267,21 @@ object NavigationSessionManager {
                     LOCATION_MIN_TIME_MS,
                     LOCATION_MIN_DISTANCE_M,
                     locListener,
+                    mainLooper,
                 )
             }
+        }.onFailure { Log.error(TAG, "GPS requestLocationUpdates failed", it) }
+        runCatching {
             if (lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
                 lm.requestLocationUpdates(
                     LocationManager.NETWORK_PROVIDER,
                     LOCATION_MIN_TIME_MS,
                     LOCATION_MIN_DISTANCE_M,
                     locListener,
+                    mainLooper,
                 )
             }
-        }.onFailure { Log.error(TAG, "requestLocationUpdates failed", it) }
+        }.onFailure { Log.error(TAG, "Network requestLocationUpdates failed", it) }
 
         // Compass fusion for the stationary case (start-of-route, traffic stop).
         val sensorListener = object : SensorEventListener {
@@ -279,14 +290,15 @@ object NavigationSessionManager {
             private val rot = FloatArray(9)
             private val angles = FloatArray(3)
             override fun onSensorChanged(event: SensorEvent) {
+                if (event.values.size < 3) return
                 when (event.sensor.type) {
-                    Sensor.TYPE_ACCELEROMETER -> event.values.copyInto(accel)
-                    Sensor.TYPE_MAGNETIC_FIELD -> event.values.copyInto(mag)
+                    Sensor.TYPE_ACCELEROMETER -> event.values.copyInto(accel, endIndex = 3)
+                    Sensor.TYPE_MAGNETIC_FIELD -> event.values.copyInto(mag, endIndex = 3)
                 }
                 if (SensorManager.getRotationMatrix(rot, null, accel, mag)) {
                     SensorManager.getOrientation(rot, angles)
                     val az = Math.toDegrees(angles[0].toDouble()).toFloat()
-                    compassBearing = (az + FULL_CIRCLE_DEG) % FULL_CIRCLE_DEG
+                    if (az.isFinite()) compassBearing = (az + FULL_CIRCLE_DEG) % FULL_CIRCLE_DEG
                 }
             }
             override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
@@ -324,59 +336,52 @@ object NavigationSessionManager {
     // ----------------------------------------------------------------
 
     private fun handleLocation(location: Location) {
-        // Once we've Arrived (or hit a terminal Failed state) we want fixes
-        // to stop driving the state machine — otherwise normal GPS jitter
-        // (±10 m around the destination) flicks the user back into
-        // Navigating and re-enqueues the service's 8s self-stop timer.
-        if (_state.value is NavState.Arrived || _state.value is NavState.Failed) return
-
-        val index = polylineIndex ?: return
+        if (!location.latitude.isFinite() || !location.longitude.isFinite()) return
         val position = GeoPoint(longitude = location.longitude, latitude = location.latitude)
-        val snap = index.snap(position, lastSegmentIndex)
-        lastSegmentIndex = snap.segmentIndex
-
         val bearing = chooseBearing(location)
-        val progress = index.deriveProgress(
-            snap,
-            courseOverGround = bearing,
-            speedMps = if (location.hasSpeed()) location.speed else 0f,
-        )
+        val speedMps = if (location.hasSpeed() && location.speed.isFinite()) location.speed else 0f
 
-        // Arrival check first — once arrived, stop processing and let the UI
-        // show its end-of-trip card before being torn down.
-        if (progress.distanceRemaining <= ARRIVAL_RADIUS_M) {
-            _state.value = NavState.Arrived
-            // Drop the location subscription so subsequent fixes can't
-            // un-arrive us. The service's auto-cleanup timer takes over.
+        var arrived = false
+        var recalcFrom: GeoPoint? = null
+        synchronized(stateLock) {
+            if (_state.value is NavState.Arrived || _state.value is NavState.Failed ||
+                _state.value is NavState.Idle
+            ) return
+            val index = polylineIndex ?: return
+            val snap = index.snap(position, lastSegmentIndex)
+            lastSegmentIndex = snap.segmentIndex
+            val progress = index.deriveProgress(snap, courseOverGround = bearing, speedMps = speedMps)
+
+            if (progress.distanceRemaining <= ARRIVAL_RADIUS_M) {
+                _state.value = NavState.Arrived
+                arrived = true
+                return@synchronized
+            }
+
+            val now = System.currentTimeMillis()
+            if (_session.value.travelMode != TravelMode.TRANSIT && snap.distanceOffRoute > OFF_ROUTE_THRESHOLD_M) {
+                val since = offRouteSinceMs ?: now.also { offRouteSinceMs = it }
+                val canRecalc = (now - lastRecalcMs) >= RECALC_COOLDOWN_MS && recalcAttempts < MAX_RECALC_ATTEMPTS
+                if (now - since >= OFF_ROUTE_DEBOUNCE_MS && canRecalc && _state.value !is NavState.Recalculating) {
+                    recalcFrom = position
+                    return@synchronized
+                }
+            } else {
+                offRouteSinceMs = null
+            }
+
+            _state.value = NavState.Navigating(progress)
+        }
+        if (arrived) {
             stopLocationCollection()
-            return
-        }
-
-        // Off-route detection + debounced recalc. Skip for transit — a
-        // train/bus rider is genuinely "off" the polyline most of the
-        // trip (tunnels, GPS drift inside a vehicle), and a recalc would
-        // replace the planned transit route with a walking route mid-trip.
-        val now = System.currentTimeMillis()
-        if (_session.value.travelMode != TravelMode.TRANSIT && snap.distanceOffRoute > OFF_ROUTE_THRESHOLD_M) {
-            val since = offRouteSinceMs ?: run {
-                offRouteSinceMs = now
-                now
-            }
-            val elapsed = now - since
-            val canRecalc = (now - lastRecalcMs) >= RECALC_COOLDOWN_MS && recalcAttempts < MAX_RECALC_ATTEMPTS
-            if (elapsed >= OFF_ROUTE_DEBOUNCE_MS && canRecalc && _state.value !is NavState.Recalculating) {
-                triggerRecalculate(position)
-                return
-            }
         } else {
-            offRouteSinceMs = null
+            recalcFrom?.let { triggerRecalculate(it) }
         }
-
-        _state.value = NavState.Navigating(progress)
     }
 
     private fun chooseBearing(location: Location): Float = when {
-        location.hasBearing() && location.hasSpeed() && location.speed >= GPS_COURSE_MIN_SPEED_MPS ->
+        location.hasBearing() && location.bearing.isFinite() &&
+            location.hasSpeed() && location.speed.isFinite() && location.speed >= GPS_COURSE_MIN_SPEED_MPS ->
             location.bearing
         else -> compassBearing
     }
@@ -386,67 +391,60 @@ object NavigationSessionManager {
     // ----------------------------------------------------------------
 
     private fun triggerRecalculate(from: GeoPoint) {
-        val dest = destination ?: return
-        val mode = _session.value.travelMode ?: return
-        Log.status(TAG, "off-route; recalculating from $from to $dest (attempt ${recalcAttempts + 1})")
-        _state.value = NavState.Recalculating
-        recalcAttempts++
-        lastRecalcMs = System.currentTimeMillis()
+        val dest: GeoPoint
+        val mode: TravelMode
+        val destName: String
+        val attempt: Int
+        synchronized(stateLock) {
+            dest = destination ?: return
+            mode = _session.value.travelMode ?: return
+            destName = _session.value.destinationName ?: "Destination"
+            _state.value = NavState.Recalculating
+            recalcAttempts++
+            attempt = recalcAttempts
+            lastRecalcMs = System.currentTimeMillis()
+        }
+        Log.status(TAG, "off-route; recalculating from $from to $dest (attempt $attempt)")
         recalcJob?.cancel()
         recalcJob = scope.launch {
-            val newRoute = runCatching {
-                // Wrap the existing destination + current pos into a Route
-                // request the same way the bottom sheet does.
-                val fromFeature = SpecificFeature.GenericPlace(
-                    name = "From",
-                    phone = null,
-                    website = null,
-                    openingHours = null,
-                    position = from,
-                )
-                val toFeature = SpecificFeature.GenericPlace(
-                    name = _session.value.destinationName ?: "Destination",
-                    phone = null,
-                    website = null,
-                    openingHours = null,
-                    position = dest,
-                )
+            val newRoute = try {
+                val fromFeature = SpecificFeature.GenericPlace("From", null, null, null, from)
+                val toFeature = SpecificFeature.GenericPlace(destName, null, null, null, dest)
                 val routeFeature = SpecificFeature.Route(listOf(fromFeature, toFeature))
                 OfflineRouterRoadRoutes.getRouteMulti(appContext, routeFeature, from, mode)
-            }.getOrNull()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
 
-            if (newRoute == null) {
-                Log.status(TAG, "recalc failed")
-                if (recalcAttempts >= MAX_RECALC_ATTEMPTS) {
-                    _state.value = NavState.Failed("Could not recalculate route")
-                } else {
-                    // Don't immediately rip the user back to Failed — drop
-                    // back into Navigating on the old route; the next off-route
-                    // window may succeed.
-                    offRouteSinceMs = null
+            var applied = false
+            synchronized(stateLock) {
+                if (_state.value is NavState.Idle || _state.value is NavState.Arrived ||
+                    _state.value is NavState.Failed
+                ) {
+                    return@synchronized
                 }
-                return@launch
+                if (newRoute == null) {
+                    Log.status(TAG, "recalc failed")
+                    if (recalcAttempts >= MAX_RECALC_ATTEMPTS) {
+                        _state.value = NavState.Failed("Could not recalculate route")
+                    } else {
+                        offRouteSinceMs = null
+                    }
+                    return@synchronized
+                }
+                _session.value = _session.value.copy(route = newRoute)
+                polylineIndex = PolylineIndex(newRoute)
+                lastSegmentIndex = 0
+                offRouteSinceMs = null
+                recalcAttempts = 0
+                applied = true
             }
-
-            // If the user reached the destination while the recalc was in
-            // flight, drop the recalc result on the floor — otherwise we'd
-            // overwrite the (still-valid) Arrived state with a fresh,
-            // longer route and the user would be "un-arrived".
-            if (_state.value is NavState.Arrived) {
-                Log.status(TAG, "recalc completed but user already arrived; discarding new route")
-                return@launch
+            if (applied && newRoute != null) {
+                NavigationTts.reset()
+                Log.status(TAG, "recalc succeeded; new route ${newRoute.distanceMeters}m / ${newRoute.step.size} steps")
             }
-
-            // Swap in the new polyline. Reset state for the new shape.
-            _session.value = _session.value.copy(route = newRoute)
-            polylineIndex = PolylineIndex(newRoute)
-            lastSegmentIndex = 0
-            offRouteSinceMs = null
-            recalcAttempts = 0
-            NavigationTts.reset()
-            // The location listener is still running; the next fix will move
-            // us into Navigating on the new route.
-            Log.status(TAG, "recalc succeeded; new route ${newRoute.distanceMeters}m / ${newRoute.step.size} steps")
         }
     }
 }

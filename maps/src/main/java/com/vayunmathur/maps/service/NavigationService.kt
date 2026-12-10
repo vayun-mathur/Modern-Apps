@@ -55,6 +55,7 @@ class NavigationService : Service() {
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var collectorJob: Job? = null
+    private var terminalTeardownJob: Job? = null
     private var lastNotificationUpdateMs: Long = 0L
 
     override fun onCreate() {
@@ -65,17 +66,26 @@ class NavigationService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        terminalTeardownJob?.cancel()
+        terminalTeardownJob = null
         if (intent?.action == ACTION_STOP) {
             Log.status(TAG, "ACTION_STOP")
             stopSelfAndSession()
             return START_NOT_STICKY
         }
 
-        startForeground(
-            NOTIFICATION_ID,
-            buildNotification(NavigationSessionManager.state.value),
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
-        )
+        try {
+            startForeground(
+                NOTIFICATION_ID,
+                buildNotification(NavigationSessionManager.state.value),
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
+            )
+        } catch (e: SecurityException) {
+            Log.error(TAG, "startForeground failed: missing location permission", e)
+            NavigationSessionManager.stop()
+            stopSelf()
+            return START_NOT_STICKY
+        }
 
         // One collector for the lifetime of the service: pushes state into
         // both the notification (throttled) and the TTS engine.
@@ -90,6 +100,8 @@ class NavigationService : Service() {
 
     override fun onDestroy() {
         Log.status(TAG, "onDestroy")
+        terminalTeardownJob?.cancel()
+        terminalTeardownJob = null
         collectorJob?.cancel()
         NavigationTts.shutdown()
         // Defensive cleanup for the case where the system kills the service
@@ -119,12 +131,18 @@ class NavigationService : Service() {
 
     private fun handleState(state: NavigationSessionManager.NavState) {
         when (state) {
-            is NavigationSessionManager.NavState.Navigating -> handleNavigating(state)
+            is NavigationSessionManager.NavState.Navigating -> {
+                terminalTeardownJob?.cancel()
+                terminalTeardownJob = null
+                handleNavigating(state)
+            }
             // Tear down after a short delay so the UI / notification can
             // settle on the Arrived state visibly.
             NavigationSessionManager.NavState.Arrived -> handleTerminal(state, ARRIVAL_TEARDOWN_MS)
             is NavigationSessionManager.NavState.Failed -> handleTerminal(state, FAILURE_TEARDOWN_MS)
             else -> {
+                terminalTeardownJob?.cancel()
+                terminalTeardownJob = null
                 updateNotificationNow(state)
             }
         }
@@ -147,7 +165,8 @@ class NavigationService : Service() {
         // that they tap (or swipe away) and the singleton stays
         // "Failed" with no way to clear it short of force-stopping
         // the app.
-        serviceScope.launch {
+        terminalTeardownJob?.cancel()
+        terminalTeardownJob = serviceScope.launch {
             kotlinx.coroutines.delay(delayMs)
             stopSelfAndSession()
         }

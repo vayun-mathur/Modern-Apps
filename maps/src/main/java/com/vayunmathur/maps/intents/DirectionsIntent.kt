@@ -29,6 +29,11 @@ class DirectionsIntent : AssistantIntent<DirectionsRequest, DirectionsResult>(
     serializer<DirectionsResult>(),
 ) {
     override suspend fun performCalculation(input: DirectionsRequest): DirectionsResult {
+        if (input.fromLat !in -90.0..90.0 || input.fromLng !in -180.0..180.0 ||
+            input.toLat !in -90.0..90.0 || input.toLng !in -180.0..180.0
+        ) {
+            return EMPTY
+        }
         val start = GeoPoint(input.fromLng, input.fromLat)
         val end = GeoPoint(input.toLng, input.toLat)
         val request = SpecificFeature.Route(

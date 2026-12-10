@@ -26,7 +26,7 @@ class SavedPlacesIntent : AssistantIntent<SavedPlacesQuery, List<PlaceData>>(
 ) {
     override suspend fun performCalculation(input: SavedPlacesQuery): List<PlaceData> {
         val store = SavedPlaceStore(DataStoreUtils.getInstance(this))
-        val all = (store.savedInitial() + store.listsInitial().values.flatten())
+        val all = (store.savedAwait() + store.listsAwait().values.flatten())
             .distinctBy { it.name to (it.lat to it.lon) }
         return savedPlacesToData(all, input.query, input.limit)
     }

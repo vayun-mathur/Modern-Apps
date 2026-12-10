@@ -26,8 +26,8 @@ fn write_string(buf: &mut Vec<u8>, field: u32, s: &str) {
     buf.extend_from_slice(s.as_bytes());
 }
 
-fn zigzag(n: i32) -> i32 {
-    (n << 1) ^ (n >> 31)
+fn zigzag(n: i32) -> u32 {
+    ((n << 1) ^ (n >> 31)) as u32
 }
 
 fn mvt_command(cmd: u32, count: u32) -> u32 {
@@ -42,7 +42,8 @@ struct TileProj {
 
 impl TileProj {
     fn wgs84_to_tile_px(&self, lat: f64, lon: f64) -> (i32, i32) {
-        let lat_rad = lat * std::f64::consts::PI / 180.0;
+        let clamped_lat = lat.clamp(-85.05112878, 85.05112878);
+        let lat_rad = clamped_lat * std::f64::consts::PI / 180.0;
         let tx = (lon + 180.0) / 360.0 * self.n;
         let ty = (1.0 - (lat_rad.tan() + (1.0 / lat_rad.cos())).ln() / std::f64::consts::PI) / 2.0
             * self.n;
@@ -72,6 +73,9 @@ pub fn generate_traffic_tile(
     x: i32,
     y: i32,
 ) -> Option<Vec<u8>> {
+    if !(0..=22).contains(&z) {
+        return None;
+    }
     let n = 2f64.powi(z);
     let lon_min = x as f64 / n * 360.0 - 180.0;
     let lon_max = (x + 1) as f64 / n * 360.0 - 180.0;
@@ -145,8 +149,8 @@ pub fn generate_traffic_tile(
                 write_varint(&mut geom_buf, zigzag(px1) as u64);
                 write_varint(&mut geom_buf, zigzag(py1) as u64);
                 write_varint(&mut geom_buf, mvt_command(2, 1) as u64); // LineTo
-                write_varint(&mut geom_buf, zigzag(px2 - px1) as u64);
-                write_varint(&mut geom_buf, zigzag(py2 - py1) as u64);
+                write_varint(&mut geom_buf, zigzag(px2.saturating_sub(px1)) as u64);
+                write_varint(&mut geom_buf, zigzag(py2.saturating_sub(py1)) as u64);
 
                 write_tag(&mut feat_buf, 4, 2);
                 write_varint(&mut feat_buf, geom_buf.len() as u64);

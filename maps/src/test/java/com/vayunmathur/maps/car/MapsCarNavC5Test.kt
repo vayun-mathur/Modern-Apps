@@ -105,15 +105,9 @@ class MapsCarNavC5Test {
         val carContext = TestCarContext.createCarContext(app)
         val screen = CarSearchScreen(carContext)
         call(screen, "runSearch", "car cafe")
-        // Search runs on IO; wait for the results to land.
-        repeat(200) {
-            Thread.sleep(10)
+        com.vayunmathur.testsupport.awaitWithMainIdle("car search published hits") {
             @Suppress("UNCHECKED_CAST")
-            val results = field(screen, "results") as List<PoiIndex.PoiRecord>
-            if (results.isNotEmpty()) {
-                assertEquals("C5 Car Cafe", results[0].name)
-                return
-            }
+            (field(screen, "results") as List<PoiIndex.PoiRecord>).isNotEmpty()
         }
         @Suppress("UNCHECKED_CAST")
         val results = field(screen, "results") as List<PoiIndex.PoiRecord>

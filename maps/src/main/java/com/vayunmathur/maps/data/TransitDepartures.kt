@@ -34,7 +34,7 @@ internal object TransitDepartures {
             platform = null,
             mode = GtfsRouteTypes.mode(d.routeType),
             routeColor = if (d.routeColor == 0) null
-                else String.format("%06X", d.routeColor and RGB_MASK),
+                else String.format(java.util.Locale.ROOT, "%06X", d.routeColor and RGB_MASK),
             cancelled = d.cancelled,
             tripVehicleId = d.tripId,
         )

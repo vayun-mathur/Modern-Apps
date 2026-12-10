@@ -129,9 +129,15 @@ object StreetViewDataSource {
     suspend fun nearest(lat: Double, lng: Double): StreetViewPano? {
         // ~11 m grid: enough to dedupe repeated selects of the same place without
         // snapping distinct nearby places together.
-        val key = "ll:${"%.4f".format(lat)},${"%.4f".format(lng)}"
+        val key = "ll:${String.format(java.util.Locale.ROOT, "%.4f,%.4f", lat, lng)}"
         synchronized(cache) { if (cache.containsKey(key)) return cache[key] }
-        val pano = runCatching { fetchNearest(lat, lng) }.getOrNull()
+        val pano = try {
+            fetchNearest(lat, lng)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
         synchronized(cache) {
             cache[key] = pano
             if (pano != null) cache[pano.panoId] = pano
@@ -145,7 +151,13 @@ object StreetViewDataSource {
      */
     suspend fun byPano(panoId: String): StreetViewPano? {
         synchronized(cache) { if (cache.containsKey(panoId)) return cache[panoId] }
-        val pano = runCatching { fetchPano(panoId) }.getOrNull()
+        val pano = try {
+            fetchPano(panoId)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
         synchronized(cache) { cache[panoId] = pano }
         return pano
     }
@@ -187,30 +199,45 @@ object StreetViewDataSource {
         val bmp = createBitmap(w, h)
         val canvas = Canvas(bmp)
 
-        val placed = coroutineScope {
-            val jobs = ArrayList<Deferred<Triple<Int, Int, Bitmap>?>>(cols * rows)
-            for (y in 0 until rows) for (x in 0 until cols) {
-                jobs += async(Dispatchers.IO) {
-                    val bytes = tile(pano.panoId, x, y, z) ?: return@async null
-                    val t = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return@async null
-                    Triple(x, y, t)
+        val placed = try {
+            coroutineScope {
+                val jobs = ArrayList<Deferred<Triple<Int, Int, Bitmap>?>>(cols * rows)
+                for (y in 0 until rows) for (x in 0 until cols) {
+                    jobs += async(Dispatchers.IO) {
+                        val bytes = tile(pano.panoId, x, y, z) ?: return@async null
+                        val t = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return@async null
+                        Triple(x, y, t)
+                    }
                 }
-            }
-            var n = 0
-            for (job in jobs) {
-                val t = job.await() ?: continue
-                val px = t.first * ts
-                val py = t.second * ts
-                // Crop edge tiles to the image bounds — past them is padding.
-                val srcW = minOf(ts, w - px).coerceAtMost(t.third.width)
-                val srcH = minOf(ts, h - py).coerceAtMost(t.third.height)
-                if (srcW > 0 && srcH > 0) {
-                    canvas.drawBitmap(t.third, Rect(0, 0, srcW, srcH), Rect(px, py, px + srcW, py + srcH), null)
-                    n++
+                var n = 0
+                try {
+                    for (job in jobs) {
+                        val t = job.await() ?: continue
+                        val px = t.first * ts
+                        val py = t.second * ts
+                        // Crop edge tiles to the image bounds — past them is padding.
+                        val srcW = minOf(ts, w - px).coerceAtMost(t.third.width)
+                        val srcH = minOf(ts, h - py).coerceAtMost(t.third.height)
+                        if (srcW > 0 && srcH > 0) {
+                            canvas.drawBitmap(t.third, Rect(0, 0, srcW, srcH), Rect(px, py, px + srcW, py + srcH), null)
+                            n++
+                        }
+                        t.third.recycle()
+                    }
+                } catch (t: Throwable) {
+                    for (job in jobs) {
+                        if (job.isCompleted && !job.isCancelled) {
+                            runCatching { job.getCompleted()?.third }
+                                .getOrNull()?.takeIf { !it.isRecycled }?.recycle()
+                        }
+                    }
+                    throw t
                 }
-                t.third.recycle()
+                n
             }
-            n
+        } catch (t: Throwable) {
+            bmp.recycle()
+            throw t
         }
         if (placed == 0) {
             bmp.recycle()
@@ -230,9 +257,13 @@ object StreetViewDataSource {
     }
 
     private suspend fun tileBytes(url: String): ByteArray? {
-        val (status, bytes) = runCatching {
+        val (status, bytes) = try {
             NetworkClient.performRequestBytes(url = url, headers = REQUEST_HEADERS, useSystemTrust = true)
-        }.getOrNull() ?: return null
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            return null
+        }
         return if (status in HTTP_OK_MIN..HTTP_OK_MAX && bytes.isNotEmpty()) bytes else null
     }
 
@@ -241,9 +272,13 @@ object StreetViewDataSource {
     /** GET the body text, or null on any non-2xx / transport error. `useSystemTrust`
      *  because these are arbitrary external Google hosts, not pinned first-party. */
     private suspend fun getText(url: String): String? {
-        val resp = runCatching {
+        val resp = try {
             NetworkClient.performRequest(url = url, headers = REQUEST_HEADERS, useSystemTrust = true)
-        }.getOrNull() ?: return null
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            return null
+        }
         return if (resp.isSuccess) resp.body else null
     }
 
@@ -364,9 +399,10 @@ object StreetViewDataSource {
         val r = EARTH_RADIUS_M
         val dLat = Math.toRadians(bLat - aLat)
         val dLng = Math.toRadians(bLng - aLng)
-        val h = sin(dLat / 2) * sin(dLat / 2) +
-            cos(Math.toRadians(aLat)) * cos(Math.toRadians(bLat)) * sin(dLng / 2) * sin(dLng / 2)
-        return 2 * r * atan2(sqrt(h), sqrt(1 - h))
+        val h = (sin(dLat / 2) * sin(dLat / 2) +
+            cos(Math.toRadians(aLat)) * cos(Math.toRadians(bLat)) * sin(dLng / 2) * sin(dLng / 2))
+            .coerceIn(0.0, 1.0)
+        return 2 * r * atan2(sqrt(h), sqrt(1.0 - h))
     }
 
     private fun bearing(aLat: Double, aLng: Double, bLat: Double, bLng: Double): Double {

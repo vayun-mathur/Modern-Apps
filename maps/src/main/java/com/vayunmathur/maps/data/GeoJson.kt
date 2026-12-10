@@ -47,6 +47,11 @@ object GeoPointAsCoordinates : KSerializer<GeoPoint> {
 
     override fun deserialize(decoder: Decoder): GeoPoint {
         val coordinates = decoder.decodeSerializableValue(delegate)
+        if (coordinates.size < 2 || !coordinates[0].isFinite() || !coordinates[1].isFinite()) {
+            throw kotlinx.serialization.SerializationException(
+                "Expected [lon, lat] with finite coordinates, got size=${coordinates.size}"
+            )
+        }
         return GeoPoint(longitude = coordinates[0], latitude = coordinates[1])
     }
 }

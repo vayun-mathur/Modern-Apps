@@ -73,7 +73,7 @@ internal object OfflineRouterTraffic {
     val trafficVersion = _trafficVersion.asStateFlow()
 
     private var trafficUpdateJob: kotlinx.coroutines.Job? = null
-    private val trafficScope = CoroutineScope(Dispatchers.IO)
+    private val trafficScope = CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO)
 
     /** Run [block] on the traffic IO scope (fetch completions live here). */
     fun launch(block: suspend () -> Unit) {

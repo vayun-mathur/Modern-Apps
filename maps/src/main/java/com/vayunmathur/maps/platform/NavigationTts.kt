@@ -37,9 +37,10 @@ object NavigationTts {
     private const val TAG = "NavTts"
 
     private val initialized = AtomicBoolean(false)
-    private var tts: TextToSpeech? = null
-    private var audioManager: AudioManager? = null
-    private var focusRequest: AudioFocusRequest? = null
+    private val stateLock = Any()
+    @Volatile private var tts: TextToSpeech? = null
+    @Volatile private var audioManager: AudioManager? = null
+    @Volatile private var focusRequest: AudioFocusRequest? = null
 
     /** Stepwise record of which distance thresholds we've already announced. */
     private val announced: MutableMap<Int, MutableSet<Int>> = mutableMapOf()
@@ -64,27 +65,46 @@ object NavigationTts {
     private const val SHORT_CUE_THRESHOLD_M = 100
 
     /** Application context for resolving localized spoken phrases. */
-    private var appContext: Context? = null
+    @Volatile private var appContext: Context? = null
 
     fun init(context: Context) {
         if (!initialized.compareAndSet(false, true)) return
         appContext = context.applicationContext
         audioManager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
-        tts = TextToSpeech(context.applicationContext) { status ->
+        var syncReady = false
+        val listener = UtteranceProgressListenerImpl()
+        val engine = TextToSpeech(context.applicationContext) { status ->
             if (status == TextToSpeech.SUCCESS) {
-                tts?.language = Locale.getDefault()
-                tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                    override fun onStart(utteranceId: String?) {}
-                    override fun onDone(utteranceId: String?) { onUtteranceFinished() }
-                    @Deprecated("Old API")
-                    override fun onError(utteranceId: String?) { onUtteranceFinished() }
-                    override fun onError(utteranceId: String?, errorCode: Int) { onUtteranceFinished() }
-                })
+                val active = tts
+                if (active != null) {
+                    configureEngine(active, listener)
+                } else {
+                    syncReady = true
+                }
                 Log.status(TAG, "TTS initialized")
             } else {
                 Log.status(TAG, "TTS init failed: status=$status")
             }
         }
+        if (initialized.get()) {
+            tts = engine
+            if (syncReady) configureEngine(engine, listener)
+        } else {
+            runCatching { engine.shutdown() }
+        }
+    }
+
+    private fun configureEngine(engine: TextToSpeech, listener: UtteranceProgressListener) {
+        engine.language = Locale.getDefault()
+        engine.setOnUtteranceProgressListener(listener)
+    }
+
+    private class UtteranceProgressListenerImpl : UtteranceProgressListener() {
+        override fun onStart(utteranceId: String?) {}
+        override fun onDone(utteranceId: String?) { onUtteranceFinished() }
+        @Deprecated("Old API")
+        override fun onError(utteranceId: String?) { onUtteranceFinished() }
+        override fun onError(utteranceId: String?, errorCode: Int) { onUtteranceFinished() }
     }
 
     /** Called from the utterance listener: only abandon focus when no more are pending. */
@@ -98,21 +118,26 @@ object NavigationTts {
 
     fun shutdown() {
         if (!initialized.compareAndSet(true, false)) return
-        runCatching { tts?.stop() }
-        runCatching { tts?.shutdown() }
+        val engine = tts
         tts = null
+        runCatching { engine?.stop() }
+        runCatching { engine?.shutdown() }
         outstandingUtterances.set(0)
         abandonFocus()
         audioManager = null
         focusRequest = null
-        announced.clear()
-        lastAnnouncedStepIndex = -1
+        synchronized(stateLock) {
+            announced.clear()
+            lastAnnouncedStepIndex = -1
+        }
     }
 
     /** Drop all announcement bookkeeping (call on recalc or stop). */
     fun reset() {
-        announced.clear()
-        lastAnnouncedStepIndex = -1
+        synchronized(stateLock) {
+            announced.clear()
+            lastAnnouncedStepIndex = -1
+        }
         runCatching { tts?.stop() }
         // tts.stop() doesn't necessarily fire onDone for queued utterances,
         // so manually clear the in-flight counter and drop focus.
@@ -128,35 +153,37 @@ object NavigationTts {
         val stepIdx = progress.currentStepIndex
         if (stepIdx !in steps.indices) return
 
-        // Step transition: speak the new step's instruction immediately.
-        if (stepIdx != lastAnnouncedStepIndex && lastAnnouncedStepIndex >= 0) {
-            val instr = steps[stepIdx].navInstruction.instructions
-            if (instr.isNotBlank()) speak(instr)
-            // Mark all thresholds for the new step as already-considered so
-            // we don't immediately re-fire the 1000m cue while the user is
-            // still close to the maneuver.
-            announced.getOrPut(stepIdx) { mutableSetOf() }
-        }
-        lastAnnouncedStepIndex = stepIdx
-
-        // Threshold-based cues for the NEXT step's maneuver (not the current
-        // step's start). distanceToNextManeuver counts down to step (idx+1).
-        val nextIdx = stepIdx + 1
-        if (nextIdx !in steps.indices) return
-
-        val nextInstr = steps[nextIdx].navInstruction.instructions
-        if (nextInstr.isBlank()) return
-
-        val alreadyAnnounced = announced.getOrPut(nextIdx) { mutableSetOf() }
-        for (threshold in thresholdsMeters) {
-            if (progress.distanceToNextManeuver <= threshold && threshold !in alreadyAnnounced) {
-                val phrase = phraseFor(threshold, nextInstr)
-                speak(phrase)
-                alreadyAnnounced.add(threshold)
-                // Only fire one threshold per update — if multiple cross at
-                // once (e.g. very short step), the next update picks them up.
-                break
+        val toSpeak = mutableListOf<String>()
+        synchronized(stateLock) {
+            // Step transition: speak the new step's instruction immediately.
+            if (stepIdx != lastAnnouncedStepIndex && lastAnnouncedStepIndex >= 0) {
+                val instr = steps[stepIdx].navInstruction.instructions
+                if (instr.isNotBlank()) toSpeak.add(instr)
+                announced.getOrPut(stepIdx) { mutableSetOf() }
             }
+            lastAnnouncedStepIndex = stepIdx
+
+            // Threshold-based cues for the NEXT step's maneuver: pick the tightest
+            // crossed threshold and mark all wider ones as already passed so a short
+            // step (e.g. 250 m) never announces "In 1 kilometer" before "In 300 meters".
+            val nextIdx = stepIdx + 1
+            if (nextIdx in steps.indices) {
+                val nextInstr = steps[nextIdx].navInstruction.instructions
+                if (nextInstr.isNotBlank()) {
+                    val alreadyAnnounced = announced.getOrPut(nextIdx) { mutableSetOf() }
+                    val crossed = thresholdsMeters.filter {
+                        progress.distanceToNextManeuver <= it && it !in alreadyAnnounced
+                    }
+                    val tightest = crossed.minOrNull()
+                    if (tightest != null) {
+                        toSpeak.add(phraseFor(tightest, nextInstr))
+                        alreadyAnnounced.addAll(crossed)
+                    }
+                }
+            }
+        }
+        for (phrase in toSpeak) {
+            speak(phrase)
         }
     }
 
@@ -178,7 +205,12 @@ object NavigationTts {
         val engine = tts ?: return
         if (!requestFocus()) return
         outstandingUtterances.incrementAndGet()
-        engine.speak(text, TextToSpeech.QUEUE_ADD, null, Uuid.random().toString())
+        val result = runCatching {
+            engine.speak(text, TextToSpeech.QUEUE_ADD, null, Uuid.random().toString())
+        }.getOrDefault(TextToSpeech.ERROR)
+        if (result != TextToSpeech.SUCCESS) {
+            onUtteranceFinished()
+        }
     }
 
     private fun requestFocus(): Boolean {

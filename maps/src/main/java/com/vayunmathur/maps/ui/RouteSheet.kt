@@ -188,7 +188,8 @@ fun RouteSheet(
         }
 
         val routeForMode = route[selectedRouteType]
-        if (routeForMode != null) {
+        val activeRoute = selectedAlternative ?: routeForMode
+        if (activeRoute != null) {
             if (routeForMode is RouteService.Route) {
                 RouteOptionCard(
                     route = routeForMode,
@@ -197,7 +198,7 @@ fun RouteSheet(
                     modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm),
                 )
             }
-            if (routeForMode !is RouteService.EmptyRoute) {
+            if (activeRoute !is RouteService.EmptyRoute) {
                 // Time and distance live in the selector now, so the summary row that
                 // used to sit here would only repeat the selected tab.
                 //
@@ -207,7 +208,7 @@ fun RouteSheet(
                 // it, which doesn't model trains/buses, and a mid-trip recalc would
                 // replace transit steps with walking ones. The step list still shows.
                 val lastWaypoint = selectedFeature.waypoints.lastOrNull()
-                if (routeForMode is RouteService.Route &&
+                if (activeRoute is RouteService.Route &&
                     navState is NavigationSessionManager.NavState.Idle &&
                     selectedRouteType != RouteService.TravelMode.TRANSIT &&
                     lastWaypoint != null
@@ -215,14 +216,14 @@ fun RouteSheet(
                     Button(
                         onClick = {
                             val intent = Intent(context, NavigationService::class.java)
-                            context.startForegroundService(intent)
                             NavigationSessionManager.init(context)
                             NavigationSessionManager.start(
-                                route = routeForMode,
+                                route = activeRoute,
                                 mode = selectedRouteType,
                                 destination = lastWaypoint.position,
                                 destinationLabel = lastWaypoint.name,
                             )
+                            runCatching { context.startForegroundService(intent) }
                             onStartNavigation?.invoke(lastWaypoint.name, selectedRouteType)
                         },
                         modifier = Modifier
@@ -242,20 +243,20 @@ fun RouteSheet(
                 verticalArrangement = Arrangement.spacedBy(2.dp),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = mapsSheetBottomPadding(16.dp)),
             ) {
-                when (routeForMode) {
+                when (activeRoute) {
                     is RouteService.Route -> {
                         // "Leave at" and "Arrive at" bracket the leg list as ordinary rows, so
                         // the card rounding has to be indexed across all three groups rather
                         // than over the legs alone.
-                        val leave = listOfNotNull(routeForMode.departureTime)
-                        val arrive = listOfNotNull(routeForMode.arrivalTime)
-                        val total = leave.size + routeForMode.step.size + arrive.size
+                        val leave = listOfNotNull(activeRoute.departureTime)
+                        val arrive = listOfNotNull(activeRoute.arrivalTime)
+                        val total = leave.size + activeRoute.step.size + arrive.size
                         itemsIndexed(leave) { idx, time ->
                             Card(shape = verticalShape(idx, total)) {
                                 ListItem({ Text(stringResource(R.string.leave_at, time)) })
                             }
                         }
-                        itemsIndexed(routeForMode.step) { idx, step ->
+                        itemsIndexed(activeRoute.step) { idx, step ->
                             Card(shape = verticalShape(leave.size + idx, total)) {
                                 val transit = step.transitDetails
                                 ListItem({
@@ -307,7 +308,7 @@ fun RouteSheet(
                         itemsIndexed(arrive) { idx, time ->
                             Card(
                                 shape = verticalShape(
-                                    leave.size + routeForMode.step.size + idx,
+                                    leave.size + activeRoute.step.size + idx,
                                     total,
                                 )
                             ) {

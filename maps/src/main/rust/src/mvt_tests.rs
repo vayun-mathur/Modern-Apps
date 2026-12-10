@@ -136,9 +136,19 @@ fn zigzag_maps_signed_deltas_to_unsigned() {
     assert_eq!(zigzag(-2), 3);
     assert_eq!(zigzag(4096), 8192);
     assert_eq!(zigzag(-4096), 8191);
-    for n in [-4608, -512, -1, 0, 1, 512, 4608, 1_000_000] {
+    for n in [-4608, -512, -1, 0, 1, 512, 4608, 1_000_000, i32::MIN, i32::MAX] {
         assert_eq!(unzig(zigzag(n) as u64), i64::from(n), "zigzag round trip {n}");
     }
+}
+
+#[test]
+fn invalid_zoom_returns_none_and_poles_stay_finite() {
+    assert!(generate_traffic_tile(&BTreeMap::new(), -1, 0, 0).is_none());
+    assert!(generate_traffic_tile(&BTreeMap::new(), 23, 0, 0).is_none());
+    let p = TileProj { n: 1.0, x: 0, y: 0 };
+    let (px, py) = p.wgs84_to_tile_px(90.0, 0.0);
+    assert_eq!(px, 2048);
+    assert!(py.abs() <= 1, "clamped north pole near top edge, got {py}");
 }
 
 #[test]

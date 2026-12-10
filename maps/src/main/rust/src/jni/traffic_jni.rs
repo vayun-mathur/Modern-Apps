@@ -34,10 +34,10 @@ jni_fn! { Java_com_vayunmathur_maps_util_OfflineRouter_updateTrafficNative; (_th
         None => return Ok(()),
     };
 
-    let len = edge_ids.len(env).unwrap_or(0);
+    let len = edge_ids.len(env).unwrap_or(0).min(speeds.len(env).unwrap_or(0));
     if len == 0 {
         // Still record an (empty) square so the overlay clears it.
-        let mut meta = traffic_meta().lock().unwrap();
+        let mut meta = traffic_meta().lock().unwrap_or_else(|e| e.into_inner());
         meta.by_square.entry(packed_square).or_default().clear();
         return Ok(());
     }
@@ -84,10 +84,11 @@ jni_fn! { Java_com_vayunmathur_maps_util_OfflineRouter_updateTrafficNative; (_th
         }
     }
     {
-        let mut speeds_w = super::routes::traffic_speeds().write().unwrap();
+        let mut speeds_w =
+            super::routes::traffic_speeds().write().unwrap_or_else(|e| e.into_inner());
         speeds_w.extend(updates);
     }
-    traffic_meta().lock().unwrap().by_square.insert(packed_square, fresh);
+    traffic_meta().lock().unwrap_or_else(|e| e.into_inner()).by_square.insert(packed_square, fresh);
     Ok(())
 } }
 
@@ -169,7 +170,7 @@ jni_fn! { Java_com_vayunmathur_maps_util_OfflineRouter_getTrafficTileNative -> j
 // ---------------------------------------------------------------------------
 
 jni_fn! { Java_com_vayunmathur_maps_util_OfflineRouter_ensureTrafficLoadedNative; (thiz: JObject<'l>, lat: jdouble, lon: jdouble, force_async: bool) |env| {
-    if graph().is_none() {
+    if graph().is_none() || !lat.is_finite() || !lon.is_finite() {
         return Ok(());
     }
     ensure_traffic_loaded(

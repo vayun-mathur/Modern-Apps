@@ -223,6 +223,9 @@ pub fn prepare_routing(
 ) -> Option<RoutingContext> {
     scratch.reset();
     heap.clear();
+    if !s_lat.is_finite() || !s_lon.is_finite() || !e_lat.is_finite() || !e_lon.is_finite() {
+        return None;
+    }
 
     if let Some(max) = max_trip_mm(mode) {
         if accurate_dist_mm(

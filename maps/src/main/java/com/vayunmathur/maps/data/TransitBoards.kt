@@ -23,9 +23,13 @@ internal object TransitBoards {
     ): List<Pair<GeoPoint, List<com.vayunmathur.maps.data.transit.Departure>>> = coroutineScope {
         stops.map { (p, motisId) ->
             async(Dispatchers.IO) {
-                p to runCatching {
+                p to try {
                     TransitousDataSource.departures(motisId)
-                }.getOrDefault(emptyList())
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    emptyList()
+                }
             }
         }.awaitAll()
     }

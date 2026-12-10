@@ -94,11 +94,11 @@ pub fn accurate_dist_mm(lat1_e7: i32, lon1_e7: i32, lat2_e7: i32, lon2_e7: i32) 
     const R: f64 = 6_371_000_800.0;
     let phi1 = (lat1_e7 as f64 * 1e-7) * DEG_TO_RAD;
     let phi2 = (lat2_e7 as f64 * 1e-7) * DEG_TO_RAD;
-    let delta_phi = (lat2_e7 - lat1_e7) as f64 * 1e-7 * DEG_TO_RAD;
-    let delta_lambda = (lon2_e7 - lon1_e7) as f64 * 1e-7 * DEG_TO_RAD;
+    let delta_phi = (lat2_e7 as i64 - lat1_e7 as i64) as f64 * 1e-7 * DEG_TO_RAD;
+    let delta_lambda = (lon2_e7 as i64 - lon1_e7 as i64) as f64 * 1e-7 * DEG_TO_RAD;
     let s_dphi = (delta_phi / 2.0).sin();
     let s_dlamb = (delta_lambda / 2.0).sin();
-    let a = s_dphi * s_dphi + phi1.cos() * phi2.cos() * s_dlamb * s_dlamb;
+    let a = (s_dphi * s_dphi + phi1.cos() * phi2.cos() * s_dlamb * s_dlamb).clamp(0.0, 1.0);
     let dist = R * 2.0 * a.sqrt().atan2((1.0 - a).sqrt());
     if dist >= u32::MAX as f64 {
         return u32::MAX;
@@ -158,7 +158,7 @@ pub fn heuristic_time_10ms(
 pub fn get_bearing(lat1: i32, lon1: i32, lat2: i32, lon2: i32) -> f64 {
     let f1 = (lat1 as f64 / 1e7) * DEG_TO_RAD;
     let f2 = (lat2 as f64 / 1e7) * DEG_TO_RAD;
-    let dl = ((lon2 - lon1) as f64 / 1e7) * DEG_TO_RAD;
+    let dl = ((lon2 as i64 - lon1 as i64) as f64 / 1e7) * DEG_TO_RAD;
     let y = dl.sin() * f2.cos();
     let x = f1.cos() * f2.sin() - f1.sin() * f2.cos() * dl.cos();
     y.atan2(x) * (180.0 / std::f64::consts::PI)
@@ -217,7 +217,7 @@ pub fn get_projection(
     x2: i32,
     y2: i32,
 ) -> Projection {
-    let lat_avg = (x1 + x2) as f64 / 2.0 * 1e-7;
+    let lat_avg = (x1 as i64 + x2 as i64) as f64 / 2.0 * 1e-7;
     let lon_scale = (lat_avg * DEG_TO_RAD).cos();
 
     let dx = x2 as f64 - x1 as f64;
@@ -229,8 +229,8 @@ pub fn get_projection(
     let mut t = if mag_sq == 0.0 { 0.0 } else { (dpx * dx + dpy * dy) / mag_sq };
     t = t.clamp(0.0, 1.0);
 
-    let proj_lat = (x1 as f64 + t * (x2 - x1) as f64) as i32;
-    let proj_lon = (y1 as f64 + t * (y2 - y1) as f64) as i32;
+    let proj_lat = (x1 as f64 + t * (x2 as f64 - x1 as f64)) as i32;
+    let proj_lon = (y1 as f64 + t * (y2 as f64 - y1 as f64)) as i32;
     Projection {
         lat_e7: proj_lat,
         lon_e7: proj_lon,
@@ -298,6 +298,23 @@ mod tests {
         assert!(!is_mode_allowed(0, DRIVING));
         assert!(!is_mode_allowed(0, WALK));
         assert!(!is_mode_allowed(REVERSE_GEOMETRY_FLAG, WALK));
+    }
+
+    #[test]
+    fn wide_longitude_span_and_antipodes_do_not_overflow_or_nan() {
+        // SF (37.7749, -122.4194) to Tokyo (35.6762, 139.6503): delta lon = 262.07 deg
+        // overflows i32 e7 subtraction if computed in i32. Real distance is ~8,280 km.
+        let sf_to_tokyo = accurate_dist_mm(377_749_000, -1_224_194_000, 356_762_000, 1_396_503_000);
+        assert!(
+            (8_000_000_000..=8_600_000_000).contains(&(sf_to_tokyo as u64))
+                || sf_to_tokyo == u32::MAX,
+            "SF->Tokyo saturates at u32::MAX (~4295 km) without overflowing to a small distance, got {sf_to_tokyo}"
+        );
+        // Antipodes: (0, 0) to (0, 180) is ~20,015 km -> saturates to u32::MAX, never NaN->0.
+        assert_eq!(accurate_dist_mm(0, 0, 0, 1_800_000_000), u32::MAX);
+        // Bearing across >214.7 deg longitude span does not overflow i32.
+        let brg = get_bearing(377_749_000, -1_224_194_000, 356_762_000, 1_396_503_000);
+        assert!(brg.is_finite(), "bearing must be finite, got {brg}");
     }
 }
 

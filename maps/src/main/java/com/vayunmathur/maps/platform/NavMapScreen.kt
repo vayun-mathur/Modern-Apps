@@ -213,12 +213,14 @@ class NavMapScreen(carContext: CarContext) : Screen(carContext) {
             .build()
     }
 
-    private fun metersToDistance(meters: Double): Distance =
-        if (meters < METERS_PER_KILOMETER) {
-            Distance.create(meters.roundToInt().toDouble(), Distance.UNIT_METERS)
+    private fun metersToDistance(meters: Double): Distance {
+        val safe = if (meters.isFinite()) meters.coerceAtLeast(0.0) else 0.0
+        return if (safe < METERS_PER_KILOMETER) {
+            Distance.create(safe.roundToInt().toDouble(), Distance.UNIT_METERS)
         } else {
-            Distance.create(meters / METERS_PER_KILOMETER, Distance.UNIT_KILOMETERS_P1)
+            Distance.create(safe / METERS_PER_KILOMETER, Distance.UNIT_KILOMETERS_P1)
         }
+    }
 
     // ----------------------------------------------------------------
     // Helpers

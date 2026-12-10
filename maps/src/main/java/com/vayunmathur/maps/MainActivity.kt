@@ -331,6 +331,8 @@ class MainActivity : MaActivity() {
 
             val computed = try {
                 OfflineRouterRoadRoutes.getRouteForMode(applicationContext, route, origin, mode)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (_: Exception) {
                 Log.status(TAG, "navigateTo: routing failed"); null
             }
@@ -340,14 +342,19 @@ class MainActivity : MaActivity() {
                 return@launch
             }
 
-            startForegroundService(Intent(applicationContext, NavigationService::class.java))
             NavigationSessionManager.init(applicationContext)
+            if (NavigationSessionManager.state.value !is NavigationSessionManager.NavState.Idle) {
+                NavigationSessionManager.stop()
+            }
             NavigationSessionManager.start(
                 route = computed,
                 mode = mode,
                 destination = destPos,
                 destinationLabel = destName,
             )
+            runCatching {
+                startForegroundService(Intent(applicationContext, NavigationService::class.java))
+            }
             selectedVm.requestNavigating(destName, mode)
             Log.status(TAG, "navigateTo: started $mode navigation to $destName")
         }

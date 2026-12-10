@@ -171,15 +171,18 @@ internal object OfflineRouterTransit {
         // The index is world-merged, so query times must be in the feed's
         // timezone. Journeys spanning two zones use the origin's — a known
         // limitation, but far better than always using the device's.
-        val clock = transitClock(
-            runCatching {
-                OfflineRouter.getFeedTimezoneNative(base, feed, start.latitude, start.longitude)
-            }.getOrNull()
-        )
-        val shifted = if (departureOffsetSecs == 0) clock else clock.copy(depSecs = clock.depSecs + departureOffsetSecs)
+        val zoneId = runCatching {
+            OfflineRouter.getFeedTimezoneNative(base, feed, start.latitude, start.longitude)
+        }.getOrNull()
+        val clock = transitClock(zoneId)
+        val shifted = if (departureOffsetSecs == 0) {
+            clock
+        } else {
+            transitClock(zoneId) { z -> java.time.ZonedDateTime.now(z).plusSeconds(departureOffsetSecs.toLong()) }
+        }
         val scheduled = planJourney(base, feed, start, end, shifted, Overlay.EMPTY)
             ?.takeIf { it.isNotEmpty() } ?: return null
-        val overlay = realtimeOverlay(context, journeyStops(scheduled), clock)
+        val overlay = realtimeOverlay(context, journeyStops(scheduled), shifted)
         val raw = if (overlay.isEmpty) {
             scheduled
         } else {
@@ -477,7 +480,7 @@ internal object OfflineRouterTransit {
      */
     internal fun railLineColorHex(color: Int, routeType: Int): String =
         if (color != 0) {
-            String.format("%06X", color and RGB_MASK)
+            String.format(java.util.Locale.ROOT, "%06X", color and RGB_MASK)
         } else {
             when {
                 routeType == 1 || routeType in 400..499 -> "E4002B"
@@ -566,7 +569,7 @@ internal object OfflineRouterTransit {
             routeName = raw.routeName,
             headsign = raw.headsign,
             routeColor = if (raw.color == 0) null
-                else String.format("%06X", raw.color and RGB_MASK),
+                else String.format(java.util.Locale.ROOT, "%06X", raw.color and RGB_MASK),
             mode = gtfsRouteTypeToMode(raw.routeType),
             cancelled = raw.cancelled,
             stops = raw.stops.map { s -> tripStop(s, clock) },
@@ -706,10 +709,14 @@ internal object OfflineRouterTransit {
             if (until == null) return false
             // A short page means the feed has nothing further, not that we arrived.
             if (raw.size < max) return false
-            val last = clock.midnightMillis + raw.last().depSecs.toLong() * MILLIS_PER_SECOND
+            val tail = raw.last()
+            // Native board sorts by live departure (depSecs + delaySecs); advancing from
+            // scheduled depSecs alone could move `from` backwards when the last row is delayed.
+            val last = clock.midnightMillis + (tail.depSecs.toLong() + tail.delaySecs.toLong()) * MILLIS_PER_SECOND
             if (last >= until.toEpochMilli()) return false
-            // Past the last event returned, or the next page repeats it forever.
-            from = java.time.Instant.ofEpochMilli(last + MILLIS_PER_SECOND)
+            // Strictly advance past both the previous anchor and the last event returned.
+            val nextMillis = maxOf(from.toEpochMilli() + MILLIS_PER_SECOND, last + MILLIS_PER_SECOND)
+            from = java.time.Instant.ofEpochMilli(nextMillis)
             return true
         }
     }

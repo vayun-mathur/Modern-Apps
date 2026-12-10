@@ -158,7 +158,10 @@ object MapOverlay {
 
     /** On-disk file for segment [seg] of overlay [overlaySeq] under [root]. */
     fun segmentFile(root: File, overlaySeq: Long, seg: SegmentRef): File =
-        File(File(root, "$OVERLAY_ROOT/%04d".format(overlaySeq)), "overlay-%04d.mamaps".format(seg.seq))
+        File(
+            File(root, String.format(java.util.Locale.ROOT, "$OVERLAY_ROOT/%04d", overlaySeq)),
+            String.format(java.util.Locale.ROOT, "overlay-%04d.mamaps", seg.seq),
+        )
 
     /** Whether every segment of [manifest] is present and length-plausible. */
     fun isApplied(root: File, manifest: Manifest): Boolean =
@@ -188,11 +191,17 @@ object MapOverlay {
         return runCatching { parse(f.readText()) }.getOrNull()
     }
 
-    /** Pin [text] (already parsed) as the applied manifest. */
+    /** Pin [text] (already parsed) as the applied manifest (atomic replace). */
     fun pin(root: File, text: String) {
         val dir = File(root, OVERLAY_ROOT)
         dir.mkdirs()
-        File(dir, MANIFEST_FILE).writeText(text)
+        val target = File(dir, MANIFEST_FILE)
+        val tmp = File(dir, "$MANIFEST_FILE.tmp")
+        tmp.writeText(text)
+        if (!tmp.renameTo(target)) {
+            target.writeText(text)
+            tmp.delete()
+        }
     }
 
     /**

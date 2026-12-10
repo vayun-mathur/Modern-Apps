@@ -46,8 +46,18 @@ class SelectedFeatureViewModel(application: Application): AndroidViewModel(appli
     private val _sheetRoute = MutableStateFlow<SheetRoute?>(null)
     val sheetRoute = _sheetRoute.asStateFlow()
 
+    private val _selectedAlternative = MutableStateFlow<RouteService.Route?>(null)
+    val selectedAlternative: StateFlow<RouteService.Route?> = _selectedAlternative.asStateFlow()
+
+    fun selectAlternative(route: RouteService.Route?) {
+        _selectedAlternative.value = route
+    }
+
     fun setSheetRoute(route: SheetRoute?) {
-        _sheetRoute.value = route
+        if (_sheetRoute.value != route) {
+            _selectedAlternative.value = null
+            _sheetRoute.value = route
+        }
     }
 
     /** A place a non-composition caller (deep link, contact shortcut) asked to open. */
@@ -311,6 +321,8 @@ class SelectedFeatureViewModel(application: Application): AndroidViewModel(appli
                 suspend fun plan(mode: RouteService.TravelMode): RouteService.RouteType? =
                     try {
                         OfflineRouterRoadRoutes.getRouteForMode(application, routeFeature, pos, mode)
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
                     } catch (_: Exception) {
                         null
                     } ?: RouteService.EmptyRoute()

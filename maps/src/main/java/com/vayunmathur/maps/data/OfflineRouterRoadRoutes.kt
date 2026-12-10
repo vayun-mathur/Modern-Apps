@@ -74,6 +74,8 @@ internal object OfflineRouterRoadRoutes {
         for (i in 0 until positions.size - 1) {
             val leg = try {
                 OfflineRouter.getRoute(context, positions[i], positions[i + 1], type)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (_: Throwable) {
                 // Includes LinkageError if the native lib vanished: no routing, no crash.
                 return null
@@ -175,6 +177,8 @@ internal suspend fun planWithAlternatives(
                 mode,
             )
         }
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
     } catch (_: Exception) {
         null
     }

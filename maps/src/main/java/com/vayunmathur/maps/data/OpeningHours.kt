@@ -167,7 +167,7 @@ class OpeningHours(val rawString: String) {
 
         /** Hour/minute with 24:00 wrap and range checks, or null. */
         private fun buildTime(hour: Int, minutePart: String?): LocalTime? {
-            val minute = minutePart?.toIntOrNull() ?: 0
+            val minute = if (minutePart == null) 0 else (minutePart.toIntOrNull() ?: return null)
             val wrapped = if (hour >= HOURS_PER_DAY) hour - HOURS_PER_DAY else hour
             if (wrapped !in 0..MAX_HOUR || minute !in 0..MAX_MINUTE) return null
             return LocalTime(wrapped, minute)
@@ -192,15 +192,10 @@ class OpeningHours(val rawString: String) {
      */
     fun nextStatusChangeTime(current: LocalDateTime): LocalDateTime {
         val currentlyOpen = isOpen(current)
-        val timeZone = TimeZone.currentSystemDefault()
 
-        // Check today and the next 6 days
+        // Check today and the next 7 days using pure calendar arithmetic so DST gaps never shift dates.
         for (i in 0..NEXT_CHANGE_DAYS) {
-            val date = current.toInstant(timeZone)
-                .plus(i, DateTimeUnit.DAY, timeZone)
-                .toLocalDateTime(timeZone)
-                .date
-
+            val date = current.date.plus(i, DateTimeUnit.DAY)
             changeOnDay(date, current, currentlyOpen)?.let { return it }
         }
         return current
@@ -276,7 +271,10 @@ private data class TimeInterval(val start: LocalTime, val end: LocalTime) {
     fun contains(time: LocalTime): Boolean {
         return when {
             isAllDay -> true
-            end < start -> time !in end..<start
+            // Overnight interval (`22:00-02:00`): on its own start day it covers
+            // `start..24:00`; the `00:00..<end` tail belongs strictly to the next day
+            // and is checked via `previousRule` in OpeningHours.isOpen.
+            end < start -> time >= start
             else -> time in start..<end
         }
     }

@@ -66,12 +66,14 @@ internal object OfflineRouterRouteBuilder {
             fullPolyline: MutableList<GeoPoint>,
     ): RouteService.Step {
         val positions = mutableListOf<GeoPoint>()
-        for (i in raw.geometry.indices step GEOMETRY_PAIR_STRIDE) {
+        var i = 0
+        while (i + 1 < raw.geometry.size) {
             val pos = GeoPoint(raw.geometry[i], raw.geometry[i + 1])
             positions.add(pos)
             if (fullPolyline.isEmpty() || fullPolyline.last() != pos) {
                 fullPolyline.add(pos)
             }
+            i += GEOMETRY_PAIR_STRIDE
         }
 
         val maneuver = maneuverOf(raw.maneuverId)

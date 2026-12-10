@@ -213,6 +213,7 @@ class MapsSearchViewModel(application: Application) : AndroidViewModel(applicati
         // the next recomposition, and a frame rendered in that gap is the bug all over again.
         _searching.value = true
         searchJob = viewModelScope.launch {
+            val myJob = currentCoroutineContext()[Job]
             try {
                 delay(SEARCH_DEBOUNCE_MS)
                 // Offline OSM POI index only (P27). Addresses are not carried by
@@ -220,10 +221,11 @@ class MapsSearchViewModel(application: Application) : AndroidViewModel(applicati
                 // (unmapped/poisoned index, decode error) is swallowed to empty.
                 _results.value = withContext(searchLane) { offlineSearch(query, nearLat, nearLon) }
             } finally {
-                // `finally` because cancellation is the normal exit: every keystroke cancels
-                // the previous job, and a cancelled search that never clears this flag leaves
-                // the spinner up forever.
-                _searching.value = false
+                // Only clear `_searching` if this job is still the active search: a superseded
+                // cancelled job's finally must not clobber the newer job's `_searching = true`.
+                if (searchJob === myJob) {
+                    _searching.value = false
+                }
             }
         }
     }
@@ -319,8 +321,10 @@ class MapsSearchViewModel(application: Application) : AndroidViewModel(applicati
     /** Resets the search state (keeps recents). */
     fun reset() {
         searchJob?.cancel()
+        searchJob = null
         _query.value = ""
         _results.value = emptyList()
+        _searching.value = false
     }
 
     /** Record a committed query in the recents store. */

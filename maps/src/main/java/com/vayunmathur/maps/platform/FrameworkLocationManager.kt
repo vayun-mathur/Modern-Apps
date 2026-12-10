@@ -76,12 +76,15 @@ class FrameworkLocationManager(context: Context) : SensorEventListener {
         onUpdateReceived: (GeoPoint, Float?, Float) -> Unit,
         onAccuracyReceived: (Int) -> Unit = {},
     ): LocationListener {
+        // Unregister any prior listeners so repeated startUpdates() never leaks OS callbacks.
+        stop()
         this.onUpdate = onUpdateReceived
         this.onAccuracy = onAccuracyReceived
 
         // 1. Setup GPS Updates
         val locationListener = object : LocationListener {
             override fun onLocationChanged(location: Location) {
+                if (!location.latitude.isFinite() || !location.longitude.isFinite()) return
                 val incoming = Fix(
                     fromGps = location.provider == LocationManager.GPS_PROVIDER,
                     accuracyM = if (location.hasAccuracy()) location.accuracy else 0f,
@@ -274,10 +277,11 @@ class FrameworkLocationManager(context: Context) : SensorEventListener {
     }
 
     override fun onSensorChanged(event: SensorEvent) {
+        if (event.values.size < 3) return
         if (event.sensor.type == Sensor.TYPE_ACCELEROMETER) {
-            accelerometerReading = event.values.copyOf()
+            accelerometerReading = event.values.copyOf(3)
         } else if (event.sensor.type == Sensor.TYPE_MAGNETIC_FIELD) {
-            magnetometerReading = event.values.copyOf()
+            magnetometerReading = event.values.copyOf(3)
         }
 
         // Calculate Orientation
@@ -337,6 +341,7 @@ internal fun smoothHeading(
     target: Float,
     alpha: Float = HEADING_SMOOTHING,
 ): Float {
+    if (!target.isFinite()) return current ?: 0f
     if (current == null) return target
     // +540 before the modulo so the operand is positive: Kotlin's Float `%` keeps the
     // sign of the dividend, which would leave this in -360..360 instead of -180..180.

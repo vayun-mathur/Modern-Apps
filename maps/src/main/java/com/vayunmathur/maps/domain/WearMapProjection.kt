@@ -42,8 +42,10 @@ data class WearMapProjection(
 
     /** Inverse of [project]: metres east/north under a screen point. */
     fun unproject(xPx: Float, yPx: Float): Pair<Double, Double> {
-        val east = (xPx - viewportWidthPx / 2.0) / pixelsPerMeter + centerEastM - panEastM
-        val north = (viewportHeightPx / 2.0 - yPx) / pixelsPerMeter + centerNorthM - panNorthM
+        val ppm = pixelsPerMeter
+        if (!ppm.isFinite() || ppm <= 0.0) return (centerEastM - panEastM) to (centerNorthM - panNorthM)
+        val east = (xPx - viewportWidthPx / 2.0) / ppm + centerEastM - panEastM
+        val north = (viewportHeightPx / 2.0 - yPx) / ppm + centerNorthM - panNorthM
         return east to north
     }
 

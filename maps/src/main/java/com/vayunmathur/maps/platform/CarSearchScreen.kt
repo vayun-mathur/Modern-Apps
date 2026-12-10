@@ -64,6 +64,7 @@ class CarSearchScreen(carContext: CarContext) : Screen(carContext) {
     private var loading = false
     private var message: String? = null
     private var recognizer: SpeechRecognizer? = null
+    private var searchJob: kotlinx.coroutines.Job? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     init {
@@ -196,22 +197,25 @@ class CarSearchScreen(carContext: CarContext) : Screen(carContext) {
         loading = true
         message = carContext.getString(R.string.car_searching)
         invalidate()
-        scope.launch(kotlinx.coroutines.Dispatchers.IO) {
-            val hits = runCatching {
-                PoiIndex.initialize(carContext)
-                PoiIndex.searchByName(
-                    query,
-                    near?.latitude ?: 0.0,
-                    near?.longitude ?: 0.0,
-                    limit = 20,
-                )
-            }.getOrDefault(emptyList())
+        searchJob?.cancel()
+        searchJob = scope.launch {
+            val hits = withContext(Dispatchers.IO) {
+                runCatching {
+                    PoiIndex.initialize(carContext)
+                    PoiIndex.searchByName(
+                        query,
+                        near?.latitude ?: 0.0,
+                        near?.longitude ?: 0.0,
+                        limit = 20,
+                    )
+                }.getOrDefault(emptyList())
+            }
             results = hits
             loading = false
             message = if (hits.isEmpty()) {
                 carContext.getString(R.string.car_no_results)
             } else null
-            withContext(kotlinx.coroutines.Dispatchers.Main) { invalidate() }
+            invalidate()
         }
     }
 
@@ -247,16 +251,21 @@ class CarSearchScreen(carContext: CarContext) : Screen(carContext) {
                 invalidate()
                 return@launch
             }
-            carContext.startForegroundService(
-                Intent(carContext, NavigationService::class.java)
-            )
             NavigationSessionManager.init(carContext)
+            if (NavigationSessionManager.state.value !is NavigationSessionManager.NavState.Idle) {
+                NavigationSessionManager.stop()
+            }
             NavigationSessionManager.start(
                 route = route,
                 mode = RouteService.TravelMode.DRIVE,
                 destination = dest,
                 destinationLabel = result.name,
             )
+            runCatching {
+                carContext.startForegroundService(
+                    Intent(carContext, NavigationService::class.java)
+                )
+            }
             // Back to the map; NavMapScreen observes the session and shows
             // turn-by-turn.
             screenManager.pop()

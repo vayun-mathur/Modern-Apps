@@ -65,8 +65,8 @@ fun projectOntoSegment(p: GeoPoint, a: GeoPoint, b: GeoPoint): SegmentProjection
     val dy = py - projY
     val perpDistMeters = sqrt(dx * dx + dy * dy)
 
-    val projLon = a.longitude + (projX / mPerLon)
-    val projLat = a.latitude + (projY / mPerLat)
+    val projLon = a.longitude + clamped * (b.longitude - a.longitude)
+    val projLat = a.latitude + clamped * (b.latitude - a.latitude)
     return SegmentProjection(
         fraction = clamped,
         projectedPosition = GeoPoint(projLon, projLat),
@@ -124,7 +124,7 @@ class PolylineIndex(val route: Route) {
         var cursor = 0
         for (step in route.step) {
             val stepLen = step.polyline.size
-            if (stepLen == 0) {
+            if (stepLen == 0 || vertexCount == 0) {
                 ranges.add(cursor..cursor)
                 continue
             }
@@ -160,8 +160,10 @@ class PolylineIndex(val route: Route) {
                 distanceAlongRoute = 0.0,
             )
         }
-        val start = max(0, lastSegmentIndex - windowRadius)
-        val end = min(segmentCount - 1, lastSegmentIndex + windowRadius)
+        val clampedLast = lastSegmentIndex.coerceIn(0, segmentCount - 1)
+        val radius = windowRadius.coerceAtLeast(0)
+        val start = max(0, clampedLast - radius)
+        val end = min(segmentCount - 1, clampedLast + radius)
         val windowed = bestSnapInRange(position, start, end)
         val touchesBoundary = (start == 0) || (end == segmentCount - 1)
         return if (!touchesBoundary && windowed.distanceOffRoute > WINDOW_FALLBACK_M) {

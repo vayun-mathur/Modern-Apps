@@ -116,7 +116,13 @@ object GooglePoiDataSource {
         if (name.isBlank()) return null
         val key = Key(name, lat, lon)
         synchronized(cache) { if (cache.containsKey(key)) return cache[key] }
-        val outcome = runCatching { fetchUncached(name, lat, lon) }.getOrElse { Outcome.Failed }
+        val outcome = try {
+            fetchUncached(name, lat, lon)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            Outcome.Failed
+        }
         return when (outcome) {
             is Outcome.Found -> outcome.info.also { synchronized(cache) { cache[key] = it } }
             Outcome.NoMatch -> null.also { synchronized(cache) { cache[key] = null } }
@@ -150,10 +156,14 @@ object GooglePoiDataSource {
      */
     private suspend fun warmSession() {
         if (sessionWarmed) return
-        runCatching {
-            httpWarm(SESSION_WARM_URL)
+        val ok = try {
+            httpWarm(SESSION_WARM_URL) != null
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            false
         }
-        sessionWarmed = true
+        if (ok) sessionWarmed = true
     }
 
     /**
@@ -179,9 +189,13 @@ object GooglePoiDataSource {
      *  `useSystemTrust` because google.com is an arbitrary external host, not one
      *  of the app's pinned first-party endpoints. */
     private suspend fun get(url: String): String? {
-        val resp = runCatching {
+        val resp = try {
             NetworkClient.performRequest(url = url, headers = REQUEST_HEADERS, useSystemTrust = true)
-        }.getOrNull() ?: return null
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            return null
+        }
         return if (resp.isSuccess) resp.body else null
     }
 
@@ -361,9 +375,10 @@ object GooglePoiDataSource {
         val r = EARTH_RADIUS_M
         val dLat = Math.toRadians(lat2 - lat1)
         val dLon = Math.toRadians(lon2 - lon1)
-        val a = sin(dLat / 2) * sin(dLat / 2) +
-            cos(Math.toRadians(lat1)) * cos(Math.toRadians(lat2)) * sin(dLon / 2) * sin(dLon / 2)
-        return r * 2 * atan2(sqrt(a), sqrt(1 - a))
+        val a = (sin(dLat / 2) * sin(dLat / 2) +
+            cos(Math.toRadians(lat1)) * cos(Math.toRadians(lat2)) * sin(dLon / 2) * sin(dLon / 2))
+            .coerceIn(0.0, 1.0)
+        return r * 2 * atan2(sqrt(a), sqrt(1.0 - a))
     }
 
     /** Build the search `pb`. Calibrated template (2026-06): a plain `q=`

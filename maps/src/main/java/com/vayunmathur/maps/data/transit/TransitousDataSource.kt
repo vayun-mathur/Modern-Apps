@@ -98,11 +98,15 @@ object TransitousDataSource {
      * so the MOTIS→app mapping is verifiable without network.
      */
     internal var fetchStoptimes: (suspend (String) -> MotisStoptimes?) = { stopId ->
-        runCatching {
+        try {
             val url = "$BASE_URL/stoptimes" +
                 "?stopId=${enc(stopId)}&n=$DEPARTURE_COUNT"
             NetworkClient.getJson<MotisStoptimes>(url, REQUEST_HEADERS)
-        }.getOrNull()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
     }
 
     /**
@@ -134,8 +138,13 @@ object TransitousDataSource {
                     ?: DeparturesResult(emptyList(), stale = false, unavailable = true, fetchedAtMillis = null)
             }
         }
-        val dto = runCatching { fetchStoptimes(stopId) }.getOrNull()
-            ?: run {
+        val dto = try {
+            fetchStoptimes(stopId)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        } ?: run {
                 synchronized(failureAt) { failureAt[stopId] = System.currentTimeMillis() }
                 return staleResult(stopId)
                     ?: DeparturesResult(emptyList(), stale = false, unavailable = true, fetchedAtMillis = null)

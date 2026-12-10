@@ -274,14 +274,18 @@ pub fn reconstruct_path(
         let node_v = g.get_node(v);
 
         let (s, e_ptr) = g.edge_range(u);
-
-        let mut best_e_idx = INVALID_EDGE;
-        for k in s..e_ptr {
-            if g.edge_targets(k, u, v) {
-                best_e_idx = k;
-                break;
-            }
-        }
+        let best_e_idx = (s..e_ptr)
+            .filter(|&k| g.edge_targets(k, u, v))
+            .filter_map(|k| {
+                let c = g.edge(u, k);
+                is_mode_allowed(c.type_, mode).then(|| {
+                    (k, get_edge_time_10ms(g, traffic, k, c.dist_mm, c.type_, c.speed_limit, mode))
+                })
+            })
+            .min_by_key(|&(_, t)| t)
+            .map(|(k, _)| k)
+            .or_else(|| (s..e_ptr).find(|&k| g.edge_targets(k, u, v)))
+            .unwrap_or(INVALID_EDGE);
         if best_e_idx == INVALID_EDGE {
             continue;
         }

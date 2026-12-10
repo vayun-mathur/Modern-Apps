@@ -102,8 +102,7 @@ fun MapPage(
         }
     }
 
-    var selectedAlternative by remember { mutableStateOf<RouteService.Route?>(null) }
-    LaunchedEffect(sheetRoutes.engineRoute()) { selectedAlternative = null }
+    val selectedAlternative by viewModel.selectedAlternative.collectAsState()
     val state = rememberMapPageState(
         sheetRoutes = sheetRoutes,
         sheetTop = sheetTop,
@@ -318,7 +317,7 @@ fun MapPage(
         pushDepartures = ::pushDepartures,
         alternatives = alternatives,
         selectedAlternative = selectedAlternative,
-        onSelectAlternative = { selectedAlternative = it },
+        onSelectAlternative = viewModel::selectAlternative,
         onStartNavigating = onStartNavigating,
         onContactAddress = deliverBarContactAddress,
         onExitNavigating = {

@@ -69,7 +69,12 @@ object MapLinkParser {
                 else -> null
             }
         }.getOrNull()
-        return link?.takeIf { it.hasTarget }
+        val sanitized = link?.let { l ->
+            val validCoords = l.lat != null && l.lng != null &&
+                l.lat in -90.0..90.0 && l.lng in -180.0..180.0
+            if (validCoords) l else l.copy(lat = null, lng = null)
+        }
+        return sanitized?.takeIf { it.hasTarget }
     }
 
     private fun parseGeo(raw: String): MapLink {
@@ -103,7 +108,7 @@ object MapLinkParser {
     /** `google.navigation:q=<lat,lng | address>[&mode=d/w/b/l]` → start guidance.
      *  NB the params follow the scheme colon directly (no `?`), unlike geo:. */
     private fun parseNavigation(raw: String): MapLink {
-        val body = raw.substringAfter("google.navigation:", "")
+        val body = raw.substring("google.navigation:".length)
         val mode = travelModeFromLetter(paramIn(body, "mode"))
         val q = (paramIn(body, "q") ?: paramIn(body, "ll"))?.let { decode(it) }
             ?: return MapLink(navigate = true)

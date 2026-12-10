@@ -61,6 +61,7 @@ fun Navigation(
     transitViewModel: com.vayunmathur.maps.platform.TransitStopsViewModel = viewModel(),
 ) {
     val backStack = rememberNavBackStack<Route>(Route.MapPage)
+    val navScope = rememberCoroutineScope()
     // A deep-link navigation starts the engine from the Activity, before
     // any composition can push: the request is bridged through the VM and
     // pushed here, once, when it lands.
@@ -102,6 +103,11 @@ fun Navigation(
                         backStack.add(Route.Navigating(label, mode))
                     }
                 },
+                exitNavigating = {
+                    if (backStack.backStack.lastOrNull() is Route.Navigating) {
+                        backStack.pop()
+                    }
+                },
             )
         }
         entry<Route.Navigating>(metadata = OverlayPage()) {
@@ -114,7 +120,6 @@ fun Navigation(
             val panelState = rememberPlacePanelState(viewModel, savedPlacesViewModel, route.section)
             val navState by NavigationSessionManager.state.collectAsState()
             val routesByMode by viewModel.routes.collectAsState(null)
-            val scope = rememberCoroutineScope()
             val panelActions = remember(route.feature, backStack) {
                 object : PlacePanelActions {
                     override fun setPoiSection(section: com.vayunmathur.maps.data.google.PoiSection) {
@@ -132,7 +137,7 @@ fun Navigation(
                     }
 
                     override fun openNearestStop(lat: Double, lon: Double) {
-                        scope.launch {
+                        navScope.launch {
                             val stop = transitViewModel.resolveNearestStop(lat, lon, null)
                             backStack.add(Route.DeparturesSheet(stop.id, stop.name, stop.lat, stop.lon))
                         }
@@ -172,9 +177,7 @@ fun Navigation(
             val navState by NavigationSessionManager.state.collectAsState()
             val routesByMode by viewModel.routes.collectAsState(null)
             val alternatives by viewModel.alternatives.collectAsState()
-            var selectedAlternative by remember(route.waypoints) {
-                androidx.compose.runtime.mutableStateOf<RouteService.Route?>(null)
-            }
+            val selectedAlternative by viewModel.selectedAlternative.collectAsState()
             val panelActions = remember(route.waypoints, backStack) {
                 object : PlacePanelActions {
                     override fun addSaved() {
@@ -205,7 +208,7 @@ fun Navigation(
                 },
                 alternatives = alternatives,
                 selectedAlternative = selectedAlternative,
-                onSelectAlternative = { selectedAlternative = it },
+                onSelectAlternative = viewModel::selectAlternative,
             )
         }
         entry<Route.SearchSheet>(metadata = OverlayPage()) { route ->
@@ -310,7 +313,6 @@ fun Navigation(
         }
         entry<Route.TripSheet>(metadata = DialogPage()) {
             val trip by transitViewModel.tripItinerary.collectAsState()
-            val scope = rememberCoroutineScope()
             if (
                 trip is TripItineraryState.Loaded ||
                 trip is TripItineraryState.Loading ||
@@ -321,7 +323,7 @@ fun Navigation(
                     onDismiss = { backStack.pop() },
                     onStopTap = { stop ->
                         backStack.pop()
-                        scope.launch {
+                        navScope.launch {
                             val resolved = transitViewModel.resolveNearestStop(
                                 stop.lat, stop.lon, stop.name.ifBlank { null },
                             )

@@ -87,8 +87,8 @@ internal fun PoiIndex.Mapped.forEachGridOrdinal(
     visit: (ordinal: Int) -> Boolean,
 ) {
     forEachCellInBox(minLatE7, maxLatE7, minLonE7, maxLonE7) { ci ->
-        var k = cellOff(ci)
-        val end = cellOff(ci + 1)
+        var k = cellOff(ci).coerceIn(0, count)
+        val end = cellOff(ci + 1).coerceIn(k, count)
         var go = true
         while (go && k < end) {
             val ordinal = gridOrdinal(k)
@@ -184,9 +184,25 @@ internal fun PoiIndex.inViewport(
     val minLonE7 = (west * E7_PER_DEGREE).toInt()
     val maxLonE7 = (east * E7_PER_DEGREE).toInt()
     val out = ArrayList<PoiIndex.PoiRecord>(minOf(cap, m.count))
-    m.forEachInBbox(minLatE7, maxLatE7, minLonE7, maxLonE7) { i, _, _ ->
-        out.add(m.record(i))
-        out.size < cap
+    if (minLonE7 <= maxLonE7) {
+        m.forEachInBbox(minLatE7, maxLatE7, minLonE7, maxLonE7) { i, _, _ ->
+            out.add(m.record(i))
+            out.size < cap
+        }
+    } else {
+        // Viewport straddles the antimeridian: split into [west..180] and [-180..east].
+        val maxWorldLonE7 = (180.0 * E7_PER_DEGREE).toInt()
+        val minWorldLonE7 = (-180.0 * E7_PER_DEGREE).toInt()
+        m.forEachInBbox(minLatE7, maxLatE7, minLonE7, maxWorldLonE7) { i, _, _ ->
+            out.add(m.record(i))
+            out.size < cap
+        }
+        if (out.size < cap) {
+            m.forEachInBbox(minLatE7, maxLatE7, minWorldLonE7, maxLonE7) { i, _, _ ->
+                out.add(m.record(i))
+                out.size < cap
+            }
+        }
     }
     return out
 }

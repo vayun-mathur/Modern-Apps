@@ -92,7 +92,7 @@ class TransitStopsViewModel(application: Application) : AndroidViewModel(applica
                         // Anything of it still in the future is a duplicate of the
                         // forward half and is dropped on merge.
                         val now = System.currentTimeMillis()
-                        val offline = runCatching {
+                        val offline = try {
                             val ahead = OfflineRouterTransit.getStopDeparturesOffline(
                                 getApplication(), stop.lat, stop.lon, max = windowMax,
                             )
@@ -104,7 +104,11 @@ class TransitStopsViewModel(application: Application) : AndroidViewModel(applica
                             (behind + ahead)
                                 .distinctBy { it.line to it.scheduledMillis }
                                 .sortedBy { it.realtimeMillis }
-                        }.getOrDefault(emptyList())
+                        } catch (e: kotlinx.coroutines.CancellationException) {
+                            throw e
+                        } catch (_: Exception) {
+                            emptyList()
+                        }
                         if (offline.isNotEmpty()) {
                             emit(DeparturesState.Loaded(stop, offline))
                         } else if (ConnectivityMonitor.isOnline(getApplication())) {
@@ -201,15 +205,22 @@ class TransitStopsViewModel(application: Application) : AndroidViewModel(applica
     private val _tripItinerary = MutableStateFlow<TripItineraryState>(TripItineraryState.Idle)
     val tripItinerary: StateFlow<TripItineraryState> = _tripItinerary.asStateFlow()
 
+    private var tripJob: kotlinx.coroutines.Job? = null
+
     /** Open the trip sheet for a tapped vehicle sprite. */
     fun openTrip(vehicleId: Long, lat: Double, lon: Double) {
         _selectedTrip.value = TripSelection(vehicleId, lat, lon)
-        viewModelScope.launch {
+        tripJob?.cancel()
+        tripJob = viewModelScope.launch {
             _tripItinerary.value = TripItineraryState.Loading
             val itin = withContext(Dispatchers.IO) {
-                runCatching {
+                try {
                     OfflineRouterTransit.tripItinerary(getApplication(), vehicleId, lat, lon)
-                }.getOrNull()
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    null
+                }
             }
             // The selection may have moved on while the fetch ran.
             if (_selectedTrip.value?.vehicleId == vehicleId) {

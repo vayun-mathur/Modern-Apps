@@ -127,12 +127,16 @@ class FamilyLocationClient(
         )
         val out = ArrayList<FamilyMember>(count)
         for (i in 0 until count) {
+            val lat = arrays.lats[i]
+            val lng = arrays.lngs[i]
+            val name: String = arrays.names[i] ?: continue
+            if (!lat.isFinite() || !lng.isFinite()) continue
             out.add(
                 FamilyMember(
                     id = arrays.ids[i],
-                    name = arrays.names[i],
-                    lat = arrays.lats[i],
-                    lng = arrays.lngs[i],
+                    name = name,
+                    lat = lat,
+                    lng = lng,
                     timestamp = arrays.timestamps[i],
                     battery = arrays.batteries?.getOrNull(i) ?: NO_BATTERY,
                 )

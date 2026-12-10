@@ -336,11 +336,14 @@ private const val BUILD_ID_BYTES = 8
  * segment URLs + SHA-256, so a MITM-swapped manifest must not verify —
  * and with pinning it cannot even be served.
  */
-private suspend fun fetchText(url: String): String? = runCatching {
+private suspend fun fetchText(url: String): String? = try {
     val (status, body) = NetworkClient.performRequestBytes(url)
-    if (status != HTTP_OK) return null
-    body.toString(Charsets.UTF_8)
-}.getOrNull()
+    if (status != HTTP_OK) null else body.toString(Charsets.UTF_8)
+} catch (e: CancellationException) {
+    throw e
+} catch (_: Exception) {
+    null
+}
 
 /** The base archive's header `build_id` (bytes 16..24 LE), or null. */
 private fun readBaseBuildId(file: File): Long? = runCatching {
