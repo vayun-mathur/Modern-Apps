@@ -116,9 +116,14 @@ LOG_MODULE_REGISTER(afe4300, LOG_LEVEL_INF);
 #define AFE4300_DDS_FWR_100K  0x0066U /* 102 -> 99.61 kHz @ 1 MHz */
 #define AFE4300_DDS_FWR_125K  0x0080U /* 128 -> 125.00 kHz @ 1 MHz */
 
-/* Plausible human impedance window (100.0 .. 1500.0 ohm in 0.1 ohm units). */
-#define AFE4300_MIN_VALID_DECI_OHM 1000U
-#define AFE4300_MAX_VALID_DECI_OHM 15000U
+/*
+ * Plausible human impedance windows (in 0.1 ohm units):
+ *   - Foot-to-foot & limbs: 100.0 .. 1500.0 ohm (1000 .. 15000 deci-ohm)
+ *   - Trunk (4-terminal LF/RH->RF/LH): 5.0 .. 1500.0 ohm (human trunk is ~15..45 ohm)
+ */
+#define AFE4300_MIN_VALID_DECI_OHM       1000U
+#define AFE4300_MIN_VALID_TRUNK_DECI_OHM 50U
+#define AFE4300_MAX_VALID_DECI_OHM       15000U
 
 /* Default factory slope (~30.0 counts per 0.01 kg at 1.7V VLDO, R_G=1.10k -> A1=183). */
 #define AFE4300_DEFAULT_SLOPE_X1000 30000
@@ -311,11 +316,21 @@ int afe4300_init(void)
 
 	/* Datasheet mandatory initialization constants (TI SBAS586C Table 2 & §7.6.1). */
 	err = afe4300_write_reg(AFE4300_REG_MISC1, 0x0000U);
-	err |= afe4300_write_reg(AFE4300_REG_MISC2, 0xFFFFU);
-	err |= afe4300_write_reg(AFE4300_REG_MISC3, 0x0030U);
-	err |= afe4300_write_reg(AFE4300_REG_DEVICE_CTRL1, AFE4300_DEV_CTRL1_PDN);
-	err |= afe4300_write_reg(AFE4300_REG_WEIGHT_SCALE_CTRL, 0x0000U);
-	err |= afe4300_write_reg(AFE4300_REG_IQ_MODE_ENABLE, AFE4300_FWR_ENABLE);
+	if (err == 0) {
+		err = afe4300_write_reg(AFE4300_REG_MISC2, 0xFFFFU);
+	}
+	if (err == 0) {
+		err = afe4300_write_reg(AFE4300_REG_MISC3, 0x0030U);
+	}
+	if (err == 0) {
+		err = afe4300_write_reg(AFE4300_REG_DEVICE_CTRL1, AFE4300_DEV_CTRL1_PDN);
+	}
+	if (err == 0) {
+		err = afe4300_write_reg(AFE4300_REG_WEIGHT_SCALE_CTRL, 0x0000U);
+	}
+	if (err == 0) {
+		err = afe4300_write_reg(AFE4300_REG_IQ_MODE_ENABLE, AFE4300_FWR_ENABLE);
+	}
 	if (err != 0) {
 		LOG_ERR("AFE4300 register init failed (%d)", err);
 		return err;
@@ -329,12 +344,30 @@ int afe4300_init(void)
 
 int afe4300_power_down(void)
 {
-	int err = afe4300_write_reg(AFE4300_REG_ISW_MUX, 0x0000U);
-	err |= afe4300_write_reg(AFE4300_REG_VSENSE_MUX, 0x0000U);
+	int first_err = 0;
+	int rc;
+
+	rc = afe4300_write_reg(AFE4300_REG_ISW_MUX, 0x0000U);
+	if (first_err == 0 && rc != 0) {
+		first_err = rc;
+	}
+	rc = afe4300_write_reg(AFE4300_REG_VSENSE_MUX, 0x0000U);
+	if (first_err == 0 && rc != 0) {
+		first_err = rc;
+	}
 	/* Keep bits 14:13='11' (0x6000) in DEVICE_CONTROL1 per SBAS586C §7.6.1.5. */
-	err |= afe4300_write_reg(AFE4300_REG_DEVICE_CTRL1, AFE4300_DEV_CTRL1_PDN);
-	err |= afe4300_write_reg(AFE4300_REG_ADC_CTRL1, AFE4300_ADC_CTRL1_PDN);
-	err |= afe4300_set_clock_ns(0U);
+	rc = afe4300_write_reg(AFE4300_REG_DEVICE_CTRL1, AFE4300_DEV_CTRL1_PDN);
+	if (first_err == 0 && rc != 0) {
+		first_err = rc;
+	}
+	rc = afe4300_write_reg(AFE4300_REG_ADC_CTRL1, AFE4300_ADC_CTRL1_PDN);
+	if (first_err == 0 && rc != 0) {
+		first_err = rc;
+	}
+	rc = afe4300_set_clock_ns(0U);
+	if (first_err == 0 && rc != 0) {
+		first_err = rc;
+	}
 #if !IS_ENABLED(CONFIG_MA_SCALE_SIMULATE_AFE)
 	if (afe_rdy_irq_ready) {
 		(void)gpio_pin_interrupt_configure_dt(&afe_rdy, GPIO_INT_DISABLE);
@@ -344,7 +377,7 @@ int afe4300_power_down(void)
 		gpio_pin_set_dt(&afe_rst, 1); /* hold active-low RST asserted in sleep */
 	}
 #endif
-	return err;
+	return first_err;
 }
 
 int afe4300_enter_weigh_mode(void)
@@ -353,20 +386,39 @@ int afe4300_enter_weigh_mode(void)
 	afe_in_bcm_mode = false;
 #endif
 	int err = afe4300_set_clock_ns(AFE4300_CLK_1MHZ_NS);
-	err |= afe4300_write_reg(AFE4300_REG_ISW_MUX, 0x0000U);
-	err |= afe4300_write_reg(AFE4300_REG_VSENSE_MUX, 0x0000U);
-	err |= afe4300_write_reg(AFE4300_REG_IQ_MODE_ENABLE, AFE4300_FWR_ENABLE);
-	err |= afe4300_write_reg(AFE4300_REG_DEVICE_CTRL2, 0x0000U); /* Bridge 1 (INP1/INM1) */
-	err |= afe4300_write_reg(AFE4300_REG_DEVICE_CTRL1, AFE4300_DEV_CTRL1_WS_EN);
-	err |= afe4300_write_reg(AFE4300_REG_ADC_CTRL2, AFE4300_ADC_CTRL2_WS_OUT);
-	err |= afe4300_write_reg(AFE4300_REG_WEIGHT_SCALE_CTRL, 0x0000U);
+	if (err == 0) {
+		err = afe4300_write_reg(AFE4300_REG_ISW_MUX, 0x0000U);
+	}
+	if (err == 0) {
+		err = afe4300_write_reg(AFE4300_REG_VSENSE_MUX, 0x0000U);
+	}
+	if (err == 0) {
+		err = afe4300_write_reg(AFE4300_REG_IQ_MODE_ENABLE, AFE4300_FWR_ENABLE);
+	}
+	if (err == 0) {
+		err = afe4300_write_reg(AFE4300_REG_DEVICE_CTRL2, 0x0000U); /* Bridge 1 (INP1/INM1) */
+	}
+	if (err == 0) {
+		err = afe4300_write_reg(AFE4300_REG_DEVICE_CTRL1, AFE4300_DEV_CTRL1_WS_EN);
+	}
+	if (err == 0) {
+		err = afe4300_write_reg(AFE4300_REG_ADC_CTRL2, AFE4300_ADC_CTRL2_WS_OUT);
+	}
+	if (err == 0) {
+		err = afe4300_write_reg(AFE4300_REG_WEIGHT_SCALE_CTRL, 0x0000U);
+	}
 #if !IS_ENABLED(CONFIG_MA_SCALE_SIMULATE_AFE)
-	err |= afe4300_write_reg(AFE4300_REG_ADC_CTRL1,
-				 afe_rdy_irq_ready ? AFE4300_ADC_CTRL1_WS_128SPS
-						   : AFE4300_ADC_CTRL1_PDN);
+	if (err == 0) {
+		err = afe4300_write_reg(AFE4300_REG_ADC_CTRL1,
+					afe_rdy_irq_ready ? AFE4300_ADC_CTRL1_WS_128SPS
+							  : AFE4300_ADC_CTRL1_PDN);
+	}
 #endif
+	if (err != 0) {
+		return err;
+	}
 	k_sleep(K_MSEC(40)); /* allow 1.7V VLDO bridge excitation to settle */
-	return err;
+	return 0;
 }
 
 int afe4300_read_adc_averaged(uint8_t samples, int32_t *out_counts)
@@ -457,7 +509,11 @@ int afe4300_calibrate_known_weight(uint16_t known_weight_10g, struct afe4300_wei
 	if (delta <= 100) {
 		return -ERANGE;
 	}
-	cal->counts_per_10g_x1000 = (int32_t)((delta * 1000LL) / known_weight_10g);
+	int64_t slope = (delta * 1000LL) / known_weight_10g;
+	if (slope <= 0 || slope > INT32_MAX) {
+		return -ERANGE;
+	}
+	cal->counts_per_10g_x1000 = (int32_t)slope;
 	cal->valid = true;
 	LOG_INF("2-pt slope calibrated: known=%u (10g) slope_x1000=%d", known_weight_10g,
 		(int)cal->counts_per_10g_x1000);
@@ -521,8 +577,12 @@ static int afe4300_read_bcm_magnitude(uint16_t isw_mux, uint16_t vsense_mux, boo
 	/* Close IOUTP4 (pin 23) for Fig. 13 Method 2 OPAMP1 oscillation compensation. */
 	int err = afe4300_write_reg(AFE4300_REG_ISW_MUX,
 				    (uint16_t)(isw_mux | AFE4300_ISW_COMP_IOUTP4));
-	err |= afe4300_write_reg(AFE4300_REG_VSENSE_MUX, vsense_mux);
-	err |= afe4300_write_reg(AFE4300_REG_ADC_CTRL2, AFE4300_ADC_CTRL2_BCM_I);
+	if (err == 0) {
+		err = afe4300_write_reg(AFE4300_REG_VSENSE_MUX, vsense_mux);
+	}
+	if (err == 0) {
+		err = afe4300_write_reg(AFE4300_REG_ADC_CTRL2, AFE4300_ADC_CTRL2_BCM_I);
+	}
 	if (err != 0) {
 		return err;
 	}
@@ -564,20 +624,37 @@ static int afe4300_calibrate_bia_band(const struct afe4300_bia_band_cfg *cfg,
 	afe_in_bcm_mode = true;
 #endif
 	int err = afe4300_set_clock_ns(cfg->clk_period_ns);
-	err |= afe4300_write_reg(AFE4300_REG_DEVICE_CTRL1, AFE4300_DEV_CTRL1_BCM_EN);
-	err |= afe4300_write_reg(AFE4300_REG_ADC_CTRL2, AFE4300_ADC_CTRL2_BCM_I);
-	err |= afe4300_write_reg(AFE4300_REG_IQ_MODE_ENABLE,
-				 cfg->iq_mode ? AFE4300_IQ_ENABLE : AFE4300_FWR_ENABLE);
+	if (err == 0) {
+		err = afe4300_write_reg(AFE4300_REG_DEVICE_CTRL1, AFE4300_DEV_CTRL1_BCM_EN);
+	}
+	if (err == 0) {
+		err = afe4300_write_reg(AFE4300_REG_ADC_CTRL2, AFE4300_ADC_CTRL2_BCM_I);
+	}
+	if (err == 0) {
+		err = afe4300_write_reg(AFE4300_REG_IQ_MODE_ENABLE,
+					cfg->iq_mode ? AFE4300_IQ_ENABLE : AFE4300_FWR_ENABLE);
+	}
 
 	/* Deterministic I/Q frequency reprogram sequence per SBAS586C §8.1.3. */
-	err |= afe4300_write_reg(AFE4300_REG_DEVICE_CTRL2, 0x0000U);
-	err |= afe4300_write_reg(AFE4300_REG_BCM_DAC_FREQ, 0x0000U);
-	err |= afe4300_write_reg(AFE4300_REG_BCM_DAC_FREQ, cfg->dds_word);
-	err |= afe4300_write_reg(AFE4300_REG_DEVICE_CTRL2, cfg->iq_mode ? cfg->iq_div_reg : 0x0000U);
+	if (err == 0) {
+		err = afe4300_write_reg(AFE4300_REG_DEVICE_CTRL2, 0x0000U);
+	}
+	if (err == 0) {
+		err = afe4300_write_reg(AFE4300_REG_BCM_DAC_FREQ, 0x0000U);
+	}
+	if (err == 0) {
+		err = afe4300_write_reg(AFE4300_REG_BCM_DAC_FREQ, cfg->dds_word);
+	}
+	if (err == 0) {
+		err = afe4300_write_reg(AFE4300_REG_DEVICE_CTRL2,
+					cfg->iq_mode ? cfg->iq_div_reg : 0x0000U);
+	}
 #if !IS_ENABLED(CONFIG_MA_SCALE_SIMULATE_AFE)
-	err |= afe4300_write_reg(AFE4300_REG_ADC_CTRL1,
-				 afe_rdy_irq_ready ? AFE4300_ADC_CTRL1_BCM_32SPS
-						   : AFE4300_ADC_CTRL1_PDN);
+	if (err == 0) {
+		err = afe4300_write_reg(AFE4300_REG_ADC_CTRL1,
+					afe_rdy_irq_ready ? AFE4300_ADC_CTRL1_BCM_32SPS
+							  : AFE4300_ADC_CTRL1_PDN);
+	}
 #endif
 	if (err != 0) {
 		return err;
@@ -586,13 +663,17 @@ static int afe4300_calibrate_bia_band(const struct afe4300_bia_band_cfg *cfg,
 	float mag0 = 0.0f;
 	float mag1 = 0.0f;
 	err = afe4300_read_bcm_magnitude(AFE4300_MUX_CAL0, AFE4300_MUX_CAL0, cfg->iq_mode, &mag0);
-	err |= afe4300_read_bcm_magnitude(AFE4300_MUX_CAL1, AFE4300_MUX_CAL1, cfg->iq_mode, &mag1);
+	if (err == 0) {
+		err = afe4300_read_bcm_magnitude(AFE4300_MUX_CAL1, AFE4300_MUX_CAL1, cfg->iq_mode,
+						 &mag1);
+	}
 	if (err != 0) {
 		return err;
 	}
 
+	/* R_CAL1 (750 ohm) > R_CAL0 (100 ohm), so mag1 must exceed mag0. */
 	float dmag = mag1 - mag0;
-	if (fabsf(dmag) < 10.0f) {
+	if (dmag < 10.0f) {
 		return -EIO;
 	}
 	cal->slope_deci_ohm_per_lsb =
@@ -604,7 +685,8 @@ static int afe4300_calibrate_bia_band(const struct afe4300_bia_band_cfg *cfg,
 }
 
 static uint16_t afe4300_measure_channel_deci_ohm(uint16_t isw_mux, uint16_t vsense_mux,
-						 bool iq_mode, const struct afe4300_bia_cal *cal)
+						 bool iq_mode, const struct afe4300_bia_cal *cal,
+						 uint16_t min_deci_ohm)
 {
 	if (cal == NULL || !cal->valid) {
 		return 0U;
@@ -614,7 +696,7 @@ static uint16_t afe4300_measure_channel_deci_ohm(uint16_t isw_mux, uint16_t vsen
 		return 0U;
 	}
 	float deci = cal->slope_deci_ohm_per_lsb * mag + cal->offset_deci_ohm;
-	if (deci < (float)AFE4300_MIN_VALID_DECI_OHM ||
+	if (deci < (float)min_deci_ohm ||
 	    deci > (float)AFE4300_MAX_VALID_DECI_OHM) {
 		return 0U; /* open circuit / no barefoot contact */
 	}
@@ -664,7 +746,8 @@ int afe4300_measure_bia(bool eight_electrode, struct afe4300_bia_result *out)
 	}
 	out->r50_deci_ohm = afe4300_measure_channel_deci_ohm(AFE4300_MUX_FOOT_TO_FOOT,
 							     AFE4300_MUX_FOOT_TO_FOOT,
-							     band50.iq_mode, &cal50);
+							     band50.iq_mode, &cal50,
+							     AFE4300_MIN_VALID_DECI_OHM);
 
 	/* High-freq BIA slot: 125.0 kHz I/Q (or FWR) at f_CLK=1.000 MHz DIV=2 (in-spec!). */
 	const struct afe4300_bia_band_cfg band_hi = {
@@ -677,7 +760,8 @@ int afe4300_measure_bia(bool eight_electrode, struct afe4300_bia_result *out)
 	if (afe4300_calibrate_bia_band(&band_hi, &cal_hi) == 0) {
 		out->r500_deci_ohm = afe4300_measure_channel_deci_ohm(AFE4300_MUX_FOOT_TO_FOOT,
 								      AFE4300_MUX_FOOT_TO_FOOT,
-								      band_hi.iq_mode, &cal_hi);
+								      band_hi.iq_mode, &cal_hi,
+								      AFE4300_MIN_VALID_DECI_OHM);
 	}
 
 	if (eight_electrode) {
@@ -700,34 +784,43 @@ int afe4300_measure_bia(bool eight_electrode, struct afe4300_bia_result *out)
 
 		if (afe4300_calibrate_bia_band(&band20, &cal20) == 0) {
 			out->seg.rh_20_deci_ohm = afe4300_measure_channel_deci_ohm(
-				AFE4300_MUX_SEG_RH_I, AFE4300_MUX_SEG_RH_V, band20.iq_mode, &cal20);
+				AFE4300_MUX_SEG_RH_I, AFE4300_MUX_SEG_RH_V, band20.iq_mode, &cal20,
+				AFE4300_MIN_VALID_DECI_OHM);
 			out->seg.lh_20_deci_ohm = afe4300_measure_channel_deci_ohm(
-				AFE4300_MUX_SEG_LH_I, AFE4300_MUX_SEG_LH_V, band20.iq_mode, &cal20);
+				AFE4300_MUX_SEG_LH_I, AFE4300_MUX_SEG_LH_V, band20.iq_mode, &cal20,
+				AFE4300_MIN_VALID_DECI_OHM);
 			out->seg.t_20_deci_ohm = afe4300_measure_channel_deci_ohm(
 				AFE4300_MUX_SEG_TRUNK_I, AFE4300_MUX_SEG_TRUNK_V, band20.iq_mode,
-				&cal20);
+				&cal20, AFE4300_MIN_VALID_TRUNK_DECI_OHM);
 			out->seg.rf_20_deci_ohm = afe4300_measure_channel_deci_ohm(
-				AFE4300_MUX_SEG_RF_I, AFE4300_MUX_SEG_RF_V, band20.iq_mode, &cal20);
+				AFE4300_MUX_SEG_RF_I, AFE4300_MUX_SEG_RF_V, band20.iq_mode, &cal20,
+				AFE4300_MIN_VALID_DECI_OHM);
 			out->seg.lf_20_deci_ohm = afe4300_measure_channel_deci_ohm(
-				AFE4300_MUX_SEG_LF_I, AFE4300_MUX_SEG_LF_V, band20.iq_mode, &cal20);
+				AFE4300_MUX_SEG_LF_I, AFE4300_MUX_SEG_LF_V, band20.iq_mode, &cal20,
+				AFE4300_MIN_VALID_DECI_OHM);
 
 			if (afe4300_calibrate_bia_band(&band100, &cal100) == 0) {
 				out->seg.rh_100_deci_ohm = afe4300_measure_channel_deci_ohm(
 					AFE4300_MUX_SEG_RH_I, AFE4300_MUX_SEG_RH_V, band100.iq_mode,
-					&cal100);
+					&cal100, AFE4300_MIN_VALID_DECI_OHM);
 				out->seg.lh_100_deci_ohm = afe4300_measure_channel_deci_ohm(
 					AFE4300_MUX_SEG_LH_I, AFE4300_MUX_SEG_LH_V, band100.iq_mode,
-					&cal100);
+					&cal100, AFE4300_MIN_VALID_DECI_OHM);
 				out->seg.t_100_deci_ohm = afe4300_measure_channel_deci_ohm(
 					AFE4300_MUX_SEG_TRUNK_I, AFE4300_MUX_SEG_TRUNK_V,
-					band100.iq_mode, &cal100);
+					band100.iq_mode, &cal100, AFE4300_MIN_VALID_TRUNK_DECI_OHM);
 				out->seg.rf_100_deci_ohm = afe4300_measure_channel_deci_ohm(
 					AFE4300_MUX_SEG_RF_I, AFE4300_MUX_SEG_RF_V, band100.iq_mode,
-					&cal100);
+					&cal100, AFE4300_MIN_VALID_DECI_OHM);
 				out->seg.lf_100_deci_ohm = afe4300_measure_channel_deci_ohm(
 					AFE4300_MUX_SEG_LF_I, AFE4300_MUX_SEG_LF_V, band100.iq_mode,
-					&cal100);
-				out->has_segmental = true;
+					&cal100, AFE4300_MIN_VALID_DECI_OHM);
+				out->has_segmental =
+					(out->seg.rh_20_deci_ohm | out->seg.lh_20_deci_ohm |
+					 out->seg.t_20_deci_ohm | out->seg.rf_20_deci_ohm |
+					 out->seg.lf_20_deci_ohm | out->seg.rh_100_deci_ohm |
+					 out->seg.lh_100_deci_ohm | out->seg.t_100_deci_ohm |
+					 out->seg.rf_100_deci_ohm | out->seg.lf_100_deci_ohm) != 0U;
 			}
 		}
 	}

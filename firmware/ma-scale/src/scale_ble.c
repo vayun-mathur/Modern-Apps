@@ -15,6 +15,7 @@
 #include <zephyr/bluetooth/conn.h>
 #include <zephyr/bluetooth/gatt.h>
 #include <zephyr/bluetooth/uuid.h>
+#include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
 #include <zephyr/sys/byteorder.h>
 
@@ -26,41 +27,54 @@ static struct bt_uuid_128 uuid_history = BT_UUID_INIT_128(MA_SCALE_UUID_HISTORY_
 static struct bt_uuid_128 uuid_control = BT_UUID_INIT_128(MA_SCALE_UUID_CONTROL_VAL);
 static struct bt_uuid_128 uuid_dev_info = BT_UUID_INIT_128(MA_SCALE_UUID_DEVICE_INFO_VAL);
 
+static struct k_spinlock ble_lock;
 static struct bt_conn *active_conn;
 static bool meas_notify_en;
 static bool hist_notify_en;
+static bool adv_desired;
+static struct k_work adv_restart_work;
 static struct scale_ble_callbacks user_cbs;
 static struct ma_scale_device_info_pkt dev_info_pkt;
 
 static void meas_ccc_changed(const struct bt_gatt_attr *attr, uint16_t value)
 {
+	k_spinlock_key_t key = k_spin_lock(&ble_lock);
+
 	ARG_UNUSED(attr);
 	meas_notify_en = (value == BT_GATT_CCC_NOTIFY);
-	LOG_INF("Measurement notify %s", meas_notify_en ? "ON" : "OFF");
+	k_spin_unlock(&ble_lock, key);
+	LOG_INF("Measurement notify %s", (value == BT_GATT_CCC_NOTIFY) ? "ON" : "OFF");
 }
 
 static void hist_ccc_changed(const struct bt_gatt_attr *attr, uint16_t value)
 {
+	k_spinlock_key_t key = k_spin_lock(&ble_lock);
+
 	ARG_UNUSED(attr);
 	hist_notify_en = (value == BT_GATT_CCC_NOTIFY);
-	LOG_INF("History notify %s", hist_notify_en ? "ON" : "OFF");
+	k_spin_unlock(&ble_lock, key);
+	LOG_INF("History notify %s", (value == BT_GATT_CCC_NOTIFY) ? "ON" : "OFF");
 }
 
 static ssize_t read_dev_info(struct bt_conn *conn, const struct bt_gatt_attr *attr, void *buf,
 			     uint16_t len, uint16_t offset)
 {
-	ARG_UNUSED(attr);
+	struct ma_scale_device_info_pkt snap;
 	uint8_t raw[MA_SCALE_DEVICE_INFO_LEN];
+	k_spinlock_key_t key = k_spin_lock(&ble_lock);
 
-	raw[0] = dev_info_pkt.protocol_version;
-	raw[1] = dev_info_pkt.fw_major;
-	raw[2] = dev_info_pkt.fw_minor;
-	raw[3] = dev_info_pkt.fw_patch;
-	raw[4] = dev_info_pkt.capabilities;
-	raw[5] = dev_info_pkt.battery_pct;
-	raw[6] = dev_info_pkt.history_count;
-	raw[7] = dev_info_pkt.calibrated;
-	sys_put_le16(dev_info_pkt.max_load_kg, &raw[8]);
+	snap = dev_info_pkt;
+	k_spin_unlock(&ble_lock, key);
+
+	raw[0] = snap.protocol_version;
+	raw[1] = snap.fw_major;
+	raw[2] = snap.fw_minor;
+	raw[3] = snap.fw_patch;
+	raw[4] = snap.capabilities;
+	raw[5] = snap.battery_pct;
+	raw[6] = snap.history_count;
+	raw[7] = snap.calibrated;
+	sys_put_le16(snap.max_load_kg, &raw[8]);
 
 	return bt_gatt_attr_read(conn, attr, buf, len, offset, raw, sizeof(raw));
 }
@@ -70,9 +84,14 @@ static ssize_t write_control(struct bt_conn *conn, const struct bt_gatt_attr *at
 {
 	ARG_UNUSED(conn);
 	ARG_UNUSED(attr);
-	ARG_UNUSED(flags);
 
-	if (offset != 0U || len < 1U) {
+	if (flags & BT_GATT_WRITE_FLAG_PREPARE) {
+		return 0;
+	}
+	if (offset != 0U) {
+		return BT_GATT_ERR(BT_ATT_ERR_INVALID_OFFSET);
+	}
+	if (len < 1U) {
 		return BT_GATT_ERR(BT_ATT_ERR_INVALID_ATTRIBUTE_LEN);
 	}
 
@@ -169,26 +188,62 @@ static const struct bt_data adv_data[] = {
 
 static char adv_name[20] = "MA-Scale-0000";
 
+static void adv_restart_handler(struct k_work *work)
+{
+	ARG_UNUSED(work);
+	k_spinlock_key_t key = k_spin_lock(&ble_lock);
+	bool should_adv = adv_desired && (active_conn == NULL);
+
+	k_spin_unlock(&ble_lock, key);
+	if (should_adv) {
+		int err = scale_ble_start_adv();
+		if (err != 0 && err != -EALREADY) {
+			LOG_WRN("BLE adv restart failed (%d)", err);
+		}
+	}
+}
+
 static void connected_cb(struct bt_conn *conn, uint8_t err)
 {
+	struct bt_conn *old_conn;
+	k_spinlock_key_t key;
+
 	if (err != 0U) {
 		LOG_WRN("BLE connect error 0x%02x", err);
 		return;
 	}
+	key = k_spin_lock(&ble_lock);
+	old_conn = active_conn;
 	active_conn = bt_conn_ref(conn);
+	k_spin_unlock(&ble_lock, key);
+	if (old_conn != NULL) {
+		bt_conn_unref(old_conn);
+	}
 	LOG_INF("BLE phone connected");
 }
 
 static void disconnected_cb(struct bt_conn *conn, uint8_t reason)
 {
-	ARG_UNUSED(conn);
+	struct bt_conn *old_conn = NULL;
+	bool should_restart;
+	k_spinlock_key_t key;
+
 	LOG_INF("BLE phone disconnected (reason 0x%02x)", reason);
-	if (active_conn != NULL) {
-		bt_conn_unref(active_conn);
+	key = k_spin_lock(&ble_lock);
+	if (active_conn == conn) {
+		old_conn = active_conn;
 		active_conn = NULL;
+		meas_notify_en = false;
+		hist_notify_en = false;
 	}
-	meas_notify_en = false;
-	hist_notify_en = false;
+	should_restart = adv_desired;
+	k_spin_unlock(&ble_lock, key);
+	if (old_conn != NULL) {
+		bt_conn_unref(old_conn);
+	}
+	if (should_restart) {
+		k_work_submit(&adv_restart_work);
+	}
 }
 
 BT_CONN_CB_DEFINE(scale_conn_cbs) = {
@@ -201,12 +256,15 @@ int scale_ble_init(const struct scale_ble_callbacks *cbs)
 	if (cbs != NULL) {
 		user_cbs = *cbs;
 	}
+	k_work_init(&adv_restart_work, adv_restart_handler);
 
+	k_spinlock_key_t key = k_spin_lock(&ble_lock);
 	dev_info_pkt.protocol_version = MA_SCALE_PROTO_VERSION;
 	dev_info_pkt.fw_major = MA_SCALE_FW_MAJOR;
 	dev_info_pkt.fw_minor = MA_SCALE_FW_MINOR;
 	dev_info_pkt.fw_patch = MA_SCALE_FW_PATCH;
 	dev_info_pkt.max_load_kg = CONFIG_MA_SCALE_MAX_LOAD_KG;
+	k_spin_unlock(&ble_lock, key);
 
 	int err = bt_enable(NULL);
 	if (err != 0) {
@@ -232,43 +290,67 @@ int scale_ble_start_adv(void)
 	const struct bt_data sd[] = {
 		BT_DATA(BT_DATA_NAME_COMPLETE, adv_name, strlen(adv_name)),
 	};
+	k_spinlock_key_t key = k_spin_lock(&ble_lock);
+	adv_desired = true;
+	k_spin_unlock(&ble_lock, key);
 	return bt_le_adv_start(BT_LE_ADV_CONN, adv_data, ARRAY_SIZE(adv_data), sd, ARRAY_SIZE(sd));
 }
 
 int scale_ble_stop_adv(void)
 {
+	k_spinlock_key_t key = k_spin_lock(&ble_lock);
+	adv_desired = false;
+	k_spin_unlock(&ble_lock, key);
 	return bt_le_adv_stop();
 }
 
 bool scale_ble_is_connected(void)
 {
-	return active_conn != NULL;
+	k_spinlock_key_t key = k_spin_lock(&ble_lock);
+	bool connected = (active_conn != NULL);
+	k_spin_unlock(&ble_lock, key);
+	return connected;
 }
 
 bool scale_ble_meas_subscribed(void)
 {
-	return active_conn != NULL && meas_notify_en;
+	k_spinlock_key_t key = k_spin_lock(&ble_lock);
+	bool sub = (active_conn != NULL && meas_notify_en);
+	k_spin_unlock(&ble_lock, key);
+	return sub;
 }
 
 bool scale_ble_history_subscribed(void)
 {
-	return active_conn != NULL && hist_notify_en;
+	k_spinlock_key_t key = k_spin_lock(&ble_lock);
+	bool sub = (active_conn != NULL && hist_notify_en);
+	k_spin_unlock(&ble_lock, key);
+	return sub;
 }
 
 void scale_ble_set_device_info(uint8_t capabilities, uint8_t battery_pct, uint8_t history_count,
 			       bool calibrated)
 {
+	k_spinlock_key_t key = k_spin_lock(&ble_lock);
 	dev_info_pkt.capabilities = capabilities;
 	dev_info_pkt.battery_pct = battery_pct;
 	dev_info_pkt.history_count = history_count;
 	dev_info_pkt.calibrated = calibrated ? 1U : 0U;
+	k_spin_unlock(&ble_lock, key);
 }
 
 int scale_ble_notify_measurement(uint8_t flags, uint8_t seq, uint16_t weight_10g,
 				 uint16_t r50_deci_ohm, uint16_t r500_deci_ohm,
 				 uint32_t timestamp_s, const struct ma_scale_segmental *seg)
 {
-	if (!scale_ble_meas_subscribed()) {
+	struct bt_conn *conn = NULL;
+	k_spinlock_key_t key = k_spin_lock(&ble_lock);
+
+	if (active_conn != NULL && meas_notify_en) {
+		conn = bt_conn_ref(active_conn);
+	}
+	k_spin_unlock(&ble_lock, key);
+	if (conn == NULL) {
 		return -ENOTCONN;
 	}
 
@@ -296,14 +378,23 @@ int scale_ble_notify_measurement(uint8_t flags, uint8_t seq, uint16_t weight_10g
 		payload_len = MA_SCALE_MEAS_SEGMENTAL_LEN;
 	}
 
-	return bt_gatt_notify(active_conn, &ma_scale_svc.attrs[2], raw, payload_len);
+	int err = bt_gatt_notify(conn, &ma_scale_svc.attrs[2], raw, payload_len);
+	bt_conn_unref(conn);
+	return err;
 }
 
 int scale_ble_notify_history(uint8_t index, uint8_t total, uint16_t record_id,
 			     uint32_t timestamp_s, uint16_t weight_10g, uint16_t r50_deci_ohm,
 			     uint16_t r500_deci_ohm, uint8_t flags)
 {
-	if (!scale_ble_history_subscribed()) {
+	struct bt_conn *conn = NULL;
+	k_spinlock_key_t key = k_spin_lock(&ble_lock);
+
+	if (active_conn != NULL && hist_notify_en) {
+		conn = bt_conn_ref(active_conn);
+	}
+	k_spin_unlock(&ble_lock, key);
+	if (conn == NULL) {
 		return -ENOTCONN;
 	}
 
@@ -319,5 +410,7 @@ int scale_ble_notify_history(uint8_t index, uint8_t total, uint16_t record_id,
 	raw[14] = flags;
 	raw[15] = 0U;
 
-	return bt_gatt_notify(active_conn, &ma_scale_svc.attrs[5], raw, sizeof(raw));
+	int err = bt_gatt_notify(conn, &ma_scale_svc.attrs[5], raw, sizeof(raw));
+	bt_conn_unref(conn);
+	return err;
 }

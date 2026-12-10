@@ -40,6 +40,7 @@ static struct afe4300_weight_cal weight_cal;
 static struct afe4300_stability stability;
 
 /* Wall-clock base synced by phone CMD_TIME_SYNC; 0 = not yet synced. */
+static struct k_spinlock cmd_state_lock;
 static uint32_t epoch_base_s;
 static int64_t epoch_base_uptime_ms;
 static uint8_t meas_seq;
@@ -54,14 +55,20 @@ static uint16_t pending_ack_record_id;
 #define CMD_BIT_TARE          2
 #define CMD_BIT_CAL_KNOWN     3
 #define CMD_BIT_CLEAR_HIST    4
+#define CMD_BIT_TIME_SYNCED   5
 
 static uint32_t current_unix_seconds(void)
 {
-	if (epoch_base_s == 0U) {
+	k_spinlock_key_t key = k_spin_lock(&cmd_state_lock);
+	uint32_t base_s = epoch_base_s;
+	int64_t base_ms = epoch_base_uptime_ms;
+	k_spin_unlock(&cmd_state_lock, key);
+
+	if (base_s == 0U) {
 		return 0U;
 	}
-	int64_t elapsed_s = (k_uptime_get() - epoch_base_uptime_ms) / 1000LL;
-	return (elapsed_s > 0) ? (epoch_base_s + (uint32_t)elapsed_s) : epoch_base_s;
+	int64_t elapsed_s = (k_uptime_get() - base_ms) / 1000LL;
+	return (elapsed_s > 0) ? (base_s + (uint32_t)elapsed_s) : base_s;
 }
 
 static bool usb_vbus_present(void)
@@ -102,8 +109,11 @@ static void refresh_device_info(void)
 
 static void on_time_sync(uint32_t unix_sec)
 {
+	k_spinlock_key_t key = k_spin_lock(&cmd_state_lock);
 	epoch_base_s = unix_sec;
 	epoch_base_uptime_ms = k_uptime_get();
+	k_spin_unlock(&cmd_state_lock, key);
+	atomic_set_bit(&cmd_flags, CMD_BIT_TIME_SYNCED);
 	LOG_INF("Clock synced to unix=%u", unix_sec);
 }
 
@@ -114,8 +124,10 @@ static void on_history_drain(void)
 
 static void on_history_ack(uint16_t last_record_id)
 {
+	k_spinlock_key_t key = k_spin_lock(&cmd_state_lock);
 	pending_ack_record_id = last_record_id;
 	atomic_set_bit(&cmd_flags, CMD_BIT_HISTORY_ACK);
+	k_spin_unlock(&cmd_state_lock, key);
 }
 
 static void on_tare(void)
@@ -125,8 +137,10 @@ static void on_tare(void)
 
 static void on_calibrate_known(uint16_t known_weight_10g)
 {
+	k_spinlock_key_t key = k_spin_lock(&cmd_state_lock);
 	pending_cal_known_10g = known_weight_10g;
 	atomic_set_bit(&cmd_flags, CMD_BIT_CAL_KNOWN);
+	k_spin_unlock(&cmd_state_lock, key);
 }
 
 static void on_clear_history(void)
@@ -159,31 +173,56 @@ static void drain_history_to_phone(void)
 	}
 }
 
-static void process_pending_commands(void)
+static bool process_pending_commands(void)
 {
+	bool handled = false;
+
+	if (atomic_test_and_clear_bit(&cmd_flags, CMD_BIT_TIME_SYNCED)) {
+		handled = true;
+	}
 	if (atomic_test_and_clear_bit(&cmd_flags, CMD_BIT_HISTORY_DRAIN)) {
 		drain_history_to_phone();
+		handled = true;
 	}
-	if (atomic_test_and_clear_bit(&cmd_flags, CMD_BIT_HISTORY_ACK)) {
-		(void)scale_store_history_ack(pending_ack_record_id);
-		refresh_device_info();
+	{
+		k_spinlock_key_t key = k_spin_lock(&cmd_state_lock);
+		bool do_ack = atomic_test_and_clear_bit(&cmd_flags, CMD_BIT_HISTORY_ACK);
+		uint16_t ack_id = pending_ack_record_id;
+		k_spin_unlock(&cmd_state_lock, key);
+
+		if (do_ack) {
+			(void)scale_store_history_ack(ack_id);
+			refresh_device_info();
+			handled = true;
+		}
 	}
 	if (atomic_test_and_clear_bit(&cmd_flags, CMD_BIT_CLEAR_HIST)) {
 		(void)scale_store_history_clear();
 		refresh_device_info();
+		handled = true;
 	}
 	if (atomic_test_and_clear_bit(&cmd_flags, CMD_BIT_TARE)) {
 		if (afe4300_calibrate_zero(&weight_cal) == 0) {
 			(void)scale_store_save_cal(&weight_cal);
 			refresh_device_info();
 		}
+		handled = true;
 	}
-	if (atomic_test_and_clear_bit(&cmd_flags, CMD_BIT_CAL_KNOWN)) {
-		if (afe4300_calibrate_known_weight(pending_cal_known_10g, &weight_cal) == 0) {
-			(void)scale_store_save_cal(&weight_cal);
-			refresh_device_info();
+	{
+		k_spinlock_key_t key = k_spin_lock(&cmd_state_lock);
+		bool do_cal = atomic_test_and_clear_bit(&cmd_flags, CMD_BIT_CAL_KNOWN);
+		uint16_t known_10g = pending_cal_known_10g;
+		k_spin_unlock(&cmd_state_lock, key);
+
+		if (do_cal) {
+			if (afe4300_calibrate_known_weight(known_10g, &weight_cal) == 0) {
+				(void)scale_store_save_cal(&weight_cal);
+				refresh_device_info();
+			}
+			handled = true;
 		}
 	}
+	return handled;
 }
 
 static void configure_board_gpios(void)
@@ -277,7 +316,9 @@ int main(void)
 	const uint16_t max_load_10g = (uint16_t)(CONFIG_MA_SCALE_MAX_LOAD_KG * 100U);
 
 	while (true) {
-		process_pending_commands();
+		if (process_pending_commands()) {
+			last_activity_ms = k_uptime_get();
+		}
 
 		int32_t adc_counts = 0;
 		if (afe4300_read_adc_averaged(4U, &adc_counts) == 0) {
@@ -321,7 +362,7 @@ int main(void)
 						int nerr = scale_ble_notify_measurement(
 							final_flags, meas_seq++, settled_10g,
 							bia.r50_deci_ohm, bia.r500_deci_ohm, ts,
-							bia.has_segmental ? &bia.seg : NULL);
+							(has_bia && bia.has_segmental) ? &bia.seg : NULL);
 						if (nerr != 0) {
 							(void)scale_store_push_history(
 								ts, settled_10g, bia.r50_deci_ohm,
