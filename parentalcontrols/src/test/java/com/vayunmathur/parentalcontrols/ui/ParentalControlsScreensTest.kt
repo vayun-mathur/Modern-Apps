@@ -40,7 +40,7 @@ class ParentalControlsScreensTest {
         val actions = PinGateActions(onVerify = { verified = it; true }, onCancel = { cancelled = true })
         rule.setContent { DynamicTheme { PinGateScreen(error = null, lockedOut = false, actions = actions) } }
         rule.onNodeWithText("Parent PIN").assertIsDisplayed()
-        rule.onNodeWithText("Enter the parent PIN to change these settings.").assertIsDisplayed()
+        rule.onNodeWithText("Enter the parent PIN to continue.").assertIsDisplayed()
         rule.onNodeWithText("PIN").performTextInput("12a34")
         rule.onNodeWithText("Unlock").performClick()
         assertEquals("1234", verified)
@@ -106,7 +106,7 @@ class ParentalControlsScreensTest {
         }
         rule.onNodeWithText("Bedtime").assertIsDisplayed()
         rule.onNodeWithText("Game").assertIsDisplayed()
-        rule.onNodeWithText("This app is unavailable during bedtime hours.").assertIsDisplayed()
+        rule.onNodeWithText("Unavailable during bedtime.").assertIsDisplayed()
         rule.onNodeWithText("Ask a parent for more time").assertDoesNotExist()
         rule.onNodeWithText("OK").performClick()
         assertTrue(closed)
@@ -225,6 +225,14 @@ class ParentalControlsScreensTest {
     fun appLimitsLoadingState() {
         rule.setContent { DynamicTheme { AppLimitsScreen(SupervisionUiState(), AppLimitsActions { _, _ -> }) } }
         rule.onNodeWithText("Loading apps…").assertIsDisplayed()
+    }
+
+    @Test
+    fun appLimitsEmptyState() {
+        rule.setContent {
+            DynamicTheme { AppLimitsScreen(SupervisionUiState(loading = false), AppLimitsActions { _, _ -> }) }
+        }
+        rule.onNodeWithText("No apps found").assertIsDisplayed()
     }
 
     @Test
@@ -406,7 +414,7 @@ class ParentalControlsScreensTest {
         rule.setContent {
             DynamicTheme { WebContentFiltersScreen(enabled = true, onEnabledChange = {}, enforcementAvailable = false) }
         }
-        rule.onNodeWithText("Supervised devices only — on this device the setting is saved, but nothing is filtered.")
+        rule.onNodeWithText("Supervised devices only")
             .assertIsDisplayed()
     }
 
@@ -415,7 +423,7 @@ class ParentalControlsScreensTest {
         rule.setContent {
             DynamicTheme { WebContentFiltersScreen(enabled = true, onEnabledChange = {}, enforcementAvailable = true) }
         }
-        rule.onNodeWithText("Not yet enforced — this setting is saved, but it does not filter sites yet.")
+        rule.onNodeWithText("Saved, not yet enforced")
             .assertIsDisplayed()
     }
 }

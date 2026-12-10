@@ -3,8 +3,13 @@ package com.vayunmathur.parentalcontrols.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -14,10 +19,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.ui.R as UiR
@@ -40,30 +48,46 @@ data class PinGateActions(
 @Composable
 fun PinGateScreen(error: String?, lockedOut: Boolean, actions: PinGateActions) {
     var entry by remember { mutableStateOf("") }
+    val canUnlock = entry.length >= MIN_PIN_LENGTH && !lockedOut
+    val submit = {
+        if (canUnlock && actions.onVerify(entry)) entry = ""
+    }
 
     AppScaffold(
         title = stringResource(R.string.pin_title),
     ) { pad ->
         Column(
-            modifier = Modifier.fillMaxSize().padding(pad).padding(24.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(pad)
+                .verticalScroll(rememberScrollState())
+                .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
         ) {
-            Text(stringResource(R.string.pin_challenge_hint))
+            Text(
+                stringResource(R.string.pin_challenge_hint),
+                textAlign = TextAlign.Center,
+            )
             OutlinedTextField(
                 value = entry,
                 onValueChange = { entry = it.filter(Char::isDigit).take(MAX_PIN_LENGTH) },
+                modifier = Modifier.widthIn(max = 320.dp).fillMaxWidth(),
                 label = { Text(stringResource(R.string.pin_label)) },
                 visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.NumberPassword,
+                    imeAction = ImeAction.Done,
+                ),
+                keyboardActions = KeyboardActions(onDone = { submit() }),
                 enabled = !lockedOut,
                 isError = error != null,
                 supportingText = error?.let { { Text(it) } },
                 singleLine = true,
             )
-            TextButton(
-                onClick = { if (actions.onVerify(entry)) entry = "" },
-                enabled = entry.length >= MIN_PIN_LENGTH && !lockedOut,
+            Button(
+                onClick = submit,
+                enabled = canUnlock,
             ) {
                 Text(stringResource(R.string.pin_unlock))
             }

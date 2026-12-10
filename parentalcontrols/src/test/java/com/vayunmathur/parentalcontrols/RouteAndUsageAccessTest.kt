@@ -180,7 +180,7 @@ class RouteAndUsageAccessTest {
         rule.setContent { Navigation(vm, initialRoute = Route.Bedtime) }
         rule.waitForIdle()
         // The gate, not the bedtime editor, is what a gated deep link lands on.
-        rule.onNodeWithText("Enter the parent PIN to change these settings.").assertIsDisplayed()
+        rule.onNodeWithText("Enter the parent PIN to continue.").assertIsDisplayed()
     }
 
     @Test fun navigationUnlockingGateReplacesItWithTheEditor() {
@@ -217,7 +217,7 @@ class RouteAndUsageAccessTest {
             }
             rule.waitUntil(timeoutMillis = 8000) {
                 runCatching {
-                    rule.onNodeWithText("Enter the parent PIN to change these settings.").assertIsDisplayed(); true
+                    rule.onNodeWithText("Enter the parent PIN to continue.").assertIsDisplayed(); true
                 }.getOrDefault(false)
             }
             assertEquals(1, consumed)
@@ -269,7 +269,7 @@ class RouteAndUsageAccessTest {
             // Setup hands over to the Controls gate, not straight back to the dashboard.
             rule.waitUntil(timeoutMillis = 8000) {
                 runCatching {
-                    rule.onNodeWithText("Enter the parent PIN to change these settings.").assertIsDisplayed(); true
+                    rule.onNodeWithText("Enter the parent PIN to continue.").assertIsDisplayed(); true
                 }.getOrDefault(false)
             }
             // Stopping at the gate is deliberate: passing it applies the stored
@@ -295,7 +295,7 @@ class RouteAndUsageAccessTest {
             // An explicit PIN-setup intent (exported host) must not land on
             // the setup form when a PIN exists: that would overwrite the
             // verifier with no old-PIN check.
-            rule.onNodeWithText("Enter the parent PIN to change these settings.").assertIsDisplayed()
+            rule.onNodeWithText("Enter the parent PIN to continue.").assertIsDisplayed()
         } finally {
             pin.clear()
         }
@@ -315,7 +315,7 @@ class RouteAndUsageAccessTest {
             }
             rule.waitUntil(timeoutMillis = 8000) {
                 runCatching {
-                    rule.onNodeWithText("Enter the parent PIN to change these settings.").assertIsDisplayed(); true
+                    rule.onNodeWithText("Enter the parent PIN to continue.").assertIsDisplayed(); true
                 }.getOrDefault(false)
             }
         } finally {

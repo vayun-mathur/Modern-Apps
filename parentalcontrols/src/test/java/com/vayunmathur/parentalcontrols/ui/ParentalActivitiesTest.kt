@@ -94,7 +94,7 @@ class ParentalActivitiesTest {
     fun pinGateActivityRendersAndCancels() {
         ActivityScenario.launch(PinGateActivity::class.java).use {
             composeRule.onNodeWithText("Parent PIN").assertIsDisplayed()
-            composeRule.onNodeWithText("Enter the parent PIN to change these settings.").assertIsDisplayed()
+            composeRule.onNodeWithText("Enter the parent PIN to continue.").assertIsDisplayed()
             composeRule.onNodeWithText("Cancel").performClick()
             it.onActivity { activity -> assertTrue(activity.isFinishing) }
         }

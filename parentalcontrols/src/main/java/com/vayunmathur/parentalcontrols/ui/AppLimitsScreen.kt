@@ -1,14 +1,20 @@
 package com.vayunmathur.parentalcontrols.ui
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AlertDialog
+import com.vayunmathur.library.ui.IconCheck
 import com.vayunmathur.library.ui.LazyListScaffold
 import com.vayunmathur.library.ui.SettingsRow
 import com.vayunmathur.library.ui.SettingsSection
@@ -34,17 +40,14 @@ fun AppLimitsScreen(state: SupervisionUiState, actions: AppLimitsActions) {
         title = stringResource(R.string.limits_title),
         horizontalPadding = 0.dp,
     ) {
-        item {
-            SettingsSection {
+        if (state.apps.isEmpty()) {
+            item {
                 SettingsRow(
-                    title = stringResource(R.string.limits_explainer),
-                    supportingText = stringResource(R.string.limits_explainer_hint),
+                    title = stringResource(
+                        if (state.loading) R.string.apps_loading else R.string.apps_empty,
+                    ),
                 )
             }
-        }
-
-        if (state.apps.isEmpty()) {
-            item { SettingsRow(title = stringResource(R.string.apps_loading)) }
         }
 
         items(state.apps.size, key = { state.apps[it].packageName }) { index ->
@@ -61,14 +64,16 @@ fun AppLimitsScreen(state: SupervisionUiState, actions: AppLimitsActions) {
 
     val target = editing
     if (target != null) {
-        LimitPickerDialog(
-            app = target,
-            onDismiss = { editing = null },
-            onPick = { minutes ->
-                actions.onLimitChange(target.packageName, minutes)
-                editing = null
-            },
-        )
+        key(target.packageName) {
+            LimitPickerDialog(
+                app = target,
+                onDismiss = { editing = null },
+                onPick = { minutes ->
+                    actions.onLimitChange(target.packageName, minutes)
+                    editing = null
+                },
+            )
+        }
     }
 }
 
@@ -84,18 +89,21 @@ private fun LimitPickerDialog(
     onDismiss: () -> Unit,
     onPick: (Int?) -> Unit,
 ) {
+    val current = app.rule?.dailyLimitMinutes
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(app.label) },
+        title = { Text(app.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         text = {
-            SettingsSection {
+            SettingsSection(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 SettingsRow(
                     title = stringResource(R.string.limits_none),
+                    trailingContent = if (current == null) ({ IconCheck() }) else null,
                     onClick = { onPick(null) },
                 )
                 for (minutes in CHOICES) {
                     SettingsRow(
                         title = formatLimit(minutes),
+                        trailingContent = if (current == minutes) ({ IconCheck() }) else null,
                         onClick = { onPick(minutes) },
                     )
                 }

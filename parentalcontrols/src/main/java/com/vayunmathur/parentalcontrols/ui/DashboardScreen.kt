@@ -12,6 +12,7 @@ import com.vayunmathur.library.ui.IconBook
 import com.vayunmathur.library.ui.IconGlobe
 import com.vayunmathur.library.ui.IconHourglass
 import com.vayunmathur.library.ui.IconKey
+import com.vayunmathur.library.ui.IconSchedule
 import com.vayunmathur.library.ui.IconTimer
 import com.vayunmathur.library.ui.LazyListScaffold
 import com.vayunmathur.library.ui.MaterialTheme
@@ -92,7 +93,7 @@ fun DashboardScreen(state: SupervisionUiState, actions: DashboardActions) {
                 SettingsRow(
                     title = stringResource(R.string.downtime_title),
                     supportingText = downtimeSummary(state),
-                    leadingContent = { IconBedtime() },
+                    leadingContent = { IconSchedule() },
                     onClick = actions.onOpenDowntime,
                 )
                 SettingsRow(

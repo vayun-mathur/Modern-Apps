@@ -1,8 +1,13 @@
 package com.vayunmathur.parentalcontrols.ui.dialogs
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.library.ui.AlertDialog
+import com.vayunmathur.library.ui.IconCheck
 import com.vayunmathur.library.ui.SettingsRow
 import com.vayunmathur.library.ui.SettingsSection
 import com.vayunmathur.library.ui.Text
@@ -12,19 +17,31 @@ import com.vayunmathur.parentalcontrols.R
 
 /** Budget choices for `Route.DailyLimitPickerDialog`, stateless for previews/tests. */
 @Composable
-fun DailyLimitPickerDialog(onPick: (Int?) -> Unit, onDismiss: () -> Unit) {
+fun DailyLimitPickerDialog(
+    onPick: (Int?) -> Unit,
+    onDismiss: () -> Unit,
+    currentMinutes: Int? = null,
+) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.daily_budget)) },
+        title = {
+            Text(
+                stringResource(R.string.daily_budget),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
         text = {
-            SettingsSection {
+            SettingsSection(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 SettingsRow(
                     title = stringResource(R.string.limits_none),
+                    trailingContent = if (currentMinutes == null) ({ IconCheck() }) else null,
                     onClick = { onPick(null) },
                 )
                 for (minutes in DAILY_CHOICES) {
                     SettingsRow(
                         title = formatDailyLimit(minutes),
+                        trailingContent = if (currentMinutes == minutes) ({ IconCheck() }) else null,
                         onClick = { onPick(minutes) },
                     )
                 }

@@ -98,12 +98,14 @@ internal fun EntryProviderScope<Route>.gatedEntries(
         if (!pinVerified.value) {
             LaunchedEffect(Unit) { backStack.pop() }
         } else {
+            val state by viewModel.state.collectAsStateWithLifecycle()
             DailyLimitPickerDialog(
                 onPick = {
                     if (pinVerified.value) viewModel.setDeviceDailyLimit(it)
                     backStack.pop()
                 },
                 onDismiss = { backStack.pop() },
+                currentMinutes = state.dailyLimitMinutes,
             )
         }
     }

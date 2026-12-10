@@ -33,10 +33,6 @@ fun DailyLimitScreen(currentMinutes: Int?, actions: DailyLimitActions) {
         item {
             SettingsSection {
                 SettingsRow(
-                    title = stringResource(R.string.daily_explainer),
-                    supportingText = stringResource(R.string.daily_explainer_hint),
-                )
-                SettingsRow(
                     title = stringResource(R.string.daily_budget),
                     supportingText = currentMinutes?.let { formatDailyLimit(it) }
                         ?: stringResource(R.string.limits_none),
@@ -45,7 +41,4 @@ fun DailyLimitScreen(currentMinutes: Int?, actions: DailyLimitActions) {
             }
         }
     }
-
-
 }
-

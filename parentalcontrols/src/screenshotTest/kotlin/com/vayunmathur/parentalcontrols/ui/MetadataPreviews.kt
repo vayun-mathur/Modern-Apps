@@ -143,7 +143,7 @@ class MetadataPreviews {
             WindowScheduleScreen(
                 title = "Downtime",
                 enableLabel = "Use a downtime schedule",
-                enableHint = "Everything except the apps you approve below stays closed during the hours you set.",
+                enableHint = "Only approved apps open during these hours",
                 startLabel = "Starts at",
                 endLabel = "Ends at",
                 daysLabel = "Days",
@@ -174,7 +174,7 @@ class MetadataPreviews {
             WindowScheduleScreen(
                 title = "School time",
                 enableLabel = "Use a school time schedule",
-                enableHint = "Only the learning apps you approve below can be opened during school hours.",
+                enableHint = "Only learning apps open during school hours",
                 startLabel = "Starts at",
                 endLabel = "Ends at",
                 daysLabel = "Days",

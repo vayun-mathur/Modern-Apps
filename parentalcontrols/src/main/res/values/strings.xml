@@ -19,28 +19,24 @@
     <string name="summary_app_limits_set">App limits set</string>
     <!-- Dashboard: summary under App limits when none are capped. Statement. -->
     <string name="summary_no_app_limits">No app limits</string>
-    <!-- Dashboard: summary under Web content filters. Statement. -->
-    <string name="summary_web_filters">Filtering explicit sites &amp; search results</string>
 
     <!-- Web content filters screen: title. Noun phrase. -->
     <string name="web_filters_title">Web content filters</string>
     <!-- Web content filters screen: the on/off toggle. Verb phrase. -->
     <string name="web_filters_toggle">Filter explicit sites</string>
-    <!-- Web content filters screen: explanation under the toggle. -->
-    <string name="web_filters_toggle_hint">Blur explicit sites and turn on SafeSearch in supported browsers.</string>
     <!-- Web content filters screen: honest status under the toggle, which has no enforcement hook yet. -->
-    <string name="web_filters_not_yet_enforced">Not yet enforced — this setting is saved, but it does not filter sites yet.</string>
+    <string name="web_filters_not_yet_enforced">Saved, not yet enforced</string>
     <!-- Web content filters screen: status on a device without supervision, where the toggle belongs to the supervised tier only. -->
-    <string name="web_filters_supervision_only">Supervised devices only — on this device the setting is saved, but nothing is filtered.</string>
+    <string name="web_filters_supervision_only">Supervised devices only</string>
 
     <!-- Bedtime screen: title, also the label of its row in Settings > Parental controls. Noun phrase. -->
     <string name="bedtime_title">Child bedtime</string>
     <!-- One-line summary under the Child bedtime row in Settings. -->
-    <string name="bedtime_summary">Parental schedule: chosen apps stay closed overnight</string>
+    <string name="bedtime_summary">Block chosen apps overnight</string>
     <!-- Bedtime screen: the main on/off switch. Verb phrase. -->
     <string name="bedtime_enable">Use a bedtime schedule</string>
     <!-- Bedtime screen: explanation under the main switch. -->
-    <string name="bedtime_enable_hint">The apps you choose below cannot be opened during the hours you set.</string>
+    <string name="bedtime_enable_hint">Block selected apps during these hours</string>
     <!-- Shared schedule rows for the bedtime, downtime and school time screens: row for the time the window opens. Noun phrase. -->
     <string name="schedule_start">Starts at</string>
     <!-- Shared schedule rows for the bedtime, downtime and school time screens: row for the time the window closes. Noun phrase. -->
@@ -55,21 +51,19 @@
     <!-- App limits screen: title, also the label of its row in Settings > Parental controls. Noun phrase. -->
     <string name="limits_title">App limits</string>
     <!-- One-line summary under the App limits row in Settings. -->
-    <string name="limits_summary">Set how long each app can be used per day</string>
-    <!-- App limits screen: heading of the explanatory row. Noun phrase. -->
-    <string name="limits_explainer">Daily time limits</string>
-    <!-- App limits screen: explanation of when a limit takes effect and when it resets. -->
-    <string name="limits_explainer_hint">An app stops opening once its time is used up, and becomes available again at midnight.</string>
+    <string name="limits_summary">Daily time limits per app</string>
     <!-- App limits screen: shown for an app with no limit set, and as the option that removes one. -->
     <string name="limits_none">No limit</string>
 
     <!-- Shown in place of the app list while installed apps are still being read. -->
     <string name="apps_loading">Loading apps…</string>
+    <!-- Shown when no supervisable apps are installed on the device. -->
+    <string name="apps_empty">No apps found</string>
 
     <!-- PIN challenge: title of the gate shown before any parent-only surface. Noun phrase. -->
     <string name="pin_title">Parent PIN</string>
     <!-- PIN challenge: explanation of why the PIN is asked. -->
-    <string name="pin_challenge_hint">Enter the parent PIN to change these settings.</string>
+    <string name="pin_challenge_hint">Enter the parent PIN to continue.</string>
     <!-- PIN challenge: label of the PIN entry field. Noun. -->
     <string name="pin_label">PIN</string>
     <!-- PIN challenge: button that submits the entered PIN. Verb. -->
@@ -82,7 +76,7 @@
     <!-- PIN setup: title of first-run creation and later change. Noun phrase. -->
     <string name="pin_setup_title">Set parent PIN</string>
     <!-- PIN setup: explanation shown above the two entry fields. -->
-    <string name="pin_setup_hint">Choose a PIN only a parent knows. It protects every limit, schedule and bonus.</string>
+    <string name="pin_setup_hint">Choose a parent PIN (4+ digits).</string>
     <!-- PIN setup: label of the first entry field. Noun phrase. -->
     <string name="pin_new_label">New PIN</string>
     <!-- PIN setup: label of the repeat field. Noun phrase. -->
@@ -97,11 +91,11 @@
     <string name="lock_daily_title">Daily limit reached</string>
     <string name="lock_applimit_title">App limit reached</string>
     <!-- Lock screens: explanation under each title. -->
-    <string name="lock_bedtime_hint">This app is unavailable during bedtime hours.</string>
-    <string name="lock_downtime_hint">This app is unavailable during downtime. Only approved apps can be opened.</string>
-    <string name="lock_school_hint">This app is unavailable during school hours. Only learning apps can be opened.</string>
-    <string name="lock_daily_hint">Today\'s screen-time budget is used up. Everything unlocks again at midnight.</string>
-    <string name="lock_applimit_hint">This app\'s time for today is used up. It unlocks again at midnight.</string>
+    <string name="lock_bedtime_hint">Unavailable during bedtime.</string>
+    <string name="lock_downtime_hint">Unavailable during downtime.</string>
+    <string name="lock_school_hint">Unavailable during school hours.</string>
+    <string name="lock_daily_hint">Unlocks again at midnight.</string>
+    <string name="lock_applimit_hint">Unlocks again at midnight.</string>
     <!-- Lock screens: button that starts the parent-PIN bonus flow. Verb phrase. -->
     <string name="lock_ask_parent">Ask a parent for more time</string>
     <!-- Lock screens: button that dismisses the notice. Verb. -->
@@ -109,42 +103,38 @@
     <!-- Notifications: channel for restriction notices. Noun phrase. -->
     <string name="lock_channel_name">Restrictions</string>
     <!-- Notifications: channel description. -->
-    <string name="lock_channel_description">Notices when bedtime, downtime, school time or a limit blocks an app.</string>
+    <string name="lock_channel_description">Alerts when an app is blocked</string>
 
     <!-- Downtime screen: title, also the label of its row in Settings > Parental controls. Noun. -->
     <string name="downtime_title">Downtime</string>
     <!-- One-line summary under the Downtime row in Settings. -->
-    <string name="downtime_summary">Choose hours when only approved apps open</string>
+    <string name="downtime_summary">Only approved apps during set hours</string>
     <!-- Downtime screen: the main on/off switch. Verb phrase. -->
     <string name="downtime_enable">Use a downtime schedule</string>
     <!-- Downtime screen: explanation under the main switch. -->
-    <string name="downtime_enable_hint">Everything except the apps you approve below stays closed during the hours you set.</string>
+    <string name="downtime_enable_hint">Only approved apps open during these hours</string>
     <!-- Downtime screen: heading above the list of apps that stay available. Noun phrase. -->
     <string name="downtime_apps">Approved apps</string>
 
     <!-- School time screen: title, also the label of its row in Settings > Parental controls. Noun phrase. -->
     <string name="school_title">School time</string>
     <!-- One-line summary under the School time row in Settings. -->
-    <string name="school_summary">Limit the device to learning apps during school</string>
+    <string name="school_summary">Only learning apps during school hours</string>
     <!-- School time screen: the main on/off switch. Verb phrase. -->
     <string name="school_enable">Use a school time schedule</string>
     <!-- School time screen: explanation under the main switch. -->
-    <string name="school_enable_hint">Only the learning apps you approve below can be opened during school hours.</string>
+    <string name="school_enable_hint">Only learning apps open during school hours</string>
     <!-- School time screen: heading above the list of learning apps. Noun phrase. -->
     <string name="school_apps">Learning apps</string>
 
     <!-- Daily limit screen: title, also the label of its row in Settings > Parental controls. Noun phrase. -->
     <string name="daily_title">Daily limit</string>
     <!-- One-line summary under the Daily limit row in Settings. -->
-    <string name="daily_summary">Set total screen time allowed per day</string>
-    <!-- Daily limit screen: heading of the explanatory row. Noun phrase. -->
-    <string name="daily_explainer">Whole-device time budget</string>
-    <!-- Daily limit screen: explanation of when the budget takes effect and resets. -->
-    <string name="daily_explainer_hint">Everything locks once the day\'s budget is used up, and unlocks again at midnight.</string>
+    <string name="daily_summary">Total daily screen time limit</string>
     <!-- Daily limit screen: row showing the current budget. Noun phrase. -->
     <string name="daily_budget">Daily budget</string>
     <!-- Dashboard: shown when the platform cannot enforce (no supervision role / supervision off). -->
-    <string name="enforcement_unavailable">Controls are not enforcing on this device</string>
+    <string name="enforcement_unavailable">Controls not enforcing</string>
     <!-- Dashboard: explanation under the not-enforcing notice. -->
-    <string name="enforcement_unavailable_hint">This device has not granted this app supervision, so limits and schedules are saved but nothing is blocked. On a supported device, turn on parental controls in Settings first.</string>
+    <string name="enforcement_unavailable_hint">Saved rules won\'t enforce until enabled in Settings.</string>
 </resources>

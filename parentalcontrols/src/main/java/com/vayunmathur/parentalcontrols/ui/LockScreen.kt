@@ -4,12 +4,18 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.Button
+import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.parentalcontrols.R
@@ -24,7 +30,7 @@ data class LockActions(
 /**
  * The full-screen reason shown for a blocked app.
  *
- * One screen serves all four restriction types; [reason] picks the title, explanation and
+ * One screen serves all five restriction types; [reason] picks the title, explanation and
  * whether bonus time can be requested (daily and per-app limits only - bedtime, downtime and
  * school time end on their own schedule, so extra minutes would be meaningless).
  */
@@ -53,19 +59,35 @@ fun LockScreen(reason: Enforcer.BlockReason, appLabel: String?, actions: LockAct
         title = title,
     ) { pad ->
         Column(
-            modifier = Modifier.fillMaxSize().padding(pad).padding(24.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(pad)
+                .verticalScroll(rememberScrollState())
+                .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
         ) {
-            if (appLabel != null) Text(appLabel)
-            Text(hint)
+            if (appLabel != null) {
+                Text(
+                    appLabel,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
+                )
+            }
+            Text(hint, textAlign = TextAlign.Center)
             if (bonusable) {
-                TextButton(onClick = actions.onAskParent) {
+                Button(onClick = actions.onAskParent) {
                     Text(stringResource(R.string.lock_ask_parent))
                 }
-            }
-            TextButton(onClick = actions.onClose) {
-                Text(stringResource(R.string.lock_close))
+                TextButton(onClick = actions.onClose) {
+                    Text(stringResource(R.string.lock_close))
+                }
+            } else {
+                Button(onClick = actions.onClose) {
+                    Text(stringResource(R.string.lock_close))
+                }
             }
         }
     }
