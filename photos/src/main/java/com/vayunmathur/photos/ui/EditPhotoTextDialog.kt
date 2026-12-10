@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconCheck
 import com.vayunmathur.library.ui.MaterialTheme
@@ -43,12 +44,17 @@ fun EditPhotoTextDialog(
     textToEdit?.let { textElement ->
         Dialog(onDismissRequest = onDismiss) {
             Surface(shape = RoundedCornerShape(8.dp)) {
-                Column(modifier = Modifier.padding(16.dp).widthIn(max = 340.dp)) {
+                Column(
+                    modifier = Modifier
+                        .verticalScroll(rememberScrollState())
+                        .padding(16.dp)
+                        .widthIn(max = 340.dp),
+                ) {
                     fun updateText(transform: (TextElement) -> TextElement) {
                         val index = texts.indexOfFirst { it.id == textElement.id }
                         if (index != -1) texts[index] = transform(texts[index])
                     }
-                    var localText by remember { mutableStateOf(textElement.text) }
+                    var localText by remember(textElement.id) { mutableStateOf(textElement.text) }
                     val current = texts.firstOrNull { it.id == textElement.id } ?: textElement
                     TextField(
                         value = localText,
@@ -71,7 +77,11 @@ fun EditPhotoTextDialog(
                         }
                     }
                     Spacer(Modifier.height(6.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         SelectableChip("Bold", current.bold, { updateText { it.copy(bold = !it.bold) } })
                         SelectableChip("Italic", current.italic, { updateText { it.copy(italic = !it.italic) } })
                         SelectableChip("Left", current.align == 0, { updateText { it.copy(align = 0) } })

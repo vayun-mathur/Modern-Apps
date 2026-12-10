@@ -117,6 +117,8 @@ internal fun ActionChip(label: String, enabled: Boolean = true, onClick: () -> U
         Text(
             label,
             fontSize = 12.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
             color = if (enabled) MaterialTheme.colorScheme.onSecondaryContainer
             else MaterialTheme.colorScheme.onSurfaceVariant,

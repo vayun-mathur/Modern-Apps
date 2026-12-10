@@ -116,8 +116,8 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         notificationId = 101,
         channelId = "sync_worker",
         channelName = "Photo Sync",
-        title = "Syncing Photos",
-        text = "Indexing photos and extracting text...",
+        title = "Syncing photos",
+        text = "Indexing library…",
     )
 
     /** Shared constants and helpers for SyncWorker. */
@@ -170,8 +170,8 @@ class OCRWorker(context: Context, params: WorkerParameters) : CoroutineWorker(co
         notificationId = 102,
         channelId = "ocr_worker",
         channelName = "Photo Indexing",
-        title = "Analyzing Photos",
-        text = "Reading text in your photos...",
+        title = "Indexing text",
+        text = "Reading text in photos…",
     )
 
     /** Shared constants and helpers for OCRWorker. */

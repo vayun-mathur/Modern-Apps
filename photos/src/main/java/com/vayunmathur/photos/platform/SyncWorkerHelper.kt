@@ -46,8 +46,8 @@ class ClipWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         notificationId = 104,
         channelId = "clip_worker",
         channelName = "Photo Search Indexing",
-        title = "Understanding Photos",
-        text = "Indexing photos for visual search on-device...",
+        title = "Indexing photos",
+        text = "Preparing visual search…",
     )
 
     /** Shared constants and helpers for ClipWorker. */

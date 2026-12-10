@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vayunmathur.library.ui.IconVisible
@@ -283,7 +284,13 @@ private fun GroupHeader(group: GroupInfo, onUpdate: (GroupInfo) -> Unit) {
                 fontSize = 14.sp,
                 modifier = Modifier.clickable { onUpdate(group.copy(collapsed = !group.collapsed)) }.padding(4.dp),
             )
-            Text("\uD83D\uDCC1 ${group.name}", fontSize = 12.sp, modifier = Modifier.weight(1f))
+            Text(
+                "\uD83D\uDCC1 ${group.name}",
+                fontSize = 12.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
             var showBlend by remember { mutableStateOf(false) }
             Box {
                 ActionChip(stringResource(group.blendMode.labelRes)) { showBlend = true }

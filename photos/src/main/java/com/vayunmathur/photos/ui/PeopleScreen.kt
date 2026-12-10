@@ -1,65 +1,22 @@
 package com.vayunmathur.photos.ui
 
-import android.content.Context
-import android.net.Uri
-import android.provider.ContactsContract
-import com.vayunmathur.library.log.Log
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.CircleShape
-import com.vayunmathur.library.ui.ExperimentalMaterial3Api
-import com.vayunmathur.library.ui.LinearProgressIndicator
-import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.AppScaffold
-import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
-import com.vayunmathur.library.image.compose.AsyncImage
-import com.vayunmathur.library.image.ImageRequest
-import com.vayunmathur.library.ui.invisibleClickable
+import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.util.NavBackStack
-import com.vayunmathur.photos.ui.NavigationBar
 import com.vayunmathur.photos.R
 import com.vayunmathur.photos.Route
-import com.vayunmathur.photos.platform.pushPhoto
-import com.vayunmathur.photos.platform.FaceCropTransformation
-import com.vayunmathur.photos.platform.FaceRecognizer
-import com.vayunmathur.photos.platform.GalleryViewModel
 import com.vayunmathur.photos.platform.PeopleUiState
 import com.vayunmathur.photos.platform.PersonCluster
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import com.vayunmathur.photos.platform.pushPhoto
 
-/** Binds [GalleryViewModel] to the stateless [PeopleScreen]. */
+/** The people grid, with no dependency on the ViewModel so it can be rendered from a `@Preview`. */
 @Composable
 fun PeopleScreen(
     backStack: NavBackStack<Route>,
@@ -91,11 +48,9 @@ fun PeopleScreen(
     ) { padding ->
         Box(Modifier.padding(padding).fillMaxSize()) {
             if (!state.modelsAvailable) {
-                Text(
-                    text = stringResource(R.string.people_model_missing),
-                    textAlign = TextAlign.Center,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.align(Alignment.Center).padding(32.dp),
+                EmptyState(
+                    title = stringResource(R.string.people_model_missing),
+                    modifier = Modifier.fillMaxSize(),
                 )
             } else {
                 Column(Modifier.fillMaxSize()) {
@@ -116,16 +71,12 @@ fun PeopleScreen(
                             backStack = backStack,
                         )
                     } else {
-                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Text(
-                                text = stringResource(
-                                    if (showProgress) R.string.people_scanning else R.string.people_empty
-                                ),
-                                textAlign = TextAlign.Center,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(32.dp),
-                            )
-                        }
+                        EmptyState(
+                            title = stringResource(
+                                if (showProgress) R.string.people_scanning else R.string.people_empty
+                            ),
+                            modifier = Modifier.fillMaxSize(),
+                        )
                     }
                 }
             }

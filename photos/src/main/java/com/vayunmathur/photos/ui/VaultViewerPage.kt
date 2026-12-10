@@ -2,6 +2,7 @@ package com.vayunmathur.photos.ui
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
@@ -11,6 +12,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.EmptyState
+import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.library.util.NavBackStack
@@ -25,12 +29,19 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 
+private sealed interface VaultDecryptState {
+    data object Loading : VaultDecryptState
+    data class Ready(val file: File) : VaultDecryptState
+    data object Failed : VaultDecryptState
+}
+
 /**
  * Binder for the full-screen vault viewer. Collects the [VaultPhoto] by id,
  * decrypts it to the app cache off the main thread, and renders
  * [VaultViewerScreen] once ready. The plaintext cache file is deleted when the
  * viewer leaves the composition.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VaultViewerPage(
     backStack: NavBackStack<Route>,
@@ -44,12 +55,12 @@ fun VaultViewerPage(
 
     val decryptFailedMessage = stringResource(R.string.vault_viewer_decrypt_failed)
 
-    // Null = still decrypting; non-null but file missing/failed handled below.
-    val decryptedFile by produceState<File?>(initialValue = null, photo, password) {
+    val decryptState by produceState<VaultDecryptState>(initialValue = VaultDecryptState.Loading, photo, password) {
         if (photo == null) {
-            value = null
+            value = VaultDecryptState.Loading
             return@produceState
         }
+        value = VaultDecryptState.Loading
         val manager = SecureFolderManager(context)
         val file = try {
             withContext(Dispatchers.IO) {
@@ -68,11 +79,15 @@ fun VaultViewerPage(
             }
             throw e
         }
-        value = file
-        if (file == null) {
+        if (file != null) {
+            value = VaultDecryptState.Ready(file)
+        } else {
+            value = VaultDecryptState.Failed
             AppMessages.show(decryptFailedMessage)
         }
     }
+
+    val decryptedFile = (decryptState as? VaultDecryptState.Ready)?.file
 
     // Plaintext must not outlive the viewer: delete the decrypted file (and any
     // stale ones from a killed process) on dispose.
@@ -84,24 +99,37 @@ fun VaultViewerPage(
     }
 
     if (photo == null) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text(stringResource(R.string.vault_viewer_not_found))
+        AppScaffold(title = "", onNavigateBack = { backStack.pop() }) { padding ->
+            EmptyState(
+                title = stringResource(R.string.vault_viewer_not_found),
+                modifier = Modifier.fillMaxSize().padding(padding),
+            )
         }
         return
     }
 
-    if (decryptedFile == null) {
-        // Viewer context without a scaffold: text affordance, no loading icon.
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text("Loading…")
+    when (val state = decryptState) {
+        VaultDecryptState.Loading -> {
+            // Viewer context without a scaffold: text affordance, no loading icon.
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text("Loading…")
+            }
         }
-        return
+        VaultDecryptState.Failed -> {
+            AppScaffold(title = "", onNavigateBack = { backStack.pop() }) { padding ->
+                EmptyState(
+                    title = decryptFailedMessage,
+                    modifier = Modifier.fillMaxSize().padding(padding),
+                )
+            }
+        }
+        is VaultDecryptState.Ready -> {
+            VaultViewerScreen(
+                fileName = photo.name,
+                file = state.file,
+                isVideo = photo.videoDuration != null,
+                onBack = { backStack.pop() },
+            )
+        }
     }
-
-    VaultViewerScreen(
-        fileName = photo.name,
-        file = decryptedFile,
-        isVideo = photo.videoDuration != null,
-        onBack = { backStack.pop() },
-    )
 }

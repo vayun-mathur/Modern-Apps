@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.FilledTonalButton
 import com.vayunmathur.library.ui.MaterialTheme
@@ -61,13 +62,13 @@ internal fun WallpaperControls(
                     selected = which == WallpaperManager.FLAG_SYSTEM,
                     onClick = { onWhichChange(WallpaperManager.FLAG_SYSTEM) },
                     shape = RoundedCornerShape(topStart = 12.dp, bottomStart = 12.dp),
-                    label = { Text(stringResource(R.string.wallpaper_home)) },
+                    label = { Text(stringResource(R.string.wallpaper_home), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 )
                 SegmentedButton(
                     selected = which == WallpaperManager.FLAG_LOCK,
                     onClick = { onWhichChange(WallpaperManager.FLAG_LOCK) },
                     shape = RoundedCornerShape(0.dp),
-                    label = { Text(stringResource(R.string.wallpaper_lock)) },
+                    label = { Text(stringResource(R.string.wallpaper_lock), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 )
                 SegmentedButton(
                     selected = which ==
@@ -76,7 +77,7 @@ internal fun WallpaperControls(
                         onWhichChange(WallpaperManager.FLAG_SYSTEM or WallpaperManager.FLAG_LOCK)
                     },
                     shape = RoundedCornerShape(topEnd = 12.dp, bottomEnd = 12.dp),
-                    label = { Text(stringResource(R.string.wallpaper_both)) },
+                    label = { Text(stringResource(R.string.wallpaper_both), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 )
             }
 

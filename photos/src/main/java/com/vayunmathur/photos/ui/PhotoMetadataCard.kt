@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.vayunmathur.library.ui.DateString
@@ -71,7 +72,9 @@ internal fun PhotoMetadataCard(
         Text(
             text = photo.name,
             color = Color.White,
-            style = MaterialTheme.typography.titleLarge
+            style = MaterialTheme.typography.titleLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
 
         val dateFormatted =
@@ -90,7 +93,9 @@ internal fun PhotoMetadataCard(
                         R.string.location,
                         countryName ?: stringResource(R.string.detecting)
                     ),
-                color = Color.LightGray
+                color = Color.LightGray,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
         Text(

@@ -44,8 +44,8 @@ class ExifWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         notificationId = 105,
         channelId = "exif_worker",
         channelName = "Photo Sync",
-        title = "Reading Photo Details",
-        text = "Extracting locations and photo details...",
+        title = "Reading photo details",
+        text = "Reading locations and EXIF data…",
     )
 
     /** Shared constants and helpers for ExifWorker. */

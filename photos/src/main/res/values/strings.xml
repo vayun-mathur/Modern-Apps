@@ -4,13 +4,12 @@
     <string name="app_name">Photos</string>
     <!-- Badge on a gallery thumbnail marking an animated GIF. Keep as the uppercase file-format acronym -->
     <string name="gif_badge">GIF</string>
-    <!-- Glance widget description shown in widget picker. Full sentence describing rotating photo widget -->
-    <string name="photo_widget_description">A rotating photo from your gallery - tap to shuffle</string>
+    <!-- Glance widget description shown in widget picker -->
+    <string name="photo_widget_description">Rotating gallery photo (tap to shuffle)</string>
     <!-- Permission prompt button to grant READ_MEDIA_IMAGES/VIDEO. Verb phrase -->
     <string name="grant_image_video_permissions">Grant Image/Video Permissions</string>
-    <!-- Button to request storage permission. Shown on Android versions below 13. Verb phrase -->
     <!-- Message when a trash/delete/move action cannot proceed because media management is not granted. Sentence -->
-    <string name="manage_media_required">Allow media management to delete, move or restore photos</string>
+    <string name="manage_media_required">Allow media management to edit or delete photos</string>
     <!-- Navigation label: Gallery tab. Noun -->
     <string name="label_gallery">Gallery</string>
     <!-- Navigation label: Map tab. Noun -->
@@ -27,8 +26,8 @@
     <string name="secure_folder_is_empty">Secure Folder is empty</string>
     <!-- Empty state centered text when Trash has no photos -->
     <string name="trash_is_empty">Trash is empty</string>
-    <!-- Empty state centered text when no albums exist yet (empty library). Sentence -->
-    <string name="albums_empty">No albums yet. Albums appear here once your photos have been synced.</string>
+    <!-- Empty state centered text when no albums exist yet -->
+    <string name="albums_empty">No albums yet</string>
     <!-- Fallback album name for photos with no MediaStore bucket (rows predating the album column, or bucket-less MediaStore rows). Noun -->
     <string name="albums_unknown">Unknown</string>
     <!-- Subtitle per album grid cell showing photo count. %1$d = count -->
@@ -42,10 +41,10 @@
     <string name="action_favorite">Favorite</string>
     <!-- Content description of the filled heart: removes the photo (or selected photos) from favorites. Verb phrase -->
     <string name="action_unfavorite">Remove from favorites</string>
-    <!-- Empty state of the Favorites album. Sentence -->
-    <string name="favorites_empty">No favorites yet. Tap the heart on a photo to add it here.</string>
+    <!-- Empty state of the Favorites album -->
+    <string name="favorites_empty">No favorites yet</string>
     <string name="gallery_empty_title">No photos yet</string>
-    <string name="gallery_empty_message">Photos and videos on this device will appear here.</string>
+    <string name="gallery_empty_message">Photos and videos appear here</string>
     <!-- Snackbar when the system refuses to change a photo's favorite state. Sentence -->
     <string name="favorite_failed">Couldn\'t update favorites</string>
     <!-- Title of the selection action / dialog to add the chosen photos to an album. Verb phrase -->
@@ -59,7 +58,7 @@
     <!-- Overflow menu item / confirm button to delete the current album. Verb -->
     <string name="album_delete">Delete album</string>
     <!-- Delete-album confirmation body. Photos are kept; only the album grouping is removed. %1$s = album name -->
-    <string name="album_delete_confirm">Remove the album \"<xliff:g id="name" example="Beach">%1$s</xliff:g>\"? The photos will be kept and returned to your library.</string>
+    <string name="album_delete_confirm">Remove \"<xliff:g id="name" example="Beach">%1$s</xliff:g>\"? Photos stay in your library.</string>
     <!-- Generic cancel button in dialogs. Verb -->
     <string name="action_cancel">Cancel</string>
 
@@ -71,7 +70,7 @@
     <!-- Vault viewer error when the encrypted file cannot be decrypted to the cache. Sentence -->
     <string name="vault_viewer_decrypt_failed">Couldn\'t open this item</string>
     <!-- Vault viewer message when the item no longer exists in the vault. Sentence -->
-    <string name="vault_viewer_not_found">This item is no longer in the Secure Folder</string>
+    <string name="vault_viewer_not_found">Item not in Secure Folder</string>
     <!-- Gallery grouping header: month + year. %1$s = month name e.g. January, %2$d = year e.g. 2024 -->
     <string name="month_year_format"><xliff:g id="month" example="January">%1$s</xliff:g> <xliff:g id="year" example="2024">%2$d</xliff:g></string>
     <!-- Gallery progress when query empty: percent of photos processed. %1$d = percent 0-100, %% literal percent sign -->
@@ -87,15 +86,15 @@
         <item quantity="other"><xliff:g id="done" example="120">%1$d</xliff:g> / <xliff:g id="total" example="500">%2$d</xliff:g> photos indexed for text search</item>
     </plurals>
     <!-- ListItem shown when the bundled AI search model could not be loaded -->
-    <string name="semantic_search_unavailable">AI photo search is unavailable on this install. Text and filename search still work.</string>
-    <!-- Empty state: no faces found yet, scanning happens in background background explanation -->
-    <string name="people_empty">No people found yet. Scanning happens in the background — check back after your photos have been indexed.</string>
-    <!-- Subtitle while face grouping still running. Sentence with ellipsis -->
-    <string name="people_scanning">Grouping faces… people will appear here as they are found.</string>
+    <string name="semantic_search_unavailable">AI search unavailable; text search still works</string>
+    <!-- Empty state: no faces found yet -->
+    <string name="people_empty">No people found yet</string>
+    <!-- Subtitle while face grouping still running -->
+    <string name="people_scanning">Grouping faces…</string>
     <!-- Linear progress text for face indexing. %1$d = processed, %2$d = total -->
     <string name="face_indexing_progress">Indexing <xliff:g id="processed" example="20">%1$d</xliff:g> / <xliff:g id="total" example="100">%2$d</xliff:g></string>
-    <!-- Empty state when the face-grouping model is not installed. User-facing sentence -->
-    <string name="people_model_missing">Face grouping needs a face model that is not installed.</string>
+    <!-- Empty state when the face-grouping model is not installed -->
+    <string name="people_model_missing">Face grouping unavailable</string>
     <!-- Label under a person grid cell with no name yet; tapping it opens the contact picker. Adjective -->
     <string name="people_unnamed">Unnamed</string>
     <!-- Overflow action on a person cluster: name it via the contact picker. Verb -->
@@ -105,7 +104,7 @@
     <!-- Overflow action / confirmation title: delete a person cluster and its face assignments. Verb -->
     <string name="people_delete">Delete person</string>
     <!-- Confirmation body for deleting a person cluster. %1$s = person name -->
-    <string name="people_delete_confirm">Remove the person \"<xliff:g id="name" example="Ada">%1$s</xliff:g>\"? Your photos will be kept; only this grouping is removed.</string>
+    <string name="people_delete_confirm">Remove \"<xliff:g id="name" example="Ada">%1$s</xliff:g>\"? Your photos won\'t be deleted.</string>
     <!-- Photo detail badge: number of people in this photo. Plural handling. %1$d = count -->
     <plurals name="people_in_photo">
         <!-- Singular: one person in photo -->
@@ -146,8 +145,8 @@
     <string name="secure_folder_relock_title">Secure Folder settings</string>
     <!-- Secure Folder settings row label for the re-lock-on-exit toggle. Verb phrase -->
     <string name="secure_folder_relock_label">Lock when leaving</string>
-    <!-- Secure Folder settings row description explaining the re-lock toggle. Sentence -->
-    <string name="secure_folder_relock_description">When on, the Secure Folder locks every time you leave it and asks for unlock on every open.</string>
+    <!-- Secure Folder settings row description explaining the re-lock toggle -->
+    <string name="secure_folder_relock_description">Locks automatically when you leave</string>
     <!-- TopAppBar title for photo editor screen. Verb phrase -->
     <string name="title_edit_photo">Edit Photo</string>
     <!-- Menu item: save, overwrites original. Verb -->
@@ -164,8 +163,8 @@
     <string name="title_edit_video">Edit Video</string>
     <!-- Video editor tool: trim clip length. Verb -->
     <string name="video_trim">Trim</string>
-    <!-- Hint under crop/rotate tools: drag the corner handles on the preview to crop. Sentence instruction -->
-    <string name="video_crop_hint">Drag the corners on the preview to crop.</string>
+    <!-- Hint under crop/rotate tools: drag the corner handles on the preview to crop -->
+    <string name="video_crop_hint">Drag corners to crop</string>
     <!-- Video editor tool: audio track. Noun -->
     <string name="video_audio">Audio</string>
     <!-- Button label: audio is currently on (tap to mute). Adjective phrase -->
@@ -183,14 +182,13 @@
     <!-- Filter preset: vivid/saturated. Adjective -->
     <string name="video_filter_vivid">Vivid</string>
     <!-- Save dialog body: ask whether to keep original or overwrite. Question -->
-    <string name="video_save_prompt">Save the edited video as a new copy or overwrite the original?</string>
+    <string name="video_save_prompt">Save as a copy or overwrite the original?</string>
     <!-- Save dialog button: overwrite the original video. Verb -->
     <string name="video_overwrite">Overwrite</string>
     <!-- Progress dialog title while exporting the video. Verb -->
     <string name="video_exporting">Exporting…</string>
-    <!-- Toast/message when video export fails. Sentence -->
     <!-- "Edit with" chooser label for the external video edit intent -->
-    <string name="video_edit_with_label">Edit video with My App</string>
+    <string name="video_edit_with_label">Edit video with Photos</string>
     <!-- Slider label: opacity of brush stroke. Noun -->
     <string name="opacity">Opacity</string>
     <!-- Slider label: thickness of brush/line. Noun -->
@@ -230,23 +228,23 @@
     <!-- Button: add new mask to active layer. Verb phrase -->
     <string name="add_mask">Add Mask</string>
     <!-- Explanatory text after inverting colors: how to undo via layer visibility toggle -->
-    <string name="colors_inverted_toggle_the_layer_s_visib">Colors inverted. Toggle the layer\'s visibility or delete the Invert layer to undo.</string>
-    <!-- Info hint for draw tools row: explains freehand, highlight, erase, tap for text, tap again to change color/size -->
-    <string name="draw_freehand_highlight_erase_or_tap_to">Draw freehand, highlight, erase, or tap to add text. Tap a tool again to change its color and size.</string>
-    <!-- Info hint for crop aspect ratio lock: explains Free vs fixed width:height shape -->
-    <string name="locks_the_crop_to_a_fixed_width_height_s">Locks the crop to a fixed width:height shape. \"Free\" lets you crop to any size.</string>
-    <!-- Info hint for crop rotate handle: drag round handle above crop box to tilt and straighten -->
-    <string name="drag_the_round_handle_above_the_crop_box">Drag the round handle above the crop box to tilt and straighten the photo.</string>
-    <!-- Info hint for free transform: drag corner handles to scale/rotate/skew/distort active layer, Apply bakes it in -->
-    <string name="drag_the_four_corner_handles_to_scale_ro">Drag the four corner handles to scale, rotate, skew, or distort the active layer. Apply bakes it in.</string>
-    <!-- Info hint for selection combine mode: New replaces selection, Add/Subtract/Intersect combine next shape -->
-    <string name="new_replaces_the_selection_add_subtract">New replaces the selection. Add/Subtract/Intersect combine the next shape with the current selection.</string>
-    <!-- Info hint for magic wand tolerance: how close in color pixel must be to tapped spot, higher selects more -->
-    <string name="how_close_in_color_a_pixel_must_be_to_th">How close in color a pixel must be to the tapped spot to be selected. Higher = selects more.</string>
-    <!-- Info hint for edge softness/feather: blurs selection edge so edits fade gradually, 0 = hard crisp edge -->
-    <string name="blurs_the_selection_s_edge_so_edits_fade">Blurs the selection\'s edge so edits fade in gradually. 0 = a hard, crisp edge.</string>
-    <!-- Info hint for healing tool: fills selected area from surrounding pixels to remove object, works best on simple backgrounds -->
-    <string name="fills_the_selected_area_from_surrounding">Fills the selected area from surrounding pixels to remove an object. Works best on simple backgrounds.</string>
+    <string name="colors_inverted_toggle_the_layer_s_visib">Colors inverted. Hide or delete this layer to undo.</string>
+    <!-- Info hint for draw tools row -->
+    <string name="draw_freehand_highlight_erase_or_tap_to">Tap a selected tool again for color and size.</string>
+    <!-- Info hint for crop aspect ratio lock -->
+    <string name="locks_the_crop_to_a_fixed_width_height_s">Lock crop aspect ratio, or pick Free.</string>
+    <!-- Info hint for crop rotate handle -->
+    <string name="drag_the_round_handle_above_the_crop_box">Drag the top handle to straighten.</string>
+    <!-- Info hint for free transform -->
+    <string name="drag_the_four_corner_handles_to_scale_ro">Drag corners to distort the layer.</string>
+    <!-- Info hint for selection combine mode -->
+    <string name="new_replaces_the_selection_add_subtract">Replace or combine with the current selection.</string>
+    <!-- Info hint for magic wand tolerance -->
+    <string name="how_close_in_color_a_pixel_must_be_to_th">Color match range. Higher selects more.</string>
+    <!-- Info hint for edge softness/feather -->
+    <string name="blurs_the_selection_s_edge_so_edits_fade">Softens selection edges (0 = sharp).</string>
+    <!-- Info hint for healing tool -->
+    <string name="fills_the_selected_area_from_surrounding">Fills the selection using nearby pixels.</string>
     <!-- Slider: strength/intensity of effect. Noun -->
     <string name="strength">Strength</string>
     <!-- Slider: size generic. Noun -->
@@ -472,8 +470,8 @@
     <string name="wallpaper_both">Both</string>
     <!-- Toggle label: scrollable (parallax) wallpaper mode. Adjective -->
     <string name="wallpaper_scrollable">Scrollable</string>
-    <!-- Description for scrollable wallpaper: wider image that moves with home screens. Sentence -->
-    <string name="wallpaper_scrollable_desc">Scrollable wallpapers are wider and move when you swipe between home screens</string>
+    <!-- Description for scrollable wallpaper: wider image that moves with home screens -->
+    <string name="wallpaper_scrollable_desc">Moves as you swipe between home screens</string>
     <!-- Button: confirm and apply wallpaper. Verb phrase -->
     <string name="set_wallpaper">Set wallpaper</string>
     <!-- Loading text while wallpaper is being applied. Verb phrase with gerund -->
@@ -484,8 +482,8 @@
     <string name="wallpaper_set_failed">Failed to set wallpaper: <xliff:g id="error" example="IO error">%1$s</xliff:g></string>
     <!-- Error when full-res image cannot be decoded for wallpaper. Sentence -->
     <string name="wallpaper_load_failed">Failed to load image</string>
-    <!-- Empty description when no mode active -->
-    <string name="editor_desc_none">Empty description when no mode active</string>
+    <!-- Fallback description when no tool is selected -->
+    <string name="editor_desc_none">Select a tool.</string>
     <!-- Desc: fine-tune light and color with sliders -->
     <string name="editor_desc_adjust">Fine-tune light and color with sliders.</string>
     <!-- Desc: apply a one-tap preset look -->
@@ -505,13 +503,13 @@
     <!-- Desc: map dark-to-light tones onto a color gradient -->
     <string name="editor_desc_gradient_map">Map dark-to-light tones onto a color gradient.</string>
     <!-- Desc: boost muted colors while protecting vivid and skin tones (Vibrance) -->
-    <string name="editor_desc_vibrance">Boost muted colors while protecting already-vivid ones and skin tones.</string>
+    <string name="editor_desc_vibrance">Boost muted colors without over-saturating.</string>
     <!-- Desc: apply warming or cooling color wash (Photo Filter) -->
     <string name="editor_desc_photo_filter">Apply a warming or cooling color wash.</string>
     <!-- Desc: fine-tune cyan/magenta/yellow within one color range (Selective Color) -->
     <string name="editor_desc_selective_color">Fine-tune cyan/magenta/yellow within one color range.</string>
     <!-- Desc: reduce number of tonal levels for flat graphic look (Posterize) -->
-    <string name="editor_desc_posterize">Reduce the number of tonal levels for a flat, graphic look.</string>
+    <string name="editor_desc_posterize">Reduce tonal levels for a flat look.</string>
     <!-- Desc: convert to pure black and white at brightness cutoff (Threshold) -->
     <string name="editor_desc_threshold">Convert to pure black and white at a brightness cutoff.</string>
     <!-- Desc: invert all colors photo negative (Invert) -->
@@ -536,12 +534,12 @@
     <string name="editor_desc_selection">Draw an area; edits then apply only inside it.</string>
     <!-- Desc: crop, straighten, and rotate the photo -->
     <string name="editor_desc_crop">Crop, straighten, and rotate the photo.</string>
-    <!-- Desc: scale, rotate, skew, or distort layer by dragging its corners; flip it (Free Transform) -->
-    <string name="editor_desc_free_transform">Scale, rotate, skew, or distort the layer by dragging its corners; flip it.</string>
+    <!-- Desc: scale, rotate, skew, or distort layer by dragging its corners (Free Transform) -->
+    <string name="editor_desc_free_transform">Drag corners to scale, skew, or distort.</string>
     <!-- Desc: stack, blend, and mask layers -->
     <string name="editor_desc_layers">Stack, blend, and mask layers.</string>
     <!-- Desc: brush on active layer mask to hide or reveal parts -->
-    <string name="editor_desc_mask_paint">Brush on the active layer\'s mask: hide or reveal parts of it.</string>
+    <string name="editor_desc_mask_paint">Paint the layer mask to hide or reveal.</string>
     <!-- Desc: tap to flood-fill an area with chosen color -->
     <string name="editor_desc_fill">Tap to flood-fill an area with the chosen color.</string>
     <!-- Desc: drag to draw a color-to-transparent gradient -->
@@ -552,7 +550,7 @@
     <string name="editor_desc_shape_ellipse">Drag to draw a filled ellipse.</string>
     <!-- Desc: drag to draw a line -->
     <string name="editor_desc_shape_line">Drag to draw a line.</string>
-    <string name="edit_with_label">Edit with My App</string>
+    <string name="edit_with_label">Edit with Photos</string>
     <string name="live_wallpaper_description">Animated wallpaper from your photos</string>
     <string name="live_wallpaper_unavailable">Live wallpapers are not supported on this device</string>
 </resources>

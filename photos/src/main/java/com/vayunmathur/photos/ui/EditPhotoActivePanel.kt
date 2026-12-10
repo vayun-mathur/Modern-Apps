@@ -218,9 +218,9 @@ internal fun ActivePanel(
         EditorMode.FilterFx -> FiltersPanel { adj -> vm.adjustments.addAdjustmentLayer(adj) }
         EditorMode.Liquify -> LiquifyPanel(liquifyTool, onLiquifyTool, liquifyStrength, onLiquifyStrength, liquifyRadius, onLiquifyRadius)
         EditorMode.Healing -> HealingPanel(healingBrushSize, isSettingHealingSource, onHealingBrushSize, onSetHealingSource)
-        EditorMode.RedEye -> SimpleBrushPanel("Tap each eye. Brush", brushSize, onBrushSize)
+        EditorMode.RedEye -> SimpleBrushPanel(stringResource(R.string.brush), brushSize, onBrushSize)
         EditorMode.DodgeBurn -> DodgeBurnPanel(dodgeBurnMode, onDodgeBurnMode, brushSize, onBrushSize)
-        EditorMode.Smudge -> SimpleBrushPanel("Drag to smudge. Brush", brushSize, onBrushSize)
+        EditorMode.Smudge -> SimpleBrushPanel(stringResource(R.string.brush), brushSize, onBrushSize)
         EditorMode.Selection -> SelectionPanel(
             tool = selectionTool, onTool = onSelectionTool,
             combine = selectionCombine, onCombine = onSelectionCombine,

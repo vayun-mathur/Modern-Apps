@@ -2,6 +2,7 @@ package com.vayunmathur.photos.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -98,11 +99,12 @@ fun VaultViewerScreen(
                 visible = isChromeVisible,
                 modifier = Modifier.align(Alignment.TopStart).fillMaxWidth()
             ) {
-                Box(
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(Color.Black.copy(alpha = 0.5f))
-                        .padding(horizontal = 4.dp, vertical = 8.dp)
+                        .padding(horizontal = 4.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     IconButton(onClick = onBack) {
                         IconBack(tint = Color.White)
@@ -113,7 +115,7 @@ fun VaultViewerScreen(
                         style = MaterialTheme.typography.titleMedium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.align(Alignment.Center)
+                        modifier = Modifier.weight(1f).padding(end = 12.dp),
                     )
                 }
             }

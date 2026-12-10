@@ -51,6 +51,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.fragment.app.FragmentActivity
@@ -147,7 +148,13 @@ fun GalleryScreen(
             Column {
                 if (isSelectionMode) {
                     TopAppBar(
-                        title = { Text(pluralStringResource(R.plurals.items_selected, state.selectedIds.size, state.selectedIds.size)) },
+                        title = {
+                            Text(
+                                pluralStringResource(R.plurals.items_selected, state.selectedIds.size, state.selectedIds.size),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
                         navigationIcon = {
                             IconButton(onClick = { actions.clearSelection() }) {
                                 IconClose()

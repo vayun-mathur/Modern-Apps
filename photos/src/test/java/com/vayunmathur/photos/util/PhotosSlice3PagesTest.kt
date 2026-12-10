@@ -201,7 +201,7 @@ class PhotosSlice3PagesTest {
             }
         }
         composeRule.onNodeWithText(str(R.string.albums_unknown)).assertIsDisplayed()
-        composeRule.onNodeWithText(str(R.string.albums_empty)).assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.gallery_empty_title)).assertIsDisplayed()
     }
 
     // ---- Panorama views ----

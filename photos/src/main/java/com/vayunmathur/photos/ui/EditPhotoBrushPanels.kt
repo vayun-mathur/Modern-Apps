@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -174,7 +175,10 @@ internal fun FreeTransformPanel(
             Text(stringResource(R.string.drag_corners_to_distort), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             InfoHint(stringResource(R.string.drag_the_four_corner_handles_to_scale_ro))
         }
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
             SmallButton("Flip H", true, onFlipH)
             SmallButton("Flip V", true, onFlipV)
             SmallButton("Reset", true, onReset)
@@ -205,7 +209,7 @@ internal fun MaskPaintPanel(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SelectableChip("Hide", !reveal, { onReveal(false) })
             SelectableChip("Reveal", reveal, { onReveal(true) })
-            InfoHint("Paint on the active layer's mask. Hide erases (black), Reveal restores (white). Adds a full mask if the layer has none.")
+            InfoHint("Hide erases, Reveal restores the layer mask.")
         }
         LabeledSlider(stringResource(R.string.brush), brushSize * 100f, 1f..30f) { onBrushSize(it / 100f) }
     }
@@ -256,10 +260,17 @@ internal fun SelectionPanel(
                 SelectableChip(stringResource(t.labelRes), tool == t, { onTool(t) })
             }
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.combine), fontSize = 12.sp, modifier = Modifier.width(72.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.combine),
+                fontSize = 12.sp,
+                modifier = Modifier.width(72.dp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             InfoHint(stringResource(R.string.new_replaces_the_selection_add_subtract))
-            Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 SelectionCombine.entries.forEach { c ->
                     SelectableChip(c.name, combine == c, { onCombine(c) })
                 }
@@ -267,7 +278,14 @@ internal fun SelectionPanel(
         }
         if (tool == SelectionTool.Wand) {
             Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.tolerance), fontSize = 12.sp, modifier = Modifier.width(92.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    stringResource(R.string.tolerance),
+                    fontSize = 12.sp,
+                    modifier = Modifier.width(92.dp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 InfoHint(stringResource(R.string.how_close_in_color_a_pixel_must_be_to_th))
                 com.vayunmathur.library.ui.Slider(value = wandTolerance, onValueChange = onWandTolerance, valueRange = 0.01f..0.6f, modifier = Modifier.weight(1f))
                 Text("${(wandTolerance * 100).roundToInt()}", fontSize = 12.sp, modifier = Modifier.width(36.dp), textAlign = TextAlign.End, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -280,19 +298,30 @@ internal fun SelectionPanel(
             }
         }
         Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.edge_softness), fontSize = 12.sp, modifier = Modifier.width(92.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                stringResource(R.string.edge_softness),
+                fontSize = 12.sp,
+                modifier = Modifier.width(92.dp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             InfoHint(stringResource(R.string.blurs_the_selection_s_edge_so_edits_fade))
             com.vayunmathur.library.ui.Slider(value = feather, onValueChange = onFeather, onValueChangeFinished = onFeatherCommit, valueRange = 0f..50f, modifier = Modifier.weight(1f))
             Text("${feather.roundToInt()}", fontSize = 12.sp, modifier = Modifier.width(36.dp), textAlign = TextAlign.End, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
             SmallButton("Invert", hasSelection, onInvert)
             SmallButton("Delete area", hasSelection, onDelete)
             SmallButton("Clear", hasSelection, onClear)
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             SmallButton("Select subject", true, onSelectSubject)
-            InfoHint("Auto-selects the main foreground subject on-device (no cloud). Works best when the subject stands out from its background; refine with Add/Subtract or the wand afterward.")
+            InfoHint("Auto-selects the main subject on-device.")
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             SmallButton("Remove (content-aware)", hasSelection, onContentAwareFill)

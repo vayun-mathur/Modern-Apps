@@ -2,14 +2,18 @@ package com.vayunmathur.photos.ui
 import androidx.annotation.OptIn
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -20,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.FilledTonalButton
@@ -52,6 +57,8 @@ internal fun ToolPanel(vm: VideoEditViewModel, state: VideoEditState, tool: Vide
     Column(
         modifier = Modifier.fillMaxWidth()
             .background(Color(0xFF121212))
+            .heightIn(max = 260.dp)
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
         when (tool) {
@@ -127,15 +134,19 @@ private fun AudioPanel(vm: VideoEditViewModel, state: VideoEditState) {
 @Composable
 private fun FiltersPanel(vm: VideoEditViewModel, state: VideoEditState) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         VideoFilterPreset.entries.forEach { preset ->
             val selected = state.filterPreset == preset
             if (selected) {
-                Button(onClick = { vm.setFilterPreset(preset) }) { Text(presetLabel(preset)) }
+                Button(onClick = { vm.setFilterPreset(preset) }) {
+                    Text(presetLabel(preset), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             } else {
-                OutlinedButton(onClick = { vm.setFilterPreset(preset) }) { Text(presetLabel(preset)) }
+                OutlinedButton(onClick = { vm.setFilterPreset(preset) }) {
+                    Text(presetLabel(preset), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
         }
     }
@@ -175,16 +186,16 @@ internal fun ToolTabs(selected: VideoTool, onSelect: (VideoTool) -> Unit) {
             .padding(vertical = 8.dp),
         horizontalArrangement = Arrangement.SpaceEvenly,
     ) {
-        ToolTab(VideoTool.Trim, selected, onSelect, stringResource(R.string.video_trim)) {
+        ToolTab(VideoTool.Trim, selected, onSelect, stringResource(R.string.video_trim), Modifier.weight(1f)) {
             IconContentCut(tint = it)
         }
-        ToolTab(VideoTool.CropRotate, selected, onSelect, stringResource(R.string.tool_crop_rotate)) {
+        ToolTab(VideoTool.CropRotate, selected, onSelect, stringResource(R.string.tool_crop_rotate), Modifier.weight(1f)) {
             IconCrop(tint = it)
         }
-        ToolTab(VideoTool.Audio, selected, onSelect, stringResource(R.string.video_audio)) {
+        ToolTab(VideoTool.Audio, selected, onSelect, stringResource(R.string.video_audio), Modifier.weight(1f)) {
             IconVolumeUp(tint = it)
         }
-        ToolTab(VideoTool.Filters, selected, onSelect, stringResource(R.string.tool_filters)) {
+        ToolTab(VideoTool.Filters, selected, onSelect, stringResource(R.string.tool_filters), Modifier.weight(1f)) {
             IconTune(tint = it)
         }
     }
@@ -196,14 +207,22 @@ private fun ToolTab(
     selected: VideoTool,
     onSelect: (VideoTool) -> Unit,
     label: String,
+    modifier: Modifier = Modifier,
     icon: @Composable (Color) -> Unit,
 ) {
     val tint = if (tool == selected) MaterialTheme.colorScheme.primary else Color.White
     Column(
-        modifier = Modifier.width(72.dp),
+        modifier = modifier.padding(horizontal = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         IconButton(onClick = { onSelect(tool) }) { icon(tint) }
-        Text(label, color = tint, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)
+        Text(
+            label,
+            color = tint,
+            style = MaterialTheme.typography.labelSmall,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }

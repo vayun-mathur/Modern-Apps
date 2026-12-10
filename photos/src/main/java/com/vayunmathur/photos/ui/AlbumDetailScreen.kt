@@ -139,7 +139,7 @@ fun AlbumDetailScreen(
     ) { padding ->
         if (photos.isEmpty()) {
             EmptyState(
-                title = stringResource(R.string.albums_empty),
+                title = stringResource(R.string.gallery_empty_title),
                 modifier = Modifier.fillMaxSize().padding(padding),
             )
         } else {

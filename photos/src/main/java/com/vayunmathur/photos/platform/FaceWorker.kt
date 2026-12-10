@@ -78,8 +78,8 @@ class FaceWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         notificationId = 103,
         channelId = "face_worker",
         channelName = "People Indexing",
-        title = "Finding People",
-        text = "Grouping photos of the same person on-device...",
+        title = "Finding people",
+        text = "Grouping faces…",
     )
 
     /** Shared constants and helpers for FaceWorker. */
