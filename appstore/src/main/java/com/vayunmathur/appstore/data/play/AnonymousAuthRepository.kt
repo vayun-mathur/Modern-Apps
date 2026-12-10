@@ -169,19 +169,16 @@ open class AnonymousAuthRepository(
                 setRequestProperty("Content-Type", "application/json")
                 setFixedLengthStreamingMode(bodyBytes.size)
             }
-            conn.outputStream.use { it.write(bodyBytes) }
-
-            val code = try {
-                conn.responseCode
-            } catch (expected: java.io.IOException) {
-                conn.disconnect()
-                return@withContext Result.failure(AuthError.Network(expected.message))
-            }
-            val responseBody = try {
-                val stream = if (code >= HTTP_ERROR_MIN) conn.errorStream ?: conn.inputStream else conn.inputStream
-                stream?.bufferedReader(Charsets.UTF_8)?.readText() ?: ""
-            } catch (_: java.io.IOException) {
-                ""
+            val (code, responseBody) = try {
+                conn.outputStream.use { it.write(bodyBytes) }
+                val status = conn.responseCode
+                val body = try {
+                    val stream = if (status >= HTTP_ERROR_MIN) conn.errorStream ?: conn.inputStream else conn.inputStream
+                    stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: ""
+                } catch (_: java.io.IOException) {
+                    ""
+                }
+                status to body
             } finally {
                 conn.disconnect()
             }

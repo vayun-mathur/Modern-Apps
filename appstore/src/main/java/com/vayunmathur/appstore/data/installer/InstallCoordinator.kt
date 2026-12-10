@@ -23,6 +23,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -96,12 +97,20 @@ class InstallCoordinator(
         if (app.tvCompatible == false) {
             return "this app is not marked TV-compatible, so it is hidden on TV"
         }
-        if (com.vayunmathur.appstore.data.AppProvider.requiresPhoneHardware(app.requiredFeatures)) {
-            return "this app needs phone hardware (${app.requiredFeatures.firstOrNull().orEmpty()}) " +
-                "this TV does not have"
+        AppProvider.firstPhoneHardwareFeature(app.requiredFeatures)?.let { phoneFeature ->
+            return "this app needs phone hardware ($phoneFeature) this TV does not have"
         }
         return null
     }
+
+    private val stageLock = Any()
+
+    /**
+     * Packages whose terminal [InstallEvents.results] arrived while their stage was still
+     * [InstallStage.Verifying] (after session commit returned, before [finishInstall] could
+     * advance the stage to [InstallStage.Installing]). Guarded by [stageLock].
+     */
+    private val completedWhileVerifying = mutableSetOf<String>()
 
     private val _stages = MutableStateFlow<Map<String, InstallStage>>(emptyMap())
     val stages: StateFlow<Map<String, InstallStage>> = _stages.asStateFlow()
@@ -117,8 +126,12 @@ class InstallCoordinator(
         // finished (or was aborted/failed), rather than leaving the button stuck.
         scope.launch {
             InstallEvents.results.collect { result ->
-                if (_stages.value[result.packageName] is InstallStage.Installing) {
-                    clear(result.packageName)
+                synchronized(stageLock) {
+                    when (_stages.value[result.packageName]) {
+                        is InstallStage.Installing -> _stages.update { it - result.packageName }
+                        is InstallStage.Verifying -> completedWhileVerifying += result.packageName
+                        else -> Unit
+                    }
                 }
             }
         }
@@ -127,6 +140,17 @@ class InstallCoordinator(
     /** True while anything is downloading or installing. */
     fun isBusy(packageName: String): Boolean =
         _stages.value[packageName].let { it != null && it !is InstallStage.Failed }
+
+    /**
+     * Atomically claim [packageName] as [InstallStage.Preparing] if not already busy.
+     * Prevents concurrent duplicate taps from racing on the same staging files.
+     */
+    private fun tryBeginInstall(packageName: String): Boolean = synchronized(stageLock) {
+        if (isBusy(packageName)) return false
+        completedWhileVerifying.remove(packageName)
+        _stages.update { it + (packageName to InstallStage.Preparing) }
+        true
+    }
 
     /**
      * Run one install to completion.
@@ -138,20 +162,22 @@ class InstallCoordinator(
     // failure from gRPC, auth dispensers or Room must fail the row, never crash (#812).
     @Suppress("TooGenericExceptionCaught")
     suspend fun install(app: UnifiedApp, unarchiveId: Int? = null): SessionInstaller.Outcome {
-        if (isBusy(app.packageName)) {
-            return SessionInstaller.Outcome(false, VerificationResult.Rejected("already installing"))
-        }
         // Pre-download TV-compat refusal, mirroring the catalogue filter: on a TV, a
         // listing the catalogue already marked incompatible (or naming phone-only
         // hardware) is refused before any bytes download. This is a fast path only —
         // the downloaded APK is still re-checked by InstallVerifier.checkLeanback, so a
         // lying listing cannot bypass the gate by carrying no metadata.
+        if (isBusy(app.packageName)) {
+            return SessionInstaller.Outcome(false, VerificationResult.Rejected("already installing"))
+        }
         tvRefusal(app)?.let { reason ->
             val outcome = SessionInstaller.Outcome(false, VerificationResult.Rejected(reason))
             record(app.packageName, outcome.verification)
             return finishInstall(app.packageName, outcome)
         }
-        stage(app.packageName, InstallStage.Preparing)
+        if (!tryBeginInstall(app.packageName)) {
+            return SessionInstaller.Outcome(false, VerificationResult.Rejected("already installing"))
+        }
         return try {
             val outcome = when (app.source) {
                 AppSource.PLAYSTORE -> installFromPlay(app, unarchiveId)
@@ -180,17 +206,26 @@ class InstallCoordinator(
         }
     }
 
-    private fun finishInstall(
+    internal fun finishInstall(
         packageName: String,
         outcome: SessionInstaller.Outcome,
     ): SessionInstaller.Outcome {
-        if (outcome.started) {
-            // The bytes are committed but the OS is still writing them in; hold the
-            // row at Installing until InstallStatusReceiver reports the real outcome
-            // (a large split install can take several seconds past this point).
-            stage(packageName, InstallStage.Installing)
-        } else {
-            stage(packageName, InstallStage.Failed(outcome.verification.shortReason()))
+        synchronized(stageLock) {
+            val alreadyFinished = completedWhileVerifying.remove(packageName)
+            if (outcome.started) {
+                if (alreadyFinished) {
+                    // Terminal InstallStatusReceiver verdict already arrived while we were
+                    // finishing bookkeeping; clear instead of wedging at Installing.
+                    _stages.update { it - packageName }
+                } else {
+                    // The bytes are committed but the OS is still writing them in; hold the
+                    // row at Installing until InstallStatusReceiver reports the real outcome
+                    // (a large split install can take several seconds past this point).
+                    _stages.update { it + (packageName to InstallStage.Installing) }
+                }
+            } else {
+                _stages.update { it + (packageName to InstallStage.Failed(outcome.verification.shortReason())) }
+            }
         }
         return outcome
     }
@@ -535,7 +570,7 @@ class InstallCoordinator(
      * for this package is pinned to it.
      */
     private suspend fun record(packageName: String, result: VerificationResult) {
-        _verification.value = _verification.value + (packageName to result)
+        _verification.update { it + (packageName to result) }
         val stamp = result.stamp ?: return
         try {
             db.pinnedStampDao().upsert(
@@ -552,12 +587,17 @@ class InstallCoordinator(
         }
     }
 
-    private fun stage(packageName: String, stage: InstallStage) {
-        _stages.value = _stages.value + (packageName to stage)
+    internal fun stage(packageName: String, stage: InstallStage) {
+        synchronized(stageLock) {
+            _stages.update { it + (packageName to stage) }
+        }
     }
 
     private fun clear(packageName: String) {
-        _stages.value = _stages.value - packageName
+        synchronized(stageLock) {
+            completedWhileVerifying.remove(packageName)
+            _stages.update { it - packageName }
+        }
     }
 
     private fun VerificationResult.shortReason(): String = when (this) {

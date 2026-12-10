@@ -246,12 +246,12 @@ internal fun AppDetailChips(app: UnifiedApp) {
         if (app.reproducible) {
             item("reproducible") { InfoChip(stringResource(R.string.chip_reproducible)) }
         }
-        items(app.categories, key = { "cat-$it" }) { InfoChip(it) }
+        items(app.categories.distinct(), key = { "cat-$it" }) { InfoChip(it) }
         if (app.containsAds) {
             item("ads") { InfoChip(stringResource(R.string.chip_contains_ads), emphasise = true) }
         }
         // F-Droid's anti-feature labels are the honest part of its listings and there is
         // no reason to bury them; they are flagged rather than hidden.
-        items(app.antiFeatures, key = { "af-$it" }) { InfoChip(it, emphasise = true) }
+        items(app.antiFeatures.distinct(), key = { "af-$it" }) { InfoChip(it, emphasise = true) }
     }
 }

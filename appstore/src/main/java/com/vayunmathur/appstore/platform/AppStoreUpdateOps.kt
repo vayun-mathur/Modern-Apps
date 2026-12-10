@@ -8,6 +8,7 @@ import com.vayunmathur.appstore.data.installer.InstallFailureBatch
 import com.vayunmathur.appstore.data.installer.SessionInstaller
 import com.vayunmathur.appstore.data.security.VerificationResult
 import com.vayunmathur.library.util.AppMessages
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -186,9 +187,13 @@ internal fun AppStoreViewModel.reason(verification: VerificationResult): String 
  * while it is genuinely newer than what is installed.
  */
 internal suspend fun AppStoreViewModel.accrescentUpdate(packageName: String, currentVersionCode: Long): UnifiedApp? {
-    val update = runCatching {
+    val update = try {
         accrescent.updateInfo(packageName, currentVersionCode)
-    }.getOrNull() ?: return null
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
+    } ?: return null
     val details = accrescent.details(packageName) ?: UnifiedApp(
         packageName = packageName,
         source = AppSource.ACCRESCENT,

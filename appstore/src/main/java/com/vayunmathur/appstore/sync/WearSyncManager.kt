@@ -31,6 +31,7 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import javax.net.ssl.HttpsURLConnection
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -336,6 +337,8 @@ class WearSyncManager internal constructor(
                 }
                 applyEvent(app.packageName, PhoneWearEvent.SendFinished(true))
                 node.sendMessage(WearSyncProtocol.REQUEST_STATE_PATH, byteArrayOf())
+            } catch (e: CancellationException) {
+                throw e
             } catch (expected: Exception) {
                 Log.error(TAG, "send ${app.packageName} failed", expected)
                 applyEvent(

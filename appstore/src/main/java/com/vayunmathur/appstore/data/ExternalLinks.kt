@@ -7,15 +7,19 @@ package com.vayunmathur.appstore.data
  */
 object ExternalLinks {
 
-    private val ID_PARAM = Regex("[?&]id=([^&]+)")
+    private val ID_PARAM = Regex("[?&]id=([^&#]+)")
+    private val VALID_PACKAGE_NAME = Regex("^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$")
 
     fun parseExternalPackage(data: String?): String? {
         if (data == null) return null
-        if (data.startsWith("market://")) return ID_PARAM.find(data)?.groupValues?.get(1)
-        if (data.contains("play.google.com")) return ID_PARAM.find(data)?.groupValues?.get(1)
-        if (data.contains("f-droid.org")) return parseFDroidPackage(data)
-        if (data.contains("accrescent.app")) return parseAccrescentPackage(data)
-        return null
+        val raw = when {
+            data.startsWith("market://") -> ID_PARAM.find(data)?.groupValues?.get(1)
+            data.contains("play.google.com") -> ID_PARAM.find(data)?.groupValues?.get(1)
+            data.contains("f-droid.org") -> parseFDroidPackage(data)
+            data.contains("accrescent.app") -> parseAccrescentPackage(data)
+            else -> null
+        } ?: return null
+        return raw.takeIf { VALID_PACKAGE_NAME.matches(it) }
     }
 
     /**

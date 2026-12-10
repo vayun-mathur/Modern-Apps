@@ -2,7 +2,9 @@ package com.vayunmathur.appstore.data.accrescent
 
 import android.content.Context
 import com.vayunmathur.library.log.Log
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.vayunmathur.library.network.NetworkClient
@@ -12,7 +14,10 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-private val Context.accrescentDataStore by preferencesDataStore(name = "accrescent_repodata")
+private val Context.accrescentDataStore by preferencesDataStore(
+    name = "accrescent_repodata",
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+)
 private val REPODATA_TIMESTAMP_KEY = longPreferencesKey("repodata_timestamp")
 
 /**
@@ -115,7 +120,10 @@ open class AccrescentRepoDataFetcher(private val context: Context) {
 
     private suspend fun persistTimestamp(timestamp: Long) {
         try {
-            context.accrescentDataStore.edit { it[REPODATA_TIMESTAMP_KEY] = timestamp }
+            context.accrescentDataStore.edit {
+                val current = it[REPODATA_TIMESTAMP_KEY] ?: 0L
+                it[REPODATA_TIMESTAMP_KEY] = maxOf(current, timestamp)
+            }
         } catch (expected: java.io.IOException) {
             Log.status(TAG, "persist timestamp", expected)
         }

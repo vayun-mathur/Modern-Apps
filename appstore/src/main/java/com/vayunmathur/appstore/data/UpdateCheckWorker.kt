@@ -34,6 +34,7 @@ import com.vayunmathur.appstore.data.security.ApkCertificates
 import com.vayunmathur.appstore.ui.tv.TvMainActivity
 import com.vayunmathur.library.network.NetworkClient
 import com.vayunmathur.library.network.TrustBundle
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
@@ -113,19 +114,21 @@ class UpdateCheckWorker(
             accrescent = AccrescentRepository(context, db),
             settings = SettingsRepository(context, scope),
         )
-        val enabled = env.settings.readEnabledSources()
+        try {
+            val enabled = env.settings.readEnabledSources()
 
-        // Drop disabled sources' cached rows before the index is read: the last sync
-        // may predate the toggle, and nothing else purges on this path (#845).
-        env.catalog.purgeDisabled(enabled)
-        env.catalog.sync(enabled)
-        env.installedRepo.refresh()
-        if (AppSource.PLAYSTORE in enabled) env.play.restore()
+            // Drop disabled sources' cached rows before the index is read: the last sync
+            // may predate the toggle, and nothing else purges on this path (#845).
+            env.catalog.purgeDisabled(enabled)
+            env.catalog.sync(enabled)
+            env.installedRepo.refresh()
+            if (AppSource.PLAYSTORE in enabled) env.play.restore()
 
-        val updates = collectUpdates(env, enabled)
-        reportUpdates(env, updates)
-
-        env.accrescent.shutdown()
+            val updates = collectUpdates(env, enabled)
+            reportUpdates(env, updates)
+        } finally {
+            env.accrescent.shutdown()
+        }
     }
 
     private suspend fun collectUpdates(
@@ -193,9 +196,13 @@ class UpdateCheckWorker(
         return installed
             .filter { it.packageName in accrescentIds }
             .mapNotNull { inst ->
-                val update = runCatching {
+                val update = try {
                     env.accrescent.updateInfo(inst.packageName, inst.versionCode)
-                }.getOrNull() ?: return@mapNotNull null
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    null
+                } ?: return@mapNotNull null
                 val details = env.accrescent.details(inst.packageName) ?: UnifiedApp(
                     packageName = inst.packageName,
                     source = AppSource.ACCRESCENT,
@@ -343,7 +350,13 @@ class UpdateCheckWorker(
         accrescent: AccrescentRepository,
         scope: CoroutineScope,
     ) {
-        runCatching { setForeground(installingForegroundInfo(apps.size)) }
+        try {
+            setForeground(installingForegroundInfo(apps.size))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Foreground promotion can be denied on background-restricted devices; proceed anyway.
+        }
         val installer = InstallCoordinator(
             context = context,
             db = db,
@@ -354,7 +367,13 @@ class UpdateCheckWorker(
         )
         var installed = 0
         for (app in apps) {
-            val outcome = runCatching { installer.install(app) }.getOrNull()
+            val outcome = try {
+                installer.install(app)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
             if (outcome?.started == true) installed++
         }
         if (installed > 0) notifyInstalled(installed)

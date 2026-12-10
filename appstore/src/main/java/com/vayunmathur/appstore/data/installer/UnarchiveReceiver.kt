@@ -19,9 +19,11 @@ import com.vayunmathur.appstore.platform.FormFactor
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.network.NetworkClient
 import com.vayunmathur.library.network.TrustBundle
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
 /**
@@ -128,6 +130,8 @@ class UnarchiveReceiver : BroadcastReceiver() {
                     context, request.unarchiveId, PackageInstaller.UNARCHIVAL_GENERIC_ERROR,
                 )
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (expected: Exception) {
             // A restore must fail as a reported status, never as a crashed
             // receiver: IOException, gRPC and Room failures all land here.
@@ -136,6 +140,7 @@ class UnarchiveReceiver : BroadcastReceiver() {
                 context, request.unarchiveId, PackageInstaller.UNARCHIVAL_GENERIC_ERROR,
             )
         } finally {
+            scope.cancel()
             accrescent.shutdown()
         }
     }

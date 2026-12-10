@@ -578,11 +578,9 @@ class AppStoreViewModel(
     fun setSourceEnabled(source: AppSource, enabled: Boolean) {
         viewModelScope.launch {
             settings.setSourceEnabled(source, enabled)
-            // Computed here rather than re-read from the flow: the DataStore write has to make
-            // a round trip before enabledSources reflects it, and everything below needs the
-            // choice the user just made.
-            val next =
-                if (enabled) enabledSources.value + source else enabledSources.value - source
+            // Re-read the committed DataStore set so rapid back-to-back toggles never
+            // compute from stale enabledSources.value and purge a just-enabled source.
+            val next = settings.readEnabledSources()
             catalog.purgeDisabled(next)
             if (!enabled) forgetSource(source)
             categoriesFlow.value = catalog.categories()

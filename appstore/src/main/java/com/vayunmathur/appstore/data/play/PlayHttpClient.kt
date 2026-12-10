@@ -304,7 +304,7 @@ class PlayHttpClient : IHttpClient {
             } else {
                 conn.inputStream
             }
-            stream?.readBytes() ?: ByteArray(0)
+            stream?.use { it.readBytes() } ?: ByteArray(0)
         } catch (_: IOException) {
             ByteArray(0)
         }
@@ -351,7 +351,12 @@ class PlayHttpClient : IHttpClient {
         }
 
         applyContentType(conn, method, bodyBytes, contentType)
-        writeBody(conn, bodyBytes)
+        try {
+            writeBody(conn, bodyBytes)
+        } catch (expected: IOException) {
+            conn.disconnect()
+            throw expected
+        }
 
         return conn
     }
@@ -435,6 +440,7 @@ internal class RedirectFollower(
     private class State(
         var url: String,
         var method: String,
+        var headers: Map<String, String>,
         var body: ByteArray?,
         var contentType: String?,
         var redirects: Int = 0,
@@ -443,6 +449,7 @@ internal class RedirectFollower(
     private class Target(
         val url: String,
         val method: String,
+        val headers: Map<String, String>,
         val body: ByteArray?,
         val contentType: String?,
     )
@@ -454,15 +461,16 @@ internal class RedirectFollower(
         rawBody: ByteArray?,
         contentType: String?,
     ): PlayHttpClient.Attempt {
-        val state = State(url, method, rawBody, contentType)
+        val state = State(url, method, headers, rawBody, contentType)
         while (true) {
-            val conn = open(state.url, state.method, headers, state.body, state.contentType)
+            val conn = open(state.url, state.method, state.headers, state.body, state.contentType)
             val code = readCode(conn)
             val target = redirectTarget(conn, code, state)
             if (target == null) return readResult(conn, code)
             close(conn)
             state.url = target.url
             state.method = target.method
+            state.headers = target.headers
             state.body = target.body
             state.contentType = target.contentType
             state.redirects++
@@ -474,12 +482,36 @@ internal class RedirectFollower(
         if (code !in REDIRECT_MIN..REDIRECT_MAX || code == REDIRECT_NOT_MODIFIED) return null
         if (state.redirects >= maxRedirects) return null
         val loc = conn.getHeaderField("Location") ?: conn.getHeaderField("location") ?: return null
-        val nextUrl = URL(URL(state.url), loc).toString()
-        if (code == REDIRECT_SEE_OTHER) {
-            return Target(nextUrl, "GET", null, null)
+        val current = URL(state.url)
+        val next = URL(current, loc)
+        // Never downgrade HTTPS to plaintext HTTP on a redirect.
+        if (current.protocol.equals("https", ignoreCase = true) &&
+            !next.protocol.equals("https", ignoreCase = true)
+        ) {
+            return null
         }
-        return Target(nextUrl, state.method, state.body, state.contentType)
+        val sameOrigin = current.protocol.equals(next.protocol, ignoreCase = true) &&
+            current.host.equals(next.host, ignoreCase = true) &&
+            effectivePort(current) == effectivePort(next)
+        // Strip credential-bearing headers before following a cross-origin redirect.
+        val nextHeaders = if (sameOrigin) {
+            state.headers
+        } else {
+            state.headers.filterKeys { key ->
+                !key.equals("Authorization", ignoreCase = true) &&
+                    !key.equals("Cookie", ignoreCase = true) &&
+                    !key.equals("Proxy-Authorization", ignoreCase = true)
+            }
+        }
+        val nextUrl = next.toString()
+        if (code == REDIRECT_SEE_OTHER) {
+            return Target(nextUrl, "GET", nextHeaders, null, null)
+        }
+        return Target(nextUrl, state.method, nextHeaders, state.body, state.contentType)
     }
+
+    private fun effectivePort(url: URL): Int =
+        if (url.port != -1) url.port else url.defaultPort
 
     companion object {
         private const val MAX_REDIRECTS = 5

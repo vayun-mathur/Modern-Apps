@@ -11,6 +11,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 
 /** One split (base or config) APK to download for an Accrescent install. */
 data class AccrescentSplit(val url: String, val size: Long)
@@ -51,7 +52,7 @@ class AccrescentRepository(
     private val appContext = context.applicationContext
 
     /** Listings seen so far, for the client-side [search] (the API has no search RPC). */
-    private val listingsCache = LinkedHashMap<String, UnifiedApp>()
+    private val listingsCache = ConcurrentHashMap<String, UnifiedApp>()
 
     /** Guards [ensureAllListingsLoaded] so concurrent searches paginate the catalogue once. */
     private val listingsMutex = Mutex()
@@ -67,16 +68,29 @@ class AccrescentRepository(
      * previously cached allowlist is left untouched and the error is returned, so an install
      * never proceeds against unverified trust data.
      */
-    suspend fun refreshRepoData(): Result<Unit> =
-        repoDataFetcher.fetch().mapCatching { repoData ->
+    suspend fun refreshRepoData(): Result<Unit> {
+        val fetched = repoDataFetcher.fetch()
+        val repoData = fetched.getOrElse { return Result.failure(it) }
+        return try {
             trustStore.replaceFrom(repoData)
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (expected: Exception) {
+            Result.failure(expected)
         }
+    }
 
     suspend fun signerFor(appId: String): String? = trustStore.signerFor(appId)
     suspend fun minVersionFor(appId: String): Long? = trustStore.minVersionFor(appId)
     suspend fun entryFor(appId: String) = trustStore.entryFor(appId)
-    suspend fun appIds(): Set<String> =
-        runCatching { trustStore.appIds() }.getOrDefault(emptySet())
+    suspend fun appIds(): Set<String> = try {
+        trustStore.appIds()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        emptySet()
+    }
 
     // --- Browse / search ------------------------------------------------------------
 
@@ -110,7 +124,13 @@ class AccrescentRepository(
      * listings are cached rather than an error.
      */
     suspend fun allListings(): List<UnifiedApp> {
-        runCatching { ensureAllListingsLoaded() }
+        try {
+            ensureAllListingsLoaded()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Fail soft: return whatever listings are already cached.
+        }
         return listingsCache.values.sortedBy { it.name.lowercase() }
     }
 
@@ -122,7 +142,13 @@ class AccrescentRepository(
     suspend fun search(query: String): List<UnifiedApp> {
         val q = query.trim().lowercase()
         if (q.isEmpty()) return emptyList()
-        runCatching { ensureAllListingsLoaded() }.getOrNull() ?: return emptyList()
+        try {
+            ensureAllListingsLoaded()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            return emptyList()
+        }
         return listingsCache.values.filter {
             it.packageName.lowercase().contains(q) ||
                 it.name.lowercase().contains(q) ||
@@ -180,7 +206,13 @@ class AccrescentRepository(
     suspend fun details(appId: String): UnifiedApp? {
         return try {
             val listing = api.getAppListing(appId, preferredLanguages())
-            val packageInfo = runCatching { api.getAppPackageInfo(appId) }.getOrNull()
+            val packageInfo = try {
+                api.getAppPackageInfo(appId)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
             val trust = trustStore.entryFor(appId)
             listing.toUnifiedApp().copy(
                 versionName = packageInfo?.versionName?.ifBlank { null },
@@ -210,7 +242,9 @@ class AccrescentRepository(
      */
     suspend fun downloadInfo(appId: String): List<AccrescentSplit> {
         val info = api.getAppDownloadInfo(appId, deviceAttributes.deviceAttributes())
-        return info.splitDownloadInfoList.map { AccrescentSplit(it.url, it.downloadSize.toLong()) }
+        return info.splitDownloadInfoList.map {
+            AccrescentSplit(it.url, Integer.toUnsignedLong(it.downloadSize))
+        }
     }
 
     /**
@@ -223,14 +257,22 @@ class AccrescentRepository(
         val update = api.getAppUpdateInfo(
             appId, deviceAttributes.deviceAttributes(), currentVersionCode
         ) ?: return null
-        val packageInfo = runCatching { api.getAppPackageInfo(appId) }.getOrNull()
+        val packageInfo = try {
+            api.getAppPackageInfo(appId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
         return AccrescentUpdate(
             // The presence of update info already means "newer than installed"; fall back to
             // currentVersionCode + 1 so it still surfaces if the package-info lookup fails.
             versionCode = packageInfo?.versionCode?.takeIf { it > currentVersionCode }
                 ?: (currentVersionCode + 1),
             versionName = packageInfo?.versionName.orEmpty(),
-            splits = update.splitUpdateInfoList.map { AccrescentSplit(it.apkUrl, it.apkDownloadSize.toLong()) },
+            splits = update.splitUpdateInfoList.map {
+                AccrescentSplit(it.apkUrl, Integer.toUnsignedLong(it.apkDownloadSize))
+            },
         )
     }
 

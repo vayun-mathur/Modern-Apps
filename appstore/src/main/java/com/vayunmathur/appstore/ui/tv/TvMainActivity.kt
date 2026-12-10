@@ -12,6 +12,11 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.vayunmathur.appstore.data.AppStoreDatabaseRepository
 import com.vayunmathur.appstore.data.UnifiedApp
 import com.vayunmathur.appstore.data.UpdateCheckWorker
+import com.vayunmathur.appstore.platform.refreshInstalled
+import com.vayunmathur.library.image.ImageLoader
+import com.vayunmathur.library.image.fetchers.HttpImageFetcher
+import com.vayunmathur.library.network.NetworkClient
+import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.tv.MaTvTheme
 import com.vayunmathur.library.tv.TvAccent
 import com.vayunmathur.library.tv.TvAppFrame
@@ -91,11 +96,18 @@ sealed interface TvStoreRoute : NavKey {
 class TvMainActivity : MaActivity() {
     override val edgeToEdge: Boolean = false
 
+    private var vmRef: TvStoreViewModel? = null
+
     override fun onCreateBeforeContent() {
-        // Same arming the phone does: keep the 12-hour update check scheduled from the TV
-        // entry too, so a TV-driven install still gets its update notifications — which
-        // route back here (see UpdateCheckWorker).
+        // Initialize TLS and remote HTTP image loading, matching MainActivity so
+        // Accrescent repodata and listing icons/screenshots work when TV is the entry point.
+        NetworkClient.init(this, TrustBundle.STANDARD)
         UpdateCheckWorker.schedule(this)
+        ImageLoader.setDefault(
+            ImageLoader.Builder(this)
+                .remote { data, _ -> HttpImageFetcher.fetch(data, NetworkClient::getBytes) }
+                .build(),
+        )
     }
 
     @Composable
@@ -112,7 +124,14 @@ class TvMainActivity : MaActivity() {
             TvStoreViewModelFactory(this, repository.database)
         }
         val viewModel: TvStoreViewModel = viewModel(factory = factory)
+        vmRef = viewModel
         TvStoreNavigation(viewModel = viewModel)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Catch installs and uninstalls that completed in the system dialog.
+        vmRef?.refreshInstalled()
     }
 }
 

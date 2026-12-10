@@ -4,6 +4,7 @@ import android.content.Context
 import com.vayunmathur.appstore.data.AppStoreDatabaseRepository
 import com.vayunmathur.appstore.data.CatalogRepository
 import com.vayunmathur.appstore.data.InstalledAppsRepository
+import com.vayunmathur.appstore.data.SettingsRepository
 import com.vayunmathur.appstore.data.UnifiedApp
 import com.vayunmathur.library.intents.appstore.AppHitData
 import com.vayunmathur.library.intents.appstore.AppStoreSearchQuery
@@ -46,12 +47,13 @@ internal class RealAppStoreAssistantBackend(context: Context) : AppStoreAssistan
     override suspend fun search(query: String, limit: Int): List<UnifiedApp> {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         try {
+            val enabled = SettingsRepository(appContext, scope).readEnabledSources()
             val catalog = CatalogRepository(
                 appContext,
                 AppStoreDatabaseRepository.get(appContext).database,
                 scope,
             )
-            return catalog.searchLocal(query, limit)
+            return catalog.searchLocal(query, limit).filter { it.source in enabled }
         } finally {
             scope.cancel()
         }
@@ -60,6 +62,7 @@ internal class RealAppStoreAssistantBackend(context: Context) : AppStoreAssistan
     override suspend fun updates(): List<UnifiedApp> {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         try {
+            val enabled = SettingsRepository(appContext, scope).readEnabledSources()
             val catalog = CatalogRepository(
                 appContext,
                 AppStoreDatabaseRepository.get(appContext).database,
@@ -67,7 +70,7 @@ internal class RealAppStoreAssistantBackend(context: Context) : AppStoreAssistan
             )
             val installed = InstalledAppsRepository(appContext)
             installed.refresh()
-            return catalog.updatesFor(installed.updatable.value)
+            return catalog.updatesFor(installed.updatable.value).filter { it.source in enabled }
         } finally {
             scope.cancel()
         }

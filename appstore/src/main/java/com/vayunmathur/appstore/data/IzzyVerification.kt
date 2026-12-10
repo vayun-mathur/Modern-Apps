@@ -57,10 +57,12 @@ object IzzyReproducibleBuilds {
     suspend fun fetch(context: Context): Verified = withContext(Dispatchers.IO) {
         val keys = HashSet<String>(16_000)
         listOf(IZZY_INDEX_URL, INDEPENDENT_INDEX_URL).forEachIndexed { index, url ->
-            val file = File(context.cacheDir, "izzy-verified-$index.json")
+            val file = File.createTempFile("izzy-verified-$index-", ".json", context.cacheDir)
             try {
                 FDroidRepository.downloadToFile(url, file)
                 parseInto(file, keys)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (_: Exception) {
                 // One builder's log failing must not veto the other's verdicts.
             } finally {

@@ -4,7 +4,9 @@ import com.vayunmathur.appstore.platform.reason
 
 import android.content.Context
 import com.vayunmathur.library.log.Log
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -28,7 +30,10 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 
-private val Context.authDataStore by preferencesDataStore(name = "play_auth")
+private val Context.authDataStore by preferencesDataStore(
+    name = "play_auth",
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+)
 private val PLAY_AUTH_JSON_KEY = stringPreferencesKey("play_auth_json")
 private val PLAY_AUTH_DISPENSED_AT_KEY = longPreferencesKey("play_auth_dispensed_at")
 
@@ -85,9 +90,11 @@ open class PlayRepository(
     private val _authState = MutableStateFlow<PlayAuthState>(PlayAuthState.Idle)
     val authState: StateFlow<PlayAuthState> = _authState.asStateFlow()
 
+    @Volatile
     internal var cachedAuthData: AuthData? = null
 
     /** When [cachedAuthData] was dispensed, for age-based cycling. */
+    @Volatile
     internal var dispensedAt: Long = 0L
 
     /**
@@ -154,7 +161,8 @@ open class PlayRepository(
             Log.status(TAG, "Play call failed (${expected.message}); cycling anonymous account", expected)
         }
 
-        invalidate()
+        // Only invalidate if another concurrent caller hasn't already refreshed cachedAuthData.
+        invalidateIfSame(cached)
         val fresh = ensureAuth().getOrNull() ?: return null
         return try {
             block(PlayStoreApi(fresh, httpClient)).also { clearPlayError() }
@@ -194,7 +202,16 @@ open class PlayRepository(
         // Use the same curated Pixel 9a profile Aurora + its dispenser are tuned to,
         // so the dispensed anonymous accounts and gplayapi's DFE headers stay consistent.
         val deviceProps = DeviceInfoProvider.auroraProfile(context)
-        val result = anonAuthRepo.ensureAuthData(deviceProps)
+        val result = try {
+            anonAuthRepo.ensureAuthData(deviceProps)
+        } catch (e: CancellationException) {
+            _authState.value = PlayAuthState.Idle
+            throw e
+        } catch (expected: java.io.IOException) {
+            Result.failure(expected)
+        } catch (expected: GooglePlayException) {
+            Result.failure(expected)
+        }
         val authData = result.getOrElse { err ->
             _authState.value = PlayAuthState.Error(anonAuthRepo.errorMessage(err))
             return@withLock Result.failure(err)
@@ -282,6 +299,18 @@ open class PlayRepository(
         } catch (_: GooglePlayException) {
             // A validity probe is best-effort: a refusal means "not usable", not a crash.
             false
+        }
+    }
+
+    /**
+     * Invalidate only if [expected] is still the active cached account, so two concurrent
+     * failures on an expired account cannot wipe a fresh account dispensed by the winner.
+     */
+    private suspend fun invalidateIfSame(expected: AuthData) {
+        authMutex.withLock {
+            if (cachedAuthData === expected) {
+                invalidate()
+            }
         }
     }
 

@@ -2,6 +2,7 @@ package com.vayunmathur.appstore.data
 
 import android.content.Context
 import com.vayunmathur.appstore.domain.SearchRanking
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
@@ -104,18 +105,27 @@ class CatalogRepository(
             runCatching { AppSource.valueOf(it) }.getOrNull()
         }
 
+    private inline fun <T> safeQuery(default: T, block: () -> T): T = try {
+        block()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        default
+    }
+
     /** Newest builds from one offline source: each repo gets its own home row. */
     suspend fun recentlyUpdatedBySource(source: AppSource, limit: Int = 30): List<UnifiedApp> =
         withContext(Dispatchers.IO) {
-            runCatching {
+            safeQuery(emptyList()) {
                 db.cachedAppDao().recentlyUpdatedBySource(source.name, rowsToScan(limit)).map { it.toUnifiedApp() }
-            }.getOrDefault(emptyList()).filterTv().take(limit)
+            }.filterTv().take(limit)
         }
 
     suspend fun byCategory(category: String, limit: Int = 60): List<UnifiedApp> =
         withContext(Dispatchers.IO) {
-            runCatching { db.cachedAppDao().byCategory(category, rowsToScan(limit)).map { it.toUnifiedApp() } }
-                .getOrDefault(emptyList()).filterTv().take(limit)
+            safeQuery(emptyList()) {
+                db.cachedAppDao().byCategory(category, rowsToScan(limit)).map { it.toUnifiedApp() }
+            }.filterTv().take(limit)
         }
 
     /**
@@ -130,9 +140,9 @@ class CatalogRepository(
      */
     suspend fun allBySource(source: AppSource): List<UnifiedApp> =
         withContext(Dispatchers.IO) {
-            runCatching {
+            safeQuery(emptyList()) {
                 db.cachedAppDao().bySourceAll(source.name).map { it.toUnifiedApp() }
-            }.getOrDefault(emptyList()).filterTv()
+            }.filterTv()
         }
 
     /**
@@ -140,9 +150,9 @@ class CatalogRepository(
      */
     suspend fun allByCategory(category: String): List<UnifiedApp> =
         withContext(Dispatchers.IO) {
-            runCatching {
+            safeQuery(emptyList()) {
                 db.cachedAppDao().byCategoryAll(category).map { it.toUnifiedApp() }
-            }.getOrDefault(emptyList()).filterTv()
+            }.filterTv()
         }
 
     /**
@@ -152,7 +162,7 @@ class CatalogRepository(
      * chip the user taps.
      */
     suspend fun categories(): List<String> = withContext(Dispatchers.IO) {
-        runCatching {
+        safeQuery(emptyList()) {
             db.cachedAppDao().allCategoryStrings()
                 .flatMap { it.split(",") }
                 .map { it.trim() }
@@ -163,7 +173,7 @@ class CatalogRepository(
                 .entries
                 .sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })
                 .map { it.key }
-        }.getOrDefault(emptyList())
+        }
     }
 
     suspend fun searchLocal(query: String, limit: Int = 60): List<UnifiedApp> =
@@ -175,15 +185,15 @@ class CatalogRepository(
             // when each word was there. Ask per word as well, and let the ranking decide
             // what the extra hits are worth (issue #595).
             val queries = (listOf(phrase) + SearchRanking.tokenize(phrase)).distinct()
-            runCatching {
+            safeQuery(emptyList()) {
                 queries.flatMap { db.cachedAppDao().searchAll(it, limit) }
                     .distinctBy { it.packageName }
                     .map { it.toUnifiedApp() }
-            }.getOrDefault(emptyList()).filterTv()
+            }.filterTv()
         }
 
     suspend fun byPackage(packageName: String): UnifiedApp? = withContext(Dispatchers.IO) {
-        runCatching { db.cachedAppDao().byPackage(packageName)?.toUnifiedApp() }.getOrNull()
+        safeQuery(null) { db.cachedAppDao().byPackage(packageName)?.toUnifiedApp() }
             // Single-item form of the TV gate every other read applies via filterTv():
             // an incompatible listing resolves to null, as if it were never cached.
             ?.let { app -> AppProvider.filterTvCompatible(isTv, listOf(app)).firstOrNull() }
@@ -191,11 +201,11 @@ class CatalogRepository(
 
     suspend fun byPackages(packages: List<String>): List<UnifiedApp> = withContext(Dispatchers.IO) {
         if (packages.isEmpty()) return@withContext emptyList()
-        runCatching {
+        safeQuery(emptyList()) {
             packages.chunked(SQLITE_VARIABLE_LIMIT)
                 .flatMap { db.cachedAppDao().byPackages(it) }
                 .map { it.toUnifiedApp() }
-        }.getOrDefault(emptyList()).filterTv()
+        }.filterTv()
     }
 
     /** Rows for packages that are installed but older than what the catalogue offers. */
@@ -218,8 +228,7 @@ class CatalogRepository(
      * Play rows then vanish on the next refresh once the flow has populated.
      */
     suspend fun indexSnapshot(): Map<String, PackageIndexRow> = withContext(Dispatchers.IO) {
-        runCatching { db.cachedAppDao().indexList().associateBy { it.packageName } }
-            .getOrDefault(emptyMap())
+        safeQuery(emptyMap()) { db.cachedAppDao().indexList().associateBy { it.packageName } }
     }
 
     /**
@@ -250,28 +259,28 @@ class CatalogRepository(
 
         val izzy = if (DefaultRepos.IZZY.source in enabled) {
             onProgress(SyncStep.IZZY)
-            runCatching { izzyProvider.syncIntoDb() }.getOrNull()
+            safeQuery(null) { izzyProvider.syncIntoDb() }
         } else {
             null
         }
 
         val fdroid = if (DefaultRepos.FDROID.source in enabled) {
             onProgress(SyncStep.FDROID)
-            runCatching { fdroidProvider.syncIntoDb() }.getOrNull()
+            safeQuery(null) { fdroidProvider.syncIntoDb() }
         } else {
             null
         }
 
         val proprietary = if (DefaultRepos.PROPRIETARY.source in enabled) {
             onProgress(SyncStep.PROPRIETARY)
-            runCatching { proprietaryProvider.syncIntoDb() }.getOrNull()
+            safeQuery(null) { proprietaryProvider.syncIntoDb() }
         } else {
             null
         }
 
         val modern = if (DefaultRepos.MODERN_APPS.source in enabled) {
             onProgress(SyncStep.MODERN_APPS)
-            runCatching { modernProvider.syncIntoDb() }.getOrNull()
+            safeQuery(null) { modernProvider.syncIntoDb() }
         } else {
             null
         }

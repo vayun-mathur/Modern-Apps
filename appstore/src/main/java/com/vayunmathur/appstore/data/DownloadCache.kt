@@ -37,24 +37,38 @@ object DownloadCache {
      */
     const val STALE_AFTER_MS = 24 * 60 * 60 * 1000L
 
+    /** Ensures a package name cannot escape its staging directory via path traversal. */
+    private fun requireSafeSegment(packageName: String): String {
+        require(
+            packageName.isNotBlank() &&
+                !packageName.contains('/') &&
+                !packageName.contains('\\') &&
+                !packageName.contains("..") &&
+                !packageName.contains('\u0000')
+        ) { "unsafe package name: $packageName" }
+        return packageName
+    }
+
     /** Direct-download staging name for [packageName]'s base APK. */
-    fun apkName(packageName: String): String = "$packageName.apk"
+    fun apkName(packageName: String): String = "${requireSafeSegment(packageName)}.apk"
 
     /** Direct-download staging name for [packageName]'s Nth split sibling. */
-    fun splitApkName(packageName: String, index: Int): String = "$packageName.split$index.apk"
+    fun splitApkName(packageName: String, index: Int): String =
+        "${requireSafeSegment(packageName)}.split$index.apk"
 
     /** The Play resume-cache tree: `PlayDownloads/<package>/<versionCode>/`. */
     fun playDir(cacheDir: File, packageName: String, versionCode: Long): File =
-        File(cacheDir, "PlayDownloads/$packageName/$versionCode")
+        File(cacheDir, "PlayDownloads/${requireSafeSegment(packageName)}/$versionCode")
 
     /**
      * Delete [packageName]'s staged root APKs (base + split siblings). Safe to
      * call when none exist, or twice: verification rejection already deletes.
      */
     fun deleteStagedApks(cacheDir: File, packageName: String) {
+        val safe = runCatching { requireSafeSegment(packageName) }.getOrNull() ?: return
         cacheDir.listFiles { file ->
-            file.isFile && (file.name == apkName(packageName) ||
-                file.name.startsWith("$packageName.split"))
+            file.isFile && (file.name == "$safe.apk" ||
+                file.name.startsWith("$safe.split"))
         }?.forEach { runCatching { it.delete() } }
     }
 
@@ -65,7 +79,8 @@ object DownloadCache {
      * version dirs can never pay off.
      */
     fun deletePlayDownloads(cacheDir: File, packageName: String) {
-        val dir = File(cacheDir, "PlayDownloads/$packageName")
+        val safe = runCatching { requireSafeSegment(packageName) }.getOrNull() ?: return
+        val dir = File(cacheDir, "PlayDownloads/$safe")
         if (dir.exists()) runCatching { dir.deleteRecursively() }
     }
 

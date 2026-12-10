@@ -100,25 +100,36 @@ class SessionInstaller(
             val params = sessionParams(computedSize, packageName, unarchiveId)
 
             val sessionId = installer.createSession(params)
-            val session = installer.openSession(sessionId)
+            val session = try {
+                installer.openSession(sessionId)
+            } catch (expected: Exception) {
+                runCatching { installer.abandonSession(sessionId) }
+                throw expected
+            }
 
             try {
                 writeFiles(session, files)
+                commitSession(session, sessionId, packageName)
             } catch (expected: java.io.IOException) {
-                Log.error(TAG, "Write failed for $packageName: ${expected.message}", expected)
+                Log.error(TAG, "Write/commit failed for $packageName: ${expected.message}", expected)
                 abandonQuietly(session)
                 return false
             } catch (expected: SecurityException) {
-                // openWrite/fsync can refuse with SecurityException, not just
-                // IOException. Without this the outer catch returns false with
-                // the session still open and un-abandoned: a leaked pending
-                // session for this package.
-                Log.error(TAG, "Write failed for $packageName: ${expected.message}", expected)
+                // openWrite/fsync/commit can refuse with SecurityException, not just
+                // IOException. Abandon and close so no pending session leaks.
+                Log.error(TAG, "Write/commit failed for $packageName: ${expected.message}", expected)
+                abandonQuietly(session)
+                return false
+            } catch (expected: IllegalStateException) {
+                Log.error(TAG, "Write/commit failed for $packageName: ${expected.message}", expected)
+                abandonQuietly(session)
+                return false
+            } catch (expected: IllegalArgumentException) {
+                Log.error(TAG, "Write/commit failed for $packageName: ${expected.message}", expected)
                 abandonQuietly(session)
                 return false
             }
 
-            commitSession(session, sessionId, packageName)
             Log.status(TAG, "Commit started for $packageName sessionId=$sessionId")
             true
         } catch (expected: SecurityException) {
@@ -211,7 +222,10 @@ class SessionInstaller(
             session.abandon()
         } catch (expected: SecurityException) {
             Log.status(TAG, "abandon session", expected)
+        } catch (expected: IllegalStateException) {
+            Log.status(TAG, "abandon session", expected)
         }
+        runCatching { session.close() }
     }
 
     private fun commitSession(
@@ -226,14 +240,8 @@ class SessionInstaller(
         val pendingIntent = PendingIntent.getBroadcast(
             context, sessionId, intent, pendingFlags
         )
-        try {
-            session.commit(pendingIntent.intentSender)
-            session.close()
-        } catch (expected: SecurityException) {
-            Log.error(TAG, "commit failed for $packageName", expected)
-            abandonQuietly(session)
-            throw expected
-        }
+        session.commit(pendingIntent.intentSender)
+        session.close()
     }
 
 }

@@ -66,7 +66,11 @@ object AppProvider {
 
     /** True when any declared feature names hardware a TV does not have. */
     fun requiresPhoneHardware(requiredFeatures: List<String>): Boolean =
-        requiredFeatures.any { feature ->
+        firstPhoneHardwareFeature(requiredFeatures) != null
+
+    /** First declared feature naming hardware a TV does not have, or null if none. */
+    fun firstPhoneHardwareFeature(requiredFeatures: List<String>): String? =
+        requiredFeatures.firstOrNull { feature ->
             val name = feature.lowercase()
             PHONE_ONLY_FEATURES.any { phoneOnly -> phoneOnly in name }
         }

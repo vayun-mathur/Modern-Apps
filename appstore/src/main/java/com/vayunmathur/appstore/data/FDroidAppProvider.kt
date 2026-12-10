@@ -2,6 +2,7 @@ package com.vayunmathur.appstore.data
 
 import android.content.Context
 import com.vayunmathur.library.log.Log
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -33,18 +34,22 @@ class FDroidAppProvider(
     var lastReproducibleCount: Int = 0
         private set
 
-    /** Allowed developer keys fetched for the F-Droid gate on the last sync. */
-    @Volatile
-    private var fdroidAllowedSigners: FDroidAllowedSigners.Allowed? = null
+    private data class VerifiedFetch(
+        val index: FDroidRepository.IndexResult,
+        val allowedSigners: FDroidAllowedSigners.Allowed?,
+    )
 
     /** Refresh [descriptor] and replace only that repository's cached rows. */
     suspend fun syncIntoDb(): Int = withContext(Dispatchers.IO) {
-        var result = try {
+        val fetched = try {
             fetchVerifiedIndex()
+        } catch (e: CancellationException) {
+            throw e
         } catch (expected: Exception) {
             Log.status(TAG, "sync of ${descriptor.displayName} failed", expected)
             throw expected
         }
+        var result = fetched.index
         // Izzy ships developers' own binaries rather than source builds, so only
         // versions an independent builder reproduced bit-for-bit are listed at
         // all (issue #492). The feed callback above only badges; the gate is here.
@@ -66,7 +71,7 @@ class FDroidAppProvider(
         // Replacing this repo's rows below then also evicts rows an earlier
         // unfiltered sync cached for apps the gate now drops.
         if (descriptor.source == AppSource.FDROID) {
-            val allowed = fdroidAllowedSigners
+            val allowed = fetched.allowedSigners
             val kept = if (allowed == null) {
                 emptyList()
             } else {
@@ -102,16 +107,28 @@ class FDroidAppProvider(
         result.apps.size
     }
 
-    private suspend fun fetchVerifiedIndex(): FDroidRepository.IndexResult {
+    private suspend fun fetchVerifiedIndex(): VerifiedFetch {
         val verified = if (descriptor.supportsReproducibilityFeed) {
-            runCatching { ReproducibleBuilds.fetch(appContext) }.getOrNull()
+            try {
+                ReproducibleBuilds.fetch(appContext)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
         } else {
             null
         }
         // Izzy ships developers' own binaries, so unverified versions are dropped outright
         // rather than badged: a failed feed fetch then imports nothing, never everything.
         val izzyVerified = if (descriptor.source == AppSource.IZZY) {
-            runCatching { IzzyReproducibleBuilds.fetch(appContext) }.getOrNull()
+            try {
+                IzzyReproducibleBuilds.fetch(appContext)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
         } else {
             null
         }
@@ -138,12 +155,12 @@ class FDroidAppProvider(
         // index-v1. Fetching it here (not best-effort) means any failure throws
         // out of the sync and the previous catalogue stays in place, rather
         // than a fresh catalogue being imported with the gate silently off.
-        fdroidAllowedSigners = if (descriptor.source == AppSource.FDROID) {
+        val allowedSigners = if (descriptor.source == AppSource.FDROID) {
             FDroidAllowedSigners.fetch(appContext, descriptor.url, descriptor.pinnedFingerprint)
         } else {
             null
         }
-        return result
+        return VerifiedFetch(result, allowedSigners)
     }
 
     private companion object {

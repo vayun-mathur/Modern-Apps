@@ -112,11 +112,18 @@ object InstallVerifier {
     ): VerificationResult {
         if (files.isEmpty()) return VerificationResult.Rejected("nothing was downloaded")
 
-        // Parse every file. Splits legitimately parse to the same package as the base.
+        // Parse every file. Splits legitimately parse to the same package as the base;
+        // any unreadable/unsigned APK in a split set must reject the whole install rather
+        // than being silently skipped by package and signer checks.
         val parsed = files.map { file -> file to ApkCertificates.archiveInfo(context, file) }
         val unreadable = parsed.filter { (_, info) -> info == null }
-        if (unreadable.size == files.size) {
-            return VerificationResult.Rejected("the download is not a valid signed app file")
+        if (unreadable.isNotEmpty()) {
+            val detail = if (unreadable.size == files.size) {
+                "the download is not a valid signed app file"
+            } else {
+                "${unreadable.first().first.name} is not a valid signed app file"
+            }
+            return VerificationResult.Rejected(detail)
         }
 
         val ctx = CheckContext(context, files, requirement, parsed)
@@ -167,7 +174,8 @@ object InstallVerifier {
 
     private fun checkPackageName(ctx: CheckContext): VerificationResult.Rejected? {
         val declared = ctx.parsed.mapNotNull { (_, info) -> info?.packageName }.toSet()
-        if (declared.isNotEmpty() && ctx.requirement.expectedPackage !in declared) {
+        val mismatched = declared.filter { it != ctx.requirement.expectedPackage }
+        if (mismatched.isNotEmpty() || (declared.isNotEmpty() && ctx.requirement.expectedPackage !in declared)) {
             return VerificationResult.Rejected(
                 "the download is ${declared.joinToString()}, not ${ctx.requirement.expectedPackage}"
             )
@@ -224,10 +232,9 @@ object InstallVerifier {
         }?.second ?: return null
 
         val declaredFeatures = baseInfo.reqFeatures?.mapNotNull { it.name }.orEmpty()
-        if (AppProvider.requiresPhoneHardware(declaredFeatures)) {
+        AppProvider.firstPhoneHardwareFeature(declaredFeatures)?.let { phoneFeature ->
             return VerificationResult.Rejected(
-                "it needs phone hardware (${declaredFeatures.firstOrNull().orEmpty()}) " +
-                    "this TV does not have"
+                "it needs phone hardware ($phoneFeature) this TV does not have"
             )
         }
 

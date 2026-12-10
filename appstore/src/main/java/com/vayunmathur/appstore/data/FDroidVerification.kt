@@ -48,7 +48,7 @@ object ReproducibleBuilds {
     }
 
     suspend fun fetch(context: Context): Verified = withContext(Dispatchers.IO) {
-        val file = File(context.cacheDir, "fdroid-verified.json")
+        val file = File.createTempFile("fdroid-verified-", ".json", context.cacheDir)
         try {
             FDroidRepository.downloadToFile(VERIFIED_JSON_URL, file)
             parse(file)
@@ -186,7 +186,7 @@ object FDroidAllowedSigners {
         repoUrl: String,
         pinnedFingerprint: String,
     ): Allowed = withContext(Dispatchers.IO) {
-        val jar = File(context.cacheDir, "fdroid-index-v1-${repoUrl.hashCode()}.jar")
+        val jar = File.createTempFile("fdroid-index-v1-", ".jar", context.cacheDir)
         try {
             FDroidRepository.downloadToFile(repoUrl.trimEnd('/') + "/index-v1.jar", jar)
             SignedJarIndex.readVerifiedStreaming(jar, "index-v1.json", pinnedFingerprint) { input ->

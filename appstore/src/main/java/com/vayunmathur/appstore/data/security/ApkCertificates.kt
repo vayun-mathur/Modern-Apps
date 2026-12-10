@@ -70,8 +70,10 @@ object ApkCertificates {
     /** Parsed manifest of an APK on disk, or null if it isn't a readable, validly-signed APK. */
     fun archiveInfo(context: Context, apk: File): PackageInfo? = try {
         @Suppress("DEPRECATION")
-        context.packageManager
-            .getPackageArchiveInfo(apk.absolutePath, PackageManager.GET_SIGNING_CERTIFICATES)
+        context.packageManager.getPackageArchiveInfo(
+            apk.absolutePath,
+            PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_CONFIGURATIONS,
+        )
     } catch (_: SecurityException) {
         null
     } catch (_: IllegalArgumentException) {

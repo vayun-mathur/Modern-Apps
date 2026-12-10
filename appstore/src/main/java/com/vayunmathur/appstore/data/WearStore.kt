@@ -170,7 +170,16 @@ class WearStore internal constructor(
     }.getOrDefault(0L)
 
     /** File a verified APK for [packageName] lives at once received. */
-    fun apkFile(packageName: String): File = File(apkDir, "$packageName.apk")
+    fun apkFile(packageName: String): File {
+        require(
+            packageName.isNotBlank() &&
+                !packageName.contains('/') &&
+                !packageName.contains('\\') &&
+                !packageName.contains("..") &&
+                !packageName.contains('\u0000')
+        ) { "unsafe package name: $packageName" }
+        return File(apkDir, "$packageName.apk")
+    }
 
     /** Packages with a (verified) APK currently on disk. */
     fun downloadedPackages(): List<String> =

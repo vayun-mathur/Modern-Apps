@@ -81,8 +81,12 @@ internal fun AppStoreViewModel.openInPlayStoreImpl(packageName: String) {
 }
 
 internal fun AppStoreViewModel.openInBrowserImpl(url: String) {
-    if (url.isBlank()) return
-    startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
+    val trimmed = url.trim()
+    if (trimmed.isBlank()) return
+    val uri = trimmed.toUri()
+    val scheme = uri.scheme?.lowercase()
+    if (scheme != "https" && scheme != "http") return
+    startActivity(Intent(Intent.ACTION_VIEW, uri))
 }
 
 internal fun AppStoreViewModel.shareAppImpl(app: UnifiedApp) {

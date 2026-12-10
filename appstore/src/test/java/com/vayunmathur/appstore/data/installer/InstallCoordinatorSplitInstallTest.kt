@@ -130,7 +130,11 @@ class InstallCoordinatorSplitInstallTest {
             }
             signingInfo = signingInfo()
         }
-        Shadows.shadowOf(context.packageManager).addPackage(info)
+        // Key each archive by its own path so registering a split sibling does not
+        // overwrite the base APK's archive entry in Robolectric's shadow PackageManager.
+        val shadow = Shadows.shadowOf(context.packageManager)
+        val setter = shadow.javaClass.methods.first { it.name == "setPackageArchiveInfo" }
+        setter.invoke(shadow, staged.absolutePath, info)
     }
 
     private fun splitApp(pkg: String, apkUrl: String, apkSha256: String?) = UnifiedApp(

@@ -13,6 +13,7 @@ import com.vayunmathur.appstore.data.searchCandidate
 import com.vayunmathur.appstore.data.security.VerificationResult
 import com.vayunmathur.appstore.domain.SearchRanking
 import com.vayunmathur.library.util.AppMessages
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -90,29 +91,32 @@ internal fun TvStoreViewModel.setSearchImpl(query: String) {
         delay(SEARCH_DEBOUNCE_MS)
         isSearchingFlow.value = true
         searchPlayErrorFlow.value = ""
-        val enabled = enabledSourcesFlow.value
+        try {
+            val enabled = enabledSourcesFlow.value
 
-        val local = catalog.searchLocal(query)
-        searchResultsFlow.value = SearchRanking.rank(local, query) { it.searchCandidate() }
+            val local = catalog.searchLocal(query).filter { it.source in enabled }
+            searchResultsFlow.value = SearchRanking.rank(local, query) { it.searchCandidate() }
 
-        // Accrescent has no search RPC: client-side over the listings already cached
-        // from the home carousel, so no extra network round-trip.
-        val accrescentResults =
-            if (AppSource.ACCRESCENT in enabled) accrescent.search(query) else emptyList()
-        // Play may refuse (429): the auth state records the refusal and the local half
-        // stays on screen — surfaced above the list, never as a silent gap.
-        val remote = if (AppSource.PLAYSTORE in enabled) play.search(query) else emptyList()
-        searchPlayErrorFlow.value = (play.authState.value as? PlayAuthState.Error)
-            ?.let { context.getString(R.string.play_unavailable, context.friendlyErrorMessage(it.message)) }
-            .orEmpty()
-        searchResultsFlow.value = SearchRanking.rank(
-            (local + remote + accrescentResults)
-                .sortedBy { it.source.priority }
-                .distinctBy { it.packageName },
-            query,
-        ) { it.searchCandidate() }
-        isSearchingFlow.value = false
-        hasSearchedFlow.value = true
+            // Accrescent has no search RPC: client-side over the listings already cached
+            // from the home carousel, so no extra network round-trip.
+            val accrescentResults =
+                if (AppSource.ACCRESCENT in enabled) accrescent.search(query) else emptyList()
+            // Play may refuse (429): the auth state records the refusal and the local half
+            // stays on screen — surfaced above the list, never as a silent gap.
+            val remote = if (AppSource.PLAYSTORE in enabled) play.search(query) else emptyList()
+            searchPlayErrorFlow.value = (play.authState.value as? PlayAuthState.Error)
+                ?.let { context.getString(R.string.play_unavailable, context.friendlyErrorMessage(it.message)) }
+                .orEmpty()
+            searchResultsFlow.value = SearchRanking.rank(
+                (local + remote + accrescentResults)
+                    .sortedBy { it.source.priority }
+                    .distinctBy { it.packageName },
+                query,
+            ) { it.searchCandidate() }
+            hasSearchedFlow.value = true
+        } finally {
+            isSearchingFlow.value = false
+        }
     }
 }
 
@@ -154,20 +158,24 @@ internal fun TvStoreViewModel.checkForUpdatesImpl() {
                     playUpdatesFlow.value = installed.mapNotNull { inst ->
                         byPackage[inst.packageName]?.takeIf { it.versionCode > inst.versionCode }
                     }
+                    if (byPackage.isNotEmpty()) playInstalledPackagesFlow.value = byPackage.keys.toSet()
                 }
             } else {
                 // A check with Play off must not leave a stale snapshot behind (#845).
                 playUpdatesFlow.value = emptyList()
+                playInstalledPackagesFlow.value = emptySet()
             }
 
             if (AppSource.ACCRESCENT in enabled) {
                 accrescent.refreshRepoData()
                 val accrescentIds = accrescent.appIds()
+                if (accrescentIds.isNotEmpty()) accrescentPackagesFlow.value = accrescentIds
                 accrescentUpdatesFlow.value = installed
                     .filter { it.packageName in accrescentIds }
                     .mapNotNull { inst -> accrescentUpdate(inst.packageName, inst.versionCode) }
             } else {
                 accrescentUpdatesFlow.value = emptyList()
+                accrescentPackagesFlow.value = emptySet()
             }
 
             lastUpdateCheckFlow.value = System.currentTimeMillis()
@@ -259,9 +267,13 @@ private suspend fun TvStoreViewModel.accrescentUpdate(
     packageName: String,
     currentVersionCode: Long,
 ): UnifiedApp? {
-    val update = runCatching {
+    val update = try {
         accrescent.updateInfo(packageName, currentVersionCode)
-    }.getOrNull() ?: return null
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
+    } ?: return null
     val details = accrescent.details(packageName) ?: UnifiedApp(
         packageName = packageName,
         source = AppSource.ACCRESCENT,

@@ -48,11 +48,14 @@ private suspend fun TvStoreViewModel.hasOfflineCatalogue(): Boolean =
 
 private suspend fun TvStoreViewModel.runFirstSync(enabled: Set<AppSource>) {
     isLoadingFlow.value = true
-    val report = catalog.sync(enabled) { step ->
-        statusMessageFlow.value = context.getString(tvSyncStepStringRes(step))
+    val report = try {
+        catalog.sync(enabled) { step ->
+            statusMessageFlow.value = context.getString(tvSyncStepStringRes(step))
+        }
+    } finally {
+        statusMessageFlow.value = ""
+        isLoadingFlow.value = false
     }
-    statusMessageFlow.value = ""
-    isLoadingFlow.value = false
     AppMessages.show(tvSyncReportMessage(report, enabled))
 }
 
@@ -63,7 +66,7 @@ private fun tvSyncStepStringRes(step: SyncStep): Int = when (step) {
     SyncStep.PROPRIETARY -> R.string.sync_step_proprietary
 }
 
-private fun TvStoreViewModel.tvSyncReportMessage(report: SyncReport, enabled: Set<AppSource>): String {
+internal fun TvStoreViewModel.tvSyncReportMessage(report: SyncReport, enabled: Set<AppSource>): String {
     val counts = listOf(report.fdroidCount, report.modernCount, report.proprietaryCount, report.izzyCount)
     return when {
         report.allSkipped -> context.getString(R.string.sync_all_sources_off)
@@ -72,10 +75,12 @@ private fun TvStoreViewModel.tvSyncReportMessage(report: SyncReport, enabled: Se
             context.resources.getQuantityString(R.plurals.sync_done, synced, synced)
         }
         counts.all { it == null } -> context.getString(R.string.sync_failed_all)
-        report.fdroidCount == null -> context.getString(R.string.sync_failed_fdroid)
+        report.fdroidCount == null && AppSource.FDROID in enabled ->
+            context.getString(R.string.sync_failed_fdroid)
         report.izzyCount == null && AppSource.IZZY in enabled ->
             context.getString(R.string.sync_failed_izzy)
-        report.proprietaryCount == null -> context.getString(R.string.sync_failed_proprietary)
+        report.proprietaryCount == null && AppSource.PROPRIETARY in enabled ->
+            context.getString(R.string.sync_failed_proprietary)
         else -> context.getString(R.string.sync_failed_modern_apps)
     }
 }
@@ -90,24 +95,26 @@ private fun TvStoreViewModel.tvSyncReportMessage(report: SyncReport, enabled: Se
 internal fun TvStoreViewModel.loadHomeImpl() {
     viewModelScope.launch {
         isLoadingFlow.value = true
-        val enabled = enabledSourcesFlow.value
-        val category = selectedCategoryFlow.value
-        if (category != null) {
-            showCategoryHome(category)
+        try {
+            val enabled = enabledSourcesFlow.value
+            val category = selectedCategoryFlow.value
+            if (category != null) {
+                showCategoryHome(category)
+                return@launch
+            }
+            categoriesFlow.value = catalog.categories()
+            val sections = buildTvHomeSections(enabled)
+            // Same precedence the phone uses: the surviving row's source decides the
+            // download-and-verify path, so cross-source duplicates resolve identically.
+            sectionsFlow.value = sections.map { section ->
+                section.copy(
+                    apps = section.apps.sortedBy { it.source.priority }
+                        .distinctBy { it.packageName }
+                )
+            }
+        } finally {
             isLoadingFlow.value = false
-            return@launch
         }
-        categoriesFlow.value = catalog.categories()
-        val sections = buildTvHomeSections(enabled)
-        // Same precedence the phone uses: the surviving row's source decides the
-        // download-and-verify path, so cross-source duplicates resolve identically.
-        sectionsFlow.value = sections.map { section ->
-            section.copy(
-                apps = section.apps.sortedBy { it.source.priority }
-                    .distinctBy { it.packageName }
-            )
-        }
-        isLoadingFlow.value = false
     }
 }
 

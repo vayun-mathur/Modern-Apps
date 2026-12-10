@@ -195,13 +195,14 @@ class TvStoreViewModel(
         combine(isCheckingUpdatesFlow, lastUpdateCheckFlow, statusMessageFlow) { checking, checkedAt, message ->
             Triple(checking, checkedAt, message)
         },
-    ) { pending, installedTriple, statusTriple ->
+        enabledSourcesFlow,
+    ) { pending, installedTriple, statusTriple, enabled ->
         val (installed, icons, stages) = installedTriple
         val (checking, checkedAt, message) = statusTriple
         val partitioned = partitionUpdates(
             pending = pending,
             installed = installed.associateBy { it.packageName },
-            enabled = enabledSourcesFlow.value,
+            enabled = enabled,
             ownPackage = context.packageName,
         )
         TvUpdatesUiState(
@@ -320,7 +321,7 @@ class TvStoreViewModel(
             categoriesFlow.value = catalog.categories()
             loadHome()
         }
-        viewModelScope.launch { loadAccrescent(enabledSourcesFlow.value) }
+        viewModelScope.launch { loadAccrescent(settings.readEnabledSources()) }
         viewModelScope.launch {
             combine(catalog.packageIndex, installedRepo.updatable) { _, _ -> Unit }
                 .collect {
@@ -457,34 +458,36 @@ class TvStoreViewModel(
         detailAppFlow.value = null
         isLoadingDetailsFlow.value = true
         detailJob = viewModelScope.launch {
-            val cached = catalog.byPackage(packageName)
-            if (cached != null) {
-                detailAppFlow.value = cached
-                isLoadingDetailsFlow.value = false
-                return@launch
-            }
-            if (AppSource.ACCRESCENT in enabledSourcesFlow.value &&
-                packageName in accrescentPackagesFlow.value
-            ) {
-                val details = accrescent.details(packageName)
-                detailAppFlow.value = details ?: UnifiedApp(
+            try {
+                val cached = catalog.byPackage(packageName)
+                if (cached != null) {
+                    detailAppFlow.value = cached
+                    return@launch
+                }
+                val enabled = enabledSourcesFlow.value
+                if (AppSource.ACCRESCENT in enabled &&
+                    (packageName in accrescentPackagesFlow.value || accrescent.entryFor(packageName) != null)
+                ) {
+                    val details = accrescent.details(packageName)
+                    detailAppFlow.value = details ?: UnifiedApp(
+                        packageName = packageName,
+                        source = AppSource.ACCRESCENT,
+                        name = packageName.substringAfterLast('.'),
+                    )
+                    return@launch
+                }
+                detailAppFlow.value = UnifiedApp(
                     packageName = packageName,
-                    source = AppSource.ACCRESCENT,
+                    source = AppSource.PLAYSTORE,
                     name = packageName.substringAfterLast('.'),
                 )
+                if (AppSource.PLAYSTORE in enabled) {
+                    val details = play.details(packageName)
+                    if (details != null) detailAppFlow.value = details
+                }
+            } finally {
                 isLoadingDetailsFlow.value = false
-                return@launch
             }
-            detailAppFlow.value = UnifiedApp(
-                packageName = packageName,
-                source = AppSource.PLAYSTORE,
-                name = packageName.substringAfterLast('.'),
-            )
-            if (AppSource.PLAYSTORE in enabledSourcesFlow.value) {
-                val details = play.details(packageName)
-                if (details != null) detailAppFlow.value = details
-            }
-            isLoadingDetailsFlow.value = false
         }
     }
 
@@ -590,10 +593,14 @@ class TvStoreViewModel(
 
     /** Open a link in the browser, e.g. an app's website or source code. */
     fun openInBrowser(url: String) {
-        if (url.isBlank()) return
+        val trimmed = url.trim()
+        if (trimmed.isBlank()) return
+        val uri = trimmed.toUri()
+        val scheme = uri.scheme?.lowercase()
+        if (scheme != "https" && scheme != "http") return
         runCatching {
             context.startActivity(
-                Intent(Intent.ACTION_VIEW, url.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             )
         }
     }

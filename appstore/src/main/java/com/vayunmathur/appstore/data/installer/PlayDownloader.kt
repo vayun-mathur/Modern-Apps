@@ -4,9 +4,11 @@ import android.content.Context
 import com.vayunmathur.library.log.Log
 import com.aurora.gplayapi.data.models.PlayFile
 import com.vayunmathur.appstore.data.DownloadCache
+import com.vayunmathur.library.network.NetworkClient
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import javax.net.ssl.HttpsURLConnection
 
 /**
  * Downloads Play Store split APKs with resume support.
@@ -32,10 +34,20 @@ class PlayDownloader(
         private const val HTTP_PARTIAL = 206
         private const val HTTP_FORBIDDEN = 403
         private const val HTTP_GONE = 410
+        private const val HTTP_RANGE_NOT_SATISFIABLE = 416
 
         /** True only when a Range resume is safe: partial body for a non-empty .tmp. */
         internal fun resumesPartial(responseCode: Int, existingBytes: Long): Boolean =
             existingBytes > 0 && responseCode == HTTP_PARTIAL
+
+        /** Rejects server-supplied filenames that could escape the download directory. */
+        internal fun safeFileName(name: String): String? {
+            if (name.isBlank() || name == "." || name == "..") return null
+            if (name.contains('/') || name.contains('\\') || name.contains("..") || name.contains('\u0000')) {
+                return null
+            }
+            return name
+        }
     }
 
     /** Signals that a Play download URL expired before the download finished. */
@@ -57,10 +69,18 @@ class PlayDownloader(
             var totalDownloaded = 0L
             val localFiles = mutableListOf<File>()
 
+            val canonicalBase = baseDir.canonicalFile
             for ((index, gFile) in gplayFiles.withIndex()) {
-                val fileName = gFile.name.takeIf { it.isNotBlank() } ?: "file_${index}.apk"
+                val rawName = gFile.name.takeIf { it.isNotBlank() } ?: "file_${index}.apk"
+                val fileName = safeFileName(rawName)
+                    ?: return Result.failure(SecurityException("Unsafe Play file name: $rawName"))
                 val destFile = File(baseDir, fileName)
                 val tmpFile = File(baseDir, "$fileName.tmp")
+                if (destFile.canonicalFile.parentFile != canonicalBase ||
+                    tmpFile.canonicalFile.parentFile != canonicalBase
+                ) {
+                    return Result.failure(SecurityException("Path traversal in Play file name: $rawName"))
+                }
 
                 if (isCachedComplete(destFile, gFile.size)) {
                     localFiles.add(destFile)
@@ -124,9 +144,20 @@ class PlayDownloader(
     ): Result<File> {
         val urlString = gFile.url.takeIf { it.isNotBlank() }
             ?: return Result.failure(java.io.IOException("Empty URL for ${gFile.name}"))
-        val existing = if (tmpFile.exists()) tmpFile.length() else 0L
+        // A stale .tmp at or beyond the declared size would trigger HTTP 416 on a Range
+        // request; discard it so the download starts cleanly.
+        var existing = if (tmpFile.exists()) tmpFile.length() else 0L
+        if (existing > 0 && gFile.size > 0 && existing >= gFile.size) {
+            tmpFile.delete()
+            existing = 0L
+        }
 
-        val conn = (URL(urlString).openConnection() as HttpURLConnection).apply {
+        val rawConn = URL(urlString).openConnection()
+        val sslSocketFactory = NetworkClient.defaultSslSocketFactory
+        if (sslSocketFactory != null && rawConn is HttpsURLConnection) {
+            rawConn.sslSocketFactory = sslSocketFactory
+        }
+        val conn = (rawConn as HttpURLConnection).apply {
             connectTimeout = CONNECT_TIMEOUT_MS
             readTimeout = READ_TIMEOUT_MS
             instanceFollowRedirects = true
@@ -137,20 +168,38 @@ class PlayDownloader(
         }
 
         val code = openConnection(conn) ?: return Result.failure(java.io.IOException("No response"))
+        if (code == HTTP_RANGE_NOT_SATISFIABLE) {
+            tmpFile.delete()
+            conn.disconnect()
+            return Result.failure(java.io.IOException("HTTP $code"))
+        }
         if (code !in HTTP_OK_MIN..HTTP_OK_MAX && code != HTTP_PARTIAL) {
             conn.disconnect()
             return expiredOrFailed(code)
         }
 
+        // Resume only on a real partial response whose Content-Range starts at our offset.
+        // A server (or CDN) that ignores Range answers 200 with the whole body; appending
+        // that (or a mismatched byte range) to .tmp corrupts the file.
+        val append = resumesPartial(code, existing)
+        if (append) {
+            val rangeHeader = conn.getHeaderField("Content-Range")
+            if (rangeHeader != null && !rangeHeader.startsWith("bytes $existing-")) {
+                tmpFile.delete()
+                conn.disconnect()
+                return Result.failure(java.io.IOException("Unexpected Content-Range: $rangeHeader"))
+            }
+        }
+
         val input = openInput(conn)
             ?: return Result.failure(java.io.IOException("Empty body"))
-        // Resume only on a real partial response. A server (or CDN) that
-        // ignores Range answers 200 with the whole body; appending that to
-        // the partial .tmp corrupts the file, and the install then fails
-        // verification minutes later instead of simply starting over.
-        val append = resumesPartial(code, existing)
         return try {
             streamToTmp(input, tmpFile, if (append) existing else 0L, progressCallback)
+            if (gFile.size > 0 && tmpFile.length() != gFile.size) {
+                throw java.io.IOException(
+                    "${destFile.name} downloaded ${tmpFile.length()} bytes, expected ${gFile.size}"
+                )
+            }
             promoteTmp(tmpFile, destFile)
             Result.success(destFile)
         } catch (expected: java.io.IOException) {
@@ -208,9 +257,12 @@ class PlayDownloader(
     }
 
     private fun promoteTmp(tmpFile: File, destFile: File) {
-        if (tmpFile.exists()) {
-            if (destFile.exists()) destFile.delete()
-            tmpFile.renameTo(destFile)
+        if (!tmpFile.exists()) {
+            throw java.io.IOException("Missing temporary file ${tmpFile.name}")
+        }
+        if (destFile.exists()) destFile.delete()
+        if (!tmpFile.renameTo(destFile)) {
+            throw java.io.IOException("Could not promote ${tmpFile.name} to ${destFile.name}")
         }
     }
 }

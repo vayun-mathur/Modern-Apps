@@ -80,7 +80,21 @@ object SignedJarIndex {
 
             // Certificates are only attached once the entry has been read to completion
             // and its digest checked, so this read *is* the verification step, not just IO.
-            jarFile.getInputStream(entry).use(consume)
+            // Wrap in a non-closing stream and drain any trailing bytes after consume() so
+            // streaming parsers (e.g. JsonReader stopping at '}') still trigger JarVerifier's
+            // EOF digest finalization across the entire entry.
+            jarFile.getInputStream(entry).use { raw ->
+                val shielded = object : java.io.FilterInputStream(raw) {
+                    override fun close() {
+                        // Managed by the enclosing use {} after draining to EOF.
+                    }
+                }
+                consume(shielded)
+                val drainBuf = ByteArray(DRAIN_BUFFER_SIZE)
+                while (raw.read(drainBuf) != -1) {
+                    // Drain remaining bytes so JarVerifier hashes the full entry.
+                }
+            }
 
             val signer = signerOf(entry, entryName)
             val fingerprint = ApkCertificates.sha256(signer.encoded)
@@ -108,4 +122,6 @@ object SignedJarIndex {
             )
         }
     }
+
+    private const val DRAIN_BUFFER_SIZE = 8 * 1024
 }

@@ -4,6 +4,7 @@ import com.vayunmathur.appstore.platform.reason
 import android.content.Context
 import android.os.Build
 import android.util.JsonReader
+import android.util.JsonToken
 import com.vayunmathur.appstore.data.security.ApkCertificates
 import com.vayunmathur.appstore.data.security.SignedJarIndex
 import com.vayunmathur.library.network.NetworkClient
@@ -46,7 +47,8 @@ object FDroidRepository {
         isReproducible: (packageName: String, versionCode: Long) -> Boolean,
     ): IndexResult = withContext(Dispatchers.IO) {
         val base = repoUrl.trimEnd('/')
-        val work = File(context.cacheDir, "fdroid-index/${base.hashCode()}").apply { mkdirs() }
+        val indexRoot = File(context.cacheDir, "fdroid-index").apply { mkdirs() }
+        val work = File(indexRoot, "${base.hashCode()}-${System.nanoTime()}").apply { mkdirs() }
         try {
             fetchV2(base, pinnedFingerprint, source, work, isReproducible)
         } finally {
@@ -373,6 +375,10 @@ object FDroidRepository {
     }
 
     private fun readMetadataV2(reader: JsonReader, repoBase: String, b: PackageBuilder) {
+        if (reader.peek() != JsonToken.BEGIN_OBJECT) {
+            reader.skipValue()
+            return
+        }
         reader.beginObject()
         while (reader.hasNext()) {
             val key = reader.nextName()
@@ -433,6 +439,10 @@ object FDroidRepository {
     }
 
     private fun readVersionsV2(reader: JsonReader, b: PackageBuilder) {
+        if (reader.peek() != JsonToken.BEGIN_OBJECT) {
+            reader.skipValue()
+            return
+        }
         reader.beginObject()
         while (reader.hasNext()) {
             reader.nextName() // version key
@@ -449,6 +459,10 @@ object FDroidRepository {
     }
 
     private fun readOneVersionV2(reader: JsonReader, b: PackageBuilder) {
+        if (reader.peek() != JsonToken.BEGIN_OBJECT) {
+            reader.skipValue()
+            return
+        }
         reader.beginObject()
         val v = VersionBuilder()
         while (reader.hasNext()) {
@@ -465,6 +479,10 @@ object FDroidRepository {
     }
 
     private fun readVersionFileV2(reader: JsonReader, v: VersionBuilder) {
+        if (reader.peek() != JsonToken.BEGIN_OBJECT) {
+            reader.skipValue()
+            return
+        }
         reader.beginObject()
         while (reader.hasNext()) {
             when (reader.nextName()) {
@@ -478,6 +496,10 @@ object FDroidRepository {
     }
 
     private fun readVersionManifestV2(reader: JsonReader, v: VersionBuilder) {
+        if (reader.peek() != JsonToken.BEGIN_OBJECT) {
+            reader.skipValue()
+            return
+        }
         reader.beginObject()
         while (reader.hasNext()) {
             when (reader.nextName()) {
@@ -509,6 +531,10 @@ object FDroidRepository {
     }
 
     private fun readTargetSdkV2(reader: JsonReader): Int? {
+        if (reader.peek() != JsonToken.BEGIN_OBJECT) {
+            reader.skipValue()
+            return null
+        }
         reader.beginObject()
         var target: Int? = null
         while (reader.hasNext()) {
@@ -523,6 +549,10 @@ object FDroidRepository {
     }
 
     private fun readSignerShaV2(reader: JsonReader): List<String> {
+        if (reader.peek() != JsonToken.BEGIN_OBJECT) {
+            reader.skipValue()
+            return emptyList()
+        }
         reader.beginObject()
         var signers: List<String> = emptyList()
         while (reader.hasNext()) {

@@ -25,13 +25,13 @@ import kotlinx.coroutines.launch
  */
 internal suspend fun AppStoreViewModel.loadHome(enabled: Set<AppSource> = enabledSources.value) {
     isLoadingHomeFlow.value = true
-    loadOfflineRecents(enabled)
-    if (AppSource.PLAYSTORE !in enabled) {
+    try {
+        loadOfflineRecents(enabled)
+        if (AppSource.PLAYSTORE !in enabled) return
+        loadPlayHomeSections()
+    } finally {
         isLoadingHomeFlow.value = false
-        return
     }
-    loadPlayHomeSections()
-    isLoadingHomeFlow.value = false
 }
 
 private suspend fun AppStoreViewModel.loadOfflineRecents(enabled: Set<AppSource>) {
@@ -292,11 +292,14 @@ fun AppStoreViewModel.syncSources() {
         // on a cold start must not re-fetch a source the user switched off (#845).
         val enabled = settings.readEnabledSources()
         isSyncingFlow.value = true
-        val report = catalog.sync(enabled) { step ->
-            statusMessageFlow.value = context.getString(syncStepStringRes(step))
+        val report = try {
+            catalog.sync(enabled) { step ->
+                statusMessageFlow.value = context.getString(syncStepStringRes(step))
+            }
+        } finally {
+            statusMessageFlow.value = ""
+            isSyncingFlow.value = false
         }
-        statusMessageFlow.value = ""
-        isSyncingFlow.value = false
         AppMessages.show(syncReportMessage(report, enabled))
 
         categoriesFlow.value = catalog.categories()
@@ -313,7 +316,7 @@ private fun syncStepStringRes(step: SyncStep): Int = when (step) {
     SyncStep.PROPRIETARY -> R.string.sync_step_proprietary
 }
 
-private fun AppStoreViewModel.syncReportMessage(report: SyncReport, enabled: Set<AppSource>): String {
+internal fun AppStoreViewModel.syncReportMessage(report: SyncReport, enabled: Set<AppSource>): String {
     val counts = listOf(report.fdroidCount, report.modernCount, report.proprietaryCount, report.izzyCount)
     return when {
         report.allSkipped -> context.getString(R.string.sync_all_sources_off)
@@ -322,10 +325,12 @@ private fun AppStoreViewModel.syncReportMessage(report: SyncReport, enabled: Set
             context.resources.getQuantityString(R.plurals.sync_done, synced, synced)
         }
         counts.all { it == null } -> context.getString(R.string.sync_failed_all)
-        report.fdroidCount == null -> context.getString(R.string.sync_failed_fdroid)
+        report.fdroidCount == null && AppSource.FDROID in enabled ->
+            context.getString(R.string.sync_failed_fdroid)
         report.izzyCount == null && AppSource.IZZY in enabled ->
             context.getString(R.string.sync_failed_izzy)
-        report.proprietaryCount == null -> context.getString(R.string.sync_failed_proprietary)
+        report.proprietaryCount == null && AppSource.PROPRIETARY in enabled ->
+            context.getString(R.string.sync_failed_proprietary)
         else -> context.getString(R.string.sync_failed_modern_apps)
     }
 }

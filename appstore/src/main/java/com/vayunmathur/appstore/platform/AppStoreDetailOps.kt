@@ -34,38 +34,40 @@ fun AppStoreViewModel.loadDetail(packageName: String) {
     detailAppFlow.value = null
     isLoadingDetailsFlow.value = true
     detailJob = viewModelScope.launch {
-        val cached = catalog.byPackage(packageName)
-        if (cached != null) {
-            detailAppFlow.value = cached
-            isLoadingDetailsFlow.value = false
-            return@launch
-        }
-        // Accrescent listings from the home carousel are shells (no version
-        // code, no signer yet); fetch the full listing before the page settles.
-        if (AppSource.ACCRESCENT in enabledSources.value &&
-            packageName in accrescentPackagesFlow.value
-        ) {
-            val details = accrescent.details(packageName)
-            detailAppFlow.value = details ?: UnifiedApp(
+        try {
+            val cached = catalog.byPackage(packageName)
+            if (cached != null) {
+                detailAppFlow.value = cached
+                return@launch
+            }
+            val enabled = settings.readEnabledSources()
+            // Accrescent listings from the home carousel are shells (no version
+            // code, no signer yet); fetch the full listing before the page settles.
+            if (AppSource.ACCRESCENT in enabled &&
+                (packageName in accrescentPackagesFlow.value || accrescent.entryFor(packageName) != null)
+            ) {
+                val details = accrescent.details(packageName)
+                detailAppFlow.value = details ?: UnifiedApp(
+                    packageName = packageName,
+                    source = AppSource.ACCRESCENT,
+                    name = packageName.substringAfterLast('.'),
+                )
+                return@launch
+            }
+            // Play listings from a cluster are shells: no description, no
+            // screenshots, no version code. Fill them in before the page settles;
+            // the shell keeps the page addressable by its package while it loads.
+            detailAppFlow.value = UnifiedApp(
                 packageName = packageName,
-                source = AppSource.ACCRESCENT,
+                source = AppSource.PLAYSTORE,
                 name = packageName.substringAfterLast('.'),
             )
+            if (AppSource.PLAYSTORE in enabled) {
+                val details = play.details(packageName)
+                if (details != null) detailAppFlow.value = details
+            }
+        } finally {
             isLoadingDetailsFlow.value = false
-            return@launch
         }
-        // Play listings from a cluster are shells: no description, no
-        // screenshots, no version code. Fill them in before the page settles;
-        // the shell keeps the page addressable by its package while it loads.
-        detailAppFlow.value = UnifiedApp(
-            packageName = packageName,
-            source = AppSource.PLAYSTORE,
-            name = packageName.substringAfterLast('.'),
-        )
-        if (AppSource.PLAYSTORE in enabledSources.value) {
-            val details = play.details(packageName)
-            if (details != null) detailAppFlow.value = details
-        }
-        isLoadingDetailsFlow.value = false
     }
 }

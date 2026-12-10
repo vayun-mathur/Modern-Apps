@@ -32,9 +32,9 @@ object CertUtil {
         val signatures = if (signingInfo == null) {
             emptyArray()
         } else if (signingInfo.hasMultipleSigners()) {
-            signingInfo.apkContentsSigners
+            signingInfo.apkContentsSigners.orEmpty()
         } else {
-            signingInfo.signingCertificateHistory
+            signingInfo.signingCertificateHistory ?: signingInfo.apkContentsSigners.orEmpty()
         }
 
         return signatures.mapNotNull { sig ->

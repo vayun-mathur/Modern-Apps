@@ -87,10 +87,25 @@ object WearLinkBridge {
 
             override fun onStreamOpen(path: String, header: StreamHeader): StreamSink? {
                 val packageName = WearSyncProtocol.packageFromChannelPath(path) ?: return null
+                if (packageName.isBlank() ||
+                    packageName.contains('/') ||
+                    packageName.contains('\\') ||
+                    packageName.contains("..") ||
+                    packageName.contains('\u0000')
+                ) {
+                    return null
+                }
                 val store = WearStore.get(context)
                 val offer = store.offerFor(packageName) ?: run {
                     Log.error(TAG, "stream for $packageName without an offer; refusing")
                     reportFailure(context, packageName, 0L, "no download offer from the phone")
+                    return null
+                }
+                if (offer.sizeBytes <= 0L || offer.sizeBytes > WearSyncProtocol.MAX_APK_BYTES) {
+                    reportFailure(
+                        context, packageName, offer.versionCode,
+                        "announced APK size is invalid for the watch",
+                    )
                     return null
                 }
                 if (header.totalSize != offer.sizeBytes || !header.sha256.equals(offer.sha256, ignoreCase = true)) {
@@ -202,6 +217,7 @@ object WearLinkBridge {
         private val target: File = store.apkFile(packageName)
         internal val partial: File = File(target.parentFile, "$packageName.partial")
         private var output: OutputStream? = null
+        private var bytesWritten = 0L
         private var writeFailed = false
         private var writeError: String? = null
 
@@ -217,12 +233,21 @@ object WearLinkBridge {
 
         override fun write(bytes: ByteArray, offset: Long) {
             if (writeFailed) return
+            val maxBytes = minOf(offer.sizeBytes, WearSyncProtocol.MAX_APK_BYTES)
+            if (bytesWritten + bytes.size > maxBytes) {
+                writeFailed = true
+                writeError = "stream exceeded announced APK size"
+                runCatching { output?.close() }
+                output = null
+                throw IOException(writeError)
+            }
             try {
                 val out = output ?: run {
                     partial.parentFile?.mkdirs()
                     FileOutputStream(partial, false).also { output = it }
                 }
                 out.write(bytes)
+                bytesWritten += bytes.size
             } catch (expected: IOException) {
                 writeFailed = true
                 writeError = expected.message ?: "could not write APK bytes"

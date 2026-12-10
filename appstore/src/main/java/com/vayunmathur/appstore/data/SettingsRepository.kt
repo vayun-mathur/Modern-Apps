@@ -1,6 +1,7 @@
 package com.vayunmathur.appstore.data
 
 import android.content.Context
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -17,7 +18,10 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.io.IOException
 
-private val Context.settingsDataStore by preferencesDataStore(name = "appstore-settings")
+private val Context.settingsDataStore by preferencesDataStore(
+    name = "appstore-settings",
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+)
 
 /**
  * User-adjustable preferences for the store.

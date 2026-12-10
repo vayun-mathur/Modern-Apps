@@ -53,8 +53,11 @@ object TvIncompatiblePackages {
         if (!isTv) return
         if (packageName.isNullOrEmpty()) return
         val now = System.currentTimeMillis()
+        val cleaned = pruneExpired(learned(context), now)
+            .filterNot { it == packageName || it.startsWith("$packageName:") }
+            .toSet()
         prefs(context).edit {
-            putStringSet(KEY_LEARNED, pruneExpired(learned(context), now) + "$packageName:$now")
+            putStringSet(KEY_LEARNED, cleaned + "$packageName:$now")
         }
     }
 
