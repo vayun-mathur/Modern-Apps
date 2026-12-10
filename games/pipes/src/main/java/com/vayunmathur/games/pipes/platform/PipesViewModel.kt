@@ -120,7 +120,7 @@ class PipesViewModel(
             .stateIn(viewModelScope, SharingStarted.Eagerly, ds.getBoolean(KEY_COLORBLIND, false))
 
     fun setColorblind(value: Boolean) {
-        viewModelScope.launch { ds.setBoolean(KEY_COLORBLIND, value) }
+        viewModelScope.launch(Dispatchers.IO) { ds.setBoolean(KEY_COLORBLIND, value) }
     }
 
     private val reminderSettings = DailyReminderSettings(application, DAILY_KEY_PREFIX)
@@ -134,7 +134,7 @@ class PipesViewModel(
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DailyPuzzleReminder.DEFAULT_MINUTES_OF_DAY)
 
     fun setReminderEnabled(enabled: Boolean) {
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.IO) {
             reminderSettings.setEnabled(enabled)
             rescheduleReminder(enabled, reminderMinutesOfDay.value)
         }
@@ -144,7 +144,7 @@ class PipesViewModel(
         hour: Int,
         minute: Int,
     ) {
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.IO) {
             val minutes = (hour * 60 + minute).toLong()
             reminderSettings.setMinutesOfDay(minutes)
             rescheduleReminder(reminderEnabled.value, minutes)
@@ -384,10 +384,11 @@ class PipesViewModel(
             if (moves <= level.optimalMoves) {
                 achievementsManager.onAchievementUnlocked("optimal_win")
             }
-            val pack0 = LevelPack.packs[0]
-            val pack0Completed = pack0.levels.count { refreshed.containsKey(it.id) }
-            if (pack0Completed >= pack0.levels.size) {
-                achievementsManager.onAchievementUnlocked("all_5x5")
+            LevelPack.packs.firstOrNull()?.let { pack0 ->
+                val pack0Completed = pack0.levels.count { refreshed.containsKey(it.id) }
+                if (pack0Completed >= pack0.levels.size) {
+                    achievementsManager.onAchievementUnlocked("all_5x5")
+                }
             }
         }
     }
@@ -417,7 +418,7 @@ class PipesViewModel(
                 (0 until DailyLevels.LEVELS_PER_DAY)
                     .all { refreshed.containsKey(DailyLevels.levelId(day, it)) }
             if (dayComplete) {
-                val streak = dailyStore.recordDayCompleted(day)
+                val streak = withContext(Dispatchers.IO) { dailyStore.recordDayCompleted(day) }
                 achievementsManager.onProgressUpdated("daily_streak_7", streak.best.toInt())
                 achievementsManager.onProgressUpdated("daily_streak_30", streak.best.toInt())
                 DailyStreakReporter.report(getApplication(), "pipes", streak, day)
@@ -436,6 +437,8 @@ class PipesViewModel(
                 history = it.history.dropLast(1),
                 activeColor = null,
                 activePath = emptyList(),
+                preDrawState = null,
+                leftStart = false,
             )
         }
         persistProgress()
@@ -451,6 +454,8 @@ class PipesViewModel(
                 isLevelWon = false,
                 activeColor = null,
                 activePath = emptyList(),
+                preDrawState = null,
+                leftStart = false,
             )
         }
         persistProgress()
