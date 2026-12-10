@@ -99,6 +99,7 @@ class OpenAssistant(private val context: Context, private val timeoutMs: Long = 
     ): String =
         suspendCancellableCoroutine { cont ->
             val receiver = SecureResultReceiver(Handler(Looper.getMainLooper())) { code, data ->
+                if (!cont.isActive) return@SecureResultReceiver
                 try {
                     cont.resume(decodeInferenceResult(code, data))
                 } catch (e: AssistantException) {
@@ -118,10 +119,10 @@ class OpenAssistant(private val context: Context, private val timeoutMs: Long = 
                 context.startForegroundService(intent)
             } catch (e: SecurityException) {
                 val message = "Failed to start InferenceService: ${e.message}"
-                cont.resumeWithException(AssistantException(message))
+                if (cont.isActive) cont.resumeWithException(AssistantException(message))
             } catch (e: IllegalStateException) {
                 val message = "Failed to start InferenceService: ${e.message}"
-                cont.resumeWithException(AssistantException(message))
+                if (cont.isActive) cont.resumeWithException(AssistantException(message))
             }
         }
 

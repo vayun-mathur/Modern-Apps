@@ -237,10 +237,14 @@ class CastClient(context: Context) {
         resources = null
         val ready = awaitReady()
         @Suppress("DEPRECATION")
-        val surface = ready.getParcelable(CastContract.KEY_SURFACE) as? Surface
-            ?: throw CastSessionFailedException(CastContract.REASON_FAILED)
-        @Suppress("DEPRECATION")
         val audio = ready.getParcelable(CastContract.KEY_AUDIO_FD) as? ParcelFileDescriptor
+        @Suppress("DEPRECATION")
+        val surface = ready.getParcelable(CastContract.KEY_SURFACE) as? Surface
+        if (surface == null) {
+            runCatching { audio?.close() }
+            close()
+            throw CastSessionFailedException(CastContract.REASON_FAILED)
+        }
         return Session(
             surface = surface,
             audio = audio,
@@ -274,10 +278,18 @@ class CastClient(context: Context) {
         requestedAudio = wantAudio
         requestedVideo = video
         this.resources = resources
+        resourceExecutor?.shutdown()
         resourceExecutor = Executors.newSingleThreadExecutor { runnable ->
             Thread(runnable, "cast-resources").apply { isDaemon = true }
         }
-        val ready = awaitReady()
+        val ready = try {
+            awaitReady()
+        } catch (t: Throwable) {
+            this.resources = null
+            resourceExecutor?.shutdown()
+            resourceExecutor = null
+            throw t
+        }
         return ContentSession(
             receiverName = ready.getString(CastContract.KEY_RECEIVER_NAME).orEmpty(),
             hasVideo = video,
@@ -569,24 +581,28 @@ class CastClient(context: Context) {
         val resourceId = payload.getString(CastContract.KEY_RESOURCE_ID) ?: return
         val provider = resources
         val executor = resourceExecutor ?: return
-        executor.execute {
-            val resource = provider?.let { runCatching { it.open(resourceId) }.getOrNull() }
-            val reply = Message.obtain(null, CastContract.MSG_RESOURCE_RESPONSE).apply {
-                data = Bundle().apply {
-                    putInt(CastContract.KEY_REQUEST_ID, requestId)
-                    if (resource != null) {
-                        putParcelable(CastContract.KEY_RESOURCE_FD, resource.descriptor)
-                        putLong(CastContract.KEY_RESOURCE_LENGTH, resource.length)
-                        putString(CastContract.KEY_RESOURCE_TYPE, resource.contentType)
+        try {
+            executor.execute {
+                val resource = provider?.let { runCatching { it.open(resourceId) }.getOrNull() }
+                val reply = Message.obtain(null, CastContract.MSG_RESOURCE_RESPONSE).apply {
+                    data = Bundle().apply {
+                        putInt(CastContract.KEY_REQUEST_ID, requestId)
+                        if (resource != null) {
+                            putParcelable(CastContract.KEY_RESOURCE_FD, resource.descriptor)
+                            putLong(CastContract.KEY_RESOURCE_LENGTH, resource.length)
+                            putString(CastContract.KEY_RESOURCE_TYPE, resource.contentType)
+                        }
                     }
                 }
+                try {
+                    service?.send(reply)
+                } catch (_: RemoteException) {
+                    // Cast is gone; onServiceDisconnected reports it.
+                }
+                runCatching { resource?.descriptor?.close() }
             }
-            try {
-                service?.send(reply)
-            } catch (_: RemoteException) {
-                // Cast is gone; onServiceDisconnected reports it.
-            }
-            runCatching { resource?.descriptor?.close() }
+        } catch (_: java.util.concurrent.RejectedExecutionException) {
+            // Session was closed while this resource request was queued.
         }
     }
 
@@ -606,12 +622,12 @@ class CastClient(context: Context) {
     }
 
     private fun onSessionEnded(reason: Int) {
-        val waiting = pending
         open = false
-        if (waiting != null) {
+        if (pending != null) {
             // Ended before it ever started, so this is [openSession]'s failure rather than a
-            // mid-cast teardown the caller has to react to.
-            waiting(
+            // mid-cast teardown the caller has to react to. Route through finish() so the
+            // service binding and resource executor are cleaned up.
+            finish(
                 Result.failure(
                     when (reason) {
                         CastContract.REASON_NO_SESSION -> CastNoSessionException()
@@ -627,6 +643,9 @@ class CastClient(context: Context) {
     /** Hand one outcome to a waiting open, unbinding first if it was a failure. */
     private fun finish(result: Result<Bundle>) {
         if (result.isFailure) {
+            resources = null
+            resourceExecutor?.shutdown()
+            resourceExecutor = null
             // Nothing is going to arrive on this binding, and leaving it up would keep Cast alive.
             if (bound) {
                 try {
