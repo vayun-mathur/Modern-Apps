@@ -6,10 +6,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.DynamicTheme
+import com.vayunmathur.library.ui.IconPerson
+import com.vayunmathur.library.ui.IconReceipt
+import com.vayunmathur.library.ui.IconSearch
+import com.vayunmathur.library.ui.IconShoppingCart
+import com.vayunmathur.library.ui.RouteTab
+import com.vayunmathur.library.ui.TabbedPagerScaffold
+import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.shop.R
+import com.vayunmathur.shop.Route
 import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
-import com.vayunmathur.library.ui.DynamicTheme
 import com.vayunmathur.shop.data.CartLine
 import com.vayunmathur.shop.data.Money
 import com.vayunmathur.shop.data.OrderTracking
@@ -183,6 +191,27 @@ class MetadataPreviews {
                 onRefresh = {},
                 onOpenUrl = {},
             )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "7-loading", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview7Loading() {
+        DynamicTheme(darkTheme = false) {
+            val tabs = listOf(
+                RouteTab<Route>(Route.Search, stringResource(R.string.search)) { IconSearch() },
+                RouteTab<Route>(Route.Cart, stringResource(R.string.cart)) { IconShoppingCart() },
+                RouteTab<Route>(Route.Orders, stringResource(R.string.orders)) { IconReceipt() },
+                RouteTab<Route>(Route.Profile, stringResource(R.string.profile_title)) { IconPerson() },
+            )
+            TabbedPagerScaffold(
+                backStack = NavBackStack(arrayOf<Route>(Route.Loading)),
+                tabs = tabs,
+                loadingRoute = Route.Loading,
+            ) {
+                ShopLoadingScreen()
+            }
         }
     }
 }

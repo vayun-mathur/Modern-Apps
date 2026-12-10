@@ -7,6 +7,10 @@ import kotlinx.serialization.Serializable
 /** Contract for route. */
 @Serializable
 sealed interface Route : NavKey {
+    /** Startup loading route shown until initial local profile, cart, and order stores hydrate. */
+    @Serializable
+    data object Loading : Route
+
     /**
      * First-run profile gate. The graph root while the saved profile is
      * incomplete; replaced by [Search] via reset once it validates, so Back

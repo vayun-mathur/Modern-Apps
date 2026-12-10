@@ -32,6 +32,9 @@ import com.vayunmathur.shop.domain.ProfileCheckout
 import com.vayunmathur.shop.network.ShopBackend
 import com.vayunmathur.shop.network.ShopBackendException
 import com.vayunmathur.shop.network.ShopHttpBackend
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 private const val MAX_QUANTITY = 99
@@ -80,22 +83,46 @@ class ShopViewModel(
     var profileLoaded by mutableStateOf(false)
         private set
     val profileComplete: Boolean get() = profile?.validationError() == null && profile != null
+    private val _hasLoaded = MutableStateFlow(false)
+    /** Flips true once initial local profile, cart, and order state hydrate. */
+    val hasLoaded: StateFlow<Boolean> = _hasLoaded.asStateFlow()
+    private var cartLoaded = false
+    private var ordersLoaded = false
     private var profileRepository: ProfileRepository? = null
     /** App context for the coordinator's intent persistence; set by every entry point that has one. */
     private var intentContext: Context? = null
     private val nativeCheckout = NativeCheckoutCoordinator(
-        intentSink = { record ->
-            intentContext?.let { CheckoutIntentStore.save(it, record) }
-        },
-        intentDone = { platformId, shopDomain ->
-            intentContext?.let { CheckoutIntentStore.clear(it, platformId, shopDomain) }
-        },
+        intentSink = { record -> intentContext?.let { CheckoutIntentStore.save(it, record) } },
+        intentDone = { p, s -> intentContext?.let { CheckoutIntentStore.clear(it, p, s) } },
     )
+
+    private fun updateHasLoaded() {
+        if (profileLoaded && cartLoaded && ordersLoaded && !_hasLoaded.value) _hasLoaded.value = true
+    }
+
+    internal fun markProfileLoadedForTest(value: ShopProfile? = profile) = onProfileLoaded(value)
+
+    private fun onProfileLoaded(value: ShopProfile?) {
+        profile = value
+        profileLoaded = true
+        updateHasLoaded()
+    }
+
+    private fun markOrdersLoaded() {
+        ordersLoaded = true
+        updateHasLoaded()
+    }
+
+    private fun launchHydration(onDone: () -> Unit, block: suspend () -> Unit) {
+        viewModelScope.launch {
+            try { block() } finally { onDone(); updateHasLoaded() }
+        }
+    }
 
     fun observeProfile(context: Context) {
         if (profileRepository != null) return
         val repository = ProfileRepository.get(context).also { profileRepository = it }
-        viewModelScope.launch { repository.profile.collect { profile = it; profileLoaded = true } }
+        launchHydration({ profileLoaded = true }) { repository.profile.collect(::onProfileLoaded) }
     }
 
     fun saveProfile(value: ShopProfile) {
@@ -181,10 +208,7 @@ class ShopViewModel(
     }
 
     private suspend fun submitFromProfile(
-        platformId: String,
-        shop: String,
-        lines: List<CartLine>,
-        sink: PendingCheckoutSink,
+        platformId: String, shop: String, lines: List<CartLine>, sink: PendingCheckoutSink,
     ) {
         val state = nativeCheckout.snapshot.firstOrNull { it.platformId == platformId && it.shopDomain == shop }
             ?: NativeCheckoutState(platformId, shop)
@@ -285,14 +309,13 @@ class ShopViewModel(
         if (scopedQuery.isNotBlank()) search()
     }
 
-    fun loadCart(context: Context) {
-        viewModelScope.launch { cart = ShopCartStore.getAll(context) }
-    }
+    fun loadCart(context: Context) =
+        launchHydration({ cartLoaded = true }) { cart = ShopCartStore.getAll(context) }
 
     fun loadOrders(context: Context) {
         intentContext = context.applicationContext
         viewModelScope.launch {
-            orders = OrderStore.getAll(context)
+            try { orders = OrderStore.getAll(context) } finally { markOrdersLoaded() }
             OrderTrackingSync.schedule(context, orders)
             reconcileInFlight(context)
         }
@@ -440,10 +463,8 @@ class ShopViewModel(
             ?.checkout
         val sessionTotal = session?.totals?.total
         val currency = sessionTotal?.currency?.ifBlank { null }
-            ?: lines.firstOrNull()?.unitPrice?.currency
-            ?: "USD"
-        val total = totalMinor
-            ?: sessionTotal?.amount?.takeIf { it > 0L }
+            ?: lines.firstOrNull()?.unitPrice?.currency ?: "USD"
+        val total = totalMinor ?: sessionTotal?.amount?.takeIf { it > 0L }
             ?: lines.sumOf { it.unitPrice.amount * it.quantity }
         val sessionId = session?.checkoutId
         val order = PlacedOrder(
@@ -456,9 +477,7 @@ class ShopViewModel(
         cart = cart - lines.toSet()
         ShopCartStore.save(context, cart)
         intentContext = context.applicationContext
-        viewModelScope.launch {
-            CheckoutIntentStore.clear(context, request.platformId, request.shopDomain)
-        }
+        viewModelScope.launch { CheckoutIntentStore.clear(context, request.platformId, request.shopDomain) }
         nativeCheckout.forget(request.platformId, request.shopDomain)
         nativeCheckout.cartChanged(cart)
         embeddedCheckout = null
@@ -470,8 +489,7 @@ class ShopViewModel(
     }
 
     private fun Throwable.toBackendMessage(): String =
-        (this as? ShopBackendException)?.error?.message()
-            ?: "Couldn't reach the store. Try again."
+        (this as? ShopBackendException)?.error?.message() ?: "Couldn't reach the store. Try again."
 
     private companion object {
         const val SEARCH_LIMIT = 40

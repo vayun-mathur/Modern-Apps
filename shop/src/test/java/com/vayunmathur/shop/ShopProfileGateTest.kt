@@ -26,9 +26,23 @@ class ShopProfileGateTest {
     @Test fun profileSetupSerializesAsRoute() {
         val json = Json { ignoreUnknownKeys = true }
         assertEquals(
+            Route.Loading,
+            json.decodeFromString<Route>(json.encodeToString<Route>(Route.Loading)),
+        )
+        assertEquals(
             Route.ProfileSetup,
             json.decodeFromString<Route>(json.encodeToString<Route>(Route.ProfileSetup)),
         )
+    }
+
+    @Test fun gateLeavesLoadingUntouchedAndEnforcesOnEscapedTab() {
+        val loadingStack = stackOf(Route.Loading)
+        assertFalse(applyShopProfileGate(loadingStack, profileLoaded = true, profileComplete = false))
+        assertEquals(listOf(Route.Loading), loadingStack.backStack)
+
+        val escapedTab = stackOf(Route.Cart)
+        assertTrue(applyShopProfileGate(escapedTab, profileLoaded = true, profileComplete = false))
+        assertEquals(listOf(Route.ProfileSetup), escapedTab.backStack)
     }
 
     @Test fun gateDoesNotResetBeforeLoadOrWhileIncomplete() {

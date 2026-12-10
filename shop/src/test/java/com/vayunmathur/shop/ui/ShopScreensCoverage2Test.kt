@@ -83,17 +83,36 @@ class ShopScreensCoverage2Test {
         val f = ShopViewModel::class.java.getDeclaredField("profileRepository"); f.isAccessible = true; f.set(vm, repo)
     }
 
-    @Test fun navigation_notLoadedRendersNothing() {
+    @Test fun navigation_notLoadedRendersLoadingChromeWithoutSetupOrEmptyState() {
         val vm = ShopViewModel(); stubProfileRepository(vm)
         composeRule.setContent { Navigation(vm) }
         composeRule.waitForIdle()
         composeRule.onNodeWithText("First name").assertDoesNotExist()
+        composeRule.onNodeWithText("Add your details to start shopping.").assertDoesNotExist()
+        composeRule.onNodeWithText(str(R.string.search_initial_title)).assertDoesNotExist()
+        composeRule.onNodeWithText(str(R.string.cart)).assertIsDisplayed()
+    }
+
+    @Test fun navigation_loadingResolvesToSearchWithoutProfileSetupFlash() {
+        val vm = ShopViewModel(); stubProfileRepository(vm)
+        composeRule.setContent { Navigation(vm) }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Add your details to start shopping.").assertDoesNotExist()
+        composeRule.onNodeWithText(str(R.string.search_initial_title)).assertDoesNotExist()
+        vm.markProfileLoadedForTest(
+            ShopProfile(firstName = "Ada", lastName = "L", email = "ada@example.com", phone = "+14155550123"),
+        )
+        await { vm.hasLoaded.value }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText(str(R.string.search_initial_title)).assertIsDisplayed()
+        composeRule.onNodeWithText("Add your details to start shopping.").assertDoesNotExist()
     }
 
     @Test fun navigation_profileGateWhenLoadedIncomplete() {
         val vm = ShopViewModel(); stubProfileRepository(vm)
         setVmField(vm, "profileLoaded", true)
         composeRule.setContent { Navigation(vm) }
+        await { vm.hasLoaded.value }
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Add your details to start shopping.").assertIsDisplayed()
     }
@@ -102,6 +121,7 @@ class ShopScreensCoverage2Test {
         val vm = ShopViewModel(); stubProfileRepository(vm)
         setVmField(vm, "profileLoaded", true)
         composeRule.setContent { Navigation(vm) }
+        await { vm.hasLoaded.value }
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Add your details to start shopping.").assertIsDisplayed()
         // Saving a valid profile (as the gate's Continue does via the repository
@@ -117,6 +137,7 @@ class ShopScreensCoverage2Test {
         setVmField(vm, "profile", ShopProfile(firstName="Ada", lastName="L", email="ada@example.com", phone="+14155550123"))
         setVmField(vm, "profileLoaded", true)
         composeRule.setContent { Navigation(vm) }
+        await { vm.hasLoaded.value }
         composeRule.waitForIdle()
         composeRule.onNodeWithText(str(R.string.search_initial_title)).assertIsDisplayed()
         composeRule.onNodeWithText(str(R.string.cart)).assertIsDisplayed()
@@ -148,6 +169,7 @@ class ShopScreensCoverage2Test {
         setVmField(vm, "profile", ShopProfile(firstName="Ada", lastName="L", email="ada@example.com", phone="+14155550123"))
         setVmField(vm, "profileLoaded", true)
         composeRule.setContent { Navigation(vm, ordersRequest = 1) }
+        await { vm.hasLoaded.value }
         composeRule.waitForIdle()
         composeRule.onNodeWithText(str(R.string.no_orders_yet)).assertIsDisplayed()
     }

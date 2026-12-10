@@ -4,6 +4,7 @@ import androidx.compose.runtime.LaunchedEffect
 import com.vayunmathur.library.util.EntryProviderScope
 import com.vayunmathur.library.util.ListDetailPage
 import com.vayunmathur.library.util.ListPage
+import com.vayunmathur.library.util.LoadingPage
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.SiblingPage
 import com.vayunmathur.shop.Route
@@ -14,10 +15,11 @@ internal fun shopStartRoute(profileComplete: Boolean): Route =
     if (profileComplete) Route.Search else Route.ProfileSetup
 
 /**
- * Lifts the profile gate. Only fires once the profile has loaded and validates,
- * and only while [Route.ProfileSetup] is still on the stack — later edits via
- * the Profile tab (which also keep the profile complete) must not reset the
- * user's stack. reset() rather than add(): there is no going back to the gate.
+ * Enforces and lifts the profile gate once the profile has loaded:
+ * - While incomplete, ensures an app tab navigated to during startup resets to
+ *   [Route.ProfileSetup] (without touching [Route.Loading] or an active gate).
+ * - Once complete, resets [Route.ProfileSetup] to [Route.Search] (later edits
+ *   via the Profile tab leave the stack untouched).
  * Returns true when the stack was reset.
  */
 internal fun applyShopProfileGate(
@@ -25,7 +27,14 @@ internal fun applyShopProfileGate(
     profileLoaded: Boolean,
     profileComplete: Boolean,
 ): Boolean {
-    if (!profileLoaded || !profileComplete) return false
+    if (!profileLoaded) return false
+    if (!profileComplete) {
+        if (Route.ProfileSetup in backStack.backStack || Route.Loading in backStack.backStack) {
+            return false
+        }
+        backStack.reset(Route.ProfileSetup)
+        return true
+    }
     if (Route.ProfileSetup !in backStack.backStack) return false
     backStack.reset(Route.Search)
     return true
@@ -54,11 +63,14 @@ internal fun EntryProviderScope<Route>.shopEntries(
     viewModel: ShopViewModel,
     context: android.content.Context,
 ) {
+    entry<Route.Loading>(metadata = LoadingPage()) {
+        ShopLoadingScreen(
+            query = viewModel.query,
+            onQueryChange = viewModel::updateQuery,
+        )
+    }
     entry<Route.ProfileSetup> {
-        // Still inside the graph while loading: nothing renders until the
-        // repository emits, matching the previous blank-until-loaded gate,
-        // then the same required profile form as before.
-        if (viewModel.profileLoaded) ProfileScreen(viewModel, required = true)
+        ProfileScreen(viewModel, required = true)
     }
     entry<Route.Search>(metadata = ListPage() + SiblingPage()) {
         SearchScreen(

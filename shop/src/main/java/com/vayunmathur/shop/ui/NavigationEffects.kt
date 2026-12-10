@@ -21,7 +21,8 @@ internal fun ShopLinkEffect(
 ) {
     LaunchedEffect(linkRequest, backStack.backStack.lastOrNull()) {
         val url = linkRequest?.second ?: return@LaunchedEffect
-        if (backStack.backStack.lastOrNull() == Route.ProfileSetup) return@LaunchedEffect
+        val top = backStack.backStack.lastOrNull()
+        if (top == Route.Loading || top == Route.ProfileSetup) return@LaunchedEffect
         viewModel.openLink(url) { route ->
             if (route is Route.ProductDetail || route == Route.Search) {
                 applyShopPendingRoute(backStack, route, profileComplete = true)
