@@ -22,6 +22,7 @@ class NavigationTest {
             "Route must have no Sources destination, was: $destinations",
         )
         // The remaining destinations are untouched.
+        assertTrue(destinations.contains("Loading"), "was: $destinations")
         assertTrue(destinations.contains("Feed"), "was: $destinations")
         assertTrue(destinations.contains("Reader"), "was: $destinations")
         assertTrue(destinations.contains("Saved"), "was: $destinations")

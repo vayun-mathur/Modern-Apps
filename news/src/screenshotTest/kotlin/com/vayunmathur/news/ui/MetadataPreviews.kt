@@ -96,6 +96,13 @@ class MetadataPreviews {
     fun Preview8LocalLocation() {
         PreviewTheme { LocalLocationFixture() }
     }
+
+    @PreviewTest
+    @Preview(name = "9-loading", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview9Loading() {
+        PreviewTheme { NewsLoadingScreen() }
+    }
 }
 
 @Composable

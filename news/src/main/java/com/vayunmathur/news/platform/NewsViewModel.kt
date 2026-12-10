@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -56,9 +57,21 @@ class NewsViewModel(
     private val _categoryFilter = MutableStateFlow<NewsCategory?>(null)
     val categoryFilter: StateFlow<NewsCategory?> = _categoryFilter.asStateFlow()
 
+    private val _hasLoaded = MutableStateFlow(false)
+
+    /**
+     * Flips true once the initial Room article cache and local-location preference
+     * have emitted (even when empty), so startup navigation holds [com.vayunmathur.news.Route.Loading]
+     * until cached stories are ready instead of flashing an empty feed.
+     */
+    val hasLoaded: StateFlow<Boolean> = _hasLoaded.asStateFlow()
+
+    private val _localLocation = MutableStateFlow<String?>(null)
+
     /** Manually picked Local news location; null = unset (all locals equal). */
-    val localLocation: StateFlow<String?> = prefs.localLocation
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val localLocation: StateFlow<String?> = _localLocation.asStateFlow()
+
+    private val _allStories = MutableStateFlow<List<Story>>(emptyList())
 
     /**
      * All stories over the full cache (unfiltered), grouped once per
@@ -66,10 +79,7 @@ class NewsViewModel(
      * Dispatchers.Default via flowOn, never on Main: the cached feed's
      * first frame must not wait on it.
      */
-    val allStories: StateFlow<List<Story>> = repository.articles
-        .map { all -> StoryGrouping.group(all.map { it.toFeedArticle() }) }
-        .flowOn(Dispatchers.Default)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val allStories: StateFlow<List<Story>> = _allStories.asStateFlow()
 
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
@@ -130,22 +140,19 @@ class NewsViewModel(
         }
     }
 
+    private val _stories = MutableStateFlow<List<Story>>(emptyList())
+
     /**
      * Feed stories: mechanical grouping, filter = any-member via
      * [Story.matchesFeedFilter] (Local = any member from the user's set
      * location only; unset location makes Local empty), then ranked.
      */
-    val stories: StateFlow<List<Story>> = combine(
-        allStories, _categoryFilter, localLocation,
-    ) { grouped, category, location ->
-        FeedRanking.rankGroupedStories(grouped.filter { it.matchesFeedFilter(category, location) })
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val stories: StateFlow<List<Story>> = _stories.asStateFlow()
+
+    private val _cachedByUrl = MutableStateFlow<Map<String, CachedArticle>>(emptyMap())
 
     /** Cached lookup by article URL, for story cards/pages. */
-    val cachedByUrl: StateFlow<Map<String, CachedArticle>> = repository.articles
-        .map { all -> all.associateBy { it.url } }
-        .flowOn(Dispatchers.Default)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+    val cachedByUrl: StateFlow<Map<String, CachedArticle>> = _cachedByUrl.asStateFlow()
 
     /** Representative articles in feed order (kept for existing callers/tests). */
     val articles: StateFlow<List<CachedArticle>> = combine(
@@ -176,6 +183,28 @@ class NewsViewModel(
 
     init {
         viewModelScope.launch { prefs.clearLegacySourcePrefs() }
+        viewModelScope.launch {
+            val groupedCache = repository.articles
+                .map { all ->
+                    StoryGrouping.group(all.map { it.toFeedArticle() }) to all.associateBy { it.url }
+                }
+                .flowOn(Dispatchers.Default)
+            combine(groupedCache, _categoryFilter, prefs.localLocation) { (grouped, byUrl), category, location ->
+                val ranked = FeedRanking.rankGroupedStories(
+                    grouped.filter { it.matchesFeedFilter(category, location) },
+                )
+                FeedCacheSnapshot(grouped, byUrl, ranked, location)
+            }.catch { e ->
+                if (e is CancellationException) throw e
+                _hasLoaded.value = true
+            }.collect { snapshot ->
+                _allStories.value = snapshot.allStories
+                _cachedByUrl.value = snapshot.cachedByUrl
+                _localLocation.value = snapshot.localLocation
+                _stories.value = snapshot.stories
+                _hasLoaded.value = true
+            }
+        }
         refresh()
     }
 
@@ -253,6 +282,13 @@ class NewsViewModel(
         const val SEARCH_DEBOUNCE_MS = 250L
     }
 }
+
+private data class FeedCacheSnapshot(
+    val allStories: List<Story>,
+    val cachedByUrl: Map<String, CachedArticle>,
+    val stories: List<Story>,
+    val localLocation: String?,
+)
 
 /** Factory wiring the repository and prefs owners into [NewsViewModel]. */
 class NewsViewModelFactory(

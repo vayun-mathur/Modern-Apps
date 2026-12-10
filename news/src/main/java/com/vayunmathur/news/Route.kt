@@ -7,6 +7,10 @@ import kotlinx.serialization.Serializable
 /** Navigation destinations for the news app. */
 sealed interface Route : NavKey {
     @Serializable
+    /** Startup loading destination shown until the initial Room cache emission lands. */
+    data object Loading : Route
+
+    @Serializable
     /** Merged story feed across all sources, ordered by source count. */
     data object Feed : Route
 

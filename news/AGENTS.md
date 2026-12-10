@@ -112,14 +112,19 @@ static.maproj.org, whereas FIRST_PARTY would break
 publisher fetches; the server feed goes through
 `Networking.fetchServerFeedText` → `StaticMirror.getStatic`, R2 only,
 no origin fallback) → `domain/` parsers and extractor (pure, no Android
-imports).
+imports). Startup holds `Route.Loading` (`ui/NewsLoadingScreen.kt`, keeping
+the search bar, Saved/Settings actions, and category filter chips visible
+inside `AppScaffold(isRefreshing = true, refreshEnabled = false)` with a
+clean empty body) via `rememberLoadingNavBackStack` until
+`NewsViewModel.hasLoaded` flips true on the first Room cache and
+local-location emission, then crossfades (`LoadingPage()`) to `Route.Feed`.
 
 ## Android XR (same APK on headsets)
 The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps `Navigation` in `:library:xr`'s `SpatialAppHost` inside `OfflineAware`: on headsets with spatial UI the news UI renders in a spatial panel; everywhere else it renders directly, unchanged. News has no watch or TV routing, so no other entry point is affected.
 
 ## Entry points + reading order
-`Route` (`Feed` / `Reader(url)` / `Saved`) → `MainActivity.kt`
-→ `Navigation.kt` → `platform/NewsViewModel.kt` → `data/NewsRepository.kt`
+`Route` (`Loading` / `Feed` / `Story` / `Reader(url)` / `Saved` / `LocalLocation` / `Settings`) → `MainActivity.kt`
+→ `Navigation.kt` → `ui/NewsLoadingScreen.kt` + `ui/FeedScreen.kt` → `platform/NewsViewModel.kt` → `data/NewsRepository.kt`
 → `domain/SitemapParser.kt` + `domain/ArticleExtractor.kt`.
 
 ## Gotchas
@@ -135,7 +140,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
   extractions usually mean the source changed its markup or paywall.
 
 ## Screenshot coverage
-Every `Route` leaf (`Feed`/`Story`/`Reader`/`Saved`/`LocalLocation`/`Settings`) has a capture in `src/screenshotTest` named `<n>-<route-key>`; the fatal `RouteScreenshotCoverage` lint enforces it (no exemptions here). News has no dialogs — dialog UI, if added, must be a `Route` destination with `DialogPage()` metadata, not state in a screen. Convention: `docs/screenshot-coverage.md`.
+Every `Route` leaf (`Loading`/`Feed`/`Story`/`Reader`/`Saved`/`LocalLocation`/`Settings`) has a capture in `src/screenshotTest` named `<n>-<route-key>`; the fatal `RouteScreenshotCoverage` lint enforces it (no exemptions here). News has no dialogs — dialog UI, if added, must be a `Route` destination with `DialogPage()` metadata, not state in a screen. Convention: `docs/screenshot-coverage.md`.
 
 ## Verify (this module only)
 ```

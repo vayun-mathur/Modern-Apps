@@ -137,4 +137,31 @@ class FeedScreenTest {
         assertEquals(1, saved)
         assertEquals(1, settings)
     }
+
+    @Test fun loadingScreenRendersChromeWithoutEmptyState() {
+        var saved = 0
+        var settings = 0
+        rule.setContent {
+            NewsLoadingScreen(
+                onOpenSaved = { saved++ },
+                onOpenSettings = { settings++ },
+            )
+        }
+        rule.onNodeWithText("Search").assertIsDisplayed()
+        rule.onNodeWithText("All").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Saved").performClick()
+        rule.onNodeWithContentDescription("Settings").performClick()
+        assertEquals(1, saved)
+        assertEquals(1, settings)
+        assertEquals(0, rule.onAllNodesWithText("No articles yet", substring = true).fetchSemanticsNodes().size)
+    }
+
+    @Test fun viewModelHasLoadedFlipsTrueEvenWhenEmpty() {
+        val vm = viewModel()
+        rule.waitUntil(timeoutMillis = 5_000) {
+            org.robolectric.Shadows.shadowOf(Looper.getMainLooper()).idle()
+            vm.hasLoaded.value
+        }
+        assertEquals(true, vm.hasLoaded.value)
+    }
 }
