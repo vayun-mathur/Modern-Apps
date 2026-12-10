@@ -3,6 +3,7 @@ package com.vayunmathur.email.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -11,6 +12,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.email.R
 import com.vayunmathur.email.data.BlockedSender
@@ -52,9 +57,14 @@ fun SettingsContent(
             Text(stringResource(R.string.select_account))
         }
         accounts.forEach { acc ->
-            var sig by remember(acc.email) { mutableStateOf(acc.signature) }
+            var sig by remember(acc.email, acc.signature) { mutableStateOf(acc.signature) }
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(acc.email, style = MaterialTheme.typography.labelLarge)
+                Text(
+                    acc.email,
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 if (acc.needsReauth()) {
                     var newPassword by remember(acc.email) { mutableStateOf("") }
                     Text(
@@ -69,10 +79,17 @@ fun SettingsContent(
                             modifier = Modifier.fillMaxWidth(),
                             label = { Text(stringResource(R.string.app_password)) },
                             singleLine = true,
-                            visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                            visualTransformation = PasswordVisualTransformation(),
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.Password,
+                                imeAction = ImeAction.Done,
+                            ),
                         )
                         Button(
-                            onClick = { onReauth(acc.email, newPassword) },
+                            onClick = {
+                                onReauth(acc.email, newPassword)
+                                newPassword = ""
+                            },
                             enabled = newPassword.isNotBlank(),
                             modifier = Modifier.align(Alignment.End),
                         ) { Text(stringResource(R.string.save_password)) }
@@ -83,10 +100,11 @@ fun SettingsContent(
                     onValueChange = { sig = it },
                     modifier = Modifier.fillMaxWidth(),
                     minLines = 3,
+                    maxLines = 6,
                     placeholder = { Text(stringResource(R.string.your_signature)) },
                 )
                 Button(
-                    onClick = { onSaveSignature(acc.email, sig) },
+                    onClick = { onSaveSignature(acc.email, sig.trimEnd()) },
                     modifier = Modifier.align(Alignment.End),
                 ) { Text(stringResource(UiR.string.save)) }
                 SettingsSwitchRow(
@@ -104,7 +122,7 @@ fun SettingsContent(
         }
         blocked.forEach { b ->
             ListItem(
-                content = { Text(b.address) },
+                content = { Text(b.address, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 trailingContent = {
                     TextButton(onClick = { onUnblock(b.address) }) { Text(stringResource(R.string.unblock)) }
                 },

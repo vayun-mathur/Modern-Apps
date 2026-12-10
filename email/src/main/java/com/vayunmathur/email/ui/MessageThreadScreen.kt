@@ -17,7 +17,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.email.R
 import com.vayunmathur.email.data.EmailMessage
@@ -45,6 +47,7 @@ fun MessageThreadScreen(
     onShowUnsubscribe: (com.vayunmathur.email.data.UnsubscribeMethod) -> Unit = {},
     onShowMessageDetails: (EmailMessage) -> Unit = {},
 ) {
+    val resources = LocalResources.current
     var hasMarkedAsRead by remember(threadId) { mutableStateOf(false) }
     var pendingExport by remember { mutableStateOf<EmailMessage?>(null) }
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("message/rfc822")) { targetUri ->
@@ -52,7 +55,10 @@ fun MessageThreadScreen(
         pendingExport = null
         if (targetUri != null && msg != null) {
             actions.exportEml(msg.accountEmail, msg.folderName, msg.id, targetUri) { ok, err ->
-                AppMessages.show(if (ok) "Saved as .eml" else "Save failed: ${err ?: "unknown"}")
+                AppMessages.show(
+                    if (ok) resources.getString(R.string.saved_as_eml)
+                    else resources.getString(R.string.save_failed, err ?: resources.getString(R.string.unknown_error)),
+                )
             }
         }
     }
@@ -76,7 +82,9 @@ fun MessageThreadScreen(
             val first = messages.firstOrNull()
             val subjectKey = first?.let { "email-subject-${it.accountEmail}-$threadId" }
             Text(
-                first?.subject ?: stringResource(R.string.conversation),
+                first?.subject?.ifBlank { stringResource(R.string.no_subject) } ?: stringResource(R.string.conversation),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = if (subjectKey == null) Modifier else Modifier.sharedText(subjectKey),
             )
         },

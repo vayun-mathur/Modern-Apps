@@ -179,8 +179,6 @@ fun ComposerScreen(
         }
     }
 
-    // Try to use PickVisualMedia if available
-    var visualMediaLauncher: Any? = null
     val pickVisualLauncher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) {
             val mime = context.contentResolver.getType(uri) ?: "image/jpeg"
@@ -188,18 +186,6 @@ fun ComposerScreen(
             val cached = copyInlineToCache(context, uri, name)
             val finalUri = cached ?: uri
             bodyController.insertInlineImage(context, finalUri, mime, name)
-        }
-    }
-
-    val pickMultipleVisualLauncher = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(5)) { uris ->
-        if (uris.isNotEmpty()) {
-            uris.forEach { uri ->
-                val mime = context.contentResolver.getType(uri) ?: "image/jpeg"
-                val name = uriName(context, uri)
-                val cached = copyInlineToCache(context, uri, name)
-                val finalUri = cached ?: uri
-                bodyController.insertInlineImage(context, finalUri, mime, name)
-            }
         }
     }
 
@@ -220,8 +206,14 @@ fun ComposerScreen(
             }) {
                 com.vayunmathur.library.ui.IconImage()
             }
+            // Mirror securemail's ComposeScreen gate: Send needs at least
+            // one recipient and a non-blank body (HTML stripped for the check).
+            val hasRecipient = to.isNotBlank() || cc.isNotBlank() || bcc.isNotBlank()
+            val hasBody = bodyController.html.replace(Regex("<[^>]*>"), "").isNotBlank()
+            val canSchedule = !sending && fromAccount != null && hasRecipient &&
+                (hasBody || subject.isNotBlank() || attachments.isNotEmpty())
             Box {
-                TextButton(onClick = { showSchedule = true }, enabled = fromAccount != null) {
+                TextButton(onClick = { showSchedule = true }, enabled = canSchedule) {
                     Text(stringResource(R.string.later))
                 }
                 DropdownMenu(expanded = showSchedule, onDismissRequest = { showSchedule = false }) {
@@ -229,10 +221,10 @@ fun ComposerScreen(
                         showSchedule = false
                         fromAccount?.let { acc ->
                             viewModel.send.schedule(
-                                account = acc, to = to, subject = subject,
+                                account = acc, to = to.trim(), subject = subject.trim(),
                                 body = bodyController.html,
                                 asHtml = true,
-                                cc = cc.ifBlank { null }, bcc = bcc.ifBlank { null },
+                                cc = cc.trim().ifBlank { null }, bcc = bcc.trim().ifBlank { null },
                                 attachments = attachments,
                                 inlineImages = bodyController.toInlineAttachments(),
                                 inReplyTo = inReplyTo,
@@ -247,21 +239,17 @@ fun ComposerScreen(
                     DropdownMenuItem(text = { Text(stringResource(R.string.tomorrow_8_am)) }, onClick = { schedule(scheduleTime(8, sameDay = false)) })
                 }
             }
-            // Mirror securemail's ComposeScreen gate: Send needs at least
-            // one recipient and a non-blank body (HTML stripped for the check).
-            val hasRecipient = to.isNotBlank() || cc.isNotBlank() || bcc.isNotBlank()
-            val hasBody = bodyController.html.replace(Regex("<[^>]*>"), "").isNotBlank()
             IconButton(onClick = {
                 val acc = fromAccount ?: return@IconButton
                 sending = true
                 viewModel.send.sendFrom(
                     account = acc,
-                    to = to,
-                    subject = subject,
+                    to = to.trim(),
+                    subject = subject.trim(),
                     body = bodyController.html,
                     asHtml = true,
-                    cc = cc.ifBlank { null },
-                    bcc = bcc.ifBlank { null },
+                    cc = cc.trim().ifBlank { null },
+                    bcc = bcc.trim().ifBlank { null },
                     attachments = attachments,
                     inlineImages = bodyController.toInlineAttachments(),
                     inReplyTo = inReplyTo,

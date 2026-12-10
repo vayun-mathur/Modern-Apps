@@ -56,7 +56,12 @@ private fun ProviderPicker(onPick: (ProviderPreset) -> Unit) {
         PROVIDER_PRESETS.forEach { preset ->
             ElevatedCard(onClick = { onPick(preset) }, modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
                 Column(Modifier.padding(16.dp)) {
-                    Text(preset.displayName, style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        preset.displayName,
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    )
                     Text(
                         when {
                             preset.id == PROVIDER_CUSTOM -> stringResource(R.string.enter_imap_smtp_server_details_manually)
@@ -65,6 +70,8 @@ private fun ProviderPicker(onPick: (ProviderPreset) -> Unit) {
                         },
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     )
                 }
             }

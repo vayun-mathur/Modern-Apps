@@ -47,7 +47,7 @@ class OutlookOAuthTest {
         val result = OutlookOAuth.complete(context, "com.vayunmathur.email://oauth?code=abc&state=xyz".toUri())
         assertTrue(result is OutlookOAuth.OAuthResult.Failure, result.toString())
         assertTrue(
-            (result as OutlookOAuth.OAuthResult.Failure).reason.contains("verifier", ignoreCase = true),
+            (result as OutlookOAuth.OAuthResult.Failure).reason.contains("expired", ignoreCase = true),
             result.reason,
         )
     }

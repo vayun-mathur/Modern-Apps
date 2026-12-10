@@ -58,9 +58,8 @@ class AddAccountScreenTest {
         val stack = composeAddAccount { added++ }
         composeRule.onNodeWithText("Gmail").performClick()
         composeRule.waitForIdle()
-        // Gmail's instructions mention the app-passwords page.
-        composeRule.onNodeWithText("apppasswords", substring = true, ignoreCase = true).performScrollTo()
-        composeRule.onNodeWithText("apppasswords", substring = true, ignoreCase = true).assertIsDisplayed()
+        composeRule.onNodeWithText("Open Gmail app-password help", substring = true).performScrollTo()
+        composeRule.onNodeWithText("Open Gmail app-password help", substring = true).assertIsDisplayed()
         assertEquals(Route.AddAccountForm(PROVIDER_GMAIL), stack.backStack.last())
         assertEquals(0, added)
     }
@@ -71,8 +70,8 @@ class AddAccountScreenTest {
         composeRule.onNodeWithText("Outlook / Microsoft 365", substring = true).performScrollTo()
         composeRule.onNodeWithText("Outlook / Microsoft 365", substring = true).performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Sign in with Microsoft", substring = true).performScrollTo()
-        composeRule.onNodeWithText("Sign in with Microsoft", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText("Sign in with Outlook", substring = true).performScrollTo()
+        composeRule.onNodeWithText("Sign in with Outlook", substring = true).assertIsDisplayed()
     }
 
     @Test
@@ -132,7 +131,7 @@ class AddAccountScreenTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithText("App password").performScrollTo()
         composeRule.onNodeWithText("App password").assertExists()
-        composeRule.onNodeWithText("Email address (optional)", substring = true).performTextInput("me@outlook.com")
+        composeRule.onNodeWithText("Email address").performTextInput("me@outlook.com")
         composeRule.onNodeWithText("me@outlook.com").assertExists()
     }
 

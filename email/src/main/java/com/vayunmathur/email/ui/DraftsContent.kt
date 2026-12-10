@@ -8,6 +8,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.email.R
 import com.vayunmathur.email.data.DraftEntry
 import com.vayunmathur.library.ui.EmptyState
@@ -38,12 +39,19 @@ fun DraftsContent(
                     content = {
                         Text(
                             d.subject.ifBlank { stringResource(R.string.no_subject) },
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.sharedText("email-draft-subject-${d.id}"),
                         )
                     },
                     supportingContent = {
-                        val prefix = if (d.to.isNotBlank()) "To: ${d.to}  " else ""
-                        Text(prefix + d.body.replace("\n", " ").take(80), maxLines = 2)
+                        val prefix = if (d.to.isNotBlank()) "${stringResource(R.string.to, d.to)}  " else ""
+                        val plainBody = d.body
+                            .replace(Regex("<[^>]*>"), " ")
+                            .replace(Regex("\\s+"), " ")
+                            .trim()
+                            .take(80)
+                        Text(prefix + plainBody, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     },
                     modifier = Modifier.clickable { onOpenDraft(d.id) },
                     trailingContent = {

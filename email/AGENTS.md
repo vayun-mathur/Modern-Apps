@@ -117,8 +117,8 @@ _Install: ./install email (dev by default)._
 - com/vayunmathur/email/ui/OutboxScreen.kt
 - com/vayunmathur/email/ui/EmlViewerScreen.kt
 - com/vayunmathur/email/ui/AddAccountScreen.kt
+- com/vayunmathur/email/ui/AddAccountFormScreen.kt
 - com/vayunmathur/email/ui/AddAccountSection.kt
-- com/vayunmathur/email/ui/AddAccountInstructionsCard.kt
 - com/vayunmathur/email/ui/OAuthActivity.kt
 - com/vayunmathur/email/ui/SettingsScreen.kt
 - com/vayunmathur/email/ui/EmailUiHelpers.kt

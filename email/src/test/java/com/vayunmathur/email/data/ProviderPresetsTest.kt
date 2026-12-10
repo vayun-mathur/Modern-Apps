@@ -22,7 +22,6 @@ class ProviderPresetsTest {
             ids.toSet(),
         )
         assertTrue(PROVIDER_PRESETS.all { it.displayName.isNotBlank() })
-        assertTrue(PROVIDER_PRESETS.all { it.instructions.isNotEmpty() })
     }
 
     @Test

@@ -155,7 +155,7 @@ object OutlookOAuth {
         val verifier = prefs.getString("verifier", null)
         if (verifier == null) {
             Log.error(TAG, "No verifier — prefs $PREFS missing; wrong flow or cleared?")
-            return OAuthResult.Failure("No PKCE verifier found — please try signing in again")
+            return OAuthResult.Failure("Sign-in expired — try again")
         }
         val session = OAuthSession(
             verifier = verifier,
@@ -176,7 +176,7 @@ object OutlookOAuth {
             Log.error(TAG, "State mismatch")
             prefs.edit { clear() }
             return OAuthResult.Failure(
-                "State mismatch — possible CSRF, please retry",
+                "Sign-in state mismatch — try again",
                 "state_mismatch",
                 "expected=${session.expectedState} got=$returnedState",
             )
@@ -195,7 +195,7 @@ object OutlookOAuth {
         if (email.isNullOrBlank()) {
             Log.error(TAG, "No email from id_token, hint='${session.emailHint}'")
             return OAuthResult.Failure(
-                "No email found in id_token — try entering your email before signing in",
+                "No email returned — enter your email and retry",
                 "no_email_in_id_token",
                 null,
             )
@@ -221,7 +221,7 @@ object OutlookOAuth {
         val desc = redirect.getQueryParameter("error_description") ?: extractQueryParam(rawStr, "error_description")
         Log.error(TAG, "No code, error=$err desc=$desc")
         if (err != null) prefs.edit { clear() }
-        val reason = err ?: "No authorization code from Microsoft"
+        val reason = err ?: "No authorization code received"
         return OAuthResult.Failure(reason, err, desc)
     }
 

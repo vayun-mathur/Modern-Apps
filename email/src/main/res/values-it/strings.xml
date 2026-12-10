@@ -33,7 +33,6 @@
     <string name="username_is_not_my_email">Il nome utente non è la mia email</string>
     <string name="smtp_outgoing">SMTP (in uscita)</string>
     <string name="imap_incoming">IMAP (in entrata)</string>
-    <string name="how_to_get_your_app_password">Come ottenere la password dell\'app</string>
     <string name="sign_in_with">Accesi con <xliff:g id="provider" example="Microsoft">%1$s</xliff:g></string>
     <string name="security">Sicurezza:</string>
     <string name="no_recent_emails">Nessuna email recente</string>
@@ -83,8 +82,6 @@
     <string name="show">Mostra</string>
     <string name="e_mail_file">File email</string>
     <string name="unknown_error">Errore sconosciuto</string>
-    <string name="no_content_1">(Nessun contenuto)</string>
-    <string name="no_messages_found_pull_down_to_refresh">Nessun messaggio trovato. Trascina verso il basso per ricaricare.</string>
     <string name="conversation">Conversazione</string>
     <string name="to_me">a me</string>
     <string name="hide_quoted_text">Nascondi testi citati</string>

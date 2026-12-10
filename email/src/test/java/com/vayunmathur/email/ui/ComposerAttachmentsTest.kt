@@ -126,7 +126,7 @@ class ComposerAttachmentsTest {
         setContent(attachments = listOf(Uri.parse("content://big.test/file.bin")))
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Attachments", substring = true).assertIsDisplayed()
-        composeRule.onNodeWithText("exceeds 25 MB", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText("Over 25 MB", substring = true).assertIsDisplayed()
     }
 
     @Test

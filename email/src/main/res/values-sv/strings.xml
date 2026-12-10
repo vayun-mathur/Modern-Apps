@@ -43,7 +43,6 @@
     <string name="username_is_not_my_email">Användarnamnet är inte min e-postadress</string>
     <string name="smtp_outgoing">SMTP (utgående)</string>
     <string name="imap_incoming">IMAP (inkommande)</string>
-    <string name="how_to_get_your_app_password">Så här hämtar du ditt app-lösenord</string>
     <string name="security">Säkerhet:</string>
     <string name="no_recent_emails">Inga senaste e-postmeddelanden</string>
     <string name="retry">Försök igen</string>
@@ -104,8 +103,6 @@
     <string name="app_password">App-lösenord</string>
     <string name="e_mail_file">E-postfil</string>
     <string name="unknown_error">Okänt fel</string>
-    <string name="no_content_1">(Inget innehåll)</string>
-    <string name="no_messages_found_pull_down_to_refresh">Inga meddelanden hittades. Dra nedåt för att uppdatera.</string>
     <string name="conversation">Konversation</string>
     <string name="to_me">till mig</string>
     <string name="hide_quoted_text">Dölj citerad text</string>

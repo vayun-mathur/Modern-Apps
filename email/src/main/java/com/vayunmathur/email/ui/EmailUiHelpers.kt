@@ -53,27 +53,6 @@ internal fun contactEmail(context: android.content.Context, uri: android.net.Uri
         )?.use { if (it.moveToFirst()) it.getString(0) else null }
     }.getOrNull()
 
-/**
- * Split a plain-text body into (visibleText, quotedText). Quoted text starts at
- * the first reply boundary ("On … wrote:", "-----Original Message-----") or a
- * run of '>'-prefixed lines. Returns empty quotedText when nothing is quoted.
- */
-private fun splitQuotedText(body: String): Pair<String, String> {
-    val lines = body.split("\n")
-    val onWrote = Regex("^On .+ wrote:\\s*$")
-    val origMsg = Regex("^-{2,}\\s*Original Message\\s*-{2,}\\s*$", RegexOption.IGNORE_CASE)
-    for (i in lines.indices) {
-        val line = lines[i].trim()
-        val isBoundary = onWrote.matches(line) || origMsg.matches(line) || line.startsWith(">")
-        if (isBoundary && i > 0) {
-            val main = lines.subList(0, i).joinToString("\n").trimEnd()
-            val quoted = lines.subList(i, lines.size).joinToString("\n")
-            return main to quoted
-        }
-    }
-    return body to ""
-}
-
 /** Act on a confirmed unsubscribe option. */
 internal fun performUnsubscribe(
     method: UnsubscribeMethod,
@@ -85,7 +64,7 @@ internal fun performUnsubscribe(
         is UnsubscribeMethod.OneClickPost -> {
             AppMessages.show(context.getString(R.string.unsubscribing))
             actions.oneClickUnsubscribe(method.url) { ok ->
-                val text = if (ok) "Unsubscribed" else "Unsubscribe failed"
+                val text = context.getString(if (ok) R.string.unsubscribed else R.string.unsubscribe_failed)
                 AppMessages.show(text)
             }
         }
@@ -97,6 +76,6 @@ internal fun performUnsubscribe(
                 AppMessages.show(context.getString(R.string.couldn_t_open_unsubscribe_page))
             }
         }
-        is UnsubscribeMethod.SendMail -> onCompose(method.address, "Unsubscribe")
+        is UnsubscribeMethod.SendMail -> onCompose(method.address, context.getString(R.string.unsubscribe))
     }
 }

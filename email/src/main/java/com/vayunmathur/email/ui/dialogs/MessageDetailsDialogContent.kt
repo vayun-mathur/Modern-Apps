@@ -8,11 +8,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.email.R
 import com.vayunmathur.email.data.accountColor
@@ -39,12 +42,18 @@ fun MessageDetailsDialogContent(
     val sheetState = rememberModalBottomSheetState()
     val avatarColor = Color(accountColor(accountEmail))
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
-        Column(modifier = Modifier.padding(16.dp).fillMaxWidth()) {
-            Text(text = date, style = MaterialTheme.typography.labelSmall, modifier = Modifier.align(Alignment.End))
+        Column(modifier = Modifier.verticalScroll(rememberScrollState()).padding(16.dp).fillMaxWidth()) {
+            Text(
+                text = date,
+                style = MaterialTheme.typography.labelSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.align(Alignment.End),
+            )
             DetailItem(label = stringResource(R.string.from_label), name = senderName, email = senderEmail, avatarColor = avatarColor)
             DetailItem(
                 label = stringResource(R.string.to_label),
-                name = "me",
+                name = stringResource(R.string.me_label),
                 email = toEmail,
                 avatarColor = MaterialTheme.colorScheme.surfaceVariant,
             )
@@ -52,7 +61,13 @@ fun MessageDetailsDialogContent(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconInbox(modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.width(12.dp))
-                Text(text = folderName, style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    text = folderName,
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
             }
             Spacer(Modifier.height(32.dp))
         }

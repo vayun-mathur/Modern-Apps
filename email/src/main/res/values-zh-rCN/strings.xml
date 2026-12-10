@@ -61,10 +61,8 @@
     <string name="attachments">附件</string>
     <string name="remote_images_blocked">远程图片已屏蔽</string>
     <string name="to">收件人：<xliff:g id="recipient" example="bob@example.com">%1$s</xliff:g></string>
-    <string name="no_content_1">（无内容）</string>
     <string name="imap_incoming">IMAP（收件）</string>
     <string name="generating_summary">正在生成摘要…</string>
-    <string name="no_messages_found_pull_down_to_refresh">未找到邮件。下拉即可刷新。</string>
     <string name="saved_to_outbox">已保存到发件箱：<xliff:g id="reason" example="No network">%1$s</xliff:g></string>
     <plurals name="attempts">
         <item quantity="other"><xliff:g id="count" example="2">%1$s</xliff:g> 次尝试</item>
@@ -100,7 +98,6 @@
     <string name="download_failed">下载失败：<xliff:g id="error" example="Network error">%1$s</xliff:g></string>
     <string name="unblock">取消屏蔽</string>
     <string name="no_recent_emails">没有最近的邮件</string>
-    <string name="how_to_get_your_app_password">如何获取您的应用密码</string>
     <string name="enter_imap_smtp_server_details_manually">手动输入 IMAP/SMTP 服务器详情</string>
     <string name="security">安全：</string>
     <string name="show">显示</string>

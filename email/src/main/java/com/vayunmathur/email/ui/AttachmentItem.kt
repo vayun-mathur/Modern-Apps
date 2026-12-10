@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.vayunmathur.email.R
@@ -25,6 +26,7 @@ import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconDownload
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.util.AppMessages
 
 @Composable
@@ -34,15 +36,23 @@ fun AttachmentItem(attachment: Attachment, actions: MessageThreadActions) {
     var downloading by remember(attachment.accountEmail, attachment.messageId, attachment.partId) { mutableStateOf(false) }
     var localPath by remember(attachment.localUri) { mutableStateOf(attachment.localUri) }
     Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text = attachment.fileName, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+        Text(
+            text = attachment.fileName,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodySmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
         if (localPath != null) {
-            Text(stringResource(R.string.open), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall, modifier = Modifier.clickable {
+            TextButton(onClick = {
                 val uri = try { localPath?.toUri() } catch (_: Exception) { null }
                 if (uri != null) {
                     val intent = Intent(Intent.ACTION_VIEW).apply { setDataAndType(uri, attachment.mimeType.ifBlank { "*/*" }); addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION) }
                     try { context.startActivity(Intent.createChooser(intent, null)) } catch (_: Exception) { AppMessages.show(resources.getString(R.string.no_app_can_open_this_file)) }
                 }
-            })
+            }) {
+                Text(stringResource(R.string.open))
+            }
         } else {
             IconButton(onClick = {
                 downloading = true

@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Surface
@@ -24,9 +25,9 @@ fun DetailItem(label: String, name: String, email: String, avatarColor: Color) {
             Surface(shape = CircleShape, color = avatarColor, modifier = Modifier.size(32.dp)) {
                 Box(contentAlignment = Alignment.Center) { Text(text = name.take(1).uppercase(), color = contentColorOn(avatarColor), style = MaterialTheme.typography.bodyLarge) }
             }
-            Column(modifier = Modifier.padding(start = 12.dp)) {
-                Text(text = name, style = MaterialTheme.typography.bodyLarge)
-                Text(text = email, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
+                Text(text = name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(text = email, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }

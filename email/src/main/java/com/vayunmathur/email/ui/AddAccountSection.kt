@@ -25,6 +25,8 @@ import com.vayunmathur.library.ui.FilterChip
 import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.Text
 import android.content.Context
+import android.content.Intent
+import androidx.core.net.toUri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -81,4 +83,10 @@ internal suspend fun testAndPersistAccount(
     EmailSyncWorker.runOneOffSync(context)
     ImapIdleService.start(context)
     null
+}
+
+internal fun openUrl(context: Context, url: String) {
+    runCatching {
+        context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
+    }
 }

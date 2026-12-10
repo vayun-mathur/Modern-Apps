@@ -2,6 +2,7 @@ package com.vayunmathur.email.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -95,7 +97,11 @@ fun MessageListScreen(
 
     LaunchedEffect(pendingDelete) {
         val msg = pendingDelete ?: return@LaunchedEffect
-        val result = snackbarHostState.showSnackbar(message = "Message deleted", actionLabel = "Undo", duration = com.vayunmathur.library.ui.SnackbarDuration.Short)
+        val result = snackbarHostState.showSnackbar(
+            message = context.getString(R.string.message_deleted),
+            actionLabel = context.getString(UiR.string.undo),
+            duration = com.vayunmathur.library.ui.SnackbarDuration.Short,
+        )
         if (result != com.vayunmathur.library.ui.SnackbarResult.ActionPerformed) {
             actions.deleteMessage(msg.accountEmail, msg.folderName, msg.id)
         }
@@ -119,10 +125,18 @@ fun MessageListScreen(
     AppScaffold(
         title = {
             when {
-                selectionActive -> Text(pluralStringResource(R.plurals.selected_count, state.selectedUids.size, state.selectedUids.size))
+                selectionActive -> Text(
+                    pluralStringResource(R.plurals.selected_count, state.selectedUids.size, state.selectedUids.size),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 // Unseen while searching: the scaffold replaces the title slot with the field.
                 isSearching -> Text("")
-                else -> Text(if (state.selectedAccountEmail == null) stringResource(R.string.unified_inbox_label) else state.selectedFolderName)
+                else -> Text(
+                    if (state.selectedAccountEmail == null) stringResource(R.string.unified_inbox_label) else state.selectedFolderName,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         },
         navigationIcon = {
@@ -177,7 +191,10 @@ fun MessageListScreen(
                 }
             }
             var msgFilter by remember { mutableIntStateOf(0) }
-            Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 com.vayunmathur.library.ui.FilterChip(selected = msgFilter == 0, onClick = { msgFilter = 0 }, label = { Text(stringResource(R.string.all)) })
                 com.vayunmathur.library.ui.FilterChip(selected = msgFilter == 1, onClick = { msgFilter = 1 }, label = { Text(stringResource(R.string.unread)) })
                 com.vayunmathur.library.ui.FilterChip(selected = msgFilter == 2, onClick = { msgFilter = 2 }, label = { Text(stringResource(R.string.attachments)) })
@@ -201,15 +218,21 @@ fun MessageListScreen(
                     }
             }
             if (state.messages.isEmpty() && state.searchQuery.isEmpty() && state.isSyncing) {
-                    // First sync in flight: empty placeholder under the scaffold's
-                    // top indicator, never the empty state.
-                    Box(modifier = Modifier.fillMaxSize())
-                } else if (state.messages.isEmpty() && state.searchQuery.isEmpty()) {
-                    EmptyState(
-                        title = stringResource(R.string.no_messages_found_pull_down_to_refresh),
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                } else {
+                // First sync in flight: empty placeholder under the scaffold's
+                // top indicator, never the empty state.
+                Box(modifier = Modifier.fillMaxSize())
+            } else if (state.messages.isEmpty() && state.searchQuery.isEmpty()) {
+                EmptyState(
+                    title = stringResource(R.string.no_messages),
+                    message = stringResource(R.string.pull_down_to_refresh),
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else if (filteredMessages.isEmpty() && !(state.searchQuery.isNotEmpty() && (state.aiSummaryLoading || state.aiSummary != null))) {
+                EmptyState(
+                    title = stringResource(R.string.no_matching_messages),
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else {
                     LazyColumn(modifier = Modifier.fillMaxSize()) {
                         if (state.searchQuery.isNotEmpty() && (state.aiSummaryLoading || state.aiSummary != null)) {
                             item(key = "ai_summary") {
@@ -259,7 +282,9 @@ fun MessageListScreen(
                                             com.vayunmathur.library.ui.SwipeActionSide.EndToStart ->
                                                 Box(modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp), contentAlignment = Alignment.CenterEnd) { com.vayunmathur.library.ui.IconDelete() }
                                             com.vayunmathur.library.ui.SwipeActionSide.StartToEnd ->
-                                                Box(modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp), contentAlignment = Alignment.CenterStart) { IconMarkRead() }
+                                                Box(modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp), contentAlignment = Alignment.CenterStart) {
+                                                    if (currentMessage.isRead) IconMarkUnread() else IconMarkRead()
+                                                }
                                             else -> {}
                                         }
                                     },
@@ -276,17 +301,31 @@ fun MessageListScreen(
                                         Surface(modifier = Modifier.width(4.dp).fillMaxHeight(), color = if (message.isRead) Color.Transparent else MaterialTheme.colorScheme.primary) {}
                                         ListItem(
                                             leadingContent = null,
-                                            content = { Text(text = message.subject, style = MaterialTheme.typography.bodyLarge, fontWeight = if (message.isRead) androidx.compose.ui.text.font.FontWeight.Normal else androidx.compose.ui.text.font.FontWeight.Bold, modifier = if (subjectKey == null) Modifier else Modifier.sharedText(subjectKey)) },
+                                            content = {
+                                                Text(
+                                                    text = message.subject.ifBlank { stringResource(R.string.no_subject) },
+                                                    style = MaterialTheme.typography.bodyLarge,
+                                                    fontWeight = if (message.isRead) FontWeight.Normal else FontWeight.Bold,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    modifier = if (subjectKey == null) Modifier else Modifier.sharedText(subjectKey),
+                                                )
+                                            },
                                             supportingContent = {
                                                 Column {
-                                                    Text(text = senderDisplayName(message.from), style = MaterialTheme.typography.titleSmall)
+                                                    Text(
+                                                        text = senderDisplayName(message.from),
+                                                        style = MaterialTheme.typography.titleSmall,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis,
+                                                    )
                                                     val preview = remember(message.peekContent) { message.peekContent.take(100) }
                                                     Text(text = preview, style = MaterialTheme.typography.bodySmall, maxLines = 1, color = MaterialTheme.colorScheme.onSurfaceVariant, overflow = TextOverflow.Ellipsis)
                                                 }
                                             },
                                             trailingContent = {
                                                 Column(horizontalAlignment = Alignment.End) {
-                                                    Text(text = message.date.substringBefore(" "), style = MaterialTheme.typography.labelSmall)
+                                                    Text(text = message.date.substringBefore(" "), style = MaterialTheme.typography.labelSmall, maxLines = 1)
                                                     if (message.hasAttachments) IconAttachment(modifier = Modifier.size(16.dp))
                                                 }
                                             },

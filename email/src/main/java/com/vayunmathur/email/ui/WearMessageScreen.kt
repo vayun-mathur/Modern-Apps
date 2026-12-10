@@ -73,7 +73,7 @@ internal fun WearMessageContent(
         } else {
             item {
                 Text(
-                    message.subject.ifBlank { message.sender },
+                    message.subject.ifBlank { message.sender }.ifBlank { stringResource(R.string.no_subject) },
                     style = MaterialTheme.typography.title3,
                     textAlign = TextAlign.Center,
                     maxLines = 2,
@@ -81,15 +81,17 @@ internal fun WearMessageContent(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
                 )
             }
-            item {
-                Text(
-                    message.sender,
-                    style = MaterialTheme.typography.body2,
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
-                )
+            if (message.sender.isNotBlank() && message.subject.isNotBlank()) {
+                item {
+                    Text(
+                        message.sender,
+                        style = MaterialTheme.typography.body2,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                    )
+                }
             }
             val paragraphs = splitWearBodyParagraphs(message.body)
             items(paragraphs) { paragraph ->

@@ -19,6 +19,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.text.htmlEncode
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -85,26 +86,38 @@ internal fun OutboxRow(entry: OutboxEntry, onDelete: () -> Unit) {
                     entry.subject.ifBlank { stringResource(R.string.no_subject) },
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     stringResource(R.string.from, entry.accountEmail),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     stringResource(R.string.to_1, entry.to),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             IconButton(onClick = onDelete) { IconDelete() }
         }
-        if (entry.body.isNotBlank()) {
+        val bodyPreview = if (entry.isHtml) {
+            entry.body.replace(Regex("<[^>]*>"), " ").replace(Regex("\\s+"), " ").trim()
+        } else {
+            entry.body.lineSequence().firstOrNull().orEmpty().trim()
+        }
+        if (bodyPreview.isNotBlank()) {
             Spacer(Modifier.height(4.dp))
             Text(
-                entry.body.lineSequence().firstOrNull().orEmpty(),
+                bodyPreview,
                 style = MaterialTheme.typography.bodyMedium,
                 maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
         }
         if (entry.lastError != null || entry.attemptCount > 0) {
@@ -124,6 +137,8 @@ internal fun OutboxRow(entry: OutboxEntry, onDelete: () -> Unit) {
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = statusColor,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }

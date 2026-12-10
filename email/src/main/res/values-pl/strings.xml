@@ -39,7 +39,6 @@
     <string name="username_is_not_my_email">Nazwa użytkownika nie jest moim adresem e-mail</string>
     <string name="smtp_outgoing">SMTP (wychodzące)</string>
     <string name="imap_incoming">IMAP (przychodzące)</string>
-    <string name="how_to_get_your_app_password">Jak uzyskać hasło do aplikacji</string>
     <string name="no_recent_emails">Brak ostatnich wiadomości e-mail</string>
     <string name="retry">Ponów</string>
     <string name="couldn_t_open_this_eml_file">Nie można otworzyć tego pliku .eml</string>
@@ -97,8 +96,6 @@
     <string name="show">Pokaż</string>
     <string name="e_mail_file">Plik e-mail</string>
     <string name="unknown_error">Nieznany błąd</string>
-    <string name="no_content_1">(Brak zawartości)</string>
-    <string name="no_messages_found_pull_down_to_refresh">Nie znaleziono wiadomości. Przesuń w dół, aby odświeżyć.</string>
     <string name="to_me">do mnie</string>
     <string name="hide_quoted_text">Ukryj cytowany tekst</string>
     <string name="show_quoted_text">Pokaż cytowany tekst</string>

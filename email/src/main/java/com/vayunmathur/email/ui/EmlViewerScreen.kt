@@ -175,12 +175,12 @@ internal fun EmlHeader(from: String, date: String, to: String?, cc: String?, sub
         }
         Column(modifier = Modifier.weight(1f).padding(horizontal = 12.dp)) {
             Text(text = senderName, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(text = date, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (!to.isNullOrBlank()) Text(text = stringResource(R.string.to, to), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (!cc.isNullOrBlank()) Text(text = stringResource(R.string.cc_1, cc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(text = date, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (!to.isNullOrBlank()) Text(text = stringResource(R.string.to, to), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (!cc.isNullOrBlank()) Text(text = stringResource(R.string.cc_1, cc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
-    Text(text = subject, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 16.dp))
+    Text(text = subject, style = MaterialTheme.typography.titleMedium, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 16.dp))
     Spacer(Modifier.height(12.dp))
 }
 
@@ -198,16 +198,25 @@ private fun EmlAttachmentItem(attachment: EmlAttachment) {
     val cannotOpenMsg = stringResource(R.string.no_app_can_open_this_file)
     var opening by remember(attachment.fileName) { mutableStateOf(false) }
 
-    Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text = "${attachment.fileName} · ${humanSize(attachment.bytes.size.toLong())}", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
-        if (!opening) {
-            Text(stringResource(R.string.open), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall, modifier = Modifier.clickable {
+    Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = "${attachment.fileName} · ${humanSize(attachment.bytes.size.toLong())}",
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodySmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        TextButton(
+            onClick = {
                 opening = true
                 openEmlAttachment(context, attachment) { success ->
                     opening = false
                     if (!success) AppMessages.show(cannotOpenMsg)
                 }
-            })
+            },
+            enabled = !opening,
+        ) {
+            Text(stringResource(R.string.open))
         }
     }
 }

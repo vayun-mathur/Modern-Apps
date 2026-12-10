@@ -30,7 +30,6 @@
     <string name="username_is_not_my_email">اسم المستخدم ليس بريدي الإلكتروني</string>
     <string name="smtp_outgoing">SMTP (الصادر)</string>
     <string name="imap_incoming">IMAP (الوارد)</string>
-    <string name="how_to_get_your_app_password">كيفية الحصول على كلمة مرور تطبيق خاصتك</string>
     <string name="security">الأمن:</string>
     <string name="no_recent_emails">لا رسائل بريد حديثة</string>
     <string name="retry">إعادة المحاولة</string>
@@ -76,7 +75,6 @@
     <string name="show">إظهار</string>
     <string name="e_mail_file">ملف البريد الإلكتروني</string>
     <string name="unknown_error">خطأ غير معروف</string>
-    <string name="no_messages_found_pull_down_to_refresh">لم يتم العثور على رسائل. اسحب للأسفل للتحديث.</string>
     <string name="conversation">المحادثة</string>
     <string name="hide_quoted_text">إخفاء النص المقتبس</string>
     <string name="show_quoted_text">إظهار النص المقتبس</string>
@@ -110,7 +108,6 @@
     <string name="open_app_password_help">فتح <xliff:g id="provider" example="Google">%1$s</xliff:g> مساعدة كلمة مرور تطبيق</string>
     <string name="sign_in_with">تسجيل الدخول باستخدام <xliff:g id="provider" example="Microsoft">%1$s</xliff:g></string>
     <string name="attachments_1">المرفقات (<xliff:g id="size" example="2.3 MB">%1$s</xliff:g>)</string>
-    <string name="no_content_1">(بدون محتوى)</string>
     <string name="no_content">(بدون محتوى)</string>
     <string name="no_subject">(بدون موضوع)</string>
     <string name="to_me">إلي أنا</string>

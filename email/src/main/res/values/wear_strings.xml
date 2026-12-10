@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="wear_empty">No mail synced yet. Open Email on your phone to sync this watch.</string>
-    <string name="wear_pending">Waiting for your phone to confirm %1$d change(s)</string>
-    <string name="wear_body_truncated">\u2026 (full text on your phone)</string>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="wear_empty">Open Email on your phone to sync.</string>
+    <plurals name="wear_pending">
+        <item quantity="one">Syncing <xliff:g id="count" example="1">%1$d</xliff:g> change…</item>
+        <item quantity="other">Syncing <xliff:g id="count" example="2">%1$d</xliff:g> changes…</item>
+    </plurals>
+    <string name="wear_body_truncated">\u2026 Full message on phone</string>
     <string name="wear_mark_read">Mark read</string>
     <string name="wear_mark_unread">Mark unread</string>
-    <string name="wear_message_unavailable">Message no longer available</string>
+    <string name="wear_message_unavailable">Message unavailable</string>
 </resources>

@@ -41,7 +41,6 @@ import com.vayunmathur.email.platform.ServerConfig
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Checkbox
-import com.vayunmathur.library.ui.ElevatedCard
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.HorizontalDivider
 import com.vayunmathur.library.ui.IconNavigation
@@ -112,25 +111,26 @@ private fun OutlookOAuthForm(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        ElevatedCard(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(stringResource(R.string.sign_in_with, preset.displayName), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                preset.instructions.forEach { line -> Text("• $line", style = MaterialTheme.typography.bodySmall) }
-            }
-        }
-
         OutlinedTextField(
             value = emailHint,
             onValueChange = { emailHint = it.trim() },
-            label = { Text(stringResource(R.string.email_address_optional)) },
-            placeholder = { Text("Optional — pre-fills Microsoft login") },
+            label = {
+                Text(
+                    stringResource(
+                        if (useAppPassword) R.string.email_address else R.string.email_address_optional,
+                    ),
+                )
+            },
             singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Email,
+                imeAction = if (useAppPassword) ImeAction.Next else ImeAction.Done,
+            ),
             modifier = Modifier.fillMaxWidth(),
         )
 
         Button(
-            onClick = { OutlookOAuth.start(context, emailHint) },
+            onClick = { OutlookOAuth.start(context, emailHint.trim()) },
             modifier = Modifier.fillMaxWidth(),
         ) {
             Text(stringResource(R.string.sign_in_with, preset.displayName))
@@ -232,8 +232,6 @@ private fun PasswordForm(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (preset.instructions.isNotEmpty()) { InstructionsCard(preset = preset) }
-
         OutlinedTextField(value = email, onValueChange = { email = it.trim() }, label = { Text(stringResource(R.string.email_address)) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next), modifier = Modifier.fillMaxWidth())
         if (preset.id == PROVIDER_CUSTOM) {
             Row(
@@ -263,6 +261,12 @@ private fun PasswordForm(
             modifier = Modifier.fillMaxWidth(),
         )
 
+        preset.appPasswordHelpUrl?.let { url ->
+            TextButton(onClick = { openUrl(context, url) }) {
+                Text(stringResource(R.string.open_app_password_help, preset.displayName))
+            }
+        }
+
         if (preset.id == PROVIDER_CUSTOM) {
             Text(stringResource(R.string.imap_incoming), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             AddAccountSection(host = imapHost, onHostChange = { imapHost = it.trim() }, port = imapPort, onPortChange = { imapPort = it.filter(Char::isDigit) }, useSsl = imapUseSsl, onSslChange = { imapUseSsl = it })
@@ -284,14 +288,21 @@ private fun PasswordForm(
             Text(error!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         }
 
+        val customValid = preset.id != PROVIDER_CUSTOM || (
+            imapHost.isNotBlank() &&
+                smtpHost.isNotBlank() &&
+                imapPort.toIntOrNull() in 1..65535 &&
+                smtpPort.toIntOrNull() in 1..65535 &&
+                (!useDifferentUsername || username.isNotBlank())
+            )
         Button(
-            enabled = !working && email.isNotBlank() && password.isNotBlank() && (preset.id != PROVIDER_CUSTOM || (imapHost.isNotBlank() && smtpHost.isNotBlank() && imapPort.isNotBlank() && smtpPort.isNotBlank())),
+            enabled = !working && email.isNotBlank() && password.isNotBlank() && customValid,
             onClick = {
                 error = null; working = true
                 scope.launch {
-                    val imap = preset.imap ?: ServerConfig(imapHost, imapPort.toIntOrNull() ?: 993, imapUseSsl, allowInsecureCerts)
-                    val smtp = preset.smtp ?: ServerConfig(smtpHost, smtpPort.toIntOrNull() ?: 465, smtpUseSsl, allowInsecureCerts)
-                    val result = testAndPersistAccount(context = context, providerId = preset.id, email = email, username = if (useDifferentUsername) username else "", password = password, imap = imap, smtp = smtp)
+                    val imap = preset.imap ?: ServerConfig(imapHost.trim(), imapPort.toIntOrNull() ?: 993, imapUseSsl, allowInsecureCerts)
+                    val smtp = preset.smtp ?: ServerConfig(smtpHost.trim(), smtpPort.toIntOrNull() ?: 465, smtpUseSsl, allowInsecureCerts)
+                    val result = testAndPersistAccount(context = context, providerId = preset.id, email = email.trim(), username = if (useDifferentUsername) username.trim() else "", password = password, imap = imap, smtp = smtp)
                     working = false
                     if (result == null) { AppMessages.show(accountAddedMsg); onAccountAdded() } else error = result
                 }

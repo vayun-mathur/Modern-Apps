@@ -36,7 +36,7 @@ class OAuthActivity : ComponentActivity() {
         val raw = intent?.data
         if (raw == null) {
             Log.status(TAG, "OAuthActivity no data")
-            AppMessages.show("Microsoft sign-in failed: no redirect data", duration = AppMessages.Duration.Indefinite)
+            AppMessages.show(getString(R.string.oauth_sign_in_failed), duration = AppMessages.Duration.Long)
             finish()
             return
         }

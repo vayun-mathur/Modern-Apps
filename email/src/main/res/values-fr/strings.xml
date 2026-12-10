@@ -61,10 +61,8 @@
     <string name="attachments">Pièces jointes</string>
     <string name="remote_images_blocked">Images distantes bloquées</string>
     <string name="to">À : %1$s</string>
-    <string name="no_content_1">(Aucun contenu)</string>
     <string name="imap_incoming">IMAP (entrant)</string>
     <string name="generating_summary">Génération du résumé…</string>
-    <string name="no_messages_found_pull_down_to_refresh">Aucun message trouvé. Faites glisser vers le bas pour actualiser.</string>
     <string name="saved_to_outbox">Enregistré dans la boîte d’envoi : %1$s</string>
     <plurals name="attempts">
         <item quantity="one"><xliff:g id="count" example="2">%1$s</xliff:g> tentative</item>
@@ -104,7 +102,6 @@
     <string name="download_failed">Échec du téléchargement : %1$s</string>
     <string name="unblock">Débloquer</string>
     <string name="no_recent_emails">Aucun e-mail récent</string>
-    <string name="how_to_get_your_app_password">Comment obtenir votre mot de passe d’application</string>
     <string name="enter_imap_smtp_server_details_manually">Saisissez manuellement les informations des serveurs IMAP et SMTP</string>
     <string name="security">Sécurité :</string>
     <string name="show">Afficher</string>

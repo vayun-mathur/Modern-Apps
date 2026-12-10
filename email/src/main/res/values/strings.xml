@@ -1,10 +1,10 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_name">Email</string>
-    <string name="email_widget_description">Recent messages from your unified inbox - tap to open Email</string>
+    <string name="email_widget_description">Recent messages from your unified inbox</string>
 
     <string name="all_accounts">All Accounts</string>
     <string name="add_account">Add Account</string>
-    <string name="logout_current_account">Logout Current Account</string>
+    <string name="logout_current_account">Log out</string>
     <plurals name="selected_count"><item quantity="one"><xliff:g id="count" example="3">%1$d</xliff:g> selected</item><item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> selected</item></plurals>
     <string name="reply">Reply</string>
     <string name="forward">Forward</string>
@@ -43,7 +43,6 @@
     <string name="username_is_not_my_email">Username is not my email</string>
     <string name="smtp_outgoing">SMTP (outgoing)</string>
     <string name="imap_incoming">IMAP (incoming)</string>
-    <string name="how_to_get_your_app_password">How to get your app password</string>
     <string name="security">Security:</string>
     <string name="no_recent_emails">No recent emails</string>
     <string name="retry">Retry</string>
@@ -78,7 +77,7 @@
     <string name="remote_images_blocked">Remote images blocked</string>
     <string name="reading">Reading</string>
     <string name="load_remote_images">Load remote images</string>
-    <string name="load_remote_images_summary">Show images hosted on the web without asking. Senders can use these to tell when you opened a message.</string>
+    <string name="load_remote_images_summary">Load web images automatically (senders may track opens)</string>
     <string name="cc_bcc">Cc/Bcc</string>
     <string name="blocked_senders">Blocked senders</string>
     <string name="inline_images">Inline images (<xliff:g id="count" example="2">%1$s</xliff:g> - <xliff:g id="size" example="1.2 MB">%2$s</xliff:g>)</string>
@@ -103,21 +102,22 @@
     <string name="block_sender">Block sender</string>
 
     <string name="choose_your_email_provider">Choose your email provider</string>
-    <string name="enter_imap_smtp_server_details_manually">Enter IMAP/SMTP server details manually</string>
+    <string name="enter_imap_smtp_server_details_manually">Manual IMAP/SMTP setup</string>
     <string name="app_password">App password</string>
     <string name="password">Password</string>
     <string name="hide">Hide</string>
     <string name="show">Show</string>
     <string name="e_mail_file">E-mail file</string>
     <string name="unknown_error">Unknown error</string>
-    <string name="no_content_1">(No content)</string>
-    <string name="no_messages_found_pull_down_to_refresh">No messages found. Pull down to refresh.</string>
+    <string name="no_messages">No messages</string>
+    <string name="pull_down_to_refresh">Pull down to refresh</string>
+    <string name="no_matching_messages">No matching messages</string>
     <string name="conversation">Conversation</string>
     <string name="to_me">to me</string>
     <string name="hide_quoted_text">Hide quoted text</string>
     <string name="show_quoted_text">Show quoted text</string>
-    <string name="no_content">(No Content)</string>
-    <string name="total_attachment_size_exceeds_25_mb_many">Total attachment size exceeds 25 MB; many providers will reject it.</string>
+    <string name="no_content">(No content)</string>
+    <string name="total_attachment_size_exceeds_25_mb_many">Over 25 MB — providers may reject it.</string>
     <string name="outbox_is_empty">Outbox is empty</string>
     <string name="no_subject">(no subject)</string>
     <string name="from">From <xliff:g id="account" example="me@example.com">%1$s</xliff:g></string>
@@ -157,12 +157,27 @@
     <string name="font_family">Font family</string>
     <string name="clear_formatting">Clear formatting</string>
     <string name="allow_insecure_certificates">Allow insecure certificates</string>
-    <string name="allow_insecure_certificates_summary">Warning: accepts any certificate for this account\'s mail servers, including invalid or self-signed ones. Anyone on the network could intercept this account\'s mail and password. Only enable for a trusted self-hosted server.</string>
-    <string name="password_needed_after_restore">Password needed — this account was restored without its password. Enter the app password to reconnect.</string>
+    <string name="allow_insecure_certificates_summary">Trust invalid or self-signed certificates (insecure).</string>
+    <string name="password_needed_after_restore">Restored account — enter password to reconnect.</string>
     <string name="save_password">Save password</string>
     <string name="password_saved">Password saved</string>
-    <string name="accounts_restored_need_password">Your accounts were restored. Sign in again for each account (app password in Settings) to reconnect.</string>
+    <string name="accounts_restored_need_password">Accounts restored — re-enter passwords in Settings.</string>
     <string name="email_sync_channel_name">Background email sync</string>
-    <string name="email_sync_channel_desc">Keeps an IMAP connection open so new mail arrives instantly.</string>
+    <string name="email_sync_channel_desc">Keeps IMAP open for instant new mail.</string>
     <string name="unified_inbox_label">Unified Inbox</string>
+    <string name="message_deleted">Message deleted</string>
+    <string name="saved_as_eml">Saved as .eml</string>
+    <string name="save_failed">Save failed: <xliff:g id="error" example="Disk full">%1$s</xliff:g></string>
+    <string name="unsubscribed">Unsubscribed</string>
+    <string name="unsubscribe_failed">Unsubscribe failed</string>
+    <string name="unsubscribe_confirm_post">Send an unsubscribe request to the sender?</string>
+    <string name="unsubscribe_confirm_web">Open the unsubscribe page in your browser?</string>
+    <string name="unsubscribe_confirm_mail">Compose an unsubscribe email to <xliff:g id="address" example="unsub@example.com">%1$s</xliff:g>?</string>
+    <string name="me_label">me</string>
+    <string name="oauth_sign_in_failed">Microsoft sign-in failed</string>
+    <string name="new_mail_channel_desc">New mail for <xliff:g id="email" example="me@example.com">%1$s</xliff:g></string>
+    <plurals name="new_messages_count">
+        <item quantity="one">1 new message</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> new messages</item>
+    </plurals>
 </resources>

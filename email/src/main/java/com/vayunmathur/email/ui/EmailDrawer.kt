@@ -80,7 +80,13 @@ internal fun EmailDrawerContent(
                 )
                 accounts.forEach { account ->
                     NavigationDrawerItem(
-                        label = { Text(account.email) },
+                        label = {
+                            Text(
+                                account.email,
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            )
+                        },
                         selected = account.email == selectedAccountEmail,
                         onClick = { onSelectAccount(account.email) },
                         icon = {

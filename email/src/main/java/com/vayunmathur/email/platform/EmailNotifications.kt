@@ -49,7 +49,7 @@ object EmailNotifications {
             channelId(accountEmail),
             accountEmail,
             NotificationManager.IMPORTANCE_DEFAULT,
-            "New mail for $accountEmail",
+            context.getString(R.string.new_mail_channel_desc, accountEmail),
         ) {
             setShowBadge(true)
         }
@@ -182,13 +182,14 @@ object EmailNotifications {
             count = ordered.size
             latestWhen = ordered.maxOfOrNull { it.dateMillis }?.takeIf { it > 0L }
                 ?: System.currentTimeMillis()
+            val noSubject = context.getString(R.string.no_subject)
             lines = ordered.asReversed().map { msg ->
                 val sender = msg.from.substringBefore("<").trim().ifEmpty { msg.from }
-                "$sender: ${msg.subject.ifBlank { "(no subject)" }}"
+                "$sender: ${msg.subject.ifBlank { noSubject }}"
             }
         }
 
-        val title = if (count == 1) "1 new message" else "$count new messages"
+        val title = context.resources.getQuantityString(R.plurals.new_messages_count, count, count)
         val style = NotificationCompat.InboxStyle()
             .setBigContentTitle(title)
             .setSummaryText(accountEmail)
@@ -259,10 +260,11 @@ object EmailNotifications {
         val previewSnippet = msg.peekContent.ifBlank {
             if (msg.body.isNullOrBlank()) "" else msg.previewText(BODY_SNIPPET_LEN)
         }
+        val noSubject = context.getString(R.string.no_subject)
         return NotificationCompat.Builder(context, channelId(accountEmail))
             .setSmallIcon(R.drawable.ic_notification_mail)
             .setContentTitle(msg.from.substringBefore("<").trim().ifEmpty { msg.from })
-            .setContentText(msg.subject.ifBlank { "(no subject)" })
+            .setContentText(msg.subject.ifBlank { noSubject })
             .setSubText(accountEmail)
             .setWhen(if (msg.dateMillis > 0L) msg.dateMillis else System.currentTimeMillis())
             .setShowWhen(true)
@@ -271,7 +273,7 @@ object EmailNotifications {
             .setSortKey(sortKey(msg))
             .addAction(
                 0,
-                "Mark read",
+                context.getString(R.string.wear_mark_read),
                 actionPi(
                     EmailNotificationActionReceiver.ACTION_MARK_READ,
                     nId * ACTION_ID_MULTIPLIER + MARK_READ_OFFSET,
@@ -279,7 +281,7 @@ object EmailNotifications {
             )
             .addAction(
                 0,
-                "Delete",
+                context.getString(R.string.action_delete),
                 actionPi(
                     EmailNotificationActionReceiver.ACTION_DELETE,
                     nId * ACTION_ID_MULTIPLIER + DELETE_OFFSET,
@@ -288,7 +290,7 @@ object EmailNotifications {
             .setStyle(
                 NotificationCompat.BigTextStyle().bigText(
                     buildString {
-                        append(msg.subject.ifBlank { "(no subject)" })
+                        append(msg.subject.ifBlank { noSubject })
                         if (previewSnippet.isNotBlank()) {
                             append("\n\n")
                             append(previewSnippet.take(BODY_SNIPPET_LEN))

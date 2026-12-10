@@ -33,7 +33,6 @@
     <string name="username_is_not_my_email">Kasutajanimi pole minu e-posti aadress</string>
     <string name="smtp_outgoing">SMTP (saadetavad kirjad)</string>
     <string name="imap_incoming">IMAP (saabuvad kirjad)</string>
-    <string name="how_to_get_your_app_password">Kust leiad oma rakenduse salasõna</string>
     <string name="app_password">Rakenduse salasõna</string>
     <string name="password">Salasõna</string>
     <string name="open">Ava</string>
@@ -54,8 +53,6 @@
     <string name="show">Näita</string>
     <string name="e_mail_file">E-kirja fail</string>
     <string name="unknown_error">Tundmatu viga</string>
-    <string name="no_content_1">(Sisu puudub)</string>
-    <string name="no_messages_found_pull_down_to_refresh">Ühtegi kirja ei leidu. Andmete uuendamiseks viipa ülalt alla.</string>
     <string name="conversation">Vestlus</string>
     <string name="sign_in_with">Logi sisse teenusega: <xliff:g id="provider" example="Microsoft">%1$s</xliff:g></string>
     <string name="security">Turvalisus:</string>

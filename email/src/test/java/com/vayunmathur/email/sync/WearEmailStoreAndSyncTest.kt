@@ -454,7 +454,7 @@ class WearEmailStoreAndSyncTest {
                 onToggleRead = { _, _ -> },
             )
         }
-        composeRule.onNodeWithText("Message no longer available").assertExists()
+        composeRule.onNodeWithText("Message unavailable").assertExists()
     }
 
     @Test
@@ -466,7 +466,7 @@ class WearEmailStoreAndSyncTest {
                 onToggleRead = { _, _ -> },
             )
         }
-        composeRule.onNodeWithText("No mail synced yet. Open Email on your phone to sync this watch.").assertExists()
+        composeRule.onNodeWithText("Open Email on your phone to sync.").assertExists()
     }
 
     @Test

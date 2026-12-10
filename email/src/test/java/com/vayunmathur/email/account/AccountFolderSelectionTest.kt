@@ -63,7 +63,6 @@ class AccountFolderSelectionTest {
         assertTrue(ids.none { it.isBlank() })
         assertEquals(ids.size, ids.toSet().size)
         assertTrue(PROVIDER_PRESETS.all { it.displayName.isNotBlank() })
-        assertTrue(PROVIDER_PRESETS.all { it.instructions.isNotEmpty() })
     }
 
     @Test

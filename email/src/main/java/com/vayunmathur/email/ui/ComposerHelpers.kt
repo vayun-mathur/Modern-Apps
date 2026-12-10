@@ -23,8 +23,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import androidx.core.graphics.toColorInt
 import com.vayunmathur.email.R
 import com.vayunmathur.email.ui.composer.EmailHtmlEditorController
@@ -68,7 +70,7 @@ internal fun EmailComposerFormatToolbar(
 
     val headingLevel = controller.getCurrentHeadingLevel()
     val headingLabel = when (headingLevel) {
-        1 -> "H1"; 2 -> "H2"; 3 -> "H3"; else -> "Normal"
+        1 -> "H1"; 2 -> "H2"; 3 -> "H3"; else -> stringResource(R.string.normal)
     }
     val alignCss = controller.getCurrentAlignment()
     val blockquoteActive = controller.isBlockquoteActive()
@@ -208,7 +210,7 @@ internal fun EmailComposerFormatToolbar(
     if (colorDialog != 0) {
         val isForeground = colorDialog == 1
         EmailColorPickerDialog(
-            title = if (isForeground) "Text color" else "Highlight",
+            title = stringResource(if (isForeground) R.string.text_color else R.string.highlight),
             onDismiss = { colorDialog = 0 },
             onColorSelected = { colorInt ->
                 if (isForeground) {
@@ -269,6 +271,7 @@ private fun EmailColorPickerDialog(
                                         else Color(colorInt),
                                         shape = androidx.compose.foundation.shape.CircleShape,
                                     )
+                                    .semantics { contentDescription = label }
                                     .clickable { onColorSelected(colorInt) },
                                 contentAlignment = Alignment.Center,
                             ) {

@@ -16,9 +16,12 @@ fun UnsubscribeDialogContent(
     onConfirm: () -> Unit,
 ) {
     val (message, confirmLabel) = when (method) {
-        is UnsubscribeMethod.OneClickPost -> "Send an unsubscribe request to the sender?" to "Unsubscribe"
-        is UnsubscribeMethod.OpenWeb -> "Open the unsubscribe page in your browser?" to "Open"
-        is UnsubscribeMethod.SendMail -> "Compose an unsubscribe email to ${method.address}?" to "Compose"
+        is UnsubscribeMethod.OneClickPost ->
+            stringResource(R.string.unsubscribe_confirm_post) to stringResource(R.string.unsubscribe)
+        is UnsubscribeMethod.OpenWeb ->
+            stringResource(R.string.unsubscribe_confirm_web) to stringResource(R.string.open)
+        is UnsubscribeMethod.SendMail ->
+            stringResource(R.string.unsubscribe_confirm_mail, method.address) to stringResource(R.string.compose)
     }
     AlertDialog(
         onDismissRequest = onDismiss,
