@@ -92,7 +92,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/clock/ui/TimerScreen.kt
 - com/vayunmathur/clock/ui/StopwatchPage.kt
 - com/vayunmathur/clock/ui/StopwatchScreen.kt
-- com/vayunmathur/clock/ui/InitialPermissionsScreen.kt
+- com/vayunmathur/clock/ui/FullscreenRevokedBanner.kt
 - com/vayunmathur/clock/ui/components/AlarmCard.kt
 - com/vayunmathur/clock/ui/components/AlarmOptionControls.kt
 - com/vayunmathur/clock/ui/components/AlarmRingingScreen.kt
@@ -120,8 +120,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 ### intents/ + widget/ — assistant hooks and widgets
 - com/vayunmathur/clock/intents/SetAlarmIntent.kt
 - com/vayunmathur/clock/intents/SetTimerIntent.kt
-- com/vayunmathur/clock/widget/AnalogClockGlanceWidget.kt
-- com/vayunmathur/clock/widget/AnalogClockWidgetProvider.kt
+- com/vayunmathur/clock/widget/AnalogClockGlanceWidget.kt — widget + `AnalogClockWidgetProvider` receiver
 
 ## Verify (this module only)
 ```

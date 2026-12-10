@@ -27,7 +27,6 @@
     <string name="label_new_timer">Nuovo timer</string>
     <string name="field_label">Etichetta</string>
     <string name="select_cities_title">Seleziona città</string>
-    <string name="search_city_hint">Cerca città o regione…</string>
     <string name="time_am">AM</string>
     <string name="time_pm">PM</string>
     <string name="analog_clock_widget_label">Orologio analogico</string>

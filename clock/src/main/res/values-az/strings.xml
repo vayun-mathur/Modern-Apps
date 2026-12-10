@@ -33,7 +33,6 @@
     <string name="label_new_timer">Yeni taymer</string>
     <string name="field_label">Etiket</string>
     <string name="select_cities_title">Şəhərləri seçin</string>
-    <string name="search_city_hint">Şəhər və ya bölgə axtarın…</string>
     <string name="time_am">Səhər</string>
     <string name="time_pm">Axşam</string>
     <string name="grant_notifications_permission">Bildirişlərə icazə verin</string>

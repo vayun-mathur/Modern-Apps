@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.material.Chip
@@ -54,7 +55,7 @@ fun WearAlarmDetailScreen(store: WearClockStore, alarmId: Long, onBack: () -> Un
             nowMillis,
         )
     }
-    ScalingLazyColumn {
+    ScalingLazyColumn(contentPadding = WEAR_DETAIL_LIST_CONTENT_PADDING) {
         item {
             Text(
                 stringResource(R.string.wear_alarms),
@@ -78,18 +79,23 @@ fun WearAlarmDetailScreen(store: WearClockStore, alarmId: Long, onBack: () -> Un
                     formatWearAlarmTime(alarm.hour, alarm.minute, is24Hour),
                     style = MaterialTheme.typography.display2,
                     textAlign = TextAlign.Center,
+                    maxLines = 1,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
                 )
             }
-            item {
-                val detail = listOf(alarm.label, formatWearAlarmDays(alarm.daysMask))
-                    .filter { it.isNotBlank() }.joinToString(" · ")
-                Text(
-                    detail,
-                    style = MaterialTheme.typography.body2,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-                )
+            val detail = listOf(alarm.label, formatWearAlarmDays(alarm.daysMask))
+                .filter { it.isNotBlank() }.joinToString(" · ")
+            if (detail.isNotBlank()) {
+                item {
+                    Text(
+                        detail,
+                        style = MaterialTheme.typography.body2,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                    )
+                }
             }
             item {
                 Text(
@@ -118,7 +124,13 @@ fun WearAlarmDetailScreen(store: WearClockStore, alarmId: Long, onBack: () -> Un
                 item {
                     Chip(
                         onClick = { WearLinkBridge.rearmFromStore(context) },
-                        label = { Text(stringResource(R.string.wear_rearm), maxLines = 1) },
+                        label = {
+                            Text(
+                                stringResource(R.string.wear_rearm),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
                         colors = ChipDefaults.primaryChipColors(),
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
                     )
@@ -137,7 +149,11 @@ fun WearAlarmDetailScreen(store: WearClockStore, alarmId: Long, onBack: () -> Un
                                 }
                             },
                             label = {
-                                Text(stringResource(R.string.wear_exact_settings), maxLines = 1)
+                                Text(
+                                    stringResource(R.string.wear_exact_settings),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
                             },
                             colors = ChipDefaults.secondaryChipColors(),
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),

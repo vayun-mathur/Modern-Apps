@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -180,7 +181,7 @@ fun WearTimersScreen(
                         note = scheduleFailedText
                     }
                 },
-                label = { Text(formatWatchDuration(preset), maxLines = 1) },
+                label = { Text(formatWatchDuration(preset), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 colors = ChipDefaults.secondaryChipColors(),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
             )
@@ -211,8 +212,8 @@ private fun WearTimerStatusChip(
         }
     Chip(
         onClick = if (timer.running && !isFinished) onPause else onResumeOrRestart,
-        label = { Text(status, maxLines = 1) },
-        secondaryLabel = { Text(actionLabel, maxLines = 1) },
+        label = { Text(status, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        secondaryLabel = { Text(actionLabel, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         colors = ChipDefaults.secondaryChipColors(),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
     )

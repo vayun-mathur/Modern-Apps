@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -14,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import android.media.RingtoneManager
 import com.vayunmathur.clock.R
@@ -48,7 +50,11 @@ fun AlarmOptionControls(
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         OptionRow(label = stringResource(R.string.sound)) {
             TextButton(onClick = onRingtoneClick) {
-                Text(ringtoneTitle(context, ringtoneUri, RingtoneManager.TYPE_ALARM))
+                Text(
+                    ringtoneTitle(context, ringtoneUri, RingtoneManager.TYPE_ALARM),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
         OptionRow(label = stringResource(R.string.vibrate)) {
@@ -56,8 +62,8 @@ fun AlarmOptionControls(
         }
         OptionRow(label = stringResource(R.string.snooze_length)) {
             OptionDropdown(
-                value = "$snoozeMinutes min",
-                options = SNOOZE_OPTIONS.map { it to "$it min" },
+                value = stringResource(R.string.snooze_minutes_format, snoozeMinutes),
+                options = SNOOZE_OPTIONS.map { it to context.getString(R.string.snooze_minutes_format, it) },
                 onSelect = onSnoozeChange,
             )
         }
@@ -78,7 +84,13 @@ private fun OptionRow(label: String, trailing: @Composable () -> Unit) {
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label, style = MaterialTheme.typography.bodyLarge)
+        Text(
+            label,
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.weight(1f).padding(end = 8.dp),
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
         trailing()
     }
 }
@@ -87,7 +99,9 @@ private fun OptionRow(label: String, trailing: @Composable () -> Unit) {
 private fun OptionDropdown(value: String, options: List<Pair<Int, String>>, onSelect: (Int) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     Box {
-        TextButton(onClick = { expanded = true }) { Text(value) }
+        TextButton(onClick = { expanded = true }) {
+            Text(value, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             options.forEach { (key, text) ->
                 SelectableDropdownMenuItem(

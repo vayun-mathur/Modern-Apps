@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -46,11 +47,17 @@ fun FullscreenRevokedBanner(modifier: Modifier = Modifier) {
     if (!revoked) return
     Card(modifier = modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
         ListItem(
-            headlineContent = { Text(stringResource(R.string.alarm_fullscreen_revoked)) },
+            headlineContent = {
+                Text(
+                    stringResource(R.string.alarm_fullscreen_revoked),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
             leadingContent = { IconAlarm() },
             trailingContent = {
                 TextButton(onClick = { SpecialAccess.requestFullScreenIntent(context) }) {
-                    Text(stringResource(R.string.action_open_settings))
+                    Text(stringResource(R.string.action_open_settings), maxLines = 1)
                 }
             },
         )

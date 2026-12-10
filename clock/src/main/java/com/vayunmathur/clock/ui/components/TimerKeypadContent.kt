@@ -6,12 +6,18 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -20,9 +26,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.clock.R
 import com.vayunmathur.library.ui.IconButton
@@ -46,32 +53,44 @@ fun TimerKeypadContent(
 ) {
     var input by remember { mutableStateOf(initialInput) }
     var timerName by remember { mutableStateOf("") }
+    val focusManager = LocalFocusManager.current
 
     Column(
-        modifier = Modifier.fillMaxSize().padding(paddingValues).padding(horizontal = 32.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(paddingValues)
+            .padding(horizontal = 32.dp, vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceEvenly
     ) {
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.Center) {
             val padded = input.padStart(6, '0')
             TimeUnitDisplay(padded.substring(0, 2), "h", input.length >= 5)
-            androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(8.dp))
             TimeUnitDisplay(padded.substring(2, 4), "m", input.length >= 3)
-            androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(8.dp))
             TimeUnitDisplay(padded.substring(4, 6), "s", input.isNotEmpty())
         }
 
         OutlinedTextField(
             value = timerName,
             onValueChange = { timerName = it },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.widthIn(max = 360.dp).fillMaxWidth(),
             placeholder = { Text(stringResource(R.string.timer_name_optional)) },
             singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.PersonName),
+            keyboardOptions = KeyboardOptions(
+                capitalization = KeyboardCapitalization.Sentences,
+                imeAction = ImeAction.Done,
+            ),
+            keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
         )
 
         val appendDigits: (String) -> Unit = { input = (input + it).takeLast(6).trimStart('0') }
-        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(
+            modifier = Modifier.widthIn(max = 360.dp).fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
             KeypadRow("1", "2", "3", appendDigits)
             KeypadRow("4", "5", "6", appendDigits)
             KeypadRow("7", "8", "9", appendDigits)
@@ -82,7 +101,7 @@ fun TimerKeypadContent(
             }
         }
 
-        Box(modifier = Modifier.fillMaxWidth()) {
+        Box(modifier = Modifier.widthIn(max = 360.dp).fillMaxWidth()) {
             if (showCancel) {
                 IconButton(
                     onClick = onCancel,
@@ -97,7 +116,7 @@ fun TimerKeypadContent(
                 (h.hours + m.minutes + s.seconds)
             }
             IconButton(
-                onClick = { if (duration.inWholeSeconds > 0) onStart(duration, timerName) },
+                onClick = { if (duration.inWholeSeconds > 0) onStart(duration, timerName.trim()) },
                 enabled = duration.inWholeSeconds > 0,
                 modifier = Modifier.align(Alignment.Center).size(80.dp).clip(CircleShape).background(if (duration.inWholeSeconds > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant)
             ) {

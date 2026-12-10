@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
@@ -125,6 +126,7 @@ private fun WearAlarmChip(
             Text(
                 "${formatWearAlarmTime(alarm.hour, alarm.minute, is24Hour)} · $status",
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         },
         secondaryLabel = {
@@ -132,7 +134,7 @@ private fun WearAlarmChip(
                 listOf(alarm.label, formatWearAlarmDays(alarm.daysMask))
                     .filter { it.isNotBlank() }
                     .joinToString(" · ")
-            Text(detail, maxLines = 1)
+            Text(detail, maxLines = 1, overflow = TextOverflow.Ellipsis)
         },
         colors = ChipDefaults.secondaryChipColors(),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),

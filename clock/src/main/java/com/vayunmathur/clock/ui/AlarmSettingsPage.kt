@@ -9,17 +9,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.clock.R
 import com.vayunmathur.clock.Route
-import com.vayunmathur.clock.ui.components.AlarmOptionControls
 import com.vayunmathur.clock.platform.ClockViewModel
-import com.vayunmathur.library.ui.DetailScaffold
+import com.vayunmathur.clock.ui.components.GRADUAL_OPTIONS
+import com.vayunmathur.clock.ui.components.SNOOZE_OPTIONS
+import com.vayunmathur.clock.ui.components.gradualLabel
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
-import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.SettingsPage
 import com.vayunmathur.library.ui.ringtonePickerIntent
 import com.vayunmathur.library.ui.ringtonePickerResult
+import com.vayunmathur.library.ui.ringtoneTitle
 import com.vayunmathur.library.util.DataStoreUtils
 import com.vayunmathur.library.util.NavBackStack
 import kotlinx.coroutines.launch
@@ -96,24 +98,36 @@ internal fun AlarmSettingsContent(
     onSnoozeChange: (Int) -> Unit,
     onGradualChange: (Int) -> Unit,
 ) {
-    DetailScaffold(
+    val context = LocalContext.current
+    SettingsPage(
         title = stringResource(R.string.alarm_settings),
         onNavigateBack = onNavigateBack,
     ) {
-        Text(
-            stringResource(R.string.defaults_for_new_alarms),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.primary,
-        )
-        AlarmOptionControls(
-            ringtoneUri = ringtoneUri,
-            vibrate = vibrate,
-            snoozeMinutes = snoozeMinutes,
-            gradualVolumeSeconds = gradualVolumeSeconds,
-            onRingtoneClick = onRingtoneClick,
-            onVibrateChange = onVibrateChange,
-            onSnoozeChange = onSnoozeChange,
-            onGradualChange = onGradualChange,
-        )
+        Section(title = stringResource(R.string.defaults_for_new_alarms)) {
+            Action(
+                title = stringResource(R.string.sound),
+                description = ringtoneTitle(context, ringtoneUri, RingtoneManager.TYPE_ALARM),
+                onClick = onRingtoneClick,
+            )
+            Toggle(
+                title = stringResource(R.string.vibrate),
+                checked = vibrate,
+                onCheckedChange = onVibrateChange,
+            )
+            Choice(
+                title = stringResource(R.string.snooze_length),
+                selected = snoozeMinutes,
+                options = SNOOZE_OPTIONS,
+                label = { context.getString(R.string.snooze_minutes_format, it) },
+                onSelect = onSnoozeChange,
+            )
+            Choice(
+                title = stringResource(R.string.gradually_increase_volume),
+                selected = gradualVolumeSeconds,
+                options = GRADUAL_OPTIONS,
+                label = { gradualLabel(context, it) },
+                onSelect = onGradualChange,
+            )
+        }
     }
 }

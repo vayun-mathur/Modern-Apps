@@ -24,7 +24,6 @@
     <string name="label_new_timer">Nouveau minuteur</string>
     <string name="field_label">Libellé</string>
     <string name="select_cities_title">Sélectionner des villes</string>
-    <string name="search_city_hint">Rechercher une ville ou région…</string>
     <string name="time_am">AM</string>
     <string name="time_pm">PM</string>
     <string name="grant_notifications_permission">Autoriser les notifications</string>

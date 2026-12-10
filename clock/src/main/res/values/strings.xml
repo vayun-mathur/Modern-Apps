@@ -24,7 +24,7 @@
     <!-- Foreground service notification title while alarm is ringing -->
     <string name="alarm_ringing_notification_title">Alarm is Ringing</string>
     <!-- AlarmReceiver: fallback line when USE_FULL_SCREEN_INTENT is denied and only a heads-up shows -->
-    <string name="alarm_missing_fullscreen_text">Tap to open \u2014 full-screen alarm permission is off</string>
+    <string name="alarm_missing_fullscreen_text">Tap to open \u2014 full-screen alerts off</string>
 
     <!-- Notification channels: visible in system notification settings -->
     <!-- System channel name for ongoing timers countdown notification -->
@@ -38,11 +38,11 @@
     <!-- System channel name for alarm notifications -->
     <string name="channel_alarms_name">Alarms</string>
     <!-- System channel description for alarm notifications, bypasses DND -->
-    <string name="channel_alarms_description">Notifications for scheduled alarms</string>
+    <string name="channel_alarms_description">Scheduled alarms</string>
     <!-- System channel name for the silent notification shown while an alarm is already ringing -->
     <string name="channel_alarm_playing_name">Alarm in progress</string>
     <!-- System channel description for the silent notification shown while an alarm is ringing -->
-    <string name="channel_alarm_playing_description">Shown while an alarm is sounding</string>
+    <string name="channel_alarm_playing_description">Active ringing alarm</string>
     <!-- System channel name for stopwatch -->
     <string name="channel_stopwatch_name">Stopwatch</string>
     <!-- System channel description for stopwatch notification -->
@@ -97,8 +97,10 @@
     <!-- SelectTimeZonesDialog: world clock city picker -->
     <!-- Dialog title: select cities for world clock -->
     <string name="select_cities_title">Select Cities</string>
-    <!-- Search field hint inside timezone/city picker -->
-    <string name="search_city_hint">Search city or region…</string>
+    <!-- Empty state when search matches no cities -->
+    <string name="no_matching_cities">No matching cities</string>
+    <!-- Empty state CTA button to add first world clock city -->
+    <string name="add_city">Add city</string>
 
     <!-- Time indicators: AM/PM suffix in ClockPage -->
     <!-- Morning time indicator -->
@@ -108,7 +110,7 @@
     <!-- MainActivity: permission onboarding button to grant notification permission -->
     <string name="grant_notifications_permission">Grant Notifications Permission</string>
     <!-- MainActivity: persistent banner while the full-screen alarm permission is revoked (API 34+) -->
-    <string name="alarm_fullscreen_revoked">Full-screen alarms are off \u2014 ringing alarms won\u2019t pop up over the lock screen</string>
+    <string name="alarm_fullscreen_revoked">Full-screen alarms are off</string>
     <!-- MainActivity: action that opens the full-screen-intent settings page -->
     <string name="action_open_settings">Open settings</string>
 
@@ -116,7 +118,7 @@
     <!-- Widget picker label for analog clock widget -->
     <string name="analog_clock_widget_label">Analog Clock</string>
     <!-- Widget picker description for analog clock widget, shown in widget gallery -->
-    <string name="analog_clock_widget_description">Material You analog clock - tap to open the clock</string>
+    <string name="analog_clock_widget_description">Analog clock \u2014 tap to open</string>
 
     <!-- AlarmSettingsPage -->
     <!-- TopAppBar title for alarm settings screen -->
@@ -130,5 +132,11 @@
     <string name="sound">Sound</string>
     <string name="vibrate">Vibrate</string>
     <string name="snooze_length">Snooze length</string>
+    <string name="snooze_minutes_format"><xliff:g id="minutes" example="5">%1$d</xliff:g> min</string>
     <string name="gradually_increase_volume">Gradually increase volume</string>
+
+    <!-- TimerCard state badges -->
+    <string name="timer_state_completed">Completed</string>
+    <string name="timer_state_running">Running</string>
+    <string name="timer_state_paused">Paused</string>
 </resources>

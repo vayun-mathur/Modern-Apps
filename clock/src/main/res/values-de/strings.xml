@@ -25,7 +25,6 @@
     <string name="label_new_timer">Neuer Timer</string>
     <string name="field_label">Label</string>
     <string name="select_cities_title">Städte auswählen</string>
-    <string name="search_city_hint">Suche nach Stadt oder Region…</string>
     <string name="grant_notifications_permission">Erlaube Benachrichtigungen</string>
     <string name="time_am">morgens</string>
     <string name="time_pm">abends</string>

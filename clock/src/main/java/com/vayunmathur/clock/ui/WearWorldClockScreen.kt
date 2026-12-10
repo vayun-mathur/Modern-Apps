@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -104,9 +105,13 @@ private fun WearWorldClockRow(
     Chip(
         onClick = {},
         enabled = false,
-        label = { Text(clock.city, maxLines = 1) },
+        label = { Text(clock.city, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         secondaryLabel = {
-            Text(formatWearAlarmTime(local.hour, local.minute, is24Hour), maxLines = 1)
+            Text(
+                formatWearAlarmTime(local.hour, local.minute, is24Hour),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         },
         colors = ChipDefaults.secondaryChipColors(),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),

@@ -25,7 +25,6 @@
     <string name="label_new_timer">Uus taimer</string>
     <string name="field_label">Silt</string>
     <string name="select_cities_title">Vali linnad</string>
-    <string name="search_city_hint">Otsi linna või piirkonda…</string>
     <string name="time_am">el (AM)</string>
     <string name="time_pm">pl (PM)</string>
     <string name="grant_notifications_permission">Anna õigused teavituste saatmiseks</string>

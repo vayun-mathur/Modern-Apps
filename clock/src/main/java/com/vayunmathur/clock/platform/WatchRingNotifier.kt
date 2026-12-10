@@ -58,7 +58,7 @@ object WatchRingNotifier {
             manager.createNotificationChannel(
                 NotificationChannel(CHANNEL_ID, "Ringing", NotificationManager.IMPORTANCE_HIGH)
                     .apply {
-                        description = "Alarms and timers ringing on this watch"
+                        description = "Watch alarms and timers"
                         setBypassDnd(true)
                         setSound(alarmSound, alarmAttributes)
                         enableVibration(true)
@@ -73,7 +73,7 @@ object WatchRingNotifier {
                     "Ringing (no vibration)",
                     NotificationManager.IMPORTANCE_HIGH,
                 ).apply {
-                    description = "Alarms ringing on this watch without vibration"
+                    description = "Watch alarms without vibration"
                     setBypassDnd(true)
                     setSound(alarmSound, alarmAttributes)
                     enableVibration(false)
@@ -88,7 +88,7 @@ object WatchRingNotifier {
                     "Active ring service",
                     NotificationManager.IMPORTANCE_HIGH,
                 ).apply {
-                    description = "Ongoing notification while a watch alarm or timer is ringing"
+                    description = "Active watch alarm"
                     setBypassDnd(true)
                     setSound(null, null)
                     enableVibration(false)
@@ -131,7 +131,13 @@ object WatchRingNotifier {
         val notification = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.baseline_access_alarm_24)
             .setContentTitle(title)
-            .setContentText(label.ifBlank { if (kind == RingKind.ALARM) "Alarm" else "Timer" })
+            .setContentText(
+                label.ifBlank {
+                    context.getString(
+                        if (kind == RingKind.ALARM) R.string.label_alarm else R.string.label_timer,
+                    )
+                },
+            )
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setFullScreenIntent(fullScreen, true)

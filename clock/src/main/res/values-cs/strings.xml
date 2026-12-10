@@ -16,7 +16,6 @@
     <string name="label_new_timer">Nový časovač</string>
     <string name="field_label">Název</string>
     <string name="select_cities_title">Vyberte města</string>
-    <string name="search_city_hint">Hledat město nebo oblast…</string>
     <string name="time_am">dop.</string>
     <string name="time_pm">odp.</string>
     <string name="alarm_ringing_notification_title">Budík zvoní</string>

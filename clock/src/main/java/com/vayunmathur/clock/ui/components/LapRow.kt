@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.clock.R
 import com.vayunmathur.library.ui.Text
@@ -22,9 +23,30 @@ fun LapRow(number: Int, color: Color, split: Duration, total: Duration) {
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Text(stringResource(R.string.lap_number_format, number), color = color, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
-        Text(formatDuration(context, split), color = color, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
-        Text(formatDuration(context, total), color = color, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
+        Text(
+            stringResource(R.string.lap_number_format, number),
+            color = color,
+            modifier = Modifier.weight(1f),
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            formatDuration(context, split),
+            color = color,
+            modifier = Modifier.weight(1f),
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            formatDuration(context, total),
+            color = color,
+            modifier = Modifier.weight(1f),
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 

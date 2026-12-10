@@ -3,8 +3,10 @@ package com.vayunmathur.clock.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
@@ -20,10 +22,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.clock.R
 import com.vayunmathur.clock.Route
 import com.vayunmathur.clock.platform.ClockUiState
+import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.DateString
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
@@ -78,56 +82,83 @@ fun WorldClockScreen(
     }
 
     LazyListScaffold(floatingActionButton = {
-        FloatingActionButton({
-            backStack.add(Route.SelectTimeZonesDialog)
-        }) { IconAdd() }
+        if (localClocks.isNotEmpty()) {
+            FloatingActionButton({
+                backStack.add(Route.SelectTimeZonesDialog)
+            }) { IconAdd() }
+        }
     }, state = listState, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        itemsIndexed(localClocks, key = { _, worldClock -> worldClock.city }) { index, worldClock ->
-            val timeHere = state.now().toLocalDateTime(worldClock.zone)
-            val is24h = state.is24Hour
-            val amPm =
-                if (is24h) {
-                    ""
-                } else if (timeHere.time.hour >=
-                    12
-                ) {
-                    stringResource(R.string.time_pm)
-                } else {
-                    stringResource(R.string.time_am)
+        if (localClocks.isEmpty()) {
+            item {
+                Box(Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {
+                    Button(onClick = { backStack.add(Route.SelectTimeZonesDialog) }) {
+                        IconAdd()
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.add_city))
+                    }
                 }
-            ReorderableItem(
-                reorderState,
-                key = worldClock.city,
-                modifier = Modifier.fillParentMaxWidth().animateItem(),
-            ) { isDragging ->
-                val elevation = animatedDp(if (isDragging) 6.dp else 0.dp)
-                Card(Modifier.fillMaxWidth().shadow(elevation, MaterialTheme.shapes.medium)) {
-                    ListItem({ Text(worldClock.city) }, trailingContent = {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(DateString.timeNumeric(timeHere.time, is24h) + amPm)
-                            if (localClocks.size > 1) {
-                                // Drag handle demoted from IconButton: not a
-                                // button — draggableHandle owns the gesture.
-                                Box(
-                                    modifier =
-                                        Modifier.size(48.dp).draggableHandle(
-                                            reorderState,
-                                            key = worldClock.city,
-                                            index = index,
-                                            onDragStarted = {
-                                                haptics.performHapticFeedback(
-                                                    HapticFeedbackType.GestureThresholdActivate,
-                                                )
-                                            },
-                                            onDragStopped = {
-                                                haptics.performHapticFeedback(HapticFeedbackType.GestureEnd)
-                                            },
-                                        ),
-                                    contentAlignment = Alignment.Center,
-                                ) { IconDragHandle(tint = MaterialTheme.colorScheme.onSurfaceVariant) }
-                            }
-                        }
-                    }, colors = ListItemDefaults.colors(containerColor = Color.Transparent))
+            }
+        } else {
+            itemsIndexed(localClocks, key = { _, worldClock -> worldClock.city }) { index, worldClock ->
+                val timeHere = state.now().toLocalDateTime(worldClock.zone)
+                val is24h = state.is24Hour
+                val amPm =
+                    if (is24h) {
+                        ""
+                    } else if (timeHere.time.hour >=
+                        12
+                    ) {
+                        stringResource(R.string.time_pm)
+                    } else {
+                        stringResource(R.string.time_am)
+                    }
+                ReorderableItem(
+                    reorderState,
+                    key = worldClock.city,
+                    modifier = Modifier.fillParentMaxWidth().animateItem(),
+                ) { isDragging ->
+                    val elevation = animatedDp(if (isDragging) 6.dp else 0.dp)
+                    Card(Modifier.fillMaxWidth().shadow(elevation, MaterialTheme.shapes.medium)) {
+                        ListItem(
+                            {
+                                Text(
+                                    worldClock.city,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            },
+                            trailingContent = {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        DateString.timeNumeric(timeHere.time, is24h) + amPm,
+                                        maxLines = 1,
+                                    )
+                                    if (localClocks.size > 1) {
+                                        // Drag handle demoted from IconButton: not a
+                                        // button — draggableHandle owns the gesture.
+                                        Box(
+                                            modifier =
+                                                Modifier.size(48.dp).draggableHandle(
+                                                    reorderState,
+                                                    key = worldClock.city,
+                                                    index = index,
+                                                    onDragStarted = {
+                                                        haptics.performHapticFeedback(
+                                                            HapticFeedbackType.GestureThresholdActivate,
+                                                        )
+                                                    },
+                                                    onDragStopped = {
+                                                        haptics.performHapticFeedback(HapticFeedbackType.GestureEnd)
+                                                    },
+                                                ),
+                                            contentAlignment = Alignment.Center,
+                                        ) { IconDragHandle(tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+                                    }
+                                }
+                            },
+                            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                        )
+                    }
                 }
             }
         }

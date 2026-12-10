@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import android.text.format.DateFormat
 import androidx.compose.runtime.Composable
@@ -13,7 +15,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.clock.R
 import com.vayunmathur.library.ui.R as UiR
@@ -90,7 +95,8 @@ internal fun NewAlarmDialogContent(
     onDismiss: () -> Unit,
     onConfirm: (name: String, time: LocalTime) -> Unit,
 ) {
-    var nameState by remember { mutableStateOf(TextFieldValue(initialMessage ?: "")) }
+    var nameState by remember(initialMessage) { mutableStateOf(TextFieldValue(initialMessage ?: "")) }
+    val focusManager = LocalFocusManager.current
     val timePickerState = rememberTimePickerState(
         initialHour = initialHour,
         initialMinute = initialMinute,
@@ -118,6 +124,11 @@ internal fun NewAlarmDialogContent(
                         modifier = Modifier.fillMaxWidth(),
                         placeholder = { Text(stringResource(R.string.alarm_label_hint)) },
                         singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            capitalization = KeyboardCapitalization.Sentences,
+                            imeAction = ImeAction.Done,
+                        ),
+                        keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
                     )
                 }
                 TimePicker(state = timePickerState)
@@ -126,7 +137,7 @@ internal fun NewAlarmDialogContent(
         confirmButton = {
             Button(
                 onClick = {
-                    onConfirm(nameState.text, LocalTime(timePickerState.hour, timePickerState.minute))
+                    onConfirm(nameState.text.trim(), LocalTime(timePickerState.hour, timePickerState.minute))
                 },
             ) {
                 Text(stringResource(UiR.string.save))

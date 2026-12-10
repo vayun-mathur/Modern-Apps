@@ -28,7 +28,6 @@
     <string name="label_new_timer">مؤقت جديد</string>
     <string name="field_label">التسمية</string>
     <string name="select_cities_title">اختر المدن</string>
-    <string name="search_city_hint">البحث عن مدينة أو منطقة…</string>
     <string name="time_am">ص</string>
     <string name="time_pm">م</string>
     <string name="grant_notifications_permission">منح إذن الإشعارات</string>

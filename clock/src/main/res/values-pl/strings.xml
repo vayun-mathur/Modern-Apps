@@ -25,7 +25,6 @@
     <string name="label_new_timer">Nowy minutnik</string>
     <string name="field_label">Etykieta</string>
     <string name="select_cities_title">Wybór miast</string>
-    <string name="search_city_hint">Wyszukaj miasto lub region…</string>
     <string name="time_am">AM</string>
     <string name="time_pm">PM</string>
     <string name="grant_notifications_permission">Zezwól na dostęp do powiadomień</string>

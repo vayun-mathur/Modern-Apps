@@ -4,8 +4,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.MaterialTheme
@@ -22,6 +23,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TransformedText
@@ -78,10 +81,10 @@ internal fun NewTimerDialogContent(
     onDismiss: () -> Unit,
     onConfirm: (name: String, hours: Int, minutes: Int, seconds: Int) -> Unit,
 ) {
-    var name by remember { mutableStateOf(initialName) }
+    var name by remember(initialName) { mutableStateOf(initialName) }
 
     // Internal state is just the raw digits (up to 6)
-    var timeInput by remember {
+    var timeInput by remember(initialLengthSeconds) {
         mutableStateOf(
             initialLengthSeconds?.takeIf { it > 0 }?.let { raw ->
                 val clamped = raw.coerceAtMost(99 * 3600 + 59 * 60 + 59)
@@ -91,6 +94,16 @@ internal fun NewTimerDialogContent(
                 "%02d%02d%02d".format(h, m, s).trimStart('0')
             } ?: ""
         )
+    }
+    val canSubmit = timeInput.isNotEmpty() && timeInput.any { it != '0' }
+    val submit: () -> Unit = {
+        val padded = timeInput.padStart(6, '0')
+        val h = padded.substring(0, 2).toIntOrNull() ?: 0
+        val m = padded.substring(2, 4).toIntOrNull() ?: 0
+        val s = padded.substring(4, 6).toIntOrNull() ?: 0
+        if (h > 0 || m > 0 || s > 0) {
+            onConfirm(name.trim(), h, m, s)
+        }
     }
 
     AlertDialog(
@@ -112,7 +125,12 @@ internal fun NewTimerDialogContent(
                         value = name,
                         onValueChange = { name = it },
                         modifier = Modifier.fillMaxWidth(),
-                        singleLine = true
+                        placeholder = { Text(stringResource(R.string.timer_name_optional)) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            capitalization = KeyboardCapitalization.Sentences,
+                            imeAction = ImeAction.Next,
+                        ),
                     )
                 }
                 
@@ -132,7 +150,11 @@ internal fun NewTimerDialogContent(
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Number,
+                            imeAction = ImeAction.Done,
+                        ),
+                        keyboardActions = KeyboardActions(onDone = { if (canSubmit) submit() }),
                         visualTransformation = TimeVisualTransformation(),
                         singleLine = true
                     )
@@ -141,17 +163,8 @@ internal fun NewTimerDialogContent(
         },
         confirmButton = {
             Button(
-                onClick = {
-                    val padded = timeInput.padStart(6, '0')
-                    val h = padded.substring(0, 2).toIntOrNull() ?: 0
-                    val m = padded.substring(2, 4).toIntOrNull() ?: 0
-                    val s = padded.substring(4, 6).toIntOrNull() ?: 0
-
-                    if (h > 0 || m > 0 || s > 0) {
-                        onConfirm(name, h, m, s)
-                    }
-                },
-                enabled = timeInput.isNotEmpty() && timeInput.any { it != '0' }
+                onClick = submit,
+                enabled = canSubmit,
             ) {
                 Text(stringResource(UiR.string.save))
             }

@@ -5,11 +5,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
@@ -24,6 +25,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vayunmathur.clock.R
@@ -146,7 +148,7 @@ private fun StopwatchDial(countingTime: kotlin.time.Duration) {
     val trackColor = MaterialTheme.colorScheme.surfaceVariant
     val progressColor = MaterialTheme.colorScheme.primary
     Box(
-        modifier = Modifier.padding(top = 40.dp, bottom = 40.dp).size(320.dp),
+        modifier = Modifier.padding(vertical = 32.dp).widthIn(max = 320.dp).fillMaxWidth().aspectRatio(1f),
         contentAlignment = Alignment.Center
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
@@ -174,10 +176,12 @@ private fun StopwatchDial(countingTime: kotlin.time.Duration) {
                     } else {
                         stringResource(R.string.stopwatch_time_format, minutes, seconds)
                     },
+                    maxLines = 1,
                     style = MaterialTheme.typography.displayLarge.copy(fontSize = 84.sp, fontWeight = FontWeight.Normal)
                 )
                 Text(
                     text = stringResource(R.string.duration_ms_format, 0, centiseconds),
+                    maxLines = 1,
                     style = MaterialTheme.typography.headlineMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Light)
                 )
             }
@@ -191,32 +195,53 @@ private fun LapsCard(
     lapSplits: List<kotlin.time.Duration>,
     modifier: Modifier = Modifier,
 ) {
+    val maxLength = remember(lapSplits) { lapSplits.maxOrNull() }
+    val minLength = remember(lapSplits) { lapSplits.minOrNull() }
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainer
     ) {
         Column {
-                    Row(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(stringResource(R.string.header_laps), Modifier.weight(1f), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelLarge)
-                        Text(stringResource(R.string.header_split), Modifier.weight(1f), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelLarge)
-                        Text(stringResource(R.string.header_total), Modifier.weight(1f), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelLarge)
-                    }
-                    HorizontalDivider(Modifier.padding(horizontal = 8.dp))
-                    LazyColumn(modifier = Modifier.heightIn(max = 240.dp)) {
-                        itemsIndexed(lapTimes.reversed()) { index, currentTotal ->
-                            val lapNumber = lapTimes.size - index
-                            val prevTotal = if (lapNumber > 1) lapTimes[lapNumber - 2] else 0.seconds
-                            val split = currentTotal - prevTotal
-                            val maxLength = lapSplits.max()
-                            val minLength = lapSplits.min()
-                            LapRow(lapNumber, when(split) {
-                                minLength -> MaterialTheme.colorScheme.tertiary
-                                maxLength -> MaterialTheme.colorScheme.error
-                                else -> MaterialTheme.colorScheme.onSurface
-                            }, split, currentTotal)
-                        }
-                    }
+            Row(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(
+                    stringResource(R.string.header_laps),
+                    Modifier.weight(1f),
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.labelLarge,
+                )
+                Text(
+                    stringResource(R.string.header_split),
+                    Modifier.weight(1f),
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.labelLarge,
+                )
+                Text(
+                    stringResource(R.string.header_total),
+                    Modifier.weight(1f),
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.labelLarge,
+                )
+            }
+            HorizontalDivider(Modifier.padding(horizontal = 8.dp))
+            LazyColumn(modifier = Modifier.heightIn(max = 240.dp)) {
+                itemsIndexed(lapTimes.reversed()) { index, currentTotal ->
+                    val lapNumber = lapTimes.size - index
+                    val prevTotal = if (lapNumber > 1) lapTimes[lapNumber - 2] else 0.seconds
+                    val split = currentTotal - prevTotal
+                    LapRow(lapNumber, when (split) {
+                        minLength -> MaterialTheme.colorScheme.tertiary
+                        maxLength -> MaterialTheme.colorScheme.error
+                        else -> MaterialTheme.colorScheme.onSurface
+                    }, split, currentTotal)
                 }
+            }
+        }
     }
 }

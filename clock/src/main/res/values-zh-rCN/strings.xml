@@ -26,7 +26,6 @@
     <string name="label_new_timer">新定时器</string>
     <string name="field_label">标签</string>
     <string name="select_cities_title">选择城市</string>
-    <string name="search_city_hint">搜索城市或地区…</string>
     <string name="time_am">上午</string>
     <string name="time_pm">下午</string>
     <string name="grant_notifications_permission">授予通知权限</string>

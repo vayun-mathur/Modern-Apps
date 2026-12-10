@@ -33,7 +33,6 @@
     <string name="label_new_timer">Ny timer</string>
     <string name="field_label">Etikett</string>
     <string name="select_cities_title">Välj städer</string>
-    <string name="search_city_hint">Sök stad eller region…</string>
     <string name="time_am">fm</string>
     <string name="time_pm">em</string>
     <string name="grant_notifications_permission">Ge behörighet för aviseringar</string>

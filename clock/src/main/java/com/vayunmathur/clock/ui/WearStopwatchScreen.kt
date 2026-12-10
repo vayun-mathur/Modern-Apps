@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -94,6 +95,7 @@ fun WearStopwatchScreen(
                             if (stopwatch.running) R.string.wear_pause else R.string.wear_start,
                         ),
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 },
                 colors = ChipDefaults.primaryChipColors(),
@@ -111,7 +113,7 @@ fun WearStopwatchScreen(
                         )
                         store.setStopwatch(stopwatch.copy(lapsMillis = stopwatch.lapsMillis + liveElapsed))
                     },
-                    label = { Text(stringResource(R.string.wear_lap), maxLines = 1) },
+                    label = { Text(stringResource(R.string.wear_lap), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     colors = ChipDefaults.secondaryChipColors(),
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
                 )
@@ -121,7 +123,7 @@ fun WearStopwatchScreen(
             item {
                 Chip(
                     onClick = { store.setStopwatch(WatchStopwatch()) },
-                    label = { Text(stringResource(R.string.wear_reset), maxLines = 1) },
+                    label = { Text(stringResource(R.string.wear_reset), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     colors = ChipDefaults.secondaryChipColors(),
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
                 )

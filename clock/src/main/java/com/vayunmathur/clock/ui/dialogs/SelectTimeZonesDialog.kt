@@ -2,6 +2,7 @@ package com.vayunmathur.clock.ui.dialogs
 
 // SCAFFOLD SEARCH EXCEPTION: dialog-local city filter inside a DialogPage with no scaffold host
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -10,13 +11,19 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.Checkbox
+import com.vayunmathur.library.ui.IconButton
+import com.vayunmathur.library.ui.IconClose
 import com.vayunmathur.library.ui.ListItem
 import com.vayunmathur.library.ui.ListItemDefaults
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedTextField
+import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -25,9 +32,13 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.vayunmathur.library.util.NavBackStack
@@ -57,12 +68,13 @@ fun SelectTimeZonesDialog(backStack: NavBackStack<Route>, ds: DataStoreUtils, cl
     val selectionLoaded = selectedCities != null
     val filteredOptions by produceState(initialValue = allOptions, allOptions, searchQuery, selectionLoaded) {
         val selected = selectedCities.orEmpty().toSet()
+        val query = searchQuery.trim().lowercase()
         value = withContext(Dispatchers.Default) {
-            val matches = if (searchQuery.isEmpty()) {
+            val matches = if (query.isEmpty()) {
                 allOptions
             } else {
                 allOptions.filter { (_, _, searchable) ->
-                    searchable.contains(searchQuery.lowercase())
+                    searchable.contains(query)
                 }
             }
             val (pinned, rest) = matches.partition { (city, _, _) -> city in selected }
@@ -98,6 +110,7 @@ internal fun SelectTimeZonesDialogContent(
     onToggle: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val focusManager = LocalFocusManager.current
     Dialog(onDismiss) {
         Card(
             modifier = Modifier
@@ -105,32 +118,83 @@ internal fun SelectTimeZonesDialogContent(
                 .fillMaxHeight(0.8f) // Limit height so it doesn't take the whole screen
         ) {
             Column(Modifier.padding(16.dp)) {
-                Text(stringResource(R.string.select_cities_title), style = MaterialTheme.typography.titleLarge)
+                Text(
+                    stringResource(R.string.select_cities_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 Spacer(Modifier.height(8.dp))
 
                 OutlinedTextField(
                     value = searchQuery,
                     onValueChange = onSearchChange,
-                    label = { Text(stringResource(R.string.search_city_hint)) },
+                    label = { Text(stringResource(UiR.string.search)) },
+                    trailingIcon = if (searchQuery.isNotEmpty()) {
+                        {
+                            IconButton(onClick = { onSearchChange("") }) {
+                                IconClose()
+                            }
+                        }
+                    } else {
+                        null
+                    },
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
                     modifier = Modifier.fillMaxWidth()
                 )
 
                 Spacer(Modifier.height(8.dp))
 
                 LazyColumn(Modifier.weight(1f)) {
-                    items(options, key = { (city, _) -> city }) { (city, id) ->
-                        val isSelected = city in selectedCities
-                        ListItem(
-                            content = { Text(city) },
-                            supportingContent = { Text(id, style = MaterialTheme.typography.labelSmall) },
-                            trailingContent = {
-                                Checkbox(checked = isSelected, onCheckedChange = { onToggle(city) })
-                            },
-                            modifier = Modifier.clickable { onToggle(city) },
-                            colors = ListItemDefaults.colors(Color.Transparent)
-                        )
+                    if (options.isEmpty() && searchQuery.isNotBlank()) {
+                        item {
+                            Box(
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    stringResource(R.string.no_matching_cities),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    } else {
+                        items(options, key = { (city, _) -> city }) { (city, id) ->
+                            val isSelected = city in selectedCities
+                            ListItem(
+                                content = {
+                                    Text(
+                                        city,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                },
+                                supportingContent = {
+                                    Text(
+                                        id,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                },
+                                trailingContent = {
+                                    Checkbox(checked = isSelected, onCheckedChange = { onToggle(city) })
+                                },
+                                modifier = Modifier.clickable { onToggle(city) },
+                                colors = ListItemDefaults.colors(Color.Transparent)
+                            )
+                        }
                     }
+                }
+
+                TextButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.align(Alignment.End),
+                ) {
+                    Text(stringResource(UiR.string.done))
                 }
             }
         }

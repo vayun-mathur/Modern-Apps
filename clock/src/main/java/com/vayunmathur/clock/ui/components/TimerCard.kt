@@ -20,14 +20,13 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.clock.R
 import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.clock.data.Timer
 import com.vayunmathur.clock.platform.TimerActions
 import com.vayunmathur.clock.platform.timerRemaining
-import com.vayunmathur.library.ui.AssistChip
-import com.vayunmathur.library.ui.AssistChipDefaults
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.CardDefaults
 import com.vayunmathur.library.ui.FilledTonalButton
@@ -39,21 +38,21 @@ import com.vayunmathur.library.ui.IconPause
 import com.vayunmathur.library.ui.IconPlay
 import com.vayunmathur.library.ui.IconRestartAlt
 import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.hours
-import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Duration.Companion.seconds
 
 @Composable
 fun TimerCard(timer: Timer, now: kotlin.time.Instant, actions: TimerActions) {
     val realRemainingTime = remember(timer, now) { timerRemaining(timer, now, com.vayunmathur.clock.platform.DualTimeBase.elapsedRealtimeMs()) }
     val isCompleted = realRemainingTime == Duration.ZERO && !timer.isRunning
-    val stateLabel = when {
-        isCompleted -> "Completed"
-        timer.isRunning -> "Running"
-        else -> "Paused"
-    }
+    val stateLabel = stringResource(
+        when {
+            isCompleted -> R.string.timer_state_completed
+            timer.isRunning -> R.string.timer_state_running
+            else -> R.string.timer_state_paused
+        },
+    )
     val isPristine = timer.isRunning && realRemainingTime == timer.totalLength
     val showReset = !isPristine
 
@@ -64,20 +63,38 @@ fun TimerCard(timer: Timer, now: kotlin.time.Instant, actions: TimerActions) {
     ) {
         Column(modifier = Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
+                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                     Text(
                         text = timer.name.ifBlank { stringResource(R.string.label_timer) },
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         color = if (isCompleted) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f) else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(Modifier.height(4.dp))
-                    val chipColors = when {
-                        isCompleted -> AssistChipDefaults.assistChipColors(containerColor = MaterialTheme.colorScheme.errorContainer, labelColor = MaterialTheme.colorScheme.onErrorContainer)
-                        timer.isRunning -> AssistChipDefaults.assistChipColors(containerColor = MaterialTheme.colorScheme.primaryContainer, labelColor = MaterialTheme.colorScheme.onPrimaryContainer)
-                        else -> AssistChipDefaults.assistChipColors(containerColor = MaterialTheme.colorScheme.secondaryContainer, labelColor = MaterialTheme.colorScheme.onSecondaryContainer)
+                    val badgeContainer = when {
+                        isCompleted -> MaterialTheme.colorScheme.errorContainer
+                        timer.isRunning -> MaterialTheme.colorScheme.primaryContainer
+                        else -> MaterialTheme.colorScheme.secondaryContainer
                     }
-                    AssistChip(onClick = {}, label = { Text(stateLabel) }, colors = chipColors)
+                    val badgeContent = when {
+                        isCompleted -> MaterialTheme.colorScheme.onErrorContainer
+                        timer.isRunning -> MaterialTheme.colorScheme.onPrimaryContainer
+                        else -> MaterialTheme.colorScheme.onSecondaryContainer
+                    }
+                    Surface(
+                        shape = MaterialTheme.shapes.small,
+                        color = badgeContainer,
+                        contentColor = badgeContent,
+                    ) {
+                        Text(
+                            text = stateLabel,
+                            style = MaterialTheme.typography.labelLarge,
+                            maxLines = 1,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        )
+                    }
                 }
                 IconButton(onClick = { actions.delete(timer) }) { IconDelete() }
             }
@@ -96,6 +113,7 @@ fun TimerCard(timer: Timer, now: kotlin.time.Instant, actions: TimerActions) {
                 Text(
                     text = formatTimerDuration(realRemainingTime),
                     style = MaterialTheme.typography.displayMedium,
+                    maxLines = 1,
                     color = when {
                         isCompleted -> colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                         timer.isRunning -> colorScheme.primary
@@ -104,15 +122,23 @@ fun TimerCard(timer: Timer, now: kotlin.time.Instant, actions: TimerActions) {
                 )
             }
             Spacer(Modifier.height(24.dp))
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 if (!isCompleted) {
-                    FilledTonalButton(onClick = { actions.addMinute(timer) }) { Text(stringResource(R.string.button_add_minute)) }
-                    if (showReset) Spacer(Modifier.width(8.dp))
+                    FilledTonalButton(onClick = { actions.addMinute(timer) }) {
+                        Text(stringResource(R.string.button_add_minute), maxLines = 1)
+                    }
                 }
                 if (showReset) {
-                    FilledTonalButton(onClick = { actions.reset(timer) }) { IconRestartAlt(); Spacer(Modifier.width(4.dp)); Text(stringResource(UiR.string.reset)) }
-                    Spacer(Modifier.width(16.dp))
-                } else if (!isCompleted) { Spacer(Modifier.width(16.dp)) } else { Spacer(Modifier.width(16.dp)) }
+                    FilledTonalButton(onClick = { actions.reset(timer) }) {
+                        IconRestartAlt()
+                        Spacer(Modifier.width(4.dp))
+                        Text(stringResource(UiR.string.reset), maxLines = 1)
+                    }
+                }
                 FloatingActionButton(
                     onClick = { actions.toggle(timer) },
                     containerColor = when {

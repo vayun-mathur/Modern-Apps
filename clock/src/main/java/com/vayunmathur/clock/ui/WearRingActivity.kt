@@ -28,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.material.LocalContentColor
@@ -125,6 +126,8 @@ class WearRingActivity : ComponentActivity() {
                                     ),
                                     style = MaterialTheme.typography.title3,
                                     textAlign = TextAlign.Center,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
                                 )
                             }
@@ -134,6 +137,8 @@ class WearRingActivity : ComponentActivity() {
                                         alert.label,
                                         style = MaterialTheme.typography.body2,
                                         textAlign = TextAlign.Center,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
                                     )
                                 }
