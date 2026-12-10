@@ -66,12 +66,14 @@ fun MeasureCamera(
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             val executor = Executors.newSingleThreadExecutor()
             var provider: ProcessCameraProvider? = null
+            var analysisUseCase: ImageAnalysis? = null
             // The engine is created lazily on the first frame, with
             // intrinsics resolved for the size CameraX actually delivers
             // (see VioFrameAnalyzer): resolving for the requested size up
             // front silently miscalibrates every bearing when the delivered
             // size differs (different aspect = cropped principal point).
             var engine: VioEngine? = null
+            val disposed = java.util.concurrent.atomic.AtomicBoolean(false)
             try {
                 provider = ProcessCameraProvider.awaitInstance(context)
                 provider.unbindAll()
@@ -104,7 +106,7 @@ fun MeasureCamera(
                                 onTrackingUpdate,
                                 onDiagnostics,
                                 engineFactory = { size, rotation ->
-                                    createEngine(context, size, rotation)
+                                    if (disposed.get()) null else createEngine(context, size, rotation)
                                 },
                                 onEngineCreated = { created ->
                                     engine = created
@@ -113,6 +115,7 @@ fun MeasureCamera(
                             ),
                         )
                     }
+                analysisUseCase = analysis
 
                 // Without live IMU the visual tracker can never lock metric
                 // scale. Report Limited (the flow's Scanning state) instead of
@@ -128,10 +131,14 @@ fun MeasureCamera(
                 )
                 awaitCancellation()
             } finally {
+                disposed.set(true)
                 imuRecorder.stop()
+                analysisUseCase?.clearAnalyzer()
                 provider?.unbindAll()
+                // Close the engine on the single-threaded analyzer executor so any
+                // in-flight processFrame completes before the native handle is freed.
+                runCatching { executor.execute { engine?.close() } }
                 executor.shutdown()
-                engine?.close()
                 surfaceRequest.value = null
                 onEngineReady(null)
             }

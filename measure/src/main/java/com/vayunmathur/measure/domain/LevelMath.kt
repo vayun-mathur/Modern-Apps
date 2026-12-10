@@ -31,6 +31,9 @@ object LevelMath {
      * @param z gravity along the device Z axis (positive out of the screen)
      */
     fun fromGravity(x: Double, y: Double, z: Double): Reading {
+        if (!x.isFinite() || !y.isFinite() || !z.isFinite()) {
+            return Reading(0.0, 0.0, 0.0, 0, false, HeldOrientation.Portrait)
+        }
         val pitch = Math.toDegrees(atan2(y, sqrt(x * x + z * z)))
         val roll = Math.toDegrees(atan2(-x, sqrt(y * y + z * z)))
 

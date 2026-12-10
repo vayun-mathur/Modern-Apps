@@ -42,8 +42,11 @@ class ImuRecorder(context: Context) : SensorEventListener {
     /** True while both sensors are registered; read cross-thread by the frame pump. */
     val isActive: Boolean get() = running
 
+    @Volatile
     private var sampleCount = 0L
+    @Volatile
     private var firstSampleNs = 0L
+    @Volatile
     private var lastSampleNs = 0L
 
     /**
@@ -81,6 +84,9 @@ class ImuRecorder(context: Context) : SensorEventListener {
         running = false
         synchronized(lock) { pending.clear() }
         haveGyro = false
+        sampleCount = 0L
+        firstSampleNs = 0L
+        lastSampleNs = 0L
     }
 
     /** Effective sample rate since the first sample, for the diagnostics screen. */
@@ -119,9 +125,10 @@ class ImuRecorder(context: Context) : SensorEventListener {
                 if (!haveGyro) return
                 synchronized(lock) {
                     if (pending.size >= MAX_PENDING_VALUES) {
-                        // Camera stalled or screen off: drop the oldest half rather
-                        // than grow without bound.
-                        pending.subList(0, pending.size / 2).clear()
+                        // Camera stalled or screen off: drop the oldest half aligned to
+                        // whole 7-value samples so timestamps and axes stay aligned.
+                        val dropCount = (pending.size / 2) / VALUES_PER_SAMPLE * VALUES_PER_SAMPLE
+                        if (dropCount > 0) pending.subList(0, dropCount).clear()
                     }
                     pending.add(event.timestamp.toDouble())
                     pending.add(lastGyro[0].toDouble())

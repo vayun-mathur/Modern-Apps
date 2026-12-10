@@ -35,7 +35,13 @@ pub extern "system" fn Java_com_vayunmathur_measure_platform_vio_MeasureCvNative
     cx: jdouble,
     cy: jdouble,
 ) -> jlong {
-    if !(fx.is_finite() && fy.is_finite() && fx > 1.0 && fy > 1.0) {
+    if !(fx.is_finite()
+        && fy.is_finite()
+        && cx.is_finite()
+        && cy.is_finite()
+        && fx > 1.0
+        && fy > 1.0)
+    {
         return 0;
     }
     let h = next_handle();
@@ -69,15 +75,19 @@ pub extern "system" fn Java_com_vayunmathur_measure_platform_vio_MeasureCvNative
 // Returns `[pairCount, poseFlag, firstFlag, pointCount, R(9), t(3),
 // then prevX, prevY, currX, currY per pair]`; empty for a bad handle.
 jni_fn! { #[allow(clippy::too_many_arguments)] Java_com_vayunmathur_measure_platform_vio_MeasureCvNative_nativeProcessFrame -> jdoubleArray; (_class: JClass<'l>, handle: jlong, y_plane: JByteArray<'l>, width: jni::sys::jint, height: jni::sys::jint, row_stride: jni::sys::jint) |env| {
-    let (w, h, stride) = (width as usize, height as usize, row_stride as usize);
-    if w == 0 || h == 0 || stride < w {
+    if width <= 0 || height <= 0 || row_stride < width {
         return Ok(make_double_array(env, &[]));
     }
+    let (w, h, stride) = (width as usize, height as usize, row_stride as usize);
+    let required = match stride.checked_mul(h - 1).and_then(|n| n.checked_add(w)) {
+        Some(n) => n,
+        None => return Ok(make_double_array(env, &[])),
+    };
     let len = match y_plane.len(env) {
         Ok(l) => l,
         Err(_) => return Ok(make_double_array(env, &[])),
     };
-    if len < stride * (h - 1) + w {
+    if len < required {
         return Ok(make_double_array(env, &[]));
     }
     let mut buf = vec![0i8; len];
@@ -106,10 +116,14 @@ jni_fn! { #[allow(clippy::too_many_arguments)] Java_com_vayunmathur_measure_plat
 // guarantees for the caller's `ImageProxy` (closed after it returns).
 // Empty for a bad handle, a non-direct buffer, or a short plane.
 jni_fn! { #[allow(clippy::too_many_arguments)] Java_com_vayunmathur_measure_platform_vio_MeasureCvNative_nativeProcessFrameDirect -> jdoubleArray; (_class: JClass<'l>, handle: jlong, y_plane: JByteBuffer<'l>, width: jni::sys::jint, height: jni::sys::jint, row_stride: jni::sys::jint) |env| {
-    let (w, h, stride) = (width as usize, height as usize, row_stride as usize);
-    if w == 0 || h == 0 || stride < w {
+    if width <= 0 || height <= 0 || row_stride < width {
         return Ok(make_double_array(env, &[]));
     }
+    let (w, h, stride) = (width as usize, height as usize, row_stride as usize);
+    let required = match stride.checked_mul(h - 1).and_then(|n| n.checked_add(w)) {
+        Some(n) => n,
+        None => return Ok(make_double_array(env, &[])),
+    };
     let addr = match env.get_direct_buffer_address(&y_plane) {
         Ok(a) if !a.is_null() => a,
         _ => return Ok(make_double_array(env, &[])),
@@ -118,7 +132,7 @@ jni_fn! { #[allow(clippy::too_many_arguments)] Java_com_vayunmathur_measure_plat
         Ok(c) => c,
         Err(_) => return Ok(make_double_array(env, &[])),
     };
-    if capacity < stride * (h - 1) + w {
+    if capacity < required {
         return Ok(make_double_array(env, &[]));
     }
     // Safety: `addr`/`capacity` describe the direct buffer, which the

@@ -440,7 +440,7 @@ class VioEngine(
      * always consumed. [width]/[height] are analysis-stream pixels.
      */
     fun projectPoints(world: DoubleArray, width: Double, height: Double): DoubleArray {
-        if (world.isEmpty()) return DoubleArray(0)
+        if (world.isEmpty() || width <= 0.0 || height <= 0.0) return DoubleArray(0)
         val s = scale ?: return DoubleArray(world.size / VALUES_PER_POINT * VALUES_PER_POINT)
         val p = currentProjection()
         val out = DoubleArray((world.size / VALUES_PER_POINT) * VALUES_PER_POINT)
@@ -666,6 +666,7 @@ class VioEngine(
         val camDir = Vec3(0.0, 0.0, 1.0)
         val worldDir = rotate3(worldFromCam.r, camDir)
         val len = sqrt(worldDir.x * worldDir.x + worldDir.y * worldDir.y + worldDir.z * worldDir.z)
+        if (len < 1e-12) return Vec3(0.0, 0.0, 1.0)
         return Vec3(worldDir.x / len, worldDir.y / len, worldDir.z / len)
     }
 

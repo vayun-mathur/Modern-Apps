@@ -56,6 +56,7 @@ object Units {
      * sixteenth. Reduction matters — `3/16` is correct but `8/16` should read `1/2`.
      */
     fun formatFractionalInches(totalInches: Double): String {
+        if (!totalInches.isFinite()) return "0\""
         val negative = totalInches < 0
         val abs = abs(totalInches)
 
@@ -67,7 +68,7 @@ object Units {
         wholeInches %= 12
 
         val sb = StringBuilder()
-        if (negative) sb.append('-')
+        if (negative && sixteenths > 0) sb.append('-')
         if (feet > 0) {
             sb.append(feet).append("' ")
         }
@@ -100,7 +101,8 @@ object Units {
     fun formatAngle(degrees: Double): String = "%.1f°".format(degrees)
 
     /** Compass bearings read better as whole degrees; sub-degree precision is noise anyway. */
-    fun formatBearing(degrees: Double): String = "%03d°".format(normalizeDegrees(degrees).roundToInt() % 360)
+    fun formatBearing(degrees: Double): String =
+        if (!degrees.isFinite()) "000°" else "%03d°".format(normalizeDegrees(degrees).roundToInt() % 360)
 
     fun normalizeDegrees(deg: Double): Double = ((deg % 360.0) + 360.0) % 360.0
 
@@ -110,7 +112,8 @@ object Units {
      * An exact half-turn is ambiguous — +180 and −180 describe the same rotation — and
      * this convention resolves it to −180.
      */
-    fun bearingDelta(from: Double, to: Double): Double = ((to - from + 540.0) % 360.0) - 180.0
+    fun bearingDelta(from: Double, to: Double): Double =
+        ((((to - from + 180.0) % 360.0) + 360.0) % 360.0) - 180.0
 
     /** Number of named compass points on the sixteen-point rose. */
     const val CARDINAL_POINTS = 16
