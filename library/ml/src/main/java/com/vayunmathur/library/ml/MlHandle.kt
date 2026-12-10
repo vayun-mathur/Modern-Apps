@@ -21,15 +21,19 @@ import java.io.File
  * length, and `use` so a failing `detachFd` still closes); a plain file is offset 0, whole file.
  */
 abstract class MlHandle(private val destroy: (Long) -> Unit) : AutoCloseable {
+    @Volatile
     internal var handle: Long = 0L
 
     /** True if the graph came up and is the file this runtime was built against. */
     val isAvailable: Boolean get() = handle != 0L
 
-    /** Free the network and close the weights file. Idempotent. */
+    /** Free the network and close the weights file. Idempotent and safe against concurrent close. */
     override fun close() {
-        val live = handle
-        handle = 0L
+        val live = synchronized(this) {
+            val current = handle
+            handle = 0L
+            current
+        }
         if (live != 0L) destroy(live)
     }
 

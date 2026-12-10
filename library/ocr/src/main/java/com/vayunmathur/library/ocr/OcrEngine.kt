@@ -69,8 +69,18 @@ class OcrEngine(private val context: Context) {
         val vertical: Boolean = false,
     ) {
         /** Centre of the quad. Bands reading order without skewing on tilt. */
-        val centerY: Float get() = corners.sumOf { it.y.toDouble() }.toFloat() / corners.size
-        val centerX: Float get() = corners.sumOf { it.x.toDouble() }.toFloat() / corners.size
+        val centerY: Float
+            get() = if (corners.isEmpty()) {
+                (top + bottom) / 2f
+            } else {
+                corners.sumOf { it.y.toDouble() }.toFloat() / corners.size
+            }
+        val centerX: Float
+            get() = if (corners.isEmpty()) {
+                (left + right) / 2f
+            } else {
+                corners.sumOf { it.x.toDouble() }.toFloat() / corners.size
+            }
     }
     /** Full result: the joined [text] plus the individual [boxes] it came from. */
     data class OcrResult(val text: String, val boxes: List<TextBox>)
