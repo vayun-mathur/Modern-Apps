@@ -26,6 +26,7 @@ static struct bt_uuid_128 g_sip_log_uuid = BT_UUID_INIT_128(MA_BOTTLE_SIP_LOG_UU
 static struct bt_uuid_128 g_control_uuid = BT_UUID_INIT_128(MA_BOTTLE_CONTROL_UUID_VAL);
 
 static struct bottle_ble_callbacks g_cbs;
+static struct k_spinlock g_ble_lock;
 static struct bt_conn *g_conn;
 static bool g_telemetry_notify;
 static bool g_sip_notify;
@@ -71,22 +72,32 @@ static ssize_t read_telemetry(struct bt_conn *conn,
 			      uint16_t len,
 			      uint16_t offset)
 {
-	return bt_gatt_attr_read(conn, attr, buf, len, offset,
-				 g_last_telemetry_wire, sizeof(g_last_telemetry_wire));
+	uint8_t wire[MA_BOTTLE_TELEMETRY_LEN];
+	k_spinlock_key_t key = k_spin_lock(&g_ble_lock);
+
+	memcpy(wire, g_last_telemetry_wire, sizeof(wire));
+	k_spin_unlock(&g_ble_lock, key);
+	return bt_gatt_attr_read(conn, attr, buf, len, offset, wire, sizeof(wire));
 }
 
 static void telemetry_ccc_changed(const struct bt_gatt_attr *attr, uint16_t value)
 {
+	k_spinlock_key_t key = k_spin_lock(&g_ble_lock);
+
 	ARG_UNUSED(attr);
 	g_telemetry_notify = (value == BT_GATT_CCC_NOTIFY);
-	LOG_INF("Telemetry notify=%d", g_telemetry_notify);
+	k_spin_unlock(&g_ble_lock, key);
+	LOG_INF("Telemetry notify=%d", value == BT_GATT_CCC_NOTIFY);
 }
 
 static void sip_ccc_changed(const struct bt_gatt_attr *attr, uint16_t value)
 {
+	k_spinlock_key_t key = k_spin_lock(&g_ble_lock);
+
 	ARG_UNUSED(attr);
 	g_sip_notify = (value == BT_GATT_CCC_NOTIFY);
-	LOG_INF("Sip-log notify=%d", g_sip_notify);
+	k_spin_unlock(&g_ble_lock, key);
+	LOG_INF("Sip-log notify=%d", value == BT_GATT_CCC_NOTIFY);
 }
 
 static ssize_t write_control(struct bt_conn *conn,
@@ -98,9 +109,14 @@ static ssize_t write_control(struct bt_conn *conn,
 {
 	ARG_UNUSED(conn);
 	ARG_UNUSED(attr);
-	ARG_UNUSED(flags);
 
-	if (offset != 0u || len < 1u) {
+	if (flags & BT_GATT_WRITE_FLAG_PREPARE) {
+		return 0;
+	}
+	if (offset != 0u) {
+		return BT_GATT_ERR(BT_ATT_ERR_INVALID_OFFSET);
+	}
+	if (len < 1u) {
 		return BT_GATT_ERR(BT_ATT_ERR_INVALID_ATTRIBUTE_LEN);
 	}
 
@@ -202,23 +218,40 @@ BT_GATT_SERVICE_DEFINE(ma_bottle_svc,
 
 static void connected(struct bt_conn *conn, uint8_t err)
 {
+	struct bt_conn *old_conn;
+	k_spinlock_key_t key;
+
 	if (err != 0u) {
 		LOG_WRN("BLE connect error 0x%02x", err);
 		return;
 	}
+	key = k_spin_lock(&g_ble_lock);
+	old_conn = g_conn;
 	g_conn = bt_conn_ref(conn);
+	k_spin_unlock(&g_ble_lock, key);
+	if (old_conn != NULL) {
+		bt_conn_unref(old_conn);
+	}
 	LOG_INF("BLE central connected");
 }
 
 static void disconnected(struct bt_conn *conn, uint8_t reason)
 {
+	struct bt_conn *old_conn = NULL;
+	k_spinlock_key_t key;
+
 	LOG_INF("BLE disconnected (reason 0x%02x)", reason);
+	key = k_spin_lock(&g_ble_lock);
 	if (g_conn == conn) {
-		bt_conn_unref(g_conn);
+		old_conn = g_conn;
 		g_conn = NULL;
+		g_telemetry_notify = false;
+		g_sip_notify = false;
 	}
-	g_telemetry_notify = false;
-	g_sip_notify = false;
+	k_spin_unlock(&g_ble_lock, key);
+	if (old_conn != NULL) {
+		bt_conn_unref(old_conn);
+	}
 	k_work_submit(&g_adv_restart_work);
 }
 
@@ -258,35 +291,71 @@ int bottle_ble_init(const struct bottle_ble_callbacks *cbs)
 
 int bottle_ble_notify_telemetry(const struct ma_bottle_telemetry *telemetry)
 {
+	uint8_t wire[MA_BOTTLE_TELEMETRY_LEN];
+	struct bt_conn *conn = NULL;
+	k_spinlock_key_t key;
+	int err = 0;
+
 	if (!telemetry) {
 		return -EINVAL;
 	}
-	ma_bottle_encode_telemetry(telemetry, g_last_telemetry_wire);
+	ma_bottle_encode_telemetry(telemetry, wire);
 
-	if (!g_conn || !g_telemetry_notify) {
+	key = k_spin_lock(&g_ble_lock);
+	memcpy(g_last_telemetry_wire, wire, sizeof(wire));
+	if (g_conn != NULL && g_telemetry_notify) {
+		conn = bt_conn_ref(g_conn);
+	}
+	k_spin_unlock(&g_ble_lock, key);
+
+	if (conn == NULL) {
 		return 0;
 	}
-	return bt_gatt_notify(g_conn, &ma_bottle_svc.attrs[2],
-			      g_last_telemetry_wire, sizeof(g_last_telemetry_wire));
+	err = bt_gatt_notify(conn, &ma_bottle_svc.attrs[2], wire, sizeof(wire));
+	bt_conn_unref(conn);
+	return err;
 }
 
 int bottle_ble_notify_sip(const struct ma_bottle_sip_record *rec)
 {
-	if (!rec || !g_conn || !g_sip_notify) {
+	uint8_t wire[MA_BOTTLE_SIP_RECORD_LEN];
+	struct bt_conn *conn = NULL;
+	k_spinlock_key_t key;
+	int err;
+
+	if (!rec) {
+		return -EINVAL;
+	}
+	key = k_spin_lock(&g_ble_lock);
+	if (g_conn != NULL && g_sip_notify) {
+		conn = bt_conn_ref(g_conn);
+	}
+	k_spin_unlock(&g_ble_lock, key);
+
+	if (conn == NULL) {
 		return -ENOTCONN;
 	}
-	uint8_t wire[MA_BOTTLE_SIP_RECORD_LEN];
 
 	ma_bottle_encode_sip_record(rec, wire);
-	return bt_gatt_notify(g_conn, &ma_bottle_svc.attrs[5], wire, sizeof(wire));
+	err = bt_gatt_notify(conn, &ma_bottle_svc.attrs[5], wire, sizeof(wire));
+	bt_conn_unref(conn);
+	return err;
 }
 
 bool bottle_ble_is_sip_subscribed(void)
 {
-	return (g_conn != NULL) && g_sip_notify;
+	k_spinlock_key_t key = k_spin_lock(&g_ble_lock);
+	bool sub = (g_conn != NULL) && g_sip_notify;
+
+	k_spin_unlock(&g_ble_lock, key);
+	return sub;
 }
 
 bool bottle_ble_is_telemetry_subscribed(void)
 {
-	return (g_conn != NULL) && g_telemetry_notify;
+	k_spinlock_key_t key = k_spin_lock(&g_ble_lock);
+	bool sub = (g_conn != NULL) && g_telemetry_notify;
+
+	k_spin_unlock(&g_ble_lock, key);
+	return sub;
 }

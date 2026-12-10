@@ -92,6 +92,7 @@ static atomic_t g_pending_flags;
 #define WAKE_FLAG_CAL_EMPTY BIT(3)
 #define WAKE_FLAG_CAL_FULL  BIT(4)
 
+static struct k_spinlock g_state_lock;
 static bool g_time_synced;
 static int64_t g_epoch_offset_s;
 static bool g_reminder_enabled = (CONFIG_MA_BOTTLE_REMINDER_DEFAULT_MIN > 0);
@@ -101,12 +102,16 @@ static int64_t g_last_sip_uptime_s;
 static uint32_t current_timestamp_s(bool *is_synced)
 {
 	int64_t up_s = k_uptime_get() / 1000;
+	k_spinlock_key_t key = k_spin_lock(&g_state_lock);
+	bool synced = g_time_synced;
+	int64_t offset_s = g_epoch_offset_s;
 
+	k_spin_unlock(&g_state_lock, key);
 	if (is_synced) {
-		*is_synced = g_time_synced;
+		*is_synced = synced;
 	}
-	if (g_time_synced) {
-		int64_t wall = up_s + g_epoch_offset_s;
+	if (synced) {
+		int64_t wall = up_s + offset_s;
 
 		return (wall > 0) ? (uint32_t)wall : 0u;
 	}
@@ -181,8 +186,8 @@ static int lis2dh_read_mg(int16_t *ax_mg, int16_t *ay_mg, int16_t *az_mg)
 
 static bool is_upright_mg(int16_t ax, int16_t ay, int16_t az)
 {
-	int16_t abs_x = (ax < 0) ? (int16_t)-ax : ax;
-	int16_t abs_y = (ay < 0) ? (int16_t)-ay : ay;
+	int32_t abs_x = (ax < 0) ? -(int32_t)ax : (int32_t)ax;
+	int32_t abs_y = (ay < 0) ? -(int32_t)ay : (int32_t)ay;
 
 	/*
 	 * Signed +Z check: LIS2DH12TR sits on F.Cu with +Z pointing upward, so an upright
@@ -336,6 +341,7 @@ static bool sample_ac_tds_ppm(int16_t temp_deci_c, bool temp_valid, uint16_t *ou
 
 	int32_t pos_sum = 0;
 	int32_t neg_sum = 0;
+	bool adc_ok = true;
 
 	/* Zero-DC bipolar 1 kHz square wave through 10 uF C12 + 1 MOhm bleed prevents corrosion. */
 	for (int i = 0; i < TDS_AC_CYCLES; i++) {
@@ -345,13 +351,19 @@ static bool sample_ac_tds_ppm(int16_t temp_deci_c, bool temp_valid, uint16_t *ou
 		(void)gpio_pin_set_dt(&g_tds_drv_a, 1);
 		(void)gpio_pin_set_dt(&g_tds_drv_b, 0);
 		k_busy_wait(TDS_AC_HALF_PERIOD_US / 2);
-		(void)read_adc_raw(&g_adc_tds, &raw_pos);
+		if (read_adc_raw(&g_adc_tds, &raw_pos) < 0) {
+			adc_ok = false;
+			break;
+		}
 		k_busy_wait(TDS_AC_HALF_PERIOD_US / 2);
 
 		(void)gpio_pin_set_dt(&g_tds_drv_a, 0);
 		(void)gpio_pin_set_dt(&g_tds_drv_b, 1);
 		k_busy_wait(TDS_AC_HALF_PERIOD_US / 2);
-		(void)read_adc_raw(&g_adc_tds, &raw_neg);
+		if (read_adc_raw(&g_adc_tds, &raw_neg) < 0) {
+			adc_ok = false;
+			break;
+		}
 		k_busy_wait(TDS_AC_HALF_PERIOD_US / 2);
 
 		pos_sum += raw_pos;
@@ -361,6 +373,10 @@ static bool sample_ac_tds_ppm(int16_t temp_deci_c, bool temp_valid, uint16_t *ou
 	/* Return drive pins to High-Z input; R21 (1 MOhm) bleeds C12 to 0 V DC. */
 	(void)gpio_pin_configure_dt(&g_tds_drv_a, GPIO_INPUT);
 	(void)gpio_pin_configure_dt(&g_tds_drv_b, GPIO_INPUT);
+
+	if (!adc_ok) {
+		return false;
+	}
 
 	int32_t avg_pos = pos_sum / TDS_AC_CYCLES;
 	int32_t avg_neg = neg_sum / TDS_AC_CYCLES;
@@ -431,14 +447,17 @@ static void run_measurement_cycle(bool upright_confirmed, uint8_t cal_capture_mo
 	}
 
 	if (tof_err == 0 && tof.valid && cal_capture_mode != 0xFFu) {
+		struct bottle_geometry candidate = geom;
+
 		if (cal_capture_mode == MA_BOTTLE_CAL_TARGET_EMPTY) {
-			geom.empty_dist_mm = tof.distance_mm;
+			candidate.empty_dist_mm = tof.distance_mm;
 		} else if (cal_capture_mode == MA_BOTTLE_CAL_TARGET_FULL &&
 			   tof.distance_mm >= VL53L8CX_MIN_DEADZONE_MM) {
-			geom.full_dist_mm = tof.distance_mm;
+			candidate.full_dist_mm = tof.distance_mm;
 		}
-		if (geom.empty_dist_mm > geom.full_dist_mm) {
-			(void)bottle_store_save_geometry(&geom);
+		if (candidate.empty_dist_mm > candidate.full_dist_mm &&
+		    bottle_store_save_geometry(&candidate) == 0) {
+			geom = candidate;
 			led_pulse(false, true, false, 150);
 		}
 	}
@@ -513,7 +532,10 @@ static void run_measurement_cycle(bool upright_confirmed, uint8_t cal_capture_mo
 	if (tof_err == 0 && tof.valid) {
 		t_flags |= MA_BOTTLE_FLAG_TOF_VALID;
 	}
-	if (g_time_synced) {
+	bool time_synced_now = false;
+
+	(void)current_timestamp_s(&time_synced_now);
+	if (time_synced_now) {
 		t_flags |= MA_BOTTLE_FLAG_TIME_SYNC;
 	}
 	if (upright_confirmed) {
@@ -541,9 +563,11 @@ static void run_measurement_cycle(bool upright_confirmed, uint8_t cal_capture_mo
 static void on_ble_time_sync(uint32_t unix_epoch_s)
 {
 	int64_t up_s = k_uptime_get() / 1000;
+	k_spinlock_key_t key = k_spin_lock(&g_state_lock);
 
 	g_epoch_offset_s = (int64_t)unix_epoch_s - up_s;
 	g_time_synced = true;
+	k_spin_unlock(&g_state_lock, key);
 	LOG_INF("Clock synced to epoch %u", unix_epoch_s);
 }
 
@@ -576,10 +600,11 @@ static void on_ble_capture_cal(uint8_t target)
 {
 	if (target == MA_BOTTLE_CAL_TARGET_EMPTY) {
 		atomic_or(&g_pending_flags, WAKE_FLAG_CAL_EMPTY);
+		k_sem_give(&g_wake_sem);
 	} else if (target == MA_BOTTLE_CAL_TARGET_FULL) {
 		atomic_or(&g_pending_flags, WAKE_FLAG_CAL_FULL);
+		k_sem_give(&g_wake_sem);
 	}
-	k_sem_give(&g_wake_sem);
 }
 
 static void on_ble_request_telemetry(void)
@@ -590,10 +615,13 @@ static void on_ble_request_telemetry(void)
 
 static void on_ble_set_reminder(bool enabled, uint16_t interval_min)
 {
+	k_spinlock_key_t key = k_spin_lock(&g_state_lock);
+
 	g_reminder_enabled = enabled && (interval_min > 0u);
 	g_reminder_interval_min = interval_min;
+	k_spin_unlock(&g_state_lock, key);
 	LOG_INF("Hydration reminder enabled=%d interval=%u min",
-		g_reminder_enabled, g_reminder_interval_min);
+		enabled && (interval_min > 0u), interval_min);
 }
 
 static void init_gpio_and_adc(void)
@@ -667,7 +695,7 @@ int main(void)
 
 	while (true) {
 		/* Park in System ON deep sleep; wake every 60 s for reminder check or on IRQ. */
-		int rc = k_sem_take(&g_wake_sem, K_SECONDS(60));
+		(void)k_sem_take(&g_wake_sem, K_SECONDS(60));
 		uint32_t flags = (uint32_t)atomic_set(&g_pending_flags, 0);
 
 		if (flags & WAKE_FLAG_MOTION) {
@@ -691,13 +719,19 @@ int main(void)
 			(void)bottle_store_iter_pending(drain_one_cb, NULL);
 		}
 
-		if (rc == -EAGAIN && g_reminder_enabled && g_reminder_interval_min > 0u &&
-		    !is_vbus_present()) {
-			int64_t idle_min = ((k_uptime_get() / 1000) - g_last_sip_uptime_s) / 60;
+		{
+			k_spinlock_key_t key = k_spin_lock(&g_state_lock);
+			bool rem_en = g_reminder_enabled;
+			uint16_t rem_min = g_reminder_interval_min;
 
-			if (idle_min >= (int64_t)g_reminder_interval_min) {
-				led_pulse(false, true, true, 180); /* Subtle cyan hydration glow */
-				g_last_sip_uptime_s = k_uptime_get() / 1000;
+			k_spin_unlock(&g_state_lock, key);
+			if (rem_en && rem_min > 0u && !is_vbus_present()) {
+				int64_t idle_min = ((k_uptime_get() / 1000) - g_last_sip_uptime_s) / 60;
+
+				if (idle_min >= (int64_t)rem_min) {
+					led_pulse(false, true, true, 180); /* Subtle cyan hydration glow */
+					g_last_sip_uptime_s = k_uptime_get() / 1000;
+				}
 			}
 		}
 	}

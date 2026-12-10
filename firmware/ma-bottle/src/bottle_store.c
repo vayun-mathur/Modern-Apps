@@ -6,6 +6,7 @@
 #include <string.h>
 #include <zephyr/drivers/flash.h>
 #include <zephyr/fs/nvs.h>
+#include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
 #include <zephyr/storage/flash_map.h>
 
@@ -33,6 +34,7 @@ struct persisted_ring_meta {
 	uint8_t reserved[3];
 };
 
+static K_MUTEX_DEFINE(g_store_lock);
 static struct nvs_fs g_nvs;
 static bool g_mounted;
 static struct bottle_geometry g_geom;
@@ -81,14 +83,21 @@ int bottle_store_init(void)
 		return err;
 	}
 
-	g_nvs.sector_size = page_info.size;
-	g_nvs.sector_count = FIXED_PARTITION_SIZE(storage_partition) / page_info.size;
-	if (g_nvs.sector_count < 2u) {
-		g_nvs.sector_count = 2u;
+	if (page_info.size == 0u ||
+	    (FIXED_PARTITION_SIZE(storage_partition) / page_info.size) < 2u) {
+		LOG_ERR("storage_partition too small for NVS (%u bytes, page %u)",
+			(unsigned int)FIXED_PARTITION_SIZE(storage_partition),
+			(unsigned int)page_info.size);
+		return -EINVAL;
 	}
 
+	g_nvs.sector_size = page_info.size;
+	g_nvs.sector_count = FIXED_PARTITION_SIZE(storage_partition) / page_info.size;
+
+	k_mutex_lock(&g_store_lock, K_FOREVER);
 	err = nvs_mount(&g_nvs);
 	if (err < 0) {
+		k_mutex_unlock(&g_store_lock);
 		LOG_ERR("nvs_mount failed (%d)", err);
 		return err;
 	}
@@ -111,7 +120,8 @@ int bottle_store_init(void)
 	/* Load ring metadata or initialize empty */
 	rc = nvs_read(&g_nvs, NVS_ID_RING_META, &g_ring, sizeof(g_ring));
 	if (rc != (ssize_t)sizeof(g_ring) || g_ring.magic != STORE_MAGIC ||
-	    g_ring.count > BOTTLE_STORE_RING_CAPACITY) {
+	    g_ring.count > BOTTLE_STORE_RING_CAPACITY ||
+	    (uint16_t)(g_ring.next_seq - g_ring.tail_seq) != (uint16_t)g_ring.count) {
 		g_ring = (struct persisted_ring_meta){
 			.magic = STORE_MAGIC,
 			.next_seq = 1u,
@@ -123,14 +133,18 @@ int bottle_store_init(void)
 
 	LOG_INF("Store ready: cap=%u mL (%u..%u mm), pending_sips=%u",
 		g_geom.capacity_ml, g_geom.full_dist_mm, g_geom.empty_dist_mm, g_ring.count);
+	k_mutex_unlock(&g_store_lock);
 	return 0;
 }
 
 void bottle_store_get_geometry(struct bottle_geometry *out)
 {
-	if (out) {
-		*out = g_geom;
+	if (!out) {
+		return;
 	}
+	k_mutex_lock(&g_store_lock, K_FOREVER);
+	*out = g_geom;
+	k_mutex_unlock(&g_store_lock);
 }
 
 int bottle_store_save_geometry(const struct bottle_geometry *geom)
@@ -138,8 +152,10 @@ int bottle_store_save_geometry(const struct bottle_geometry *geom)
 	if (!geom || geom->empty_dist_mm <= geom->full_dist_mm || geom->capacity_ml == 0u) {
 		return -EINVAL;
 	}
-	g_geom = *geom;
+	k_mutex_lock(&g_store_lock, K_FOREVER);
 	if (!g_mounted) {
+		g_geom = *geom;
+		k_mutex_unlock(&g_store_lock);
 		return 0;
 	}
 	struct persisted_geometry pg = {
@@ -151,15 +167,25 @@ int bottle_store_save_geometry(const struct bottle_geometry *geom)
 	};
 	ssize_t rc = nvs_write(&g_nvs, NVS_ID_GEOMETRY, &pg, sizeof(pg));
 
+	if (rc >= 0) {
+		g_geom = *geom;
+	}
+	k_mutex_unlock(&g_store_lock);
 	return (rc < 0) ? (int)rc : 0;
 }
 
 int bottle_store_append_sip(struct ma_bottle_sip_record *rec)
 {
-	if (!rec || !g_mounted) {
+	if (!rec) {
+		return -EINVAL;
+	}
+	k_mutex_lock(&g_store_lock, K_FOREVER);
+	if (!g_mounted) {
+		k_mutex_unlock(&g_store_lock);
 		return -EINVAL;
 	}
 
+	struct persisted_ring_meta prev = g_ring;
 	uint16_t seq = g_ring.next_seq;
 
 	rec->version = MA_BOTTLE_PROTO_VERSION;
@@ -172,6 +198,7 @@ int bottle_store_append_sip(struct ma_bottle_sip_record *rec)
 	ssize_t rc = nvs_write(&g_nvs, slot_nvs_id(seq), wire, sizeof(wire));
 
 	if (rc < 0) {
+		k_mutex_unlock(&g_store_lock);
 		LOG_ERR("NVS sip write seq=%u failed (%zd)", seq, rc);
 		return (int)rc;
 	}
@@ -183,23 +210,52 @@ int bottle_store_append_sip(struct ma_bottle_sip_record *rec)
 		/* Ring full: evict oldest unread entry */
 		g_ring.tail_seq = (uint16_t)(g_ring.tail_seq + 1u);
 	}
-	return persist_ring_meta();
+	int err = persist_ring_meta();
+
+	if (err < 0) {
+		g_ring = prev;
+	}
+	k_mutex_unlock(&g_store_lock);
+	return err;
 }
 
 uint8_t bottle_store_pending_count(void)
 {
-	return g_ring.count;
+	k_mutex_lock(&g_store_lock, K_FOREVER);
+	uint8_t cnt = g_ring.count;
+
+	k_mutex_unlock(&g_store_lock);
+	return cnt;
 }
 
 int bottle_store_iter_pending(bottle_store_iter_cb cb, void *user_data)
 {
-	if (!cb || !g_mounted) {
+	if (!cb) {
 		return -EINVAL;
 	}
-	for (uint8_t i = 0; i < g_ring.count; i++) {
-		uint16_t seq = (uint16_t)(g_ring.tail_seq + i);
+	k_mutex_lock(&g_store_lock, K_FOREVER);
+	if (!g_mounted) {
+		k_mutex_unlock(&g_store_lock);
+		return -EINVAL;
+	}
+	uint16_t start_seq = g_ring.tail_seq;
+	uint8_t total = g_ring.count;
+
+	k_mutex_unlock(&g_store_lock);
+
+	for (uint8_t i = 0; i < total; i++) {
+		uint16_t seq = (uint16_t)(start_seq + i);
 		uint8_t wire[MA_BOTTLE_SIP_RECORD_LEN];
-		ssize_t rc = nvs_read(&g_nvs, slot_nvs_id(seq), wire, sizeof(wire));
+		ssize_t rc;
+
+		k_mutex_lock(&g_store_lock, K_FOREVER);
+		/* Skip records already acknowledged concurrently by BLE drain-ack. */
+		if ((uint16_t)(seq - g_ring.tail_seq) >= (uint16_t)g_ring.count) {
+			k_mutex_unlock(&g_store_lock);
+			continue;
+		}
+		rc = nvs_read(&g_nvs, slot_nvs_id(seq), wire, sizeof(wire));
+		k_mutex_unlock(&g_store_lock);
 
 		if (rc != (ssize_t)sizeof(wire)) {
 			continue;
@@ -225,10 +281,13 @@ int bottle_store_iter_pending(bottle_store_iter_cb cb, void *user_data)
 
 int bottle_store_ack_seq(uint16_t ack_seq)
 {
-	if (g_ring.count == 0u) {
+	k_mutex_lock(&g_store_lock, K_FOREVER);
+	if (!g_mounted || g_ring.count == 0u) {
+		k_mutex_unlock(&g_store_lock);
 		return 0;
 	}
 
+	struct persisted_ring_meta prev = g_ring;
 	/* Compute modular distance from tail_seq to ack_seq (inclusive). */
 	uint16_t dist = (uint16_t)(ack_seq - g_ring.tail_seq);
 
@@ -237,6 +296,7 @@ int bottle_store_ack_seq(uint16_t ack_seq)
 		int16_t signed_delta = (int16_t)(ack_seq - g_ring.tail_seq);
 
 		if (signed_delta < 0) {
+			k_mutex_unlock(&g_store_lock);
 			return 0;
 		}
 		/* Acked past newest: clear all pending. */
@@ -246,6 +306,10 @@ int bottle_store_ack_seq(uint16_t ack_seq)
 		g_ring.count = 0u;
 		int err = persist_ring_meta();
 
+		if (err < 0) {
+			g_ring = prev;
+		}
+		k_mutex_unlock(&g_store_lock);
 		return (err < 0) ? err : cleared;
 	}
 
@@ -256,5 +320,9 @@ int bottle_store_ack_seq(uint16_t ack_seq)
 
 	int err = persist_ring_meta();
 
+	if (err < 0) {
+		g_ring = prev;
+	}
+	k_mutex_unlock(&g_store_lock);
 	return (err < 0) ? err : (int)advance;
 }

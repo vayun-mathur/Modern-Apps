@@ -207,7 +207,7 @@ bool tof_select_liquid_zone(const struct tof_multizone_frame *frame, struct tof_
 		uint32_t med_other = others[n_other / 2];
 
 		if (med_other == 0u ||
-		    max_signal >= (med_other * VL53L8CX_SPECULAR_RATIO_NUM)) {
+		    (uint64_t)max_signal >= ((uint64_t)med_other * VL53L8CX_SPECULAR_RATIO_NUM)) {
 			is_specular = true;
 		}
 	}
@@ -393,7 +393,8 @@ int tof_sensor_init(struct tof_sensor_ctx *ctx,
 		    const struct gpio_dt_spec *irq_gpio,
 		    uint16_t integration_ms)
 {
-	if (!ctx || !i2c_dev || !device_is_ready(i2c_dev)) {
+	if (!ctx || !i2c_dev || !pwr_en_gpio || !irq_gpio || !device_is_ready(i2c_dev) ||
+	    !gpio_is_ready_dt(pwr_en_gpio) || !gpio_is_ready_dt(irq_gpio)) {
 		return -ENODEV;
 	}
 	ctx->i2c_dev = i2c_dev;
@@ -549,7 +550,7 @@ struct tof_event tof_sip_tracker_update(struct tof_sip_tracker *tracker,
 
 	/* Enforce >= 40 mm top dead-zone and reject implausible open-lid readings. */
 	if (sample->distance_mm < VL53L8CX_MIN_DEADZONE_MM ||
-	    sample->distance_mm > (uint16_t)(geom->empty_dist_mm + 40u)) {
+	    (uint32_t)sample->distance_mm > (uint32_t)geom->empty_dist_mm + 40u) {
 		return ev;
 	}
 
