@@ -4,13 +4,20 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.vayunmathur.home.domain.AutomationRule
+import com.vayunmathur.home.domain.AutomationRunResult
+import com.vayunmathur.home.domain.HomeNetwork
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.Json
 import java.io.IOException
 
 private val Context.homeDataStore: DataStore<Preferences> by preferencesDataStore(
@@ -30,9 +37,11 @@ data class RememberedHub(
  * The single preferences owner for :home.
  *
  * Only this class opens the app's DataStore. It remembers the last Matter hub
- * this device connected to so phones and TVs can reconnect cleanly without
- * rediscovering from scratch. Corrupt or unreadable prefs recover as empty
- * defaults instead of crashing.
+ * this device connected to, and it owns the phone-local automation state:
+ * the designated home Wi-Fi networks, the automation rules, and the last
+ * firing result per rule. Rules and networks live as JSON in this one store
+ * (no second prefs file, no Room database for a handful of rows); corrupt or
+ * unreadable prefs recover as empty defaults instead of crashing.
  */
 class HomePrefs(
     private val context: Context,
@@ -58,6 +67,56 @@ class HomePrefs(
         }
     }
 
+    /** Whether arrive/leave detection runs at all. Off keeps no callback registered. */
+    val automationsEnabled: Flow<Boolean> = safeData().map { it[KEY_AUTOMATIONS_ENABLED] ?: false }
+
+    suspend fun setAutomationsEnabled(enabled: Boolean) {
+        store.edit { it[KEY_AUTOMATIONS_ENABLED] = enabled }
+    }
+
+    /** Wi-Fi networks the user designated as home (mesh + extender allowed). */
+    val homeNetworks: Flow<List<HomeNetwork>> =
+        safeData().map { prefs -> decodeList(prefs[KEY_HOME_NETWORKS], HomeNetwork.serializer()) }
+
+    suspend fun setHomeNetworks(networks: List<HomeNetwork>) {
+        store.edit { it[KEY_HOME_NETWORKS] = encodeList(networks, HomeNetwork.serializer()) }
+    }
+
+    /** All automation rules, enabled and disabled, in the user's order. */
+    val automationRules: Flow<List<AutomationRule>> =
+        safeData().map { prefs -> decodeList(prefs[KEY_AUTOMATION_RULES], AutomationRule.serializer()) }
+
+    suspend fun setAutomationRules(rules: List<AutomationRule>) {
+        store.edit { it[KEY_AUTOMATION_RULES] = encodeList(rules, AutomationRule.serializer()) }
+    }
+
+    suspend fun upsertRule(rule: AutomationRule) {
+        val current = decodeList(currentPrefs()[KEY_AUTOMATION_RULES], AutomationRule.serializer())
+        setAutomationRules(current.filterNot { it.id == rule.id } + rule)
+    }
+
+    suspend fun deleteRule(ruleId: String) {
+        val current = decodeList(currentPrefs()[KEY_AUTOMATION_RULES], AutomationRule.serializer())
+        setAutomationRules(current.filterNot { it.id == ruleId })
+        val results = decodeList(currentPrefs()[KEY_AUTOMATION_RESULTS], AutomationRunResult.serializer())
+        store.edit {
+            it[KEY_AUTOMATION_RESULTS] =
+                encodeList(results.filterNot { r -> r.ruleId == ruleId }, AutomationRunResult.serializer())
+        }
+    }
+
+    /** Latest firing outcome per rule id, for the rules list. */
+    val automationResults: Flow<List<AutomationRunResult>> =
+        safeData().map { prefs -> decodeList(prefs[KEY_AUTOMATION_RESULTS], AutomationRunResult.serializer()) }
+
+    suspend fun recordResult(result: AutomationRunResult) {
+        val current = decodeList(currentPrefs()[KEY_AUTOMATION_RESULTS], AutomationRunResult.serializer())
+        val next = (current.filterNot { it.ruleId == result.ruleId } + result).takeLast(MAX_RESULTS)
+        store.edit { it[KEY_AUTOMATION_RESULTS] = encodeList(next, AutomationRunResult.serializer()) }
+    }
+
+    private suspend fun currentPrefs(): Preferences = safeData().first()
+
     private fun safeData(): Flow<Preferences> =
         store.data.catch { error ->
             if (error is IOException) {
@@ -67,13 +126,40 @@ class HomePrefs(
             }
         }
 
-    /** Constants for preference keys. */
     companion object {
         private const val MIN_PORT = 1
         private const val MAX_PORT = 65_535
+        private const val MAX_RESULTS = 50
+        private val json =
+            Json {
+                ignoreUnknownKeys = true
+                encodeDefaults = true
+            }
+
+        private fun <T> decodeList(
+            raw: String?,
+            serializer: kotlinx.serialization.KSerializer<T>,
+        ): List<T> {
+            if (raw.isNullOrBlank()) return emptyList()
+            return try {
+                json.decodeFromString(ListSerializer(serializer), raw)
+            } catch (_: Exception) {
+                emptyList()
+            }
+        }
+
+        private fun <T> encodeList(
+            items: List<T>,
+            serializer: kotlinx.serialization.KSerializer<T>,
+        ): String = json.encodeToString(ListSerializer(serializer), items)
+
         private val KEY_LAST_HUB_ID = stringPreferencesKey("last_hub_id")
         private val KEY_LAST_HUB_NAME = stringPreferencesKey("last_hub_name")
         private val KEY_LAST_HUB_HOST = stringPreferencesKey("last_hub_host")
         private val KEY_LAST_HUB_PORT = stringPreferencesKey("last_hub_port")
+        private val KEY_AUTOMATIONS_ENABLED = booleanPreferencesKey("automations_enabled")
+        private val KEY_HOME_NETWORKS = stringPreferencesKey("home_networks_json")
+        private val KEY_AUTOMATION_RULES = stringPreferencesKey("automation_rules_json")
+        private val KEY_AUTOMATION_RESULTS = stringPreferencesKey("automation_results_json")
     }
 }
