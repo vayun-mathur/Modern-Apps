@@ -187,12 +187,16 @@ class NewsRepository internal constructor(
             .filter { source -> terms.any { source.name.lowercase().contains(it) || source.id.contains(it) } }
             .map { it.id }
         if (matchingSourceIds.isNotEmpty()) {
-            dao.articlesForSources(matchingSourceIds).forEach { stubsByUrl[it.url] = it }
+            matchingSourceIds.chunked(SQLITE_MAX_BIND_PARAMS).forEach { chunk ->
+                dao.articlesForSources(chunk).forEach { stubsByUrl[it.url] = it }
+            }
         }
         // Body-only hits may be stubs the title/keyword queries missed.
         val missingBodyUrls = bodyHits.filter { it !in stubsByUrl }
         if (missingBodyUrls.isNotEmpty()) {
-            dao.articlesByUrls(missingBodyUrls).forEach { stubsByUrl[it.url] = it }
+            missingBodyUrls.chunked(SQLITE_MAX_BIND_PARAMS).forEach { chunk ->
+                dao.articlesByUrls(chunk).forEach { stubsByUrl[it.url] = it }
+            }
         }
         val candidates = stubsByUrl.values.map { article ->
             NewsSearch.Candidate(
@@ -242,7 +246,10 @@ class NewsRepository internal constructor(
      */
     private suspend fun publish(articles: List<FeedArticle>): Boolean {
         val now = System.currentTimeMillis()
-        val bookmarked = dao.bookmarkedUrls(articles.map { it.url }).toSet()
+        val bookmarked = articles.map { it.url }
+            .chunked(SQLITE_MAX_BIND_PARAMS)
+            .flatMap { dao.bookmarkedUrls(it) }
+            .toSet()
         val rows = articles.map { article ->
             CachedArticle(
                 url = article.url, sourceId = article.sourceId, title = article.title,
@@ -308,6 +315,9 @@ class NewsRepository internal constructor(
 
         /** Server-feed cache size: the published feed's full 2,500, story-capped. */
         private const val MAX_SERVER_FEED_ARTICLES = 2500
+
+        /** Keep SQLite IN (...) bind lists safely below SQLITE_MAX_VARIABLE_NUMBER (999). */
+        private const val SQLITE_MAX_BIND_PARAMS = 500
 
         @Volatile
         private var instance: NewsRepository? = null

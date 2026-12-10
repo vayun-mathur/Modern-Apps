@@ -89,7 +89,7 @@ object ServerFeedParser {
     }
 
     private fun parseArticle(obj: JsonObject): FeedArticle? {
-        val url = obj.string("url")?.takeIf { it.startsWith("http") } ?: return null
+        val url = obj.string("url")?.takeIf(SitemapParser::isHttpUrl) ?: return null
         val title = obj.string("title")?.takeIf { it.isNotBlank() } ?: return null
         val sourceRaw = obj.string("source")?.takeIf { it.isNotBlank() } ?: return null
         val source = resolveSource(sourceRaw)
@@ -99,7 +99,7 @@ object ServerFeedParser {
             sourceId = sourceId,
             title = title,
             publishedAtMillis = parsePublishedAt(obj["published_at"]),
-            imageUrl = obj.string("image_url"),
+            imageUrl = obj.string("image_url")?.takeIf(SitemapParser::isHttpUrl),
             metered = (obj["metered"] as? JsonPrimitive)?.contentOrNull?.toBooleanStrictOrNull() ?: false,
             language = obj.string("language") ?: source?.language,
             topics = (obj["topics"] as? JsonArray)?.mapNotNull {

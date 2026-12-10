@@ -36,7 +36,7 @@ object SitemapParser {
         val out = mutableListOf<String>()
         forEachBlock(doc, "<sitemap>", "</sitemap>") { block ->
             val loc = tagText(block, "loc") ?: return@forEachBlock
-            if (loc.startsWith("http")) out += loc
+            if (isHttpUrl(loc)) out += loc
         }
         return out
     }
@@ -45,12 +45,12 @@ object SitemapParser {
         val out = mutableListOf<FeedArticle>()
         forEachBlock(doc, "<url>", "</url>") { block ->
             val loc = tagText(block, "loc") ?: return@forEachBlock
-            if (!loc.startsWith("http")) return@forEachBlock
+            if (!isHttpUrl(loc)) return@forEachBlock
             val title = tagText(block, "news:title") ?: tagText(block, "title") ?: loc
             val date = tagText(block, "news:publication_date") ?: tagText(block, "lastmod")
             val keywords = tagText(block, "news:keywords")
                 ?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() } ?: emptyList()
-            val image = tagText(block, "image:loc")
+            val image = tagText(block, "image:loc")?.takeIf(::isHttpUrl)
             out += FeedArticle(
                 url = loc, sourceId = sourceId, title = title,
                 publishedAtMillis = DateParsing.parseMillis(date) ?: 0L,
@@ -67,11 +67,11 @@ object SitemapParser {
         val feedLanguage = tagText(head, "language") ?: tagText(head, "dc:language")
         val out = mutableListOf<FeedArticle>()
         forEachBlock(doc, "<item>", "</item>") { block ->
-            val link = tagText(block, "link") ?: return@forEachBlock
+            val link = tagText(block, "link")?.takeIf(::isHttpUrl) ?: return@forEachBlock
             val title = tagText(block, "title") ?: link
             val date = tagText(block, "pubDate") ?: tagText(block, "dc:date")
-            val image = attributeAfter(block, "media:content", "url")
-                ?: attributeAfter(block, "enclosure", "url")
+            val image = (attributeAfter(block, "media:content", "url")
+                ?: attributeAfter(block, "enclosure", "url"))?.takeIf(::isHttpUrl)
             val language = tagText(block, "dc:language") ?: tagText(block, "language")
                 ?: feedLanguage ?: SourceCatalog.byId(sourceId)?.language
             out += FeedArticle(link, sourceId, title, DateParsing.parseMillis(date) ?: 0L, image, language = language)
@@ -82,11 +82,11 @@ object SitemapParser {
     private fun extractAtom(doc: String, sourceId: String): List<FeedArticle> {
         val out = mutableListOf<FeedArticle>()
         forEachBlock(doc, "<entry>", "</entry>") { block ->
-            val link = attributeAfter(block, "link", "href") ?: return@forEachBlock
+            val link = attributeAfter(block, "link", "href")?.takeIf(::isHttpUrl) ?: return@forEachBlock
             val title = tagText(block, "title") ?: link
             val date = tagText(block, "published") ?: tagText(block, "updated")
             out += FeedArticle(
-                decodeEntities(link), sourceId, title, DateParsing.parseMillis(date) ?: 0L,
+                link, sourceId, title, DateParsing.parseMillis(date) ?: 0L,
                 language = languageOf(block, sourceId),
             )
         }
@@ -137,44 +137,100 @@ object SitemapParser {
         }
     }
 
-    /** Text of the first `<tag>…</tag>` inside [block], or null. Linear in the block. */
+    /** Text of the first `<tag …>…</tag>` inside [block], or null. Linear in the block. */
     private fun tagText(block: String, tag: String): String? {
-        val open = "<$tag>"
-        val start = block.indexOf(open)
-        if (start < 0) return null
-        val contentStart = start + open.length
-        val end = block.indexOf("</$tag>", contentStart)
-        if (end < 0) return null
-        val raw = block.substring(contentStart, end)
-        val cdata = raw.trim().removePrefix("<![CDATA[").removeSuffix("]]>")
-        return decodeEntities(cdata.trim()).takeIf { it.isNotEmpty() }
+        val prefix = "<$tag"
+        var from = 0
+        while (true) {
+            val start = block.indexOf(prefix, from)
+            if (start < 0) return null
+            val afterName = start + prefix.length
+            if (afterName >= block.length) return null
+            val boundary = block[afterName]
+            if (boundary != '>' && !boundary.isWhitespace()) {
+                from = afterName
+                continue
+            }
+            val tagEnd = block.indexOf('>', afterName)
+            if (tagEnd < 0) return null
+            if (block[tagEnd - 1] == '/') {
+                from = tagEnd + 1
+                continue
+            }
+            val contentStart = tagEnd + 1
+            val end = block.indexOf("</$tag>", contentStart)
+            if (end < 0) return null
+            val raw = block.substring(contentStart, end)
+            val cdata = raw.trim().removePrefix("<![CDATA[").removeSuffix("]]>")
+            return decodeEntities(cdata.trim()).takeIf { it.isNotEmpty() }
+        }
     }
 
-    /** Value of attribute [attr] on the first `<tag …>` inside [block], or null. */
+    /** Value of attribute [attr] on the first `<tag …>` inside [block] that carries it, or null. */
     private fun attributeAfter(block: String, tag: String, attr: String): String? {
-        val tagStart = block.indexOf("<$tag")
-        if (tagStart < 0) return null
-        val attrStart = block.indexOf("$attr=\"", tagStart)
-        if (attrStart < 0) return null
-        val valueStart = attrStart + attr.length + 2
-        val end = block.indexOf('"', valueStart)
-        if (end < 0) return null
-        return decodeEntities(block.substring(valueStart, end)).takeIf { it.isNotEmpty() }
+        val prefix = "<$tag"
+        var from = 0
+        while (true) {
+            val tagStart = block.indexOf(prefix, from)
+            if (tagStart < 0) return null
+            val afterName = tagStart + prefix.length
+            if (afterName >= block.length) return null
+            val boundary = block[afterName]
+            if (boundary != '>' && boundary != '/' && !boundary.isWhitespace()) {
+                from = afterName
+                continue
+            }
+            val tagEnd = block.indexOf('>', afterName)
+            if (tagEnd < 0) return null
+            val header = block.substring(afterName, tagEnd)
+            val value = findAttrInHeader(header, attr)
+            if (value != null) return decodeEntities(value).takeIf { it.isNotEmpty() }
+            from = tagEnd + 1
+        }
     }
+
+    private fun findAttrInHeader(header: String, attr: String): String? {
+        for (quote in charArrayOf('"', '\'')) {
+            val key = "$attr=$quote"
+            val idx = header.indexOf(key)
+            if (idx >= 0) {
+                val valueStart = idx + key.length
+                val end = header.indexOf(quote, valueStart)
+                if (end > valueStart) return header.substring(valueStart, end)
+            }
+        }
+        return null
+    }
+
+    internal fun isHttpUrl(url: String): Boolean =
+        url.startsWith("https://", ignoreCase = true) || url.startsWith("http://", ignoreCase = true)
 
     internal fun decodeEntities(text: String): String {
-        var out = text
-            .replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">")
-            .replace("&quot;", "\"").replace("&apos;", "'").replace("&#39;", "'")
-        out = out.replace(NUMERIC_HEX_ENTITY) {
-            it.groupValues[1].toIntOrNull(16)?.toChar()?.toString() ?: it.value
-        }
-        return out.replace(NUMERIC_DEC_ENTITY) {
-            it.groupValues[1].toIntOrNull()?.toChar()?.toString() ?: it.value
+        if ('&' !in text) return text
+        return ENTITY_REGEX.replace(text) { m ->
+            val raw = m.value
+            when (val body = m.groupValues[1]) {
+                "amp" -> "&"
+                "lt" -> "<"
+                "gt" -> ">"
+                "quot" -> "\""
+                "apos" -> "'"
+                else -> decodeNumericEntity(body) ?: raw
+            }
         }
     }
 
-    // Compiled once, applied only to individual field strings (never the document).
-    private val NUMERIC_HEX_ENTITY = Regex("""&#x([0-9a-fA-F]+);""")
-    private val NUMERIC_DEC_ENTITY = Regex("""&#(\d+);""")
+    private fun decodeNumericEntity(body: String): String? {
+        if (!body.startsWith("#")) return null
+        val cp = if (body.length > 1 && (body[1] == 'x' || body[1] == 'X')) {
+            body.substring(2).toIntOrNull(16)
+        } else {
+            body.substring(1).toIntOrNull()
+        } ?: return null
+        if (cp !in 1..0x10FFFF || cp in 0xD800..0xDFFF) return null
+        return Character.toChars(cp).concatToString()
+    }
+
+    // Single-pass entity regex: prevents double-unescaping `&amp;lt;` -> `<`.
+    private val ENTITY_REGEX = Regex("""&(amp|lt|gt|quot|apos|#x[0-9a-fA-F]+|#[0-9]+);""")
 }

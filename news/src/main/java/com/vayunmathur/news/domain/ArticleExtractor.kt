@@ -34,7 +34,7 @@ object ArticleExtractor {
             ?: doc.findAll("a").firstOrNull { it.attr("rel") == "author" }?.textContent()
         val published = metaContent(doc, "article:published_time")
             ?: doc.findAll("time").firstOrNull()?.attr("datetime")
-        val hero = metaContent(doc, "og:image")
+        val hero = metaContent(doc, "og:image")?.let { resolveUrl(url, it) }
         val main = pickMain(doc)
         val blocks = mutableListOf<ArticleBlock>()
         val seen = HashSet<String>()
@@ -137,18 +137,31 @@ object ArticleExtractor {
 
     internal fun resolveUrl(base: String, raw: String): String? {
         val value = raw.trim()
-        if (value.startsWith("http://") || value.startsWith("https://")) return value
+        if (value.isEmpty()) return null
+        if (value.startsWith("http://", ignoreCase = true) || value.startsWith("https://", ignoreCase = true)) {
+            return value
+        }
+        // Reject explicit non-http(s) schemes such as javascript:, data:, file:, mailto:.
+        val colon = value.indexOf(':')
+        val slash = value.indexOf('/')
+        if (colon > 0 && (slash < 0 || colon < slash) && value.substring(0, colon).all { it.isLetterOrDigit() || it == '+' || it == '-' || it == '.' }) {
+            return null
+        }
         val schemeEnd = base.indexOf("://")
         if (schemeEnd < 0) return null
         val scheme = base.substring(0, schemeEnd)
-        val host = base.substring(schemeEnd + 3).substringBefore('/')
+        val authorityStart = schemeEnd + 3
+        val host = base.substring(authorityStart).substringBefore('/').substringBefore('?')
+        if (host.isEmpty()) return null
         return when {
             value.startsWith("//") -> "$scheme:$value"
             value.startsWith("/") -> "$scheme://$host$value"
             value.startsWith("./") -> "$scheme://$host/${value.drop(2)}"
             else -> {
-                val dir = base.substringBefore('?').substringBeforeLast('/', "")
-                if (dir.isEmpty()) null else "$dir/$value"
+                val baseNoQuery = base.substringBefore('?')
+                val lastSlash = baseNoQuery.lastIndexOf('/')
+                val dir = if (lastSlash >= authorityStart) baseNoQuery.substring(0, lastSlash) else "$scheme://$host"
+                "$dir/$value"
             }
         }
     }

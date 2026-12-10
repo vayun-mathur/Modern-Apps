@@ -16,7 +16,9 @@ import com.vayunmathur.news.domain.SourceCatalog
 import com.vayunmathur.news.domain.Story
 import com.vayunmathur.news.domain.StoryGrouping
 import com.vayunmathur.news.domain.orderedBySearchHits
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -115,7 +117,13 @@ class NewsViewModel(
         }
         searchJob = viewModelScope.launch {
             kotlinx.coroutines.delay(SEARCH_DEBOUNCE_MS)
-            val results = runCatching { repository.search(query) }.getOrDefault(emptyList())
+            val results = try {
+                repository.search(query)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                emptyList()
+            }
             if (_searchQuery.value == query) {
                 _searchResults.value = results
             }
@@ -164,6 +172,7 @@ class NewsViewModel(
     private val _readerBookmarked = MutableStateFlow(false)
     val readerBookmarked: StateFlow<Boolean> = _readerBookmarked.asStateFlow()
     private var readerUrl: String? = null
+    private var readerJob: Job? = null
 
     init {
         viewModelScope.launch { prefs.clearLegacySourcePrefs() }
@@ -184,10 +193,18 @@ class NewsViewModel(
         if (_isRefreshing.value) return
         viewModelScope.launch {
             _isRefreshing.value = true
-            val failed = runCatching { repository.refresh(SourceCatalog.sources) }
-                .getOrElse { listOf("all") }
-            _refreshFailed.value = failed.isNotEmpty()
-            _isRefreshing.value = false
+            try {
+                val failed = try {
+                    repository.refresh(SourceCatalog.sources)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    listOf("all")
+                }
+                _refreshFailed.value = failed.isNotEmpty()
+            } finally {
+                _isRefreshing.value = false
+            }
         }
     }
 
@@ -196,11 +213,18 @@ class NewsViewModel(
         readerUrl = url
         _readerBody.value = null
         _readerError.value = false
-        viewModelScope.launch {
-            _readerBookmarked.value = repository.isBookmarked(url)
-            runCatching { repository.articleBody(url) }
-                .onSuccess { if (readerUrl == url) _readerBody.value = it }
-                .onFailure { if (readerUrl == url) _readerError.value = true }
+        readerJob?.cancel()
+        readerJob = viewModelScope.launch {
+            val bookmarked = repository.isBookmarked(url)
+            if (readerUrl == url) _readerBookmarked.value = bookmarked
+            try {
+                val body = repository.articleBody(url)
+                if (readerUrl == url) _readerBody.value = body
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                if (readerUrl == url) _readerError.value = true
+            }
         }
     }
 
@@ -209,7 +233,7 @@ class NewsViewModel(
         viewModelScope.launch {
             val next = !repository.isBookmarked(url)
             repository.setBookmarked(url, next)
-            _readerBookmarked.value = next
+            if (readerUrl == url) _readerBookmarked.value = next
         }
     }
 

@@ -92,7 +92,8 @@ object HtmlDom {
         }
         val selfClosing = rawTag.endsWith("/")
         val tagBody = if (selfClosing) rawTag.dropLast(1).trim() else rawTag
-        val name = tagBody.substringBefore(' ').substringBefore('/').lowercase()
+        val nameEnd = tagBody.indexOfFirst { it.isWhitespace() || it == '/' }.let { if (it < 0) tagBody.length else it }
+        val name = tagBody.substring(0, nameEnd).lowercase()
         if (name.isEmpty()) return next
         if (name in dropTags) {
             if (!selfClosing) {
@@ -102,7 +103,7 @@ object HtmlDom {
             return next
         }
         val builder = Builder(name, parseAttrs(tagBody.substring(name.length)))
-        if (selfClosing || name in voidTags) {
+        if (selfClosing || name in voidTags || stack.size >= MAX_DOM_DEPTH) {
             stack.last().children += builder.build()
         } else {
             stack.addLast(builder)
@@ -111,7 +112,9 @@ object HtmlDom {
     }
 
     private fun closeTag(rawTag: String, stack: ArrayDeque<Builder>) {
-        val name = rawTag.substring(1).trim().substringBefore(' ').lowercase()
+        val trimmed = rawTag.substring(1).trim()
+        val nameEnd = trimmed.indexOfFirst { it.isWhitespace() || it == '/' }.let { if (it < 0) trimmed.length else it }
+        val name = trimmed.substring(0, nameEnd).lowercase()
         val idx = stack.indexOfLast { it.tag == name }
         if (idx > 0) {
             while (stack.size > idx) {
@@ -151,6 +154,8 @@ object HtmlDom {
     internal fun decode(text: String): String = SitemapParser.decodeEntities(
         text.replace("&nbsp;", " ").replace("&#160;", " "),
     )
+
+    private const val MAX_DOM_DEPTH = 256
 
     private class Builder(val tag: String, val attrs: Map<String, String> = emptyMap()) {
         val children = mutableListOf<HtmlNode>()
