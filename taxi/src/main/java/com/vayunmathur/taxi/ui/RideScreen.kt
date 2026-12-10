@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.library.map.CameraPosition
+import com.vayunmathur.library.map.CameraState
 import com.vayunmathur.library.map.GeoPoint
 import com.vayunmathur.library.map.RouteOverlay
 import com.vayunmathur.library.map.rememberCameraState
@@ -53,11 +54,13 @@ internal fun providerColor(provider: Provider): Color = when (provider) {
 internal enum class RouteField { PICKUP, DESTINATION }
 
 @Composable
-fun RideScreen(bookingTrip: MutableState<BookingTrip?>? = null) {
+fun RideScreen(
+    bookingTrip: MutableState<BookingTrip?>? = null,
+    camera: CameraState = rememberCameraState(CameraPosition(GeoPoint(-122.4194, 37.7749), 12.0)),
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val focus = LocalFocusManager.current
-    val camera = rememberCameraState(CameraPosition(GeoPoint(-122.4194, 37.7749), 12.0))
     val isDark = isSystemInDarkTheme()
 
     var calculatedPickup by remember { mutableStateOf<Place?>(null) }

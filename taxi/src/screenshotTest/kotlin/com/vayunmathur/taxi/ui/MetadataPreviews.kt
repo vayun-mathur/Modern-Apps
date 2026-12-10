@@ -18,6 +18,7 @@ import com.vayunmathur.library.ui.IconNavigationArrow
 import com.vayunmathur.library.ui.IconSettings
 import com.vayunmathur.library.util.BottomBarItem
 import com.vayunmathur.library.util.BottomNavBar
+import com.vayunmathur.library.util.LoadingPage
 import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.SiblingPage
 import com.vayunmathur.library.util.rememberNavBackStack
@@ -141,6 +142,13 @@ class MetadataPreviews {
             CancelResultDialog(outcome = "done", message = "", onDismiss = {})
         }
     }
+
+    @PreviewTest
+    @Preview(name = "7-loading", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview7Loading() {
+        ChromePreview(Route.Loading)
+    }
 }
 
 /** Literals backing the Ride tab: a Ferry Building -> SFO trip with both fares compared. */
@@ -236,14 +244,15 @@ private fun ChromePreview(route: Route) {
 private fun ChromePreviewContent(route: Route) {
     val backStack = rememberNavBackStack(route)
     val current = backStack.last()
+    val selectedTab = if (current == Route.Loading) Route.Ride else current
     val tabs = listOf(
         BottomBarItem("Ride", Route.Ride) { IconMap() },
         BottomBarItem("Current ride", Route.CurrentRide) { IconNavigationArrow() },
         BottomBarItem("Settings", Route.Accounts) { IconSettings() },
     )
-    // Only the Ride tab has a slice. The other entries are empty boxes that are
-    // never visible (the selected tab always matches the shown screen) — they
-    // exist only so the entry set matches production's tab list.
+    // Only the Ride and Loading tabs have slices. The other entries are empty
+    // boxes that are never visible (the selected tab always matches the shown
+    // screen) — they exist only so the entry set matches production's tab list.
     val entries: @Composable () -> Unit = {
         when (current) {
             Route.Ride -> RideNarrowContent(
@@ -256,8 +265,13 @@ private fun ChromePreviewContent(route: Route) {
     }
     MainNavigation(
         backStack,
-        bottomBar = { BottomNavBar(backStack, tabs, current) },
+        bottomBar = { BottomNavBar(backStack, tabs, selectedTab) },
     ) {
+        entry<Route.Loading>(metadata = LoadingPage()) {
+            TaxiLoadingScreen(
+                camera = CameraState(CameraPosition(target = GeoPoint(-122.4194, 37.7749), zoom = 12.0)),
+            )
+        }
         entry<Route.Ride>(metadata = SiblingPage()) { entries() }
         entry<Route.CurrentRide>(metadata = SiblingPage()) { entries() }
         entry<Route.Accounts>(metadata = SiblingPage()) { entries() }

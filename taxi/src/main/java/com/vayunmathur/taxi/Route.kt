@@ -10,6 +10,8 @@ import kotlinx.serialization.Serializable
 /** Contract for route. */
 @Serializable
 sealed interface Route : NavKey {
+    /** Startup loading screen shown while local account and pending-ride state hydrate. */
+    @Serializable data object Loading : Route
     /** Immutable value describing ride tracking; carries rideId. */
     @Serializable data object Ride : Route
     /** Current active ride route. */

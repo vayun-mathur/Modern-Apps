@@ -25,13 +25,13 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 **Gotchas:**
 - `ipc/` is NOT a closed package root — don't add more files there
 - Unofficial-provider APIs are brittle — isolate Uber/Lyft failures from each other and from the quote UI
-- Dialogs are `Route` destinations (`SignOutDialog`, `AddCardDialog`, `CancelRideDialog(rideId)`, `CancelResultDialog(rideId, outcome, message)` — `DialogPage()` entries in `ui/TaxiDialogEntries.kt`, stateless content under `ui/dialogs/`, results via `RESULT_*` keys in that file); the Lyft booking wizard in `ui/LyftBooking.kt` is a local multi-step dialog flow by exception marker. Screenshot captures in `src/screenshotTest` cover the ride tab and the dialog routes; the live/provider-backed routes are exempted per route in `Route.kt`
+- Dialogs are `Route` destinations (`SignOutDialog`, `AddCardDialog`, `CancelRideDialog(rideId)`, `CancelResultDialog(rideId, outcome, message)` — `DialogPage()` entries in `ui/TaxiDialogEntries.kt`, stateless content under `ui/dialogs/`, results via `RESULT_*` keys in that file); the Lyft booking wizard in `ui/LyftBooking.kt` is a local multi-step dialog flow by exception marker. Screenshot captures in `src/screenshotTest` cover the ride tab, `Route.Loading`, and the dialog routes; the live/provider-backed routes are exempted per route in `Route.kt`
 
 ## Key files
 ### Root — entry + navigation
 - com/vayunmathur/taxi/MainActivity.kt
-- com/vayunmathur/taxi/Navigation.kt
-- com/vayunmathur/taxi/Route.kt
+- com/vayunmathur/taxi/Navigation.kt — `rememberLoadingNavBackStack` startup `Route.Loading` gated on `TaxiViewModel.hasLoaded` (resolves to `Route.Ride` while preserving `trackRideId` and `bookingTrip` deep links) with persistent bottom bar and shared ride map camera
+- com/vayunmathur/taxi/Route.kt — `Loading` startup route plus Ride/CurrentRide/Accounts/LyftSignIn/RideTracking and `DialogPage` dialog destinations
 ### data/ — models + token stores
 - com/vayunmathur/taxi/data/Models.kt
 - com/vayunmathur/taxi/data/lyft/LyftTokenStore.kt
@@ -49,7 +49,8 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/taxi/network/uber/UberProvider.kt
 - com/vayunmathur/taxi/network/uber/UberAuth.kt
 - com/vayunmathur/taxi/network/uber/UberWebView.kt
-### platform/ + notifications/ — location, deep links, tracking
+### platform/ + notifications/ — startup state, location, deep links, tracking
+- com/vayunmathur/taxi/platform/TaxiViewModel.kt — startup local DataStore hydration (`LyftTokenStore`, `UberSession`) and `hasLoaded: StateFlow<Boolean>`
 - com/vayunmathur/taxi/platform/location/LocationProvider.kt
 - com/vayunmathur/taxi/platform/deeplink/RideDeepLinks.kt
 - com/vayunmathur/taxi/notifications/RideTrackingService.kt
@@ -59,7 +60,8 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/taxi/ipc/RideHandoffContract.kt
 - com/vayunmathur/taxi/ipc/DirectionsClient.kt
 - com/vayunmathur/taxi/ipc/IntentLaunch.kt
-### ui/ — search, results, booking, tracking, accounts
+### ui/ — loading, search, results, booking, tracking, accounts
+- com/vayunmathur/taxi/ui/TaxiLoadingScreen.kt — stateless startup loading screen for `Route.Loading` (`AppScaffold` with `isRefreshing = true`, `refreshEnabled = false`, live `VectorMap`, and clean empty body)
 - com/vayunmathur/taxi/ui/RideScreen.kt
 - com/vayunmathur/taxi/ui/RideContent.kt
 - com/vayunmathur/taxi/ui/RideInputs.kt

@@ -47,13 +47,16 @@ fun AccountsScreen(
     onConnectLyft: () -> Unit,
     onSignOutRequest: () -> Unit = {},
     onAddCardRequest: () -> Unit = {},
+    initialLyftSignedIn: Boolean? = null,
+    onLyftSignedInChange: (Boolean) -> Unit = {},
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val provider = remember { LyftProvider(context.applicationContext) }
 
-    var lyftSignedIn by remember { mutableStateOf(false) }
-    var loadingPayments by remember { mutableStateOf(false) }
+    var authResolved by remember { mutableStateOf(initialLyftSignedIn != null) }
+    var lyftSignedIn by remember { mutableStateOf(initialLyftSignedIn ?: false) }
+    var loadingPayments by remember { mutableStateOf(initialLyftSignedIn == true) }
     var accounts by remember { mutableStateOf<List<ChargeAccount>>(emptyList()) }
     var paymentError by remember { mutableStateOf<String?>(null) }
     // The id of the account a live set-default/remove is currently running against.
@@ -69,6 +72,7 @@ fun AccountsScreen(
             is PaymentMethodsResult.NotSignedIn -> {
                 accounts = emptyList()
                 lyftSignedIn = false
+                onLyftSignedInChange(false)
             }
             is PaymentMethodsResult.Failed -> paymentError = result.message
             PaymentMethodsResult.Unsupported -> paymentError = null
@@ -79,17 +83,25 @@ fun AccountsScreen(
     ResultEffect<String>(RESULT_ACCOUNTS_CHANGED) { change ->
         if (change == "signed-out") {
             lyftSignedIn = false
+            authResolved = true
+            loadingPayments = false
             accounts = emptyList()
             paymentError = null
+            onLyftSignedInChange(false)
         } else {
             lyftSignedIn = LyftTokenStore(context.applicationContext).isSignedIn()
-            if (lyftSignedIn) loadPayments()
+            authResolved = true
+            onLyftSignedInChange(lyftSignedIn)
+            if (lyftSignedIn) loadPayments() else loadingPayments = false
         }
     }
 
     LaunchedEffect(Unit) {
-        lyftSignedIn = LyftTokenStore(context.applicationContext).isSignedIn()
-        if (lyftSignedIn) loadPayments()
+        val signedIn = LyftTokenStore(context.applicationContext).isSignedIn()
+        lyftSignedIn = signedIn
+        authResolved = true
+        onLyftSignedInChange(signedIn)
+        if (signedIn) loadPayments() else loadingPayments = false
     }
 
     suspend fun applyAction(result: PaymentActionResult, onOk: suspend () -> Unit) {
@@ -104,15 +116,16 @@ fun AccountsScreen(
 
     AppScaffold(
         title = stringResource(UiR.string.settings),
-        isRefreshing = loadingPayments,
-        onRefresh = if (lyftSignedIn) {
+        isRefreshing = !authResolved || loadingPayments,
+        onRefresh = if (authResolved && lyftSignedIn) {
             { scope.launch { loadPayments() } }
         } else {
             null
         },
-        refreshEnabled = lyftSignedIn,
+        refreshEnabled = authResolved && lyftSignedIn,
     ) { padding ->
         DesktopMaxWidthContainer(modifier = Modifier.padding(padding)) {
+            if (!authResolved) return@DesktopMaxWidthContainer
             Column(
                 modifier = Modifier
                     .fillMaxSize()

@@ -451,8 +451,7 @@ class TaxiPass3ScreensTest {
                 bookingTrip = remember { mutableStateOf(null) },
             )
         }
-        waitForText(str(R.string.nav_ride))
-        rule.onNodeWithText(str(R.string.destination)).assertExists()
+        waitForText(str(R.string.destination))
         rule.onNodeWithText(str(R.string.pickup_label)).assertExists()
         // Switch to the accounts tab and back.
         rule.onNodeWithText("Settings").performClick()
