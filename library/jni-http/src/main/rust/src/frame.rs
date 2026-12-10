@@ -27,6 +27,11 @@ pub type Header = (String, String);
 pub fn encode_headers(headers: &[Header]) -> Vec<u8> {
     let mut out = Vec::new();
     for (name, value) in headers {
+        // Mirror NativeHttpBridge.packEntry/packValues: entries that exceed u16::MAX
+        // cannot be length-prefixed in u16 without corrupting every following header.
+        if name.len() > u16::MAX as usize || value.len() > u16::MAX as usize {
+            continue;
+        }
         put_u16(&mut out, name.len());
         out.extend_from_slice(name.as_bytes());
         put_u16(&mut out, value.len());
@@ -230,6 +235,18 @@ mod tests {
         let encoded = encode_headers(&[("A".into(), "1".into()), ("B".into(), "2".into())]);
         let partial = decode_headers(&encoded[..encoded.len() - 1]);
         assert_eq!(partial.len(), 1, "the complete first pair survives");
+    }
+
+    #[test]
+    fn oversized_headers_are_skipped_without_corrupting_subsequent_headers() {
+        let huge = "x".repeat(u16::MAX as usize + 10);
+        let headers: Vec<Header> = vec![
+            ("Keep".into(), "first".into()),
+            ("TooBig".into(), huge),
+            ("After".into(), "ok".into()),
+        ];
+        let decoded = decode_headers(&encode_headers(&headers));
+        assert_eq!(decoded, vec![("Keep".into(), "first".into()), ("After".into(), "ok".into())]);
     }
 
     #[test]

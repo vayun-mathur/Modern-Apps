@@ -99,9 +99,18 @@ internal object PooledHttpEngine {
 
     /**
      * Whether this engine can serve a call with [explicitFactory]: only when it is null (use the
-     * client's trust) — a bare factory without its manager cannot join the pool.
+     * client's trust) AND, when using default trust, no bare [NetworkClient.defaultSslSocketFactory]
+     * without its manager was installed via `initWithFactory`. A bare factory without its manager
+     * cannot join the pool, so those calls must fall back to [HttpUrlEngine] instead of silently
+     * widening to platform system trust.
      */
-    fun canServe(explicitFactory: SSLSocketFactory?): Boolean = explicitFactory == null
+    fun canServe(explicitFactory: SSLSocketFactory?, useSystemTrust: Boolean = false): Boolean {
+        if (explicitFactory != null) return false
+        if (!useSystemTrust && NetworkClient.defaultSslSocketFactory != null && NetworkClient.defaultTrustManager == null) {
+            return false
+        }
+        return true
+    }
 
     suspend fun execute(
         url: String,

@@ -62,8 +62,9 @@ object ConnectivityMonitor {
                 .getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return
             // Seed from the current default network so first reads aren't spuriously offline.
             _isOnline.value = currentlyValidated(cm)
-            runCatching { cm.registerDefaultNetworkCallback(callback) }
-            started = true
+            if (runCatching { cm.registerDefaultNetworkCallback(callback) }.isSuccess) {
+                started = true
+            }
         }
     }
 

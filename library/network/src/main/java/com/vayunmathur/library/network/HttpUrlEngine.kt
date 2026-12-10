@@ -106,6 +106,35 @@ internal object HttpUrlEngine {
     class BodyTooLargeException(val bytesRead: Long, val maxBytes: Long) :
         IOException("Response body of at least $bytesRead bytes exceeds limit of $maxBytes bytes")
 
+    private val BODY_HEADERS = setOf("content-type", "content-length", "content-encoding", "transfer-encoding")
+
+    internal fun sameOrigin(a: URL, b: URL): Boolean {
+        val portA = if (a.port != -1) a.port else a.defaultPort
+        val portB = if (b.port != -1) b.port else b.defaultPort
+        return a.protocol.equals(b.protocol, ignoreCase = true) &&
+            a.host.equals(b.host, ignoreCase = true) &&
+            portA == portB
+    }
+
+    internal fun sanitizeRedirectHeaders(
+        headers: Map<String, *>,
+        fromUrl: String,
+        toUrl: String,
+        stripBodyHeaders: Boolean = false,
+    ): Map<String, *> {
+        val crossOrigin = try {
+            !sameOrigin(URL(fromUrl), URL(toUrl))
+        } catch (_: Exception) {
+            true
+        }
+        if (!crossOrigin && !stripBodyHeaders) return headers
+        return headers.filterKeys { key ->
+            val lower = key.lowercase()
+            (!crossOrigin || lower !in CREDENTIAL_HEADERS) &&
+                (!stripBodyHeaders || lower !in BODY_HEADERS)
+        }
+    }
+
     fun openConnection(
         urlString: String,
         method: String,
@@ -114,6 +143,7 @@ internal object HttpUrlEngine {
         connectTimeoutMs: Long?,
         readTimeoutMs: Long? = connectTimeoutMs,
         sslSocketFactory: SSLSocketFactory? = null,
+        useSystemTrust: Boolean = false,
     ): HttpURLConnection {
         val conn = (URL(urlString).openConnection() as HttpURLConnection).apply {
             connectTimeout = connectTimeoutMs?.toInt() ?: CONNECT_TIMEOUT
@@ -124,22 +154,28 @@ internal object HttpUrlEngine {
             doOutput = bodyBytes != null
         }
 
-        // Certificate pinning / reduced trust: explicit factory wins, else app-wide default, else system.
-        val effectiveFactory = sslSocketFactory ?: NetworkClient.defaultSslSocketFactory
-        if (effectiveFactory != null && conn is HttpsURLConnection) {
-            conn.sslSocketFactory = effectiveFactory
-        }
-
         try {
-            conn.requestMethod = method
-        } catch (_: java.net.ProtocolException) {
-            setMethodByReflection(conn, method)
-        }
+            // Certificate pinning / reduced trust: explicit factory wins, else app-wide default,
+            // unless the caller opted into platform system trust for a dynamic host.
+            val effectiveFactory = if (useSystemTrust) null else (sslSocketFactory ?: NetworkClient.defaultSslSocketFactory)
+            if (effectiveFactory != null && conn is HttpsURLConnection) {
+                conn.sslSocketFactory = effectiveFactory
+            }
 
-        applyHeaders(conn, headers)
+            try {
+                conn.requestMethod = method
+            } catch (_: java.net.ProtocolException) {
+                setMethodByReflection(conn, method)
+            }
 
-        if (bodyBytes != null) {
-            writeBody(conn, bodyBytes)
+            applyHeaders(conn, headers)
+
+            if (bodyBytes != null) {
+                writeBody(conn, bodyBytes)
+            }
+        } catch (t: Throwable) {
+            conn.disconnect()
+            throw t
         }
 
         return conn
@@ -301,6 +337,7 @@ internal object HttpUrlEngine {
         sslSocketFactory: SSLSocketFactory? = null,
         wrapConnectErrors: Boolean = true,
         callTimeoutMs: Long? = null,
+        useSystemTrust: Boolean = false,
     ): OpenResponse = withContext(Dispatchers.IO) {
         // Total-call deadline for the HttpURLConnection fallback (the pooled
         // engine enforces this natively via OkHttp callTimeout). Each hop's
@@ -321,8 +358,8 @@ internal object HttpUrlEngine {
         }
         var currentUrl = url
         var currentMethod = method
-        var currentBody = bodyBytes
         var currentHeaders: Map<String, *> = headers
+        var currentBody = bodyBytes
         var redirects = 0
         var result: OpenResponse? = null
 
@@ -340,7 +377,7 @@ internal object HttpUrlEngine {
             }
             val conn = openConnection(
                 currentUrl, currentMethod, currentHeaders, currentBody,
-                hopConnect, hopRead, sslSocketFactory,
+                hopConnect, hopRead, sslSocketFactory, useSystemTrust,
             )
             val status = readStatus(conn, currentUrl, wrapConnectErrors)
             val msg = conn.responseMessage ?: ""
@@ -351,15 +388,16 @@ internal object HttpUrlEngine {
                 conn,
                 currentUrl,
                 currentMethod,
+                currentHeaders,
                 currentBody,
                 status,
                 followRedirects,
                 redirects,
             )
             if (redirect != null) {
-                currentHeaders = headersForRedirect(currentHeaders, currentUrl, redirect.url)
                 currentUrl = redirect.url
                 currentMethod = redirect.method
+                currentHeaders = redirect.headers
                 currentBody = redirect.body
                 redirects = redirect.count
                 continue
@@ -371,12 +409,19 @@ internal object HttpUrlEngine {
         result
     }
 
-    private data class RedirectStep(val url: String, val method: String, val body: ByteArray?, val count: Int)
+    private data class RedirectStep(
+        val url: String,
+        val method: String,
+        val headers: Map<String, *>,
+        val body: ByteArray?,
+        val count: Int,
+    )
 
     private fun nextRedirect(
         conn: HttpURLConnection,
         currentUrl: String,
         currentMethod: String,
+        currentHeaders: Map<String, *>,
         currentBody: ByteArray?,
         status: Int,
         followRedirects: Boolean,
@@ -390,10 +435,14 @@ internal object HttpUrlEngine {
         val nextUrl = URL(URL(currentUrl), loc).toString()
         try { conn.inputStream?.close() } catch (_: IOException) {}
         conn.disconnect()
-        return if (status == STATUS_SEE_OTHER) {
-            RedirectStep(nextUrl, "GET", null, redirects + 1)
+        val dropBody = status == STATUS_SEE_OTHER ||
+            ((status == HttpURLConnection.HTTP_MOVED_PERM || status == HttpURLConnection.HTTP_MOVED_TEMP) &&
+                currentMethod.equals("POST", ignoreCase = true))
+        val nextHeaders = sanitizeRedirectHeaders(currentHeaders, currentUrl, nextUrl, stripBodyHeaders = dropBody)
+        return if (dropBody) {
+            RedirectStep(nextUrl, "GET", nextHeaders, null, redirects + 1)
         } else {
-            RedirectStep(nextUrl, currentMethod, currentBody, redirects + 1)
+            RedirectStep(nextUrl, currentMethod, nextHeaders, currentBody, redirects + 1)
         }
     }
 
@@ -640,11 +689,13 @@ internal object HttpUrlEngine {
         sslSocketFactory: SSLSocketFactory? = null,
         callTimeoutMs: Long? = null,
         maxBodyBytes: Long? = null,
+        useSystemTrust: Boolean = false,
     ): InternalResult = withContext(Dispatchers.IO) {
         val response = openResponse(
             url, method, headers, bodyBytes, followRedirects,
             connectTimeoutMs, readTimeoutMs, sslSocketFactory,
             callTimeoutMs = callTimeoutMs,
+            useSystemTrust = useSystemTrust,
         )
         val bytes = response.use { readBody(it, maxBodyBytes) }
         InternalResult(response.status, response.statusMessage, response.headers, bytes, response.finalUrl)

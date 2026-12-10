@@ -246,6 +246,7 @@ object NetworkClient {
             url, method, headers, HttpUrlEngine.toBodyBytes(body),
             followRedirects = true, connectTimeoutMs = null,
             sslSocketFactory = resolveFactory(sslSocketFactory, useSystemTrust),
+            useSystemTrust = useSystemTrust,
         )
         return r.status to r.bodyBytes
     }
@@ -262,6 +263,7 @@ object NetworkClient {
             url, method, headers, HttpUrlEngine.toBodyBytes(body),
             followRedirects = true, connectTimeoutMs = null,
             sslSocketFactory = resolveFactory(sslSocketFactory, useSystemTrust),
+            useSystemTrust = useSystemTrust,
         )
         return Triple(r.status, r.headers, r.bodyBytes)
     }
@@ -282,6 +284,7 @@ object NetworkClient {
                 url, method, headers, HttpUrlEngine.toBodyBytes(body),
                 followRedirects = true, connectTimeoutMs = null,
                 sslSocketFactory = resolveFactory(sslSocketFactory, useSystemTrust),
+                useSystemTrust = useSystemTrust,
             )
             response.use {
                 // Bounded like the byte path (#582): readText() grew a StringWriter with no cap
@@ -323,7 +326,7 @@ object NetworkClient {
         callTimeoutMs: Long? = null,
         maxBodyBytes: Long? = null,
     ): RawResponse {
-        if (PooledHttpEngine.USE_POOLED_ENGINE && PooledHttpEngine.canServe(sslSocketFactory)) {
+        if (PooledHttpEngine.USE_POOLED_ENGINE && PooledHttpEngine.canServe(sslSocketFactory, useSystemTrust)) {
             return PooledHttpEngine.execute(
                 url, method, headers, body, followRedirects,
                 connectTimeoutMs, readTimeoutMs, useSystemTrust,
@@ -335,6 +338,7 @@ object NetworkClient {
             followRedirects, connectTimeoutMs, readTimeoutMs,
             sslSocketFactory = resolveFactory(sslSocketFactory, useSystemTrust),
             callTimeoutMs = callTimeoutMs, maxBodyBytes = maxBodyBytes,
+            useSystemTrust = useSystemTrust,
         )
         return RawResponse(r.status, r.statusMessage, r.bodyBytes, r.headers, r.finalUrl)
     }
@@ -396,6 +400,7 @@ object NetworkClient {
                     sslSocketFactory = resolveFactory(sslSocketFactory, useSystemTrust),
                     // This entry point has always let connect failures surface as they are.
                     wrapConnectErrors = false,
+                    useSystemTrust = useSystemTrust,
                 ).also { ownedResponse = it }
             }
             currentCoroutineContext().ensureActive()
@@ -461,6 +466,7 @@ object NetworkClient {
             sslSocketFactory = resolveFactory(sslSocketFactory, useSystemTrust),
             // SABR callers expect the raw IOException, not a wrapped one.
             wrapConnectErrors = false,
+            useSystemTrust = useSystemTrust,
         )
         return Triple(response.status, response.headers, response.stream)
     }
@@ -472,7 +478,7 @@ object NetworkClient {
         useSystemTrust: Boolean = false,
     ): Long? {
         return withContext(Dispatchers.IO) {
-            probeContentLength(url, headers, resolveFactory(sslSocketFactory, useSystemTrust))
+            probeContentLength(url, headers, resolveFactory(sslSocketFactory, useSystemTrust), useSystemTrust)
         }
     }
 
@@ -480,27 +486,43 @@ object NetworkClient {
         url: String,
         headers: Map<String, *>,
         effectiveFactory: SSLSocketFactory?,
+        useSystemTrust: Boolean,
     ): Long? {
         var currentUrl = url
+        var currentHeaders = headers
         var redirects = 0
         while (true) {
-            val conn = HttpUrlEngine.openConnection(
-                currentUrl, "HEAD", headers, null, null,
-                sslSocketFactory = effectiveFactory,
-            )
-            val next = followLengthRedirect(conn, currentUrl, redirects) ?: return readLength(conn)
-            currentUrl = next.url
-            redirects = next.count
+            val conn = try {
+                HttpUrlEngine.openConnection(
+                    currentUrl, "HEAD", currentHeaders, null, null,
+                    sslSocketFactory = effectiveFactory,
+                    useSystemTrust = useSystemTrust,
+                )
+            } catch (_: java.io.IOException) {
+                return null
+            }
+            when (val step = inspectLengthResponse(conn, currentUrl, currentHeaders, redirects)) {
+                is LengthStep.Redirect -> {
+                    currentUrl = step.url
+                    currentHeaders = step.headers
+                    redirects = step.count
+                }
+                is LengthStep.Done -> return step.length
+            }
         }
     }
 
-    private data class LengthRedirect(val url: String, val count: Int)
+    private sealed interface LengthStep {
+        data class Redirect(val url: String, val headers: Map<String, *>, val count: Int) : LengthStep
+        data class Done(val length: Long?) : LengthStep
+    }
 
-    private fun followLengthRedirect(
+    private fun inspectLengthResponse(
         conn: java.net.HttpURLConnection,
         currentUrl: String,
+        currentHeaders: Map<String, *>,
         redirects: Int,
-    ): LengthRedirect? {
+    ): LengthStep {
         return try {
             val status = conn.responseCode
             val redirectable = status in HttpUrlEngine.REDIRECT_STATUS_MIN..HttpUrlEngine.REDIRECT_STATUS_MAX &&
@@ -513,29 +535,23 @@ object NetworkClient {
             }
             if (loc != null) {
                 val next = URL(URL(currentUrl), loc).toString()
-                conn.disconnect()
-                LengthRedirect(next, redirects + 1)
+                val nextHeaders = HttpUrlEngine.sanitizeRedirectHeaders(currentHeaders, currentUrl, next)
+                LengthStep.Redirect(next, nextHeaders, redirects + 1)
+            } else if (status !in 200..299) {
+                LengthStep.Done(null)
             } else {
-                null
+                val len = conn.getHeaderField("Content-Length")?.toLongOrNull()
+                    ?: conn.getHeaderField("Content-Range")?.substringAfterLast("/")?.toLongOrNull()
+                val respHeaders = HttpUrlEngine.extractHeaders(conn)
+                val resolved = len ?: respHeaders.entries.firstOrNull {
+                    it.key.equals("Content-Length", ignoreCase = true)
+                }?.value?.firstOrNull()?.toLongOrNull()
+                LengthStep.Done(resolved)
             }
         } catch (_: java.io.IOException) {
+            LengthStep.Done(null)
+        } finally {
             conn.disconnect()
-            null
-        }
-    }
-
-    private fun readLength(conn: java.net.HttpURLConnection): Long? {
-        return try {
-            val len = conn.getHeaderField("Content-Length")?.toLongOrNull()
-                ?: conn.getHeaderField("Content-Range")?.substringAfterLast("/")?.toLongOrNull()
-            val respHeaders = HttpUrlEngine.extractHeaders(conn)
-            conn.disconnect()
-            len ?: respHeaders.entries.firstOrNull {
-                it.key.equals("Content-Length", ignoreCase = true)
-            }?.value?.firstOrNull()?.toLongOrNull()
-        } catch (_: java.io.IOException) {
-            conn.disconnect()
-            null
         }
     }
 
@@ -567,6 +583,7 @@ object NetworkClient {
             url, method, headers, HttpUrlEngine.toBodyBytes(body),
             followRedirects = true, connectTimeoutMs = null,
             sslSocketFactory = resolveFactory(sslSocketFactory, useSystemTrust),
+            useSystemTrust = useSystemTrust,
         )
         response.use { resp ->
             // The empty-body shortcuts below need to know whether there is anything to parse.

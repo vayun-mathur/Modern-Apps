@@ -3,6 +3,7 @@ package com.vayunmathur.library.network
 import android.util.Base64
 import com.vayunmathur.library.log.Log
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.flow
@@ -53,6 +54,8 @@ class WebSocketClient private constructor(
     val capturedHeaders: Map<String, String> = emptyMap(),
 ) {
     @Volatile private var closed = false
+    private var fragmentOpcode: Int? = null
+    private val fragmentBuffer = ByteArrayOutputStream()
 
     /** One WebSocket message or control frame, as decoded by the frame codec. */
     sealed class WsFrame {
@@ -85,26 +88,31 @@ class WebSocketClient private constructor(
      * (close frame seen or read error), true to keep going.
      */
     private suspend fun FlowCollector<WsFrame>.emitNextFrame(): Boolean {
-        val frame = try {
-            readFrame()
+        val decoded = try {
+            readWireFrame()
         } catch (e: IOException) {
             if (!closed) Log.dev(TAG, "ws read error ${e.message}")
             return false
         }
-        when (frame) {
-            is WsFrame.Ping -> {
+        return when (decoded) {
+            is DecodedFrame.Ignore -> true
+            is DecodedFrame.Ping -> {
                 try {
-                    sendPong()
+                    sendPong(decoded.payload)
                 } catch (_: Exception) { }
+                true
             }
-            is WsFrame.Close -> {
-                closed = true
-                emit(frame)
-                return false
+            is DecodedFrame.Emit -> {
+                if (decoded.frame is WsFrame.Close) {
+                    closed = true
+                    emit(decoded.frame)
+                    false
+                } else {
+                    emit(decoded.frame)
+                    true
+                }
             }
-            else -> emit(frame)
         }
-        return true
     }
 
     suspend fun send(text: String) = withContext(Dispatchers.IO) {
@@ -134,7 +142,9 @@ class WebSocketClient private constructor(
         if (closed) return
         closed = true
         try {
-            withContext(Dispatchers.IO) {
+            // NonCancellable ensures the close frame and socket close still run when
+            // invoked from a finally block of a cancelled coroutine (e.g. webSocket()).
+            withContext(NonCancellable + Dispatchers.IO) {
                 val buf = ByteArrayOutputStream()
                 buf.write((code shr BYTE_SHIFT) and BYTE_MASK)
                 buf.write(code and BYTE_MASK)
@@ -143,7 +153,9 @@ class WebSocketClient private constructor(
                 runCatching { output.flush() }
                 runCatching { socket.close() }
             }
-        } catch (_: Exception) { }
+        } catch (_: Exception) {
+            runCatching { socket.close() }
+        }
     }
 
     /**
@@ -159,15 +171,15 @@ class WebSocketClient private constructor(
         runCatching { socket.close() }
     }
 
-    private fun sendPong() {
-        writeFrame(opcode = OPCODE_PONG, payload = ByteArray(0), mask = true)
+    private fun sendPong(payload: ByteArray = ByteArray(0)) {
+        writeFrame(opcode = OPCODE_PONG, payload = payload, mask = true)
         output.flush()
     }
 
     private fun writeFrame(opcode: Int, payload: ByteArray, mask: Boolean) {
         val maskKey = if (mask) {
             val k = ByteArray(MASK_KEY_BYTES)
-            SecureRandom().nextBytes(k)
+            secureRandom.nextBytes(k)
             k
         } else null
 
@@ -213,15 +225,22 @@ class WebSocketClient private constructor(
 
     /** Header fields parsed off the wire before the payload is read. */
     private data class FrameHeader(
+        val fin: Boolean,
         val opcode: Int,
         val payloadLen: Long,
         val maskKey: ByteArray?,
     )
 
-    private fun readFrame(): WsFrame {
+    private sealed interface DecodedFrame {
+        data class Emit(val frame: WsFrame) : DecodedFrame
+        data class Ping(val payload: ByteArray) : DecodedFrame
+        data object Ignore : DecodedFrame
+    }
+
+    private fun readWireFrame(): DecodedFrame {
         val header = readFrameHeader()
         val payload = readFramePayload(header)
-        return decodeFrame(header.opcode, payload)
+        return decodeWireFrame(header.fin, header.opcode, payload)
     }
 
     private fun readFrameHeader(): FrameHeader {
@@ -230,11 +249,12 @@ class WebSocketClient private constructor(
         val b2 = input.read()
         if (b2 == -1) throw EOFException("ws closed")
 
+        val fin = (b1 and FIN_BIT) != 0
         val opcode = b1 and OPCODE_MASK
         val masked = (b2 and MASK_BIT) != 0
         val payloadLen = readPayloadLength(b2 and PAYLOAD_LEN_MASK)
         val maskKey = if (masked) readExactBytes(MASK_KEY_BYTES, "ws mask EOF") else null
-        return FrameHeader(opcode, payloadLen, maskKey)
+        return FrameHeader(fin, opcode, payloadLen, maskKey)
     }
 
     private fun readPayloadLength(marker: Int): Long {
@@ -261,10 +281,9 @@ class WebSocketClient private constructor(
     }
 
     private fun readFramePayload(header: FrameHeader): ByteArray {
-        // A hostile/buggy peer can send a negative 64-bit length (high bit set);
-        // without this it becomes NegativeArraySizeException, which is not an
-        // IOException and escapes the read loop's error handling as a crash.
-        if (header.payloadLen < 0 || header.payloadLen > Int.MAX_VALUE) {
+        // A hostile/buggy peer can send a negative 64-bit length (high bit set)
+        // or a multi-gigabyte length that would OOM the heap before reading.
+        if (header.payloadLen < 0 || header.payloadLen > MAX_FRAME_PAYLOAD_BYTES) {
             throw IOException("ws frame too large ${header.payloadLen}")
         }
         val payload = readExactBytes(header.payloadLen.toInt(), "ws truncated frame")
@@ -275,14 +294,49 @@ class WebSocketClient private constructor(
         return payload
     }
 
-    private fun decodeFrame(opcode: Int, payload: ByteArray): WsFrame = when (opcode) {
-        OPCODE_TEXT -> WsFrame.Text(payload.toString(Charsets.UTF_8))
-        OPCODE_BINARY -> WsFrame.Binary(payload)
-        OPCODE_CLOSE -> decodeClose(payload)
-        OPCODE_PING -> WsFrame.Ping
-        OPCODE_PONG -> WsFrame.Pong
-        OPCODE_CONTINUATION -> WsFrame.Text(payload.toString(Charsets.UTF_8))
-        else -> WsFrame.Ping
+    private fun decodeWireFrame(fin: Boolean, opcode: Int, payload: ByteArray): DecodedFrame = when (opcode) {
+        OPCODE_CLOSE -> DecodedFrame.Emit(decodeClose(payload))
+        OPCODE_PING -> DecodedFrame.Ping(payload)
+        OPCODE_PONG -> DecodedFrame.Emit(WsFrame.Pong)
+        OPCODE_TEXT, OPCODE_BINARY -> decodeDataStart(fin, opcode, payload)
+        OPCODE_CONTINUATION -> decodeContinuation(fin, payload)
+        else -> DecodedFrame.Ignore
+    }
+
+    private fun decodeDataStart(fin: Boolean, opcode: Int, payload: ByteArray): DecodedFrame {
+        if (fin) {
+            val frame = if (opcode == OPCODE_BINARY) {
+                WsFrame.Binary(payload)
+            } else {
+                WsFrame.Text(payload.toString(Charsets.UTF_8))
+            }
+            return DecodedFrame.Emit(frame)
+        }
+        fragmentOpcode = opcode
+        fragmentBuffer.reset()
+        fragmentBuffer.write(payload)
+        return DecodedFrame.Ignore
+    }
+
+    private fun decodeContinuation(fin: Boolean, payload: ByteArray): DecodedFrame {
+        val activeOpcode = fragmentOpcode
+            ?: return DecodedFrame.Emit(WsFrame.Text(payload.toString(Charsets.UTF_8)))
+        if (fragmentBuffer.size().toLong() + payload.size > MAX_FRAME_PAYLOAD_BYTES) {
+            fragmentOpcode = null
+            fragmentBuffer.reset()
+            throw IOException("ws fragmented message too large")
+        }
+        fragmentBuffer.write(payload)
+        if (!fin) return DecodedFrame.Ignore
+        val assembled = fragmentBuffer.toByteArray()
+        fragmentOpcode = null
+        fragmentBuffer.reset()
+        val frame = if (activeOpcode == OPCODE_BINARY) {
+            WsFrame.Binary(assembled)
+        } else {
+            WsFrame.Text(assembled.toString(Charsets.UTF_8))
+        }
+        return DecodedFrame.Emit(frame)
     }
 
     private fun decodeClose(payload: ByteArray): WsFrame.Close {
@@ -303,6 +357,10 @@ class WebSocketClient private constructor(
     companion object {
         private const val TAG = "WebSocketClient"
         private const val GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
+        private val secureRandom = SecureRandom()
+        private const val MAX_FRAME_PAYLOAD_BYTES = 64L * 1024 * 1024
+        private const val MAX_HANDSHAKE_HEADERS = 256
+        private const val HTTP_SWITCHING_PROTOCOLS = 101
 
         /** RFC 6455 frame codec constants. */
         private const val FIN_BIT = 0x80
@@ -462,7 +520,7 @@ class WebSocketClient private constructor(
         }
 
         private fun sendHandshake(sock: Socket, endpoint: WsEndpoint, headers: Map<String, String>): String {
-            val keyBytes = ByteArray(WS_KEY_BYTES).also { SecureRandom().nextBytes(it) }
+            val keyBytes = ByteArray(WS_KEY_BYTES).also { secureRandom.nextBytes(it) }
             val key = Base64.encodeToString(keyBytes, Base64.NO_WRAP)
             val expectedAccept = Base64.encodeToString(
                 MessageDigest.getInstance("SHA-1").digest((key + GUID).toByteArray(Charsets.US_ASCII)),
@@ -508,6 +566,9 @@ class WebSocketClient private constructor(
                     val line = lineBuf.toString(Charsets.US_ASCII.name()).trim()
                     lineBuf.reset()
                     if (line.isEmpty()) break
+                    if (responseLines.size >= MAX_HANDSHAKE_HEADERS) {
+                        throw IOException("ws too many handshake headers")
+                    }
                     responseLines.add(line)
                 }
                 if (lineBuf.size() > MAX_HANDSHAKE_HEADER_BYTES) throw IOException("ws handshake header too long")
@@ -517,9 +578,10 @@ class WebSocketClient private constructor(
 
         private fun checkHandshakeStatus(responseLines: List<String>) {
             val statusLine = responseLines.first()
-            if (!statusLine.contains("101")) {
+            val statusCode = statusLine.split(' ').getOrNull(1)?.toIntOrNull() ?: 0
+            if (statusCode != HTTP_SWITCHING_PROTOCOLS) {
                 throw WebSocketHandshakeException(
-                    statusCode = statusLine.split(' ').getOrNull(1)?.toIntOrNull() ?: 0,
+                    statusCode = statusCode,
                     message = buildHandshakeError(statusLine, responseLines),
                 )
             }

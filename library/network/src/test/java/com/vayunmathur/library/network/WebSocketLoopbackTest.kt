@@ -180,6 +180,9 @@ class WebSocketLoopbackTest {
             client.close()
             assertFailsWith<java.io.IOException> { client.send("after close") }
             assertFailsWith<java.io.IOException> { client.ping() }
+            awaitWithMainIdle("server received close frame") {
+                srv.received.any { it.first == 0x8 }
+            }
             val closeFrame = srv.received.first { it.first == 0x8 }
             assertEquals(1001, ((closeFrame.second[0].toInt() and 0xFF) shl 8) or (closeFrame.second[1].toInt() and 0xFF))
             assertEquals("going away", closeFrame.second.copyOfRange(2, closeFrame.second.size).toString(Charsets.UTF_8))

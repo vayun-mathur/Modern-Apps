@@ -2,6 +2,7 @@ package com.vayunmathur.library.network
 
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.serializer
 
@@ -36,7 +37,16 @@ object StaticMirror {
         staticUrl: String,
         maxAgeMs: Long? = null,
         nowMs: Long = System.currentTimeMillis(),
-    ): RawResponse? = runCatching { fetch(staticUrl) }.getOrNull()?.takeIf { accept(it, maxAgeMs, nowMs) }
+    ): RawResponse? {
+        val resp = try {
+            fetch(staticUrl)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            return null
+        }
+        return resp.takeIf { accept(it, maxAgeMs, nowMs) }
+    }
 
     /**
      * GET [staticUrl]; when that throws, is not 2xx, or — with [maxAgeMs] — has no

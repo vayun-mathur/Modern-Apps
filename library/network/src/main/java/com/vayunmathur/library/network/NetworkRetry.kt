@@ -80,11 +80,15 @@ internal fun retryDelayMs(
         retryAfterMs
     } else {
         val shift = attempt.coerceIn(0, MAX_BACKOFF_SHIFT)
-        (policy.initialDelayMs shl shift)
+        if (policy.initialDelayMs > (Long.MAX_VALUE ushr shift)) {
+            Long.MAX_VALUE
+        } else {
+            policy.initialDelayMs shl shift
+        }
     }
     val capped = base.coerceIn(0, policy.maxDelayMs)
     val jitter = if (policy.jitterMs > 0) random.nextLong(policy.jitterMs) else 0L
-    return capped + jitter
+    return if (capped > Long.MAX_VALUE - jitter) Long.MAX_VALUE else capped + jitter
 }
 
 private const val MAX_BACKOFF_SHIFT = 10

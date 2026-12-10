@@ -129,14 +129,23 @@ pub fn request_with_env(
 ) -> Result<ResponseFrame> {
     let class = &cached()?.class;
 
-    let jurl: JString = env.new_string(url).map_err(|e| Error::Bridge(format!("url: {e}")))?;
-    let jheaders: JByteArray = env
-        .byte_array_from_slice(&frame::encode_headers(headers))
-        .map_err(|e| Error::Bridge(format!("headers: {e}")))?;
+    let jurl: JString = env.new_string(url).map_err(|e| {
+        env.exception_clear();
+        Error::Bridge(format!("url: {e}"))
+    })?;
+    let jheaders: JByteArray =
+        env.byte_array_from_slice(&frame::encode_headers(headers)).map_err(|e| {
+            env.exception_clear();
+            Error::Bridge(format!("headers: {e}"))
+        })?;
     let jbody: JObject = match body {
-        Some(b) => {
-            env.byte_array_from_slice(b).map_err(|e| Error::Bridge(format!("body: {e}")))?.into()
-        }
+        Some(b) => env
+            .byte_array_from_slice(b)
+            .map_err(|e| {
+                env.exception_clear();
+                Error::Bridge(format!("body: {e}"))
+            })?
+            .into(),
         None => JObject::null(),
     };
 
@@ -207,16 +216,31 @@ pub fn request_batch(url: &str, ranges: &[String]) -> Result<Vec<ResponseFrame>>
     }
     let outcome: Result<Vec<ResponseFrame>> = cached.vm.attach_current_thread(|env| {
         let class = &cached.class;
-        let jurl: JString = env.new_string(url).map_err(|e| Error::Bridge(format!("url: {e}")))?;
+        let jurl: JString = env.new_string(url).map_err(|e| {
+            env.exception_clear();
+            Error::Bridge(format!("url: {e}"))
+        })?;
+        let count = i32::try_from(ranges.len())
+            .map_err(|_| Error::Bridge("too many ranges for JNI array".into()))?;
         let jranges = env
-            .new_object_array(ranges.len() as i32, jni_str!("java/lang/String"), JObject::null())
-            .map_err(|e| Error::Bridge(format!("ranges: {e}")))?;
+            .new_object_array(count, jni_str!("java/lang/String"), JObject::null())
+            .map_err(|e| {
+                env.exception_clear();
+                Error::Bridge(format!("ranges: {e}"))
+            })?;
         for (i, range) in ranges.iter().enumerate() {
-            let jrange: JString =
-                env.new_string(range).map_err(|e| Error::Bridge(format!("range: {e}")))?;
-            jranges
-                .set_element(env, i, jrange)
-                .map_err(|e| Error::Bridge(format!("ranges: {e}")))?;
+            // Release each local JString reference on every iteration so large batches
+            // cannot overflow ART's per-frame JNI local reference table.
+            env.with_local_frame(4, |env| -> Result<()> {
+                let jrange: JString = env.new_string(range).map_err(|e| {
+                    env.exception_clear();
+                    Error::Bridge(format!("range: {e}"))
+                })?;
+                jranges.set_element(env, i, jrange).map_err(|e| {
+                    env.exception_clear();
+                    Error::Bridge(format!("ranges: {e}"))
+                })
+            })?;
         }
 
         let result = env
@@ -286,7 +310,7 @@ fn request_batch_fallback(url: &str, ranges: &[String]) -> Vec<ResponseFrame> {
                         // `request_with_env` already reports transport failures as
                         // status-0 frames; this arm is only for bridge-level errors,
                         // which keep the same per-slot shape.
-                        Err(Error::Transport(_)) => status_zero_frame(url, "transport failure"),
+                        Err(Error::Transport(message)) => status_zero_frame(url, &message),
                         Err(Error::Bridge(message)) => status_zero_frame(url, &message),
                     }
                 })

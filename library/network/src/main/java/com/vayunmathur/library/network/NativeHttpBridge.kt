@@ -116,6 +116,7 @@ object NativeHttpBridge {
      * than N serial round trips: OkHttp's dispatcher multiplexes them over reused connections
      * (HTTP/2 where the server speaks it), so the wave costs ~1 round trip on a warm pool.
      */
+    @Suppress("TooGenericExceptionCaught")
     private fun executeBatch(url: String, ranges: Array<String>): ByteArray {
         try {
             val replies = runBlocking {
@@ -129,9 +130,7 @@ object NativeHttpBridge {
                                 body = null,
                             )
                             packReply(response.status, response.url, response.headers, response.bytes)
-                        } catch (e: java.io.IOException) {
-                            packFailure(url, e.message ?: e::class.simpleName ?: "request failed")
-                        } catch (e: IllegalArgumentException) {
+                        } catch (e: Exception) {
                             packFailure(url, e.message ?: e::class.simpleName ?: "request failed")
                         }
                     }
@@ -139,9 +138,9 @@ object NativeHttpBridge {
                 pending.awaitAll()
             }
             return packBatch(replies)
-        } catch (e: java.io.IOException) {
+        } catch (e: Exception) {
             // The batch framing itself failed: every slot reports the failure, so no slot hangs.
-            return packBatch(ranges.map { packFailure(url, e.message ?: "batch failed") })
+            return packBatch(ranges.map { packFailure(url, e.message ?: e::class.simpleName ?: "batch failed") })
         }
     }
 
@@ -176,9 +175,9 @@ object NativeHttpBridge {
         if (count < 0 || count > MAX_BATCH_REPLIES) return null
         val out = ArrayList<ByteArray>(count)
         repeat(count) {
-            if (pos + U32_BYTES > packed.size) return null
+            if (pos > packed.size - U32_BYTES) return null
             val len = readU32(packed, pos); pos += U32_BYTES
-            if (len < 0 || pos + len > packed.size) return null
+            if (len < 0 || len > packed.size - pos) return null
             out.add(packed.copyOfRange(pos, pos + len))
             pos += len
         }
@@ -209,10 +208,10 @@ object NativeHttpBridge {
         }
 
         private fun nextField(): String? {
-            if (pos + U16_BYTES > packed.size) return null
+            if (pos > packed.size - U16_BYTES) return null
             val len = readU16(packed, pos)
             pos += U16_BYTES
-            if (len < 0 || pos + len > packed.size) return null
+            if (len < 0 || len > packed.size - pos) return null
             val s = String(packed, pos, len, Charsets.UTF_8)
             pos += len
             return s
