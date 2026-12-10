@@ -9,6 +9,7 @@ import javax.net.ssl.SSLSocket
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -57,6 +58,14 @@ class MediaProxyServerTest {
         } finally {
             server.stop()
         }
+    }
+
+    @Test
+    fun `start returns null after stop without binding a new socket`() {
+        val server = MediaProxyServer(MediaProxyServer.randomToken()) { Endless() }
+        server.stop()
+        assertNull(server.start(listOf(loopback)), "a stopped proxy must not bind a new port")
+        assertEquals(0, server.openConnections)
     }
 
     private fun awaitConnections(server: MediaProxyServer, expected: Int) {

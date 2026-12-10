@@ -226,7 +226,7 @@ class MirrorEngine(
      * unsynchronised and staying that way, which is a different fault from ordinary packet loss and
      * would otherwise be invisible now that the per-request log line is gone.
      */
-    private var lastKeyFrameRequest = 0L
+    private var lastKeyFrameRequest = Long.MIN_VALUE
     private var coalescedKeyFrameRequests = 0L
 
     fun start(): Boolean {
@@ -480,9 +480,9 @@ class MirrorEngine(
         rtcpJob = scope.launch {
             val state = RtcpLoopState()
             val watchdog = HeartbeatWatchdog(SessionTimeouts.HEARTBEAT_TIMEOUT_MS)
-            watchdog.arm(System.currentTimeMillis())
+            watchdog.arm(SystemClock.elapsedRealtime())
             while (isActive) {
-                val now = System.currentTimeMillis()
+                val now = SystemClock.elapsedRealtime()
                 state.maybeSendReports(now, udp)
                 state.maybeLogStats(now, udp)
                 val before = feedbackPackets + unmatchedPackets
@@ -514,17 +514,17 @@ class MirrorEngine(
     }
 
     private inner class RtcpLoopState {
-        private var lastReport = 0L
-        private var lastStatsLog = 0L
+        private var lastReport = Long.MIN_VALUE
+        private var lastStatsLog = Long.MIN_VALUE
 
         fun maybeSendReports(now: Long, udp: CastUdpTransport) {
-            if (now - lastReport < SENDER_REPORT_INTERVAL_MS) return
+            if (lastReport != Long.MIN_VALUE && now - lastReport < SENDER_REPORT_INTERVAL_MS) return
             lastReport = now
             sendSenderReports(udp)
         }
 
         fun maybeLogStats(now: Long, udp: CastUdpTransport) {
-            if (now - lastStatsLog < STATS_LOG_INTERVAL_MS) return
+            if (lastStatsLog != Long.MIN_VALUE && now - lastStatsLog < STATS_LOG_INTERVAL_MS) return
             lastStatsLog = now
             logStreamStats(udp)
         }
@@ -646,8 +646,8 @@ class MirrorEngine(
     }
 
     private fun requestKeyFrameCoalesced(pictureLoss: Boolean) {
-        val now = System.currentTimeMillis()
-        if (now - lastKeyFrameRequest >= KEY_FRAME_REQUEST_INTERVAL_MS) {
+        val now = SystemClock.elapsedRealtime()
+        if (lastKeyFrameRequest == Long.MIN_VALUE || now - lastKeyFrameRequest >= KEY_FRAME_REQUEST_INTERVAL_MS) {
             lastKeyFrameRequest = now
             Log.status(TAG, "key frame requested (pli=$pictureLoss)")
             videoEncoder?.requestKeyFrame()

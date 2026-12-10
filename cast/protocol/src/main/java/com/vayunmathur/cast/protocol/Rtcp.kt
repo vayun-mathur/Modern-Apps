@@ -436,7 +436,9 @@ object Rtcp {
             nacks += PacketNack(frameId, packetId)
             if (packetId != ALL_PACKETS_LOST) {
                 // Each set bit is another missing packet, counting up from packetId.
-                while (bits != 0) {
+                // Stop before ALL_PACKETS_LOST (0xffff) so a crafted high packetId + bitmask
+                // cannot overflow into the whole-frame sentinel or past 16 bits.
+                while (bits != 0 && packetId < ALL_PACKETS_LOST - 1) {
                     packetId++
                     if (bits and 1 != 0) nacks += PacketNack(frameId, packetId)
                     bits = bits ushr 1

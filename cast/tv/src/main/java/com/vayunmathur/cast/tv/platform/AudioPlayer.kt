@@ -55,6 +55,10 @@ class AudioPlayer {
     @Volatile
     private var track: AudioTrack? = null
 
+    /** Remembered gain so rebuilding the AudioTrack in [recover] preserves the current volume. */
+    @Volatile
+    private var volumeLevel: Float = 1f
+
     /** Once set, this session has no sound and [play] is a no-op. */
     @Volatile
     var failed: Boolean = false
@@ -123,6 +127,7 @@ class AudioPlayer {
                 .setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY)
                 .build()
             track = output
+            runCatching { output.setVolume(volumeLevel) }
             output.play()
             true
         } catch (e: IOException) {
@@ -161,8 +166,11 @@ class AudioPlayer {
      * nothing outside that coroutine may.
      */
     fun setVolume(level: Float) {
+        if (!level.isFinite()) return
+        val clamped = level.coerceIn(0f, 1f)
+        volumeLevel = clamped
         val activeTrack = track ?: return
-        runCatching { activeTrack.setVolume(level.coerceIn(0f, 1f)) }
+        runCatching { activeTrack.setVolume(clamped) }
             .onFailure { Log.status(TAG, "could not set the output volume", it) }
     }
 
@@ -180,9 +188,13 @@ class AudioPlayer {
             val index = activeCodec.dequeueInputBuffer(TIMEOUT_US)
             if (index >= 0) {
                 val input = activeCodec.getInputBuffer(index)
-                input?.clear()
-                input?.put(data)
-                activeCodec.queueInputBuffer(index, 0, data.size, presentationTimeUs, 0)
+                if (input == null || data.size > input.capacity()) {
+                    activeCodec.queueInputBuffer(index, 0, 0, presentationTimeUs, 0)
+                } else {
+                    input.clear()
+                    input.put(data)
+                    activeCodec.queueInputBuffer(index, 0, data.size, presentationTimeUs, 0)
+                }
             }
             val info = MediaCodec.BufferInfo()
             while (true) {

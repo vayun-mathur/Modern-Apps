@@ -313,4 +313,45 @@ class ProviderRouteTest {
             tv.close()
         }
     }
+
+    @Test
+    fun `retrying a route after mirror failure keeps connectingId across initial teardown`() = runBlocking {
+        val tv = FakeTv()
+        var browseJob: Job? = null
+        try {
+            val provider = MaRemoteDisplayProvider(context)
+            provider.onDiscoveryModeChanged(RemoteDisplayProvider.DISCOVERY_MODE_ACTIVE)
+            val manager = CastController.discovery(context)
+            browseJob = driveDiscovery(manager, tv)
+            repeat(60) {
+                pump()
+                if (manager.devices.value.any { it.id == "route-1" }) return@repeat
+            }
+            // Leave mirrorPhase at Failed from a prior attempt so connect()'s initial teardown
+            // emits MirrorPhase.Idle before pairing completes.
+            CastController.mirrorPhaseMutable.value = MirrorPhase.Failed
+            repeat(5) { pump() }
+
+            val display = TestDisplay("route-1", "Fake TV")
+            provider.onConnect(display)
+            val awaitDeadline = System.currentTimeMillis() + 8_000
+            while (CastController.sessionState.value.phase != ClientPhase.AwaitingCode &&
+                System.currentTimeMillis() < awaitDeadline
+            ) {
+                pump()
+                delay(20)
+            }
+            assertEquals(ClientPhase.AwaitingCode, CastController.sessionState.value.phase)
+            assertEquals(
+                "route-1",
+                provider.connectingId,
+                "initial teardown Idle emission must not drop connectingId before desktop starts",
+            )
+            provider.shutdown()
+            Unit
+        } finally {
+            browseJob?.cancel()
+            tv.close()
+        }
+    }
 }

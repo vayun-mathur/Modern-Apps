@@ -82,4 +82,19 @@ class AdvertiserShadowTest {
         assertNull(advertiser.registeredName)
         advertiser.unadvertise()
     }
+
+    @Test fun unadvertisePreventsNetworkCallbackFromResurrectingRegistration() {
+        ShadowNsdManagerAnswering.reset()
+        val advertiser = ReceiverAdvertiser(ctx)
+        advertiser.advertise("Living Room TV", "abc123def456", 43210, DecoderLimits())
+        assertEquals(1, ShadowNsdManagerAnswering.registrations.size)
+        advertiser.unadvertise()
+        assertEquals(1, ShadowNsdManagerAnswering.unregistrations)
+        assertNull(advertiser.registeredName)
+        // Re-advertising cleanly registers once more without leaking duplicates.
+        advertiser.advertise("Living Room TV", "abc123def456", 43210, DecoderLimits())
+        assertEquals(2, ShadowNsdManagerAnswering.registrations.size)
+        advertiser.unadvertise()
+        assertEquals(2, ShadowNsdManagerAnswering.unregistrations)
+    }
 }

@@ -124,14 +124,15 @@ class ReceiverSession(
      * before the pause is still remembered when playback resumes.
      */
     fun feedback(senderIdle: Boolean = false): ByteArray {
-        val nacks = assembler.missingPackets(after = checkpoint)
         val needsKeyFrame = !senderIdle && (!synchronised || isStalled() || isStarved())
         if (needsKeyFrame && synchronised) {
             // The gap has outlived the sender's retransmit buffer, or nothing is completing at all.
             // Nothing else will unblock either, so give up: resynchronise on the next key frame
-            // rather than stalling for ever.
+            // rather than stalling for ever. Reset before collecting NACKs so we do not ask the
+            // sender to retransmit frames we just discarded.
             requestKeyFrame()
         }
+        val nacks = assembler.missingPackets(after = checkpoint)
         val block = Rtcp.feedback(
             receiverSsrc = stream.receiverSsrc,
             senderSsrc = stream.senderSsrc,

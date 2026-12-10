@@ -79,6 +79,7 @@ class VideoEncoder(
     private val onCodecConfig: (ByteArray) -> Unit = {},
 ) {
 
+    @Volatile
     private var mediaCodec: MediaCodec? = null
     private val bufferInfo = MediaCodec.BufferInfo()
 
@@ -186,28 +187,33 @@ class VideoEncoder(
                 return out
             }
             if (index < 0) return out
-            val buffer = active.getOutputBuffer(index)
-            if (buffer != null && bufferInfo.size > 0) {
-                val bytes = buffer.readChunk()
-                if (bufferInfo.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0) {
-                    onCodecConfigBuffer(bytes)
-                } else {
-                    val isKeyFrame =
-                        bufferInfo.flags and MediaCodec.BUFFER_FLAG_KEY_FRAME != 0
-                    // Prepended only for a codec whose parameter sets belong in the stream. AV1's are
-                    // already on their way over the control channel, and putting them here as well
-                    // would hand the decoder bytes it has been configured to expect elsewhere.
-                    val payload =
-                        if (isKeyFrame && !sentParameterSets && !codec.needsCodecConfig) {
-                            sentParameterSets = true
-                            (parameterSets ?: ByteArray(0)) + bytes
-                        } else {
-                            bytes
-                        }
-                    out += EncodedChunk(payload, bufferInfo.presentationTimeUs, isKeyFrame)
+            try {
+                val buffer = active.getOutputBuffer(index)
+                if (buffer != null && bufferInfo.size > 0) {
+                    val bytes = buffer.readChunk()
+                    if (bufferInfo.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0) {
+                        onCodecConfigBuffer(bytes)
+                    } else {
+                        val isKeyFrame =
+                            bufferInfo.flags and MediaCodec.BUFFER_FLAG_KEY_FRAME != 0
+                        // Prepended only for a codec whose parameter sets belong in the stream. AV1's are
+                        // already on their way over the control channel, and putting them here as well
+                        // would hand the decoder bytes it has been configured to expect elsewhere.
+                        val payload =
+                            if (isKeyFrame && !sentParameterSets && !codec.needsCodecConfig) {
+                                sentParameterSets = true
+                                (parameterSets ?: ByteArray(0)) + bytes
+                            } else {
+                                bytes
+                            }
+                        out += EncodedChunk(payload, bufferInfo.presentationTimeUs, isKeyFrame)
+                    }
                 }
+                active.releaseOutputBuffer(index, false)
+            } catch (e: IllegalStateException) {
+                Log.status(TAG, "encoder went away mid-drain", e)
+                return out
             }
-            active.releaseOutputBuffer(index, false)
         }
     }
 

@@ -43,6 +43,7 @@ class FrameAssembler(private val maxPending: Int = MAX_PENDING_FRAMES) {
      * frames already delivered, and re-emitting one would hand the decoder a frame it has decoded.
      */
     fun add(packet: RtpPacket, floor: FrameId = FrameId.Leader): EncryptedFrame? {
+        if (packet.maxPacketId !in 0..MAX_PACKET_ID) return null
         val frameId = expand(packet.frameId8)
         if (frameId <= floor) return null
         if (frameId > highest) highest = frameId
@@ -92,12 +93,15 @@ class FrameAssembler(private val maxPending: Int = MAX_PENDING_FRAMES) {
     fun missingPackets(after: FrameId): List<PacketNack> {
         val out = mutableListOf<PacketNack>()
         var id = after + 1
-        while (id <= highest && out.size < Rtcp.MAX_LOSS_FIELDS) {
+        while (id <= highest && out.size < MAX_MISSING_PACKETS) {
             val partial = pending[id.value]
             if (partial == null) {
                 out += PacketNack.wholeFrame(id)
             } else {
-                for (packetId in partial.missing()) out += PacketNack(id, packetId)
+                for (packetId in partial.missing()) {
+                    if (out.size >= MAX_MISSING_PACKETS) break
+                    out += PacketNack(id, packetId)
+                }
             }
             id += 1
         }
@@ -199,5 +203,18 @@ class FrameAssembler(private val maxPending: Int = MAX_PENDING_FRAMES) {
          * for longer than the sender can still repair it is holding it for nothing.
          */
         const val MAX_PENDING_FRAMES = 60
+
+        /**
+         * Upper bound on packets per frame (~5.8 MB at Ethernet MTU), preventing a crafted
+         * 16-bit maxPacketId from forcing 65536-slot array allocations or colliding with
+         * [Rtcp.ALL_PACKETS_LOST].
+         */
+        const val MAX_PACKET_ID = 4095
+
+        /**
+         * Maximum individual packet NACKs collected per feedback pass: 32 loss fields each
+         * cover at most 9 consecutive packets (base + 8-bit follow-on vector).
+         */
+        const val MAX_MISSING_PACKETS = Rtcp.MAX_LOSS_FIELDS * 9
     }
 }

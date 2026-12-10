@@ -48,6 +48,7 @@ class ArtworkFetcher(private val session: ContentSession) {
         return runCatching {
             val connection = URL(url).openConnection() as HttpsURLConnection
             connection.sslSocketFactory = factory
+            connection.instanceFollowRedirects = false
             connection.connectTimeout = CONNECT_TIMEOUT_MS
             connection.readTimeout = READ_TIMEOUT_MS
             try {
@@ -71,11 +72,23 @@ class ArtworkFetcher(private val session: ContentSession) {
                     }
                     out.toByteArray()
                 } ?: return@runCatching null
-                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                decodeBounded(bytes)
             } finally {
                 connection.disconnect()
             }
         }.onFailure { Log.status(TAG, "could not fetch artwork '$resourceId'", it) }.getOrNull()
+    }
+
+    /** Decode with subsampling so a compressed decompression bomb cannot OOM the TV. */
+    private fun decodeBounded(bytes: ByteArray): Bitmap? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        val maxDim = maxOf(bounds.outWidth, bounds.outHeight)
+        if (maxDim <= 0) return BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+        var sampleSize = 1
+        while (maxDim / sampleSize > MAX_ARTWORK_DIMENSION) sampleSize *= 2
+        val options = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+        return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
     }
 
     private companion object {
@@ -85,5 +98,6 @@ class ArtworkFetcher(private val session: ContentSession) {
         const val CONNECT_TIMEOUT_MS = 5_000
         const val READ_TIMEOUT_MS = 8_000
         const val MAX_ARTWORK_BYTES = 4 * 1024 * 1024
+        const val MAX_ARTWORK_DIMENSION = 2048
     }
 }

@@ -86,6 +86,32 @@ class ArtworkFetchDeepTest {
         }
     }
 
+    @Test fun fetchRefusesRedirects() {
+        val credentials = EphemeralTls.server(listOf(InetAddress.getByName("127.0.0.1")))
+        val server = HttpsServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        server.setHttpsConfigurator(com.sun.net.httpserver.HttpsConfigurator(credentials.sslContext))
+        server.createContext("/") { exchange ->
+            exchange.responseHeaders.add("Location", "https://127.0.0.1:${server.address.port}/other")
+            exchange.sendResponseHeaders(302, -1)
+            exchange.close()
+        }
+        server.start()
+        try {
+            val fetcher = ArtworkFetcher(
+                ContentSession(
+                    host = "127.0.0.1",
+                    port = server.address.port,
+                    certificateFingerprint = ProtocolBase64.encode(credentials.fingerprint),
+                    token = "tok",
+                    video = true,
+                ),
+            )
+            assertNull(fetcher.fetch("redirected"))
+        } finally {
+            server.stop(0)
+        }
+    }
+
     private fun assertEqualsDims(width: Int, height: Int) {
         kotlin.test.assertEquals(2, width)
         kotlin.test.assertEquals(2, height)

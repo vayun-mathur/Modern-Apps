@@ -74,41 +74,45 @@ class OpusEncoder {
     fun encode(pcm: ByteArray, length: Int): List<EncodedChunk> {
         val active = codec ?: return emptyList()
         if (length > 0) {
-            val index = try {
-                active.dequeueInputBuffer(TIMEOUT_US)
+            try {
+                val index = active.dequeueInputBuffer(TIMEOUT_US)
+                if (index >= 0) {
+                    val input = active.getInputBuffer(index)
+                    if (input == null || length > input.capacity()) {
+                        active.queueInputBuffer(index, 0, 0, presentationTimeUs, 0)
+                    } else {
+                        input.clear()
+                        input.put(pcm, 0, length)
+                        active.queueInputBuffer(index, 0, length, presentationTimeUs, 0)
+                        samplesWritten += length / (2 * CHANNELS)
+                    }
+                }
             } catch (e: IllegalStateException) {
                 Log.status(TAG, "audio encoder went away", e)
                 return emptyList()
             }
-            if (index >= 0) {
-                val input = active.getInputBuffer(index)
-                input?.clear()
-                input?.put(pcm, 0, length)
-                active.queueInputBuffer(index, 0, length, presentationTimeUs, 0)
-                samplesWritten += length / (2 * CHANNELS)
-            }
         }
         val out = mutableListOf<EncodedChunk>()
         while (true) {
-            val index = try {
-                active.dequeueOutputBuffer(bufferInfo, 0)
+            try {
+                val index = active.dequeueOutputBuffer(bufferInfo, 0)
+                if (index < 0) return out
+                val buffer = active.getOutputBuffer(index)
+                if (buffer != null &&
+                    bufferInfo.size > 0 &&
+                    bufferInfo.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0
+                ) {
+                    buffer.position(bufferInfo.offset)
+                    buffer.limit(bufferInfo.offset + bufferInfo.size)
+                    val bytes = ByteArray(bufferInfo.size).also { buffer.get(it) }
+                    // Every audio frame is independently decodable, so all of them are "key frames".
+                    out += EncodedChunk(bytes, bufferInfo.presentationTimeUs, isKeyFrame = true)
+                }
+                active.releaseOutputBuffer(index, false)
             } catch (e: IllegalStateException) {
                 Log.status(TAG, "audio encoder went away mid-drain", e)
                 return out
             }
-            if (index < 0) return out
-            val buffer = active.getOutputBuffer(index)
-            if (buffer != null &&
-                bufferInfo.size > 0 &&
-                bufferInfo.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0
-            ) {
-                buffer.position(bufferInfo.offset)
-                buffer.limit(bufferInfo.offset + bufferInfo.size)
-                val bytes = ByteArray(bufferInfo.size).also { buffer.get(it) }
-                // Every audio frame is independently decodable, so all of them are "key frames".
-                out += EncodedChunk(bytes, bufferInfo.presentationTimeUs, isKeyFrame = true)
-            }
-            active.releaseOutputBuffer(index, false)
         }
     }
 

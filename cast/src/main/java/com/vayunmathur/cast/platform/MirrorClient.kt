@@ -133,11 +133,11 @@ class MirrorClient(
      * reply is wanted, and the requester cannot read it.
      */
     @Volatile
-    private var pendingStreamReady: CompletableDeferred<StreamReady>? = null
+    private var pendingStreamReady: CompletableDeferred<StreamReady?>? = null
 
     /** A content negotiation waiting for its `CONTENT_READY`, handed over like [pendingStreamReady]. */
     @Volatile
-    private var pendingContentReady: CompletableDeferred<ContentReady>? = null
+    private var pendingContentReady: CompletableDeferred<ContentReady?>? = null
 
     /**
      * True while [awaitEnd] owns this socket's read position.
@@ -362,16 +362,16 @@ class MirrorClient(
             // The watch owns the read position (a previous session on this same channel, kept
             // alive so this one did not have to re-pair): the reply is handed over, exactly as
             // in [reconfigureStream], instead of raced for by a second reader.
-            val waiter = CompletableDeferred<StreamReady>()
+            val waiter = CompletableDeferred<StreamReady?>()
             pendingStreamReady = waiter
-            if (socket.send(config) == null) {
-                pendingStreamReady = null
-                return HandshakeOutcome.Failed(ClientFailure.StreamRefused)
+            val watched = try {
+                if (socket.send(config) == null) return HandshakeOutcome.Failed(ClientFailure.StreamRefused)
+                runBlocking {
+                    withTimeoutOrNull(RECONFIGURE_TIMEOUT_MS) { waiter.await() }
+                }
+            } finally {
+                if (pendingStreamReady === waiter) pendingStreamReady = null
             }
-            val watched = runBlocking {
-                withTimeoutOrNull(RECONFIGURE_TIMEOUT_MS) { waiter.await() }
-            }
-            pendingStreamReady = null
             return watched?.let { streamReadyOutcome(it, config, sessionKeys, videoCodec) }
                 ?: HandshakeOutcome.Failed(ClientFailure.StreamRefused)
         }
@@ -436,17 +436,18 @@ class MirrorClient(
             videoSsrc = random.ssrc(StreamConstants.VIDEO_SSRC_MIN, StreamConstants.VIDEO_SSRC_MAX),
             videoCodec = videoCodec,
         )
-        val waiter = CompletableDeferred<StreamReady>()
+        val waiter = CompletableDeferred<StreamReady?>()
         // Armed before the send, or a television that answers immediately would arrive at an
         // unarmed watcher and be dropped by the very `else` branch this exists to route around.
         pendingStreamReady = waiter
-        val sent = socket.send(config)
-        if (sent == null) {
-            pendingStreamReady = null
-            return HandshakeOutcome.Failed(ClientFailure.StreamRefused)
+        val ready = try {
+            if (socket.send(config) == null) {
+                return HandshakeOutcome.Failed(ClientFailure.StreamRefused)
+            }
+            withTimeoutOrNull(RECONFIGURE_TIMEOUT_MS) { waiter.await() }
+        } finally {
+            if (pendingStreamReady === waiter) pendingStreamReady = null
         }
-        val ready = withTimeoutOrNull(RECONFIGURE_TIMEOUT_MS) { waiter.await() }
-        pendingStreamReady = null
         if (ready == null) {
             Log.status(TAG, "'$receiverName' did not answer a mid-session STREAM_CONFIG")
             return HandshakeOutcome.Failed(ClientFailure.StreamRefused)
@@ -482,7 +483,7 @@ class MirrorClient(
         // Armed before the send when watched, or a television that answers immediately would
         // arrive at an unarmed watcher and be dropped - the same ordering [reconfigureStream]
         // already depends on.
-        val waiter = if (watchActive) CompletableDeferred<ContentReady>().also {
+        val waiter = if (watchActive) CompletableDeferred<ContentReady?>().also {
             pendingContentReady = it
         } else {
             null
@@ -498,17 +499,20 @@ class MirrorClient(
             ),
         )
         if (offered == null) {
-            pendingContentReady = null
+            if (waiter != null && pendingContentReady === waiter) pendingContentReady = null
             return ContentOutcome.Refused("the control channel had already closed")
         }
         val ready = if (waiter != null) {
             // Same hand-off as a watched [configureStream]: [awaitEnd] is the socket's only
             // reader, so the answer arrives through it rather than through a competing read
             // that would drop or corrupt the framed reply.
-            val answered = runBlocking {
-                withTimeoutOrNull(RECONFIGURE_TIMEOUT_MS) { waiter.await() }
+            val answered = try {
+                runBlocking {
+                    withTimeoutOrNull(RECONFIGURE_TIMEOUT_MS) { waiter.await() }
+                }
+            } finally {
+                if (pendingContentReady === waiter) pendingContentReady = null
             }
-            pendingContentReady = null
             answered ?: return ContentOutcome.Refused("the TV did not answer")
         } else {
             socket.setReadTimeoutMs(SessionTimeouts.CONFIGURE_MS)
@@ -660,6 +664,12 @@ class MirrorClient(
             return awaitEndLoop(onCommand, onState)
         } finally {
             watchActive = false
+            // Unblock any negotiation waiting on a reply from this dead socket instead of making
+            // it stall for RECONFIGURE_TIMEOUT_MS while holding CastController.mutex.
+            pendingStreamReady?.complete(null)
+            pendingStreamReady = null
+            pendingContentReady?.complete(null)
+            pendingContentReady = null
         }
     }
 

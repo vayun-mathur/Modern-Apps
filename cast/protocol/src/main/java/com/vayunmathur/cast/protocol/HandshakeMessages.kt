@@ -689,7 +689,9 @@ data class PlaybackState(
      * false while it stalls.
      */
     fun interpolated(elapsedMs: Long): Long {
-        if (!playing || elapsedMs <= 0) return positionMs.coerceAtLeast(0)
+        if (!playing || elapsedMs <= 0 || !speed.isFinite() || speed <= 0f) {
+            return positionMs.coerceAtLeast(0)
+        }
         val advanced = positionMs + (elapsedMs * speed.toDouble()).toLong()
         return if (durationMs > 0) advanced.coerceIn(0, durationMs) else advanced.coerceAtLeast(0)
     }

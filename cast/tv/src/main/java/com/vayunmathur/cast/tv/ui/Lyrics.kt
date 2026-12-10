@@ -26,6 +26,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.vayunmathur.cast.protocol.LyricLine
 import com.vayunmathur.cast.protocol.NowPlaying
+import kotlinx.coroutines.CancellationException
 
 /**
  * Timed lyrics that follow the clock, or untimed ones as a block.
@@ -72,7 +73,15 @@ fun Lyrics(nowPlaying: NowPlaying, positionMs: () -> Long, modifier: Modifier = 
     }
     val listState = rememberLazyListState()
     LaunchedEffect(current, lines) {
-        if (current >= 0) runCatching { listState.animateScrollToItem(current) }
+        if (current >= 0) {
+            try {
+                listState.animateScrollToItem(current)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: IllegalStateException) {
+                // Layout detached mid-scroll.
+            }
+        }
     }
 
     LazyColumn(

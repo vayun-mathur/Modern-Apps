@@ -266,6 +266,10 @@ class MaRemoteDisplayProvider(context: Context) : RemoteDisplayProvider(context)
             MirrorPhase.Idle, MirrorPhase.Failed -> RemoteDisplay.STATUS_AVAILABLE
         }
         val clearedPresentation = if (status == RemoteDisplay.STATUS_AVAILABLE) {
+            // Before desktop mode has started for this route, an Idle emission is only
+            // CastController.connect()'s initial teardown clearing a previous failure — not this
+            // route's mirror ending. Clearing connectingId here would drop the in-flight connect.
+            if (desktopStartedId != id) return
             connectingId = null
             sawConnecting = false
             desktopStartedId = null

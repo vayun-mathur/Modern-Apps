@@ -86,10 +86,15 @@ object ReceiverController {
     internal val mutableState = MutableStateFlow(ReceiverUiState())
     val state: StateFlow<ReceiverUiState> = mutableState.asStateFlow()
 
+    @Volatile
     internal var advertiser: ReceiverAdvertiser? = null
+    @Volatile
     internal var serverSocket: ServerSocket? = null
+    @Volatile
     internal var acceptJob: Job? = null
+    @Volatile
     internal var sessionJob: Job? = null
+    @Volatile
     internal var mediaJob: Job? = null
 
     /**
@@ -400,7 +405,10 @@ object ReceiverController {
                 forgetPlayback()
                 // A failure the user has to read is *not* overwritten with "ready" - it stays until
                 // the next phone tries, which is when it stops being the useful thing to show.
-                if (scope.isActive) {
+                // Check the session coroutine's own liveness (not scope.isActive, which stop()
+                // never cancels) so stop() setting ReceiverPhase.Starting is not overwritten back
+                // to Advertising when this finally finishes asynchronously.
+                if (currentCoroutineContext().isActive && acceptJob?.isActive == true) {
                     mutableState.update {
                         if (it.phase is ReceiverPhase.Failed) {
                             it

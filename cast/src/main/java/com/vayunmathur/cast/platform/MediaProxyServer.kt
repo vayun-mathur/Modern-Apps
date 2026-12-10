@@ -21,6 +21,7 @@ import java.security.SecureRandom
 import java.util.Base64
 import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import javax.net.ssl.SSLSocket
 import javax.net.ssl.SSLSocketFactory
@@ -85,8 +86,10 @@ class MediaProxyServer(
     @Volatile
     private var stopped = false
 
+    @Volatile
     private var server: ServerSocket? = null
 
+    @Volatile
     private var tls: SSLSocketFactory? = null
 
     /**
@@ -127,7 +130,7 @@ class MediaProxyServer(
      * caller turns into a refused session rather than a session that silently plays nothing.
      */
     fun start(addresses: List<InetAddress> = localAddresses()): Endpoint? {
-        if (server != null) return null
+        if (stopped || server != null) return null
         return try {
             val credentials = EphemeralTls.server(addresses)
             tls = credentials.sslContext.socketFactory
@@ -204,7 +207,17 @@ class MediaProxyServer(
             connections.decrementAndGet()
             return
         }
-        scope.launch { serve(client) }
+        val released = AtomicBoolean(false)
+        fun releaseSlot() {
+            if (!released.compareAndSet(false, true)) return
+            live -= client
+            runCatching { client.close() }
+            connections.decrementAndGet()
+        }
+        val job = scope.launch { serve(client, ::releaseSlot) }
+        // If stop() cancelled scope right before launch, serve() will never run its finally block;
+        // invokeOnCompletion still fires and guarantees the slot and socket are released once.
+        job.invokeOnCompletion { releaseSlot() }
     }
 
     private fun CoroutineScope.acceptClient(socket: ServerSocket): Socket? = try {
@@ -235,7 +248,7 @@ class MediaProxyServer(
      * The handshake happens here rather than in the accept loop because it is a round trip on the
      * network, and a loop that waited for one would refuse to accept the next connection while it did.
      */
-    private fun serve(client: Socket) {
+    private fun serve(client: Socket, releaseSlot: () -> Unit) {
         var secure: SSLSocket? = null
         try {
             client.soTimeout = IDLE_TIMEOUT_MS
@@ -267,14 +280,12 @@ class MediaProxyServer(
         } catch (e: IllegalArgumentException) {
             endConnection(client, e)
         } finally {
-            live -= client
             // The TLS close first, which writes a `close_notify`: an unknown-length body is delimited
             // by the connection closing, so without it the TV sees a truncation rather than a clean
             // end of track. Safe from here and only from here - this is the thread that was writing,
             // so the write lock it needs is this thread's own.
             runCatching { secure?.close() }
-            runCatching { client.close() }
-            connections.decrementAndGet()
+            releaseSlot()
         }
     }
 

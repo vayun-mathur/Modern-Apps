@@ -92,6 +92,8 @@ class CastDiscoveryManager(context: Context) {
         // collect this flow concurrently from the one shared manager, so a
         // shared field would let one collection's cancellation stop (and leak)
         // another collection's browse.
+        val browseLock = Any()
+        var closed = false
         var listener: NsdManager.DiscoveryListener? = null
         fun newListener(): NsdManager.DiscoveryListener = object : NsdManager.DiscoveryListener {
             override fun onDiscoveryStarted(serviceType: String) {
@@ -104,12 +106,12 @@ class CastDiscoveryManager(context: Context) {
                 try {
                     manager.resolveService(service, object : NsdManager.ResolveListener {
                         override fun onResolveFailed(info: NsdServiceInfo, errorCode: Int) {
-                            releaseResolve(info.serviceName)
-                            Log.status(TAG, "resolve failed for ${info.serviceName}: $errorCode")
+                            releaseResolve(instance)
+                            Log.status(TAG, "resolve failed for $instance: $errorCode")
                         }
 
                         override fun onServiceResolved(info: NsdServiceInfo) {
-                            releaseResolve(info.serviceName)
+                            releaseResolve(instance)
                             val device = toCastDevice(info) ?: return
                             noteSeen(device)
                             trySend(device)
@@ -146,42 +148,67 @@ class CastDiscoveryManager(context: Context) {
                 Log.status(TAG, "stopDiscovery failed: $errorCode")
             }
         }
-        fun startBrowse(): Boolean {
+        fun startBrowseLocked(): Boolean {
+            if (closed || isClosedForSend) return false
             val fresh = newListener()
             listener = fresh
             return try {
                 manager.discoverServices(MACAST_SERVICE_TYPE, NsdManager.PROTOCOL_DNS_SD, fresh)
                 true
             } catch (e: SecurityException) {
+                listener = null
                 Log.error(TAG, "mDNS browse blocked - ACCESS_LOCAL_NETWORK not granted", e)
                 _localNetworkBlocked.value = true
                 close()
                 false
             } catch (e: IllegalArgumentException) {
+                listener = null
                 Log.status(TAG, "discoverServices threw", e)
                 close(e)
                 false
             }
         }
-        if (!startBrowse()) return@callbackFlow
+        val started = synchronized(browseLock) { startBrowseLocked() }
+        if (!started) return@callbackFlow
         // A Wi-Fi change leaves the browse bound to the old network and every entry
         // stale: drop the list and browse again on the new default network.
         val connectivity = appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+        var currentNetwork: Network? = connectivity?.activeNetwork
         val networkCallback = object : ConnectivityManager.NetworkCallback() {
-            override fun onAvailable(network: Network) = restart()
-            override fun onLost(network: Network) = restart()
+            override fun onAvailable(network: Network) {
+                if (network == currentNetwork) return
+                currentNetwork = network
+                restart()
+            }
+
+            override fun onLost(network: Network) {
+                if (currentNetwork == network) currentNetwork = null
+                restart()
+            }
+
             private fun restart() {
-                clear()
-                runCatching { listener?.let { manager.stopServiceDiscovery(it) } }
-                if (!isClosedForSend) startBrowse()
+                synchronized(browseLock) {
+                    if (closed || isClosedForSend) return
+                    clear()
+                    val previous = listener
+                    listener = null
+                    if (previous != null) runCatching { manager.stopServiceDiscovery(previous) }
+                    startBrowseLocked()
+                }
             }
         }
         runCatching { connectivity?.registerDefaultNetworkCallback(networkCallback) }
             .onFailure { Log.status(TAG, "could not watch for network changes", it) }
         awaitClose {
+            val active = synchronized(browseLock) {
+                closed = true
+                val prev = listener
+                listener = null
+                prev
+            }
             runCatching { connectivity?.unregisterNetworkCallback(networkCallback) }
             try {
-                listener?.let { manager.stopServiceDiscovery(it) }
+                active?.let { manager.stopServiceDiscovery(it) }
             } catch (_: IllegalArgumentException) {
             } catch (_: SecurityException) {
             }
@@ -212,18 +239,21 @@ class CastDiscoveryManager(context: Context) {
 
     /** Drop devices not re-resolved within [DEVICE_STALE_MS]; returns the survivors. */
     internal fun pruneStale(now: Long = clock()): List<CastDevice> {
-        val survivors: List<CastDevice>
-        synchronized(resolveLock) {
-            survivors = _devices.value.filter { device ->
-                val seen = lastSeen[device.id]
-                seen == null || now - seen <= DEVICE_STALE_MS
-            }
-            if (survivors.size != _devices.value.size) {
-                val kept = survivors.map { it.id }.toSet()
-                lastSeen.keys.removeAll { it !in kept }
+        var survivors: List<CastDevice> = emptyList()
+        _devices.update { current ->
+            synchronized(resolveLock) {
+                val kept = current.filter { device ->
+                    val seen = lastSeen[device.id]
+                    seen == null || now - seen <= DEVICE_STALE_MS
+                }
+                if (kept.size != current.size) {
+                    val keptIds = kept.map { it.id }.toSet()
+                    lastSeen.keys.removeAll { it !in keptIds }
+                }
+                survivors = kept
+                kept
             }
         }
-        if (survivors.size != _devices.value.size) _devices.value = survivors
         return survivors
     }
 

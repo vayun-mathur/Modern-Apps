@@ -77,8 +77,6 @@ private fun StartingScreen(modifier: Modifier = Modifier) {
 
 @Composable
 private fun ConnectedScreen(senderName: String, modifier: Modifier = Modifier, mirroring: Boolean = false) {
-    val focusRequester = remember { FocusRequester() }
-    TvInitialFocus(focusRequester)
     TvEmptyState(
         title = stringResource(
             if (mirroring) R.string.tv_mirroring else R.string.tv_paired,

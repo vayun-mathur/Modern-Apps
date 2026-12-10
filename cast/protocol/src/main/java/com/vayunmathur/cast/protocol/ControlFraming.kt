@@ -30,6 +30,9 @@ object ControlFraming {
     const val MAX_FRAME_BYTES = 1 shl 20
 
     fun encode(body: ByteArray): ByteArray {
+        require(body.size in 1..MAX_FRAME_BYTES) {
+            "refusing to encode a ${body.size} byte control frame"
+        }
         val out = ByteArray(LENGTH_PREFIX_BYTES + body.size)
         out[0] = (body.size ushr BYTE_SHIFT_HIGH).toByte()
         out[1] = (body.size ushr BYTE_SHIFT_MID_HIGH).toByte()
@@ -69,6 +72,7 @@ object ControlFraming {
  */
 class ControlCodec {
 
+    @Volatile
     private var sessionKey: ByteArray? = null
 
     /** True once [useSessionKey] has been called, i.e. from `PAIR_REQUIRED` onward. */

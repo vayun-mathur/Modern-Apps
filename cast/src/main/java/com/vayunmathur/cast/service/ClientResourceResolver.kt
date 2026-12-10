@@ -177,6 +177,13 @@ class ClientResourceResolver(
         }
     }
 
+    /** Re-enables resolution when a bound client opens a new session after closing an earlier one. */
+    fun reopen() {
+        synchronized(lock) {
+            closed = false
+        }
+    }
+
     /** Closes every descriptor the app handed over. Called when the session ends. */
     fun close() {
         synchronized(lock) {

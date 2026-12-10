@@ -79,6 +79,14 @@ class DiscoveryReliabilityTest {
         now += DEVICE_STALE_MS + 1
         assertTrue(manager.pruneStale().isEmpty())
         assertTrue(manager.devices.value.isEmpty())
+
+        // Resolve failure with a blank/different NsdServiceInfo name still releases the claimed slot.
+        listener.onServiceFound(found)
+        assertEquals(1, manager.pendingResolveCount)
+        val afterFail = shadow.getResolveListeners(found) ?: emptyList()
+        afterFail.last().onResolveFailed(NsdServiceInfo(), NsdManager.FAILURE_INTERNAL_ERROR)
+        assertEquals(0, manager.pendingResolveCount)
+
         job.cancel()
         Unit
     }

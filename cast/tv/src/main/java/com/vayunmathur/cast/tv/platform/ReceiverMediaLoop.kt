@@ -159,7 +159,7 @@ private fun ReceiverController.failStreaming(
     cause: Exception,
 ): Nothing? {
     Log.status(TAG, detail, cause)
-    channel.send(Bye(reason = "no udp socket"))
+    runCatching { channel.send(Bye(reason = "no udp socket")) }
     mutableState.update { it.copy(phase = ReceiverPhase.Failed(ReceiverFailure.StreamEnded)) }
     return null
 }

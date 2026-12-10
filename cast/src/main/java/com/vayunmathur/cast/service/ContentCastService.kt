@@ -27,6 +27,7 @@ import com.vayunmathur.cast.protocol.PlaybackState
 import com.vayunmathur.sdk.cast.CastContract
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
@@ -61,6 +62,9 @@ class ContentCastService : Service() {
 
     /** True between a successful open and the session ending, so nothing is reported twice. */
     private var sessionOpen = false
+
+    /** In-flight openSession negotiation, cancelled if the client closes or preempts before it finishes. */
+    private var openJob: Job? = null
 
     /**
      * Where the media proxy gets its bytes.
@@ -156,7 +160,9 @@ class ContentCastService : Service() {
         client = replyTo
         // A second open on the same binding replaces the first, which is also what happens when
         // another app takes the single session.
-        if (sessionOpen) closeSession(CastContract.REASON_PREEMPTED, notify = false)
+        if (sessionOpen || openJob?.isActive == true) {
+            closeSession(CastContract.REASON_PREEMPTED, notify = false)
+        }
 
         val width = data?.getInt(CastContract.KEY_WIDTH) ?: 0
         val height = data?.getInt(CastContract.KEY_HEIGHT) ?: 0
@@ -165,8 +171,10 @@ class ContentCastService : Service() {
         val wantVideo = data?.getBoolean(CastContract.KEY_WANT_VIDEO, true) ?: true
         // A client that will answer resource requests is asking to be served rather than encoded.
         val served = data?.getBoolean(CastContract.KEY_SERVE_RESOURCES) == true
+        // Reopen the resolver in case a previous session on this same binding called resources.close().
+        if (served) resources.reopen()
 
-        scope.launch {
+        openJob = scope.launch {
             val result = CastController.startContentSession(
                 context = this@ContentCastService,
                 width = width,
@@ -255,7 +263,11 @@ class ContentCastService : Service() {
     }
 
     private fun closeSession(reason: Int, notify: Boolean) {
-        if (!sessionOpen) return
+        val hadPendingOpen = openJob?.isActive == true
+        openJob?.cancel()
+        openJob = null
+        if (!sessionOpen && !hadPendingOpen) return
+        val wasOpen = sessionOpen
         sessionOpen = false
         CastController.onContentSessionEnded = null
         CastController.onPlaybackCommand = null
@@ -265,7 +277,7 @@ class ContentCastService : Service() {
         // Back to a paired-but-idle TV rather than a dropped session: the pairing is per device and
         // worth keeping, and the user may well cast again straight away.
         CastController.stopMirroring(this)
-        if (notify) send(sessionEnded(reason))
+        if (notify && wasOpen) send(sessionEnded(reason))
     }
 
     private fun sessionEnded(reason: Int): Message =

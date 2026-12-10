@@ -38,8 +38,11 @@ private const val READ_TIMEOUT_MS = 60_000
  */
 class ControlSocket(private val host: String, private val port: Int) {
 
+    @Volatile
     private var socket: Socket? = null
+    @Volatile
     private var input: DataInputStream? = null
+    @Volatile
     private var output: DataOutputStream? = null
 
     val codec = ControlCodec()

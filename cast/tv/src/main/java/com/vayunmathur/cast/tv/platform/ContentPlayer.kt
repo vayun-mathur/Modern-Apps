@@ -117,11 +117,11 @@ class ContentPlayer(
             PlaybackAction.Play -> play()
             PlaybackAction.Pause -> pause()
             PlaybackAction.Toggle -> if (isPlaying) pause() else play()
-            PlaybackAction.SeekTo -> command.value?.let { seekTo(it.toLong()) }
+            PlaybackAction.SeekTo -> command.value?.takeIf { it.isFinite() }?.let { seekTo(it.toLong()) }
             PlaybackAction.SkipForward -> seekTo(position + SKIP_MS)
             PlaybackAction.SkipBack -> seekTo((position - SKIP_MS).coerceAtLeast(0))
-            PlaybackAction.SetSpeed -> command.value?.let { setSpeed(it.toFloat()) }
-            PlaybackAction.SetVolume -> command.value?.let { setVolume(it.toFloat()) }
+            PlaybackAction.SetSpeed -> command.value?.takeIf { it.isFinite() }?.let { setSpeed(it.toFloat()) }
+            PlaybackAction.SetVolume -> command.value?.takeIf { it.isFinite() }?.let { setVolume(it.toFloat()) }
             PlaybackAction.Next, PlaybackAction.Previous -> return false
         }
         return true
@@ -196,7 +196,7 @@ class ContentPlayer(
         // A position rather than the start, so handing playback over from the phone keeps it. A
         // resource still being written cannot honour it - there is no length to seek against - and
         // ExoPlayer then begins at the beginning, which is the honest outcome rather than a failure.
-        active.setMediaItem(item, media.startPositionMs)
+        active.setMediaItem(item, media.startPositionMs.coerceAtLeast(0L))
         active.prepare()
         active.play()
     }
@@ -222,14 +222,18 @@ class ContentPlayer(
     fun seekTo(positionMs: Long) {
         // A byte offset on this path, not a key-frame renegotiation. This is the line that used to
         // be a round trip to the phone and a wait for a fresh key frame.
-        player?.seekTo(positionMs)
+        player?.seekTo(positionMs.coerceAtLeast(0L))
     }
 
     fun setSpeed(speed: Float) {
+        // ExoPlayer asserts speed > 0f and finite; invalid wire values must not crash the main thread.
+        if (!speed.isFinite() || speed <= 0f) return
         player?.setPlaybackSpeed(speed)
     }
 
     fun setVolume(volume: Float) {
+        // Float.NaN.coerceIn(0f, 1f) returns NaN in Kotlin, so reject non-finite values explicitly.
+        if (!volume.isFinite()) return
         player?.volume = volume.coerceIn(0f, 1f)
     }
 

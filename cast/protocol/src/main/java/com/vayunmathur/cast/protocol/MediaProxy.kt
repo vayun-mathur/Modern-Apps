@@ -162,24 +162,39 @@ class MediaProxyExchange(
      * connection, because the alternative is misreading the next request off a desynchronised
      * stream.
      */
-    fun serve(input: InputStream, output: OutputStream): Result {
-        when (val request = readRequest(input)) {
-            is IncomingRequest.Closed -> return closedResult()
-            is IncomingRequest.Malformed -> return malformedRequest(output)
-            is IncomingRequest.Parsed -> {
-                val headers = readHeaders(input) ?: return headersTooLarge(output)
-                return dispatch(request.request, headers, output)
-            }
+    fun serve(input: InputStream, output: OutputStream): Result = when (val request = readRequest(input)) {
+        is IncomingRequest.Closed -> closedResult()
+        is IncomingRequest.Malformed -> malformedRequest(output)
+        is IncomingRequest.TooLong -> headersTooLarge(output)
+        is IncomingRequest.Parsed -> when (val headers = readHeaders(input)) {
+            is HeaderRead.Closed -> closedResult()
+            is HeaderRead.TooLarge -> headersTooLarge(output)
+            is HeaderRead.Malformed -> malformedRequest(output)
+            is HeaderRead.Parsed -> dispatch(request.request, headers.headers, output)
         }
     }
 
     private sealed interface IncomingRequest {
         data object Closed : IncomingRequest
         data object Malformed : IncomingRequest
+        data object TooLong : IncomingRequest
         data class Parsed(val request: ParsedRequest) : IncomingRequest
     }
 
-    private data class ParsedRequest(val method: String, val target: String)
+    private sealed interface HeaderRead {
+        data object Closed : HeaderRead
+        data object TooLarge : HeaderRead
+        data object Malformed : HeaderRead
+        data class Parsed(val headers: Map<String, String>) : HeaderRead
+    }
+
+    private sealed interface LineRead {
+        data object Eof : LineRead
+        data object TooLong : LineRead
+        data class Line(val text: String) : LineRead
+    }
+
+    private data class ParsedRequest(val method: String, val target: String, val version: String)
 
     private fun closedResult(): Result = Result(ExchangeOutcome.Closed, reusable = false)
 
@@ -192,29 +207,49 @@ class MediaProxyExchange(
     }
 
     private fun readRequest(input: InputStream): IncomingRequest {
-        val requestLine = readLine(input) ?: return IncomingRequest.Closed
+        val requestLine = when (val line = readLine(input)) {
+            is LineRead.Eof -> return IncomingRequest.Closed
+            is LineRead.TooLong -> return IncomingRequest.TooLong
+            is LineRead.Line -> line.text
+        }
         val parts = requestLine.split(' ')
-        if (parts.size != REQUEST_PART_COUNT || !parts[2].startsWith("HTTP/1.")) {
+        if (parts.size != REQUEST_PART_COUNT || (parts[2] != "HTTP/1.1" && parts[2] != "HTTP/1.0")) {
             return IncomingRequest.Malformed
         }
-        return IncomingRequest.Parsed(ParsedRequest(method = parts[0], target = parts[1]))
+        return IncomingRequest.Parsed(ParsedRequest(method = parts[0], target = parts[1], version = parts[2]))
     }
 
     private fun dispatch(request: ParsedRequest, headers: Map<String, String>, output: OutputStream): Result {
         if (request.method != "GET" && request.method != "HEAD") {
             return methodNotAllowed(output, request.method)
         }
+        val reusable = isConnectionReusable(request.version, headers)
         val path = parsePath(request.target)
         if (path == null || !MediaProxy.tokenMatches(token, path.token)) {
-            return forbidden(output, request.target)
+            return forbidden(output, request.target, reusable)
         }
-        val resource = resolver.resolve(path.resourceId) ?: return notFound(output, path.resourceId)
+        val resource = resolver.resolve(path.resourceId) ?: return notFound(output, path.resourceId, reusable)
         // Before the `Range` is even parsed: with no total there is nothing to interpret one
         // against, and `parseRange` would call every range unsatisfiable and answer `416`.
         if (!resource.hasKnownLength) {
             return serveUnknownLength(path.resourceId, resource, request.method, output)
         }
-        return serveKnownLength(path.resourceId, resource, request.method, headers["range"], output)
+        return serveKnownLength(path.resourceId, resource, request.method, headers["range"], output, reusable)
+    }
+
+    private fun isConnectionReusable(version: String, headers: Map<String, String>): Boolean {
+        // Any unread request body (or Transfer-Encoding) would be misread as the next request line
+        // on a keep-alive connection, so never reuse the stream after one.
+        if (headers.containsKey("transfer-encoding")) return false
+        val contentLength = headers["content-length"]
+        if (contentLength != null && contentLength.trim().toLongOrNull() != 0L) return false
+        val tokens = headers["connection"]
+            ?.split(',')
+            ?.map { it.trim().lowercase() }
+            .orEmpty()
+        if ("close" in tokens) return false
+        if (version == "HTTP/1.0") return "keep-alive" in tokens
+        return true
     }
 
     private fun malformedRequest(output: OutputStream): Result {
@@ -223,23 +258,24 @@ class MediaProxyExchange(
     }
 
     private fun methodNotAllowed(output: OutputStream, method: String): Result {
+        // Never reuse: POST/PUT/etc. may carry an unread request body on the stream.
         respondError(output, HTTP_METHOD_NOT_ALLOWED)
-        return Result(ExchangeOutcome.Rejected(HTTP_METHOD_NOT_ALLOWED, "method $method"), reusable = true)
+        return Result(ExchangeOutcome.Rejected(HTTP_METHOD_NOT_ALLOWED, "method $method"), reusable = false)
     }
 
-    private fun forbidden(output: OutputStream, target: String): Result {
+    private fun forbidden(output: OutputStream, target: String, reusable: Boolean): Result {
         // Deliberately the same answer for a bad token and an unparseable path: telling a
         // peer which of the two it got wrong tells it the shape of a valid URL.
         respondError(output, HTTP_FORBIDDEN)
-        return Result(ExchangeOutcome.Rejected(HTTP_FORBIDDEN, "bad token or path '$target'"), reusable = true)
+        return Result(ExchangeOutcome.Rejected(HTTP_FORBIDDEN, "bad token or path '$target'"), reusable = reusable)
     }
 
-    private fun notFound(output: OutputStream, resourceId: String): Result {
+    private fun notFound(output: OutputStream, resourceId: String, reusable: Boolean): Result {
         respondError(output, HTTP_NOT_FOUND)
-        return Result(ExchangeOutcome.Rejected(HTTP_NOT_FOUND, "no resource '$resourceId'"), reusable = true)
+        return Result(ExchangeOutcome.Rejected(HTTP_NOT_FOUND, "no resource '$resourceId'"), reusable = reusable)
     }
 
-    private fun rangeNotSatisfiable(output: OutputStream, length: Long): Result {
+    private fun rangeNotSatisfiable(output: OutputStream, length: Long, reusable: Boolean): Result {
         respondError(
             output,
             HTTP_RANGE_NOT_SATISFIABLE,
@@ -247,7 +283,7 @@ class MediaProxyExchange(
         )
         return Result(
             ExchangeOutcome.Rejected(HTTP_RANGE_NOT_SATISFIABLE, "range outside $length"),
-            reusable = true,
+            reusable = reusable,
         )
     }
 
@@ -257,19 +293,25 @@ class MediaProxyExchange(
         method: String,
         rangeHeader: String?,
         output: OutputStream,
+        reusable: Boolean,
     ): Result {
         val range = parseRange(rangeHeader, resource.length)
         if (range is RangeSpec.Unsatisfiable) {
-            return rangeNotSatisfiable(output, resource.length)
+            return rangeNotSatisfiable(output, resource.length, reusable)
         }
-        writeHead(resource, range, output)
         if (method == "HEAD") {
+            writeHead(resource, range, output, reusable)
             output.flush()
-            return Result(ExchangeOutcome.Served(resourceId, range, 0), reusable = true)
+            return Result(ExchangeOutcome.Served(resourceId, range, 0), reusable = reusable)
         }
         val first = if (range is RangeSpec.Satisfiable) range.first else 0L
         val bodyLength = if (range is RangeSpec.Satisfiable) range.length else resource.length
-        val written = resource.open(first).use { body -> copy(body, output, bodyLength) }
+        // Open before committing the 200/206 headers so a resource that fails to open never sends
+        // a lying success status followed by an abrupt disconnect.
+        val written = resource.open(first).use { body ->
+            writeHead(resource, range, output, reusable)
+            copy(body, output, bodyLength)
+        }
         output.flush()
 
         return if (written < bodyLength) {
@@ -278,11 +320,11 @@ class MediaProxyExchange(
                 reusable = false,
             )
         } else {
-            Result(ExchangeOutcome.Served(resourceId, range, written), reusable = true)
+            Result(ExchangeOutcome.Served(resourceId, range, written), reusable = reusable)
         }
     }
 
-    private fun writeHead(resource: MediaResource, range: RangeSpec, output: OutputStream) {
+    private fun writeHead(resource: MediaResource, range: RangeSpec, output: OutputStream, reusable: Boolean) {
         val bodyLength = if (range is RangeSpec.Satisfiable) range.length else resource.length
         val head = StringBuilder()
         head.append(
@@ -292,10 +334,11 @@ class MediaProxyExchange(
                 "HTTP/1.1 200 OK\r\n"
             },
         )
-        head.append("Content-Type: ").append(resource.contentType).append("\r\n")
+        head.append("Content-Type: ").append(sanitizeHeaderValue(resource.contentType)).append("\r\n")
         head.append("Content-Length: ").append(bodyLength).append("\r\n")
         // Without this ExoPlayer assumes the server cannot seek and refuses to scrub at all.
         head.append("Accept-Ranges: bytes\r\n")
+        if (!reusable) head.append("Connection: close\r\n")
         if (range is RangeSpec.Satisfiable) {
             head.append("Content-Range: bytes ")
                 .append(range.first).append('-').append(range.last)
@@ -328,21 +371,25 @@ class MediaProxyExchange(
         method: String,
         output: OutputStream,
     ): Result {
-        val head = StringBuilder()
-        head.append("HTTP/1.1 200 OK\r\n")
-        head.append("Content-Type: ").append(resource.contentType).append("\r\n")
-        head.append("Connection: close\r\n")
-        head.append("\r\n")
-        output.write(head.toString().toByteArray(Charsets.ISO_8859_1))
+        val head = buildString {
+            append("HTTP/1.1 200 OK\r\n")
+            append("Content-Type: ").append(sanitizeHeaderValue(resource.contentType)).append("\r\n")
+            append("Connection: close\r\n")
+            append("\r\n")
+        }.toByteArray(Charsets.ISO_8859_1)
 
         if (method == "HEAD") {
+            output.write(head)
             output.flush()
             // Not reusable even though no body was sent: the client has been told this connection
             // closes, and answering a second request down it would contradict that.
             return Result(ExchangeOutcome.Served(resourceId, RangeSpec.Whole, 0), reusable = false)
         }
 
-        val transfer = resource.open(0).use { body -> copyUntilEnd(body, output) }
+        val transfer = resource.open(0).use { body ->
+            output.write(head)
+            copyUntilEnd(body, output)
+        }
         output.flush()
         return if (transfer.complete) {
             Result(ExchangeOutcome.Served(resourceId, RangeSpec.Whole, transfer.written), reusable = false)
@@ -365,29 +412,33 @@ class MediaProxyExchange(
      * [copy] - and on a keep-alive connection, over-reading past the headers would swallow the
      * start of the next request.
      */
-    private fun readLine(input: InputStream): String? {
+    private fun readLine(input: InputStream): LineRead {
         val out = StringBuilder()
         while (true) {
             val byte = input.read()
-            if (byte == -1) return if (out.isEmpty()) null else out.toString()
+            if (byte == -1) return if (out.isEmpty()) LineRead.Eof else LineRead.Line(out.toString())
             if (byte == '\n'.code) {
                 if (out.isNotEmpty() && out.last() == '\r') out.setLength(out.length - 1)
-                return out.toString()
+                return LineRead.Line(out.toString())
             }
-            if (out.length >= MediaProxy.MAX_LINE_BYTES) return null
+            if (out.length >= MediaProxy.MAX_LINE_BYTES) return LineRead.TooLong
             out.append(byte.toChar())
         }
     }
 
     /** Header names lowercased, because HTTP does not promise a case and clients do not agree on one. */
-    private fun readHeaders(input: InputStream): Map<String, String>? {
+    private fun readHeaders(input: InputStream): HeaderRead {
         val headers = HashMap<String, String>()
         while (true) {
-            val line = readLine(input) ?: return null
-            if (line.isEmpty()) return headers
-            if (headers.size >= MediaProxy.MAX_HEADERS) return null
+            val line = when (val read = readLine(input)) {
+                is LineRead.Eof -> return HeaderRead.Closed
+                is LineRead.TooLong -> return HeaderRead.TooLarge
+                is LineRead.Line -> read.text
+            }
+            if (line.isEmpty()) return HeaderRead.Parsed(headers)
+            if (headers.size >= MediaProxy.MAX_HEADERS) return HeaderRead.TooLarge
             val colon = line.indexOf(':')
-            if (colon <= 0) return null
+            if (colon <= 0) return HeaderRead.Malformed
             headers[line.substring(0, colon).trim().lowercase()] = line.substring(colon + 1).trim()
         }
     }
@@ -553,13 +604,21 @@ class MediaProxyExchange(
             return minOf(stated, length - 1)
         }
 
+        private fun sanitizeHeaderValue(value: String): String =
+            value.filterNot { it == '\r' || it == '\n' || it == '\u0000' }
+                .trim()
+                .ifEmpty { "application/octet-stream" }
+
+        private fun isHexDigit(c: Char): Boolean =
+            c in '0'..'9' || c in 'a'..'f' || c in 'A'..'F'
+
         private fun percentDecode(text: String): String {
             if (!text.contains('%')) return text
             val out = java.io.ByteArrayOutputStream(text.length)
             var i = 0
             while (i < text.length) {
                 val c = text[i]
-                if (c == '%' && i + 2 < text.length) {
+                if (c == '%' && i + 2 < text.length && isHexDigit(text[i + 1]) && isHexDigit(text[i + 2])) {
                     val hex = text.substring(i + 1, i + PERCENT_HEX_DIGITS).toIntOrNull(HEX_RADIX)
                     if (hex != null) {
                         out.write(hex)

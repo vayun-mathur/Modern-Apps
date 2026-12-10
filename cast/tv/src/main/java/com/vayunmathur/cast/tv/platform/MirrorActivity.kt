@@ -83,6 +83,8 @@ class MirrorActivity : ComponentActivity(), SurfaceHolder.Callback {
      */
     private var frameWidth = 0
     private var frameHeight = 0
+    private var fixedWidth = 0
+    private var fixedHeight = 0
 
     /**
      * The panel mode the current session is being displayed in, so a redundant request is not
@@ -240,9 +242,14 @@ class MirrorActivity : ComponentActivity(), SurfaceHolder.Callback {
                 // recomposition loop starts.
                 LaunchedEffect(playback?.receivedAtMs) {
                     val arrivedAt = playback?.receivedAtMs ?: return@LaunchedEffect
-                    if (scrubCommittedAtMs != 0L && arrivedAt > scrubCommittedAtMs) {
+                    // >= covers served sessions where ReceiverController.send updates playback
+                    // synchronously on the main thread within the same millisecond as commitScrub.
+                    if (scrubCommittedAtMs != 0L && arrivedAt >= scrubCommittedAtMs) {
                         scrubCommittedAtMs = 0L
                         scrubPreviewMs = NO_SCRUB
+                        if (overlayVisible && !overlayPinned && hideJob?.isActive != true) {
+                            revealOverlay()
+                        }
                     }
                 }
                 if (playback == null) return@CastTvTheme
@@ -329,6 +336,9 @@ class MirrorActivity : ComponentActivity(), SurfaceHolder.Callback {
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        // Never wake the overlay on BACK: doing so enables backPressedCallback before KEY_UP
+        // dispatches onBackPressed, trapping the user in MirrorActivity forever.
+        if (keyCode == KeyEvent.KEYCODE_BACK) return super.onKeyDown(keyCode, event)
         val playback = ReceiverController.state.value.playback
             ?: return super.onKeyDown(keyCode, event)
 
@@ -438,8 +448,12 @@ class MirrorActivity : ComponentActivity(), SurfaceHolder.Callback {
         if (overlayPinned) return
         hideJob = lifecycleScope.launch {
             delay(OVERLAY_AUTO_HIDE_MS)
-            // A scrub in progress is an interaction, however long the user has been holding the key.
-            if (scrubPreviewMs == NO_SCRUB) {
+            // Keep visible while the user is actively holding a scrub key (scrubCommittedAtMs == 0),
+            // but if a committed scrub waited past the auto-hide window without a snapshot, clear
+            // the stale preview and hide rather than stranding the overlay forever.
+            if (scrubPreviewMs == NO_SCRUB || scrubCommittedAtMs != 0L) {
+                scrubPreviewMs = NO_SCRUB
+                scrubCommittedAtMs = 0L
                 overlayVisible = false
                 updateBackCallback()
             }
@@ -511,11 +525,17 @@ class MirrorActivity : ComponentActivity(), SurfaceHolder.Callback {
             } else {
                 (availableHeight * frameAspect).toInt() to availableHeight
             }
+            // Always update the surface buffer size when the source resolution changed, even if
+            // the letterboxed layout bounds stay identical (e.g. 1080p <-> 4K, both 16:9).
+            if (fixedWidth != sourceWidth || fixedHeight != sourceHeight) {
+                surfaceView.holder.setFixedSize(sourceWidth, sourceHeight)
+                fixedWidth = sourceWidth
+                fixedHeight = sourceHeight
+            }
             // Nothing to do, and worth checking: this is now called from a layout listener, so
             // re-applying the same layoutParams would schedule another layout pass and loop.
             val current = surfaceView.layoutParams
             if (current != null && current.width == width && current.height == height) return@post
-            surfaceView.holder.setFixedSize(sourceWidth, sourceHeight)
             surfaceView.layoutParams = FrameLayout.LayoutParams(
                 width,
                 height,
@@ -547,7 +567,7 @@ class MirrorActivity : ComponentActivity(), SurfaceHolder.Callback {
      * whose rate is 0, or a size the panel does not list.
      */
     private fun matchDisplayModeTo(width: Int, height: Int, frameRate: Float) {
-        val modes = display?.supportedModes ?: return
+        val modes = runCatching { display }.getOrNull()?.supportedModes ?: return
         if (modes.size <= 1) return
         val exact = modes.firstOrNull { mode ->
             mode.physicalWidth == width &&

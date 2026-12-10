@@ -4,6 +4,7 @@ import com.vayunmathur.library.log.Log
 import com.vayunmathur.cast.protocol.DecodableFrame
 import com.vayunmathur.cast.protocol.Negotiation
 import com.vayunmathur.cast.protocol.ReceiverSession
+import com.vayunmathur.cast.protocol.RtpDepacketizer
 import com.vayunmathur.cast.protocol.StreamKind
 import java.io.IOException
 import java.net.DatagramPacket
@@ -38,10 +39,14 @@ class MediaReceiver(
 ) {
 
     private val sessions = negotiation.streams.associate { it.kind to ReceiverSession(it) }
+    private val expectedSsrcs = negotiation.streams.map { it.senderSsrc }.toSet()
 
     /** Where the sender's packets came from, which is where feedback goes back to. */
     private var senderAddress: InetAddress? = null
     private var senderPort: Int = 0
+
+    /** True once a packet matching this session's SSRCs has authenticated the UDP peer. */
+    private var senderVerified: Boolean = false
 
     val port: Int get() = socket.localPort
 
@@ -72,9 +77,13 @@ class MediaReceiver(
             Log.status(TAG, "udp receive failed", e)
             return false
         }
-        senderAddress = datagram.address
-        senderPort = datagram.port
         val bytes = buffer.copyOf(datagram.length)
+        val rtpMatches = RtpDepacketizer.parse(bytes)?.ssrc in expectedSsrcs
+        if (rtpMatches) {
+            senderAddress = datagram.address
+            senderPort = datagram.port
+            senderVerified = true
+        }
 
         // Routed by trying each stream: ReceiverSession itself checks the SSRC, so a datagram for the
         // other half of the mirror costs one rejected parse rather than a duplicate of that logic
@@ -84,7 +93,20 @@ class MediaReceiver(
         }
         // Not RTP for either stream. A sender report is the expected case; anything else is somebody
         // else's traffic and is dropped without comment.
-        for (session in sessions.values) session.onSenderReport(bytes)
+        var srMatches = false
+        for (session in sessions.values) {
+            if (session.onSenderReport(bytes) != null) srMatches = true
+        }
+        if (srMatches) {
+            senderAddress = datagram.address
+            senderPort = datagram.port
+            senderVerified = true
+        } else if (!senderVerified && !rtpMatches) {
+            // Before any SSRC-matched packet arrives, record the peer for feedback bootstrapping,
+            // but once verified never let stray/spoofed LAN packets hijack the RTCP target.
+            senderAddress = datagram.address
+            senderPort = datagram.port
+        }
         return true
     }
 

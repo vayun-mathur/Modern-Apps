@@ -68,4 +68,29 @@ class FinalSmallTest {
         // second composition in a separate test would be needed for the fractional readout; here the whole-number branch is covered
         assertEquals(1.25f, snap2.state.speed)
     }
+
+    @Test fun mirrorActivityBackWhenOverlayHiddenDoesNotTrapUser() {
+        ReceiverController.mutableState.value = ReceiverUiState(
+            phase = ReceiverPhase.Mirroring("Pixel", 1920, 1080, hasVideo = true),
+            playback = PlaybackSnapshot(
+                PlaybackState(10_000, 60_000, playing = true, buffering = false),
+                receivedAtMs = 1_000L,
+            ),
+        )
+        val controller = org.robolectric.Robolectric.buildActivity(MirrorActivity::class.java)
+            .create().start().resume()
+        try {
+            val activity = controller.get()
+            val down = android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_BACK)
+            activity.onKeyDown(android.view.KeyEvent.KEYCODE_BACK, down)
+            assertTrue(
+                !activity.onBackPressedDispatcher.hasEnabledCallbacks(),
+                "BACK key-down while overlay is hidden must not enable backPressedCallback and trap the user",
+            )
+        } finally {
+            controller.pause().stop().destroy()
+            ReceiverController.forgetPlayback()
+            ReceiverController.mutableState.value = ReceiverUiState()
+        }
+    }
 }

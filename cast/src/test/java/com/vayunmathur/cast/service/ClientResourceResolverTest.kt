@@ -207,5 +207,40 @@ class ClientResourceResolverTest {
         assertTrue(elapsedMs < 2_000L, "close took ${elapsedMs}ms to unblock resolve")
         assertNull(resolved)
         assertNull(resolver.resolve("after-close"))
+
+        // Reopening for a second session on the same service binding allows resolution again.
+        resolver.reopen()
+        val secondResolver = ClientResourceResolver { msg ->
+            val id = msg.data.getInt(CastContract.KEY_REQUEST_ID)
+            val data = byteArrayOf(7, 8, 9)
+            Thread {
+                resolver.onResponse(Bundle().apply {
+                    putInt(CastContract.KEY_REQUEST_ID, id)
+                    putParcelable(CastContract.KEY_RESOURCE_FD, tempPfd(data))
+                    putLong(CastContract.KEY_RESOURCE_LENGTH, data.size.toLong())
+                    putString(CastContract.KEY_RESOURCE_TYPE, "audio/ogg")
+                })
+            }.start()
+            true
+        }
+        secondResolver.close()
+        secondResolver.reopen()
+        var replied = false
+        val probe = ClientResourceResolver { msg ->
+            val id = msg.data.getInt(CastContract.KEY_REQUEST_ID)
+            replied = true
+            Thread {
+                // Deliberately answer via the reopened instance's mailbox below.
+                secondResolver.onResponse(Bundle().apply { putInt(CastContract.KEY_REQUEST_ID, id) })
+            }.start()
+            false
+        }
+        probe.close()
+        probe.reopen()
+        assertNull(probe.resolve("reopened-track"))
+        assertTrue(replied, "reopened resolver must issue requests again instead of short-circuiting closed")
+        probe.close()
+        secondResolver.close()
+        resolver.close()
     }
 }

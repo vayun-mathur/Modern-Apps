@@ -16,6 +16,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
@@ -64,7 +65,9 @@ class MirrorTileService : TileService() {
             // stopMirroring is asynchronous, so waiting for Idle rather than reading the phase
             // straight back: refreshing now would re-publish the state we are leaving.
             scope.launch {
-                CastController.mirrorPhase.first { it != MirrorPhase.Mirroring }
+                CastController.mirrorPhase.first {
+                    it != MirrorPhase.Mirroring && it != MirrorPhase.Negotiating
+                }
                 refreshTile()
             }
             return
@@ -139,8 +142,14 @@ class MirrorTileService : TileService() {
                 return@withTimeoutOrNull true
             }
             CastController.isConnecting.first { it }
-            val terminal = CastController.sessionState.first {
-                it.phase != ClientPhase.Idle && it.phase != ClientPhase.Connecting
+            // Wait until connect finishes: either a terminal ClientPhase or failConnect() dropping
+            // isConnecting back to false with phase Idle (avoiding a 90 s hang on TCP failure).
+            val (_, terminal) = combine(
+                CastController.isConnecting,
+                CastController.sessionState,
+            ) { connecting, state -> connecting to state }.first { (connecting, state) ->
+                val settled = state.phase != ClientPhase.Idle && state.phase != ClientPhase.Connecting
+                settled || (!connecting && state.phase == ClientPhase.Idle)
             }
             terminal.phase == ClientPhase.Paired || terminal.phase == ClientPhase.Streaming
         }

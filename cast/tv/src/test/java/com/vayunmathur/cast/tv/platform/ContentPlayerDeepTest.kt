@@ -70,6 +70,14 @@ class ContentPlayerDeepTest {
             assertFalse(player.apply(PlaybackCommand(PlaybackAction.Previous)))
             // No value: accepted, nothing to apply.
             assertTrue(player.apply(PlaybackCommand(PlaybackAction.SeekTo)))
+            // Invalid wire values (zero/negative/NaN speed, NaN volume, negative/NaN seek) must not crash.
+            assertTrue(player.apply(PlaybackCommand(PlaybackAction.SetSpeed, value = 0.0)))
+            assertTrue(player.apply(PlaybackCommand(PlaybackAction.SetSpeed, value = -1.5)))
+            assertTrue(player.apply(PlaybackCommand(PlaybackAction.SetSpeed, value = Double.NaN)))
+            assertTrue(player.apply(PlaybackCommand(PlaybackAction.SetSpeed, value = Double.POSITIVE_INFINITY)))
+            assertTrue(player.apply(PlaybackCommand(PlaybackAction.SetVolume, value = Double.NaN)))
+            assertTrue(player.apply(PlaybackCommand(PlaybackAction.SeekTo, value = -5_000.0)))
+            assertTrue(player.apply(PlaybackCommand(PlaybackAction.SeekTo, value = Double.NaN)))
             // Nothing loaded: the snapshot says so.
             val idle = player.snapshot()
             assertEquals(0L, idle.durationMs)

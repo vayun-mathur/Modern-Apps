@@ -135,6 +135,9 @@ private suspend fun CastController.renegotiateDesktopMode(
     val ready = outcome as? HandshakeOutcome.Ready
     if (ready == null) {
         Log.status(TAG, "the TV would not agree the new mode: $outcome")
+        // Release the desktop virtual display and unregister the DisplayListener so neither leaks.
+        renegotiateJob = null
+        stopEngine()
         abandonMirroring(
             context,
             null,

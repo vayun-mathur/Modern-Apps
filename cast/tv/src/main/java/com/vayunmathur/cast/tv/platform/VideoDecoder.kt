@@ -119,7 +119,12 @@ class VideoDecoder(private val surface: Surface, private val codec: VideoCodec) 
         return try {
             val index = active.dequeueInputBuffer(TIMEOUT_US)
             if (index < 0) return dropped(null)
-            val input = active.getInputBuffer(index) ?: return dropped(null)
+            val input = active.getInputBuffer(index)
+            if (input == null || data.size > input.capacity()) {
+                // Return the dequeued slot empty instead of leaking it or throwing BufferOverflowException.
+                active.queueInputBuffer(index, 0, 0, presentationTimeUs, 0)
+                return dropped(null)
+            }
             input.clear()
             input.put(data)
             val flags = if (isKeyFrame) MediaCodec.BUFFER_FLAG_KEY_FRAME else 0
@@ -163,14 +168,14 @@ class VideoDecoder(private val surface: Surface, private val codec: VideoCodec) 
         val active = mediaCodec ?: return
         val info = MediaCodec.BufferInfo()
         while (true) {
-            val index = try {
-                active.dequeueOutputBuffer(info, 0)
+            try {
+                val index = active.dequeueOutputBuffer(info, 0)
+                if (index < 0) return
+                active.releaseOutputBuffer(index, true)
             } catch (e: IllegalStateException) {
                 Log.status(TAG, "decoder went away mid-render", e)
                 return
             }
-            if (index < 0) return
-            active.releaseOutputBuffer(index, true)
         }
     }
 

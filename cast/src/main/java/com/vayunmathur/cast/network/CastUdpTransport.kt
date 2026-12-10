@@ -7,6 +7,8 @@ import java.net.PortUnreachableException
 import java.net.StandardSocketOptions
 import java.nio.ByteBuffer
 import java.nio.channels.DatagramChannel
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
 
 private const val TAG = "CastUdpTransport"
 
@@ -26,6 +28,7 @@ private const val HEX_PREVIEW_BYTES = 32
  */
 class CastUdpTransport(private val host: String, private val port: Int) {
 
+    @Volatile
     private var channel: DatagramChannel? = null
     private val readBuffer = ByteBuffer.allocateDirect(MAX_DATAGRAM)
 
@@ -67,9 +70,9 @@ class CastUdpTransport(private val host: String, private val port: Int) {
      * means the receiver closed or never bound its port - so it is a diagnosis, not a transient. One
      * occurrence can happen before the receiver binds, hence the threshold.
      */
-    val receiverGone: Boolean get() = unreachableCount >= UNREACHABLE_THRESHOLD
+    val receiverGone: Boolean get() = unreachableCount.get() >= UNREACHABLE_THRESHOLD
 
-    private var unreachableCount = 0
+    private val unreachableCount = AtomicInteger(0)
 
     /**
      * Packets the kernel would not take, and the last time that was said out loud.
@@ -79,10 +82,10 @@ class CastUdpTransport(private val host: String, private val port: Int) {
      * happened to NACK it. Rate-limited to one line, because a burst that overruns the buffer
      * overruns it for hundreds of packets at a time.
      */
-    var sendFailures: Long = 0
-        private set
+    val sendFailures: Long get() = sendFailureCount.get()
 
-    private var lastFailureLogMs = 0L
+    private val sendFailureCount = AtomicLong(0L)
+    private val lastFailureLogNs = AtomicLong(0L)
 
     fun send(packet: ByteArray): Boolean {
         val active = channel ?: return false
@@ -92,17 +95,17 @@ class CastUdpTransport(private val host: String, private val port: Int) {
             // full, which for a datagram socket means the packet did not go. Reporting it as sent
             // would inflate the sender report and skew the receiver's loss estimate.
             val wrote = active.write(ByteBuffer.wrap(packet)) == packet.size
-            unreachableCount = 0
+            unreachableCount.set(0)
             if (!wrote) countFailure()
             wrote
         } catch (e: PortUnreachableException) {
             // Counted rather than logged per packet: at 30 fps this would be thousands of identical
             // stack traces, which buries whatever else the log had to say.
-            unreachableCount++
-            if (unreachableCount == 1) {
+            val count = unreachableCount.incrementAndGet()
+            if (count == 1) {
                 Log.dev(TAG, "port unreachable for $host:$port; the receiver may not have bound yet", e)
             }
-            if (unreachableCount == UNREACHABLE_THRESHOLD) {
+            if (count == UNREACHABLE_THRESHOLD) {
                 Log.status(TAG, "$host:$port is unreachable - the receiver closed its socket")
             }
             false
@@ -118,11 +121,12 @@ class CastUdpTransport(private val host: String, private val port: Int) {
     }
 
     private fun countFailure() {
-        sendFailures++
-        val now = System.currentTimeMillis()
-        if (now - lastFailureLogMs < FAILURE_LOG_INTERVAL_MS) return
-        lastFailureLogMs = now
-        Log.status(TAG, "the send buffer is full; $sendFailures packets dropped before they left")
+        val failures = sendFailureCount.incrementAndGet()
+        val nowNs = System.nanoTime()
+        val prevNs = lastFailureLogNs.get()
+        if (prevNs != 0L && nowNs - prevNs < FAILURE_LOG_INTERVAL_NS) return
+        if (!lastFailureLogNs.compareAndSet(prevNs, nowNs)) return
+        Log.status(TAG, "the send buffer is full; $failures packets dropped before they left")
     }
 
     /** One datagram, or null when nothing is waiting. Never blocks. */
@@ -166,6 +170,6 @@ class CastUdpTransport(private val host: String, private val port: Int) {
         const val UNREACHABLE_THRESHOLD = 30
 
         /** Send failures come in bursts, so they are summarised rather than reported. */
-        const val FAILURE_LOG_INTERVAL_MS = 1_000L
+        const val FAILURE_LOG_INTERVAL_NS = 1_000_000_000L
     }
 }

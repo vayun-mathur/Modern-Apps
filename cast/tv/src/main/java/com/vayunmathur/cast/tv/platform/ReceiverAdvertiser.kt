@@ -66,25 +66,29 @@ class ReceiverAdvertiser(context: Context) {
     private val nsdManager: NsdManager? =
         appContext.getSystemService(Context.NSD_SERVICE) as? NsdManager
 
+    private val lock = Any()
     private var listener: NsdManager.RegistrationListener? = null
     private var lastAdvertise: AdvertiseArgs? = null
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
+    private var currentNetwork: Network? = null
 
     private data class AdvertiseArgs(
         val friendlyName: String, val deviceId: String, val port: Int, val limits: DecoderLimits,
     )
 
     /**
-     * Bumped by [unadvertise] so a conflict retry scheduled by a registration we have since torn
-     * down cannot resurrect it.
+     * Bumped by [unadvertise] and network-change refreshes so a conflict retry scheduled by a
+     * registration we have since torn down cannot resurrect or stack on top of it.
      */
     private var generation = 0
 
     /** True when the platform refused the registration, not when nothing has connected. */
+    @Volatile
     var localNetworkBlocked: Boolean = false
         private set
 
     /** The instance name the platform settled on, which it may rename on a conflict. */
+    @Volatile
     var registeredName: String? = null
         private set
 
@@ -101,27 +105,33 @@ class ReceiverAdvertiser(context: Context) {
             return
         }
         val args = AdvertiseArgs(friendlyName, deviceId, port, limits)
-        lastAdvertise = args
-        unadvertise()
-        lastAdvertise = args
-        watchNetwork(manager)
-        register(manager, friendlyName, deviceId, port, limits, attempt = 1)
+        synchronized(lock) {
+            unadvertiseLocked()
+            lastAdvertise = args
+            registerLocked(manager, friendlyName, deviceId, port, limits, attempt = 1)
+            watchNetworkLocked(manager)
+        }
     }
 
     /** Re-register when the default network changes; the old registration is bound to it. */
-    private fun watchNetwork(manager: NsdManager) {
+    private fun watchNetworkLocked(manager: NsdManager) {
         if (networkCallback != null) return
         val connectivity = appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return
+        currentNetwork = connectivity.activeNetwork
         val callback = object : ConnectivityManager.NetworkCallback() {
-            override fun onAvailable(network: Network) = refresh(manager)
-            override fun onLost(network: Network) = refresh(manager)
-            private fun refresh(mgr: NsdManager) {
-                val args = lastAdvertise ?: return
-                Log.status(TAG, "network changed; re-advertising")
-                val current = listener
-                listener = null
-                if (current != null) runCatching { mgr.unregisterService(current) }
-                register(mgr, args.friendlyName, args.deviceId, args.port, args.limits, attempt = 1)
+            override fun onAvailable(network: Network) {
+                synchronized(lock) {
+                    if (network == currentNetwork) return
+                    currentNetwork = network
+                    refreshLocked(manager)
+                }
+            }
+
+            override fun onLost(network: Network) {
+                synchronized(lock) {
+                    if (currentNetwork == network) currentNetwork = null
+                    refreshLocked(manager)
+                }
             }
         }
         networkCallback = callback
@@ -129,12 +139,22 @@ class ReceiverAdvertiser(context: Context) {
             .onFailure { networkCallback = null }
     }
 
+    private fun refreshLocked(mgr: NsdManager) {
+        val args = lastAdvertise ?: return
+        Log.status(TAG, "network changed; re-advertising")
+        generation++
+        val current = listener
+        listener = null
+        if (current != null) runCatching { mgr.unregisterService(current) }
+        registerLocked(mgr, args.friendlyName, args.deviceId, args.port, args.limits, attempt = 1)
+    }
+
     /**
      * Register the [attempt]th candidate instance name, retrying under a numbered variant when the
      * platform reports a conflict. Only the mDNS instance name varies - TXT `fn` always carries
      * [friendlyName], which is what the phone displays, so renaming is invisible to the user.
      */
-    private fun register(
+    private fun registerLocked(
         manager: NsdManager,
         friendlyName: String,
         deviceId: String,
@@ -154,8 +174,11 @@ class ReceiverAdvertiser(context: Context) {
         }
         val registration = object : NsdManager.RegistrationListener {
             override fun onServiceRegistered(info: NsdServiceInfo) {
-                registeredName = info.serviceName
-                localNetworkBlocked = false
+                synchronized(lock) {
+                    if (issuedAt != generation) return
+                    registeredName = info.serviceName
+                    localNetworkBlocked = false
+                }
                 Log.status(
                     TAG,
                     "advertised $MACAST_SERVICE_TYPE as ${info.serviceName} on port $port " +
@@ -165,20 +188,22 @@ class ReceiverAdvertiser(context: Context) {
             }
 
             override fun onRegistrationFailed(serviceInfo: NsdServiceInfo, errorCode: Int) {
-                registeredName = null
-                if (issuedAt != generation) return
-                if (attempt >= MAX_NAME_ATTEMPTS) {
-                    Log.status(
-                        TAG,
-                        "registration failed: $errorCode - gave up after $attempt names, " +
-                            "so this TV is invisible",
-                    )
-                    listener = null
-                    return
+                synchronized(lock) {
+                    registeredName = null
+                    if (issuedAt != generation) return
+                    if (attempt >= MAX_NAME_ATTEMPTS) {
+                        Log.status(
+                            TAG,
+                            "registration failed: $errorCode - gave up after $attempt names, " +
+                                "so this TV is invisible",
+                        )
+                        listener = null
+                        return
+                    }
+                    val next = instanceLabel(friendlyName, attempt + 1)
+                    Log.status(TAG, "registration failed: $errorCode for '$instanceName', retrying as '$next'")
+                    registerLocked(manager, friendlyName, deviceId, port, limits, attempt + 1)
                 }
-                val next = instanceLabel(friendlyName, attempt + 1)
-                Log.status(TAG, "registration failed: $errorCode for '$instanceName', retrying as '$next'")
-                register(manager, friendlyName, deviceId, port, limits, attempt + 1)
             }
 
             override fun onServiceUnregistered(serviceInfo: NsdServiceInfo) = Unit
@@ -206,7 +231,13 @@ class ReceiverAdvertiser(context: Context) {
         }
     }
 
-    fun unadvertise() {
+    fun unadvertise() = synchronized(lock) {
+        unadvertiseLocked()
+    }
+
+    private fun unadvertiseLocked() {
+        lastAdvertise = null
+        currentNetwork = null
         networkCallback?.let { cb ->
             val cm = appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
             runCatching { cm?.unregisterNetworkCallback(cb) }

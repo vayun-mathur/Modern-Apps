@@ -53,4 +53,38 @@ class MediaReceiverDeepTest {
         receiver.close()
         sender.close()
     }
+
+    @Test fun strayPacketDoesNotHijackVerifiedSenderFeedback() {
+        val keys = SessionKeys.of(ByteArray(32) { 11 })
+        val config = StreamConfig(
+            width = 320, height = 240, frameRate = 30f, bitRate = 100_000,
+            audio = false, video = true, audioSsrc = 1111, videoSsrc = 2222,
+            videoCodec = VideoCodec.Hevc,
+        )
+        val negotiation = Negotiation.of(config, StreamReady(0, 3333, 4444), keys)
+        val socket = DatagramSocket(0)
+        val receiver = MediaReceiver(socket, negotiation, {}, {}, { true })
+        val realSender = DatagramSocket()
+        val attacker = DatagramSocket()
+        try {
+            val sr = com.vayunmathur.cast.protocol.Rtcp.senderReport(2222L, 0L, 0L, 0L, 0L)
+            realSender.send(DatagramPacket(sr, sr.size, InetAddress.getByName("127.0.0.1"), receiver.port))
+            assertTrue(receiver.pump())
+
+            // Stray datagram from a different port must not hijack feedback away from realSender.
+            val stray = byteArrayOf(1, 2, 3, 4)
+            attacker.send(DatagramPacket(stray, stray.size, InetAddress.getByName("127.0.0.1"), receiver.port))
+            assertTrue(receiver.pump())
+
+            realSender.soTimeout = 2_000
+            receiver.sendFeedback()
+            val feedback = DatagramPacket(ByteArray(2048), 2048)
+            realSender.receive(feedback)
+            assertTrue(feedback.length > 0, "feedback must still go to the verified sender")
+        } finally {
+            receiver.close()
+            realSender.close()
+            attacker.close()
+        }
+    }
 }
