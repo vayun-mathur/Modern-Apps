@@ -122,6 +122,10 @@ fun HtmlText(
                 webView.loadDataWithBaseURL("https://cid.local/", document, "text/html", "UTF-8", null)
             }
         },
+        onRelease = { webView ->
+            webView.stopLoading()
+            webView.destroy()
+        },
     )
 }
 
@@ -148,32 +152,34 @@ private fun WebView.applyHtmlTextLayout(scrollInternally: Boolean) {
  */
 private class HtmlTextWebViewClient : WebViewClient() {
 
-    var cidMap: Map<String, File> = emptyMap()
-    var openLinksExternally: Boolean = true
-    var blockRemoteContent: Boolean = false
+    @Volatile var cidMap: Map<String, File> = emptyMap()
+    @Volatile var openLinksExternally: Boolean = true
+    @Volatile var blockRemoteContent: Boolean = false
 
     override fun shouldInterceptRequest(
         view: WebView?,
         request: WebResourceRequest?,
     ): WebResourceResponse? {
         val uri = request?.url ?: return null
-        if (uri.host != CID_HOST) return if (blockRemoteContent) emptyResponse() else null
+        val blockRemote = blockRemoteContent
+        if (uri.host != CID_HOST) return if (blockRemote) emptyResponse() else null
 
         val cid = uri.lastPathSegment
             ?: uri.path?.removePrefix("/")?.substringAfterLast("/")
-            ?: return null
+            ?: return if (blockRemote) emptyResponse() else null
         // A Content-ID can legitimately contain characters the URL had to encode.
         val decoded = try { java.net.URLDecoder.decode(cid, "UTF-8") } catch (_: Exception) { cid }
-        val file = cidMap[decoded]
-            ?: cidMap[decoded.removePrefix("<").removeSuffix(">")]
-            ?: cidMap.entries.firstOrNull { it.key.equals(decoded, ignoreCase = true) }?.value
-            ?: return null
-        if (!file.exists()) return null
+        val map = cidMap
+        val file = map[decoded]
+            ?: map[decoded.removePrefix("<").removeSuffix(">")]
+            ?: map.entries.firstOrNull { it.key.equals(decoded, ignoreCase = true) }?.value
+            ?: return if (blockRemote) emptyResponse() else null
+        if (!file.exists()) return if (blockRemote) emptyResponse() else null
 
         return try {
             WebResourceResponse(guessMimeType(file), "utf-8", file.inputStream())
         } catch (_: Exception) {
-            null
+            if (blockRemote) emptyResponse() else null
         }
     }
 

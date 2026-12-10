@@ -32,7 +32,9 @@ data class ZoomState(val scale: Float = 1f, val offset: Offset = Offset.Zero) {
         containerSize: IntSize,
         maxScale: Float = DEFAULT_MAX_SCALE,
     ): ZoomState {
-        val newScale = (scale * zoomChange).coerceIn(1f, maxScale)
+        if (!zoomChange.isFinite() || zoomChange <= 0f) return this
+        val upper = if (maxScale.isFinite()) maxScale.coerceAtLeast(1f) else DEFAULT_MAX_SCALE
+        val newScale = (scale * zoomChange).coerceIn(1f, upper)
         if (newScale <= 1f) return ZoomState()
         val anchor = centroid - containerSize.center()
         // The content point under the centroid is (anchor - offset) / scale from the centre;

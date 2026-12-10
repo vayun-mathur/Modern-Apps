@@ -25,11 +25,13 @@ import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.library.util.BackupFormat
 import com.vayunmathur.library.util.DbBackupCodec
 import com.vayunmathur.library.util.ZipBackupFormat
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.library.ui.R
 
@@ -189,12 +191,14 @@ private suspend fun runExport(
     uri: android.net.Uri
 ) {
     try {
-        context.contentResolver.openOutputStream(uri)?.use { os ->
-            format.export(context, password, os)
-        }
+        val os = context.contentResolver.openOutputStream(uri)
+            ?: throw IOException("Unable to open backup output stream")
+        os.use { format.export(context, password, it) }
         withContext(Dispatchers.Main) {
             AppMessages.show(context.getString(R.string.backup_export_success))
         }
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: Exception) {
         Log.error("BackupButtons", "Export FAILED", e)
         withContext(Dispatchers.Main) {
@@ -211,9 +215,9 @@ private suspend fun runImport(
     uri: android.net.Uri
 ) {
     try {
-        context.contentResolver.openInputStream(uri)?.use { isStream ->
-            format.import(context, password, isStream)
-        }
+        val isStream = context.contentResolver.openInputStream(uri)
+            ?: throw IOException("Unable to open backup input stream")
+        isStream.use { format.import(context, password, it) }
         withContext(Dispatchers.Main) {
             AppMessages.show(context.getString(R.string.backup_import_success))
         }
@@ -223,6 +227,8 @@ private suspend fun runImport(
         // the user got round to restarting (#548). Give the message a moment, then relaunch.
         delay(RESTART_DELAY_MS)
         withContext(Dispatchers.Main) { relaunch(context) }
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: Exception) {
         Log.error("BackupButtons", "Import FAILED", e)
         withContext(Dispatchers.Main) {
