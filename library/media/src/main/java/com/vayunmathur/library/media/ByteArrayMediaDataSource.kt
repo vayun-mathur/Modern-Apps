@@ -32,8 +32,9 @@ internal object ByteArrayReads {
     /** Returns the number of bytes copied, or -1 once [position] is at or past the end. */
     fun readAt(source: ByteArray, position: Long, destination: ByteArray, offset: Int, size: Int): Int {
         if (position < 0 || position >= source.size) return -1
-        if (size <= 0) return 0
-        val available = (source.size - position).coerceAtMost(size.toLong()).toInt()
+        if (size <= 0 || offset < 0 || offset >= destination.size) return 0
+        val maxWrite = minOf(size, destination.size - offset)
+        val available = (source.size - position).coerceAtMost(maxWrite.toLong()).toInt()
         System.arraycopy(source, position.toInt(), destination, offset, available)
         return available
     }

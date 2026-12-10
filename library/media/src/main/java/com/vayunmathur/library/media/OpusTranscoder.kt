@@ -128,6 +128,12 @@ object OpusTranscoder {
         } catch (expected: IllegalStateException) {
             Log.status(TAG, "transcode threw: ${expected.javaClass.simpleName}: ${expected.message}", expected)
             return null
+        } catch (expected: java.io.IOException) {
+            Log.status(TAG, "transcode threw: ${expected.javaClass.simpleName}: ${expected.message}", expected)
+            return null
+        } catch (expected: IllegalArgumentException) {
+            Log.status(TAG, "transcode threw: ${expected.javaClass.simpleName}: ${expected.message}", expected)
+            return null
         } finally {
             runCatching { extractor?.release() }
             for (codec in listOfNotNull(decoder, pump?.encoder)) {
@@ -342,8 +348,8 @@ private class OpusPump(
         val now = System.nanoTime()
         if (lastProgressAt != 0L && now - lastProgressAt < PROGRESS_INTERVAL_NS) return
         lastProgressAt = now
-        val total = durationUs * OpusHead.SAMPLE_RATE / 1_000_000L
-        if (total > 0L) onProgress((frames.toFloat() / total).coerceIn(0f, 1f))
+        val total = (durationUs.toDouble() * OpusHead.SAMPLE_RATE / 1_000_000.0)
+        if (total > 0.0) onProgress((frames.toDouble() / total).toFloat().coerceIn(0f, 1f))
     }
 
     // ------------------------------------------------------------------

@@ -77,6 +77,12 @@ object OpusRemuxer {
         } catch (expected: IOException) {
             Log.status(TAG, "remux muxToOgg threw: ${expected.javaClass.simpleName}: ${expected.message}", expected)
             return false
+        } catch (expected: IllegalStateException) {
+            Log.status(TAG, "remux muxToOgg threw: ${expected.javaClass.simpleName}: ${expected.message}", expected)
+            return false
+        } catch (expected: IllegalArgumentException) {
+            Log.status(TAG, "remux muxToOgg threw: ${expected.javaClass.simpleName}: ${expected.message}", expected)
+            return false
         } finally {
             runCatching { extractor?.release() }
             muxer?.let {
@@ -114,7 +120,6 @@ object OpusRemuxer {
 
     private class CopyState(var buffer: ByteBuffer) {
         var samples = 0
-        private var pendingSize: Int? = null
 
         fun advance(
             extractor: MediaExtractor,
@@ -122,13 +127,12 @@ object OpusRemuxer {
             muxerTrack: Int,
             info: MediaCodec.BufferInfo,
         ): Boolean {
-            val size = pendingSize ?: readSample(extractor, buffer) ?: return false
-            if (pendingSize == null && size > buffer.capacity()) {
-                buffer = ByteBuffer.allocate(size)
-                pendingSize = size
-                return true
+            // Check sample size before reading so oversized samples grow the buffer
+            // instead of throwing IllegalArgumentException, and read each sample once.
+            val nextSize = extractor.sampleSize
+            if (nextSize > buffer.capacity() && nextSize <= Int.MAX_VALUE) {
+                buffer = ByteBuffer.allocate(nextSize.toInt())
             }
-            pendingSize = null
             val actual = readSample(extractor, buffer) ?: return false
             info.set(0, actual, extractor.sampleTime, bufferFlagsFor(extractor.sampleFlags))
             muxer.writeSampleData(muxerTrack, buffer, info)

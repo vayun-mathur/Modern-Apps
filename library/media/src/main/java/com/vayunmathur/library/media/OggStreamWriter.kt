@@ -224,6 +224,22 @@ internal class OggStreamWriter(
      */
     fun writeAudioPacket(packet: ByteArray, granulePosition: Long) {
         val segments = OggPages.lacingFor(packet.size).size
+        if (segments > OggPages.MAX_SEGMENTS) {
+            if (pendingPackets.isNotEmpty()) {
+                flushPage(endOfStream = false, granulePosition = pendingGranule)
+            }
+            val pages = OggPages.forPacket(
+                packet = packet,
+                serialNumber = serialNumber,
+                startSequence = sequence,
+                granulePosition = granulePosition,
+                firstHeaderType = 0,
+            )
+            pages.forEach { writePage(it) }
+            sequence += pages.size
+            pendingGranule = granulePosition
+            return
+        }
         if (pendingPackets.isNotEmpty() &&
             (pendingSegments + segments > OggPages.MAX_SEGMENTS ||
                 pendingPackets.size >= MAX_PACKETS_PER_PAGE)
