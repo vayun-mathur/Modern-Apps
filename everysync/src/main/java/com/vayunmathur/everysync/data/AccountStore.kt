@@ -32,14 +32,16 @@ class AccountStore private constructor(private val appContext: Application) {
         getAll().firstOrNull { it.accountName == accountName }
 
     suspend fun upsert(config: AccountConfig) {
-        val current = getAll().filterNot { it.accountName == config.accountName }
-        ds.setString(KEY, json.encodeToString(current + config))
+        ds.updateString(KEY) { raw ->
+            json.encodeToString(decode(raw).filterNot { it.accountName == config.accountName } + config)
+        }
         ensureSystemAccount(config.accountName)
     }
 
     suspend fun remove(accountName: String) {
-        val current = getAll().filterNot { it.accountName == accountName }
-        ds.setString(KEY, json.encodeToString(current))
+        ds.updateString(KEY) { raw ->
+            json.encodeToString(decode(raw).filterNot { it.accountName == accountName })
+        }
         TokenStore.getInstance(appContext).clear(accountName)
         removeSystemAccount(accountName)
     }

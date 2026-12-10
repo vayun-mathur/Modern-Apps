@@ -48,6 +48,21 @@ object CalendarSink {
     private const val CURSOR_INDEX_ALL_DAY = 9
     private const val CURSOR_INDEX_TIMEZONE = 10
     private const val CURSOR_INDEX_RRULE = 11
+    private const val CURSOR_INDEX_DURATION = 12
+    private val DURATION_REGEX = Regex("""^P(?:(\d+)W)?(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$""")
+
+    /** Parses an RFC 5545 positive duration (e.g. `P3600S`, `PT1H30M`, `P1D`) into millis. */
+    internal fun parseDurationMillis(duration: String?): Long? {
+        if (duration.isNullOrBlank()) return null
+        val m = DURATION_REGEX.matchEntire(duration.trim().uppercase()) ?: return null
+        val weeks = m.groupValues[1].toLongOrNull() ?: 0L
+        val days = m.groupValues[2].toLongOrNull() ?: 0L
+        val hours = m.groupValues[3].toLongOrNull() ?: 0L
+        val mins = m.groupValues[4].toLongOrNull() ?: 0L
+        val secs = m.groupValues[5].toLongOrNull() ?: 0L
+        if (m.groupValues.drop(1).all { it.isEmpty() }) return null
+        return (((((weeks * 7L) + days) * 24L + hours) * 60L + mins) * 60L + secs) * MILLIS_PER_SECOND
+    }
 
     private fun Uri.asSyncAdapter(accountName: String): Uri =
         buildUpon()
@@ -175,6 +190,7 @@ object CalendarSink {
                     CalendarContract.Events.RRULE,
                     CalendarContract.Events.DELETED,
                     CalendarContract.Events._ID,
+                    CalendarContract.Events.DURATION,
                 ),
                 "${CalendarContract.Events.CALENDAR_ID} = ?",
                 arrayOf(localCalendarId.toString()),
@@ -212,6 +228,7 @@ object CalendarSink {
         val colRrule = 9
         val colDeleted = 10
         val colId = 11
+        val colDuration = 12
         while (cursor.moveToNext()) {
             var uid = cursor.getStringOrNull(colUid).orEmpty()
             if (uid.isBlank()) {
@@ -220,6 +237,12 @@ object CalendarSink {
                 uid = com.vayunmathur.everysync.sync.newRelaySyncId()
                 bindSyncId(context, localCalendarId, cursor.getLong(colId), uid)
             }
+            val startMillis = cursor.getLong(colStart)
+            val rawEnd = if (cursor.isNull(colEnd)) 0L else cursor.getLong(colEnd)
+            val durationMs = parseDurationMillis(
+                if (cursor.columnCount > colDuration) cursor.getStringOrNull(colDuration) else null,
+            )
+            val endMillis = if (rawEnd > 0L) rawEnd else if (durationMs != null) startMillis + durationMs else rawEnd
             out += RemoteEvent(
                 uid = uid,
                 etag = cursor.getStringOrNull(colStamp),
@@ -227,8 +250,8 @@ object CalendarSink {
                 summary = cursor.getStringOrNull(colTitle) ?: "",
                 description = cursor.getStringOrNull(colDesc) ?: "",
                 location = cursor.getStringOrNull(colLoc) ?: "",
-                startMillis = cursor.getLong(colStart),
-                endMillis = cursor.getLong(colEnd),
+                startMillis = startMillis,
+                endMillis = endMillis,
                 allDay = cursor.getInt(colAllDay) == 1,
                 timezone = cursor.getStringOrNull(colTz) ?: "UTC",
                 rrule = cursor.getStringOrNull(colRrule),
@@ -297,8 +320,11 @@ object CalendarSink {
             put(CalendarContract.Events.DIRTY, 0)
             if (event.rrule.isNullOrBlank()) {
                 put(CalendarContract.Events.DTEND, event.endMillis)
+                putNull(CalendarContract.Events.DURATION)
+                putNull(CalendarContract.Events.RRULE)
             } else {
                 // Recurring events must use DURATION instead of DTEND.
+                putNull(CalendarContract.Events.DTEND)
                 put(CalendarContract.Events.RRULE, event.rrule.removePrefix("RRULE:"))
                 val durSecs = ((event.endMillis - event.startMillis) / MILLIS_PER_SECOND).coerceAtLeast(0)
                 put(CalendarContract.Events.DURATION, "P${durSecs}S")
@@ -389,6 +415,7 @@ object CalendarSink {
                     CalendarContract.Events.ALL_DAY,
                     CalendarContract.Events.EVENT_TIMEZONE,
                     CalendarContract.Events.RRULE,
+                    CalendarContract.Events.DURATION,
                 ),
                 "${CalendarContract.Events.CALENDAR_ID} = ? AND " +
                     "(${CalendarContract.Events.DIRTY} = 1 OR ${CalendarContract.Events.DELETED} = 1)",
@@ -419,14 +446,20 @@ object CalendarSink {
             event = if (deleted || uid == null) {
                 null
             } else {
+                val startMillis = c.getLong(CURSOR_INDEX_DTSTART)
+                val rawEnd = if (c.isNull(CURSOR_INDEX_DTEND)) 0L else c.getLong(CURSOR_INDEX_DTEND)
+                val durationMs = parseDurationMillis(
+                    if (c.columnCount > CURSOR_INDEX_DURATION) c.getStringOrNull(CURSOR_INDEX_DURATION) else null,
+                )
+                val endMillis = if (rawEnd > 0L) rawEnd else if (durationMs != null) startMillis + durationMs else rawEnd
                 RemoteEvent(
                     uid = uid,
                     calendarId = localCalendarId.toString(),
                     summary = c.getStringOrNull(CURSOR_INDEX_TITLE) ?: "",
                     description = c.getStringOrNull(CURSOR_INDEX_DESCRIPTION) ?: "",
                     location = c.getStringOrNull(CURSOR_INDEX_LOCATION) ?: "",
-                    startMillis = c.getLong(CURSOR_INDEX_DTSTART),
-                    endMillis = c.getLong(CURSOR_INDEX_DTEND),
+                    startMillis = startMillis,
+                    endMillis = endMillis,
                     allDay = c.getInt(CURSOR_INDEX_ALL_DAY) == 1,
                     timezone = c.getStringOrNull(CURSOR_INDEX_TIMEZONE) ?: "UTC",
                     rrule = c.getStringOrNull(CURSOR_INDEX_RRULE),

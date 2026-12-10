@@ -105,7 +105,7 @@ object VCard {
         val out = mutableListOf<String>()
         for (raw in text.replace("\r\n", "\n").split("\n")) {
             if ((raw.startsWith(" ") || raw.startsWith("\t")) && out.isNotEmpty()) {
-                out[out.lastIndex] = out.last() + raw.trimStart()
+                out[out.lastIndex] = out.last() + raw.drop(1)
             } else {
                 out.add(raw)
             }

@@ -8,6 +8,7 @@ import com.vayunmathur.everysync.data.readKey
 import com.vayunmathur.everysync.network.remote.RelayLinks
 import com.vayunmathur.everysync.network.remote.RelayRoles
 import com.vayunmathur.everysync.network.remote.RelaySync
+import com.vayunmathur.everysync.sync.OwnerTransfer
 import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.library.util.DataStoreUtils
 import kotlin.io.encoding.Base64
@@ -130,7 +131,9 @@ class EverySyncVaults(private val viewModel: EverySyncViewModel) {
                 val meta = VaultStore.get(app, vaultId) ?: return@runCatching false
                 if (!meta.isOwner) return@runCatching false
                 val key = meta.readKey() ?: return@runCatching false
-                writeMembers(vaultId, listOf(RelaySync.Member(requesterId, name, role)))
+                if (!writeMembers(vaultId, listOf(RelaySync.Member(requesterId, name, role)))) {
+                    return@runCatching false
+                }
                 RelaySync.sendInvite(
                     recipientId = requesterId,
                     vaultId = vaultId,
@@ -172,7 +175,6 @@ class EverySyncVaults(private val viewModel: EverySyncViewModel) {
                 val ds = DataStoreUtils.getInstance(app)
                 val since = ds.getLongAwait(KEY_INBOX_CURSOR)?.toInt() ?: 0
                 val inbox = RelaySync.pullInbox(since)
-                ds.setLong(KEY_INBOX_CURSOR, inbox.seq.toLong())
                 for (invite in inbox.invites) {
                     if (VaultStore.get(app, invite.vaultId) == null) {
                         // upsert seals the plaintext invite key at rest.
@@ -193,6 +195,9 @@ class EverySyncVaults(private val viewModel: EverySyncViewModel) {
                 }
                 for (request in inbox.requests) {
                     addPendingRequest(request.vaultId, request.requesterId, request.name)
+                }
+                if (inbox.seq > since) {
+                    ds.setLong(KEY_INBOX_CURSOR, inbox.seq.toLong())
                 }
                 _vaults.value = VaultStore.getAll(app)
                 refreshAll()
@@ -241,16 +246,21 @@ class EverySyncVaults(private val viewModel: EverySyncViewModel) {
 
     // --- Owner-signed roster (only records with a valid owner signature are honored) ---
 
-    private suspend fun writeMembers(vaultId: String, members: List<RelaySync.Member>) {
+    private suspend fun writeMembers(vaultId: String, members: List<RelaySync.Member>): Boolean {
         val payload = inboxJson.encodeToString(members)
         val sig = Base64.encode(RelaySync.sign(payload.encodeToByteArray()))
         val envelope = inboxJson.encodeToString(RelaySync.SignedEnvelope(RelaySync.deviceId, sig, payload))
-        RelaySync.appendRaw("members:$vaultId", listOf(envelope))
+        return RelaySync.appendRaw("members:$vaultId", listOf(envelope)) != null
+    }
+
+    private suspend fun currentOwnerKey(vaultId: String): ByteArray? {
+        val baseB64 = VaultStore.get(app, vaultId)?.ownerKeyB64.orEmpty()
+        return OwnerTransfer.fetchOwnerKey(vaultId, baseB64)
+            ?: runCatching { Base64.decode(baseB64) }.getOrNull()?.takeIf { it.isNotEmpty() }
     }
 
     private suspend fun readMembers(vaultId: String): List<RelaySync.Member> {
-        val ownerKey = runCatching { Base64.decode(VaultStore.get(app, vaultId)?.ownerKeyB64.orEmpty()) }
-            .getOrNull() ?: return emptyList()
+        val ownerKey = currentOwnerKey(vaultId) ?: return emptyList()
         // A failed pull keeps the last-known roster: no verified data means no
         // roster change, never an emptied roster.
         val raw = RelaySync.pullRaw("members:$vaultId", 0) ?: return emptyList()
@@ -285,8 +295,7 @@ class EverySyncVaults(private val viewModel: EverySyncViewModel) {
     }
 
     private suspend fun readTitle(vaultId: String): String? {
-        val ownerKey = runCatching { Base64.decode(VaultStore.get(app, vaultId)?.ownerKeyB64.orEmpty()) }
-            .getOrNull() ?: return null
+        val ownerKey = currentOwnerKey(vaultId) ?: return null
         // A failed pull keeps the last-known title: no verified data means no
         // title change.
         val raw = RelaySync.pullRaw("title:$vaultId", 0) ?: return null

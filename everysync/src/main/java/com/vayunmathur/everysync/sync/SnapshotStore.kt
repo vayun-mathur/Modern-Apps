@@ -488,8 +488,10 @@ internal object SnapshotKeyStore {
     fun unseal(sealed: ByteArray): ByteArray? = runCatching {
         var off = 0
         fun readChunk(): ByteArray {
+            require(off + LENGTH_PREFIX_BYTES <= sealed.size) { "truncated chunk header" }
             val len = sealed.copyOfRange(off, off + LENGTH_PREFIX_BYTES).toInt()
             off += LENGTH_PREFIX_BYTES
+            require(len in 0..(sealed.size - off)) { "invalid chunk length" }
             val chunk = sealed.copyOfRange(off, off + len)
             off += len
             return chunk

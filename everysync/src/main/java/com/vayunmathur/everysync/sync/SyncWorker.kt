@@ -5,6 +5,7 @@ import com.vayunmathur.library.log.Log
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.vayunmathur.everysync.provider.SyncDirection
+import kotlinx.coroutines.CancellationException
 
 /**
  * WorkManager worker driving periodic + on-demand syncs. If an `account` input is
@@ -24,6 +25,8 @@ class SyncWorker(
                 SyncEngine.syncAll(applicationContext, SyncDirection.BOTH)
             }
             Result.success()
+        } catch (e: CancellationException) {
+            throw e
         } catch (expected: Exception) {
             Log.error(TAG, "Sync failed", expected)
             Result.retry()

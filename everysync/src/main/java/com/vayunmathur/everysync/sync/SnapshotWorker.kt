@@ -8,6 +8,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.vayunmathur.library.log.Log
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CancellationException
 
 /**
  * Takes the daily encrypted snapshot of every vault ([SnapshotStore]) and
@@ -22,6 +23,8 @@ class SnapshotWorker(appContext: Context, params: WorkerParameters) : CoroutineW
             val taken = SnapshotStore.snapshotAll(applicationContext)
             Log.status(TAG, "daily snapshots: $taken taken")
             Result.success()
+        } catch (e: CancellationException) {
+            throw e
         } catch (expected: Exception) {
             Log.error(TAG, "daily snapshots failed", expected)
             Result.retry()

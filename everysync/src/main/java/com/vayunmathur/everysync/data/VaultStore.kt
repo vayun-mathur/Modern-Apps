@@ -79,20 +79,20 @@ object VaultStore {
      * values are left alone. Called from `EverySyncApplication.onCreate`.
      */
     suspend fun migrateKeysToKeystore(context: Context) {
-        val all = getAll(context)
-        if (all.isEmpty()) return
-        var migrated = 0
-        val sealed = all.map { meta ->
-            if (meta.keyB64.isNotBlank() && !VaultKeyStore.looksSealed(meta.keyB64)) {
-                val wrapped = VaultKeyStore.seal(meta.keyB64) ?: return@map meta
-                migrated++
-                meta.copy(keyB64 = wrapped)
-            } else {
-                meta
+        DataStoreUtils.getInstance(context).updateString(KEY) { raw ->
+            val all = decode(raw)
+            if (all.isEmpty()) return@updateString raw ?: ""
+            var migrated = 0
+            val sealed = all.map { meta ->
+                if (meta.keyB64.isNotBlank() && !VaultKeyStore.looksSealed(meta.keyB64)) {
+                    val wrapped = VaultKeyStore.seal(meta.keyB64) ?: return@map meta
+                    migrated++
+                    meta.copy(keyB64 = wrapped)
+                } else {
+                    meta
+                }
             }
-        }
-        if (migrated > 0) {
-            DataStoreUtils.getInstance(context).setString(KEY, json.encodeToString(sealed))
+            if (migrated > 0) json.encodeToString(sealed) else (raw ?: "")
         }
     }
 }
@@ -151,8 +151,10 @@ object VaultKeyStore {
         val sealed = kotlin.io.encoding.Base64.decode(sealedB64.removePrefix(PREFIX))
         var off = 0
         fun readChunk(): ByteArray {
+            require(off + LENGTH_PREFIX_BYTES <= sealed.size) { "truncated chunk header" }
             val len = sealed.copyOfRange(off, off + LENGTH_PREFIX_BYTES).toInt()
             off += LENGTH_PREFIX_BYTES
+            require(len in 0..(sealed.size - off)) { "invalid chunk length" }
             val chunk = sealed.copyOfRange(off, off + len)
             off += len
             return chunk

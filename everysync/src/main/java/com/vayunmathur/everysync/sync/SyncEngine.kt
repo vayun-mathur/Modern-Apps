@@ -6,6 +6,7 @@ import com.vayunmathur.everysync.data.AccountStore
 import com.vayunmathur.everysync.provider.ProviderRegistry
 import com.vayunmathur.everysync.provider.SyncDirection
 import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 
 /**
@@ -34,20 +35,28 @@ object SyncEngine {
             SyncStatus.begin(accountName)
             try {
                 provider.sync(context, config, direction)
-                store.upsert(
-                    config.copy(
-                        lastSyncEpochMs = System.currentTimeMillis(),
-                        lastSyncError = null,
-                    ),
-                )
+                val latest = store.get(accountName)
+                if (latest != null) {
+                    store.upsert(
+                        latest.copy(
+                            lastSyncEpochMs = System.currentTimeMillis(),
+                            lastSyncError = null,
+                        ),
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
             } catch (expected: Exception) {
                 Log.error(TAG, "Sync failed for $accountName", expected)
-                store.upsert(
-                    config.copy(
-                        lastSyncEpochMs = System.currentTimeMillis(),
-                        lastSyncError = expected.message ?: "Sync failed",
-                    ),
-                )
+                val latest = store.get(accountName)
+                if (latest != null) {
+                    store.upsert(
+                        latest.copy(
+                            lastSyncEpochMs = System.currentTimeMillis(),
+                            lastSyncError = expected.message ?: "Sync failed",
+                        ),
+                    )
+                }
             } finally {
                 SyncStatus.finish(accountName)
             }
