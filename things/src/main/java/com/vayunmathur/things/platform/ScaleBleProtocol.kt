@@ -212,6 +212,7 @@ internal fun eightDouble(b1: Byte, b2: Byte, useResistanceEncrypt: Boolean): Dou
 }
 
 internal fun decodeWeight(raw: Int, ratio: Double): Double {
+    if (raw <= 0 || !ratio.isFinite() || ratio <= 0.0) return 0.0
     var w = raw.toDouble() / ratio
     while (w > MAX_WEIGHT_KG) w /= WEIGHT_RESCALE_DIVISOR
     return w
@@ -219,6 +220,7 @@ internal fun decodeWeight(raw: Int, ratio: Double): Double {
 
 /** MeasureDecoder.decodeWeightByMultiplication, used by the VA frame layout. */
 internal fun decodeWeightByMultiplication(raw: Int, ratio: Double): Double {
+    if (raw <= 0 || !ratio.isFinite() || ratio <= 0.0) return 0.0
     var w = raw * ratio
     while (w > MAX_WEIGHT_KG) w /= WEIGHT_RESCALE_DIVISOR
     return w

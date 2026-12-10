@@ -245,7 +245,7 @@ class ScaleBleManager {
         intentionalDisconnect = true
         currentAddress = null
         stopWatch()
-        gatt?.disconnect()
+        runCatching { gatt?.disconnect() }
     }
 
     fun close() = closeGattNow()
@@ -290,12 +290,19 @@ class ScaleBleManager {
             ) {
                 Log.dev(TAG, "onConnectionStateChange status=$status newState=$newState")
                 DeviceController.runOnMain {
+                    if (g !== gatt) {
+                        if (newState == BluetoothProfile.STATE_DISCONNECTED) {
+                            runCatching { g.close() }
+                            refreshCache(g)
+                        }
+                        return@runOnMain
+                    }
                     when (newState) {
                         BluetoothProfile.STATE_CONNECTED -> {
                             resetPacketState()
                             DeviceController.scaleLink.value = DeviceController.LinkState.Connected
                             DeviceController.scaleConnectionState.value = "Discovering services..."
-                            g.discoverServices()
+                            runCatching { g.discoverServices() }
                         }
                         BluetoothProfile.STATE_DISCONNECTED -> {
                             DeviceController.scaleLink.value = DeviceController.LinkState.Waiting
@@ -305,7 +312,7 @@ class ScaleBleManager {
                             val g2 = gatt
                             gatt = null
                             g2?.let {
-                                it.close()
+                                runCatching { it.close() }
                                 refreshCache(it)
                             }
                             val addr = currentAddress
@@ -326,6 +333,7 @@ class ScaleBleManager {
                 // Everything below mutates state that dispatch() and the handshake runnables also
                 // touch, so keep it all on the main thread.
                 DeviceController.runOnMain {
+                    if (g !== gatt) return@runOnMain
                     if (status != BluetoothGatt.GATT_SUCCESS) {
                         DeviceController.scaleConnectionState.value = "Service discovery failed ($status)"
                         return@runOnMain
@@ -393,6 +401,7 @@ class ScaleBleManager {
             ) {
                 Log.dev(TAG, "onDescriptorWrite ${descriptor.characteristic.uuid} status=$status")
                 DeviceController.runOnMain {
+                    if (g !== gatt) return@runOnMain
                     if (descriptorQueue.isNotEmpty()) {
                         writeNextDescriptor(g)
                     } else if (isMaScale) {
@@ -412,6 +421,7 @@ class ScaleBleManager {
             ) {
                 Log.dev(TAG, "onCharacteristicWrite ${char.uuid} status=$status")
                 DeviceController.runOnMain {
+                    if (g !== gatt) return@runOnMain
                     writing = false
                     writeNext()
                 }
@@ -426,12 +436,16 @@ class ScaleBleManager {
                 if (value.isEmpty()) return
                 if (isMaScale) {
                     if (characteristic.uuid == notifyChar || characteristic.uuid == historyChar) {
-                        DeviceController.runOnMain { dispatchMaScale(characteristic.uuid, value) }
+                        DeviceController.runOnMain {
+                            if (g === gatt) dispatchMaScale(characteristic.uuid, value)
+                        }
                     }
                     return
                 }
                 if (characteristic.uuid != notifyChar && characteristic.uuid != indicateChar) return
-                DeviceController.runOnMain { dispatch(value) }
+                DeviceController.runOnMain {
+                    if (g === gatt) dispatch(value)
+                }
             }
 
             // The (gatt, characteristic, value) overload only exists from API 33; below that the
@@ -448,12 +462,21 @@ class ScaleBleManager {
 
     @Suppress("DEPRECATION")
     internal fun writeNextDescriptor(g: BluetoothGatt) {
-        val (desc, value) = descriptorQueue.removeFirstOrNull() ?: return
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            g.writeDescriptor(desc, value)
-        } else {
-            desc.setValue(value)
-            g.writeDescriptor(desc)
+        while (true) {
+            val (desc, value) = descriptorQueue.removeFirstOrNull() ?: return
+            val ok = try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    g.writeDescriptor(desc, value) == 0
+                } else {
+                    desc.setValue(value)
+                    g.writeDescriptor(desc)
+                }
+            } catch (e: SecurityException) {
+                Log.error(TAG, "writeDescriptor not permitted", e)
+                false
+            }
+            if (ok) return
+            Log.status(TAG, "writeDescriptor rejected for ${desc.characteristic?.uuid}")
         }
     }
 
@@ -468,32 +491,42 @@ class ScaleBleManager {
     @Suppress("DEPRECATION")
     private fun writeNext() {
         val g = gatt
-        if (g == null || commandQueue.isEmpty()) {
+        if (g == null) {
             writing = false
             return
         }
-        val cmd = commandQueue.removeFirst()
-        val ch = g.getService(serviceUuid)?.getCharacteristic(cmd.char)
-        if (ch == null) {
-            Log.status(TAG, "write char ${cmd.char} not found; dropping ${cmd.bytes.toHex()}")
-            writing = false
-            return
-        }
-        writing = true
-        val writeType =
-            if (ch.properties and BluetoothGattCharacteristic.PROPERTY_WRITE != 0) {
-                BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
-            } else {
-                BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE
+        while (commandQueue.isNotEmpty()) {
+            val cmd = commandQueue.removeFirst()
+            val ch = g.getService(serviceUuid)?.getCharacteristic(cmd.char)
+            if (ch == null) {
+                Log.status(TAG, "write char ${cmd.char} not found; dropping ${cmd.bytes.toHex()}")
+                continue
             }
-        Log.dev(TAG, "-> ${cmd.char.short()} ${cmd.bytes.toHex()} type=$writeType")
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            g.writeCharacteristic(ch, cmd.bytes, writeType)
-        } else {
-            ch.setValue(cmd.bytes)
-            ch.writeType = writeType
-            g.writeCharacteristic(ch)
+            writing = true
+            val writeType =
+                if (ch.properties and BluetoothGattCharacteristic.PROPERTY_WRITE != 0) {
+                    BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
+                } else {
+                    BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE
+                }
+            Log.dev(TAG, "-> ${cmd.char.short()} ${cmd.bytes.toHex()} type=$writeType")
+            val accepted = try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    g.writeCharacteristic(ch, cmd.bytes, writeType) == 0
+                } else {
+                    ch.setValue(cmd.bytes)
+                    ch.writeType = writeType
+                    g.writeCharacteristic(ch)
+                }
+            } catch (e: SecurityException) {
+                Log.error(TAG, "writeCharacteristic not permitted", e)
+                false
+            }
+            if (accepted) return
+            Log.status(TAG, "write to ${cmd.char.short()} rejected by the stack")
+            writing = false
         }
+        writing = false
     }
 
     /** Dump the discovered GATT table once, so an unexpected layout is visible in a bug report. */

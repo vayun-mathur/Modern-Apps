@@ -123,7 +123,7 @@ internal fun ScaleBleManager.startScanNow(scanCallback: ScanCallback) {
 @SuppressLint("MissingPermission")
 internal fun ScaleBleManager.stopScanNow(scanCallback: ScanCallback) {
     handler.removeCallbacks(scanTimeout)
-    scanner?.stopScan(scanCallback)
+    runCatching { scanner?.stopScan(scanCallback) }
     DeviceController.scaleScanning.value = false
 }
 
@@ -195,7 +195,14 @@ internal fun ScaleBleManager.openGattNow(device: BluetoothDevice) {
     )
     DeviceController.scaleLink.value = DeviceController.LinkState.Connecting
     DeviceController.scaleConnectionState.value = "Connecting scale..."
-    gatt = device.connectGatt(DeviceController.appContext, false, gattCallback, BluetoothDevice.TRANSPORT_LE)
+    gatt = try {
+        device.connectGatt(DeviceController.appContext, false, gattCallback, BluetoothDevice.TRANSPORT_LE)
+    } catch (e: SecurityException) {
+        Log.error(ScaleBleManager.TAG, "connectGatt not permitted", e)
+        DeviceController.scaleLink.value = DeviceController.LinkState.Waiting
+        DeviceController.scaleConnectionState.value = "Bluetooth permission required"
+        null
+    }
 }
 
 internal fun ScaleBleManager.closeGattNow() {

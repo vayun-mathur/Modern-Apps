@@ -156,6 +156,7 @@ internal fun BleManager.handlePtFirst(value: ByteArray) {
 }
 
 internal fun BleManager.handlePtContinuation(value: ByteArray) {
+    if (expectedLogs <= 0) return
     accumulateDrain(value, PT_NEXT_DATA_OFFSET)
 }
 
@@ -166,7 +167,8 @@ internal fun BleManager.accumulateDrain(value: ByteArray, start: Int) {
         // Byte 12 is a validity flag; only 0 is a real drink record (matches the WaterH app,
         // which counts non-zero records separately and never builds a log entry for them).
         if ((value[i + LOG_RECORD_FLAG_OFFSET].toInt() and BYTE_MASK) == 0) {
-            collected.add(parseLogRecord(value, i))
+            val reading = parseLogRecord(value, i)
+            if (reading.amountMl > 0) collected.add(reading)
         }
         i += RECORD_SIZE
     }

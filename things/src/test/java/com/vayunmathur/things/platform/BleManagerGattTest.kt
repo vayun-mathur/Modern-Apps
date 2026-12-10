@@ -287,4 +287,28 @@ class BleManagerGattTest {
         flush()
         advance(2_500)
     }
+
+    @Test
+    fun `stale gatt disconnect callback does not tear down a newer connection`() {
+        val mgr = manager()
+        mgr.connect("00:11:22:33:44:55")
+        val firstDev = adapter.getRemoteDevice("00:11:22:33:44:55")
+        val firstGatt = shadowOf(firstDev).bluetoothGatts.last()
+        val firstCb = shadowOf(firstGatt).gattCallback
+
+        // Switch to a second device; the first GATT is now stale.
+        mgr.connect("00:11:22:33:44:66")
+        val secondDev = adapter.getRemoteDevice("00:11:22:33:44:66")
+        val secondGatt = shadowOf(secondDev).bluetoothGatts.last()
+        val secondCb = shadowOf(secondGatt).gattCallback
+        secondCb.onConnectionStateChange(secondGatt, BluetoothGatt.GATT_SUCCESS, BluetoothProfile.STATE_CONNECTED)
+        flush()
+        assertEquals(DeviceController.LinkState.Connected, DeviceController.bottleLink.value)
+
+        // A delayed disconnect from the first GATT must not tear down the live second connection.
+        firstCb.onConnectionStateChange(firstGatt, BluetoothGatt.GATT_SUCCESS, BluetoothProfile.STATE_DISCONNECTED)
+        flush()
+        assertEquals(DeviceController.LinkState.Connected, DeviceController.bottleLink.value)
+        assertEquals("Connected", DeviceController.connectionState.value)
+    }
 }

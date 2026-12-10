@@ -427,6 +427,7 @@ object BodyComposition {
 
     /** Decode weight per MeasureDecoder.decodeWeight: value/ratio, while >300 divide by 10. */
     fun decodeWeight(raw: Int, ratio: Double): Double {
+        if (raw <= 0 || !ratio.isFinite() || ratio <= 0.0) return 0.0
         var w = raw.toDouble() / ratio
         while (w > MAX_WEIGHT_KG) w /= WEIGHT_RESCALE_DIVISOR
         return w

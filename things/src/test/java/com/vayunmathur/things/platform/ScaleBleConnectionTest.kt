@@ -350,4 +350,31 @@ class ScaleBleConnectionTest {
         mgr.sendStart.run()
         flush()
     }
+
+    @Test
+    fun `stale scale gatt disconnect does not drop a newer connection`() {
+        val mgr = manager()
+        mgr.connect("00:11:22:33:44:55")
+        val firstDev = adapter.getRemoteDevice("00:11:22:33:44:55")
+        val firstGatt = shadowOf(firstDev).bluetoothGatts.last()
+
+        mgr.connect("00:11:22:33:44:66")
+        val secondDev = adapter.getRemoteDevice("00:11:22:33:44:66")
+        val secondGatt = shadowOf(secondDev).bluetoothGatts.last()
+        mgr.gattCallback.onConnectionStateChange(secondGatt, BluetoothGatt.GATT_SUCCESS, BluetoothProfile.STATE_CONNECTED)
+        flush()
+        assertEquals(DeviceController.LinkState.Connected, DeviceController.scaleLink.value)
+
+        mgr.gattCallback.onConnectionStateChange(firstGatt, BluetoothGatt.GATT_SUCCESS, BluetoothProfile.STATE_DISCONNECTED)
+        flush()
+        assertEquals(DeviceController.LinkState.Connected, DeviceController.scaleLink.value)
+    }
+
+    @Test
+    fun `decodeWeight guards non-positive ratios without hanging`() {
+        assertEquals(0.0, decodeWeight(100, 0.0))
+        assertEquals(0.0, decodeWeight(100, -1.0))
+        assertEquals(0.0, decodeWeightByMultiplication(100, 0.0))
+        assertEquals(0.0, BodyComposition.decodeWeight(100, 0.0))
+    }
 }
