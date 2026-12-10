@@ -45,7 +45,11 @@ class UberSession(private val context: Context) {
         /** Hosts/paths that mean the user is still in the sign-in flow. */
         private val AUTH_MARKERS = listOf("auth.uber.com", "/login", "accounts.uber.com")
 
-        fun looksAuthenticated(url: String): Boolean =
-            url.startsWith("https://m.uber.com") && AUTH_MARKERS.none { url.contains(it) }
+        fun looksAuthenticated(url: String): Boolean {
+            val uri = runCatching { java.net.URI(url) }.getOrNull() ?: return false
+            if (!uri.scheme.equals("https", ignoreCase = true)) return false
+            if (!uri.host.equals("m.uber.com", ignoreCase = true)) return false
+            return AUTH_MARKERS.none { url.contains(it) }
+        }
     }
 }

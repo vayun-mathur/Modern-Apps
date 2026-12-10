@@ -5,9 +5,9 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import com.vayunmathur.library.util.LiveUpdateSupport
 import com.vayunmathur.library.util.ensureNotificationChannel
 import com.vayunmathur.taxi.MainActivity
 import com.vayunmathur.taxi.R
@@ -25,9 +25,6 @@ object RideLiveUpdate {
     const val CHANNEL_ID = "ride_tracking"
     const val NOTIFICATION_ID = 5120
     const val EXTRA_TRACK_RIDE_ID = "com.vayunmathur.taxi.EXTRA_TRACK_RIDE_ID"
-
-    // Android 16 Live Updates arrived in API 36; below this we fall back to a plain bar.
-    private const val LIVE_UPDATE_SDK = 36
 
     private const val SECONDS_PER_MINUTE = 60
 
@@ -65,9 +62,10 @@ object RideLiveUpdate {
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setCategory(NotificationCompat.CATEGORY_PROGRESS)
+            .setColorized(true)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
 
-        if (Build.VERSION.SDK_INT >= LIVE_UPDATE_SDK) {
+        if (LiveUpdateSupport.isStyleSupported()) {
             val milestones = Milestone.entries
             val progressStyle = NotificationCompat.ProgressStyle()
                 .setProgressSegments(
@@ -79,7 +77,11 @@ object RideLiveUpdate {
                 .setProgress(index)
             builder.setStyle(progressStyle)
             builder.setShortCriticalText(context.getString(statusLabelRes(ride.status, index)))
-            builder.setRequestPromotedOngoing(true)
+            // 36.1+ only, and only when the system will promote — calling unconditionally on
+            // base API 36.0 crashes.
+            if (LiveUpdateSupport.canPostPromoted(context)) {
+                builder.setRequestPromotedOngoing(true)
+            }
         } else {
             val max = (Milestone.entries.size - 1).coerceAtLeast(1)
             builder.setProgress(max, index, false)

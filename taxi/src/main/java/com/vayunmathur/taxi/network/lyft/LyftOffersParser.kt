@@ -3,13 +3,11 @@ package com.vayunmathur.taxi.network.lyft
 import com.vayunmathur.taxi.data.Provider
 import com.vayunmathur.taxi.data.RideQuote
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.intOrNull
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.longOrNull
 
 /**
  * Parses `ReadOffersV2Response` (`/v2/offerings`) in both codecs the server negotiates.
@@ -33,8 +31,8 @@ internal class LyftOffersParser(private val json: Json) {
      */
     fun parseJson(raw: String): ParsedOffers {
         val root = json.parseToJsonElement(raw) as? JsonObject ?: return ParsedOffers.EMPTY
-        val offers = root["offers"]?.jsonObject ?: return ParsedOffers.EMPTY
-        val quotes = offers["offers_list"]?.jsonArray
+        val offers = root["offers"] as? JsonObject ?: return ParsedOffers.EMPTY
+        val quotes = (offers["offers_list"] as? JsonArray)
             ?.mapNotNull { element -> (element as? JsonObject)?.let(::toQuoteJson) }
             ?: emptyList()
         return ParsedOffers(
@@ -45,9 +43,9 @@ internal class LyftOffersParser(private val json: Json) {
     }
 
     fun toQuoteJson(offer: JsonObject): RideQuote? {
-        val cost = offer["cost_estimate"]?.jsonObject
-        val rideType = offer["ride_type_details"]?.jsonObject
-        val display = rideType?.get("display_properties")?.jsonObject
+        val cost = offer["cost_estimate"] as? JsonObject
+        val rideType = offer["ride_type_details"] as? JsonObject
+        val display = rideType?.get("display_properties") as? JsonObject
 
         val name = display?.lyftStr("name")
             ?: cost?.lyftStr("ride_type")
@@ -58,16 +56,16 @@ internal class LyftOffersParser(private val json: Json) {
         val max = cost?.lyftLong("estimated_cost_cents_max")
         val upfront = cost?.lyftLong("upfront_cost_cents")
         // CostEstimate.applicable_coupons[0] carries the discount the rider actually receives.
-        val coupon = cost?.get("applicable_coupons")?.jsonArray?.firstOrNull() as? JsonObject
+        val coupon = (cost?.get("applicable_coupons") as? JsonArray)?.firstOrNull() as? JsonObject
         val fare = farePrice(
             min, max, upfront,
             discountMin = coupon?.lyftLong("discount_amount_min"),
             discountMax = coupon?.lyftLong("discount_amount_max"),
         ) ?: return null
 
-        val pickupEtaMs = offer["ride_travel_details"]?.jsonObject
-            ?.get("pickup_estimate")?.jsonObject
-            ?.get("duration_range")?.jsonObject
+        val pickupEtaMs = (offer["ride_travel_details"] as? JsonObject)
+            ?.let { it["pickup_estimate"] as? JsonObject }
+            ?.let { it["duration_range"] as? JsonObject }
             ?.lyftLong("duration_ms")
 
         return RideQuote(
@@ -83,8 +81,8 @@ internal class LyftOffersParser(private val json: Json) {
             tripDurationMinutes = cost?.lyftLong("estimated_duration_seconds")?.let {
                 (it / SECONDS_PER_MINUTE).toInt()
             },
-            surgeMultiplier = cost?.get("primetime_multiplier")?.jsonPrimitive?.doubleOrNull,
-            capacity = rideType?.get("seats")?.jsonPrimitive?.intOrNull,
+            surgeMultiplier = (cost?.get("primetime_multiplier") as? JsonPrimitive)?.doubleOrNull,
+            capacity = (rideType?.get("seats") as? JsonPrimitive)?.intOrNull,
             offerId = offer.lyftStr("id"),
             // StringValue wrappers serialize to the bare string in proto3-JSON.
             offerToken = offer.lyftStr("offer_token"),

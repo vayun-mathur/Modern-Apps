@@ -64,6 +64,7 @@ object LocationProvider {
     }
 
     private const val LIVE_FIX_TIMEOUT_MS = 15_000L
+    private const val GEOCODE_TIMEOUT_MS = 10_000L
 
     /** How many address candidates a forward-geocode lookup asks for. */
     private const val MAX_GEOCODE_RESULTS = 5
@@ -89,23 +90,29 @@ object LocationProvider {
         val geocoder = Geocoder(context, Locale.getDefault())
         return withContext(Dispatchers.IO) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                suspendCancellableCoroutine { cont ->
-                    // onError must be supplied: its default implementation is empty, so a
-                    // geocoder failure would otherwise leave this coroutine suspended forever.
-                    geocoder.getFromLocationName(
-                        query,
-                        MAX_GEOCODE_RESULTS,
-                        object : Geocoder.GeocodeListener {
-                            override fun onGeocode(addresses: MutableList<android.location.Address>) {
-                                if (cont.isActive) cont.resume(addresses.map { it.toPlace() })
-                            }
+                withTimeoutOrNull(GEOCODE_TIMEOUT_MS) {
+                    suspendCancellableCoroutine { cont ->
+                        // onError must be supplied: its default implementation is empty, so a
+                        // geocoder failure would otherwise leave this coroutine suspended forever.
+                        runCatching {
+                            geocoder.getFromLocationName(
+                                query,
+                                MAX_GEOCODE_RESULTS,
+                                object : Geocoder.GeocodeListener {
+                                    override fun onGeocode(addresses: MutableList<android.location.Address>) {
+                                        if (cont.isActive) cont.resume(addresses.map { it.toPlace() })
+                                    }
 
-                            override fun onError(errorMessage: String?) {
-                                if (cont.isActive) cont.resume(emptyList())
-                            }
-                        },
-                    )
-                }
+                                    override fun onError(errorMessage: String?) {
+                                        if (cont.isActive) cont.resume(emptyList())
+                                    }
+                                },
+                            )
+                        }.onFailure {
+                            if (cont.isActive) cont.resume(emptyList())
+                        }
+                    }
+                }.orEmpty()
             } else {
                 @Suppress("DEPRECATION")
                 runCatching { geocoder.getFromLocationName(query, MAX_GEOCODE_RESULTS) }
@@ -118,27 +125,38 @@ object LocationProvider {
 
     suspend fun describe(context: Context, location: LatLng): Place {
         val fallback = Place("Current location", null, location)
+        if (!location.latitude.isFinite() || location.latitude !in -90.0..90.0 ||
+            !location.longitude.isFinite() || location.longitude !in -180.0..180.0
+        ) {
+            return fallback
+        }
         val geocoder = Geocoder(context, Locale.getDefault())
         return withContext(Dispatchers.IO) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                suspendCancellableCoroutine { cont ->
-                    geocoder.getFromLocation(
-                        location.latitude,
-                        location.longitude,
-                        1,
-                        object : Geocoder.GeocodeListener {
-                            override fun onGeocode(addresses: MutableList<android.location.Address>) {
-                                if (cont.isActive) {
-                                    cont.resume(addresses.firstOrNull()?.toPlace() ?: fallback)
-                                }
-                            }
+                withTimeoutOrNull(GEOCODE_TIMEOUT_MS) {
+                    suspendCancellableCoroutine { cont ->
+                        runCatching {
+                            geocoder.getFromLocation(
+                                location.latitude,
+                                location.longitude,
+                                1,
+                                object : Geocoder.GeocodeListener {
+                                    override fun onGeocode(addresses: MutableList<android.location.Address>) {
+                                        if (cont.isActive) {
+                                            cont.resume(addresses.firstOrNull()?.toPlace() ?: fallback)
+                                        }
+                                    }
 
-                            override fun onError(errorMessage: String?) {
-                                if (cont.isActive) cont.resume(fallback)
-                            }
-                        },
-                    )
-                }
+                                    override fun onError(errorMessage: String?) {
+                                        if (cont.isActive) cont.resume(fallback)
+                                    }
+                                },
+                            )
+                        }.onFailure {
+                            if (cont.isActive) cont.resume(fallback)
+                        }
+                    }
+                } ?: fallback
             } else {
                 @Suppress("DEPRECATION")
                 runCatching {

@@ -9,15 +9,13 @@ import com.vayunmathur.taxi.data.RideStatus
 import com.vayunmathur.taxi.data.RideStopInfo
 import com.vayunmathur.taxi.data.VehicleInfo
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.intOrNull
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 
 // Active-ride and driver-location parsing. Field tags mirror the DTO notes for the
@@ -60,7 +58,7 @@ internal class LyftRideParser(private val json: Json) {
             )
         }
         val driverLocation = (ride["location"] as? JsonObject)?.let(::toDriverLocationJson)
-        val stops = ride["stops"]?.jsonArray
+        val stops = (ride["stops"] as? JsonArray)
             ?.mapNotNull { (it as? JsonObject)?.let(::toStopJson) }
             ?: emptyList()
         return ActiveRide(
@@ -156,9 +154,9 @@ internal class LyftRideParser(private val json: Json) {
             location = latLng,
             name = place?.lyftStr("place_name") ?: place?.lyftStr("placeName") ?: place?.lyftStr("address"),
             kind = o.lyftStr("kind"),
-            etaSeconds = o["eta_seconds"]?.jsonPrimitive?.intOrNull
-                ?: o["etaSeconds"]?.jsonPrimitive?.intOrNull,
-            completed = o["completed"]?.jsonPrimitive?.booleanOrNull ?: false,
+            etaSeconds = (o["eta_seconds"] as? JsonPrimitive)?.intOrNull
+                ?: (o["etaSeconds"] as? JsonPrimitive)?.intOrNull,
+            completed = (o["completed"] as? JsonPrimitive)?.booleanOrNull ?: false,
         )
     }
 
@@ -186,9 +184,9 @@ internal class LyftRideParser(private val json: Json) {
     fun firstRideObject(raw: String): JsonObject? {
         val root = runCatching { json.parseToJsonElement(raw) }.getOrNull() as? JsonObject
             ?: return null
-        return root["ride"]?.jsonObject
-            ?: root["trip"]?.jsonObject
-            ?: root["active_ride"]?.jsonObject
+        return (root["ride"] as? JsonObject)
+            ?: (root["trip"] as? JsonObject)
+            ?: (root["active_ride"] as? JsonObject)
             ?: root
     }
 

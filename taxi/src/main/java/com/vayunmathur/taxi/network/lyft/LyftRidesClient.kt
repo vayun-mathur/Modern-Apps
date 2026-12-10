@@ -42,6 +42,11 @@ internal class LyftRidesClient(
         val token = session.accessToken() ?: return BookingResult.Failed("Not signed in to Lyft")
         val offerId = quote.offerId
             ?: return BookingResult.Failed("This fare has no offer id — re-quote and try again")
+        if (!pickup.location.latitude.isFinite() || !pickup.location.longitude.isFinite() ||
+            !dropoff.location.latitude.isFinite() || !dropoff.location.longitude.isFinite()
+        ) {
+            return BookingResult.Failed("Invalid pickup or dropoff coordinates")
+        }
         val riderId = session.tokens.userId()
 
         // The create-trip request carries the rider, the offer, the origin and

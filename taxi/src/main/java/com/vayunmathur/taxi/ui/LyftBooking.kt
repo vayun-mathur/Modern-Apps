@@ -130,6 +130,7 @@ fun LyftBookingFlow(
     }
 
     fun book(account: ChargeAccount?) {
+        if (step is Step.Booking) return
         step = Step.Booking
         scope.launch {
             // Persist the confirmed offer BEFORE the create call: if the process

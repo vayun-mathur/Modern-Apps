@@ -67,7 +67,7 @@ class RideEstimateIntent : AssistantIntent<RideEstimateRequest, RideEstimateResu
     }
 
     private fun formatFare(quote: RideQuote): String {
-        fun money(minor: Long) = "$%.2f".format(minor / CENTS_PER_DOLLAR)
+        fun money(minor: Long) = "$%.2f".format(java.util.Locale.US, minor / CENTS_PER_DOLLAR)
         return if (quote.fareLowMinor != quote.fareHighMinor) {
             "${money(quote.fareLowMinor)} – ${money(quote.fareHighMinor)}"
         } else {

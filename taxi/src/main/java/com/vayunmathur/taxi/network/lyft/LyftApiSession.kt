@@ -3,6 +3,8 @@ package com.vayunmathur.taxi.network.lyft
 import android.content.Context
 import com.vayunmathur.library.network.RawResponse
 import com.vayunmathur.taxi.data.lyft.LyftTokenStore
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 import java.security.KeyStore
 import javax.net.ssl.SSLContext
@@ -33,10 +35,13 @@ internal class LyftApiSession(context: Context) {
 
     suspend fun accessToken(): String? {
         if (!tokens.isExpired()) return tokens.accessToken()
-        val refresh = tokens.refreshToken() ?: return null
-        val fresh = LyftAuth.refresh(refresh) ?: return null
-        tokens.save(fresh)
-        return fresh.accessToken
+        return refreshMutex.withLock {
+            if (!tokens.isExpired()) return@withLock tokens.accessToken()
+            val refresh = tokens.refreshToken() ?: return@withLock null
+            val fresh = LyftAuth.refresh(refresh) ?: return@withLock null
+            tokens.save(fresh)
+            fresh.accessToken
+        }
     }
 
     fun authHeaders(token: String): Map<String, String> =
@@ -65,6 +70,7 @@ internal class LyftApiSession(context: Context) {
         "Lyft returned HTTP ${resp.status}: ${resp.text.take(ERROR_BODY_PREVIEW_MAX)}"
 
     companion object {
+        private val refreshMutex = Mutex()
         const val HTTP_NOT_FOUND = 404
 
         /** How much of an error body is surfaced — enough to identify it, never tokens. */

@@ -92,6 +92,11 @@ fun UberWebView(
                     loadUrl(startUrl)
                 }
             },
+            onRelease = { view ->
+                view.stopLoading()
+                view.removeJavascriptInterface("AndroidUber")
+                view.destroy()
+            },
         )
     }
 }

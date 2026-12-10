@@ -28,7 +28,10 @@ object QuoteRepository {
             .map { provider ->
                 provider.provider to async {
                     runCatching { provider.quotes(pickup, dropoff) }
-                        .getOrElse { QuoteResult.Failed(it.message ?: "Request failed") }
+                        .getOrElse {
+                            if (it is kotlinx.coroutines.CancellationException) throw it
+                            QuoteResult.Failed(it.message ?: "Request failed")
+                        }
                 }
             }
             .associate { (key, deferred) -> key to deferred.await() }
@@ -49,11 +52,17 @@ object QuoteRepository {
         val prev = previous[Provider.LYFT] as? QuoteResult.Success
         val updated = runCatching {
             lyft.updateQuotes(pickup, dropoff, prev?.offersResponseId, prev?.purchaseSessionId)
-        }.getOrElse { QuoteResult.Failed(it.message ?: "Request failed") }
+        }.getOrElse {
+            if (it is kotlinx.coroutines.CancellationException) throw it
+            QuoteResult.Failed(it.message ?: "Request failed")
+        }
         val result = if (updated is QuoteResult.Success) {
             updated
         } else {
-            runCatching { lyft.quotes(pickup, dropoff) }.getOrElse { updated }
+            runCatching { lyft.quotes(pickup, dropoff) }.getOrElse {
+                if (it is kotlinx.coroutines.CancellationException) throw it
+                updated
+            }
         }
         return mapOf(Provider.LYFT to result)
     }

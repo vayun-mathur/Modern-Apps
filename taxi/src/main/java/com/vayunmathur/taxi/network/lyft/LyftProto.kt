@@ -20,12 +20,12 @@ internal class ProtoMessage(private val buf: ByteArray, start: Int, private val 
         var malformed = false
         try {
             while (p < end && !malformed) {
-                val (tag, afterTag) = readVarint(buf, p)
+                val (tag, afterTag) = readVarint(buf, p, end)
                 p = afterTag
                 val field = (tag ushr TAG_FIELD_SHIFT).toInt()
                 when ((tag and WIRE_TYPE_MASK).toInt()) {
                     WIRE_VARINT -> {
-                        val (v, np) = readVarint(buf, p); p = np
+                        val (v, np) = readVarint(buf, p, end); p = np
                         varints.getOrPut(field) { mutableListOf() }.add(v)
                     }
                     WIRE_FIXED64 -> {
@@ -41,7 +41,7 @@ internal class ProtoMessage(private val buf: ByteArray, start: Int, private val 
                         }
                     }
                     WIRE_LENGTH_DELIMITED -> {
-                        val (len, np) = readVarint(buf, p); p = np
+                        val (len, np) = readVarint(buf, p, end); p = np
                         if (len < 0 || len > (end - p).toLong()) {
                             malformed = true
                         } else {
@@ -107,12 +107,13 @@ internal class ProtoMessage(private val buf: ByteArray, start: Int, private val 
         private const val VARINT_CONTINUATION = 0x80
         private const val MAX_VARINT_SHIFT = 63
 
-        fun readVarint(buf: ByteArray, from: Int): Pair<Long, Int> {
+        fun readVarint(buf: ByteArray, from: Int, limit: Int): Pair<Long, Int> {
+            val bound = minOf(limit, buf.size)
             var p = from
             var shift = 0
             var result = 0L
             while (true) {
-                if (p >= buf.size) throw IndexOutOfBoundsException("varint past end")
+                if (p >= bound) throw IndexOutOfBoundsException("varint past end")
                 val b = buf[p++].toInt() and BYTE_MASK.toInt()
                 result = result or ((b and VARINT_PAYLOAD_MASK).toLong() shl shift)
                 if (b < VARINT_CONTINUATION) break

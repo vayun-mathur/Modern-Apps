@@ -325,6 +325,10 @@ internal class LyftCardTokenizer(
         val fingerprint = obj.lyftStr("authorizationFingerprint") ?: return null
         val url = (obj["graphQL"] as? JsonObject)?.lyftStr("url")
             ?: "https://payments.braintree-api.com/graphql"
+        val parsedUri = runCatching { Uri.parse(url) }.getOrNull()
+        if (parsedUri == null || !parsedUri.scheme.equals("https", ignoreCase = true) || parsedUri.host.isNullOrBlank()) {
+            return null
+        }
         return url to fingerprint
     }
 

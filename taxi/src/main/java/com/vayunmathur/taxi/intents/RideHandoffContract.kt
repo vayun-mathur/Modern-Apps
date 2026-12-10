@@ -70,6 +70,13 @@ object RideHandoffContract {
         val pickupLng = uri.getQueryParameter(PARAM_PICKUP_LNG)?.toDoubleOrNull() ?: return null
         val destLat = uri.getQueryParameter(PARAM_DEST_LAT)?.toDoubleOrNull() ?: return null
         val destLng = uri.getQueryParameter(PARAM_DEST_LNG)?.toDoubleOrNull() ?: return null
+        if (!pickupLat.isFinite() || pickupLat !in -90.0..90.0 ||
+            !pickupLng.isFinite() || pickupLng !in -180.0..180.0 ||
+            !destLat.isFinite() || destLat !in -90.0..90.0 ||
+            !destLng.isFinite() || destLng !in -180.0..180.0
+        ) {
+            return null
+        }
         val pickupLabel = uri.getQueryParameter(PARAM_PICKUP_LABEL)?.ifBlank { null }
         val destLabel = uri.getQueryParameter(PARAM_DEST_LABEL)?.ifBlank { null }
         return Place(pickupLabel.orEmpty(), null, LatLng(pickupLat, pickupLng)) to

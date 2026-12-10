@@ -2,11 +2,10 @@ package com.vayunmathur.taxi.network.lyft
 
 import com.vayunmathur.library.network.RawResponse
 import com.vayunmathur.taxi.data.ChargeAccount
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * Charge-account parsing (ChargeAccountsResponse `u77` → ChargeAccountDTO `c67`)
@@ -32,8 +31,8 @@ internal class LyftChargeAccountsParser(private val session: LyftApiSession) {
 
     private fun parseJson(raw: String): List<ChargeAccount> {
         val root = json.parseToJsonElement(raw) as? JsonObject ?: return emptyList()
-        val arr = root["chargeAccounts"]?.jsonArray
-            ?: root["charge_accounts"]?.jsonArray
+        val arr = (root["chargeAccounts"] as? JsonArray)
+            ?: (root["charge_accounts"] as? JsonArray)
             ?: return emptyList()
         return arr.mapNotNull { (it as? JsonObject)?.let(::toChargeAccountJson) }
     }
@@ -45,7 +44,7 @@ internal class LyftChargeAccountsParser(private val session: LyftApiSession) {
             id = id,
             chargeToken = null,
             label = accountLabel(o.lyftStr("label"), o.lyftStr("kind"), lastFour),
-            isDefault = o["default"]?.jsonPrimitive?.booleanOrNull ?: false,
+            isDefault = (o["default"] as? JsonPrimitive)?.booleanOrNull ?: false,
         )
     }
 

@@ -73,6 +73,13 @@ object LyftAuth {
     @Volatile
     private var cachedClientToken: String? = null
 
+    @Volatile
+    private var cachedClientTokenExpiresAtMs: Long = 0L
+
+    private const val CLIENT_TOKEN_SKEW_MS = 60_000L
+    private const val HTTP_UNAUTHORIZED = 401
+    private const val MILLIS_PER_SECOND = 1_000L
+
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
 
     /**
@@ -128,11 +135,22 @@ object LyftAuth {
     /** New id per login attempt, carried through both legs so the server can correlate them. */
     fun newSessionUuid(): String = UUID.randomUUID().toString()
 
-    private suspend fun clientToken(): String? {
-        cachedClientToken?.let { return it }
+    private suspend fun clientToken(forceRefresh: Boolean = false): String? {
+        val cached = cachedClientToken
+        if (!forceRefresh && cached != null &&
+            (cachedClientTokenExpiresAtMs == 0L || System.currentTimeMillis() < cachedClientTokenExpiresAtMs - CLIENT_TOKEN_SKEW_MS)
+        ) {
+            return cached
+        }
         val result = tokenCall(formEncode("grant_type" to GRANT_CLIENT))
-        val token = (result as? LyftAuthResult.Success)?.token?.accessToken?.takeIf { it.isNotBlank() }
+        val success = (result as? LyftAuthResult.Success)?.token
+        val token = success?.accessToken?.takeIf { it.isNotBlank() }
         cachedClientToken = token
+        cachedClientTokenExpiresAtMs = if (token != null && (success.expiresIn > 0L)) {
+            System.currentTimeMillis() + success.expiresIn * MILLIS_PER_SECOND
+        } else {
+            0L
+        }
         return token
     }
 
@@ -153,22 +171,32 @@ object LyftAuth {
      * Retriever API; we type the code by hand, so `sms_basic` is correct.
      */
     suspend fun requestSmsCode(phoneNumber: String): LyftAuthResult {
-        val bearer = clientToken()
+        var bearer = clientToken()
             ?: return LyftAuthResult.Failed(null, "Could not obtain a Lyft client token")
         val body = json.encodeToString(
             PhoneAuthRequest.serializer(),
             PhoneAuthRequest(phoneNumber = phoneNumber),
         )
-        val resp = TaxiHttp.performRequest(
+        suspend fun send(token: String) = TaxiHttp.performRequest(
             url = "$BASE/v1/phoneauth",
             method = "POST",
             headers = commonHeaders() + mapOf(
-                "Authorization" to "Bearer $bearer",
+                "Authorization" to "Bearer $token",
                 "Content-Type" to "application/json",
                 "Accept" to "application/json",
             ),
             body = body,
         )
+        var resp = send(bearer)
+        if (resp.status == HTTP_UNAUTHORIZED) {
+            cachedClientToken = null
+            cachedClientTokenExpiresAtMs = 0L
+            val refreshed = clientToken(forceRefresh = true)
+            if (refreshed != null) {
+                bearer = refreshed
+                resp = send(bearer)
+            }
+        }
         Log.debug(TAG, "POST /v1/phoneauth -> ${resp.status}")
         return if (resp.isSuccess) {
             LyftAuthResult.Success(LyftToken(accessToken = ""))

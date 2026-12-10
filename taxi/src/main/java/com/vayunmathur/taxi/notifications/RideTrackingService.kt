@@ -35,6 +35,8 @@ class RideTrackingService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var pollJob: Job? = null
     private var trackedRideId: String? = null
+    @Volatile
+    private var lastNotification: Notification? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -45,10 +47,16 @@ class RideTrackingService : Service() {
             return START_NOT_STICKY
         }
 
-        // Satisfy the startForeground deadline immediately with a placeholder; the first
-        // poll replaces it with real data a moment later.
+        // Satisfy the startForeground deadline immediately. Reuse the latest live
+        // notification on idempotent restarts for the same ride so repeat starts
+        // never clobber driver/ETA progress with a blank placeholder.
+        val initialNotification = if (rideId == trackedRideId) {
+            lastNotification ?: RideLiveUpdate.build(this, placeholder(rideId))
+        } else {
+            RideLiveUpdate.build(this, placeholder(rideId))
+        }
         try {
-            startForegroundCompat(RideLiveUpdate.build(this, placeholder(rideId)))
+            startForegroundCompat(initialNotification)
         } catch (e: SecurityException) {
             Log.error(TAG, "startForeground failed", e)
             stopSelf()
@@ -64,6 +72,7 @@ class RideTrackingService : Service() {
             return START_REDELIVER_INTENT
         }
         trackedRideId = rideId
+        lastNotification = initialNotification
         pollJob?.cancel()
         pollJob = scope.launch { pollLoop(rideId) }
         return START_REDELIVER_INTENT
@@ -106,7 +115,9 @@ class RideTrackingService : Service() {
 
             if (ride != null) {
                 Log.dev(TAG, "ride $rideId status=${ride.status} eta=${ride.pickupEtaSeconds}")
-                notify(RideLiveUpdate.build(this, ride))
+                val notification = RideLiveUpdate.build(this, ride)
+                lastNotification = notification
+                notify(notification)
                 if (ride.status.isTerminal) {
                     Log.debug(TAG, "ride $rideId terminal; stopping")
                     // Leave the terminal update visible briefly, then clear it.

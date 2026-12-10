@@ -4,6 +4,10 @@ import com.vayunmathur.library.log.Log
 import com.vayunmathur.taxi.network.TaxiHttp
 import com.vayunmathur.taxi.data.Place
 import com.vayunmathur.taxi.data.QuoteResult
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonObject
 import kotlin.math.roundToLong
 
 /**
@@ -21,6 +25,9 @@ internal class LyftQuotesClient(private val session: LyftApiSession) {
     private val offersParser: LyftOffersParser by lazy { LyftOffersParser(json) }
 
     suspend fun quotes(pickup: Place, dropoff: Place): QuoteResult {
+        if (!hasValidCoordinates(pickup) || !hasValidCoordinates(dropoff)) {
+            return QuoteResult.Failed("Invalid pickup or dropoff coordinates")
+        }
         val token = session.accessToken() ?: return QuoteResult.NotSignedIn
         return readOffers(token, "${LyftAuth.BASE}/v2/offerings", offersBody(pickup, dropoff, null, null))
     }
@@ -37,6 +44,9 @@ internal class LyftQuotesClient(private val session: LyftApiSession) {
         lastOffersId: String?,
         purchaseSessionId: String?,
     ): QuoteResult {
+        if (!hasValidCoordinates(pickup) || !hasValidCoordinates(dropoff)) {
+            return QuoteResult.Failed("Invalid pickup or dropoff coordinates")
+        }
         val token = session.accessToken() ?: return QuoteResult.NotSignedIn
         return readOffers(
             token,
@@ -56,18 +66,20 @@ internal class LyftQuotesClient(private val session: LyftApiSession) {
         dropoff: Place,
         lastOffersId: String?,
         purchaseSessionId: String?,
-    ): String = buildString {
-        append("{")
-        append(""""origin":${e6(pickup)},""")
-        append(""""destination":${e6(dropoff)},""")
-        append(""""request_source":"OFFER_SELECTOR",""")
-        append(""""offer_selector_type":"CATEGORIZED_VERTICAL",""")
-        append(""""offer_selector_session_id":"${java.util.UUID.randomUUID()}",""")
-        lastOffersId?.let { append(""""last_offers_id":"$it",""") }
-        purchaseSessionId?.let { append(""""purchase_session_id":"$it",""") }
-        append(""""request_entry_context":{"entry_point":{"home":{}}}""")
-        append("}")
-    }
+    ): String = buildJsonObject {
+        put("origin", e6(pickup))
+        put("destination", e6(dropoff))
+        put("request_source", "OFFER_SELECTOR")
+        put("offer_selector_type", "CATEGORIZED_VERTICAL")
+        put("offer_selector_session_id", java.util.UUID.randomUUID().toString())
+        lastOffersId?.let { put("last_offers_id", it) }
+        purchaseSessionId?.let { put("purchase_session_id", it) }
+        putJsonObject("request_entry_context") {
+            putJsonObject("entry_point") {
+                putJsonObject("home") {}
+            }
+        }
+    }.toString()
 
     private suspend fun readOffers(token: String, url: String, body: String): QuoteResult {
         val resp = TaxiHttp.execute(
@@ -112,11 +124,20 @@ internal class LyftQuotesClient(private val session: LyftApiSession) {
         }
     }
 
+    private fun hasValidCoordinates(place: Place): Boolean =
+        place.location.latitude.isFinite() &&
+            place.location.latitude in -90.0..90.0 &&
+            place.location.longitude.isFinite() &&
+            place.location.longitude in -180.0..180.0
+
     /** A single `E6LatLngDTO`: lat/lng in integer micro-degrees (degrees × 1e6). */
-    private fun e6(place: Place): String {
+    private fun e6(place: Place): JsonObject {
         val latE6 = (place.location.latitude * MICRODEGREES_PER_DEGREE).roundToLong()
         val lngE6 = (place.location.longitude * MICRODEGREES_PER_DEGREE).roundToLong()
-        return """{"latitude_e6":$latE6,"longitude_e6":$lngE6}"""
+        return buildJsonObject {
+            put("latitude_e6", latE6)
+            put("longitude_e6", lngE6)
+        }
     }
 
     private companion object {

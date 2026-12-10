@@ -72,6 +72,7 @@ fun RideScreen(bookingTrip: MutableState<BookingTrip?>? = null) {
     var comparing by remember { mutableStateOf(false) }
     var booking by remember { mutableStateOf<LyftBookingRequest?>(null) }
     var routeOverlay by remember { mutableStateOf<RouteOverlay?>(null) }
+    var quoteJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
 
     // Lyft cost tokens expire; re-quote shortly before the soonest one lapses so a booking never
     // uses a stale token. Re-runs whenever results change (each refresh reschedules the next).
@@ -179,21 +180,26 @@ fun RideScreen(bookingTrip: MutableState<BookingTrip?>? = null) {
     fun quote() {
         val from = pickup ?: return
         val to = destination ?: return
-        scope.launch {
+        quoteJob?.cancel()
+        quoteJob = scope.launch {
             comparing = true
-            // Frame both endpoints: centre between them, zoom from how far apart they are.
-            val centre = GeoPoint(
-                (from.location.longitude + to.location.longitude) / 2.0,
-                (from.location.latitude + to.location.latitude) / 2.0,
-            )
-            val spread = maxOf(
-                abs(from.location.longitude - to.location.longitude),
-                abs(from.location.latitude - to.location.latitude),
-            )
-            val zoom = if (spread <= 0.0) 14.0 else (ln(360.0 / spread) / ln(2.0) - 1.0).coerceIn(10.0, 15.0)
-            camera.animateTo(CameraPosition(centre, zoom))
-            results = QuoteRepository.quotes(context, from, to)
-            comparing = false
+            try {
+                // Frame both endpoints: centre between them, zoom from how far apart they are.
+                val centre = GeoPoint(
+                    (from.location.longitude + to.location.longitude) / 2.0,
+                    (from.location.latitude + to.location.latitude) / 2.0,
+                )
+                val spread = maxOf(
+                    abs(from.location.longitude - to.location.longitude),
+                    abs(from.location.latitude - to.location.latitude),
+                )
+                val zoom = if (spread <= 0.0) 14.0 else (ln(360.0 / spread) / ln(2.0) - 1.0).coerceIn(10.0, 15.0)
+                camera.animateTo(CameraPosition(centre, zoom))
+                val fetched = QuoteRepository.quotes(context, from, to)
+                if (pickup == from && destination == to) results = fetched
+            } finally {
+                if (pickup == from && destination == to) comparing = false
+            }
         }
     }
 
@@ -271,6 +277,7 @@ fun RideScreen(bookingTrip: MutableState<BookingTrip?>? = null) {
                 pickupQuery = it
                 active = RouteField.PICKUP
                 if (it != pickup?.name) {
+                    quoteJob?.cancel(); comparing = false
                     pickup = null
                     results = emptyMap()
                 }
@@ -281,12 +288,14 @@ fun RideScreen(bookingTrip: MutableState<BookingTrip?>? = null) {
                 destinationQuery = it
                 active = RouteField.DESTINATION
                 if (it != destination?.name) {
+                    quoteJob?.cancel(); comparing = false
                     destination = null
                     results = emptyMap()
                 }
             },
             onDestinationFocus = { active = RouteField.DESTINATION },
             onClearDestination = {
+                quoteJob?.cancel(); comparing = false
                 destinationQuery = ""
                 destination = null
                 suggestions = emptyList()
