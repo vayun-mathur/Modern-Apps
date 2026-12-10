@@ -19,13 +19,24 @@ import kotlinx.coroutines.launch
  * and - when the screen is dismissed mid-countdown - continues via [SosCountdownService]
  * instead of dropping the call. Cancelling stops everything through [SosActionReceiver].
  */
-class SosCoordinator(app: Application, private val openedWithMillis: Long) :
+class SosCoordinator(app: Application, openedWithMillis: Long) :
     AndroidViewModel(app), SosActions {
 
     private val mutable = MutableStateFlow(SosUiState())
     val state: StateFlow<SosUiState> = mutable.asStateFlow()
+    private var nextSessionId = 0
 
     init {
+        reload(openedWithMillis)
+    }
+
+    /**
+     * Loads (or reloads, on a singleInstance `onNewIntent`) the SOS countdown state for a fresh
+     * launch. Rebuilds state in place instead of `Activity.recreate()`, which preserves the
+     * `ViewModelStore` and would otherwise keep counting from the stale initial intent.
+     */
+    fun reload(remainingMillis: Long) {
+        val session = ++nextSessionId
         viewModelScope.launch(Dispatchers.IO) {
             val app = getApplication<Application>()
             val enabled = GestureProvider.isGestureEnabledStatic(app)
@@ -34,8 +45,8 @@ class SosCoordinator(app: Application, private val openedWithMillis: Long) :
             // -1 means "not specified" (use the default); 0 is a real value - a
             // deadline that already passed must fire at once, not restart at the
             // full default countdown.
-            val total = if (openedWithMillis >= 0) {
-                openedWithMillis
+            val total = if (remainingMillis >= 0) {
+                remainingMillis
             } else {
                 app.resources.getInteger(
                     com.vayunmathur.emergency.R.integer.sos_count_down_millis,
@@ -46,6 +57,7 @@ class SosCoordinator(app: Application, private val openedWithMillis: Long) :
                 totalMillis = total,
                 gestureEnabled = enabled,
                 loaded = true,
+                sessionId = session,
             )
         }
     }

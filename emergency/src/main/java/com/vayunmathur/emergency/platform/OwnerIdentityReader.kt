@@ -42,7 +42,7 @@ class OwnerIdentityReader(private val context: Context) {
         val segments = contactUri.pathSegments
         // Raw-contact URI from our picker: content://.../raw_contacts/<rawId>.
         if (segments.size >= 2 && segments[0] == ContactsContract.RawContacts.CONTENT_URI.lastPathSegment) {
-            return contactUri.lastPathSegment?.toLongOrNull()
+            return segments[1].toLongOrNull()
         }
         // Aggregate contact URI: content://.../contacts/<id> or .../contacts/lookup/<key>/<id>.
         val contactId = aggregateContactId(contactUri) ?: return null

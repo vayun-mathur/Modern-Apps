@@ -82,24 +82,28 @@ fun EditInfoPage(viewModel: EmergencyViewModel) {
         actions = viewModel,
         onPickContact = {
             gatePick {
-                pickContact.launch(
-                    Intent(
-                        Intent.ACTION_PICK,
-                        ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
-                    ),
-                )
+                runCatching {
+                    pickContact.launch(
+                        Intent(
+                            Intent.ACTION_PICK,
+                            ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                        ),
+                    )
+                }
             }
         },
         onPickOwner = {
             gatePick {
-                pickOwner.launch(
-                    Intent(
-                        Intent.ACTION_PICK,
-                        ContactsContract.Contacts.CONTENT_URI,
-                    ),
-                )
+                runCatching {
+                    pickOwner.launch(
+                        Intent(
+                            Intent.ACTION_PICK,
+                            ContactsContract.Contacts.CONTENT_URI,
+                        ),
+                    )
+                }
             }
         },
-        onConnectHealth = { requestHealth.launch(HealthConnectMedical.PERMISSIONS) },
+        onConnectHealth = { runCatching { requestHealth.launch(HealthConnectMedical.PERMISSIONS) } },
     )
 }

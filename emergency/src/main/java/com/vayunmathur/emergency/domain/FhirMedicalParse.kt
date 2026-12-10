@@ -39,6 +39,7 @@ object FhirMedicalParse {
         val root = parse(data) ?: return null
         if (root.str("resourceType") != "AllergyIntolerance") return null
         if (!isActive(root["clinicalStatus"] as? JsonObject)) return null
+        if (!isVerified(root["verificationStatus"] as? JsonObject)) return null
 
         val code = root["code"] as? JsonObject
         val displayName = displayFrom(code) ?: return null
@@ -96,6 +97,7 @@ object FhirMedicalParse {
         val root = parse(data) ?: return null
         if (root.str("resourceType") != "Condition") return null
         if (!isActive(root["clinicalStatus"] as? JsonObject)) return null
+        if (!isVerified(root["verificationStatus"] as? JsonObject)) return null
 
         val code = root["code"] as? JsonObject
         val displayName = displayFrom(code) ?: return null
@@ -111,18 +113,20 @@ object FhirMedicalParse {
     private fun displayFrom(concept: JsonObject?): String? {
         if (concept == null) return null
         val codings = concept["coding"] as? JsonArray
-        val rxnorm = codings?.firstOrNull {
-            (it as? JsonObject).str("system") == RXNORM_SYSTEM
-        } as? JsonObject
-        return rxnorm.str("display")
-            ?: concept.str("text")
-            ?: (codings?.firstOrNull() as? JsonObject).str("display")
+        val rxnorm = codings?.firstNotNullOfOrNull { entry ->
+            val obj = entry as? JsonObject
+            if (obj.str("system") == RXNORM_SYSTEM) obj.nonBlankStr("display") else null
+        }
+        return rxnorm
+            ?: concept.nonBlankStr("text")
+            ?: codings?.firstNotNullOfOrNull { (it as? JsonObject).nonBlankStr("display") }
     }
 
     private fun conceptText(concept: JsonObject?): String? {
         if (concept == null) return null
-        return concept.str("text")
-            ?: ((concept["coding"] as? JsonArray)?.firstOrNull() as? JsonObject).str("display")
+        return concept.nonBlankStr("text")
+            ?: (concept["coding"] as? JsonArray)
+                ?.firstNotNullOfOrNull { (it as? JsonObject).nonBlankStr("display") }
     }
 
     /** True unless clinicalStatus explicitly says inactive or resolved. Absent status = active. */
@@ -131,6 +135,14 @@ object FhirMedicalParse {
             ?.firstNotNullOfOrNull { (it as? JsonObject).str("code") }
             ?: return true
         return code != "inactive" && code != "resolved"
+    }
+
+    /** True unless verificationStatus explicitly marks the entry refuted or entered-in-error. */
+    private fun isVerified(verificationStatus: JsonObject?): Boolean {
+        val code = (verificationStatus?.get("coding") as? JsonArray)
+            ?.firstNotNullOfOrNull { (it as? JsonObject).str("code") }
+            ?: return true
+        return code != "refuted" && code != "entered-in-error"
     }
 
     private fun isCurrentMedicationStatus(status: String?): Boolean = when (status) {
@@ -144,6 +156,9 @@ object FhirMedicalParse {
         "low" -> AllergyCriticality.Low
         else -> AllergyCriticality.Unknown
     }
+
+    private fun JsonObject?.nonBlankStr(key: String): String? =
+        str(key)?.trim()?.takeIf { it.isNotEmpty() }
 
     private fun JsonObject?.str(key: String): String? {
         val primitive = this?.get(key) as? JsonPrimitive ?: return null

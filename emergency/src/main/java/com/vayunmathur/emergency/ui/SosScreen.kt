@@ -79,11 +79,13 @@ class SosActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        // singleInstance reuses this activity for a fresh SOS launch (e.g. the
-        // countdown notification tap); the coordinator was built from the old
-        // intent, so rebuild from the new one instead of counting a stale clock.
+        // singleInstance reuses this activity (and its ViewModelStore) for a fresh SOS launch
+        // (e.g. the countdown notification tap); reload the coordinator in place instead of
+        // calling recreate(), which preserves the ViewModel and would count a stale clock.
         setIntent(intent)
-        if (!isFinishing) recreate()
+        if (!isFinishing) {
+            coordinator.reload(remainingForIntent(intent, System.currentTimeMillis()))
+        }
     }
 
     /** Intent extras and factories for opening the SOS countdown screen. */
@@ -132,8 +134,8 @@ fun SosScreen(state: SosUiState, actions: SosActions) {
         return
     }
 
-    var remaining by remember(state.totalMillis) { mutableLongStateOf(state.totalMillis) }
-    var done by remember { mutableStateOf(false) }
+    var remaining by remember(state.sessionId, state.totalMillis) { mutableLongStateOf(state.totalMillis) }
+    var done by remember(state.sessionId) { mutableStateOf(false) }
     val context = LocalContext.current
     // Screenshots render this screen with literal state; the countdown effect must not fire
     // there (no broadcast stack, no activity to finish).
@@ -142,7 +144,7 @@ fun SosScreen(state: SosUiState, actions: SosActions) {
 
     // Firing the call exactly once when the clock hits zero.
     if (!inspection) {
-        LaunchedEffect(state.totalMillis) {
+        LaunchedEffect(state.sessionId, state.totalMillis) {
             val tick = sosTickMillis.toLong()
             var left = state.totalMillis
             while (left > 0) {

@@ -108,6 +108,8 @@ data class SosUiState(
     val gestureEnabled: Boolean = false,
     /** True once the state above has been read. */
     val loaded: Boolean = false,
+    /** Monotonic session counter incremented on each fresh SOS launch so identical durations restart. */
+    val sessionId: Int = 0,
 )
 
 /** Callbacks the SOS countdown screen uses to continue in the background or cancel the countdown. */

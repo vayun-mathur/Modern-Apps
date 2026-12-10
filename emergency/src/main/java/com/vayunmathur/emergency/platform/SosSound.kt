@@ -51,8 +51,7 @@ class SosSound(private val context: Context) {
             }
         }.onFailure {
             Log.status(TAG, "could not start the SOS warning tone", it)
-            tone?.release()
-            tone = null
+            stop()
         }
     }
 

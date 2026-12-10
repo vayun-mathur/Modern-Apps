@@ -137,4 +137,53 @@ class FhirMedicalParseTest {
         assertEquals("Unknown one", sorted.last().displayName)
         assertTrue(sorted.size == 3)
     }
+
+    @Test
+    fun blankDisplayFallsBackToNextNonBlankCodingOrText() {
+        val json = """
+            {
+              "resourceType": "AllergyIntolerance",
+              "code": {
+                "coding": [
+                  { "system": "http://www.nlm.nih.gov/research/umls/rxnorm", "display": "   " },
+                  { "system": "http://snomed.info/sct", "code": "91936005" },
+                  { "system": "http://snomed.info/sct", "display": "Penicillin" }
+                ],
+                "text": "  "
+              }
+            }
+        """.trimIndent()
+        assertEquals("Penicillin", FhirMedicalParse.parseAllergy(json)?.displayName)
+    }
+
+    @Test
+    fun blankNameOnlyIsDropped() {
+        val json = """
+            {
+              "resourceType": "Condition",
+              "code": { "text": "   " }
+            }
+        """.trimIndent()
+        assertNull(FhirMedicalParse.parseCondition(json))
+    }
+
+    @Test
+    fun refutedAndEnteredInErrorEntriesAreDropped() {
+        val refutedAllergy = """
+            {
+              "resourceType": "AllergyIntolerance",
+              "verificationStatus": { "coding": [{ "code": "refuted" }] },
+              "code": { "text": "Peanuts" }
+            }
+        """.trimIndent()
+        val errorCondition = """
+            {
+              "resourceType": "Condition",
+              "verificationStatus": { "coding": [{ "code": "entered-in-error" }] },
+              "code": { "text": "Asthma" }
+            }
+        """.trimIndent()
+        assertNull(FhirMedicalParse.parseAllergy(refutedAllergy))
+        assertNull(FhirMedicalParse.parseCondition(errorCondition))
+    }
 }

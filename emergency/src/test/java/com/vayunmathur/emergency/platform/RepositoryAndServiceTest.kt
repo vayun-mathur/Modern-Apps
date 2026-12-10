@@ -360,6 +360,11 @@ class ViewModelAndCoordinatorTest {
         val expired = SosCoordinator(app, openedWithMillis = 0)
         await { expired.state.value.loaded }
         assertEquals(0, expired.state.value.totalMillis)
+        // reloading updates the countdown duration and advances the session id in place
+        val prevSession = coordinator.state.value.sessionId
+        coordinator.reload(15_000)
+        await { coordinator.state.value.sessionId > prevSession }
+        assertEquals(15_000, coordinator.state.value.totalMillis)
     }
 }
 

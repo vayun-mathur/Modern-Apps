@@ -6,11 +6,14 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.pm.ServiceInfo
+import android.os.Build
 import android.os.IBinder
 import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.telecom.TelecomManager
+import androidx.core.app.ServiceCompat
 import com.vayunmathur.library.log.Log
 import androidx.core.content.getSystemService
 import com.vayunmathur.emergency.notifications.SosNotifications
@@ -78,10 +81,22 @@ class SosCountdownService : Service() {
         )
         val notification = SosNotifications.countdown(this, number, targetWallClock, contentIntent)
         SosNotifications.notify(this, notification)
-        startForeground(SosNotifications.NOTIFICATION_ID, notification)
+        runCatching {
+            ServiceCompat.startForeground(
+                this,
+                SosNotifications.NOTIFICATION_ID,
+                notification,
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+                } else {
+                    0
+                },
+            )
+        }.onFailure { Log.status(TAG, "could not enter foreground for SOS countdown", it) }
 
         scheduleCall(remainingMs)
-        vibrator?.vibrate(VIBRATION_EFFECT)
+        runCatching { vibrator?.vibrate(VIBRATION_EFFECT) }
+            .onFailure { Log.status(TAG, "could not vibrate during SOS countdown", it) }
         if (GestureProvider.isSoundEnabledStatic(this)) sound?.play()
 
         return START_NOT_STICKY
