@@ -30,6 +30,7 @@ fun Double.celsiusTo(unit: TemperatureUnit): Double = when (unit) {
 }
 
 fun formatTemperature(celsius: Double, unit: TemperatureUnit): String {
+    if (!celsius.isFinite()) return "—"
     val v = celsius.celsiusTo(unit).roundToInt()
     val suffix = if (unit == TemperatureUnit.Fahrenheit) "°F" else "°C"
     return "$v$suffix"
@@ -37,16 +38,18 @@ fun formatTemperature(celsius: Double, unit: TemperatureUnit): String {
 
 /** Round to a whole number with no unit suffix — used inside compact hero/strip cells. */
 fun formatTemperatureCompact(celsius: Double, unit: TemperatureUnit): String =
-    "${celsius.celsiusTo(unit).roundToInt()}°"
+    if (!celsius.isFinite()) "—" else "${celsius.celsiusTo(unit).roundToInt()}°"
 
-fun formatPressure(hpa: Double, unit: PressureUnit): String = when (unit) {
-    PressureUnit.InHg -> String.format(Locale.US, "%.2f inHg", hpaToInHg(hpa))
-    PressureUnit.Hpa -> "${hpa.roundToInt()} hPa"
+fun formatPressure(hpa: Double, unit: PressureUnit): String = when {
+    !hpa.isFinite() -> "—"
+    unit == PressureUnit.InHg -> String.format(Locale.US, "%.2f inHg", hpaToInHg(hpa))
+    else -> "${hpa.roundToInt()} hPa"
 }
 
-fun formatWind(kph: Double, unit: WindUnit): String = when (unit) {
-    WindUnit.KmH -> "${kph.roundToInt()} km/h"
-    WindUnit.Mph -> "${(kph * 0.621371).roundToInt()} mph"
+fun formatWind(kph: Double, unit: WindUnit): String = when {
+    !kph.isFinite() -> "—"
+    unit == WindUnit.KmH -> "${kph.roundToInt()} km/h"
+    else -> "${(kph * 0.621371).roundToInt()} mph"
 }
 
 fun roundCoord(value: Double): Double = round(value * 10000.0) / 10000.0

@@ -289,6 +289,8 @@ internal suspend fun loadWeatherSnapshot(context: Context): WidgetWeather? {
             addAll(repo.getLocations())
         }.distinctBy { it.id }
         candidates.firstNotNullOfOrNull { snapshotFor(repo, it) }
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
     } catch (e: Exception) {
         Log.dev("WeatherWidget", "no cached snapshot yet", e)
         null
@@ -308,6 +310,7 @@ private suspend fun snapshotFor(
         weatherJson.decodeFromString<ForecastResponse>(cache.forecastJson)
     }.getOrNull() ?: return null
     val current = forecast.current ?: return null
+    if (!current.temperature.isFinite()) return null
     return WidgetWeather(
         temperatureCelsius = current.temperature,
         weatherCode = current.weatherCode,

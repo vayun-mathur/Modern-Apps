@@ -34,7 +34,7 @@ fun PollenBlock(air: AirQualityCurrent?) {
         air?.olivePollen,
         air?.ragweedPollen,
         air?.mugwortPollen,
-    ).maxOrNull()
+    ).filter { it.isFinite() }.maxOrNull()
     val level = worst?.let {
         when {
             it <= 0.0 -> 0

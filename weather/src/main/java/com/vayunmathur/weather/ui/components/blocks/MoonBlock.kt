@@ -74,6 +74,8 @@ fun MoonBlock(
                 .coerceIn(0.0, 1.0).toFloat()
         } else 0f
 
+        val validMoonPhase = moonPhase?.takeIf { it.isFinite() }
+
         Canvas(modifier = Modifier.fillMaxSize()) {
             val w = size.width
             val h = size.height
@@ -96,7 +98,7 @@ fun MoonBlock(
             // Moon marker.
             val theta = Math.toRadians(180 + 180.0 * progress)
             val center = Offset((cx + r * cos(theta)).toFloat(), (cy + r * sin(theta)).toFloat())
-            drawMoonDisc(center, 9.dp.toPx(), moonPhase, unlitColor, litColor)
+            drawMoonDisc(center, 9.dp.toPx(), validMoonPhase, unlitColor, litColor)
         }
 
         // Bottom panel with moonrise / moonset times + the phase name.
@@ -122,9 +124,9 @@ fun MoonBlock(
                         } ?: stringResource(R.string.weather_no_data),
                         icon = { m, c -> IconKeyboardArrowDown(m, c) },
                     )
-                    if (moonPhase != null) {
+                    if (validMoonPhase != null) {
                         RiseSetTimeRow(
-                            text = stringResource(moonPhaseNameRes(moonPhase)),
+                            text = stringResource(moonPhaseNameRes(validMoonPhase)),
                             icon = { m, c -> IconBedtime(m, c) },
                             style = MaterialTheme.typography.labelMedium,
                         )

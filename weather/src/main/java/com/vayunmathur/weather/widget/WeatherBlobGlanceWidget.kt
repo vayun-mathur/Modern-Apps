@@ -131,7 +131,11 @@ private fun BlobBackground() {
     val context = LocalContext.current
     val size = LocalSize.current
     val density = context.resources.displayMetrics.density
-    val sizePx = (max(size.width.value, size.height.value) * density)
+    val maxDp = max(
+        size.width.value.takeIf { it.isFinite() } ?: 0f,
+        size.height.value.takeIf { it.isFinite() } ?: 0f,
+    )
+    val sizePx = (maxDp * density)
         .roundToInt()
         .coerceIn(MIN_BLOB_PX, MAX_BLOB_PX)
     val blob = remember(sizePx) { MaterialShapes.Pill.toWidgetBitmap(sizePx, BlobColor.toArgb()) }

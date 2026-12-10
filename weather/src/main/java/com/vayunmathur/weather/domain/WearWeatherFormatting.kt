@@ -32,7 +32,7 @@ fun wearConditionLabel(code: Int): String =
 fun wearTemp(
     celsius: Double,
     unit: WearTemperatureUnit,
-): String = "${wearCelsiusTo(celsius, unit).roundToInt()}°"
+): String = if (!celsius.isFinite()) "—" else "${wearCelsiusTo(celsius, unit).roundToInt()}°"
 
 fun wearCelsiusTo(
     celsius: Double,
@@ -48,9 +48,10 @@ fun wearWind(
     kmh: Double,
     unit: WearWindUnit,
 ): String =
-    when (unit) {
-        WearWindUnit.KmH -> "${kmh.roundToInt()} km/h"
-        WearWindUnit.Mph -> "${(kmh * 0.621371).roundToInt()} mph"
+    when {
+        !kmh.isFinite() -> "—"
+        unit == WearWindUnit.KmH -> "${kmh.roundToInt()} km/h"
+        else -> "${(kmh * 0.621371).roundToInt()} mph"
     }
 
 /**

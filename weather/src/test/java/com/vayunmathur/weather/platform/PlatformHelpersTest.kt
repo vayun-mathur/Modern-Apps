@@ -89,6 +89,38 @@ class PlatformHelpersTest {
         assertNotNull(precipitationNowcast(ctx, raining, 0))
     }
 
+    @Test fun nowcastStaleSeriesReturnsNull() {
+        // Fixed instant 2026-07-15T12:00Z; series ended 3 hours earlier -> no usable data.
+        val fixedNow = 1_784_116_800L
+        val stale = Minutely15(
+            time = listOf(naiveUtc(fixedNow - 4 * 3600), naiveUtc(fixedNow - 3 * 3600)),
+            precipitation = listOf(0.0, 0.0),
+        )
+        assertNull(precipitationNowcast(ctx, stale, 0, nowEpochSec = fixedNow))
+    }
+
+    @Test fun nowcastDstFallBackDetectsRainInRepeatedHour() {
+        // America/New_York fall-back on 2026-11-01:
+        // 01:00 EDT = 05:00Z (1793509200), 01:00 EST = 06:00Z (1793512800).
+        // Rain occurs ONLY in the second (EST) 01:00..01:45 hour.
+        val zone = kotlinx.datetime.TimeZone.of("America/New_York")
+        val est0115 = 1_793_512_800L + 900L // 2026-11-01T01:15 EST (06:15Z)
+        val series = Minutely15(
+            time = listOf(
+                "2026-11-01T01:00", "2026-11-01T01:15", "2026-11-01T01:30", "2026-11-01T01:45",
+                "2026-11-01T01:00", "2026-11-01T01:15", "2026-11-01T01:30", "2026-11-01T01:45",
+                "2026-11-01T02:00",
+            ),
+            precipitation = listOf(
+                0.0, 0.0, 0.0, 0.0,
+                0.0, 1.2, 1.0, 0.5,
+                0.0,
+            ),
+        )
+        val msg = precipitationNowcast(ctx, series, -18000, timeZone = zone, nowEpochSec = est0115 + 60)
+        assertEquals(ctx.getString(com.vayunmathur.weather.R.string.precip_raining_now), msg)
+    }
+
     @Test fun systemTempUnitAndLocationPermission() {
         // Just exercises the branch; value depends on locale prefs.
         assertTrue(systemTempUnit() in TemperatureUnit.entries)

@@ -183,4 +183,44 @@ class WxStaticErrorPathsTest {
         WxStatic.bundle(lat, lon, t0 + 60)
         assertEquals(first, requests.size)
     }
+
+    @Test fun `regionValues clamps polar bounds instead of yielding NaN`() = runBlocking {
+        val meta = WxStatic.mapMetadata(lat, lon, now)!!
+        val time = meta.validTimes[meta.validTimes.size / 2]
+        // Touching +90° previously produced merc(90) = +Infinity -> all-NaN lats for every row.
+        val values = WxStatic.regionValues("temperature_2m", time, lon - 0.5, lat - 0.5, lon + 0.5, 90.0, 4, 256, now)!!
+        assertTrue("expected finite samples even when north touches 90°", values.any { it.isFinite() })
+        // Inverted and non-finite bounds return null cleanly.
+        assertEquals(null, WxStatic.regionValues("temperature_2m", time, 10.0, 10.0, 5.0, 20.0, 4, 4, now))
+        assertEquals(null, WxStatic.regionValues("temperature_2m", time, Double.NaN, 10.0, 20.0, 20.0, 4, 4, now))
+    }
+
+    @Test fun `cancellation propagates out of WxStatic helpers`() = runBlocking {
+        WxStatic.fetcher = { _, _ -> throw kotlinx.coroutines.CancellationException("cancelled") }
+        var caught = false
+        try {
+            WxStatic.currentTemperatures(listOf(lat to lon), now)
+        } catch (_: kotlinx.coroutines.CancellationException) {
+            caught = true
+        }
+        assertTrue("CancellationException must not be swallowed", caught)
+    }
+
+    @Test fun `RunChanged to absent tile throws NotCovered instead of invalid range`() {
+        val real = WxStatic.fetcher
+        var swapped = false
+        WxStatic.fetcher = { url, headers ->
+            val r = real(url, headers)
+            if (!swapped && url.endsWith("run.wxp")) {
+                swapped = true
+                // Replace run.wxp with a version whose entry for this tile is all zeros (absent).
+                val b = objects.getValue("run.wxp").first.copyOf()
+                val at = entryOffset()
+                for (i in at until at + WxPack.RUN_ENTRY_LEN) b[i] = 0
+                objects["run.wxp"] = b to "\"run2\""
+            }
+            r
+        }
+        expectBundleFails<WxStatic.NotCovered>(lat, lon, now)
+    }
 }

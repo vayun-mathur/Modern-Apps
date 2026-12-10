@@ -15,10 +15,11 @@ import kotlin.coroutines.resume
  * admin area) plus the country, or null when the backend is missing or
  * yields nothing. Runs the blocking pre-33 lookup on [Dispatchers.IO].
  */
+@Suppress("TooGenericExceptionCaught")
 suspend fun reverseGeocodeName(context: Context, latitude: Double, longitude: Double): Pair<String, String>? =
     withContext(Dispatchers.IO) {
-        runCatching {
-            if (!Geocoder.isPresent()) return@runCatching null
+        try {
+            if (!Geocoder.isPresent()) return@withContext null
             val geocoder = Geocoder(context)
             val addresses: List<Address> = if (Build.VERSION.SDK_INT >= 33) {
                 suspendCancellableCoroutine { cont ->
@@ -36,9 +37,13 @@ suspend fun reverseGeocodeName(context: Context, latitude: Double, longitude: Do
                 @Suppress("DEPRECATION")
                 geocoder.getFromLocation(latitude, longitude, 1).orEmpty()
             }
-            val address = addresses.firstOrNull() ?: return@runCatching null
+            val address = addresses.firstOrNull() ?: return@withContext null
             val place = listOfNotNull(address.locality, address.subAdminArea, address.adminArea)
-                .firstOrNull { it.isNotBlank() } ?: return@runCatching null
+                .firstOrNull { it.isNotBlank() } ?: return@withContext null
             place to (address.countryName.orEmpty())
-        }.getOrNull()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
     }

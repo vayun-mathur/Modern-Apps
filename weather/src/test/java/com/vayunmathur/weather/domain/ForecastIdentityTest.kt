@@ -46,6 +46,16 @@ class ForecastIdentityTest {
     }
 
     @Test
+    fun nowIndex_shortOrMalformedCurrentTime_returnsZeroWithoutCrashing() {
+        val hourly = com.vayunmathur.weather.network.Hourly(
+            time = listOf("2026-07-15T13:00", "2026-07-15T14:00"),
+        )
+        assertEquals(0, nowIndex(hourly, ""))
+        assertEquals(0, nowIndex(hourly, "2026-07-15"))
+        assertEquals(0, nowIndex(hourly, "bad"))
+    }
+
+    @Test
     fun todayIsoDate_prefersCurrentTime() {
         val forecast = ForecastResponse(
             latitude = 0.0,

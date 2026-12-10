@@ -24,7 +24,7 @@ import com.vayunmathur.weather.domain.wearTemp
 import com.vayunmathur.weather.platform.systemWearTemperatureUnit
 @Composable fun WearLocationsScreen(store:WearWeatherStore, onOpen:(Long)->Unit){
  val s by store.snapshot.collectAsState()
- val tempUnit=remember{systemWearTemperatureUnit()}
+ val tempUnit=remember(androidx.compose.ui.platform.LocalConfiguration.current){systemWearTemperatureUnit()}
  WearLocationsContent(snapshot=s, onOpen=onOpen, tempUnit=tempUnit)
 }
 

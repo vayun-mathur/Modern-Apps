@@ -228,6 +228,7 @@ object GeoDatabase {
      */
     @Suppress("TooGenericExceptionCaught")
     suspend fun prepare(): Result<Meta> = withContext(Dispatchers.IO) {
+        if (!::appContext.isInitialized) return@withContext fail("Places catalogue is not initialized")
         verified?.let { return@withContext Result.success(it) }
 
         prepareMutex.withLock {
@@ -241,8 +242,7 @@ object GeoDatabase {
             }
 
             installedMeta()?.let { current ->
-                if (current == asset) {
-                    openHandle()
+                if (current == asset && openHandle() != null) {
                     verified = current
                     _status.value = Status.Ready(current)
                     return@withLock Result.success(current)
@@ -299,7 +299,7 @@ object GeoDatabase {
         }
         metaFile.writeText(json.encodeToString(asset))
 
-        openHandle()
+        openHandle() ?: throw IOException("Couldn't open the places catalogue")
         verified = asset
         _status.value = Status.Ready(asset)
     }
@@ -331,6 +331,7 @@ object GeoDatabase {
     }
 
     private fun openHandle(): SQLiteDatabase? {
+        if (!::appContext.isInitialized) return null
         synchronized(lock) {
             handle?.let { return it }
             if (!dbFile.exists()) return null

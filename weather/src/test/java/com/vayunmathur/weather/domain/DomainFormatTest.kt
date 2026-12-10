@@ -134,4 +134,37 @@ class DomainFormatTest {
         assertEquals("5 mi", metricValueFormatter(WeatherMetric.Visibility, TemperatureUnit.Celsius, WindUnit.Mph, PressureUnit.Hpa)(8000.0))
         assertTrue(metricValueFormatter(WeatherMetric.Precipitation, TemperatureUnit.Celsius, WindUnit.KmH, PressureUnit.Hpa)(1.0).contains("mm"))
     }
+
+    @Test fun nonFiniteValuesFormatGracefullyWithoutThrowing() {
+        for (bad in listOf(Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY)) {
+            assertEquals("—", formatTemperature(bad, TemperatureUnit.Celsius))
+            assertEquals("—", formatTemperature(bad, TemperatureUnit.Fahrenheit))
+            assertEquals("—", formatTemperatureCompact(bad, TemperatureUnit.Celsius))
+            assertEquals("—", formatPressure(bad, PressureUnit.Hpa))
+            assertEquals("—", formatPressure(bad, PressureUnit.InHg))
+            assertEquals("—", formatWind(bad, WindUnit.KmH))
+            assertEquals("—", formatWind(bad, WindUnit.Mph))
+            assertEquals("—", wearTemp(bad, WearTemperatureUnit.Celsius))
+            assertEquals("—", wearWind(bad, WearWindUnit.Mph))
+            for (metric in WeatherMetric.entries) {
+                val fmt = metricValueFormatter(metric, TemperatureUnit.Celsius, WindUnit.KmH, PressureUnit.Hpa)
+                assertEquals("—", fmt(bad), "metric=$metric bad=$bad")
+            }
+        }
+    }
+
+    @Test fun metricSeriesDropsNonFiniteSamples() {
+        val forecast = com.vayunmathur.weather.network.ForecastResponse(
+            latitude = 52.52,
+            longitude = 13.41,
+            timezone = "UTC",
+            hourly = com.vayunmathur.weather.network.Hourly(
+                time = listOf("2026-07-15T10:00", "2026-07-15T11:00", "2026-07-15T12:00"),
+                pressureMsl = listOf(1012.0, Double.NaN, Double.POSITIVE_INFINITY),
+            ),
+        )
+        val pts = metricSeries(forecast, WeatherMetric.Pressure, SelectedDateOrTime.Day("2026-07-15"))
+        assertEquals(1, pts.size)
+        assertEquals(1012.0, pts.first().value)
+    }
 }

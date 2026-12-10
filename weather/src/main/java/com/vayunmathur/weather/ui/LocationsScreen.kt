@@ -92,7 +92,11 @@ fun LocationsScreen(
     var hasDragged by remember { mutableStateOf(false) }
 
     val reorderState = rememberReorderableLazyListState(listState) { from, to ->
-        localData = localData.toMutableList().apply { add(to.index, removeAt(from.index)) }
+        if (localData.isEmpty()) return@rememberReorderableLazyListState
+        val fromIdx = from.index.coerceIn(localData.indices)
+        val toIdx = to.index.coerceIn(localData.indices)
+        if (fromIdx == toIdx) return@rememberReorderableLazyListState
+        localData = localData.toMutableList().apply { add(toIdx, removeAt(fromIdx)) }
         hasDragged = true
         haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
     }

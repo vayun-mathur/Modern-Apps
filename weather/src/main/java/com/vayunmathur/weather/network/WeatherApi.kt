@@ -75,11 +75,16 @@ object WeatherApi {
      * offline from first launch; moving it to R2 would add a first-run
      * download and an offline gap for no origin-read benefit.
      */
+    @Suppress("TooGenericExceptionCaught")
     suspend fun geocode(query: String, limit: Int = 5): GeocodingResponse {
         if (query.isBlank()) return GeocodingResponse(emptyList())
-        val local = runCatching {
+        val local = try {
             GeoDatabase.searchPlaces(query, limit)
-        }.getOrDefault(emptyList())
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            emptyList()
+        }
         return GeocodingResponse(local)
     }
 
@@ -89,8 +94,15 @@ object WeatherApi {
      * current temp next to each result. Null when the point cannot be
      * served statically.
      */
+    @Suppress("TooGenericExceptionCaught")
     suspend fun currentTemperature(latitude: Double, longitude: Double): Double? {
-        return runCatching { WxStatic.currentTemperature(latitude, longitude) }.getOrNull()
+        return try {
+            WxStatic.currentTemperature(latitude, longitude)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
     }
 
     /**

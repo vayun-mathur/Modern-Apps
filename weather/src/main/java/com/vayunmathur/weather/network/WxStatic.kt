@@ -60,6 +60,9 @@ object WxStatic {
     /** Absent tiles (open ocean) are re-checked this often. */
     private const val ABSENT_RECHECK_SECS = 6 * 3600L
 
+    /** Web Mercator latitude clamp so pole coordinates never evaluate tan(π/2) = ∞. */
+    private const val MAX_MERCATOR_LAT = 85.05112878
+
     @androidx.annotation.VisibleForTesting
     internal var baseOverride: String? = null
 
@@ -174,14 +177,21 @@ object WxStatic {
         val key = "${en.e.gen}_${ty}_$tx"
         tiles[key]?.let { return it }
         val f = file("t/$key.wxt")
-        val bytes = f?.takeIf { it.exists() }?.readBytes()
-            ?: range(RUN_KEY, en.e.tile.off, en.e.tile.len, ifMatch = en.etag).first.also {
+        val cached = f?.takeIf { it.exists() }?.let { cachedFile ->
+            runCatching { WxTiles.decodeTile(cachedFile.readBytes()) }
+                .onFailure { cachedFile.delete() }
+                .getOrNull()
+        }
+        val tile = cached ?: run {
+            val bytes = range(RUN_KEY, en.e.tile.off, en.e.tile.len, ifMatch = en.etag.ifEmpty { null }).first
+            WxTiles.decodeTile(bytes).also {
                 // A new run: drop older tiles.
                 file("t")?.listFiles()?.forEach { old -> if (old.name.endsWith("_${ty}_$tx.wxt")) old.delete() }
-                writeAtomic(f, it)
+                writeAtomic(f, bytes)
             }
+        }
         tiles.keys.removeAll { it.endsWith("_${ty}_$tx") }
-        return WxTiles.decodeTile(bytes).also { tiles[key] = it }
+        return tile.also { tiles[key] = it }
     }
 
     /** The finished days before the run tile (immutable: cached for good, old days dropped). */
@@ -191,11 +201,17 @@ object WxStatic {
             val key = "${d}_${ty}_$tx"
             hists[key] ?: run {
                 val f = file("h/$key.wxt")
-                val bytes = f?.takeIf { it.exists() }?.readBytes() ?: run {
-                    val s = en.e.histSpan(d) ?: throw NotCovered("no history day $d")
-                    range("hist/$d.wxp", s.off, s.len).first.also { writeAtomic(f, it) }
+                val cached = f?.takeIf { it.exists() }?.let { cachedFile ->
+                    runCatching { WxTiles.decodeTile(cachedFile.readBytes()) }
+                        .onFailure { cachedFile.delete() }
+                        .getOrNull()
                 }
-                WxTiles.decodeTile(bytes).also { hists[key] = it }
+                val tile = cached ?: run {
+                    val s = en.e.histSpan(d) ?: throw NotCovered("no history day $d")
+                    val bytes = range("hist/$d.wxp", s.off, s.len).first
+                    WxTiles.decodeTile(bytes).also { writeAtomic(f, bytes) }
+                }
+                tile.also { hists[key] = it }
             }
         }
         if (!days.isEmpty()) {
@@ -214,11 +230,21 @@ object WxStatic {
         val key = "${k.x}_${k.y}_${k.b}"
         geos[key]?.let { return it }
         val f = file("g/$key.wxg")
-        val bytes = f?.takeIf { it.exists() }?.readBytes() ?: run {
-            val h = geoHeader ?: file("g/header")?.takeIf { it.exists() }?.readBytes()?.let(WxPack::decodeHeader)
+        val cached = f?.takeIf { it.exists() }?.let { cachedFile ->
+            runCatching { WxTiles.decodeGeo(cachedFile.readBytes()) }
+                .onFailure { cachedFile.delete() }
+                .getOrNull()
+        }
+        val block = cached ?: run {
+            val hdrFile = file("g/header")
+            val h = geoHeader
+                ?: hdrFile?.takeIf { it.exists() }?.let { hf ->
+                    runCatching { WxPack.decodeHeader(hf.readBytes()) }
+                        .onFailure { hf.delete() }
+                        .getOrNull()
+                }
                 ?: range(GEO_KEY, 0, WxPack.HEADER_LEN.toInt()).first.let { b ->
-                    writeAtomic(file("g/header"), b)
-                    WxPack.decodeHeader(b)
+                    WxPack.decodeHeader(b).also { writeAtomic(hdrFile, b) }
                 }
             geoHeader = h
             if (h.kind != WxPack.KIND_GEO || h.entryLen != 8) throw NotCovered("geo pack layout")
@@ -227,9 +253,10 @@ object WxStatic {
             val at = h.entryOffset(gby, gbx) ?: throw NotCovered("no geo block $key")
             val s = WxPack.decodeSpan(range(GEO_KEY, at, 8).first)
             if (s.isEmpty) throw NotCovered("no geo block $key")
-            range(GEO_KEY, s.off, s.len).first.also { writeAtomic(f, it) }
+            val bytes = range(GEO_KEY, s.off, s.len).first
+            WxTiles.decodeGeo(bytes).also { writeAtomic(f, bytes) }
         }
-        return WxTiles.decodeGeo(bytes).also { geos[key] = it }
+        return block.also { geos[key] = it }
     }
 
     private suspend fun inputs(
@@ -244,6 +271,7 @@ object WxStatic {
             runTile(en, ty, tx)
         } catch (_: RunChanged) {
             en = entry(ty, tx, now, force = true)
+            if (en.e.gen == 0L || en.e.tile.isEmpty) throw NotCovered("no tile $ty/$tx")
             runTile(en, ty, tx)
         }
         return Triple(tile, history(en, ty, tx, now), geo(k))
@@ -315,7 +343,14 @@ object WxStatic {
     }
 
     /** When the served run was generated (epoch seconds), or 0 if unknown. */
-    suspend fun generatedAtEpoch(): Long = runCatching { manifest().generatedAt }.getOrDefault(0L)
+    @Suppress("TooGenericExceptionCaught")
+    suspend fun generatedAtEpoch(): Long = try {
+        manifest().generatedAt
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        0L
+    }
 
     // --- Point reads derived from the packs --------------------------------
 
@@ -353,6 +388,7 @@ object WxStatic {
      * points sharing a tile cost one fetch. A point that cannot be served
      * is absent from the result, as with the old batch endpoint.
      */
+    @Suppress("TooGenericExceptionCaught")
     suspend fun currentTemperatures(
         points: List<Pair<Double, Double>>,
         nowEpoch: Long = System.currentTimeMillis() / MS_PER_S,
@@ -360,7 +396,13 @@ object WxStatic {
         if (points.isEmpty()) return emptyMap()
         val out = LinkedHashMap<Pair<Double, Double>, Double>()
         for (p in points.take(20)) {
-            val t = runCatching { currentTemperature(p.first, p.second, nowEpoch) }.getOrNull()
+            val t = try {
+                currentTemperature(p.first, p.second, nowEpoch)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
             if (t != null) out[p] = t
         }
         return out
@@ -375,6 +417,7 @@ object WxStatic {
             runTile(en, ty, tx)
         } catch (_: RunChanged) {
             en = entry(ty, tx, now, force = true)
+            if (en.e.gen == 0L || en.e.tile.isEmpty) throw NotCovered("no tile $ty/$tx")
             runTile(en, ty, tx)
         }
     }
@@ -397,11 +440,18 @@ object WxStatic {
      * its tiles hold, and the shadeable variables. Null when the point has
      * no tile. Replaces `data_spatial/<model>/latest.json` on the origin.
      */
+    @Suppress("TooGenericExceptionCaught")
     suspend fun mapMetadata(lat: Double, lon: Double, nowEpoch: Long = System.currentTimeMillis() / MS_PER_S): OmMapMetadata? =
         withContext(Dispatchers.IO) {
             if (!enabled) return@withContext null
             val (ty, tx) = WxGrid.tileOf(lat, lon, WxPack.NY, WxPack.NX, WxPack.CELLS)
-            val tile = runCatching { lock.withLock { tileAt(ty, tx, nowEpoch) } }.getOrNull() ?: return@withContext null
+            val tile = try {
+                lock.withLock { tileAt(ty, tx, nowEpoch) }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            } ?: return@withContext null
             val icon = tile.section(WxTiles.MODEL_ICON) ?: return@withContext null
             val temp = icon.variable("temperature_2m") ?: return@withContext null
             OmMapMetadata(
@@ -425,7 +475,7 @@ object WxStatic {
      * up to half a cell (~7 km) blockier. Derived series (feels/dew/
      * visibility/wind speed) use the same [WxDerive] formulas as the bundle.
      */
-    @Suppress("LongParameterList", "CyclomaticComplexMethod")
+    @Suppress("LongParameterList", "CyclomaticComplexMethod", "TooGenericExceptionCaught")
     suspend fun regionValues(
         variable: String, validTime: String,
         west: Double, south: Double, east: Double, north: Double,
@@ -433,19 +483,27 @@ object WxStatic {
         nowEpoch: Long = System.currentTimeMillis() / MS_PER_S,
     ): FloatArray? = withContext(Dispatchers.IO) {
         if (!enabled || outW <= 0 || outH <= 0) return@withContext null
+        if (!west.isFinite() || !south.isFinite() || !east.isFinite() || !north.isFinite()) return@withContext null
+        if (north <= south || east <= west) return@withContext null
         val epochH = parseHourIso(validTime) ?: return@withContext null
         val byTile = HashMap<Pair<Int, Int>, WxTiles.Tile?>()
         suspend fun tileFor(lat: Double, lon: Double): WxTiles.Tile? {
             val tt = WxGrid.tileOf(lat, lon, WxPack.NY, WxPack.NX, WxPack.CELLS)
             if (!byTile.containsKey(tt)) {
-                byTile[tt] = runCatching { lock.withLock { tileAt(tt.first, tt.second, nowEpoch) } }.getOrNull()
+                byTile[tt] = try {
+                    lock.withLock { tileAt(tt.first, tt.second, nowEpoch) }
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    null
+                }
             }
             return byTile[tt]
         }
         val merc = { latDeg: Double -> StrictMath.log(StrictMath.tan(Math.PI / 4 + Math.toRadians(latDeg) / 2)) }
         val invMerc = { y: Double -> Math.toDegrees(2 * StrictMath.atan(StrictMath.exp(y)) - Math.PI / 2) }
-        val yN = merc(north)
-        val yS = merc(south)
+        val yN = merc(north.coerceIn(-MAX_MERCATOR_LAT, MAX_MERCATOR_LAT))
+        val yS = merc(south.coerceIn(-MAX_MERCATOR_LAT, MAX_MERCATOR_LAT))
         val out = FloatArray(outW * outH) { Float.NaN }
         for (r in 0 until outH) {
             val lat = invMerc(yN + (r + 0.5) / outH * (yS - yN))

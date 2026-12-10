@@ -133,4 +133,19 @@ class WxBundleMapperTest {
         assertEquals(listOf(3.0, null), assertNotNull(f.hourly).uvIndex)
         assertEquals(listOf(3.0, null), assertNotNull(f.daily).uvIndexMax)
     }
+
+    @Test
+    fun polarDayNight_zeroSunriseSunsetMapsToEmptyString() {
+        val b = bundle().copy(
+            daily = bundle().daily!!.copy(
+                sunrise = listOf(0L, 1791402000L),
+                sunset = listOf(0L, 1791442800L),
+            ),
+        )
+        val d = assertNotNull(b.toForecastResponse().daily)
+        assertEquals("", d.sunrise[0])
+        assertEquals("", d.sunset[0])
+        assertTrue(d.sunrise[1].startsWith("2026-"))
+        assertTrue(d.sunset[1].startsWith("2026-"))
+    }
 }

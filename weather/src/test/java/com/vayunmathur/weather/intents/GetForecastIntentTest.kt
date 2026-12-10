@@ -98,6 +98,10 @@ class GetForecastIntentTest {
             WeatherForecastQuery(location = "", latitude = 10.0),
         )
         assertEquals("Invalid coordinates", loneHalf.error)
+        val badLat = GetWeatherIntent().performCalculation(LatLonInput(91.0, 0.0))
+        assertEquals("Invalid coordinates", badLat.error)
+        val nanLon = GetWeatherIntent().performCalculation(LatLonInput(10.0, Double.NaN))
+        assertEquals("Invalid coordinates", nanLon.error)
     }
 
     @Test fun forecastDtoRoundTrips() {

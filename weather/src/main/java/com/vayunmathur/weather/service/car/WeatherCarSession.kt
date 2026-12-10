@@ -17,6 +17,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * The Car App Library [Session] for weather.
@@ -79,8 +80,9 @@ class WeatherCarSession : Session() {
                 state.locations = locations
                 state.notifyChanged()
                 // Decode each location's cached forecast off the DAO snapshot.
-                // Sequential and IO-bound; the Room cache keeps it small.
-                launch(Dispatchers.IO) {
+                // Sequential and IO-bound; withContext lets collectLatest cancel
+                // superseded decodes cleanly when locations emit again.
+                withContext(Dispatchers.IO) {
                     for (location in locations) {
                         val cache = repository.getCache(
                             roundCoord(location.latitude),
@@ -94,8 +96,8 @@ class WeatherCarSession : Session() {
                             )?.let { state.putForecast(location.id, it) }
                         }
                     }
-                    launch(Dispatchers.Main.immediate) { state.notifyChanged() }
                 }
+                state.notifyChanged()
             }
         }
     }

@@ -15,6 +15,7 @@ import com.vayunmathur.weather.data.WeatherRefreshWorker
 import com.vayunmathur.weather.data.weatherJson
 import com.vayunmathur.weather.domain.SelectedDateOrTime
 import com.vayunmathur.weather.domain.roundCoord
+import com.vayunmathur.weather.widget.WeatherBlobGlanceWidget
 import com.vayunmathur.weather.widget.WeatherGlanceWidget
 import com.vayunmathur.weather.network.AirQualityResponse
 import com.vayunmathur.weather.network.ForecastResponse
@@ -23,6 +24,7 @@ import com.vayunmathur.weather.network.WxBundle
 import com.vayunmathur.weather.network.toAirQuality
 import com.vayunmathur.weather.network.toForecastResponse
 import com.vayunmathur.weather.sync.WearWeatherSync
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -187,12 +189,32 @@ class WeatherViewModel(
             current + (location.id to refreshing)
         }
         // One bundle call carries forecast + AQ (same object, zero extra I/O).
-        val bundle = runCatching { bundleFetcher(target.latitude, target.longitude) }
+        val bundle = try {
+            kotlin.Result.success(bundleFetcher(target.latitude, target.longitude))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            kotlin.Result.failure(e)
+        }
         val fetched = FetchResult(
             forecast = bundle.map { it.toForecastResponse() },
             air = bundle.map { it.toAirQuality() }.getOrNull(),
         )
         applyFetched(location, target, fetched)
+    }
+
+    @Suppress("TooGenericExceptionCaught")
+    private suspend fun updateWidgets() {
+        val app = getApplication<Application>()
+        if (FormFactor.isWatch(app)) return
+        try {
+            WeatherGlanceWidget().updateAll(app)
+            WeatherBlobGlanceWidget().updateAll(app)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Best-effort widget refresh.
+        }
     }
 
     private suspend fun applyFetched(
@@ -221,7 +243,7 @@ class WeatherViewModel(
                         fetchedAtEpochMs = now,
                     ))
                 }
-                runCatching { WeatherGlanceWidget().updateAll(getApplication<Application>()) }
+                updateWidgets()
                 com.vayunmathur.weather.sync.WearWeatherSync.get(getApplication<Application>()).onForecastRefreshed()
             }
             .onFailure { e ->
@@ -250,6 +272,7 @@ class WeatherViewModel(
         viewModelScope.launch {
             repository.deleteLocation(location)
             _forecasts.update { it - location.id }
+            updateWidgets()
             WearWeatherSync.get(getApplication<Application>()).onForecastRefreshed()
         }
     }
@@ -259,6 +282,7 @@ class WeatherViewModel(
             ordered.forEachIndexed { index, loc ->
                 if (loc.displayOrder != index) repository.setOrder(loc.id, index)
             }
+            updateWidgets()
             WearWeatherSync.get(getApplication<Application>()).onForecastRefreshed()
         }
     }
@@ -320,6 +344,7 @@ class WeatherViewModel(
                     isCurrent = true,
                 )
             )
+            updateWidgets()
             WearWeatherSync.get(app).onForecastRefreshed()
         }
     }

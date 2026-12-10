@@ -19,6 +19,7 @@ import androidx.compose.ui.res.stringResource
 import com.vayunmathur.weather.R
 import com.vayunmathur.weather.domain.mmToInches
 import java.util.Locale
+import kotlin.math.roundToInt
 
 /**
  * Precipitation amount for the resolved period (today / a selected day's
@@ -32,12 +33,12 @@ fun PrecipitationBlock(
     useInches: Boolean,
     nowcast: String?,
 ) {
+    val mm = amountMm?.takeIf { it.isFinite() } ?: 0.0
     val (value, unit) = if (useInches) {
-        val inches = mmToInches(amountMm ?: 0.0)
+        val inches = mmToInches(mm)
         String.format(Locale.US, "%.2f", inches) to "in"
     } else {
-        val mm = amountMm ?: 0.0
-        (if (mm < 10) String.format(Locale.US, "%.1f", mm) else mm.toInt().toString()) to "mm"
+        (if (mm < 10) String.format(Locale.US, "%.1f", mm) else mm.roundToInt().toString()) to "mm"
     }
 
     SquareBlock {

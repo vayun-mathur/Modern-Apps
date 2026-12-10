@@ -100,18 +100,23 @@ internal object WxTiles {
     ) {
         /** `dem::point_elev` value at block pixel (px, py). */
         fun elevation(px: Int, py: Int): Double? {
+            if (px !in 0 until GEO_PX || py !in 0 until GEO_PX) return null
             val c = elev?.getOrNull(py * GEO_PX + px) ?: return null
             return WxMath.fmax((c.toDouble() - 8_388_608.0) / 256.0, -500.0)
         }
-        fun zone(px: Int, py: Int): String? = zones.getOrNull(tz[(py / 4) * GEO_TZ + px / 4].toInt() and 0xFF)
+        fun zone(px: Int, py: Int): String? {
+            if (px !in 0 until GEO_PX || py !in 0 until GEO_PX) return null
+            return zones.getOrNull(tz[(py / 4) * GEO_TZ + px / 4].toInt() and 0xFF)
+        }
     }
 
-    class FormatException(msg: String) : Exception(msg)
+    class FormatException(msg: String, cause: Throwable? = null) : Exception(msg, cause)
 
     private class Reader(val b: ByteArray) {
         var p = 0
+        val remaining: Int get() = b.size - p
         fun take(n: Int): Int {
-            if (n < 0 || p + n > b.size) throw FormatException("truncated")
+            if (n < 0 || n > b.size - p) throw FormatException("truncated")
             val at = p
             p += n
             return at
@@ -133,20 +138,25 @@ internal object WxTiles {
     @Suppress("ThrowsCount")
     private fun unframe(magic: String, bytes: ByteArray): ByteArray {
         if (bytes.size < 14 || String(bytes, 0, 4, Charsets.US_ASCII) != magic) throw FormatException("not $magic")
-        if (bytes[4].toInt() != VERSION) throw FormatException("$magic version ${bytes[4]}")
+        val ver = bytes[4].toInt() and 0xFF
+        if (ver != VERSION) throw FormatException("$magic version $ver")
         val hdr = Reader(bytes).apply { p = 6 }
         val len = hdr.u32()
         val crc = hdr.u32()
         if (len > 64L shl 20) throw FormatException("body too large")
         val body = ByteArray(len.toInt())
-        BrotliInputStream(ByteArrayInputStream(bytes, 14, bytes.size - 14)).use { s ->
-            var off = 0
-            while (off < body.size) {
-                val n = s.read(body, off, body.size - off)
-                if (n < 0) throw FormatException("short body")
-                off += n
+        try {
+            BrotliInputStream(ByteArrayInputStream(bytes, 14, bytes.size - 14)).use { s ->
+                var off = 0
+                while (off < body.size) {
+                    val n = s.read(body, off, body.size - off)
+                    if (n < 0) throw FormatException("short body")
+                    off += n
+                }
+                if (s.read() != -1) throw FormatException("long body")
             }
-            if (s.read() != -1) throw FormatException("long body")
+        } catch (e: java.io.IOException) {
+            throw FormatException("corrupt brotli", e)
         }
         val c = CRC32().apply { update(body) }.value
         if (c != crc) throw FormatException("checksum mismatch")
@@ -172,14 +182,23 @@ internal object WxTiles {
     private fun readVar(r: Reader, ncell: Int): VarBlock {
         val name = r.str()
         val h0 = r.i64()
-        val nt = r.u32().toInt()
+        val ntLong = r.u32()
+        if (ntLong > Int.MAX_VALUE) throw FormatException("$name nt $ntLong")
+        val nt = ntLong.toInt()
         val codec = r.u8()
         val scale = r.f32()
         val offset = r.f32()
-        val dict = if (codec == CODEC_DICT) FloatArray(r.u32().toInt()) { r.f32() } else FloatArray(0)
-        val plen = r.u32().toInt()
-        if (plen != ncell * nt * 2) throw FormatException("$name payload $plen")
-        val codes = unpack(r.b, r.take(plen), ncell, nt)
+        val dict = if (codec == CODEC_DICT) {
+            val dictLen = r.u32()
+            if (dictLen > r.remaining / 4L) throw FormatException("$name dict $dictLen")
+            FloatArray(dictLen.toInt()) { r.f32() }
+        } else {
+            FloatArray(0)
+        }
+        val plenLong = r.u32()
+        val expected = ncell.toLong() * ntLong * 2L
+        if (plenLong != expected || plenLong > r.remaining.toLong()) throw FormatException("$name payload $plenLong")
+        val codes = unpack(r.b, r.take(plenLong.toInt()), ncell, nt)
         val values = when (codec) {
             CODEC_LINEAR -> FloatArray(codes.size) { k ->
                 val c = codes[k]
@@ -192,6 +211,7 @@ internal object WxTiles {
         return VarBlock(name, h0, nt, values)
     }
 
+    @Suppress("ThrowsCount")
     fun decodeTile(bytes: ByteArray): Tile {
         val r = Reader(unframe("WXT1", bytes))
         val ty = r.u16()
@@ -204,13 +224,20 @@ internal object WxTiles {
         r.i64() // CAMS run ids (debugging only)
         val sections = List(r.u8()) {
             val model = r.u8()
-            val ny = r.u32().toInt()
-            val nx = r.u32().toInt()
+            val nyLong = r.u32()
+            val nxLong = r.u32()
+            if (nyLong !in 1..Int.MAX_VALUE || nxLong !in 1..Int.MAX_VALUE) {
+                throw FormatException("section grid ${nyLong}x$nxLong")
+            }
+            val ny = nyLong.toInt()
+            val nx = nxLong.toInt()
             val j0 = r.u32().toInt()
             val i0 = r.u32().toInt()
             val nj = r.u16()
             val ni = r.u16()
-            val vars = List(r.u8()) { readVar(r, nj * ni) }
+            val ncell = nj.toLong() * ni.toLong()
+            if (ncell > Int.MAX_VALUE) throw FormatException("section cells $ncell")
+            val vars = List(r.u8()) { readVar(r, ncell.toInt()) }
             Section(model, ny, nx, j0, i0, nj, ni, vars)
         }
         val means = List(r.u8()) {
@@ -218,11 +245,14 @@ internal object WxTiles {
             val i0 = r.i64()
             val nj = r.u16()
             val ni = r.u16()
-            CellMeans(j0, i0, nj, ni, DoubleArray(nj * ni) { r.f64() })
+            val count = nj.toLong() * ni.toLong()
+            if (count > r.remaining / 8L) throw FormatException("cell means $count")
+            CellMeans(j0, i0, nj, ni, DoubleArray(count.toInt()) { r.f64() })
         }
         val zones = List(r.u8()) {
             val name = r.str()
             val n = r.u16()
+            if (n == 0) throw FormatException("empty zone $name")
             val from = LongArray(n)
             val off = IntArray(n)
             val abbr = ArrayList<String>(n)

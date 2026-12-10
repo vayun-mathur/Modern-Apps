@@ -19,6 +19,7 @@ import com.vayunmathur.weather.network.Current
 import com.vayunmathur.weather.domain.PressureUnit
 import com.vayunmathur.weather.domain.hpaToInHg
 import java.util.Locale
+import kotlin.math.roundToInt
 
 /**
  * Port of WeatherMaster's `PressureBlock`. Circular surface with two
@@ -28,11 +29,12 @@ import java.util.Locale
  */
 @Composable
 fun PressureBlock(current: Current, pressureUnit: PressureUnit) {
-    val inHg = hpaToInHg(current.pressureMsl)
-    val pressureHpa = current.pressureMsl.toInt()
+    val finite = current.pressureMsl.isFinite()
+    val inHg = if (finite) hpaToInHg(current.pressureMsl) else 0.0
+    val pressureHpa = if (finite) current.pressureMsl.roundToInt() else 0
     val (valueText, unitText) = when (pressureUnit) {
-        PressureUnit.InHg -> String.format(Locale.US, "%.2f", inHg) to "inHg"
-        PressureUnit.Hpa -> pressureHpa.toString() to "hPa"
+        PressureUnit.InHg -> (if (finite) String.format(Locale.US, "%.2f", inHg) else "—") to "inHg"
+        PressureUnit.Hpa -> (if (finite) pressureHpa.toString() else "—") to "hPa"
     }
     val progressDrawable = when (pressureUnit) {
         PressureUnit.InHg -> when {

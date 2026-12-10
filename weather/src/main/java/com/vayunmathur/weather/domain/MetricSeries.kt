@@ -130,7 +130,7 @@ fun metricValueFormatter(
     WeatherMetric.Temperature, WeatherMetric.FeelsLike, WeatherMetric.DewPoint ->
         { v -> formatTemperatureCompact(v, tempUnit) }
     WeatherMetric.Humidity, WeatherMetric.CloudCover ->
-        { v -> "${v.roundToInt()}%" }
+        { v -> if (v.isFinite()) "${v.roundToInt()}%" else "—" }
     WeatherMetric.Precipitation ->
         { v -> formatPrecipitation(v, windUnit) }
     WeatherMetric.WindSpeed, WeatherMetric.WindGusts ->
@@ -140,15 +140,17 @@ fun metricValueFormatter(
     WeatherMetric.Visibility ->
         { v -> formatVisibility(v, windUnit) }
     WeatherMetric.UvIndex ->
-        { v -> v.roundToInt().toString() }
+        { v -> if (v.isFinite()) v.roundToInt().toString() else "—" }
 }
 
-private fun formatVisibility(v: Double, windUnit: WindUnit): String =
-    if (windUnit == WindUnit.Mph) {
+private fun formatVisibility(v: Double, windUnit: WindUnit): String {
+    if (!v.isFinite()) return "—"
+    return if (windUnit == WindUnit.Mph) {
         "${metersToMiles(v).roundToInt()} mi"
     } else {
         "${(v / METERS_PER_KM).roundToInt()} km"
     }
+}
 
 /** Meters in a kilometre. */
 private const val METERS_PER_KM = 1000.0
@@ -156,12 +158,14 @@ private const val METERS_PER_KM = 1000.0
 /** Seconds in an hour (the hourly series step). */
 private const val SECONDS_PER_HOUR = 3600L
 
-private fun formatPrecipitation(v: Double, windUnit: WindUnit): String =
-    if (windUnit == WindUnit.Mph) {
+private fun formatPrecipitation(v: Double, windUnit: WindUnit): String {
+    if (!v.isFinite()) return "—"
+    return if (windUnit == WindUnit.Mph) {
         String.format(java.util.Locale.US, "%.2f in", mmToInches(v))
     } else {
         String.format(java.util.Locale.US, "%.1f mm", v)
     }
+}
 
 /** A single (time, raw value) sample. Values are in API units (°C, km/h, hPa, m, %, mm). */
 data class MetricPoint(val epochSec: Long, val value: Double)
@@ -243,7 +247,7 @@ private fun collectDayPoints(
             while (epoch <= prev) epoch += SECONDS_PER_HOUR
         }
         prevEpoch = epoch
-        val value = raw.getOrNull(i) ?: continue
+        val value = raw.getOrNull(i)?.takeIf { it.isFinite() } ?: continue
         out.add(MetricPoint(epoch, value))
     }
     return out

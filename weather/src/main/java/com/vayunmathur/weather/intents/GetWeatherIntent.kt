@@ -2,14 +2,18 @@ package com.vayunmathur.weather.intents
 
 import android.content.Context
 import com.vayunmathur.library.intents.weather.WeatherData
+import com.vayunmathur.library.network.NetworkClient
+import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.util.AssistantIntent
 import com.vayunmathur.weather.network.ForecastResponse
 import com.vayunmathur.weather.network.WeatherApi
+import com.vayunmathur.weather.network.WxStatic
 import com.vayunmathur.weather.domain.compassDirection
 import com.vayunmathur.weather.domain.locationZone
 import com.vayunmathur.weather.domain.parseLocalIsoToEpochSec
 import com.vayunmathur.weather.domain.todayIndex
 import com.vayunmathur.weather.domain.weatherConditionForCode
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.InternalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.serializer
@@ -33,9 +37,18 @@ class GetWeatherIntent : AssistantIntent<LatLonInput, WeatherData>(
     // never throw, and network plus parsing throw undocumented RuntimeExceptions.
     @Suppress("TooGenericExceptionCaught")
     override suspend fun performCalculation(input: LatLonInput): WeatherData {
+        if (!validCoordinates(input.latitude, input.longitude)) {
+            return errorWeatherData(null, "Invalid coordinates")
+        }
         return try {
+            if (baseContext != null) {
+                NetworkClient.init(this, TrustBundle.FIRST_PARTY)
+                WxStatic.init(this)
+            }
             val forecast = WeatherApi.forecast(input.latitude, input.longitude)
             forecast.toWeatherData(this, locationName = null)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             errorWeatherData(null, e.message ?: "Failed to fetch forecast")
         }

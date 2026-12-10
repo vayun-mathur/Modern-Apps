@@ -21,8 +21,13 @@ fun todayIsoDate(forecast: ForecastResponse): String {
     val fromCurrent = forecast.current?.time?.substringBefore('T')?.takeIf { it.length == 10 }
     if (fromCurrent != null) return fromCurrent
     val now = System.currentTimeMillis() / 1000
-    return kotlin.time.Instant.fromEpochSeconds(now + forecast.utcOffsetSeconds)
-        .toLocalDateTime(TimeZone.UTC).date.toString()
+    val zone = forecast.locationZone()
+    return if (zone != null) {
+        kotlin.time.Instant.fromEpochSeconds(now).toLocalDateTime(zone).date.toString()
+    } else {
+        kotlin.time.Instant.fromEpochSeconds(now + forecast.utcOffsetSeconds)
+            .toLocalDateTime(TimeZone.UTC).date.toString()
+    }
 }
 
 /** Index of today within [Daily.time], or 0 when absent. */
@@ -36,7 +41,7 @@ fun todayIndex(daily: Daily?, currentTime: String?): Int {
 /** Index of the current hour within [Hourly.time], or 0 when absent. */
 fun nowIndex(hourly: Hourly?, currentTime: String?): Int {
     if (hourly == null || hourly.time.isEmpty()) return 0
-    val hourPrefix = currentTime?.substring(0, 13)?.takeIf { it.length == 13 }
+    val hourPrefix = currentTime?.take(13)?.takeIf { it.length == 13 }
         ?: return 0
     return hourly.time.indexOfFirst { it.startsWith(hourPrefix) }.takeIf { it >= 0 } ?: 0
 }

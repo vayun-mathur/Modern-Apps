@@ -149,7 +149,13 @@ internal fun WeatherMapCameraEffects(
                     return@collectLatest
                 }
                 val tz = withContext(Dispatchers.IO) {
-                    runCatching { WeatherApi.timezoneAt(target.latitude, target.longitude) }.getOrNull()
+                    try {
+                        WeatherApi.timezoneAt(target.latitude, target.longitude)
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        null
+                    }
                 }
                 if (tz?.timezone != null) {
                     state.tzCache[key] = tz
@@ -182,27 +188,30 @@ internal fun WeatherMapDecodeEffect(state: WeatherMapState) {
 
                 val region = state.cache[key] ?: run {
                     state.loading = true
-                    val decoded = withContext(Dispatchers.IO) {
-                        val (w, h) = rasterSize(bbox)
-                        val t0 = System.currentTimeMillis()
-                        // Sampled from the R2 run tiles (nearest ICON cell;
-                        // see WxStatic.regionValues for the precision note).
-                        val values = WxStatic.regionValues(
-                            variable, validTime,
-                            bbox.west, bbox.south, bbox.east, bbox.north,
-                            w, h,
-                        )
-                        if (values == null) {
-                            Log.status("OmMap", "regionValues null for $variable $validTime")
-                            return@withContext null
+                    val decoded = try {
+                        withContext(Dispatchers.IO) {
+                            val (w, h) = rasterSize(bbox)
+                            val t0 = System.currentTimeMillis()
+                            // Sampled from the R2 run tiles (nearest ICON cell;
+                            // see WxStatic.regionValues for the precision note).
+                            val values = WxStatic.regionValues(
+                                variable, validTime,
+                                bbox.west, bbox.south, bbox.east, bbox.north,
+                                w, h,
+                            )
+                            if (values == null) {
+                                Log.status("OmMap", "regionValues null for $variable $validTime")
+                                return@withContext null
+                            }
+                            Log.status(
+                                "OmMap",
+                                "sampled $variable $validTime ${w}x$h in ${System.currentTimeMillis() - t0}ms",
+                            )
+                            DecodedRegion(values, w, h, bbox)
                         }
-                        Log.status(
-                            "OmMap",
-                            "sampled $variable $validTime ${w}x$h in ${System.currentTimeMillis() - t0}ms",
-                        )
-                        DecodedRegion(values, w, h, bbox)
+                    } finally {
+                        state.loading = false
                     }
-                    state.loading = false
                     if (decoded != null) state.cache[key] = decoded
                     decoded
                 }

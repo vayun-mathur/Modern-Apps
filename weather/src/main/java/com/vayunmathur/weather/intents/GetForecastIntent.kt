@@ -10,7 +10,10 @@ import com.vayunmathur.library.intents.weather.MAX_FORECAST_HOURS
 import com.vayunmathur.library.intents.weather.MAX_FORECAST_LOCATION_CHARS
 import com.vayunmathur.library.intents.weather.WeatherForecastData
 import com.vayunmathur.library.intents.weather.WeatherForecastQuery
+import com.vayunmathur.library.network.NetworkClient
+import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.util.AssistantIntent
+import com.vayunmathur.weather.data.GeoDatabase
 import com.vayunmathur.weather.data.SavedLocation
 import com.vayunmathur.weather.data.WeatherRepository
 import com.vayunmathur.weather.domain.nowIndex
@@ -18,6 +21,8 @@ import com.vayunmathur.weather.domain.todayIndex
 import com.vayunmathur.weather.domain.weatherConditionForCode
 import com.vayunmathur.weather.network.ForecastResponse
 import com.vayunmathur.weather.network.WeatherApi
+import com.vayunmathur.weather.network.WxStatic
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.InternalSerializationApi
 import kotlinx.serialization.serializer
 
@@ -42,6 +47,10 @@ class GetForecastIntent : AssistantIntent<WeatherForecastQuery, WeatherForecastD
     override suspend fun performCalculation(input: WeatherForecastQuery): WeatherForecastData {
         val query = validatedForecastQuery(input)
         return try {
+            if (baseContext != null) {
+                NetworkClient.init(this, TrustBundle.FIRST_PARTY)
+                WxStatic.init(this)
+            }
             forecastFor(query) ?: errorWeatherForecast(
                 query.location.takeIf { it.isNotBlank() },
                 when {
@@ -50,6 +59,8 @@ class GetForecastIntent : AssistantIntent<WeatherForecastQuery, WeatherForecastD
                     else -> "No location given"
                 },
             )
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             errorWeatherForecast(
                 query.location.takeIf { it.isNotBlank() },
@@ -65,6 +76,10 @@ class GetForecastIntent : AssistantIntent<WeatherForecastQuery, WeatherForecastD
             findSavedLocation(savedLocations(), query.location)?.let { saved ->
                 val forecast = WeatherApi.forecast(saved.latitude, saved.longitude)
                 return forecast.toWeatherForecastData(this, savedLabel(saved), query)
+            }
+            if (baseContext != null) {
+                GeoDatabase.init(this)
+                GeoDatabase.prepare()
             }
             val place = WeatherApi.geocode(query.location, limit = 1).results.firstOrNull()
                 ?: return null
@@ -82,8 +97,14 @@ class GetForecastIntent : AssistantIntent<WeatherForecastQuery, WeatherForecastD
         return forecast.toWeatherForecastData(this, locationName = null, query)
     }
 
-    private suspend fun savedLocations(): List<SavedLocation> =
-        runCatching { WeatherRepository.get(this).getLocations() }.getOrDefault(emptyList())
+    @Suppress("TooGenericExceptionCaught")
+    private suspend fun savedLocations(): List<SavedLocation> = try {
+        if (baseContext == null) emptyList() else WeatherRepository.get(this).getLocations()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        emptyList()
+    }
 }
 
 /**

@@ -10,6 +10,8 @@ import androidx.car.app.model.Pane
 import androidx.car.app.model.PaneTemplate
 import androidx.car.app.model.Row
 import androidx.car.app.model.Template
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
 import com.vayunmathur.weather.data.SavedLocation
 import com.vayunmathur.weather.domain.TemperatureUnit
 import com.vayunmathur.weather.domain.compassDirection
@@ -17,6 +19,7 @@ import com.vayunmathur.weather.domain.formatTemperature
 import com.vayunmathur.weather.domain.formatTemperatureCompact
 import com.vayunmathur.weather.domain.formatWind
 import com.vayunmathur.weather.domain.WindUnit
+import com.vayunmathur.weather.domain.todayIndex
 import com.vayunmathur.weather.domain.weatherConditionForCode
 import androidx.core.graphics.drawable.IconCompat
 import java.time.LocalDate
@@ -40,8 +43,15 @@ class WeatherCarDetailScreen(
     private val state: WeatherCarState,
 ) : Screen(carContext) {
 
+    private val observer: () -> Unit = { invalidate() }
+
     init {
-        state.observe { invalidate() }
+        state.observe(observer)
+        lifecycle.addObserver(object : DefaultLifecycleObserver {
+            override fun onDestroy(owner: LifecycleOwner) {
+                state.unobserve(observer)
+            }
+        })
     }
 
     override fun onGetTemplate(): Template {
@@ -103,8 +113,9 @@ class WeatherCarDetailScreen(
         val daily = snapshot.forecast.daily ?: return
         val limit = paneLimit()
         val days = daily.time.size
+        val start = todayIndex(daily, snapshot.forecast.current?.time)
         var rows = if (snapshot.forecast.current != null) 1 else 0
-        for (i in 0 until days) {
+        for (i in start until days) {
             val row = takeDayRow(daily, i, snapshot.forecast.current?.time, rows, limit) ?: break
             pane.addRow(row)
             rows++

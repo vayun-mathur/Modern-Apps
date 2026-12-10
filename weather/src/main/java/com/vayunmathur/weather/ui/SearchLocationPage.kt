@@ -55,8 +55,15 @@ fun SearchLocationPage(backStack: NavBackStack<Route>, viewModel: WeatherViewMod
                         emit(emptyList<GeocodingResult>())
                     } else {
                         searching = true
-                        val res = runCatching { WeatherApi.geocode(q).results }.getOrDefault(emptyList())
-                        searching = false
+                        val res = try {
+                            WeatherApi.geocode(q).results
+                        } catch (e: kotlinx.coroutines.CancellationException) {
+                            throw e
+                        } catch (_: Exception) {
+                            emptyList()
+                        } finally {
+                            searching = false
+                        }
                         emit(res)
                     }
                 }
@@ -67,20 +74,18 @@ fun SearchLocationPage(backStack: NavBackStack<Route>, viewModel: WeatherViewMod
     LaunchedEffect(results) {
         temps = emptyMap()
         if (results.isEmpty()) return@LaunchedEffect
-        // One batch call for all rows (P4) instead of N parallel
-        // currentTemperature calls. Render path untouched.
-        val batch = runCatching {
+        val batch = try {
             WeatherApi.currentTemperatures(results.map { it.latitude to it.longitude })
-        }.getOrDefault(emptyMap())
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            emptyMap()
+        }
         temps = results.associate { r ->
-            // Match by coordinate (batch keys are rounded server-side; fall
-            // back to per-point lookup for any row the batch omitted).
             val t = batch.entries.firstOrNull { (key, _) ->
                 kotlin.math.abs(key.first - r.latitude) < 0.005 &&
                     kotlin.math.abs(key.second - r.longitude) < 0.005
-            }?.value ?: runCatching {
-                WeatherApi.currentTemperature(r.latitude, r.longitude)
-            }.getOrNull()
+            }?.value
             r.id to t
         }
     }

@@ -2,6 +2,8 @@ package com.vayunmathur.weather.data
 
 import android.content.Context
 import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.network.NetworkClient
+import com.vayunmathur.library.network.TrustBundle
 import androidx.glance.appwidget.updateAll
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
@@ -18,6 +20,7 @@ import com.vayunmathur.weather.network.toAirQuality
 import com.vayunmathur.weather.network.toForecastResponse
 import com.vayunmathur.weather.platform.FormFactor
 import com.vayunmathur.weather.sync.WearWeatherSync
+import kotlinx.coroutines.CancellationException
 import java.util.concurrent.TimeUnit
 
 /** Background worker performing weather refresh. */
@@ -31,6 +34,7 @@ class WeatherRefreshWorker(
     @Suppress("TooGenericExceptionCaught")
     override suspend fun doWork(): Result {
         return try {
+            NetworkClient.init(context, TrustBundle.FIRST_PARTY)
             val repo = WeatherRepository.get(context)
             WxStatic.init(context)
             val locations = repo.getLocations()
@@ -42,16 +46,20 @@ class WeatherRefreshWorker(
                     val forecast = bundle.toForecastResponse()
                     val airQuality = bundle.toAirQuality()
                     repo.writeForecastCache(location.latitude, location.longitude, forecast, airQuality)
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     Log.status(TAG, "Failed to refresh weather for ${location.name}: ${e.message}")
                 }
             }
             if (!FormFactor.isWatch(context)) {
                 WearWeatherSync.get(context).awaitBoundAndPublish()
+                WeatherGlanceWidget().updateAll(context)
+                WeatherBlobGlanceWidget().updateAll(context)
             }
-            WeatherGlanceWidget().updateAll(context)
-            WeatherBlobGlanceWidget().updateAll(context)
             Result.success()
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.error(TAG, "Weather refresh failed", e)
             Result.retry()

@@ -16,6 +16,8 @@ import com.vayunmathur.weather.domain.TemperatureUnit
 import com.vayunmathur.weather.domain.formatTemperatureCompact
 import com.vayunmathur.weather.domain.weatherConditionForCode
 import androidx.core.graphics.drawable.IconCompat
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
 
 /**
  * Saved locations list: every pinned place plus the device-location row.
@@ -32,8 +34,15 @@ class WeatherCarLocationsScreen(
     private val state: WeatherCarState,
 ) : Screen(carContext) {
 
+    private val observer: () -> Unit = { invalidate() }
+
     init {
-        state.observe { invalidate() }
+        state.observe(observer)
+        lifecycle.addObserver(object : DefaultLifecycleObserver {
+            override fun onDestroy(owner: LifecycleOwner) {
+                state.unobserve(observer)
+            }
+        })
     }
 
     override fun onGetTemplate(): Template {

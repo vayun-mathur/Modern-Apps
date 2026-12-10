@@ -162,4 +162,20 @@ class WeatherWorkerAndWidgetTest {
         repo.writeForecastCache(52.5, 13.4, ForecastResponse(latitude = 52.5, longitude = 13.4), fetchedAtEpochMs = 2L)
         assertNull(loadWeatherSnapshot(ctx))
     }
+
+    @Test fun widgetSnapshotSkipsNonFiniteTemperature() = runTest {
+        repo.insertLocation(loc("GPS", current = true, lat = 52.5, lon = 13.4))
+        repo.insertLocation(loc("Paris", lat = 48.85, lon = 2.35))
+        // Inject raw JSON with NaN-equivalent? ForecastResponse uses Double, test via in-memory NaN serialized with special values or direct fallback.
+        val nanForecast = """{"latitude":52.5,"longitude":13.4,"current":{"time":"2026-07-15T14:30","temperature_2m":"NaN","apparent_temperature":20.0,"relative_humidity_2m":50,"weather_code":1,"wind_speed_10m":5.0,"wind_direction_10m":90}}"""
+        repo.upsertCache(
+            WeatherCache(
+                latRounded = roundCoord(52.5), lonRounded = roundCoord(13.4),
+                forecastJson = nanForecast, fetchedAtEpochMs = 1L,
+            ),
+        )
+        repo.writeForecastCache(48.85, 2.35, forecastAt(22.0, code = 0), fetchedAtEpochMs = 3000L)
+        val snap = assertNotNull(loadWeatherSnapshot(ctx))
+        assertEquals(22.0, snap.temperatureCelsius)
+    }
 }

@@ -16,6 +16,9 @@ import com.vayunmathur.weather.R
 import com.vayunmathur.weather.platform.LocationProvider
 import com.vayunmathur.weather.platform.WeatherViewModel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+
+private const val LOCATION_FIX_TIMEOUT_MS = 8_000L
 
 /**
  * Composable helper that provides a device-location request action with
@@ -37,13 +40,18 @@ internal fun rememberRequestDeviceLocation(
     val fetchLocation: () -> Unit = {
         loading = true
         scope.launch {
-            val loc = LocationProvider.currentLocation(context)
-            if (loc != null) {
-                viewModel.setCurrentLocation(currentLocationLabel, loc.latitude, loc.longitude)
-            } else {
-                messenger.show(couldntDetermineMsg)
+            try {
+                val loc = withTimeoutOrNull(LOCATION_FIX_TIMEOUT_MS) {
+                    LocationProvider.currentLocation(context)
+                }
+                if (loc != null) {
+                    viewModel.setCurrentLocation(currentLocationLabel, loc.latitude, loc.longitude)
+                } else {
+                    messenger.show(couldntDetermineMsg)
+                }
+            } finally {
+                loading = false
             }
-            loading = false
         }
     }
 

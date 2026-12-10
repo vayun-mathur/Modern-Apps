@@ -1,6 +1,7 @@
 package com.vayunmathur.weather.data
 
 import android.content.Context
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
@@ -14,7 +15,10 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import java.io.IOException
 
-private val Context.weatherDataStore by preferencesDataStore(name = "weather")
+private val Context.weatherDataStore by preferencesDataStore(
+    name = "weather",
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+)
 
 /**
  * The app's only preferences owner. The settings page binds through

@@ -56,8 +56,9 @@ fun WearLocationScreen(
     val loc = s.locations.firstOrNull { it.locationId == locationId } ?: s.locations.firstOrNull()
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
-    val tempUnit = remember { systemWearTemperatureUnit() }
-    val windUnit = remember { systemWearWindUnit() }
+    val cfg = androidx.compose.ui.platform.LocalConfiguration.current
+    val tempUnit = remember(cfg) { systemWearTemperatureUnit() }
+    val windUnit = remember(cfg) { systemWearWindUnit() }
     val is24Hour = rememberUse24Hour()
     WearLocationContent(
         location = loc,

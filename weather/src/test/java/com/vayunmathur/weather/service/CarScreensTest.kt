@@ -120,4 +120,45 @@ class CarScreensTest {
         state.putForecast(3L, decoded)
         assertTrue(state.forecastFor(3L)!!.forecast.daily!!.time.size == 2)
     }
+
+    @Test fun detailPaneStartsAtTodayNotPastHistory() {
+        val state = WeatherCarState()
+        state.locations = listOf(loc())
+        val withHistory = ForecastResponse(
+            latitude = 52.5,
+            longitude = 13.4,
+            current = Current(
+                time = "2026-07-15T14:30", temperature = 25.0, apparentTemperature = 26.0,
+                relativeHumidity = 50, weatherCode = 2, windSpeed = 10.0, windDirection = 90,
+            ),
+            daily = Daily(
+                time = listOf(
+                    "2026-07-08", "2026-07-09", "2026-07-10", "2026-07-11",
+                    "2026-07-12", "2026-07-13", "2026-07-14",
+                    "2026-07-15", "2026-07-16",
+                ),
+                temperatureMax = List(9) { 20.0 + it },
+                temperatureMin = List(9) { 10.0 + it },
+                weatherCode = List(9) { 2 },
+                precipitationProbabilityMax = List(9) { 10 },
+            ),
+        )
+        state.putForecast(1L, CarForecast(withHistory, fetchedAtEpochMs = 5L))
+        val template = WeatherCarDetailScreen(carContext(), 1L, state).onGetTemplate() as PaneTemplate
+        val rows = template.pane.rows
+        // Row 0 is "Now ...", Row 1 must be "Today" (2026-07-15), NOT 2026-07-08.
+        assertTrue(rows.size >= 3, "expected Now + Today + Tomorrow, got ${rows.size}")
+        assertTrue(rows[1].title?.toString() == "Today", "expected Today, got ${rows[1].title}")
+    }
+
+    @Test fun carStateUnobserveRemovesListener() {
+        val state = WeatherCarState()
+        var calls = 0
+        val obs: () -> Unit = { calls++ }
+        state.observe(obs)
+        state.notifyChanged()
+        state.unobserve(obs)
+        state.notifyChanged()
+        assertTrue(calls == 1, "expected 1 call after unobserve, got $calls")
+    }
 }

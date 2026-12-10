@@ -1,8 +1,13 @@
 package com.vayunmathur.weather.intents
 
 import com.vayunmathur.library.intents.weather.WeatherData
+import com.vayunmathur.library.network.NetworkClient
+import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.util.AssistantIntent
+import com.vayunmathur.weather.data.GeoDatabase
 import com.vayunmathur.weather.network.WeatherApi
+import com.vayunmathur.weather.network.WxStatic
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.InternalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.serializer
@@ -27,6 +32,12 @@ class GetWeatherByNameIntent : AssistantIntent<LocationQueryInput, WeatherData>(
     @Suppress("TooGenericExceptionCaught")
     override suspend fun performCalculation(input: LocationQueryInput): WeatherData {
         return try {
+            if (baseContext != null) {
+                NetworkClient.init(this, TrustBundle.FIRST_PARTY)
+                WxStatic.init(this)
+                GeoDatabase.init(this)
+                GeoDatabase.prepare()
+            }
             val matches = WeatherApi.geocode(input.name, limit = 1).results
             val place = matches.firstOrNull()
                 ?: return errorWeatherData(input.name, "No location matched '${input.name}'")
@@ -35,6 +46,8 @@ class GetWeatherByNameIntent : AssistantIntent<LocationQueryInput, WeatherData>(
                 .filter { it.isNotBlank() }
                 .joinToString(", ")
             forecast.toWeatherData(this, locationName = label.ifBlank { place.name })
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             errorWeatherData(input.name, e.message ?: "Failed to fetch forecast")
         }

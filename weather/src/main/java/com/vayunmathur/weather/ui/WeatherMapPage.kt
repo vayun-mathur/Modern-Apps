@@ -182,7 +182,7 @@ fun WeatherMapPage(
                 }
                 if (times.size > 1) {
                     Slider(
-                        value = state.timeIndex.toFloat(),
+                        value = state.timeIndex.coerceIn(0, times.size - 1).toFloat(),
                         onValueChange = {
                             state.userScrubbed = true
                             state.timeIndex = it.roundToInt().coerceIn(0, times.size - 1)

@@ -165,4 +165,36 @@ class WxTilesPackTest {
         assertTrue(days.first <= days.last)
         assertTrue(days.all { it < 20770L })
     }
+
+    @Test fun decodeSpanRejectsShortInput() {
+        assertFailsWith<IllegalArgumentException> { WxPack.decodeSpan(ByteArray(0)) }
+        assertFailsWith<IllegalArgumentException> { WxPack.decodeSpan(ByteArray(7)) }
+    }
+
+    @Test fun geoBlockRejectsOutOfBoundsPixels() {
+        val gb = WxTiles.GeoBlock(
+            0, 0, 0,
+            listOf("UTC"),
+            ByteArray(256),
+            IntArray(64 * 64) { 8_388_608 },
+        )
+        assertNull(gb.elevation(-1, 0))
+        assertNull(gb.elevation(64, 0))
+        assertNull(gb.elevation(0, -1))
+        assertNull(gb.elevation(0, 64))
+        assertNull(gb.zone(-1, 0))
+        assertNull(gb.zone(64, 0))
+        assertNull(gb.zone(0, -1))
+        assertNull(gb.zone(0, 64))
+    }
+
+    @Test fun decodeTileWrapsCorruptBrotliAsFormatException() {
+        // Valid WXT1 header claiming 16-byte body, followed by invalid brotli payload.
+        val bytes = ByteArray(14 + 8)
+        "WXT1".toByteArray().copyInto(bytes, 0)
+        bytes[4] = 1
+        bytes[6] = 16 // body len = 16
+        for (i in 14 until bytes.size) bytes[i] = 0xFF.toByte()
+        assertFailsWith<WxTiles.FormatException> { WxTiles.decodeTile(bytes) }
+    }
 }

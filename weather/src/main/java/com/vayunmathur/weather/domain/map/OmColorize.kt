@@ -14,8 +14,10 @@ import com.vayunmathur.weather.domain.ColorStop
  * here are fully opaque.
  */
 fun colorizeToBitmap(values: FloatArray, w: Int, h: Int, ramp: List<ColorStop>): ImageBitmap {
+    require(w > 0 && h > 0) { "invalid bitmap dimensions ${w}x$h" }
     val pixels = IntArray(w * h)
-    for (i in values.indices) {
+    val count = minOf(values.size, pixels.size)
+    for (i in 0 until count) {
         pixels[i] = rampColor(values[i], ramp)
     }
     val bitmap = createBitmap(w, h)
@@ -23,9 +25,9 @@ fun colorizeToBitmap(values: FloatArray, w: Int, h: Int, ramp: List<ColorStop>):
     return bitmap.asImageBitmap()
 }
 
-/** ARGB color for a raw metric [value] on [ramp]; transparent when NaN. */
+/** ARGB color for a raw metric [value] on [ramp]; transparent when non-finite. */
 private fun rampColor(value: Float, ramp: List<ColorStop>): Int {
-    if (value.isNaN() || ramp.isEmpty()) return 0
+    if (!value.isFinite() || ramp.isEmpty()) return 0
     val v = value.toDouble()
     if (v <= ramp.first().value) return ramp.first().color.toArgb()
     if (v >= ramp.last().value) return ramp.last().color.toArgb()
@@ -33,7 +35,8 @@ private fun rampColor(value: Float, ramp: List<ColorStop>): Int {
         val hi = ramp[i]
         if (v <= hi.value) {
             val lo = ramp[i - 1]
-            val t = ((v - lo.value) / (hi.value - lo.value)).toFloat()
+            val span = hi.value - lo.value
+            val t = if (span == 0.0) 0f else ((v - lo.value) / span).toFloat()
             return lerpArgb(lo.color.toArgb(), hi.color.toArgb(), t)
         }
     }

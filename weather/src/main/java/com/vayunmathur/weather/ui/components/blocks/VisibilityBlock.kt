@@ -27,10 +27,10 @@ import kotlin.math.roundToInt
  */
 @Composable
 fun VisibilityBlock(current: Current, useMiles: Boolean = false) {
-    val (value, unit) = if (useMiles) {
-        metersToMiles(current.visibility).roundToInt() to "mi"
-    } else {
-        (current.visibility / 1000).roundToInt() to "km"
+    val (valueText, unit) = when {
+        !current.visibility.isFinite() -> "—" to if (useMiles) "mi" else "km"
+        useMiles -> metersToMiles(current.visibility).roundToInt().toString() to "mi"
+        else -> (current.visibility / 1000).roundToInt().toString() to "km"
     }
     CircularStatBlock {
         Image(
@@ -47,7 +47,7 @@ fun VisibilityBlock(current: Current, useMiles: Boolean = false) {
             )
         }
         Text(
-            text = value.toString(),
+            text = valueText,
             style = MaterialTheme.typography.displayMediumEmphasized,
             modifier = Modifier.align(Alignment.Center).offset(y = 8.dp),
             color = MaterialTheme.colorScheme.onSurface,

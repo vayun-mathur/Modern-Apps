@@ -16,22 +16,37 @@ fun precipitationNowcast(
     minutely15: Minutely15?,
     utcOffsetSeconds: Int,
     timeZone: kotlinx.datetime.TimeZone? = null,
+    nowEpochSec: Long = System.currentTimeMillis() / 1000,
 ): String? {
     val series = minutely15 ?: return null
     if (series.time.isEmpty() || series.precipitation.isEmpty()) return null
 
-    val now = System.currentTimeMillis() / 1000
+    val now = nowEpochSec
     val horizon = now + 2 * 3600
 
     data class Slot(val epoch: Long, val precip: Double)
-    val slots = series.time.indices.mapNotNull { i ->
+    val slots = ArrayList<Slot>(series.time.size)
+    var prevEpoch: Long? = null
+    for (i in series.time.indices) {
         // Zone-aware when the IANA zone resolves (the offset in force at
         // that local time); the fetch-time offset is the fallback.
-        val epoch = (timeZone?.let { parseLocalIsoToEpochSec(series.time[i], it) }
-            ?: parseLocalIsoToEpochSec(series.time[i], utcOffsetSeconds)) ?: return@mapNotNull null
-        Slot(epoch, series.precipitation.getOrNull(i) ?: 0.0)
+        var epoch = (timeZone?.let { parseLocalIsoToEpochSec(series.time[i], it) }
+            ?: parseLocalIsoToEpochSec(series.time[i], utcOffsetSeconds)) ?: continue
+        // On DST fall-back, repeated local 15-min slots parse to the earlier
+        // instant; push them forward strictly past the previous slot so the
+        // second occurrence lands on its true post-transition epoch.
+        val prev = prevEpoch
+        if (prev != null) {
+            while (epoch <= prev) epoch += SLOT_SECONDS
+        }
+        prevEpoch = epoch
+        val precip = series.precipitation.getOrNull(i)?.takeIf { it.isFinite() } ?: 0.0
+        slots.add(Slot(epoch, precip))
     }
     if (slots.isEmpty()) return null
+    // Stale or future-only series with no slot covering now..horizon has no usable data.
+    val hasCoverage = slots.any { it.epoch >= now - SLOT_SECONDS && it.epoch <= horizon }
+    if (!hasCoverage) return null
     // Slot covering "now" (each slot spans 15 min).
     val currentSlot = slots.lastOrNull { it.epoch <= now }
     if (currentSlot != null && currentSlot.epoch >= now - SLOT_SECONDS && currentSlot.precip > 0.0) {

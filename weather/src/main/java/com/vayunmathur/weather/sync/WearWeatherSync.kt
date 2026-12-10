@@ -191,8 +191,9 @@ class WearWeatherSync private constructor(context: Context) {
             sent
         }
 
+    @Suppress("TooGenericExceptionCaught")
     private suspend fun buildSnapshot(nowEpochMs: Long = System.currentTimeMillis()): WearWeatherSnapshot? =
-        runCatching {
+        try {
             val repo = WeatherRepository.get(appContext)
             val locs = repo.getLocations()
             val cachesByLocation =
@@ -201,7 +202,14 @@ class WearWeatherSync private constructor(context: Context) {
                 }
             val effectiveNow = maxOf(nowEpochMs, _state.value.lastPublishedAtMillis ?: 0L)
             buildSnapshotFromData(locs, cachesByLocation, effectiveNow)
-        }.onFailure { Log.status(TAG, "build failed: ${it.message}") }.getOrNull()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.status(TAG, "build failed: ${itMessage(e)}")
+            null
+        }
+
+    private fun itMessage(e: Exception): String = e.message ?: e::class.simpleName.orEmpty()
 }
 
 /**

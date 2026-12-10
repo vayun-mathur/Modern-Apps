@@ -35,7 +35,7 @@ import kotlin.math.roundToInt
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun UvIndexBlock(uvIndex: Double?) {
-    val v = uvIndex?.roundToInt()
+    val v = uvIndex?.takeIf { it.isFinite() }?.roundToInt()
     val activeLevel: Int = when {
         v == null -> -1
         v < 3 -> 0      // Low

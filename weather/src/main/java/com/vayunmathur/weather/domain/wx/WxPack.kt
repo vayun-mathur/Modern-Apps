@@ -98,9 +98,10 @@ internal object WxPack {
 
     fun decodeHeader(b: ByteArray): Header {
         require(b.size >= HEADER_LEN && String(b, 0, 4, Charsets.US_ASCII) == "WXP1") { "not a WXP1 pack" }
-        require(b[4].toInt() == 1) { "pack version ${b[4]}" }
+        val version = b[4].toInt() and 0xFF
+        require(version == 1) { "pack version $version" }
         return Header(
-            kind = b[5].toInt(),
+            kind = b[5].toInt() and 0xFF,
             entryLen = le16(b, 6),
             ky0 = le16(b, 40),
             kx0 = le16(b, 42),
@@ -110,5 +111,8 @@ internal object WxPack {
     }
 
     /** A geo entry (8-byte span). */
-    fun decodeSpan(b: ByteArray): Span = span(le64(b, 0))
+    fun decodeSpan(b: ByteArray): Span {
+        require(b.size >= 8) { "short span" }
+        return span(le64(b, 0))
+    }
 }
