@@ -17,6 +17,7 @@ import com.vayunmathur.library.util.DailyStreakReporter
 import com.vayunmathur.library.work.DailyPuzzleReminder
 import com.vayunmathur.library.work.DailyReminderSettings
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -89,6 +90,7 @@ class WordMakerViewModel(application: Application) : AndroidViewModel(applicatio
 
     @Volatile
     private var levelGenerator: CompetitiveLevelGenerator? = null
+    private var competitiveLoadJob: Job? = null
 
     private val _competitiveLevelNumber = MutableStateFlow(0)
     val competitiveLevelNumber: StateFlow<Int> = _competitiveLevelNumber.asStateFlow()
@@ -221,12 +223,19 @@ class WordMakerViewModel(application: Application) : AndroidViewModel(applicatio
         // Auto-count words that become fully filled in by their crossing words, so the player
         // never has to retrace a word that is already complete on the board.
         viewModelScope.launch {
-            combine(crosswordData, foundWords) { data, found -> data to found }
-                .collect { (data, found) ->
+            combine(gameMode, crosswordData, foundWords) { mode, data, found -> Triple(mode, data, found) }
+                .collect { (mode, data, found) ->
                     if (data == null) return@collect
+                    // Ensure data belongs to the active mode before crediting words to that mode.
+                    val expected = when (mode) {
+                        GameMode.COMPETITIVE -> _competitiveCrossword.value
+                        GameMode.DAILY -> _dailyCrossword.value
+                        GameMode.CASUAL -> _casualCrossword.value
+                    }
+                    if (data !== expected) return@collect
                     val incidental = data.incidentalWords(found)
                     if (incidental.isEmpty()) return@collect
-                    when (gameMode.value) {
+                    when (mode) {
                         GameMode.COMPETITIVE ->
                             _competitiveFoundWords.value = _competitiveFoundWords.value + incidental
                         GameMode.DAILY -> incidental.forEach { levelDataStore.addDailyFoundWord(it) }
@@ -318,20 +327,28 @@ class WordMakerViewModel(application: Application) : AndroidViewModel(applicatio
 
     /** Generates a fresh competitive layout on the fly, resets its found words and restarts the timer. */
     override fun loadNextCompetitiveLevel() {
-        viewModelScope.launch {
+        competitiveLoadJob?.cancel()
+        _competitiveActive.value = true
+        _competitiveResult.value = null
+        _competitiveDeadline.value = 0L
+        // Show the loading spinner while the next board is generated.
+        _competitiveCrossword.value = null
+        _competitiveFoundWords.value = emptySet()
+        _competitiveBonusWords.value = emptySet()
+        competitiveLoadJob = viewModelScope.launch {
             val ctx = getApplication<Application>()
-            _competitiveActive.value = true
-            _competitiveResult.value = null
-            // Show the loading spinner while the next board is generated.
-            _competitiveCrossword.value = null
-            _competitiveFoundWords.value = emptySet()
-            _competitiveBonusWords.value = emptySet()
             val data = withContext(Dispatchers.Default) {
                 resolveGenerator(ctx).generate()
             }
+            if (!_competitiveActive.value) return@launch
             _competitiveCrossword.value = data
             if (gameMode.value == GameMode.COMPETITIVE) {
                 _error.value = if (data == null) ctx.getString(R.string.error_parse_level) else null
+            }
+            if (data == null) {
+                _competitiveActive.value = false
+                _competitiveDeadline.value = 0L
+                return@launch
             }
             _competitiveLevelNumber.value = _competitiveLevelNumber.value + 1
             _competitiveDeadline.value =
@@ -345,6 +362,7 @@ class WordMakerViewModel(application: Application) : AndroidViewModel(applicatio
         // reset land after a loadNextCompetitiveLevel() started in the
         // new mode, clearing its active flag (and leaving its board
         // permanently "inactive", which the retry/tap flows poll for).
+        competitiveLoadJob?.cancel()
         _competitiveActive.value = false
         _competitiveResult.value = null
         _competitiveDeadline.value = 0L
@@ -387,22 +405,24 @@ class WordMakerViewModel(application: Application) : AndroidViewModel(applicatio
      */
     fun onCompetitiveWin() {
         if (!_competitiveActive.value) return
+        val delta = difficulty.value.winDelta
         _competitiveActive.value = false
         _competitiveDeadline.value = 0L
         viewModelScope.launch {
-            levelDataStore.addToCompetitiveScore(difficulty.value.winDelta)
-            _competitiveResult.value = CompetitiveResult(won = true, delta = difficulty.value.winDelta)
+            levelDataStore.addToCompetitiveScore(delta)
+            _competitiveResult.value = CompetitiveResult(won = true, delta = delta)
         }
     }
 
     /** Timer ran out: deduct points and return to the lobby. First terminal report wins; see [onCompetitiveWin]. */
     override fun onCompetitiveTimeout() {
         if (!_competitiveActive.value) return
+        val delta = -difficulty.value.lossDelta
         _competitiveActive.value = false
         _competitiveDeadline.value = 0L
         viewModelScope.launch {
-            levelDataStore.addToCompetitiveScore(-difficulty.value.lossDelta)
-            _competitiveResult.value = CompetitiveResult(won = false, delta = -difficulty.value.lossDelta)
+            levelDataStore.addToCompetitiveScore(delta)
+            _competitiveResult.value = CompetitiveResult(won = false, delta = delta)
         }
     }
 
