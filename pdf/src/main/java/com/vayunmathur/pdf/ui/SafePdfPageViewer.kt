@@ -15,11 +15,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -77,6 +79,15 @@ internal fun SafePdfPageViewer(
     scroll.ratioAt = { doc?.knownAspectRatio(it) }
     // Page-granular: recompose the list only when the composed window changes.
     val window by remember { derivedStateOf { scroll.composedRange(zoom.zoom) } }
+
+    val scrollableState = rememberScrollableState { delta -> scroll.scrollByScreen(delta, zoom.zoom) }
+    LaunchedEffect(scrollableState, scroll) {
+        try {
+            snapshotFlow { scrollableState.isScrollInProgress }.collect { scroll.isScrolling = it }
+        } finally {
+            scroll.isScrolling = false
+        }
+    }
 
     // Plain outer box: the zoom transform below must not scale the page
     // scrubber, so the scrubber lives here as an unzoomed overlay.
@@ -140,7 +151,7 @@ internal fun SafePdfPageViewer(
                 .scrollable(
                     orientation = Orientation.Vertical,
                     enabled = !zoom.multiTouch,
-                    state = rememberScrollableState { delta -> scroll.scrollByScreen(delta, zoom.zoom) },
+                    state = scrollableState,
                 )
                 .graphicsLayer {
                     scaleX = zoom.zoom
@@ -246,7 +257,7 @@ internal fun SafePdfPageViewer(
                 }
             }
         }
-        // Draggable page-number scrubber on the right edge; always visible.
+        // Draggable page-number scrubber on the right edge; auto-hides when idle and reappears while scrolling.
         if (state.pageCount > 1) {
             PdfPageScroller(
                 scroll = scroll,

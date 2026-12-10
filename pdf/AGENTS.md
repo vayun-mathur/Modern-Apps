@@ -49,6 +49,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/pdf/ui/SafePdfViewerLoad.kt
 - com/vayunmathur/pdf/ui/SafePdfViewerDialogs.kt
 - com/vayunmathur/pdf/ui/SafePdfPageViewer.kt
+- com/vayunmathur/pdf/ui/PdfPageScroller.kt — draggable right-edge page-number scrubber; auto-hides after 1.5s of scroll inactivity and reappears while scrolling or dragging
 - com/vayunmathur/pdf/ui/SafePdfPageCanvas.kt
 - com/vayunmathur/pdf/ui/SafePdfPageItem.kt
 - com/vayunmathur/pdf/ui/PdfViewerWideLayout.kt

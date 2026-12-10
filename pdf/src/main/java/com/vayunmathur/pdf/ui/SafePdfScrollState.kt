@@ -34,6 +34,7 @@ internal const val FALLBACK_PAGE_RATIO = 612f / 792f
 internal class SafePdfScrollState {
     var viewportSize by mutableStateOf(IntSize.Zero)
     var scrollPx by mutableFloatStateOf(0f)
+    var isScrolling by mutableStateOf(false)
     var pageCount by mutableIntStateOf(0)
     var ratioAt: (Int) -> Float? = { null }
     private val measuredHeights = mutableStateMapOf<Int, Int>()
