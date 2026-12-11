@@ -49,11 +49,12 @@ internal fun LogViewerPage(
         if (state.unavailable && state.unavailableMessageRes == null) onFinish()
     }
 
-    val backStack = rememberLoadingNavBackStack<Route>(
-        loading = Route.Loading,
-        ready = hasLoaded,
-        target = { Route.Viewer },
-    )
+    val backStack =
+        rememberLoadingNavBackStack<Route>(
+            loading = Route.Loading,
+            ready = hasLoaded,
+            target = { Route.Viewer },
+        )
     // XR: spatial panel on headsets, direct render everywhere else. This
     // page hosts the navigation for both entry activities, so one wrap
     // covers every viewer surface.

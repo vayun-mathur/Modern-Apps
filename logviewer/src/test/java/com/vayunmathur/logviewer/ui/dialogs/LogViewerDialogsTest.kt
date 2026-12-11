@@ -18,7 +18,6 @@ import kotlin.test.assertNull
 
 @RunWith(AndroidJUnit4::class)
 class LogViewerDialogsTest {
-
     @get:Rule
     val composeRule = createComposeRule()
 
@@ -118,9 +117,11 @@ class LogViewerDialogsTest {
         // The field is empty, so target it through its hint-less editable node by text entry
         // on the dialog's text field: use the Apply flow after typing via the root field.
         composeRule.onNodeWithText("Set filter").assertIsDisplayed()
-        composeRule.onNode(
-            androidx.compose.ui.test.hasSetTextAction(),
-        ).performTextReplacement(atCap)
+        composeRule
+            .onNode(
+                androidx.compose.ui.test
+                    .hasSetTextAction(),
+            ).performTextReplacement(atCap)
         composeRule.onNodeWithText("Apply").performClick()
         assertEquals(atCap, confirmed)
     }
@@ -159,10 +160,18 @@ class LogViewerDialogsTest {
                 )
             }
         }
-        composeRule.onNode(androidx.compose.ui.test.hasSetTextAction()).performTextReplacement("[")
+        composeRule
+            .onNode(
+                androidx.compose.ui.test
+                    .hasSetTextAction(),
+            ).performTextReplacement("[")
         composeRule.onNodeWithText("Invalid regular expression").assertIsDisplayed()
         composeRule.onNodeWithText("Apply").assertIsNotEnabled()
-        composeRule.onNode(androidx.compose.ui.test.hasSetTextAction()).performTextReplacement("ok.*")
+        composeRule
+            .onNode(
+                androidx.compose.ui.test
+                    .hasSetTextAction(),
+            ).performTextReplacement("ok.*")
         composeRule.onNodeWithText("Invalid regular expression").assertDoesNotExist()
         composeRule.onNodeWithText("Apply").assertIsEnabled().performClick()
         assertEquals("ok.*", confirmed)

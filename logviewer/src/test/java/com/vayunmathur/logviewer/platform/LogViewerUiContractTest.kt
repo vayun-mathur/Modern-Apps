@@ -9,7 +9,6 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class LogViewerUiContractTest {
-
     @Test
     fun `default ui state is loading error-report at report font size`() {
         val state = LogViewerUiState()
@@ -32,19 +31,20 @@ class LogViewerUiContractTest {
     @Test
     fun `state copy preserves and replaces fields`() {
         val filters = LogcatFilters(listOf("main", "system"), LogLevel.Warn, "regex.*")
-        val state = LogViewerUiState(
-            loading = false,
-            title = "T",
-            sourcePackage = "com.example",
-            lines = listOf("a"),
-            kind = LogKind.Logcat,
-            fontSizeSp = 9f,
-            showReportButton = true,
-            snapshotFileName = "f.txt",
-            logcat = filters,
-            extraActions = listOf(ExtraAction.MoreInfo, ExtraAction.ShowAppLog),
-            stackTrace = "trace",
-        )
+        val state =
+            LogViewerUiState(
+                loading = false,
+                title = "T",
+                sourcePackage = "com.example",
+                lines = listOf("a"),
+                kind = LogKind.Logcat,
+                fontSizeSp = 9f,
+                showReportButton = true,
+                snapshotFileName = "f.txt",
+                logcat = filters,
+                extraActions = listOf(ExtraAction.MoreInfo, ExtraAction.ShowAppLog),
+                stackTrace = "trace",
+            )
         assertEquals(LogLevel.Warn, state.logcat?.level)
         assertEquals("regex.*", state.logcat?.filterRegex)
         assertEquals(listOf("main", "system"), state.logcat?.buffers)

@@ -13,7 +13,6 @@ import kotlin.test.assertTrue
 
 @RunWith(AndroidJUnit4::class)
 class ReportHeadersTest {
-
     private val context: Context get() = ApplicationProvider.getApplicationContext()
 
     @Test
@@ -60,7 +59,9 @@ class ReportHeadersTest {
     @Test
     fun `addDeviceLines reports user type and dev options for a secondary user`() {
         val userManager = context.getSystemService(android.os.UserManager::class.java)
-        org.robolectric.Shadows.shadowOf(userManager).setIsSystemUser(false)
+        org.robolectric.Shadows
+            .shadowOf(userManager)
+            .setIsSystemUser(false)
         android.provider.Settings.Global.putInt(
             context.contentResolver,
             android.provider.Settings.Global.DEVELOPMENT_SETTINGS_ENABLED,
@@ -74,11 +75,12 @@ class ReportHeadersTest {
 
     @Test
     fun `addPackageLines prints package and target sdk, falling back to version zero`() {
-        val appInfo = ApplicationInfo().apply {
-            packageName = "com.example.does.not.exist"
-            targetSdkVersion = 34
-            sourceDir = "/data/app/com.example/base.apk"
-        }
+        val appInfo =
+            ApplicationInfo().apply {
+                packageName = "com.example.does.not.exist"
+                targetSdkVersion = 34
+                sourceDir = "/data/app/com.example/base.apk"
+            }
         val dst = mutableListOf<String>()
         ReportHeaders.addPackageLines(context, appInfo, dst)
         assertEquals(

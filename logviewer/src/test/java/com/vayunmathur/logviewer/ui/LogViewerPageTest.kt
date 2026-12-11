@@ -9,15 +9,16 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
+import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.vayunmathur.library.ui.DynamicTheme
 import com.vayunmathur.logviewer.Route
 import com.vayunmathur.logviewer.domain.LogDocument
 import com.vayunmathur.logviewer.domain.LogKind
+import com.vayunmathur.logviewer.domain.LogLevel
 import com.vayunmathur.logviewer.platform.LogLoadResult
 import com.vayunmathur.logviewer.platform.LogViewerViewModel
-import com.vayunmathur.logviewer.domain.LogLevel
 import com.vayunmathur.logviewer.platform.LogcatFilters
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.serialization.json.Json
@@ -30,14 +31,16 @@ import kotlin.test.assertEquals
 
 @RunWith(AndroidJUnit4::class)
 class LogViewerPageTest {
-
     @get:Rule
     val composeRule = createComposeRule()
 
     private val app: Application get() = ApplicationProvider.getApplicationContext()
     private val actions = FakeLogViewerActions()
 
-    private fun page(vm: LogViewerViewModel, finishes: AtomicInteger) {
+    private fun page(
+        vm: LogViewerViewModel,
+        finishes: AtomicInteger,
+    ) {
         composeRule.setContent {
             DynamicTheme {
                 LogViewerPage(
@@ -52,7 +55,7 @@ class LogViewerPageTest {
     @Test
     fun `silently unavailable page finishes itself`() {
         val finishes = AtomicInteger(0)
-        val vm = LogViewerViewModel(app)
+        val vm = LogViewerViewModel(app, SavedStateHandle())
         vm.start(loader = { LogLoadResult.Unavailable() }, chrome = { LogViewerViewModel.Chrome() })
         page(vm, finishes)
         composeRule.waitUntil(timeoutMillis = 10_000) { finishes.get() > 0 }
@@ -62,14 +65,15 @@ class LogViewerPageTest {
     @Test
     fun `unavailable with a message stays open and explains`() {
         val finishes = AtomicInteger(0)
-        val vm = LogViewerViewModel(app)
+        val vm = LogViewerViewModel(app, SavedStateHandle())
         vm.start(
             loader = { LogLoadResult.Unavailable(com.vayunmathur.logviewer.R.string.error_system_log_secondary_user) },
             chrome = { LogViewerViewModel.Chrome() },
         )
         page(vm, finishes)
         composeRule.waitUntil(timeoutMillis = 10_000) { vm.hasLoaded.value }
-        composeRule.onNodeWithText("The device log is only available to the primary user")
+        composeRule
+            .onNodeWithText("The device log is only available to the primary user")
             .assertIsDisplayed()
         assertEquals(0, finishes.get())
     }
@@ -77,7 +81,7 @@ class LogViewerPageTest {
     @Test
     fun `filter dialog route applies the edited regex through the result registry`() {
         val finishes = AtomicInteger(0)
-        val vm = LogViewerViewModel(app)
+        val vm = LogViewerViewModel(app, SavedStateHandle())
         vm.start(
             loader = {
                 LogLoadResult.Loaded(
@@ -87,7 +91,7 @@ class LogViewerPageTest {
                         title = "Logcat title",
                         headerLines = emptyList(),
                         bodyLines = listOf("the log body"),
-                    )
+                    ),
                 )
             },
             chrome = {
@@ -109,7 +113,7 @@ class LogViewerPageTest {
     @Test
     fun `filter dialog rejects invalid regex inline without dismissing`() {
         val finishes = AtomicInteger(0)
-        val vm = LogViewerViewModel(app)
+        val vm = LogViewerViewModel(app, SavedStateHandle())
         vm.start(
             loader = {
                 LogLoadResult.Loaded(
@@ -119,7 +123,7 @@ class LogViewerPageTest {
                         title = "Logcat title",
                         headerLines = emptyList(),
                         bodyLines = listOf("the log body"),
-                    )
+                    ),
                 )
             },
             chrome = {
@@ -141,7 +145,7 @@ class LogViewerPageTest {
     @Test
     fun `loaded page shows the document and stays open`() {
         val finishes = AtomicInteger(0)
-        val vm = LogViewerViewModel(app)
+        val vm = LogViewerViewModel(app, SavedStateHandle())
         vm.start(
             loader = {
                 LogLoadResult.Loaded(
@@ -151,7 +155,7 @@ class LogViewerPageTest {
                         title = "Report title",
                         headerLines = emptyList(),
                         bodyLines = listOf("the report body"),
-                    )
+                    ),
                 )
             },
             chrome = { LogViewerViewModel.Chrome() },
@@ -167,7 +171,7 @@ class LogViewerPageTest {
     fun `loading route holds until initial load finishes and then resolves to empty viewer`() {
         val finishes = AtomicInteger(0)
         val gate = CompletableDeferred<Unit>()
-        val vm = LogViewerViewModel(app)
+        val vm = LogViewerViewModel(app, SavedStateHandle())
         vm.start(
             loader = {
                 gate.await()
@@ -178,7 +182,7 @@ class LogViewerPageTest {
                         title = "Empty log",
                         headerLines = emptyList(),
                         bodyLines = emptyList(),
-                    )
+                    ),
                 )
             },
             chrome = { LogViewerViewModel.Chrome() },

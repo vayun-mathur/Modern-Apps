@@ -11,10 +11,14 @@ import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 class TombstoneFilesTest {
-
     private fun tempDir(): File = Files.createTempDirectory("tombstones").toFile()
 
-    private fun write(dir: File, name: String, content: ByteArray, modified: Long): File {
+    private fun write(
+        dir: File,
+        name: String,
+        content: ByteArray,
+        modified: Long,
+    ): File {
         val file = File(dir, name)
         file.writeBytes(content)
         assertTrue(file.setLastModified(modified))

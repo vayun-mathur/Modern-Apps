@@ -58,17 +58,25 @@ internal enum class ExtraAction {
 /** What the log screen can do. Implemented by [LogViewerController]. */
 internal interface LogViewerActions {
     fun copy()
+
     fun share()
+
     fun report()
+
     fun save(uri: Uri)
 
     /** Pinch-to-zoom; [factor] is the incremental scale since the last gesture event. */
     fun zoom(factor: Float)
 
     fun setBuffers(buffers: List<String>)
+
     fun setLevel(level: LogLevel)
+
     fun setFilter(regex: String)
+
     fun perform(action: ExtraAction)
+
     fun dismissStackTrace()
+
     fun copyStackTrace()
 }

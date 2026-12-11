@@ -21,7 +21,6 @@ import kotlin.test.assertTrue
 
 @RunWith(AndroidJUnit4::class)
 class LogViewerScreenTest {
-
     @get:Rule
     val composeRule = createComposeRule()
 
@@ -69,9 +68,10 @@ class LogViewerScreenTest {
                 unavailable = true,
                 unavailableMessageRes = R.string.error_system_log_secondary_user,
                 title = "System log",
-            )
+            ),
         )
-        composeRule.onNodeWithText("The device log is only available to the primary user")
+        composeRule
+            .onNodeWithText("The device log is only available to the primary user")
             .assertIsDisplayed()
     }
 
@@ -83,9 +83,10 @@ class LogViewerScreenTest {
                 unavailable = true,
                 unavailableMessageRes = null,
                 title = "System log",
-            )
+            ),
         )
-        composeRule.onNodeWithText("The device log is only available to the primary user")
+        composeRule
+            .onNodeWithText("The device log is only available to the primary user")
             .assertDoesNotExist()
         composeRule.onNodeWithText("first line").assertDoesNotExist()
     }
@@ -96,7 +97,7 @@ class LogViewerScreenTest {
             loadedState().copy(
                 showReportButton = true,
                 extraActions = listOf(ExtraAction.MoreInfo, ExtraAction.ShowAppLog),
-            )
+            ),
         )
         composeRule.onNodeWithText("first line").assertIsDisplayed()
         composeRule.onNodeWithText("second line").assertIsDisplayed()
@@ -137,7 +138,7 @@ class LogViewerScreenTest {
             loadedState(
                 kind = LogKind.Logcat,
                 lines = listOf("  padded\tlog line  ", "plain"),
-            )
+            ),
         )
         composeRule.onNodeWithText("padded log line").assertIsDisplayed()
         composeRule.onNodeWithText("plain").assertIsDisplayed()
@@ -148,7 +149,7 @@ class LogViewerScreenTest {
         setScreen(
             loadedState(kind = LogKind.Logcat).copy(
                 logcat = LogcatFilters(listOf("main"), LogLevel.Error, "initial.*"),
-            )
+            ),
         )
         // Level dropdown: the trigger shows the current letter.
         composeRule.onNodeWithText("E").performClick()
@@ -174,7 +175,8 @@ class LogViewerScreenTest {
     fun `stack trace dialog copies and dismisses, or just dismisses`() {
         setScreen(loadedState().copy(stackTrace = "java.lang.Exception: boom\n\tat X.y(X.kt:1)"))
         composeRule.onNodeWithText("Unable to save file").assertIsDisplayed()
-        composeRule.onNodeWithText("java.lang.Exception: boom\n\tat X.y(X.kt:1)", substring = true)
+        composeRule
+            .onNodeWithText("java.lang.Exception: boom\n\tat X.y(X.kt:1)", substring = true)
             .assertIsDisplayed()
         composeRule.onNodeWithText("Copy").performClick()
         assertEquals(1, actions.stackTraceCopies)

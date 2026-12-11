@@ -10,8 +10,10 @@ import kotlin.test.assertTrue
  * to notice on screen: line splitting and clipboard truncation.
  */
 class LogDocumentTest {
-
-    private fun document(header: String, body: String) = LogDocument(
+    private fun document(
+        header: String,
+        body: String,
+    ) = LogDocument(
         kind = LogKind.Logcat,
         sourcePackage = null,
         title = "System log",

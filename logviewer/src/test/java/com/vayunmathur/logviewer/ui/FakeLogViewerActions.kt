@@ -19,15 +19,47 @@ internal class FakeLogViewerActions : LogViewerActions {
     var stackTraceDismissals = 0
     var stackTraceCopies = 0
 
-    override fun copy() { copies++ }
-    override fun share() { shares++ }
-    override fun report() { reports++ }
-    override fun save(uri: Uri) { saves += uri }
-    override fun zoom(factor: Float) { zooms += factor }
-    override fun setBuffers(buffers: List<String>) { buffersSet += buffers }
-    override fun setLevel(level: LogLevel) { levelsSet += level }
-    override fun setFilter(regex: String) { filtersSet += regex }
-    override fun perform(action: ExtraAction) { performed += action }
-    override fun dismissStackTrace() { stackTraceDismissals++ }
-    override fun copyStackTrace() { stackTraceCopies++ }
+    override fun copy() {
+        copies++
+    }
+
+    override fun share() {
+        shares++
+    }
+
+    override fun report() {
+        reports++
+    }
+
+    override fun save(uri: Uri) {
+        saves += uri
+    }
+
+    override fun zoom(factor: Float) {
+        zooms += factor
+    }
+
+    override fun setBuffers(buffers: List<String>) {
+        buffersSet += buffers
+    }
+
+    override fun setLevel(level: LogLevel) {
+        levelsSet += level
+    }
+
+    override fun setFilter(regex: String) {
+        filtersSet += regex
+    }
+
+    override fun perform(action: ExtraAction) {
+        performed += action
+    }
+
+    override fun dismissStackTrace() {
+        stackTraceDismissals++
+    }
+
+    override fun copyStackTrace() {
+        stackTraceCopies++
+    }
 }

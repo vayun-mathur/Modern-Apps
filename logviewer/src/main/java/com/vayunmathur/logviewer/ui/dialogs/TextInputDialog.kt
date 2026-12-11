@@ -17,6 +17,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.library.ui.AlertDialog
@@ -63,6 +67,7 @@ internal fun TextInputDialog(
                 title,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.semantics { heading() },
             )
         },
         text = {
@@ -71,20 +76,31 @@ internal fun TextInputDialog(
                     value = text,
                     onValueChange = { if (it.length <= MAX_LENGTH) text = it },
                     placeholder = hint?.let { { Text(it) } },
-                    trailingIcon = if (text.isNotEmpty()) {
-                        { IconButton(onClick = { text = "" }) { IconClose() } }
-                    } else {
-                        null
-                    },
+                    trailingIcon =
+                        if (text.isNotEmpty()) {
+                            { IconButton(onClick = { text = "" }) { IconClose() } }
+                        } else {
+                            null
+                        },
                     isError = error != null,
-                    supportingText = error?.let { { Text(it) } },
+                    supportingText =
+                        error?.let {
+                            {
+                                Text(
+                                    it,
+                                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                                )
+                            }
+                        },
                     singleLine = singleLine,
-                    keyboardOptions = KeyboardOptions(
-                        imeAction = if (singleLine) ImeAction.Done else ImeAction.Default,
-                    ),
-                    keyboardActions = KeyboardActions(
-                        onDone = { if (canConfirm) onConfirm(text) },
-                    ),
+                    keyboardOptions =
+                        KeyboardOptions(
+                            imeAction = if (singleLine) ImeAction.Done else ImeAction.Default,
+                        ),
+                    keyboardActions =
+                        KeyboardActions(
+                            onDone = { if (canConfirm) onConfirm(text) },
+                        ),
                     modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
                 )
             }

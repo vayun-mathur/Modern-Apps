@@ -21,32 +21,43 @@ private const val EXPANDED = "spec:width=1280dp,height=800dp,dpi=240"
 /** Preview-only actions: every callback is a no-op. */
 private object PreviewActions : LogViewerActions {
     override fun copy() {}
+
     override fun share() {}
+
     override fun report() {}
+
     override fun save(uri: Uri) {}
+
     override fun zoom(factor: Float) {}
+
     override fun setBuffers(buffers: List<String>) {}
+
     override fun setLevel(level: LogLevel) {}
+
     override fun setFilter(regex: String) {}
+
     override fun perform(action: com.vayunmathur.logviewer.platform.ExtraAction) {}
+
     override fun dismissStackTrace() {}
+
     override fun copyStackTrace() {}
 }
 
-private val SAMPLE_LINES = listOf(
-    "beginning of crash",
-    "Build fingerprint: 'google/cheetah/cheetah:14/UP1A.231105.003/11010345:user/release-keys'",
-    "Revision: 'MP1.0'",
-    "ABI: 'arm64'",
-    "Timestamp: 2026-07-15 14:32:11.408+0100",
-    "Process uptime: 0s",
-    "Cmdline: com.vayunmathur.weather",
-    "pid: 1234, tid: 1234, name: vayunmathur.weather  >>> com.vayunmathur.weather <<<",
-    "signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x0",
-    "Cause: null pointer dereference",
-    "    #00 pc 0000000000012345  /apex/com.android.runtime/lib64/bionic/libc.so (strlen+52)",
-    "    #01 pc 0000000000067890  /data/app/com.vayunmathur.weather/lib/arm64/libweather.so",
-)
+private val SAMPLE_LINES =
+    listOf(
+        "beginning of crash",
+        "Build fingerprint: 'google/cheetah/cheetah:14/UP1A.231105.003/11010345:user/release-keys'",
+        "Revision: 'MP1.0'",
+        "ABI: 'arm64'",
+        "Timestamp: 2026-07-15 14:32:11.408+0100",
+        "Process uptime: 0s",
+        "Cmdline: com.vayunmathur.weather",
+        "pid: 1234, tid: 1234, name: vayunmathur.weather  >>> com.vayunmathur.weather <<<",
+        "signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x0",
+        "Cause: null pointer dereference",
+        "    #00 pc 0000000000012345  /apex/com.android.runtime/lib64/bionic/libc.so (strlen+52)",
+        "    #01 pc 0000000000067890  /data/app/com.vayunmathur.weather/lib/arm64/libweather.so",
+    )
 
 private val SAMPLE_TRACE = """java.lang.NullPointerException: Attempt to invoke virtual method 'int java.lang.String.length()' on a null object reference
 	at com.vayunmathur.weather.platform.WeatherViewModel.refreshAll(WeatherViewModel.kt:42)
@@ -64,22 +75,22 @@ private val SAMPLE_TRACE = """java.lang.NullPointerException: Attempt to invoke 
  * the images reproducible from a clean checkout.
  */
 class MetadataPreviews {
-
     @PreviewTest
     @Preview(name = "1-report", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
     fun Preview1Report() {
         DynamicTheme(darkTheme = true) {
             LogViewerScreen(
-                state = LogViewerUiState(
-                    loading = false,
-                    title = "Weather crashed",
-                    lines = SAMPLE_LINES,
-                    kind = LogKind.ErrorReport,
-                    fontSizeSp = LogKind.ErrorReport.initialFontSizeSp,
-                    showReportButton = true,
-                    snapshotFileName = "weather-crash.txt",
-                ),
+                state =
+                    LogViewerUiState(
+                        loading = false,
+                        title = "Weather crashed",
+                        lines = SAMPLE_LINES,
+                        kind = LogKind.ErrorReport,
+                        fontSizeSp = LogKind.ErrorReport.initialFontSizeSp,
+                        showReportButton = true,
+                        snapshotFileName = "weather-crash.txt",
+                    ),
                 actions = PreviewActions,
                 onShowFilter = {},
             )
@@ -95,16 +106,17 @@ class MetadataPreviews {
             // stack trace side by side instead of stacking a modal dialog
             // over the log.
             LogViewerScreen(
-                state = LogViewerUiState(
-                    loading = false,
-                    title = "Weather crashed",
-                    lines = SAMPLE_LINES,
-                    kind = LogKind.ErrorReport,
-                    fontSizeSp = LogKind.ErrorReport.initialFontSizeSp,
-                    showReportButton = true,
-                    snapshotFileName = "weather-crash.txt",
-                    stackTrace = SAMPLE_TRACE,
-                ),
+                state =
+                    LogViewerUiState(
+                        loading = false,
+                        title = "Weather crashed",
+                        lines = SAMPLE_LINES,
+                        kind = LogKind.ErrorReport,
+                        fontSizeSp = LogKind.ErrorReport.initialFontSizeSp,
+                        showReportButton = true,
+                        snapshotFileName = "weather-crash.txt",
+                        stackTrace = SAMPLE_TRACE,
+                    ),
                 actions = PreviewActions,
                 onShowFilter = {},
             )
@@ -117,25 +129,28 @@ class MetadataPreviews {
     fun Preview3Logcat() {
         DynamicTheme(darkTheme = true) {
             LogViewerScreen(
-                state = LogViewerUiState(
-                    loading = false,
-                    title = "Logcat — Weather",
-                    lines = listOf(
-                        "07-15 14:32:11.408  1234  1234 I WeatherViewModel: refreshing all locations",
-                        "07-15 14:32:11.512  1234  1287 D WeatherApi: GET /v1/forecast?latitude=51.51&longitude=-0.13",
-                        "07-15 14:32:12.003  1234  1287 W WeatherApi: retry 1/3 after 500ms",
-                        "07-15 14:32:12.611  1234  1287 I WeatherApi: forecast cached for London",
-                        "07-15 14:32:12.612  1234  1234 I WeatherViewModel: refresh complete",
+                state =
+                    LogViewerUiState(
+                        loading = false,
+                        title = "Logcat — Weather",
+                        lines =
+                            listOf(
+                                "07-15 14:32:11.408  1234  1234 I WeatherViewModel: refreshing all locations",
+                                "07-15 14:32:11.512  1234  1287 D WeatherApi: GET /v1/forecast?latitude=51.51&longitude=-0.13",
+                                "07-15 14:32:12.003  1234  1287 W WeatherApi: retry 1/3 after 500ms",
+                                "07-15 14:32:12.611  1234  1287 I WeatherApi: forecast cached for London",
+                                "07-15 14:32:12.612  1234  1234 I WeatherViewModel: refresh complete",
+                            ),
+                        kind = LogKind.Logcat,
+                        fontSizeSp = LogKind.Logcat.initialFontSizeSp,
+                        snapshotFileName = "weather-logcat.txt",
+                        logcat =
+                            LogcatFilters(
+                                buffers = listOf("main"),
+                                level = LogLevel.Info,
+                                filterRegex = "",
+                            ),
                     ),
-                    kind = LogKind.Logcat,
-                    fontSizeSp = LogKind.Logcat.initialFontSizeSp,
-                    snapshotFileName = "weather-logcat.txt",
-                    logcat = LogcatFilters(
-                        buffers = listOf("main"),
-                        level = LogLevel.Info,
-                        filterRegex = "",
-                    ),
-                ),
                 actions = PreviewActions,
                 onShowFilter = {},
             )
@@ -148,23 +163,26 @@ class MetadataPreviews {
     fun Preview4Viewer() {
         DynamicTheme(darkTheme = true) {
             LogViewerScreen(
-                state = LogViewerUiState(
-                    loading = false,
-                    title = "Logcat — Weather",
-                    lines = listOf(
-                        "07-15 14:32:11.408  1234  1234 I WeatherViewModel: refreshing all locations",
-                        "07-15 14:32:12.611  1234  1287 I WeatherApi: forecast cached for London",
-                        "07-15 14:32:12.612  1234  1234 I WeatherViewModel: refresh complete",
+                state =
+                    LogViewerUiState(
+                        loading = false,
+                        title = "Logcat — Weather",
+                        lines =
+                            listOf(
+                                "07-15 14:32:11.408  1234  1234 I WeatherViewModel: refreshing all locations",
+                                "07-15 14:32:12.611  1234  1287 I WeatherApi: forecast cached for London",
+                                "07-15 14:32:12.612  1234  1234 I WeatherViewModel: refresh complete",
+                            ),
+                        kind = LogKind.Logcat,
+                        fontSizeSp = LogKind.Logcat.initialFontSizeSp,
+                        snapshotFileName = "weather-logcat.txt",
+                        logcat =
+                            LogcatFilters(
+                                buffers = listOf("main"),
+                                level = LogLevel.Info,
+                                filterRegex = "Weather.*",
+                            ),
                     ),
-                    kind = LogKind.Logcat,
-                    fontSizeSp = LogKind.Logcat.initialFontSizeSp,
-                    snapshotFileName = "weather-logcat.txt",
-                    logcat = LogcatFilters(
-                        buffers = listOf("main"),
-                        level = LogLevel.Info,
-                        filterRegex = "Weather.*",
-                    ),
-                ),
                 actions = PreviewActions,
                 onShowFilter = {},
             )

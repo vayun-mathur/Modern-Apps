@@ -11,6 +11,7 @@ import com.vayunmathur.logviewer.domain.LogDocument
 import com.vayunmathur.logviewer.domain.LogKind
 import com.vayunmathur.logviewer.domain.LogLevel
 import java.io.IOException
+import java.util.regex.PatternSyntaxException
 
 /**
  * Runs `logcat` and turns its output into a [LogDocument].
@@ -24,9 +25,13 @@ import java.io.IOException
  * Re-reading for new filters is another call to this, in the same window.
  */
 internal object LogcatReader {
-
     private const val TAG = "LogcatReader"
     private const val INITIAL_LINE_CAPACITY = 16_384
+    internal const val MAX_FILTER_REGEX_LENGTH = 10_000
+    internal const val DEFAULT_MAX_LOGCAT_BYTES = 32 shl 20
+
+    /** Tail cap on buffered logcat text to prevent OOM on huge dumps; overridable in unit tests. */
+    internal var maxLogcatBytes: Int = DEFAULT_MAX_LOGCAT_BYTES
 
     val DEFAULT_BUFFERS: List<String> = listOf("main", "system", "crash", "events", "kernel")
 
@@ -41,15 +46,23 @@ internal object LogcatReader {
     )
 
     /**
-     * Whether [regex] compiles. Checked before anything is re-read: logcat rejects a bad
-     * `--regex` outright, so without this the only feedback for a typo was an empty log
-     * (now an Unavailable load). The empty filter is valid - it means no `--regex` at all.
-     * Dialects differ at the margins (this compiles with the JVM engine, logcat with the
-     * native one); a rare pattern accepted here but rejected there still fails the load
+     * Whether [regex] compiles and fits within [MAX_FILTER_REGEX_LENGTH]. Checked before anything
+     * is re-read: logcat rejects a bad `--regex` outright, so without this the only feedback for a
+     * typo was an empty log (now an Unavailable load). The empty filter is valid - it means no
+     * `--regex` at all. Dialects differ at the margins (this compiles with the JVM engine, logcat
+     * with the native one); a rare pattern accepted here but rejected there still fails the load
      * via the exit-code check in [executeCommand] rather than faking an empty result.
      */
-    fun isValidFilterRegex(regex: String): Boolean =
-        regex.isEmpty() || runCatching { Regex(regex) }.isSuccess
+    fun isValidFilterRegex(regex: String): Boolean {
+        if (regex.isEmpty()) return true
+        if (regex.length > MAX_FILTER_REGEX_LENGTH) return false
+        return try {
+            Regex(regex)
+            true
+        } catch (_: PatternSyntaxException) {
+            false
+        }
+    }
 
     /**
      * Runs [command] and streams its stdout lines. Injectable for tests; production execs
@@ -59,19 +72,28 @@ internal object LogcatReader {
      */
     internal var executeCommand: (List<String>) -> Sequence<String> = { command ->
         val process = ProcessBuilder(command).start()
-        runCatching { process.outputStream.close() }
+        try {
+            process.outputStream.close()
+        } catch (e: IOException) {
+            Log.dev(TAG, "unable to close logcat stdin", e)
+        }
         // Drain stderr concurrently in bounded chunks so an undrained pipe cannot wedge stdout
         // and huge stderr output cannot OOM the process.
-        Thread {
-            runCatching {
-                process.errorStream.use { err ->
-                    val sink = ByteArray(4096)
-                    while (err.read(sink) >= 0) {
-                        // discard stderr bytes without buffering in memory
+        Thread(
+            {
+                try {
+                    process.errorStream.use { err ->
+                        val sink = ByteArray(4096)
+                        while (err.read(sink) >= 0) {
+                            // discard stderr bytes without buffering in memory
+                        }
                     }
+                } catch (e: IOException) {
+                    Log.dev(TAG, "logcat stderr drain ended", e)
                 }
-            }
-        }.apply { isDaemon = true }.start()
+            },
+            "logcat-stderr-drain",
+        ).apply { isDaemon = true }.start()
         sequence {
             try {
                 process.inputStream.bufferedReader(Charsets.UTF_8).useLines { lines ->
@@ -97,7 +119,10 @@ internal object LogcatReader {
      * `logcat` that would not run - are malformed input or a broken device rather than something
      * the user did, and the app being replaced closed its window without comment for both.
      */
-    fun read(context: Context, request: Request): LogLoadResult {
+    fun read(
+        context: Context,
+        request: Request,
+    ): LogLoadResult {
         val isSystemUser = context.getSystemService(UserManager::class.java)?.isSystemUser == true
         if (request.targetPackage == null && !isSystemUser) {
             // A secondary user must not see other users' logs, and the whole-device log is exactly
@@ -105,7 +130,12 @@ internal object LogcatReader {
             return LogLoadResult.Unavailable(R.string.error_system_log_secondary_user)
         }
 
-        val buffers = request.buffers.filter { it.isNotBlank() }.ifEmpty { DEFAULT_BUFFERS }
+        val buffers =
+            request.buffers
+                .map(String::trim)
+                .filter { it in ALL_BUFFERS }
+                .distinct()
+                .ifEmpty { DEFAULT_BUFFERS }
         val buffersArg = buffers.joinToString(",")
         val command = mutableListOf("logcat", "--buffer=$buffersArg", "-d", "--dividers")
 
@@ -120,30 +150,20 @@ internal object LogcatReader {
 
         var targetAppInfo: ApplicationInfo? = null
         if (request.targetPackage != null) {
-            targetAppInfo = try {
-                context.packageManager.getApplicationInfo(request.targetPackage, 0)
-            } catch (e: PackageManager.NameNotFoundException) {
-                Log.dev(TAG, "unknown package ${request.targetPackage}", e)
-                return LogLoadResult.Unavailable()
-            }
+            targetAppInfo =
+                try {
+                    context.packageManager.getApplicationInfo(request.targetPackage, 0)
+                } catch (e: PackageManager.NameNotFoundException) {
+                    Log.dev(TAG, "unknown package ${request.targetPackage}", e)
+                    return LogLoadResult.Unavailable()
+                }
             command += "--uid=${targetAppInfo.uid}"
         }
 
         Log.debug(TAG, "command: " + command.joinToString(" "))
 
-        // Parsed as it streams in, so the raw dump is never held whole alongside its lines.
-        val body = ArrayList<String>(INITIAL_LINE_CAPACITY)
-        try {
-            for (line in executeCommand(command)) body += stripUtcOffset(line)
-        } catch (e: IOException) {
-            Log.error(TAG, "logcat failed", e)
-            return LogLoadResult.Unavailable()
-        } catch (e: InterruptedException) {
-            Log.error(TAG, "logcat interrupted", e)
-            return LogLoadResult.Unavailable()
-        }
-        while (body.isNotEmpty() && body[body.lastIndex].isEmpty()) body.removeAt(body.lastIndex)
-        body.trimToSize()
+        // Parsed as it streams in, bounded to the newest maxLogcatBytes so a huge dump cannot OOM.
+        val body = readBoundedLines(command) ?: return LogLoadResult.Unavailable()
 
         val header = mutableListOf("type: logcat", "osVersion: ${Build.FINGERPRINT}")
         ReportHeaders.addDeviceLines(context, header)
@@ -160,25 +180,57 @@ internal object LogcatReader {
                 title = buildTitle(context, normalizedRequest),
                 headerLines = header,
                 bodyLines = body,
-            )
+            ),
         )
+    }
+
+    private fun readBoundedLines(command: List<String>): List<String>? {
+        val window = ArrayDeque<String>(INITIAL_LINE_CAPACITY)
+        var bufferedBytes = 0L
+        val capBytes = maxLogcatBytes.toLong()
+        try {
+            for (line in executeCommand(command)) {
+                if (Thread.currentThread().isInterrupted) {
+                    throw InterruptedException("logcat read interrupted")
+                }
+                val cleaned = stripUtcOffset(line)
+                window.addLast(cleaned)
+                bufferedBytes += cleaned.length.toLong() + 1L
+                while (bufferedBytes > capBytes && window.size > 1) {
+                    bufferedBytes -= window.removeFirst().length.toLong() + 1L
+                }
+            }
+        } catch (e: IOException) {
+            Log.error(TAG, "logcat failed", e)
+            return null
+        } catch (e: InterruptedException) {
+            Thread.currentThread().interrupt()
+            Log.error(TAG, "logcat interrupted", e)
+            return null
+        }
+        while (window.isNotEmpty() && window.last().isEmpty()) window.removeLast()
+        return ArrayList(window)
     }
 
     /**
      * The title carries the active filters, because the log itself gives no hint that it is
      * filtered and a truncated log that looks complete is worse than no log.
      */
-    private fun buildTitle(context: Context, request: Request): String {
-        val title = StringBuilder(
-            if (request.targetPackage != null) {
-                context.getString(
-                    R.string.app_log_title,
-                    ReportHeaders.loadAppLabel(context, request.targetPackage),
-                )
-            } else {
-                context.getString(R.string.system_log_title)
-            }
-        )
+    private fun buildTitle(
+        context: Context,
+        request: Request,
+    ): String {
+        val title =
+            StringBuilder(
+                if (request.targetPackage != null) {
+                    context.getString(
+                        R.string.app_log_title,
+                        ReportHeaders.loadAppLabel(context, request.targetPackage),
+                    )
+                } else {
+                    context.getString(R.string.system_log_title)
+                },
+            )
         if (request.buffers != DEFAULT_BUFFERS) {
             val letters = request.buffers.mapNotNull { it.trim().firstOrNull()?.uppercaseChar() }.joinToString("")
             if (letters.isNotEmpty()) title.append(" | ").append(letters)

@@ -4,7 +4,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class LogLevelFilterLetterTest {
-
     @Test
     fun `filter letter is the letter logcat accepts for every level`() {
         // logcat's filter grammar (FILTERSPEC in `logcat --help`, filterCharToPri in

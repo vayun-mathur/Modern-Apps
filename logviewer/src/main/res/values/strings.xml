@@ -35,6 +35,10 @@
     <!-- Message when Report cannot open the issue tracker because nothing on the device
          handles web links; the report has still been copied. -->
     <string name="error_no_app_opens_issue_tracker">No app to open issue tracker; log copied</string>
+    <!-- Message when writing to the system clipboard fails. -->
+    <string name="error_unable_to_copy">Unable to copy to clipboard</string>
+    <!-- Message when creating a shareable log snapshot fails (for example, size limit exceeded). -->
+    <string name="error_unable_to_share">Unable to share log</string>
     <!-- Shown when a loaded log or report has no lines to display. -->
     <string name="empty_log">No log entries</string>
     <!-- Bottom button on the error report screen: opens the crashed app's log. -->
@@ -47,6 +51,29 @@
     <!-- Message when the filter text is not a compilable regular expression; the previous
          log and filter stay on screen. -->
     <string name="error_invalid_filter_regex">Invalid regular expression</string>
+    <!-- Accessibility state description for the top-bar filter action when a regex is set. -->
+    <string name="filter_active_state">Filter active</string>
+    <!-- Accessibility state description for the top-bar filter action when no regex is set. -->
+    <string name="filter_inactive_state">No filter</string>
+    <!-- Accessibility state description for the expandable share menu when open. -->
+    <string name="share_menu_expanded">Expanded</string>
+    <!-- Accessibility state description for the expandable share menu when closed. -->
+    <string name="share_menu_collapsed">Collapsed</string>
+
+    <!-- Heading for the expanded-width logcat filter side panel. -->
+    <string name="filters_heading">Filters</string>
+    <!-- Section heading for the active regex filter in the side panel. -->
+    <string name="filter_regex_heading">Regex filter</string>
+    <!-- Placeholder shown in the side panel when no regex filter is active. -->
+    <string name="filter_none">None</string>
+    <!-- Section heading for the minimum log level selector in the side panel. -->
+    <string name="log_level_heading">Level</string>
+    <!-- Section heading for the logcat buffer selector in the side panel. -->
+    <string name="log_buffers_heading">Buffers</string>
+    <!-- Section heading for the log text size controls in the side panel. -->
+    <string name="text_size_heading">Text size</string>
+    <!-- Current log text size in sp shown between the zoom buttons. -->
+    <string name="text_size_value"><xliff:g id="size" example="12">%1$d</xliff:g> sp</string>
 
     <!-- Shown instead of the device log when a secondary user or work profile asks for it. The
          device log contains other users' activity, so only the primary user may read it. -->

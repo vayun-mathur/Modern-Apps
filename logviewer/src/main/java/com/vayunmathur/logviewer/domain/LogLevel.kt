@@ -8,7 +8,10 @@ package com.vayunmathur.logviewer.domain
  * deliberately not localised, so a report shared from a French phone reads the same as one shared
  * from an English one. The dialog shows a translated name alongside.
  */
-enum class LogLevel(val priority: Int, val label: String) {
+enum class LogLevel(
+    val priority: Int,
+    val label: String,
+) {
     Verbose(2, "Verbose"),
     Debug(3, "Debug"),
     Info(4, "Info"),
@@ -25,10 +28,11 @@ enum class LogLevel(val priority: Int, val label: String) {
      * unrecognised priority letter outright (it exits non-zero, which the reader maps to an
      * unavailable log) - so `*:A` could never show anything.
      */
-    val filterLetter: Char get() = when (this) {
-        Assert -> 'F'
-        else -> letter
-    }
+    val filterLetter: Char get() =
+        when (this) {
+            Assert -> 'F'
+            else -> letter
+        }
 
     val headerValue: String get() = label.lowercase()
 

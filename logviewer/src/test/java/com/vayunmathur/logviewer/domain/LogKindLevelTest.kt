@@ -6,7 +6,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class LogKindLevelTest {
-
     @Test
     fun `logcat display trims and expands tabs, error report is verbatim`() {
         assertEquals("a b c", LogKind.Logcat.displayLine("  a\tb c  "))

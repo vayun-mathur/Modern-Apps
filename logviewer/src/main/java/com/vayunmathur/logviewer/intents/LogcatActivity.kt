@@ -1,7 +1,6 @@
 package com.vayunmathur.logviewer.intents
 
 import android.content.Context
-import android.content.Intent
 import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
 import com.vayunmathur.library.ui.MaActivity
@@ -15,6 +14,8 @@ import com.vayunmathur.logviewer.platform.LogViewerViewModel
 import com.vayunmathur.logviewer.platform.LogcatFilters
 import com.vayunmathur.logviewer.platform.LogcatReader
 import com.vayunmathur.logviewer.ui.LogViewerPage
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runInterruptible
 
 /**
  * Shows the device log, or one app's slice of it.
@@ -28,7 +29,6 @@ import com.vayunmathur.logviewer.ui.LogViewerPage
  * ViewModel, so they survive rotation.
  */
 class LogcatActivity : MaActivity() {
-
     private val viewModel: LogViewerViewModel by viewModels()
 
     // One instance, not one per recomposition of setContent's lambda.
@@ -37,10 +37,20 @@ class LogcatActivity : MaActivity() {
     private var targetPackage: String? = null
 
     override fun onCreateBeforeContent() {
+        val launchRequest = LogViewerIntents.parseLogcatIntent(intent)
+        if (launchRequest == null) {
+            viewModel.start(
+                loader = { LogLoadResult.Unavailable() },
+                chrome = { LogViewerViewModel.Chrome() },
+            )
+            return
+        }
         // Set by the framework for ACTION_PKG_LOGCAT, and by the error report's "Show log" button.
-        targetPackage = intent.getStringExtra(Intent.EXTRA_PACKAGE_NAME)
+        targetPackage = launchRequest.targetPackage
 
-        val initial = LogcatFilters(LogcatReader.DEFAULT_BUFFERS, LogLevel.Verbose, filterRegex = "")
+        val initial =
+            viewModel.savedLogcatFilters()
+                ?: LogcatFilters(LogcatReader.DEFAULT_BUFFERS, LogLevel.Verbose, filterRegex = "")
         viewModel.start(loader = loader(initial), chrome = chrome(initial))
     }
 
@@ -55,18 +65,20 @@ class LogcatActivity : MaActivity() {
 
     private fun loader(filters: LogcatFilters): suspend () -> LogLoadResult {
         val context: Context = applicationContext
-        val request = LogcatReader.Request(
-            targetPackage = targetPackage,
-            buffers = filters.buffers,
-            level = filters.level,
-            filterRegex = filters.filterRegex,
-        )
-        return { LogcatReader.read(context, request) }
+        val request =
+            LogcatReader.Request(
+                targetPackage = targetPackage,
+                buffers = filters.buffers,
+                level = filters.level,
+                filterRegex = filters.filterRegex,
+            )
+        return { runInterruptible(Dispatchers.IO) { LogcatReader.read(context, request) } }
     }
 
-    private fun chrome(filters: LogcatFilters): suspend (LogDocument) -> LogViewerViewModel.Chrome = {
-        LogViewerViewModel.Chrome(logcat = filters)
-    }
+    private fun chrome(filters: LogcatFilters): suspend (LogDocument) -> LogViewerViewModel.Chrome =
+        {
+            LogViewerViewModel.Chrome(logcat = filters)
+        }
 
     private fun reload(edit: LogcatFilters.() -> LogcatFilters) {
         val current = viewModel.state.value.logcat ?: return

@@ -5,12 +5,13 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import android.os.BadParcelableException
 import android.os.Build
 import android.os.Bundle
-import com.vayunmathur.library.log.Log
 import android.util.StringBuilderPrinter
 import androidx.core.content.IntentCompat
 import androidx.core.os.BundleCompat
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.logviewer.R
 import com.vayunmathur.logviewer.data.TimestampedFile
 import com.vayunmathur.logviewer.data.TombstoneFiles
@@ -34,7 +35,6 @@ import java.util.zip.GZIPInputStream
  * standard AOSP report object, which has to be rendered here.
  */
 internal object ErrorReportReader {
-
     private const val TAG = "ErrorReportReader"
 
     /** The first line every text tombstone starts with. Used to recognise one, not to parse it. */
@@ -51,14 +51,29 @@ internal object ErrorReportReader {
      */
     private const val MAX_REPORT_BYTES = 16 shl 20
 
-    fun read(context: Context, intent: Intent): LogLoadResult = when (intent.action) {
-        LogViewerIntents.ACTION_ERROR_REPORT -> readErrorReport(context, intent)
-        Intent.ACTION_APP_ERROR -> readAppError(context, intent)
-        else -> LogLoadResult.Unavailable()
-    }
+    /** Allowed root directory for sender-named tombstone paths; overridable in unit tests. */
+    internal var tombstoneDirectory: File = File(TombstoneFiles.DIRECTORY)
+
+    /** Allowed root directory for ANR trace paths; overridable in unit tests. */
+    internal var anrDirectory: File = File("/data/anr")
+
+    fun read(
+        context: Context,
+        intent: Intent,
+    ): LogLoadResult =
+        when (intent.action) {
+            LogViewerIntents.ACTION_ERROR_REPORT -> readErrorReport(context, intent)
+            Intent.ACTION_APP_ERROR -> readAppError(context, intent)
+            else -> LogLoadResult.Unavailable()
+        }
 
     fun showReportButton(intent: Intent): Boolean =
-        intent.getBooleanExtra(LogViewerIntents.EXTRA_SHOW_REPORT_BUTTON, false)
+        try {
+            intent.getBooleanExtra(LogViewerIntents.EXTRA_SHOW_REPORT_BUTTON, false)
+        } catch (e: BadParcelableException) {
+            Log.error(TAG, "malformed showReportButton extra", e)
+            false
+        }
 
     /**
      * Whether there is a fuller text tombstone to offer.
@@ -66,22 +81,34 @@ internal object ErrorReportReader {
      * Only when the report on screen is not already that tombstone, or "More info" would reload
      * what is already there.
      */
-    fun hasMoreInfo(intent: Intent): Boolean =
-        !intent.getBooleanExtra(LogViewerIntents.EXTRA_PREFER_TEXT_TOMBSTONE, false) &&
-            textTombstoneFile(intent) != null
+    fun hasMoreInfo(intent: Intent): Boolean {
+        val preferText =
+            try {
+                intent.getBooleanExtra(LogViewerIntents.EXTRA_PREFER_TEXT_TOMBSTONE, false)
+            } catch (e: BadParcelableException) {
+                Log.error(TAG, "malformed preferTextTombstone extra", e)
+                return false
+            }
+        return !preferText && textTombstoneFile(intent) != null
+    }
 
     // ----------------------------------------------------------------- ACTION_ERROR_REPORT
 
-    private fun readErrorReport(context: Context, intent: Intent): LogLoadResult {
-        val extras = intent.extras ?: return LogLoadResult.Unavailable()
+    private fun readErrorReport(
+        context: Context,
+        intent: Intent,
+    ): LogLoadResult {
+        val extras = safeExtras(intent) ?: return LogLoadResult.Unavailable()
 
-        val messageBytes = readReportMessageBytes(intent, extras)
-            ?: return LogLoadResult.Unavailable(reportMessageUnavailableRes(extras))
-        val sourceAppInfo = BundleCompat.getParcelable(
-            extras,
-            LogViewerIntents.EXTRA_SOURCE_APP_INFO,
-            ApplicationInfo::class.java,
-        )
+        val messageBytes =
+            readReportMessageBytes(intent, extras)
+                ?: return LogLoadResult.Unavailable(reportMessageUnavailableRes(extras))
+        val sourceAppInfo =
+            safeParcelable(
+                extras,
+                LogViewerIntents.EXTRA_SOURCE_APP_INFO,
+                ApplicationInfo::class.java,
+            )
         val message = String(messageBytes, Charsets.UTF_8)
 
         val header = buildReportHeader(context, extras, message, sourceAppInfo)
@@ -99,7 +126,7 @@ internal object ErrorReportReader {
                 // it rendered, and splitting it back out would be guesswork.
                 header = "",
                 body = body,
-            )
+            ),
         )
     }
 
@@ -110,12 +137,16 @@ internal object ErrorReportReader {
         return null
     }
 
-    private fun readReportMessageBytes(intent: Intent, extras: Bundle): ByteArray? {
+    private fun readReportMessageBytes(
+        intent: Intent,
+        extras: Bundle,
+    ): ByteArray? {
         if (extras.getBoolean(LogViewerIntents.EXTRA_PREFER_TEXT_TOMBSTONE)) {
             return textTombstoneBytes(intent)
         }
-        val gzipped = extras.getByteArray(LogViewerIntents.EXTRA_GZIPPED_MESSAGE)
-            ?: return null
+        val gzipped =
+            extras.getByteArray(LogViewerIntents.EXTRA_GZIPPED_MESSAGE)
+                ?: return null
         return try {
             GZIPInputStream(ByteArrayInputStream(gzipped)).use { readBounded(it) }
         } catch (e: IOException) {
@@ -145,9 +176,10 @@ internal object ErrorReportReader {
         message: String,
         sourceAppInfo: ApplicationInfo?,
     ): List<String> {
-        val header = mutableListOf(
-            "type: " + extras.getString(LogViewerIntents.EXTRA_ERROR_TYPE, "crash"),
-        )
+        val header =
+            mutableListOf(
+                "type: " + extras.getString(LogViewerIntents.EXTRA_ERROR_TYPE, "crash"),
+            )
         // A text tombstone already names the build; a second copy of it would just be noise.
         if (!message.contains(Build.FINGERPRINT)) header += "osVersion: ${Build.FINGERPRINT}"
         ReportHeaders.addDeviceLines(context, header)
@@ -155,7 +187,10 @@ internal object ErrorReportReader {
         return header
     }
 
-    private fun buildReportBody(header: List<String>, message: String): String {
+    private fun buildReportBody(
+        header: List<String>,
+        message: String,
+    ): String {
         val body = StringBuilder(message.length + 1000)
         body.append(header.joinToString("\n"))
         body.append('\n')
@@ -176,33 +211,45 @@ internal object ErrorReportReader {
 
     // -------------------------------------------------------------------- ACTION_APP_ERROR
 
-    private fun readAppError(context: Context, intent: Intent): LogLoadResult {
-        val report = IntentCompat.getParcelableExtra(
-            intent,
-            Intent.EXTRA_BUG_REPORT,
-            ApplicationErrorReport::class.java,
-        ) ?: return LogLoadResult.Unavailable()
+    private fun readAppError(
+        context: Context,
+        intent: Intent,
+    ): LogLoadResult {
+        val report =
+            try {
+                IntentCompat.getParcelableExtra(
+                    intent,
+                    Intent.EXTRA_BUG_REPORT,
+                    ApplicationErrorReport::class.java,
+                )
+            } catch (e: BadParcelableException) {
+                Log.error(TAG, "malformed ApplicationErrorReport extra", e)
+                null
+            } ?: return LogLoadResult.Unavailable()
 
         val useTextTombstone =
             intent.getBooleanExtra(LogViewerIntents.EXTRA_PREFER_TEXT_TOMBSTONE, false)
 
-        val body = if (useTextTombstone) {
-            val bytes = textTombstoneBytes(intent)
-                ?: return LogLoadResult.Unavailable(R.string.toast_unable_to_show_more_info)
-            String(bytes, Charsets.UTF_8)
-        } else {
-            createBody(report) ?: run {
-                Log.error(TAG, "invalid ApplicationErrorReport")
-                return LogLoadResult.Unavailable()
+        val body =
+            if (useTextTombstone) {
+                val bytes =
+                    textTombstoneBytes(intent)
+                        ?: return LogLoadResult.Unavailable(R.string.toast_unable_to_show_more_info)
+                String(bytes, Charsets.UTF_8)
+            } else {
+                createBody(report) ?: run {
+                    Log.error(TAG, "invalid ApplicationErrorReport")
+                    return LogLoadResult.Unavailable()
+                }
             }
-        }
 
-        var header = createHeader(
-            context,
-            report,
-            // The text tombstone includes the OS version string already.
-            includeOsVersion = !useTextTombstone,
-        )
+        var header =
+            createHeader(
+                context,
+                report,
+                // The text tombstone includes the OS version string already.
+                includeOsVersion = !useTextTombstone,
+            )
         intent.getStringExtra(Intent.EXTRA_TEXT)?.let { header += "\n$it" }
 
         return LogLoadResult.Loaded(
@@ -212,7 +259,7 @@ internal object ErrorReportReader {
                 title = errorTitle(context, report.packageName),
                 header = header,
                 body = body,
-            )
+            ),
         )
     }
 
@@ -284,7 +331,11 @@ internal object ErrorReportReader {
                 val info = report.anrInfo ?: return null
                 // tracesFilePath is @hide; without it the AnrInfo dump is all there is.
                 HiddenFrameworkApi.stringField(info, "tracesFilePath")?.let { path ->
-                    ReportHeaders.readFileAsString(path)?.let { printer.println(it) }
+                    if (isWithinDirectory(File(path), anrDirectory)) {
+                        ReportHeaders.readFileAsString(path)?.let { printer.println(it) }
+                    } else {
+                        Log.error(TAG, "rejected ANR traces path outside ${anrDirectory.path}")
+                    }
                 }
                 printer.println("\nAnrInfo dump:")
                 info.dump(printer, "")
@@ -338,15 +389,19 @@ internal object ErrorReportReader {
         return sb.toString()
     }
 
-    private fun typeName(type: Int): String = when (type) {
-        ApplicationErrorReport.TYPE_CRASH -> "crash"
-        ApplicationErrorReport.TYPE_ANR -> "ANR"
-        ApplicationErrorReport.TYPE_BATTERY -> "battery"
-        ApplicationErrorReport.TYPE_RUNNING_SERVICE -> "running_service"
-        else -> "unknown ($type)"
-    }
+    private fun typeName(type: Int): String =
+        when (type) {
+            ApplicationErrorReport.TYPE_CRASH -> "crash"
+            ApplicationErrorReport.TYPE_ANR -> "ANR"
+            ApplicationErrorReport.TYPE_BATTERY -> "battery"
+            ApplicationErrorReport.TYPE_RUNNING_SERVICE -> "running_service"
+            else -> "unknown ($type)"
+        }
 
-    private fun errorTitle(context: Context, sourcePackage: String?): String =
+    private fun errorTitle(
+        context: Context,
+        sourcePackage: String?,
+    ): String =
         if (sourcePackage != null) {
             context.getString(
                 R.string.error_report_title,
@@ -366,23 +421,36 @@ internal object ErrorReportReader {
      * would let a caller point this at whatever is at that path now.
      */
     private fun textTombstoneFile(intent: Intent): TimestampedFile? {
-        val extras: Bundle = intent.extras ?: return null
+        val extras: Bundle = safeExtras(intent) ?: return null
 
-        BundleCompat.getParcelable(
-            extras,
-            Intent.EXTRA_BUG_REPORT,
-            ApplicationErrorReport::class.java,
-        )?.let { report ->
-            tombstoneFromReport(report)?.let { return it }
-        }
+        val fromReport =
+            safeParcelable(
+                extras,
+                Intent.EXTRA_BUG_REPORT,
+                ApplicationErrorReport::class.java,
+            )?.let(::tombstoneFromReport)
+        if (fromReport != null) return fromReport
 
-        val path = extras.getString(LogViewerIntents.EXTRA_TEXT_TOMBSTONE_FILE_PATH) ?: return null
-        if (!extras.containsKey(LogViewerIntents.EXTRA_TEXT_TOMBSTONE_LAST_MODIFIED_TIME)) {
-            return null
-        }
-        val expected = extras.getLong(LogViewerIntents.EXTRA_TEXT_TOMBSTONE_LAST_MODIFIED_TIME)
+        return tombstoneFromPathExtra(extras)
+    }
+
+    private fun tombstoneFromPathExtra(extras: Bundle): TimestampedFile? {
+        val path = extras.getString(LogViewerIntents.EXTRA_TEXT_TOMBSTONE_FILE_PATH)
+        val hasModified = extras.containsKey(LogViewerIntents.EXTRA_TEXT_TOMBSTONE_LAST_MODIFIED_TIME)
+        val expected =
+            if (hasModified) {
+                extras.getLong(LogViewerIntents.EXTRA_TEXT_TOMBSTONE_LAST_MODIFIED_TIME)
+            } else {
+                0L
+            }
+        if (path == null || expected <= 0L) return null
 
         val file = File(path)
+        val validName = file.name.startsWith("tombstone_") && !file.name.endsWith(".pb")
+        if (!validName || !file.isFile || !isWithinDirectory(file, tombstoneDirectory)) {
+            Log.error(TAG, "rejected tombstone path outside ${tombstoneDirectory.path}")
+            return null
+        }
         val lastModified = file.lastModified()
         if (expected != lastModified) {
             Log.error(TAG, "lastModified mismatch: expected $expected, got $lastModified")
@@ -390,6 +458,40 @@ internal object ErrorReportReader {
         }
         return TimestampedFile(file, lastModified)
     }
+
+    private fun isWithinDirectory(
+        file: File,
+        directory: File,
+    ): Boolean =
+        try {
+            val canonicalDir = directory.canonicalFile
+            val canonicalFile = file.canonicalFile
+            canonicalFile.parentFile == canonicalDir ||
+                canonicalFile.path.startsWith(canonicalDir.path + File.separator)
+        } catch (e: IOException) {
+            Log.error(TAG, "unable to canonicalize path", e)
+            false
+        }
+
+    private fun safeExtras(intent: Intent): Bundle? =
+        try {
+            intent.extras
+        } catch (e: BadParcelableException) {
+            Log.error(TAG, "malformed intent extras", e)
+            null
+        }
+
+    private fun <T> safeParcelable(
+        extras: Bundle,
+        key: String,
+        clazz: Class<T>,
+    ): T? =
+        try {
+            BundleCompat.getParcelable(extras, key, clazz)
+        } catch (e: BadParcelableException) {
+            Log.error(TAG, "malformed parcelable extra $key", e)
+            null
+        }
 
     private fun tombstoneFromReport(report: ApplicationErrorReport): TimestampedFile? {
         if (report.type != ApplicationErrorReport.TYPE_CRASH) return null
@@ -403,19 +505,20 @@ internal object ErrorReportReader {
         if (timestampEnd < 0) return null
 
         return TombstoneFiles.findByHeader(
-            stackTrace.substring(0, timestampEnd).toByteArray(Charsets.UTF_8)
+            stackTrace.substring(0, timestampEnd).toByteArray(Charsets.UTF_8),
         )
     }
 
     private fun textTombstoneBytes(intent: Intent): ByteArray? {
         val timestamped = textTombstoneFile(intent) ?: return null
         val file = timestamped.file
-        val bytes = try {
-            FileInputStream(file).use { readBounded(it) }
-        } catch (e: IOException) {
-            Log.error(TAG, "unable to read tombstone $file", e)
-            return null
-        } ?: return null
+        val bytes =
+            try {
+                FileInputStream(file).use { readBounded(it) }
+            } catch (e: IOException) {
+                Log.error(TAG, "unable to read tombstone $file", e)
+                return null
+            } ?: return null
         // Rechecked after the read: the ring may have recycled the file mid-read, and half of one
         // crash followed by half of another is worse than nothing.
         if (file.lastModified() != timestamped.lastModified) return null

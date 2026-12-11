@@ -30,21 +30,22 @@ class LogDocument(
         if (headerLines.all(String::isBlank)) emptyList() else headerLines
 
     /** The rows the list shows - header, blank, body - as a view, not a copy. */
-    val lines: List<String> = object : AbstractList<String>() {
-        private val bodyStart =
-            if (this@LogDocument.headerLines.isEmpty()) 0 else this@LogDocument.headerLines.size + 1
+    val lines: List<String> =
+        object : AbstractList<String>() {
+            private val bodyStart =
+                if (this@LogDocument.headerLines.isEmpty()) 0 else this@LogDocument.headerLines.size + 1
 
-        override val size: Int get() = bodyStart + bodyLines.size
+            override val size: Int get() = bodyStart + bodyLines.size
 
-        override fun get(index: Int): String {
-            val header = this@LogDocument.headerLines
-            return when {
-                index < header.size -> header[index]
-                index < bodyStart -> ""
-                else -> bodyLines[index - bodyStart]
+            override fun get(index: Int): String {
+                val header = this@LogDocument.headerLines
+                return when {
+                    index < header.size -> header[index]
+                    index < bodyStart -> ""
+                    else -> bodyLines[index - bodyStart]
+                }
             }
         }
-    }
 
     /**
      * The clipboard text, and whether it had to be shortened.
@@ -66,8 +67,15 @@ class LogDocument(
 
         var bodyStartIndex = 0
         var wholeBodyBytes = 0L
-        for (line in bodyLines) wholeBodyBytes += utf8Length(line).toLong() + 1L
-        if (fixedBytes + wholeBodyBytes > MAX_CLIP_BYTES) {
+        var exceedsBudget = false
+        for (line in bodyLines) {
+            wholeBodyBytes += utf8Length(line).toLong() + 1L
+            if (fixedBytes + wholeBodyBytes > MAX_CLIP_BYTES) {
+                exceedsBudget = true
+                break
+            }
+        }
+        if (exceedsBudget) {
             // Truncated: keep the longest whole-line tail that fits alongside the marker.
             var sumSize = fixedBytes + truncatedMarker.length.toLong()
             bodyStartIndex = bodyLines.size
@@ -116,7 +124,10 @@ class LogDocument(
     }
 
     /** Immutable value describing clip text; carries text, truncated. */
-    data class ClipText(val text: String, val truncated: Boolean)
+    data class ClipText(
+        val text: String,
+        val truncated: Boolean,
+    )
 
     /** Shared constants and helpers for LogDocument. */
     companion object {
@@ -157,32 +168,37 @@ class LogDocument(
             var i = 0
             while (i < s.length) {
                 val c = s[i]
-                bytes += when {
-                    c.code < 0x80 -> 1
-                    c.code < 0x800 -> 2
-                    c.isHighSurrogate() && i + 1 < s.length && s[i + 1].isLowSurrogate() -> {
-                        i++
-                        4
+                bytes +=
+                    when {
+                        c.code < 0x80 -> 1
+                        c.code < 0x800 -> 2
+                        c.isHighSurrogate() && i + 1 < s.length && s[i + 1].isLowSurrogate() -> {
+                            i++
+                            4
+                        }
+                        else -> 3
                     }
-                    else -> 3
-                }
                 i++
             }
             return bytes
         }
 
         /** Longest prefix of [s] fitting in [maxBytes] of UTF-8, never splitting a code point. */
-        private fun trimToUtf8Size(s: String, maxBytes: Int): String {
+        private fun trimToUtf8Size(
+            s: String,
+            maxBytes: Int,
+        ): String {
             var bytes = 0
             var end = 0
             while (end < s.length) {
                 val codePoint = Character.codePointAt(s, end)
-                val codePointBytes = when {
-                    codePoint < 0x80 -> 1
-                    codePoint < 0x800 -> 2
-                    codePoint < 0x10000 -> 3
-                    else -> 4
-                }
+                val codePointBytes =
+                    when {
+                        codePoint < 0x80 -> 1
+                        codePoint < 0x800 -> 2
+                        codePoint < 0x10000 -> 3
+                        else -> 4
+                    }
                 if (bytes + codePointBytes > maxBytes) break
                 bytes += codePointBytes
                 end += Character.charCount(codePoint)

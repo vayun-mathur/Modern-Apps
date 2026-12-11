@@ -3,6 +3,7 @@ package com.vayunmathur.logviewer.platform
 import android.app.Application
 import android.net.Uri
 import android.os.Looper
+import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.vayunmathur.logviewer.domain.LogDocument
@@ -23,10 +24,9 @@ import kotlin.test.fail
 
 @RunWith(AndroidJUnit4::class)
 class LogViewerViewModelTest {
-
     private val app: Application get() = ApplicationProvider.getApplicationContext()
 
-    private fun viewModel() = LogViewerViewModel(app)
+    private fun viewModel() = LogViewerViewModel(app, SavedStateHandle())
 
     private fun document(
         title: String = "System log",
@@ -41,7 +41,10 @@ class LogViewerViewModelTest {
     )
 
     /** Waits for the IO load to land on the main looper; fails rather than hanging. */
-    private fun await(vm: LogViewerViewModel, condition: (LogViewerUiState) -> Boolean): LogViewerUiState {
+    private fun await(
+        vm: LogViewerViewModel,
+        condition: (LogViewerUiState) -> Boolean,
+    ): LogViewerUiState {
         val deadline = System.nanoTime() + 10_000_000_000L
         while (System.nanoTime() < deadline) {
             shadowOf(Looper.getMainLooper()).idle()
@@ -60,31 +63,33 @@ class LogViewerViewModelTest {
     }
 
     @Test
-    fun `initial state is loading and nothing can be clipped shared or dismissed`() = runBlocking {
-        val vm = viewModel()
-        assertFalse(vm.hasLoaded.value)
-        assertTrue(vm.state.value.loading)
-        assertNull(vm.clipText())
-        assertNull(vm.shareUri())
-        vm.dismissStackTrace()
-        assertNull(vm.state.value.stackTrace)
-        // Saving with no document is a no-op (and must not throw).
-        vm.save(Uri.parse("file:///tmp/never-written"))
-        shadowOf(Looper.getMainLooper()).idle()
-        assertFalse(vm.hasLoaded.value)
-        assertTrue(vm.state.value.loading)
-    }
+    fun `initial state is loading and nothing can be clipped shared or dismissed`() =
+        runBlocking {
+            val vm = viewModel()
+            assertFalse(vm.hasLoaded.value)
+            assertTrue(vm.state.value.loading)
+            assertNull(vm.clipText())
+            assertNull(vm.shareUri())
+            vm.dismissStackTrace()
+            assertNull(vm.state.value.stackTrace)
+            // Saving with no document is a no-op (and must not throw).
+            vm.save(Uri.parse("file:///tmp/never-written"))
+            shadowOf(Looper.getMainLooper()).idle()
+            assertFalse(vm.hasLoaded.value)
+            assertTrue(vm.state.value.loading)
+        }
 
     @Test
     fun `empty loaded log still flips hasLoaded true`() {
         val vm = viewModel()
-        val emptyDoc = LogDocument(
-            kind = LogKind.Logcat,
-            sourcePackage = null,
-            title = "Empty log",
-            headerLines = emptyList(),
-            bodyLines = emptyList(),
-        )
+        val emptyDoc =
+            LogDocument(
+                kind = LogKind.Logcat,
+                sourcePackage = null,
+                title = "Empty log",
+                headerLines = emptyList(),
+                bodyLines = emptyList(),
+            )
         vm.start(loader = { LogLoadResult.Loaded(emptyDoc) }, chrome = { LogViewerViewModel.Chrome() })
         val state = await(vm) { !it.loading }
         assertTrue(vm.hasLoaded.value)
@@ -124,9 +129,15 @@ class LogViewerViewModelTest {
         val vm = viewModel()
         var firstLoads = 0
         var secondLoads = 0
-        vm.start(loader = { firstLoads++; LogLoadResult.Loaded(document("First")) }, chrome = { LogViewerViewModel.Chrome() })
+        vm.start(loader = {
+            firstLoads++
+            LogLoadResult.Loaded(document("First"))
+        }, chrome = { LogViewerViewModel.Chrome() })
         await(vm) { !it.loading }
-        vm.start(loader = { secondLoads++; LogLoadResult.Loaded(document("Second")) }, chrome = { LogViewerViewModel.Chrome() })
+        vm.start(loader = {
+            secondLoads++
+            LogLoadResult.Loaded(document("Second"))
+        }, chrome = { LogViewerViewModel.Chrome() })
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals(1, firstLoads)
         assertEquals(0, secondLoads)
@@ -214,27 +225,37 @@ class LogViewerViewModelTest {
     }
 
     @Test
-    fun `shareUri registers a content uri named after the snapshot`() = runBlocking {
-        val vm = loadedVm()
-        val uri = vm.shareUri()
-        assertNotNull(uri)
-        assertEquals("content", uri.scheme)
-        assertEquals("${app.packageName}.BlobProvider", uri.authority)
-        assertTrue(uri.toString().contains(vm.state.value.snapshotFileName.replace(" ", "%20")))
-        // The provider serves the snapshot bytes back, gzipped in between. Robolectric
-        // emulates pipes with temp files, so unlike a real pipe a read does not block
-        // for openPipeHelper's writer thread: a first read can catch the file still
-        // empty. Reopen and reread until the snapshot arrives or a deadline passes.
-        val expected = "type: logcat\nfirst\nsecond\n"
-        val deadline = System.nanoTime() + 10_000_000_000L
-        var text: String? = null
-        while (System.nanoTime() < deadline) {
-            text = app.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-            if (text == expected) break
-            Thread.sleep(5)
+    fun `shareUri registers a content uri named after the snapshot`() =
+        runBlocking {
+            val vm = loadedVm()
+            val uri = vm.shareUri()
+            assertNotNull(uri)
+            assertEquals("content", uri.scheme)
+            assertEquals("${app.packageName}.BlobProvider", uri.authority)
+            assertTrue(
+                uri.toString().contains(
+                    vm.state.value.snapshotFileName
+                        .replace(" ", "%20"),
+                ),
+            )
+            // The provider serves the snapshot bytes back, gzipped in between. Robolectric
+            // emulates pipes with temp files, so unlike a real pipe a read does not block
+            // for openPipeHelper's writer thread: a first read can catch the file still
+            // empty. Reopen and reread until the snapshot arrives or a deadline passes.
+            val expected = "type: logcat\nfirst\nsecond\n"
+            val deadline = System.nanoTime() + 10_000_000_000L
+            var text: String? = null
+            while (System.nanoTime() < deadline) {
+                text =
+                    app.contentResolver
+                        .openInputStream(uri)
+                        ?.bufferedReader()
+                        ?.use { it.readText() }
+                if (text == expected) break
+                Thread.sleep(5)
+            }
+            assertEquals(expected, text)
         }
-        assertEquals(expected, text)
-    }
 
     @Test
     fun `save writes the snapshot to the picked uri`() {
@@ -263,7 +284,10 @@ class LogViewerViewModelTest {
         var chromeCalls = 0
         vm.start(
             loader = { LogLoadResult.Unavailable() },
-            chrome = { chromeCalls++; LogViewerViewModel.Chrome() },
+            chrome = {
+                chromeCalls++
+                LogViewerViewModel.Chrome()
+            },
         )
         await(vm) { !it.loading }
         assertEquals(0, chromeCalls)
@@ -275,7 +299,10 @@ class LogViewerViewModelTest {
     @Test
     fun `snapshot file for a document is stable within a state`() {
         val vm = loadedVm(document(title = "Fixed title"))
-        assertTrue(vm.state.value.snapshotFileName.startsWith("Fixed title "))
+        assertTrue(
+            vm.state.value.snapshotFileName
+                .startsWith("Fixed title "),
+        )
         assertTrue(File(vm.state.value.snapshotFileName).extension == "txt")
     }
 }

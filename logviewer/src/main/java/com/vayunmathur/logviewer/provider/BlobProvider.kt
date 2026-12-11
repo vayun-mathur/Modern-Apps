@@ -9,8 +9,8 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.ParcelFileDescriptor
 import android.provider.OpenableColumns
-import com.vayunmathur.library.log.Log
 import android.util.LruCache
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.logviewer.BuildConfig
 import com.vayunmathur.logviewer.domain.LogDocument
 import java.io.ByteArrayInputStream
@@ -34,8 +34,9 @@ import java.util.zip.GZIPOutputStream
  * the heap without limit. A Uri stays valid until the process dies or its entry is evicted, which
  * is the whole life of a share.
  */
-class BlobProvider : ContentProvider(), ContentProvider.PipeDataWriter<ByteArray> {
-
+class BlobProvider :
+    ContentProvider(),
+    ContentProvider.PipeDataWriter<ByteArray> {
     override fun onCreate(): Boolean = true
 
     /**
@@ -44,8 +45,14 @@ class BlobProvider : ContentProvider(), ContentProvider.PipeDataWriter<ByteArray
      * is not.
      */
     @Throws(FileNotFoundException::class)
-    override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
+    override fun openFile(
+        uri: Uri,
+        mode: String,
+    ): ParcelFileDescriptor {
         Log.dev(TAG, "openFile $uri, mode $mode, caller $callingPackage")
+        if (mode != "r") {
+            throw SecurityException("BlobProvider is read-only: mode=$mode")
+        }
         val entry = entryFor(uri) ?: throw FileNotFoundException()
         return openPipeHelper(uri, LogDocument.MIME_TYPE, null, entry.gzipped, this)
     }
@@ -58,7 +65,11 @@ class BlobProvider : ContentProvider(), ContentProvider.PipeDataWriter<ByteArray
         args: ByteArray?,
     ) {
         if (args == null) {
-            runCatching { output.close() }
+            try {
+                output.close()
+            } catch (e: IOException) {
+                Log.dev(TAG, "unable to close pipe for $uri", e)
+            }
             return
         }
         try {
@@ -86,23 +97,31 @@ class BlobProvider : ContentProvider(), ContentProvider.PipeDataWriter<ByteArray
     ): Cursor? {
         Log.dev(TAG, "query $uri, caller $callingPackage")
         val entry = entryFor(uri) ?: return null
-        val columns = projection
-            ?: arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE)
+        val columns =
+            projection
+                ?: arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE)
         val row = arrayOfNulls<Any>(columns.size)
         for (i in columns.indices) {
-            row[i] = when (columns[i]) {
-                OpenableColumns.DISPLAY_NAME -> uri.lastPathSegment
-                OpenableColumns.SIZE -> entry.size.toLong()
-                else -> null
-            }
+            row[i] =
+                when (columns[i]) {
+                    OpenableColumns.DISPLAY_NAME -> uri.lastPathSegment
+                    OpenableColumns.SIZE -> entry.size
+                    else -> null
+                }
         }
         return MatrixCursor(columns).apply { addRow(row) }
     }
 
-    override fun insert(uri: Uri, values: ContentValues?): Uri =
-        throw UnsupportedOperationException()
+    override fun insert(
+        uri: Uri,
+        values: ContentValues?,
+    ): Uri = throw UnsupportedOperationException()
 
-    override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?): Int = 0
+    override fun delete(
+        uri: Uri,
+        selection: String?,
+        selectionArgs: Array<out String>?,
+    ): Int = 0
 
     override fun update(
         uri: Uri,
@@ -113,11 +132,26 @@ class BlobProvider : ContentProvider(), ContentProvider.PipeDataWriter<ByteArray
 
     private fun entryFor(uri: Uri): Entry? = synchronized(entries) { entries.get(uri) }
 
-    private class Entry(val gzipped: ByteArray, val size: Int)
+    private class Entry(
+        val gzipped: ByteArray,
+        val size: Long,
+    )
 
     /** Shared constants and helpers for BlobProvider. */
     companion object {
         private const val TAG = "BlobProvider"
+
+        /**
+         * Largest uncompressed snapshot accepted for in-memory sharing.
+         * Keeps export memory bounded on huge logs.
+         */
+        internal const val MAX_UNCOMPRESSED_BYTES = 128L shl 20
+
+        /**
+         * Largest compressed snapshot accepted into the 40 MiB cache so a single
+         * entry can never evict itself immediately upon insertion.
+         */
+        internal const val MAX_COMPRESSED_BYTES = 32 shl 20
 
         /**
          * Must match `android:authorities` in the manifest. Derived from the applicationId rather
@@ -126,40 +160,89 @@ class BlobProvider : ContentProvider(), ContentProvider.PipeDataWriter<ByteArray
          */
         private val AUTHORITY = BuildConfig.APPLICATION_ID + ".BlobProvider"
 
-        private val entries = object : LruCache<Uri, Entry>(40 shl 20) {
-            override fun sizeOf(key: Uri, value: Entry): Int = value.gzipped.size
-        }
+        private val entries =
+            object : LruCache<Uri, Entry>(40 shl 20) {
+                override fun sizeOf(
+                    key: Uri,
+                    value: Entry,
+                ): Int = value.gzipped.size
+            }
 
         /**
          * Registers whatever [write] produces under a Uri named [blobName] and returns that Uri.
          * Compressed as it is written, so the uncompressed log never exists as one array.
+         * Throws [IOException] if the export exceeds [maxUncompressedBytes] or [maxCompressedBytes].
          */
-        fun getUri(blobName: String, write: (OutputStream) -> Unit): Uri {
+        @Throws(IOException::class)
+        fun getUri(
+            blobName: String,
+            maxUncompressedBytes: Long = MAX_UNCOMPRESSED_BYTES,
+            maxCompressedBytes: Int = MAX_COMPRESSED_BYTES,
+            write: (OutputStream) -> Unit,
+        ): Uri {
             // appendPath, not path: the name is one segment, and it embeds the title -
             // which embeds the user's filter regex. path() would let a '#' start a
             // fragment, a '?' a query and a '/' extra segments, so the Uri the share
             // target hands back would no longer key the entry (and the display name
             // would be only the last fragment of the name).
-            val uri = Uri.Builder()
-                .scheme(ContentResolver.SCHEME_CONTENT)
-                .authority(AUTHORITY)
-                .appendPath(blobName)
-                .build()
+            val uri =
+                Uri
+                    .Builder()
+                    .scheme(ContentResolver.SCHEME_CONTENT)
+                    .authority(AUTHORITY)
+                    .appendPath(blobName)
+                    .build()
 
             val compressed = ByteArrayOutputStream()
-            var size = 0
-            GZIPOutputStream(compressed).use { gzip ->
-                write(object : FilterOutputStream(gzip) {
+            val boundedCompressed =
+                object : OutputStream() {
                     override fun write(b: Int) {
-                        out.write(b)
-                        size++
+                        if (compressed.size() + 1 > maxCompressedBytes) {
+                            throw IOException("Shared log exceeds compressed cap of $maxCompressedBytes bytes")
+                        }
+                        compressed.write(b)
                     }
 
-                    override fun write(b: ByteArray, off: Int, len: Int) {
-                        out.write(b, off, len)
-                        size += len
+                    override fun write(
+                        b: ByteArray,
+                        off: Int,
+                        len: Int,
+                    ) {
+                        if (compressed.size() + len > maxCompressedBytes) {
+                            throw IOException("Shared log exceeds compressed cap of $maxCompressedBytes bytes")
+                        }
+                        compressed.write(b, off, len)
                     }
-                })
+                }
+            var size = 0L
+            GZIPOutputStream(boundedCompressed).use { gzip ->
+                write(
+                    object : FilterOutputStream(gzip) {
+                        override fun write(b: Int) {
+                            size++
+                            if (size > maxUncompressedBytes) {
+                                throw IOException(
+                                    "Shared log exceeds uncompressed cap of $maxUncompressedBytes bytes",
+                                )
+                            }
+                            out.write(b)
+                        }
+
+                        override fun write(
+                            b: ByteArray,
+                            off: Int,
+                            len: Int,
+                        ) {
+                            size += len
+                            if (size > maxUncompressedBytes) {
+                                throw IOException(
+                                    "Shared log exceeds uncompressed cap of $maxUncompressedBytes bytes",
+                                )
+                            }
+                            out.write(b, off, len)
+                        }
+                    },
+                )
             }
 
             synchronized(entries) { entries.put(uri, Entry(compressed.toByteArray(), size)) }

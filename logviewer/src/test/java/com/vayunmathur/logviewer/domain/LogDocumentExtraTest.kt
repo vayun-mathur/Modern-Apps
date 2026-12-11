@@ -6,7 +6,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class LogDocumentExtraTest {
-
     private fun doc(
         headerLines: List<String> = emptyList(),
         bodyLines: List<String> = listOf("body"),
@@ -59,11 +58,12 @@ class LogDocumentExtraTest {
 
     @Test
     fun `clip with multi-line header adds blank line and fences, logcat copy trims`() {
-        val d = doc(
-            headerLines = listOf("h1", "h2"),
-            bodyLines = listOf("  padded\tline  "),
-            kind = LogKind.Logcat,
-        )
+        val d =
+            doc(
+                headerLines = listOf("h1", "h2"),
+                bodyLines = listOf("  padded\tline  "),
+                kind = LogKind.Logcat,
+            )
         val clip = d.clipText()
         assertFalse(clip.truncated)
         assertEquals("```\nh1\nh2\n\npadded\tline\n```\n", clip.text)
@@ -158,10 +158,11 @@ class LogDocumentExtraTest {
         // Header (4) + tail (5) + the long line (199,971) count to 199,980, under the cap;
         // adding the fences and the [[TRUNCATED]] marker takes the emitted text over it, so
         // the long line cannot be kept whole alongside the tail.
-        val d = doc(
-            headerLines = listOf("hdr"),
-            bodyLines = listOf("early filler", "b".repeat(199_970), "tail"),
-        )
+        val d =
+            doc(
+                headerLines = listOf("hdr"),
+                bodyLines = listOf("early filler", "b".repeat(199_970), "tail"),
+            )
         val clip = d.clipText()
         assertTrue(clip.truncated)
         assertTrue(clip.text.toByteArray(Charsets.UTF_8).size <= 200_000)

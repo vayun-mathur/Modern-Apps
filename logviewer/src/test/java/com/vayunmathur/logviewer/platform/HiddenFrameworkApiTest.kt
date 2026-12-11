@@ -10,7 +10,6 @@ import kotlin.test.assertNull
 
 @RunWith(AndroidJUnit4::class)
 class HiddenFrameworkApiTest {
-
     class FakeHidden {
         @JvmField
         var longVersionCode: Long = 4242L

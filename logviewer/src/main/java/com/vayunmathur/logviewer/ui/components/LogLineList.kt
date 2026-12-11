@@ -62,19 +62,20 @@ internal fun LogLineList(
  * budget of a list - the log would stop scrolling. Only multi-pointer events are consumed here, so
  * one finger scrolls and two resize.
  */
-private fun Modifier.pinchToZoom(onZoom: (Float) -> Unit): Modifier = pointerInput(Unit) {
-    awaitEachGesture {
-        awaitFirstDown(requireUnconsumed = false)
-        var event: PointerEvent
-        do {
-            event = awaitPointerEvent()
-            if (event.changes.size >= 2) {
-                val zoom = event.calculateZoom()
-                if (zoom != 1f) {
-                    onZoom(zoom)
-                    event.changes.forEach { it.consume() }
+private fun Modifier.pinchToZoom(onZoom: (Float) -> Unit): Modifier =
+    pointerInput(Unit) {
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false)
+            var event: PointerEvent
+            do {
+                event = awaitPointerEvent()
+                if (event.changes.size >= 2) {
+                    val zoom = event.calculateZoom()
+                    if (zoom != 1f) {
+                        onZoom(zoom)
+                        event.changes.forEach { it.consume() }
+                    }
                 }
-            }
-        } while (event.changes.any { it.pressed })
+            } while (event.changes.any { it.pressed })
+        }
     }
-}

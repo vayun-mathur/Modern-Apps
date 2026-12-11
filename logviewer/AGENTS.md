@@ -15,16 +15,16 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 
 ## Overview
 **Purpose:** On-device log + crash-report reader — logcat with level/buffer/regex filters, tombstones, system error reports, share-without-saving. 100% offline.
-**Key features:** `platform/LogcatReader` + `LogViewerController`/`ViewModel` over `domain/LogDocument`/`LogKind`/`LogLevel`; heads-up `HiddenFrameworkApi` for system access; `provider/BlobProvider` shares without writing to storage; crash→app-log jump.
-**Entry points:** `intents/LogcatActivity.kt` (log) / `intents/ErrorReportActivity.kt` (reports) → `platform/LogViewerController.kt` → `platform/LogcatReader.kt` → `domain/LogDocument.kt`.
+**Key features:** `platform/LogcatReader` (bounded tail read, allowlisted buffers, interruptible subprocess) + `LogViewerController`/`ViewModel` (`SavedStateHandle` filter/font-size/trace survival) over `domain/LogDocument`/`LogKind`/`LogLevel`; heads-up `HiddenFrameworkApi` for system access; `provider/BlobProvider` (read-only, size-capped in-memory gzip share); crash→app-log jump; adaptive wide-screen filter/stack-trace side panels and `DesktopMaxWidthContainer`.
+**Entry points:** `intents/LogViewerIntents.kt` (validated launch contracts) → `intents/LogcatActivity.kt` (log) / `intents/ErrorReportActivity.kt` (reports) → `platform/LogViewerController.kt` → `platform/LogcatReader.kt` / `platform/ErrorReportReader.kt` (canonical `/data/tombstones` and `/data/anr` path checks) → `domain/LogDocument.kt`.
 **Gotchas:** Needs privileged log access — behavior differs by build/signature; never assume logcat is readable everywhere.
 
 ## Key files
 ### intents/ + provider/ — viewer surfaces (the entries)
 - com/vayunmathur/logviewer/intents/LogcatActivity.kt
 - com/vayunmathur/logviewer/intents/ErrorReportActivity.kt
-- com/vayunmathur/logviewer/intents/LogViewerIntents.kt
-- com/vayunmathur/logviewer/provider/BlobProvider.kt
+- com/vayunmathur/logviewer/intents/LogViewerIntents.kt — wire constants plus `parseLogcatIntent` and `isValidErrorReportIntent` validation
+- com/vayunmathur/logviewer/provider/BlobProvider.kt — read-only, size-bounded in-memory gzip `ContentProvider`
 ### data/ + domain/ — tombstones + log model
 - com/vayunmathur/logviewer/data/TombstoneFiles.kt
 - com/vayunmathur/logviewer/domain/LogDocument.kt
@@ -43,9 +43,12 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/logviewer/Route.kt — Loading (startup hold until initial log/report load settles) + Viewer + SetFilterDialog (DialogPage, initialFilter in route, result via RESULT_SET_FILTER)
 ### ui/ — viewer + dialogs
 - com/vayunmathur/logviewer/ui/LogViewerLoadingScreen.kt — stateless startup loading screen for `Route.Loading` (Log Viewer top bar, scaffold refresh indicator, empty content area)
-- com/vayunmathur/logviewer/ui/LogViewerScreen.kt
+- com/vayunmathur/logviewer/ui/LogViewerScreen.kt — adaptive screen: expanded two-pane filter or stack-trace side panels, `DesktopMaxWidthContainer` for single-pane wide reports
 - com/vayunmathur/logviewer/ui/LogViewerPage.kt — MainNavigation host via `rememberLoadingNavBackStack` gated on `LogViewerViewModel.hasLoaded`; Loading (`LoadingPage`) holds until initial load settles, Viewer entry renders the screen, SetFilterDialog entry renders TextInputDialog
 - com/vayunmathur/logviewer/ui/components/LogLineList.kt
+- com/vayunmathur/logviewer/ui/components/LogcatFilterSidePanel.kt — expanded-width logcat regex/level/buffer filter and text-size side panel
+- com/vayunmathur/logviewer/ui/components/LogcatTopBarControls.kt — compact top-bar regex, level, and buffer controls
+- com/vayunmathur/logviewer/ui/components/ShareFabMenu.kt — expandable Copy/Share/Save FAB menu
 - com/vayunmathur/logviewer/ui/components/StackTraceSidePanel.kt
 - com/vayunmathur/logviewer/ui/dialogs/StackTraceDialog.kt
 - com/vayunmathur/logviewer/ui/dialogs/TextInputDialog.kt

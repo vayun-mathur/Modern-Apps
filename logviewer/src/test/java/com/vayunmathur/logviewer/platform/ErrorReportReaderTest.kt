@@ -10,6 +10,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.vayunmathur.logviewer.R
 import com.vayunmathur.logviewer.domain.LogKind
 import com.vayunmathur.logviewer.intents.LogViewerIntents
+import org.junit.After
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.ByteArrayOutputStream
@@ -24,8 +26,21 @@ import kotlin.test.fail
 
 @RunWith(AndroidJUnit4::class)
 class ErrorReportReaderTest {
-
     private val context: Context get() = ApplicationProvider.getApplicationContext()
+    private val originalTombstoneDir = ErrorReportReader.tombstoneDirectory
+    private lateinit var tempTombstoneDir: File
+
+    @Before
+    fun setupTombstoneDir() {
+        tempTombstoneDir = Files.createTempDirectory("tombstones").toFile()
+        ErrorReportReader.tombstoneDirectory = tempTombstoneDir
+    }
+
+    @After
+    fun restoreTombstoneDir() {
+        ErrorReportReader.tombstoneDirectory = originalTombstoneDir
+        tempTombstoneDir.deleteRecursively()
+    }
 
     private fun gzip(text: String): ByteArray {
         val out = ByteArrayOutputStream()
@@ -33,15 +48,17 @@ class ErrorReportReaderTest {
         return out.toByteArray()
     }
 
-    private fun loaded(result: LogLoadResult) = when (result) {
-        is LogLoadResult.Loaded -> result.document
-        is LogLoadResult.Unavailable -> fail("expected Loaded, got Unavailable(${result.messageRes})")
-    }
+    private fun loaded(result: LogLoadResult) =
+        when (result) {
+            is LogLoadResult.Loaded -> result.document
+            is LogLoadResult.Unavailable -> fail("expected Loaded, got Unavailable(${result.messageRes})")
+        }
 
-    private fun unavailable(result: LogLoadResult): LogLoadResult.Unavailable = when (result) {
-        is LogLoadResult.Unavailable -> result
-        is LogLoadResult.Loaded -> fail("expected Unavailable, got Loaded")
-    }
+    private fun unavailable(result: LogLoadResult): LogLoadResult.Unavailable =
+        when (result) {
+            is LogLoadResult.Unavailable -> result
+            is LogLoadResult.Loaded -> fail("expected Unavailable, got Loaded")
+        }
 
     private fun errorReportIntent(message: String?): Intent {
         val intent = Intent(LogViewerIntents.ACTION_ERROR_REPORT)
@@ -76,23 +93,26 @@ class ErrorReportReaderTest {
 
     @Test
     fun `error report without a message is unavailable`() {
-        val intent = Intent(LogViewerIntents.ACTION_ERROR_REPORT)
-            .putExtra(LogViewerIntents.EXTRA_ERROR_TYPE, "crash")
+        val intent =
+            Intent(LogViewerIntents.ACTION_ERROR_REPORT)
+                .putExtra(LogViewerIntents.EXTRA_ERROR_TYPE, "crash")
         assertNull(unavailable(ErrorReportReader.read(context, intent)).messageRes)
     }
 
     @Test
     fun `corrupt gzipped message is unavailable`() {
-        val intent = Intent(LogViewerIntents.ACTION_ERROR_REPORT)
-            .putExtra(LogViewerIntents.EXTRA_GZIPPED_MESSAGE, byteArrayOf(1, 2, 3))
+        val intent =
+            Intent(LogViewerIntents.ACTION_ERROR_REPORT)
+                .putExtra(LogViewerIntents.EXTRA_GZIPPED_MESSAGE, byteArrayOf(1, 2, 3))
         assertNull(unavailable(ErrorReportReader.read(context, intent)).messageRes)
     }
 
     @Test
     fun `gzipped crash message becomes a titled error report`() {
-        val intent = errorReportIntent("java.lang.RuntimeException: boom\n\tat Foo.bar(Foo.kt:1)")
-            .putExtra(Intent.EXTRA_TITLE, "My crash title")
-            .putExtra(LogViewerIntents.EXTRA_ERROR_TYPE, "crash")
+        val intent =
+            errorReportIntent("java.lang.RuntimeException: boom\n\tat Foo.bar(Foo.kt:1)")
+                .putExtra(Intent.EXTRA_TITLE, "My crash title")
+                .putExtra(LogViewerIntents.EXTRA_ERROR_TYPE, "crash")
         val doc = loaded(ErrorReportReader.read(context, intent))
         assertEquals(LogKind.ErrorReport, doc.kind)
         assertEquals("My crash title", doc.title)
@@ -109,8 +129,9 @@ class ErrorReportReaderTest {
     @Test
     fun `default error type is crash and title falls back to app label`() {
         val appInfo = ApplicationInfo().apply { packageName = "com.example.crashed" }
-        val intent = errorReportIntent("body text")
-            .putExtra(LogViewerIntents.EXTRA_SOURCE_APP_INFO, appInfo)
+        val intent =
+            errorReportIntent("body text")
+                .putExtra(LogViewerIntents.EXTRA_SOURCE_APP_INFO, appInfo)
         val doc = loaded(ErrorReportReader.read(context, intent))
         assertEquals("type: crash", doc.bodyLines.first())
         assertEquals("com.example.crashed", doc.sourcePackage)
@@ -146,8 +167,9 @@ class ErrorReportReaderTest {
         // ~20 MiB of zeros compresses to a few KiB: small on the binder, huge in memory.
         val bomb = ByteArrayOutputStream()
         GZIPOutputStream(bomb).use { it.write(ByteArray(20 shl 20)) }
-        val intent = Intent(LogViewerIntents.ACTION_ERROR_REPORT)
-            .putExtra(LogViewerIntents.EXTRA_GZIPPED_MESSAGE, bomb.toByteArray())
+        val intent =
+            Intent(LogViewerIntents.ACTION_ERROR_REPORT)
+                .putExtra(LogViewerIntents.EXTRA_GZIPPED_MESSAGE, bomb.toByteArray())
         assertNull(unavailable(ErrorReportReader.read(context, intent)).messageRes)
     }
 
@@ -161,12 +183,15 @@ class ErrorReportReaderTest {
     // ------------------------------------------------------------ text tombstones via extras
 
     private fun tombstoneFile(content: String): File {
-        val file = Files.createTempFile("tombstone_", "").toFile()
+        val file = Files.createTempFile(tempTombstoneDir.toPath(), "tombstone_", "").toFile()
         file.writeText(content, Charsets.UTF_8)
         return file
     }
 
-    private fun tombstoneIntent(file: File, modified: Long = file.lastModified()): Intent =
+    private fun tombstoneIntent(
+        file: File,
+        modified: Long = file.lastModified(),
+    ): Intent =
         Intent(LogViewerIntents.ACTION_ERROR_REPORT)
             .putExtra(LogViewerIntents.EXTRA_PREFER_TEXT_TOMBSTONE, true)
             .putExtra(LogViewerIntents.EXTRA_TEXT_TOMBSTONE_FILE_PATH, file.absolutePath)
@@ -196,9 +221,10 @@ class ErrorReportReaderTest {
 
     @Test
     fun `preferring a tombstone without a timestamp is unavailable with message`() {
-        val intent = Intent(LogViewerIntents.ACTION_ERROR_REPORT)
-            .putExtra(LogViewerIntents.EXTRA_PREFER_TEXT_TOMBSTONE, true)
-            .putExtra(LogViewerIntents.EXTRA_TEXT_TOMBSTONE_FILE_PATH, "/tmp/whatever")
+        val intent =
+            Intent(LogViewerIntents.ACTION_ERROR_REPORT)
+                .putExtra(LogViewerIntents.EXTRA_PREFER_TEXT_TOMBSTONE, true)
+                .putExtra(LogViewerIntents.EXTRA_TEXT_TOMBSTONE_FILE_PATH, "/tmp/whatever")
         assertEquals(
             R.string.toast_unable_to_show_more_info,
             unavailable(ErrorReportReader.read(context, intent)).messageRes,
@@ -207,8 +233,9 @@ class ErrorReportReaderTest {
 
     @Test
     fun `preferring a tombstone without any file is unavailable with message`() {
-        val intent = Intent(LogViewerIntents.ACTION_ERROR_REPORT)
-            .putExtra(LogViewerIntents.EXTRA_PREFER_TEXT_TOMBSTONE, true)
+        val intent =
+            Intent(LogViewerIntents.ACTION_ERROR_REPORT)
+                .putExtra(LogViewerIntents.EXTRA_PREFER_TEXT_TOMBSTONE, true)
         assertEquals(
             R.string.toast_unable_to_show_more_info,
             unavailable(ErrorReportReader.read(context, intent)).messageRes,
@@ -218,16 +245,43 @@ class ErrorReportReaderTest {
     @Test
     fun `hasMoreInfo reflects tombstone availability and the prefer flag`() {
         val file = tombstoneFile("contents")
-        val plain = Intent(LogViewerIntents.ACTION_ERROR_REPORT)
-            .putExtra(LogViewerIntents.EXTRA_TEXT_TOMBSTONE_FILE_PATH, file.absolutePath)
-            .putExtra(LogViewerIntents.EXTRA_TEXT_TOMBSTONE_LAST_MODIFIED_TIME, file.lastModified())
+        val plain =
+            Intent(LogViewerIntents.ACTION_ERROR_REPORT)
+                .putExtra(LogViewerIntents.EXTRA_TEXT_TOMBSTONE_FILE_PATH, file.absolutePath)
+                .putExtra(LogViewerIntents.EXTRA_TEXT_TOMBSTONE_LAST_MODIFIED_TIME, file.lastModified())
         assertTrue(ErrorReportReader.hasMoreInfo(plain))
         assertFalse(ErrorReportReader.hasMoreInfo(tombstoneIntent(file)))
         assertFalse(ErrorReportReader.hasMoreInfo(Intent(LogViewerIntents.ACTION_ERROR_REPORT)))
-        val stale = Intent(LogViewerIntents.ACTION_ERROR_REPORT)
-            .putExtra(LogViewerIntents.EXTRA_TEXT_TOMBSTONE_FILE_PATH, file.absolutePath)
-            .putExtra(LogViewerIntents.EXTRA_TEXT_TOMBSTONE_LAST_MODIFIED_TIME, 1L)
+        val stale =
+            Intent(LogViewerIntents.ACTION_ERROR_REPORT)
+                .putExtra(LogViewerIntents.EXTRA_TEXT_TOMBSTONE_FILE_PATH, file.absolutePath)
+                .putExtra(LogViewerIntents.EXTRA_TEXT_TOMBSTONE_LAST_MODIFIED_TIME, 1L)
         assertFalse(ErrorReportReader.hasMoreInfo(stale))
+    }
+
+    @Test
+    fun `tombstone outside allowed directory or with non-positive timestamp is rejected`() {
+        val outside = Files.createTempFile("tombstone_outside_", "").toFile()
+        try {
+            outside.writeText("secret", Charsets.UTF_8)
+            val traversal = tombstoneIntent(outside)
+            assertFalse(ErrorReportReader.hasMoreInfo(traversal))
+            assertEquals(
+                R.string.toast_unable_to_show_more_info,
+                unavailable(ErrorReportReader.read(context, traversal)).messageRes,
+            )
+
+            val nonTombstoneName =
+                File(tempTombstoneDir, "other_file.txt").apply {
+                    writeText("not a tombstone", Charsets.UTF_8)
+                }
+            assertFalse(ErrorReportReader.hasMoreInfo(tombstoneIntent(nonTombstoneName)))
+
+            val zeroTimestamp = tombstoneIntent(tombstoneFile("contents"), modified = 0L)
+            assertFalse(ErrorReportReader.hasMoreInfo(zeroTimestamp))
+        } finally {
+            outside.delete()
+        }
     }
 
     // ------------------------------------------------------------ ACTION_APP_ERROR
@@ -273,27 +327,29 @@ class ErrorReportReaderTest {
 
     @Test
     fun `app error crash with extra text appends it to the header`() {
-        val intent = appErrorIntent(crashReport("trace line"))
-            .putExtra(Intent.EXTRA_TEXT, "a note from the sender")
+        val intent =
+            appErrorIntent(crashReport("trace line"))
+                .putExtra(Intent.EXTRA_TEXT, "a note from the sender")
         val doc = loaded(ErrorReportReader.read(context, intent))
         assertTrue(doc.headerLines.contains("a note from the sender"))
     }
 
     @Test
     fun `native crash body keeps signal abort and backtrace but drops register dumps`() {
-        val trace = buildString {
-            append("*** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***\n")
-            append("Build fingerprint: 'x'\n")
-            append("Timestamp: 2026-01-01 00:00:00+0000\n")
-            append("Process uptime: 3s\n")
-            append("signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x0\n")
-            append("Abort message: 'check failed'\n")
-            append("    x0 0000000000000000 x1 1111111111111111\n")
-            append("memory near x0:\n")
-            append("backtrace:\n")
-            append("      #00 pc 00001234  /lib/libc.so (strlen+52)\n")
-            append("      #01 pc 00005678  /app/libfoo.so\n")
-        }
+        val trace =
+            buildString {
+                append("*** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***\n")
+                append("Build fingerprint: 'x'\n")
+                append("Timestamp: 2026-01-01 00:00:00+0000\n")
+                append("Process uptime: 3s\n")
+                append("signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x0\n")
+                append("Abort message: 'check failed'\n")
+                append("    x0 0000000000000000 x1 1111111111111111\n")
+                append("memory near x0:\n")
+                append("backtrace:\n")
+                append("      #00 pc 00001234  /lib/libc.so (strlen+52)\n")
+                append("      #01 pc 00005678  /app/libfoo.so\n")
+            }
         val doc = loaded(ErrorReportReader.read(context, appErrorIntent(crashReport(trace))))
         val body = doc.bodyLines.joinToString("\n")
         assertTrue(body.contains("signal 11 (SIGSEGV)"))
@@ -307,65 +363,73 @@ class ErrorReportReaderTest {
     @Test
     fun `app error crash without stack trace is unavailable`() {
         assertNull(unavailable(ErrorReportReader.read(context, appErrorIntent(crashReport(null)))).messageRes)
-        val noInfo = ApplicationErrorReport().apply {
-            type = ApplicationErrorReport.TYPE_CRASH
-            packageName = "com.example.crashed"
-            processName = "proc"
-        }
+        val noInfo =
+            ApplicationErrorReport().apply {
+                type = ApplicationErrorReport.TYPE_CRASH
+                packageName = "com.example.crashed"
+                processName = "proc"
+            }
         assertNull(unavailable(ErrorReportReader.read(context, appErrorIntent(noInfo))).messageRes)
     }
 
     @Test
     fun `app error with missing sub-info or unknown type is unavailable`() {
-        val anr = ApplicationErrorReport().apply {
-            type = ApplicationErrorReport.TYPE_ANR
-            packageName = "com.example.crashed"
-            processName = "proc"
-        }
+        val anr =
+            ApplicationErrorReport().apply {
+                type = ApplicationErrorReport.TYPE_ANR
+                packageName = "com.example.crashed"
+                processName = "proc"
+            }
         assertNull(unavailable(ErrorReportReader.read(context, appErrorIntent(anr))).messageRes)
 
-        val battery = ApplicationErrorReport().apply {
-            type = ApplicationErrorReport.TYPE_BATTERY
-            packageName = "com.example.crashed"
-            processName = "proc"
-        }
+        val battery =
+            ApplicationErrorReport().apply {
+                type = ApplicationErrorReport.TYPE_BATTERY
+                packageName = "com.example.crashed"
+                processName = "proc"
+            }
         assertNull(unavailable(ErrorReportReader.read(context, appErrorIntent(battery))).messageRes)
 
-        val service = ApplicationErrorReport().apply {
-            type = ApplicationErrorReport.TYPE_RUNNING_SERVICE
-            packageName = "com.example.crashed"
-            processName = "proc"
-        }
+        val service =
+            ApplicationErrorReport().apply {
+                type = ApplicationErrorReport.TYPE_RUNNING_SERVICE
+                packageName = "com.example.crashed"
+                processName = "proc"
+            }
         assertNull(unavailable(ErrorReportReader.read(context, appErrorIntent(service))).messageRes)
 
-        val unknown = ApplicationErrorReport().apply {
-            type = 999
-            packageName = "com.example.crashed"
-            processName = "proc"
-        }
+        val unknown =
+            ApplicationErrorReport().apply {
+                type = 999
+                packageName = "com.example.crashed"
+                processName = "proc"
+            }
         assertNull(unavailable(ErrorReportReader.read(context, appErrorIntent(unknown))).messageRes)
     }
 
     @Test
     fun `app error battery and running service dumps render`() {
-        val battery = ApplicationErrorReport().apply {
-            type = ApplicationErrorReport.TYPE_BATTERY
-            packageName = "com.example.crashed"
-            processName = "proc"
-            batteryInfo = ApplicationErrorReport.BatteryInfo()
-        }
+        val battery =
+            ApplicationErrorReport().apply {
+                type = ApplicationErrorReport.TYPE_BATTERY
+                packageName = "com.example.crashed"
+                processName = "proc"
+                batteryInfo = ApplicationErrorReport.BatteryInfo()
+            }
         val batteryDoc = loaded(ErrorReportReader.read(context, appErrorIntent(battery)))
         assertTrue(batteryDoc.headerLines.contains("type: battery"))
 
-        val service = ApplicationErrorReport().apply {
-            type = ApplicationErrorReport.TYPE_RUNNING_SERVICE
-            packageName = "com.example.crashed"
-            processName = "proc"
-            runningServiceInfo = ApplicationErrorReport.RunningServiceInfo().apply {
-                durationMillis = 1234L
-                serviceDetails = "details here"
+        val service =
+            ApplicationErrorReport().apply {
+                type = ApplicationErrorReport.TYPE_RUNNING_SERVICE
+                packageName = "com.example.crashed"
+                processName = "proc"
+                runningServiceInfo =
+                    ApplicationErrorReport.RunningServiceInfo().apply {
+                        durationMillis = 1234L
+                        serviceDetails = "details here"
+                    }
             }
-        }
         val serviceDoc = loaded(ErrorReportReader.read(context, appErrorIntent(service)))
         assertTrue(serviceDoc.headerLines.contains("type: running_service"))
         assertTrue(serviceDoc.bodyLines.joinToString("\n").contains("details here"))
@@ -373,16 +437,18 @@ class ErrorReportReaderTest {
 
     @Test
     fun `app error anr dumps its info`() {
-        val anr = ApplicationErrorReport().apply {
-            type = ApplicationErrorReport.TYPE_ANR
-            packageName = "com.example.crashed"
-            processName = "proc"
-            anrInfo = ApplicationErrorReport.AnrInfo().apply {
-                activity = "com.example.MainActivity"
-                cause = "input dispatch timed out"
-                info = "extra anr info"
+        val anr =
+            ApplicationErrorReport().apply {
+                type = ApplicationErrorReport.TYPE_ANR
+                packageName = "com.example.crashed"
+                processName = "proc"
+                anrInfo =
+                    ApplicationErrorReport.AnrInfo().apply {
+                        activity = "com.example.MainActivity"
+                        cause = "input dispatch timed out"
+                        info = "extra anr info"
+                    }
             }
-        }
         val doc = loaded(ErrorReportReader.read(context, appErrorIntent(anr)))
         assertTrue(doc.headerLines.contains("type: ANR"))
         val body = doc.bodyLines.joinToString("\n")
@@ -393,10 +459,11 @@ class ErrorReportReaderTest {
     @Test
     fun `app error preferring a readable tombstone swaps the body and drops osVersion`() {
         val file = tombstoneFile("full tombstone from disk\nsecond line")
-        val intent = appErrorIntent(crashReport("short trace"))
-            .putExtra(LogViewerIntents.EXTRA_PREFER_TEXT_TOMBSTONE, true)
-            .putExtra(LogViewerIntents.EXTRA_TEXT_TOMBSTONE_FILE_PATH, file.absolutePath)
-            .putExtra(LogViewerIntents.EXTRA_TEXT_TOMBSTONE_LAST_MODIFIED_TIME, file.lastModified())
+        val intent =
+            appErrorIntent(crashReport("short trace"))
+                .putExtra(LogViewerIntents.EXTRA_PREFER_TEXT_TOMBSTONE, true)
+                .putExtra(LogViewerIntents.EXTRA_TEXT_TOMBSTONE_FILE_PATH, file.absolutePath)
+                .putExtra(LogViewerIntents.EXTRA_TEXT_TOMBSTONE_LAST_MODIFIED_TIME, file.lastModified())
         val doc = loaded(ErrorReportReader.read(context, intent))
         assertEquals(listOf("full tombstone from disk", "second line"), doc.bodyLines)
         assertTrue(doc.headerLines.none { it.startsWith("osVersion:") })
@@ -405,8 +472,9 @@ class ErrorReportReaderTest {
 
     @Test
     fun `app error preferring a missing tombstone explains the failure`() {
-        val intent = appErrorIntent(crashReport("short trace"))
-            .putExtra(LogViewerIntents.EXTRA_PREFER_TEXT_TOMBSTONE, true)
+        val intent =
+            appErrorIntent(crashReport("short trace"))
+                .putExtra(LogViewerIntents.EXTRA_PREFER_TEXT_TOMBSTONE, true)
         assertEquals(
             R.string.toast_unable_to_show_more_info,
             unavailable(ErrorReportReader.read(context, intent)).messageRes,
@@ -415,8 +483,9 @@ class ErrorReportReaderTest {
 
     @Test
     fun `tombstone-led crash has no more-info when the tombstone file cannot be found`() {
-        val trace = "*** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***\n" +
-            "Timestamp: 2026-01-01 00:00:00+0000\nrest"
+        val trace =
+            "*** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***\n" +
+                "Timestamp: 2026-01-01 00:00:00+0000\nrest"
         val intent = appErrorIntent(crashReport(trace))
         // /data/tombstones does not exist under Robolectric, so no fuller file can be offered.
         assertFalse(ErrorReportReader.hasMoreInfo(intent))
@@ -437,11 +506,12 @@ class ErrorReportReaderTest {
 
     @Test
     fun `crash with no package has an empty title`() {
-        val report = ApplicationErrorReport().apply {
-            type = ApplicationErrorReport.TYPE_CRASH
-            processName = "proc"
-            crashInfo = ApplicationErrorReport.CrashInfo().apply { stackTrace = "trace" }
-        }
+        val report =
+            ApplicationErrorReport().apply {
+                type = ApplicationErrorReport.TYPE_CRASH
+                processName = "proc"
+                crashInfo = ApplicationErrorReport.CrashInfo().apply { stackTrace = "trace" }
+            }
         val doc = loaded(ErrorReportReader.read(context, appErrorIntent(report)))
         assertEquals("", doc.title)
         assertNull(doc.sourcePackage)

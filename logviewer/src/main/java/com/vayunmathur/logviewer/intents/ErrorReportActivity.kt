@@ -7,9 +7,12 @@ import androidx.compose.runtime.Composable
 import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.logviewer.platform.ErrorReportReader
 import com.vayunmathur.logviewer.platform.ExtraAction
+import com.vayunmathur.logviewer.platform.LogLoadResult
 import com.vayunmathur.logviewer.platform.LogViewerController
 import com.vayunmathur.logviewer.platform.LogViewerViewModel
 import com.vayunmathur.logviewer.ui.LogViewerPage
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runInterruptible
 
 /**
  * Shows a crash, ANR or battery report.
@@ -23,7 +26,6 @@ import com.vayunmathur.logviewer.ui.LogViewerPage
  * than privileged: an ordinary preinstalled app should be able to show the user its own crash.
  */
 class ErrorReportActivity : MaActivity() {
-
     private val viewModel: LogViewerViewModel by viewModels()
 
     // One instance, not one per recomposition of setContent's lambda.
@@ -31,19 +33,28 @@ class ErrorReportActivity : MaActivity() {
 
     override fun onCreateBeforeContent() {
         val reportIntent = intent
+        if (!LogViewerIntents.isValidErrorReportIntent(reportIntent)) {
+            viewModel.start(
+                loader = { LogLoadResult.Unavailable() },
+                chrome = { LogViewerViewModel.Chrome() },
+            )
+            return
+        }
         val context: Context = applicationContext
 
         viewModel.start(
-            loader = { ErrorReportReader.read(context, reportIntent) },
+            loader = { runInterruptible(Dispatchers.IO) { ErrorReportReader.read(context, reportIntent) } },
             chrome = { document ->
+                val hasMoreInfo = runInterruptible(Dispatchers.IO) { ErrorReportReader.hasMoreInfo(reportIntent) }
                 LogViewerViewModel.Chrome(
                     showReportButton = ErrorReportReader.showReportButton(reportIntent),
-                    extraActions = buildList {
-                        // Reads /data/tombstones, which is why chrome is resolved off the main
-                        // thread with the document.
-                        if (ErrorReportReader.hasMoreInfo(reportIntent)) add(ExtraAction.MoreInfo)
-                        if (document.sourcePackage != null) add(ExtraAction.ShowAppLog)
-                    },
+                    extraActions =
+                        buildList {
+                            // Reads /data/tombstones, which is why chrome is resolved off the main
+                            // thread with the document.
+                            if (hasMoreInfo) add(ExtraAction.MoreInfo)
+                            if (document.sourcePackage != null) add(ExtraAction.ShowAppLog)
+                        },
                 )
             },
         )
@@ -63,10 +74,11 @@ class ErrorReportActivity : MaActivity() {
             when (action) {
                 // The same intent again, but asking for the text tombstone this time. A new
                 // activity rather than a reload, so Back returns to the shorter report.
-                ExtraAction.MoreInfo -> start(
-                    Intent(this@ErrorReportActivity.intent)
-                        .putExtra(LogViewerIntents.EXTRA_PREFER_TEXT_TOMBSTONE, true),
-                )
+                ExtraAction.MoreInfo ->
+                    start(
+                        Intent(this@ErrorReportActivity.intent)
+                            .putExtra(LogViewerIntents.EXTRA_PREFER_TEXT_TOMBSTONE, true),
+                    )
 
                 ExtraAction.ShowAppLog -> {
                     val sourcePackage = viewModel.state.value.sourcePackage ?: return

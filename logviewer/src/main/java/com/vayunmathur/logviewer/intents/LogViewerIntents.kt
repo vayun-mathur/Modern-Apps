@@ -1,5 +1,9 @@
 package com.vayunmathur.logviewer.intents
 
+import android.content.Intent
+import android.os.BadParcelableException
+import com.vayunmathur.library.log.Log
+
 /**
  * The intent contract this app shares with the platform.
  *
@@ -16,6 +20,9 @@ package com.vayunmathur.logviewer.intents
  * not change - do not "correct" them to package-qualified names.
  */
 object LogViewerIntents {
+    private const val TAG = "LogViewerIntents"
+    private const val MAX_PACKAGE_NAME_LENGTH = 256
+    private val PACKAGE_NAME_REGEX = Regex("^[a-zA-Z0-9_]+(\\.[a-zA-Z0-9_]+)*$")
 
     const val PACKAGE_NAME = "com.vayunmathur.logviewer"
 
@@ -30,4 +37,61 @@ object LogViewerIntents {
     const val EXTRA_TEXT_TOMBSTONE_FILE_PATH = "text_tombstone_file_path"
     const val EXTRA_TEXT_TOMBSTONE_LAST_MODIFIED_TIME = "text_tombstone_last_modified"
     const val EXTRA_PREFER_TEXT_TOMBSTONE = "prefer_text_tombstone"
+
+    /** Validated launch payload for [LogcatActivity]. */
+    data class LogcatLaunchRequest(
+        val targetPackage: String?,
+    )
+
+    /**
+     * Validates an incoming [LogcatActivity] intent.
+     *
+     * Accepts [ACTION_LOGCAT], [ACTION_PKG_LOGCAT], or an explicit internal launch with no action.
+     * Rejects unknown actions, malformed package names, or [ACTION_PKG_LOGCAT] without a package.
+     */
+    fun parseLogcatIntent(intent: Intent?): LogcatLaunchRequest? {
+        val action = intent?.action
+        val validAction = intent != null && (action == null || action == ACTION_LOGCAT || action == ACTION_PKG_LOGCAT)
+        if (!validAction) {
+            Log.error(TAG, "unexpected logcat action: $action")
+            return null
+        }
+        val rawPackage =
+            try {
+                intent.getStringExtra(Intent.EXTRA_PACKAGE_NAME)
+            } catch (e: BadParcelableException) {
+                Log.error(TAG, "malformed logcat intent extras", e)
+                return null
+            }
+        val trimmed = rawPackage?.trim()
+        val missingRequiredPackage = action == ACTION_PKG_LOGCAT && trimmed.isNullOrEmpty()
+        val invalidPackage = trimmed != null && !isValidPackageName(trimmed)
+        if (missingRequiredPackage || invalidPackage) {
+            Log.error(TAG, "invalid or missing logcat target package for action=$action")
+            return null
+        }
+        return LogcatLaunchRequest(targetPackage = trimmed)
+    }
+
+    /**
+     * Validates that an incoming [ErrorReportActivity] intent carries a supported action
+     * and readable extras.
+     */
+    fun isValidErrorReportIntent(intent: Intent?): Boolean {
+        if (intent == null) return false
+        val action = intent.action
+        if (action != ACTION_ERROR_REPORT && action != Intent.ACTION_APP_ERROR) {
+            Log.error(TAG, "unexpected error report action: $action")
+            return false
+        }
+        return try {
+            intent.extras != null
+        } catch (e: BadParcelableException) {
+            Log.error(TAG, "malformed error report intent extras", e)
+            false
+        }
+    }
+
+    internal fun isValidPackageName(packageName: String): Boolean =
+        packageName.length in 1..MAX_PACKAGE_NAME_LENGTH && PACKAGE_NAME_REGEX.matches(packageName)
 }

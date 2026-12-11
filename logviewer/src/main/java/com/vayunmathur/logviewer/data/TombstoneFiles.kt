@@ -6,7 +6,10 @@ import java.io.FileInputStream
 import java.io.IOException
 
 /** A file together with the modification time it had when it was chosen. */
-data class TimestampedFile(val file: File, val lastModified: Long)
+data class TimestampedFile(
+    val file: File,
+    val lastModified: Long,
+)
 
 /**
  * Finds the text tombstone that belongs to a native crash.
@@ -22,22 +25,26 @@ data class TimestampedFile(val file: File, val lastModified: Long)
  * tombstone, which is worse than no answer.
  */
 internal object TombstoneFiles {
-
     private const val TAG = "TombstoneFiles"
 
-    private const val DIRECTORY = "/data/tombstones"
+    internal const val DIRECTORY = "/data/tombstones"
 
-    fun findByHeader(header: ByteArray, directory: File = File(DIRECTORY)): TimestampedFile? {
+    fun findByHeader(
+        header: ByteArray,
+        directory: File = File(DIRECTORY),
+    ): TimestampedFile? {
         val tombstones = directory.listFiles() ?: return null
 
-        val candidates = tombstones.mapNotNull { file ->
-            val name = file.name
-            // `.pb` is the protobuf form of the same crash; only the text one can be shown as-is.
-            if (name.endsWith(".pb") || !name.startsWith("tombstone_")) return@mapNotNull null
-            val lastModified = file.lastModified()
-            if (lastModified <= 0) return@mapNotNull null
-            TimestampedFile(file, lastModified)
-        }.sortedByDescending { it.lastModified }
+        val candidates =
+            tombstones
+                .mapNotNull { file ->
+                    val name = file.name
+                    // `.pb` is the protobuf form of the same crash; only the text one can be shown as-is.
+                    if (name.endsWith(".pb") || !name.startsWith("tombstone_")) return@mapNotNull null
+                    val lastModified = file.lastModified()
+                    if (lastModified <= 0) return@mapNotNull null
+                    TimestampedFile(file, lastModified)
+                }.sortedByDescending { it.lastModified }
 
         val buffer = ByteArray(header.size)
         for (candidate in candidates) {

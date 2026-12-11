@@ -5,8 +5,8 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.test.ext.junit.rules.ActivityScenarioRule
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.rules.ActivityScenarioRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.vayunmathur.logviewer.platform.LogcatReader
 import org.junit.AfterClass
@@ -20,18 +20,18 @@ import kotlin.test.assertTrue
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "w411dp-h891dp")
 class LogcatActivityTest {
-
     @get:Rule
-    val composeRule = AndroidComposeTestRule<ActivityScenarioRule<LogcatActivity>, LogcatActivity>(
-        ActivityScenarioRule(
-            Intent(ApplicationProvider.getApplicationContext(), LogcatActivity::class.java)
-                .setAction(LogViewerIntents.ACTION_LOGCAT),
-        ),
-    ) { rule ->
-        var activity: LogcatActivity? = null
-        rule.scenario.onActivity { activity = it }
-        activity!!
-    }
+    val composeRule =
+        AndroidComposeTestRule<ActivityScenarioRule<LogcatActivity>, LogcatActivity>(
+            ActivityScenarioRule(
+                Intent(ApplicationProvider.getApplicationContext(), LogcatActivity::class.java)
+                    .setAction(LogViewerIntents.ACTION_LOGCAT),
+            ),
+        ) { rule ->
+            var activity: LogcatActivity? = null
+            rule.scenario.onActivity { activity = it }
+            activity!!
+        }
 
     companion object {
         private val originalExecutor = LogcatReader.executeCommand

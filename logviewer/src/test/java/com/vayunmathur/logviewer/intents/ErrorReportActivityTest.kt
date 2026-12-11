@@ -6,8 +6,8 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.test.ext.junit.rules.ActivityScenarioRule
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.rules.ActivityScenarioRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
 import org.junit.Test
@@ -23,15 +23,15 @@ import kotlin.test.assertTrue
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "w411dp-h891dp")
 class ErrorReportActivityTest {
-
     @get:Rule
-    val composeRule = AndroidComposeTestRule<ActivityScenarioRule<ErrorReportActivity>, ErrorReportActivity>(
-        ActivityScenarioRule(reportIntent()),
-    ) { rule ->
-        var activity: ErrorReportActivity? = null
-        rule.scenario.onActivity { activity = it }
-        activity!!
-    }
+    val composeRule =
+        AndroidComposeTestRule<ActivityScenarioRule<ErrorReportActivity>, ErrorReportActivity>(
+            ActivityScenarioRule(reportIntent()),
+        ) { rule ->
+            var activity: ErrorReportActivity? = null
+            rule.scenario.onActivity { activity = it }
+            activity!!
+        }
 
     companion object {
         private fun gzip(text: String): ByteArray {
@@ -41,19 +41,18 @@ class ErrorReportActivityTest {
         }
 
         private fun reportIntent(): Intent {
-            val appInfo = ApplicationInfo().apply {
-                packageName = "com.example.crashed"
-            }
+            val appInfo =
+                ApplicationInfo().apply {
+                    packageName = "com.example.crashed"
+                }
             return Intent(
                 ApplicationProvider.getApplicationContext(),
                 ErrorReportActivity::class.java,
-            )
-                .setAction(LogViewerIntents.ACTION_ERROR_REPORT)
+            ).setAction(LogViewerIntents.ACTION_ERROR_REPORT)
                 .putExtra(
                     LogViewerIntents.EXTRA_GZIPPED_MESSAGE,
                     gzip("java.lang.RuntimeException: boom\n\tat com.example.Foo.bar(Foo.kt:7)"),
-                )
-                .putExtra(LogViewerIntents.EXTRA_SOURCE_APP_INFO, appInfo)
+                ).putExtra(LogViewerIntents.EXTRA_SOURCE_APP_INFO, appInfo)
                 .putExtra(LogViewerIntents.EXTRA_SHOW_REPORT_BUTTON, true)
         }
     }

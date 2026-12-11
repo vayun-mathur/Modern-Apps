@@ -7,6 +7,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Looper
 import androidx.activity.ComponentActivity
+import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.vayunmathur.logviewer.domain.LogDocument
@@ -26,22 +27,21 @@ import kotlin.test.fail
 
 @RunWith(AndroidJUnit4::class)
 class LogViewerControllerTest {
-
     private val app: Application get() = ApplicationProvider.getApplicationContext()
 
-    private fun activity(): ComponentActivity =
-        Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+    private fun activity(): ComponentActivity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
 
-    private fun document() = LogDocument(
-        kind = LogKind.ErrorReport,
-        sourcePackage = "com.example.app",
-        title = "Crash title",
-        headerLines = listOf("type: crash"),
-        bodyLines = listOf("trace line"),
-    )
+    private fun document() =
+        LogDocument(
+            kind = LogKind.ErrorReport,
+            sourcePackage = "com.example.app",
+            title = "Crash title",
+            headerLines = listOf("type: crash"),
+            bodyLines = listOf("trace line"),
+        )
 
     private fun loadedViewModel(): LogViewerViewModel {
-        val vm = LogViewerViewModel(app)
+        val vm = LogViewerViewModel(app, SavedStateHandle())
         vm.start(loader = { LogLoadResult.Loaded(document()) }, chrome = { LogViewerViewModel.Chrome() })
         val deadline = System.nanoTime() + 10_000_000_000L
         while (System.nanoTime() < deadline) {
@@ -54,7 +54,10 @@ class LogViewerControllerTest {
 
     private fun clipboardText(context: Context): String? {
         val clipboard = context.getSystemService(ClipboardManager::class.java)
-        return clipboard.primaryClip?.getItemAt(0)?.text?.toString()
+        return clipboard.primaryClip
+            ?.getItemAt(0)
+            ?.text
+            ?.toString()
     }
 
     @Test
@@ -68,7 +71,7 @@ class LogViewerControllerTest {
     @Test
     fun `copy with nothing loaded leaves the clipboard alone`() {
         val activity = activity()
-        val controller = LogViewerController(activity, LogViewerViewModel(app))
+        val controller = LogViewerController(activity, LogViewerViewModel(app, SavedStateHandle()))
         controller.copy()
         assertNull(clipboardText(activity))
     }

@@ -21,7 +21,6 @@ import java.util.Locale
  * state that explains the problem by itself.
  */
 internal object ReportHeaders {
-
     private const val TAG = "ReportHeaders"
 
     /**
@@ -32,7 +31,10 @@ internal object ReportHeaders {
      * uninteresting default. A missing value is omitted rather than guessed - see
      * [HiddenFrameworkApi].
      */
-    fun addDeviceLines(context: Context, dst: MutableList<String>) {
+    fun addDeviceLines(
+        context: Context,
+        dst: MutableList<String>,
+    ) {
         val userManager = context.getSystemService(UserManager::class.java)
         if (userManager != null && !userManager.isSystemUser) {
             val userType = HiddenFrameworkApi.userType(context)
@@ -45,11 +47,12 @@ internal object ReportHeaders {
         if (HiddenFrameworkApi.isBootloaderUnlocked(context) == true) {
             flags += "bootloader unlocked"
         }
-        val developmentSettings = Settings.Global.getInt(
-            context.contentResolver,
-            Settings.Global.DEVELOPMENT_SETTINGS_ENABLED,
-            0,
-        )
+        val developmentSettings =
+            Settings.Global.getInt(
+                context.contentResolver,
+                Settings.Global.DEVELOPMENT_SETTINGS_ENABLED,
+                0,
+            )
         if (developmentSettings != 0) {
             flags += "dev options enabled"
         }
@@ -65,18 +68,24 @@ internal object ReportHeaders {
      * came from: a shared uid is a property of the installed package, and printing the installed
      * one next to a different, older `ApplicationInfo` would be actively misleading.
      */
-    fun addPackageLines(context: Context, appInfo: ApplicationInfo, dst: MutableList<String>) {
-        val packageInfo = try {
-            context.packageManager.getPackageInfo(appInfo.packageName, 0)
-        } catch (_: PackageManager.NameNotFoundException) {
-            null
-        }
+    fun addPackageLines(
+        context: Context,
+        appInfo: ApplicationInfo,
+        dst: MutableList<String>,
+    ) {
+        val packageInfo =
+            try {
+                context.packageManager.getPackageInfo(appInfo.packageName, 0)
+            } catch (_: PackageManager.NameNotFoundException) {
+                null
+            }
         // ApplicationInfo.longVersionCode is hidden. PackageInfo's is public but describes what is
         // installed now, which for a crash report may already be a newer version - so it is the
         // fallback, not the first choice.
-        val versionCode = HiddenFrameworkApi.longField(appInfo, "longVersionCode")
-            ?: packageInfo?.longVersionCode
-            ?: 0L
+        val versionCode =
+            HiddenFrameworkApi.longField(appInfo, "longVersionCode")
+                ?: packageInfo?.longVersionCode
+                ?: 0L
         dst += "package: ${appInfo.packageName}:$versionCode, targetSdk ${appInfo.targetSdkVersion}"
 
         if (packageInfo == null) return
@@ -90,7 +99,10 @@ internal object ReportHeaders {
     }
 
     /** The app's display name, falling back to the package name when it cannot be resolved. */
-    fun loadAppLabel(context: Context, packageName: String): CharSequence {
+    fun loadAppLabel(
+        context: Context,
+        packageName: String,
+    ): CharSequence {
         val packageManager = context.packageManager
         return try {
             packageManager.getApplicationInfo(packageName, 0).loadLabel(packageManager)
@@ -100,39 +112,44 @@ internal object ReportHeaders {
     }
 
     /** Who installed the app, which is often the whole explanation for a crash. */
-    fun installingPackage(context: Context, packageName: String): String? = try {
-        context.packageManager.getInstallSourceInfo(packageName).installingPackageName
-    } catch (_: PackageManager.NameNotFoundException) {
-        null
-    }
+    fun installingPackage(
+        context: Context,
+        packageName: String,
+    ): String? =
+        try {
+            context.packageManager.getInstallSourceInfo(packageName).installingPackageName
+        } catch (_: PackageManager.NameNotFoundException) {
+            null
+        }
 
     private const val MAX_TRACES_BYTES = 16 shl 20
 
-    fun readFileAsString(path: String): String? = try {
-        Files.newInputStream(Paths.get(path)).use { input ->
-            val out = ByteArrayOutputStream()
-            val buffer = ByteArray(64 * 1024)
-            var total = 0
-            while (true) {
-                val read = input.read(buffer)
-                if (read < 0) break
-                total += read
-                if (total > MAX_TRACES_BYTES) {
-                    Log.error(TAG, "$path exceeded $MAX_TRACES_BYTES bytes")
-                    return null
+    fun readFileAsString(path: String): String? =
+        try {
+            Files.newInputStream(Paths.get(path)).use { input ->
+                val out = ByteArrayOutputStream()
+                val buffer = ByteArray(64 * 1024)
+                var total = 0
+                while (true) {
+                    val read = input.read(buffer)
+                    if (read < 0) break
+                    total += read
+                    if (total > MAX_TRACES_BYTES) {
+                        Log.error(TAG, "$path exceeded $MAX_TRACES_BYTES bytes")
+                        return null
+                    }
+                    out.write(buffer, 0, read)
                 }
-                out.write(buffer, 0, read)
+                String(out.toByteArray(), Charsets.UTF_8)
             }
-            String(out.toByteArray(), Charsets.UTF_8)
+        } catch (e: IOException) {
+            Log.error(TAG, "unable to read $path", e)
+            null
+        } catch (e: SecurityException) {
+            Log.error(TAG, "no permission to read $path", e)
+            null
+        } catch (e: InvalidPathException) {
+            Log.error(TAG, "invalid path $path", e)
+            null
         }
-    } catch (e: IOException) {
-        Log.error(TAG, "unable to read $path", e)
-        null
-    } catch (e: SecurityException) {
-        Log.error(TAG, "no permission to read $path", e)
-        null
-    } catch (e: InvalidPathException) {
-        Log.error(TAG, "invalid path $path", e)
-        null
-    }
 }

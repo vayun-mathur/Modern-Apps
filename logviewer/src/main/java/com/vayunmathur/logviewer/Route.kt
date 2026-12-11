@@ -16,5 +16,7 @@ sealed interface Route : NavKey {
 
     /** Filter editor dialog destination; [initialFilter] is the regex it opens with. */
     @Serializable
-    data class SetFilterDialog(val initialFilter: String) : Route
+    data class SetFilterDialog(
+        val initialFilter: String,
+    ) : Route
 }

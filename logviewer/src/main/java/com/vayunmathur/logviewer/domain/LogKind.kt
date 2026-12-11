@@ -18,14 +18,16 @@ enum class LogKind(
      * Tabs become spaces because a proportional-to-monospace tab stop lands nowhere useful, and the
      * line is trimmed because logcat pads its columns.
      */
-    fun displayLine(line: String): String = when (this) {
-        Logcat -> line.replace('\t', ' ').trim()
-        ErrorReport -> line
-    }
+    fun displayLine(line: String): String =
+        when (this) {
+            Logcat -> line.replace('\t', ' ').trim()
+            ErrorReport -> line
+        }
 
     /** Trimmed but tabs kept: what is copied should still paste as the original text. */
-    fun copyLine(line: String): String = when (this) {
-        Logcat -> line.trim()
-        ErrorReport -> line
-    }
+    fun copyLine(line: String): String =
+        when (this) {
+            Logcat -> line.trim()
+            ErrorReport -> line
+        }
 }

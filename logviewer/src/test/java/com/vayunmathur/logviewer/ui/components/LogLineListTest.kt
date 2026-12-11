@@ -17,12 +17,15 @@ import kotlin.test.assertEquals
 
 @RunWith(AndroidJUnit4::class)
 class LogLineListTest {
-
     @get:Rule
     val composeRule = createComposeRule()
 
     @Composable
-    private fun ListUnderTest(lines: List<String>, kind: LogKind, zooms: MutableList<Float>) {
+    private fun ListUnderTest(
+        lines: List<String>,
+        kind: LogKind,
+        zooms: MutableList<Float>,
+    ) {
         LogLineList(
             lines = lines,
             kind = kind,

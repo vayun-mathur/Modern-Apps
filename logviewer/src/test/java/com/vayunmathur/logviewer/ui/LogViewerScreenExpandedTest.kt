@@ -18,7 +18,6 @@ import kotlin.test.assertEquals
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "w1280dp-h800dp")
 class LogViewerScreenExpandedTest {
-
     @get:Rule
     val composeRule = createComposeRule()
 
@@ -29,15 +28,16 @@ class LogViewerScreenExpandedTest {
         composeRule.setContent {
             DynamicTheme {
                 LogViewerScreen(
-                    state = LogViewerUiState(
-                        loading = false,
-                        title = "Weather crashed",
-                        lines = listOf("log line one", "log line two"),
-                        kind = LogKind.ErrorReport,
-                        fontSizeSp = 12f,
-                        snapshotFileName = "crash.txt",
-                        stackTrace = "java.lang.Exception: side panel trace",
-                    ),
+                    state =
+                        LogViewerUiState(
+                            loading = false,
+                            title = "Weather crashed",
+                            lines = listOf("log line one", "log line two"),
+                            kind = LogKind.ErrorReport,
+                            fontSizeSp = 12f,
+                            snapshotFileName = "crash.txt",
+                            stackTrace = "java.lang.Exception: side panel trace",
+                        ),
                     actions = actions,
                     onShowFilter = {},
                 )
@@ -59,14 +59,15 @@ class LogViewerScreenExpandedTest {
         composeRule.setContent {
             DynamicTheme {
                 LogViewerScreen(
-                    state = LogViewerUiState(
-                        loading = false,
-                        title = "Expanded log",
-                        lines = listOf("only line"),
-                        kind = LogKind.Logcat,
-                        fontSizeSp = 9f,
-                        snapshotFileName = "log.txt",
-                    ),
+                    state =
+                        LogViewerUiState(
+                            loading = false,
+                            title = "Expanded log",
+                            lines = listOf("only line"),
+                            kind = LogKind.Logcat,
+                            fontSizeSp = 9f,
+                            snapshotFileName = "log.txt",
+                        ),
                     actions = actions,
                     onShowFilter = {},
                 )

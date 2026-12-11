@@ -4,7 +4,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class LogViewerIntentsTest {
-
     @Test
     fun `wire constants match the framework contract`() {
         assertEquals("com.vayunmathur.logviewer", LogViewerIntents.PACKAGE_NAME)

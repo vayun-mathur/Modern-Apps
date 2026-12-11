@@ -12,8 +12,11 @@ import com.vayunmathur.logviewer.domain.LogDocument
  * where the tombstone turned out to be unreadable - tells them so.
  */
 internal sealed interface LogLoadResult {
+    data class Loaded(
+        val document: LogDocument,
+    ) : LogLoadResult
 
-    data class Loaded(val document: LogDocument) : LogLoadResult
-
-    data class Unavailable(@param:StringRes val messageRes: Int? = null) : LogLoadResult
+    data class Unavailable(
+        @param:StringRes val messageRes: Int? = null,
+    ) : LogLoadResult
 }
