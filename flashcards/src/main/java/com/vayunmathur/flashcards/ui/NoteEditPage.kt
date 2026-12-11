@@ -8,9 +8,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -18,9 +20,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vayunmathur.flashcards.R
 import com.vayunmathur.flashcards.Route
 import com.vayunmathur.flashcards.platform.FlashcardsViewModel
 import com.vayunmathur.flashcards.platform.MediaStore
@@ -33,6 +38,7 @@ import com.vayunmathur.library.ui.DropdownMenuItem
 import com.vayunmathur.library.ui.IconArrowDropDown
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.library.util.NavBackStack
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -72,7 +78,11 @@ fun NoteEditPage(
         if (uri != null && callback != null) {
             scope.launch {
                 val name = withContext(Dispatchers.IO) { media.import(context, uri) }
-                if (name != null) callback(name)
+                if (name != null) {
+                    callback(name)
+                } else {
+                    AppMessages.show(context.getString(R.string.import_failed))
+                }
             }
         }
     }
@@ -94,27 +104,30 @@ fun NoteEditPage(
         }
     }
 
-    NoteEditScreen(
-        state = NoteEditUiState(
-            initialNoteTypeId = dbNote?.noteTypeId ?: configs.firstOrNull()?.id ?: FlashcardsViewModel.BASIC_NOTE_TYPE_ID,
-            initialDeckId = dbNote?.deckId ?: deckId,
-            initialFieldValues = dbNote?.fieldList ?: emptyList(),
-            initialTags = dbNote?.tags.orEmpty(),
-            isNew = isNew,
-            isSuspended = suspended,
-            noteTypes = configs,
-            decks = decks.map { DeckOption(it.id, it.name) },
-        ),
-        actions = actions,
-        onPickImage = { insert ->
-            pendingInsert = insert
-            imagePicker.launch(
-                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
-            )
-        },
-    )
+    key(deckId, noteId) {
+        NoteEditScreen(
+            state = NoteEditUiState(
+                initialNoteTypeId = dbNote?.noteTypeId
+                    ?: configs.firstOrNull()?.id
+                    ?: FlashcardsViewModel.BASIC_NOTE_TYPE_ID,
+                initialDeckId = dbNote?.deckId ?: deckId,
+                initialFieldValues = dbNote?.fieldList ?: emptyList(),
+                initialTags = dbNote?.tags.orEmpty(),
+                isNew = isNew,
+                isSuspended = suspended,
+                noteTypes = configs,
+                decks = decks.map { DeckOption(it.id, it.name) },
+            ),
+            actions = actions,
+            onPickImage = { insert ->
+                pendingInsert = insert
+                imagePicker.launch(
+                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                )
+            },
+        )
+    }
 }
-
 
 @Composable
 internal fun <T> DropdownField(
@@ -127,7 +140,12 @@ internal fun <T> DropdownField(
     var expanded by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxWidth().padding(top = 8.dp)) {
         Row(
-            Modifier.fillMaxWidth().clickable { expanded = true }.padding(vertical = 8.dp),
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .semantics(mergeDescendants = true) {}
+                .clickable(role = Role.DropdownList) { expanded = true }
+                .padding(vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {

@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -20,7 +21,7 @@ import java.time.LocalDate
 fun StatsPage(backStack: NavBackStack<Route>, viewModel: FlashcardsViewModel) {
     val decks by viewModel.decks.collectAsStateWithLifecycle()
     val cards by viewModel.cards.collectAsStateWithLifecycle()
-    var selectedDeckId by remember { mutableStateOf<Long?>(null) }
+    var selectedDeckId by rememberSaveable { mutableStateOf<Long?>(null) }
     val logs by remember(selectedDeckId) { viewModel.reviewLogsForImpl(selectedDeckId) }
         .collectAsStateWithLifecycle(emptyList())
 

@@ -46,8 +46,17 @@ fun DeckListPage(backStack: NavBackStack<Route>, viewModel: FlashcardsViewModel)
         }
     }
 
+    val selectedDeckId = backStack.backStack
+        .filterIsInstance<Route.CardList>()
+        .lastOrNull()
+        ?.deckId
+
     DeckListScreen(
-        state = DeckListUiState(decks = summaries, hasLoaded = hasLoaded),
+        state = DeckListUiState(
+            decks = summaries,
+            hasLoaded = hasLoaded,
+            selectedDeckId = selectedDeckId,
+        ),
         actions = actions,
     )
 }

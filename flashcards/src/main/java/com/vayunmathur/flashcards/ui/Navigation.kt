@@ -53,7 +53,13 @@ fun Navigation(viewModel: FlashcardsViewModel) {
                 onAddDeck = { backStack.add(Route.AddDeckDialog) },
             )
         }
-        entry<Route.Decks>(metadata = ListPage() + SiblingPage()) { DeckListPage(backStack, viewModel) }
+        entry<Route.Decks>(
+            metadata = ListPage(
+                detailPlaceholder = {
+                    DeckDetailPlaceholder(onAddDeck = { backStack.add(Route.AddDeckDialog) })
+                },
+            ) + SiblingPage(),
+        ) { DeckListPage(backStack, viewModel) }
         entry<Route.Settings>(metadata = SiblingPage()) { SettingsPage(backStack, viewModel) }
         entry<Route.Stats>(metadata = ListDetailPage() + SiblingPage()) { StatsPage(backStack, viewModel) }
         entry<Route.NoteTypeList>(metadata = ListDetailPage()) { NoteTypeListPage(backStack, viewModel) }

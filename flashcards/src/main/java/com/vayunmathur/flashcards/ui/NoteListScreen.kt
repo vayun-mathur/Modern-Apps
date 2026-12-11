@@ -15,6 +15,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -24,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import com.vayunmathur.flashcards.R
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.DropdownMenu
 import com.vayunmathur.library.ui.DropdownMenuItem
 import com.vayunmathur.library.ui.EmptyState
@@ -55,8 +58,8 @@ fun NoteListScreen(
     /** Morphs the deck's name out of its row on the deck list. Null when nothing morphs into it. */
     deckNameSharedKey: Any? = null,
 ) {
-    var query by remember { mutableStateOf("") }
-    var selectedTags by remember { mutableStateOf(emptySet<String>()) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var selectedTags by rememberSaveable(stateSaver = StringSetSaver) { mutableStateOf(emptySet<String>()) }
     val selection = rememberSelectionState<Long>()
     var overflow by remember { mutableStateOf(false) }
 
@@ -176,57 +179,66 @@ fun NoteListScreen(
             }
         },
     ) { paddingValues ->
-        Column(Modifier.fillMaxSize().padding(paddingValues)) {
-            if (state.dueCount > 0 && !selection.isActive) {
-                Button(
-                    onClick = { actions.study(selectedTags) },
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                ) {
-                    Text(stringResource(R.string.study))
+        DesktopMaxWidthContainer(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
+            Column(Modifier.fillMaxSize()) {
+                if (state.dueCount > 0 && !selection.isActive) {
+                    Button(
+                        onClick = { actions.study(selectedTags) },
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                    ) {
+                        Text(stringResource(R.string.study))
+                    }
                 }
-            }
-            if (state.tags.isNotEmpty()) {
-                TagFilterRow(
-                    tags = state.tags,
-                    selected = selectedTags,
-                    onToggle = { tag ->
-                        selectedTags = if (tag in selectedTags) selectedTags - tag else selectedTags + tag
-                    },
-                )
-            }
-            when {
-                !state.hasLoaded && state.notes.isEmpty() -> Box(
-                    modifier = Modifier.fillMaxSize(),
-                )
-                state.notes.isEmpty() -> EmptyState(
-                    title = stringResource(R.string.no_cards),
-                    message = stringResource(R.string.no_cards_hint),
-                    icon = { IconAdd() },
-                    modifier = Modifier.fillMaxSize(),
-                )
-                filtered.isEmpty() -> EmptyState(
-                    title = stringResource(R.string.no_matching_cards),
-                    modifier = Modifier.fillMaxSize(),
-                )
-                !plainList -> ReorderableNoteList(filtered, actions, selection)
-                else -> LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(bottom = if (selection.isActive) 0.dp else 88.dp),
-                ) {
-                    items(filtered, key = { it.note.id }) { row ->
-                        NoteRowItem(
-                            row = row,
-                            selection = selection,
-                            onOpen = {
-                                if (selection.isActive) selection.toggle(row.note.id)
-                                else actions.openNote(row.note.id)
-                            },
-                            onLongPress = { selection.toggle(row.note.id) },
-                        )
+                if (state.tags.isNotEmpty()) {
+                    TagFilterRow(
+                        tags = state.tags,
+                        selected = selectedTags,
+                        onToggle = { tag ->
+                            selectedTags = if (tag in selectedTags) selectedTags - tag else selectedTags + tag
+                        },
+                    )
+                }
+                when {
+                    !state.hasLoaded && state.notes.isEmpty() -> Box(
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                    state.notes.isEmpty() -> EmptyState(
+                        title = stringResource(R.string.no_cards),
+                        message = stringResource(R.string.no_cards_hint),
+                        icon = { IconAdd() },
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                    filtered.isEmpty() -> EmptyState(
+                        title = stringResource(R.string.no_matching_cards),
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                    !plainList -> ReorderableNoteList(filtered, actions, selection)
+                    else -> LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(bottom = if (selection.isActive) 0.dp else 88.dp),
+                    ) {
+                        items(filtered, key = { it.note.id }) { row ->
+                            NoteRowItem(
+                                row = row,
+                                selection = selection,
+                                onOpen = {
+                                    if (selection.isActive) {
+                                        selection.toggle(row.note.id)
+                                    } else {
+                                        actions.openNote(row.note.id)
+                                    }
+                                },
+                                onLongPress = { selection.toggle(row.note.id) },
+                            )
+                        }
                     }
                 }
             }
         }
     }
-
 }
+
+private val StringSetSaver: Saver<Set<String>, ArrayList<String>> = Saver(
+    save = { ArrayList(it) },
+    restore = { it.toSet() },
+)

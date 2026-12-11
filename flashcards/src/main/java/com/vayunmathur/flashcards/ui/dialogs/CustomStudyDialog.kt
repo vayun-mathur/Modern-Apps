@@ -4,13 +4,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -32,9 +33,9 @@ fun CustomStudyDialog(
     onStart: (StudyParams) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var mode by remember { mutableStateOf(StudyMode.AHEAD) }
-    var count by remember { mutableStateOf("20") }
-    var days by remember { mutableStateOf("3") }
+    var mode by rememberSaveable { mutableStateOf(StudyMode.AHEAD) }
+    var count by rememberSaveable { mutableStateOf("20") }
+    var days by rememberSaveable { mutableStateOf("3") }
     val submit = {
         onStart(
             StudyParams(
@@ -49,10 +50,12 @@ fun CustomStudyDialog(
         title = { Text(stringResource(R.string.custom_study)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                ModeRow(R.string.custom_study_ahead, StudyMode.AHEAD, mode) { mode = it }
-                ModeRow(R.string.custom_study_lapses, StudyMode.LAPSES, mode) { mode = it }
-                ModeRow(R.string.custom_study_new, StudyMode.NEW_ONLY, mode) { mode = it }
-                ModeRow(R.string.custom_study_cram, StudyMode.CRAM, mode) { mode = it }
+                Column(Modifier.selectableGroup()) {
+                    ModeRow(R.string.custom_study_ahead, StudyMode.AHEAD, mode) { mode = it }
+                    ModeRow(R.string.custom_study_lapses, StudyMode.LAPSES, mode) { mode = it }
+                    ModeRow(R.string.custom_study_new, StudyMode.NEW_ONLY, mode) { mode = it }
+                    ModeRow(R.string.custom_study_cram, StudyMode.CRAM, mode) { mode = it }
+                }
                 OutlinedTextField(
                     value = count,
                     onValueChange = { count = it.filter { c -> c.isDigit() } },

@@ -36,6 +36,8 @@ data class DeckListUiState(
     val decks: List<DeckSummary> = emptyList(),
     /** False until the decks DAO emits at least once, so an empty list can show a spinner. */
     val hasLoaded: Boolean = true,
+    /** Deck currently open in the adjacent detail pane on two-pane layouts, or null. */
+    val selectedDeckId: Long? = null,
 )
 
 /** Callbacks for the deck list: opening, adding, deleting, reviewing, and reordering decks. */

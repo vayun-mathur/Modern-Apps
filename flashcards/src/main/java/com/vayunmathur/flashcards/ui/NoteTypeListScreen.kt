@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import com.vayunmathur.flashcards.R
 import com.vayunmathur.flashcards.platform.FlashcardsViewModel
 import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.FloatingActionButton
 import com.vayunmathur.library.ui.IconAdd
 import com.vayunmathur.library.ui.IconButton
@@ -34,43 +35,45 @@ fun NoteTypeListScreen(state: NoteTypeListUiState, actions: NoteTypeListActions)
         },
     ) { paddingValues ->
         val layoutDirection = LocalLayoutDirection.current
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = paddingValues.calculateStartPadding(layoutDirection),
-                top = paddingValues.calculateTopPadding(),
-                end = paddingValues.calculateEndPadding(layoutDirection),
-                bottom = paddingValues.calculateBottomPadding() + 88.dp,
-            ),
-        ) {
-            items(state.noteTypes, key = { it.id }) { summary ->
-                val builtIn = summary.id in FlashcardsViewModel.BUILT_IN_NOTE_TYPE_IDS
-                ListItem(
-                    headlineContent = {
-                        Text(summary.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    },
-                    supportingContent = {
-                        Text(
-                            pluralStringResource(
-                                R.plurals.note_type_summary,
-                                summary.noteCount,
-                                summary.fieldCount,
-                                summary.templateCount,
-                                summary.noteCount,
-                            ),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    },
-                    trailingContent = {
-                        if (!builtIn) {
-                            IconButton(onClick = {
-                                actions.openDeleteNoteTypeDialog(summary.id, summary.name, summary.noteCount)
-                            }) { IconDelete() }
-                        }
-                    },
-                    modifier = Modifier.clickable { actions.openNoteType(summary.id) },
-                )
+        DesktopMaxWidthContainer {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    start = paddingValues.calculateStartPadding(layoutDirection),
+                    top = paddingValues.calculateTopPadding(),
+                    end = paddingValues.calculateEndPadding(layoutDirection),
+                    bottom = paddingValues.calculateBottomPadding() + 88.dp,
+                ),
+            ) {
+                items(state.noteTypes, key = { it.id }) { summary ->
+                    val builtIn = summary.id in FlashcardsViewModel.BUILT_IN_NOTE_TYPE_IDS
+                    ListItem(
+                        headlineContent = {
+                            Text(summary.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        },
+                        supportingContent = {
+                            Text(
+                                pluralStringResource(
+                                    R.plurals.note_type_summary,
+                                    summary.noteCount,
+                                    summary.fieldCount,
+                                    summary.templateCount,
+                                    summary.noteCount,
+                                ),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
+                        trailingContent = {
+                            if (!builtIn) {
+                                IconButton(onClick = {
+                                    actions.openDeleteNoteTypeDialog(summary.id, summary.name, summary.noteCount)
+                                }) { IconDelete() }
+                            }
+                        },
+                        modifier = Modifier.clickable { actions.openNoteType(summary.id) },
+                    )
+                }
             }
         }
     }

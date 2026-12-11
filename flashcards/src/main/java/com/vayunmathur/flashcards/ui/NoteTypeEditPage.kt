@@ -2,6 +2,7 @@ package com.vayunmathur.flashcards.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.flashcards.Route
@@ -32,17 +33,19 @@ fun NoteTypeEditPage(backStack: NavBackStack<Route>, viewModel: FlashcardsViewMo
         }
     }
 
-    NoteTypeEditScreen(
-        state = NoteTypeEditUiState(
-            id = noteTypeId,
-            name = cfg?.noteType?.name.orEmpty(),
-            css = cfg?.noteType?.css.orEmpty(),
-            type = cfg?.noteType?.type ?: NoteTypeKind.STANDARD,
-            fields = cfg?.fields?.map { it.name } ?: listOf("Front", "Back"),
-            templates = cfg?.templates?.map { TemplateDraft(it.name, it.qfmt, it.afmt) }
-                ?: listOf(TemplateDraft("Card 1", "{{Front}}", "{{FrontSide}}\n\n---\n\n{{Back}}")),
-            isNew = isNew,
-        ),
-        actions = actions,
-    )
+    key(noteTypeId) {
+        NoteTypeEditScreen(
+            state = NoteTypeEditUiState(
+                id = noteTypeId,
+                name = cfg?.noteType?.name.orEmpty(),
+                css = cfg?.noteType?.css.orEmpty(),
+                type = cfg?.noteType?.type ?: NoteTypeKind.STANDARD,
+                fields = cfg?.fields?.map { it.name } ?: listOf("Front", "Back"),
+                templates = cfg?.templates?.map { TemplateDraft(it.name, it.qfmt, it.afmt) }
+                    ?: listOf(TemplateDraft("Card 1", "{{Front}}", "{{FrontSide}}\n\n---\n\n{{Back}}")),
+                isNew = isNew,
+            ),
+            actions = actions,
+        )
+    }
 }

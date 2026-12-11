@@ -12,11 +12,13 @@ _Install: ./install flashcards (dev by default)._
 
 ## Overview
 **Purpose:** Offline spaced-repetition flashcards — Anki-style notes/templates/decks with FSRS scheduling, review reminders, deck file sharing, APKG import/export. 100% offline.
-**Key features:** Note-type editor + templating (`TemplateEngine`, `HtmlConvert`), card generation, review sessions with grading, FSRS optimizer, stats/charts, TTS speaker, media store; reminders via `ReviewReminderWorker`.
+**Key features:** Note-type editor + templating (`TemplateEngine`, `HtmlConvert`), card generation, review sessions with grading, FSRS optimizer, stats/charts, TTS speaker (stopped on review screen dispose and shut down on ViewModel clear), media store (lazy dir creation on write, 25 MiB cap); reminders via `ReviewReminderWorker`.
+**Adaptive layouts:** `TabbedPagerScaffold` moves bottom tabs to a `NavigationRail` on expanded windows; `MainNavigation` pairs `Route.Decks` (`ListPage` with `DeckDetailPlaceholder`) with `CardList`/`NoteEdit`/`NoteType*`/`Stats` (`ListDetailPage`) on medium/expanded screens; `DeckListScreen` switches to a multi-column adaptive grid (`adaptiveGridCells`) when rendered full-width on expanded windows and highlights the active deck in two-pane mode; `ReviewScreen`, `NoteListScreen`, `NoteEditScreen`, `NoteTypeListScreen`, `NoteTypeEditScreen`, and `SettingsScreen` constrain content via `DesktopMaxWidthContainer`; `StatsScreen` arranges charts in a two-column grid on expanded widths.
 **Entry points:** `MainActivity.kt` → `ui/DeckListPage.kt` → `platform/FlashcardsViewModel.kt` → `data/FlashcardsRepository.kt` → `domain/Scheduler.kt` → `ui/ReviewPage.kt`.
 **Gotchas:**
 - Scheduling correctness (FSRS) is the product — scheduler changes need review-log-driven tests, not just UI checks
-- APKG import/export must stay compatible with Anki's format — test round-trips, not just one direction
+- APKG import/export must stay compatible with Anki's format — test round-trips, not just one direction; `ApkgImport` enforces ZIP-slip canonicalization plus input/entry/uncompressed/media size caps (`MAX_APKG_BYTES`, `MAX_UNZIPPED_TOTAL_BYTES`, `MAX_ZIP_ENTRIES`, `MAX_MEDIA_FILE_BYTES`)
+- `res/xml/file_paths.xml` exposes only `cacheDir/shared_decks/` via `FileProvider` (never `filesDir` or raw `cacheDir`); external share intents route through `ExternalIntents.shareFile`
 - Platform backup must never ship the raw SQLCipher DB: its passphrase is wrapped by a non-exportable KeyStore key, so a restored raw copy cannot be opened. The DB travels only via `platform/AppBackupAgent` + `SqlCipherDbCodec` (plaintext in the payload, re-encrypted under the new device's passphrase, minted by `flashcardsDbConfigs` when restore runs before first launch)
 
 ## Android XR (same APK on headsets)
@@ -60,6 +62,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/flashcards/ui/FlashcardsUiContract.kt
 - com/vayunmathur/flashcards/ui/NoteTypeUiContract.kt
 - com/vayunmathur/flashcards/ui/ReviewUiContract.kt
+- com/vayunmathur/flashcards/ui/DeckDetailPlaceholder.kt — two-pane detail placeholder shown on medium/expanded windows before a deck is selected
 - com/vayunmathur/flashcards/ui/DeckListPage.kt
 - com/vayunmathur/flashcards/ui/DeckListScreen.kt
 - com/vayunmathur/flashcards/ui/FlashcardsLoadingScreen.kt — stateless startup loading screen for `Route.Loading` (app bar, add-deck FAB, scaffold refresh indicator, empty content area)

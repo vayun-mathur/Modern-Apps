@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -127,26 +128,33 @@ class FlashcardsViewModel(
     // -- Persisted settings ------------------------------------------------
 
     val settings: StateFlow<SettingsUiState> = combine(
-        ds.doubleFlow(KEY_RETENTION),
-        ds.longFlow(KEY_NEW_PER_DAY, 20L),
-        ds.longFlow(KEY_MAX_REVIEWS, 200L),
+        ds.doubleFlow(KEY_RETENTION).onStart { emit(DEFAULT_RETENTION) },
+        ds.longFlow(KEY_NEW_PER_DAY, DEFAULT_NEW_PER_DAY.toLong()),
+        ds.longFlow(KEY_MAX_REVIEWS, DEFAULT_MAX_REVIEWS.toLong()),
         ds.longFlow(KEY_THEME_MODE, 0L),
     ) { retention, newPerDay, maxReviews, theme ->
         arrayOf<Any>(retention, newPerDay, maxReviews, theme)
     }
-        .combine(ds.booleanFlow(KEY_REMINDER_ENABLED)) { core, enabled -> core to enabled }
-        .combine(ds.longFlow(KEY_REMINDER_MINUTES, 20L * 60)) { (core, enabled), minutes ->
+        .combine(ds.booleanFlow(KEY_REMINDER_ENABLED, false)) { core, enabled -> core to enabled }
+        .combine(ds.longFlow(KEY_REMINDER_MINUTES, DEFAULT_REMINDER_MINUTES)) { (core, enabled), minutes ->
             Triple(core, enabled, minutes)
         }
-        .combine(ds.booleanFlow(KEY_AUTO_PLAY)) { (core, enabled, minutes), autoPlay ->
+        .combine(ds.booleanFlow(KEY_AUTO_PLAY, false)) { (core, enabled, minutes), autoPlay ->
+            val rawRetention = core[0] as Double
+            val safeRetention = if (rawRetention.isFinite() && rawRetention > 0.0) {
+                rawRetention.coerceIn(MIN_RETENTION, MAX_RETENTION)
+            } else {
+                DEFAULT_RETENTION
+            }
+            val safeMinutes = minutes.coerceIn(0L, MINUTES_PER_DAY - 1L)
             SettingsUiState(
-                desiredRetention = (core[0] as Double).takeIf { it > 0.0 } ?: 0.9,
-                newPerDay = (core[1] as Long).toInt(),
-                maxReviews = (core[2] as Long).toInt(),
-                themeMode = (core[3] as Long).toInt(),
+                desiredRetention = safeRetention,
+                newPerDay = (core[1] as Long).toInt().coerceIn(0, MAX_NEW_PER_DAY),
+                maxReviews = (core[2] as Long).toInt().coerceIn(0, MAX_REVIEWS_LIMIT),
+                themeMode = (core[3] as Long).toInt().coerceIn(0, MAX_THEME_MODE),
                 reminderEnabled = enabled,
-                reminderHour = (minutes / 60).toInt(),
-                reminderMinute = (minutes % 60).toInt(),
+                reminderHour = (safeMinutes / MINUTES_PER_HOUR).toInt(),
+                reminderMinute = (safeMinutes % MINUTES_PER_HOUR).toInt(),
                 autoPlay = autoPlay,
             )
         }
@@ -155,6 +163,7 @@ class FlashcardsViewModel(
     // -- Deck presets ------------------------------------------------------
 
     val deckPresets: StateFlow<List<DeckPreset>> = ds.stringFlow(KEY_DECK_PRESETS)
+        .onStart { emit("") }
         .map { parsePresetsImpl(it) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
@@ -229,6 +238,13 @@ class FlashcardsViewModel(
         internal const val DEFAULT_MAX_REVIEWS = 200
         /** Default desired retention for a fresh preset. */
         internal const val DEFAULT_RETENTION = 0.9
+        private const val MIN_RETENTION = 0.70
+        private const val MAX_RETENTION = 0.98
+        private const val MAX_NEW_PER_DAY = 500
+        private const val MAX_REVIEWS_LIMIT = 5_000
+        private const val MAX_THEME_MODE = 2
+        private const val DEFAULT_REMINDER_MINUTES = 20L * 60L
+        private const val MINUTES_PER_DAY = 24L * 60L
         /** Seconds divisor for epoch-millis timestamps. */
         private const val MILLIS_PER_SECOND = 1000L
         /** Bytes per guid group (8 groups of 2 hex chars = 16 chars). */

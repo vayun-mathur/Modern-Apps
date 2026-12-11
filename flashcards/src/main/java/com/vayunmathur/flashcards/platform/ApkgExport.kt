@@ -33,50 +33,54 @@ object ApkgExport {
         noteTypes: List<NoteTypeWithConfig>,
     ): File {
         val work = File(context.cacheDir, "apkg_export_${System.currentTimeMillis()}").apply {
-            deleteRecursively(); mkdirs()
+            deleteRecursively()
+            mkdirs()
         }
-        val anki2 = File(work, "collection.anki2")
-        val db = SQLiteDatabase.openOrCreateDatabase(anki2, null)
         try {
-            createSchema(db)
-            writeCollectionRow(db, decks, noteTypes)
-            writeNotes(db, notes, noteTypes)
-            writeCards(db, cards)
-        } finally {
-            db.close()
-        }
-
-        // Copy referenced images as numbered entries and build the media manifest.
-        val mediaStore = MediaStore(context)
-        val referenced = notes.flatMap { MediaStore.referenced(it.flds) }.distinct()
-        val mediaMap = JSONObject()
-        val mediaFiles = mutableListOf<File>()
-        var mediaIndex = 0
-        referenced.forEach { fileName ->
-            val src = mediaStore.resolve(fileName)
-            if (src.exists()) {
-                val dest = File(work, mediaIndex.toString())
-                src.copyTo(dest, overwrite = true)
-                mediaMap.put(mediaIndex.toString(), fileName)
-                mediaFiles.add(dest)
-                mediaIndex++
+            val anki2 = File(work, "collection.anki2")
+            val db = SQLiteDatabase.openOrCreateDatabase(anki2, null)
+            try {
+                createSchema(db)
+                writeCollectionRow(db, decks, noteTypes)
+                writeNotes(db, notes, noteTypes)
+                writeCards(db, cards)
+            } finally {
+                db.close()
             }
-        }
-        File(work, "media").writeText(mediaMap.toString())
 
-        val outDir = File(context.cacheDir, "shared_decks").apply { mkdirs() }
-        val safeName = name.ifBlank { "collection" }.replace(Regex("[^A-Za-z0-9._-]"), "_")
-        val apkg = File(outDir, "$safeName.apkg")
-        if (apkg.exists()) apkg.delete()
-        apkg.outputStream().use { out ->
-            BackupHelper.zipFiles(
-                listOf(File(work, "collection.anki2"), File(work, "media")) + mediaFiles,
-                work,
-                out,
-            )
+            // Copy referenced images as numbered entries and build the media manifest.
+            val mediaStore = MediaStore(context)
+            val referenced = notes.flatMap { MediaStore.referenced(it.flds) }.distinct()
+            val mediaMap = JSONObject()
+            val mediaFiles = mutableListOf<File>()
+            var mediaIndex = 0
+            referenced.forEach { fileName ->
+                val src = mediaStore.resolve(fileName)
+                if (src.exists()) {
+                    val dest = File(work, mediaIndex.toString())
+                    src.copyTo(dest, overwrite = true)
+                    mediaMap.put(mediaIndex.toString(), fileName)
+                    mediaFiles.add(dest)
+                    mediaIndex++
+                }
+            }
+            File(work, "media").writeText(mediaMap.toString())
+
+            val outDir = File(context.cacheDir, "shared_decks").apply { mkdirs() }
+            val safeName = name.ifBlank { "collection" }.replace(Regex("[^A-Za-z0-9._-]"), "_")
+            val apkg = File(outDir, "$safeName.apkg")
+            if (apkg.exists()) apkg.delete()
+            apkg.outputStream().use { out ->
+                BackupHelper.zipFiles(
+                    listOf(File(work, "collection.anki2"), File(work, "media")) + mediaFiles,
+                    work,
+                    out,
+                )
+            }
+            return apkg
+        } finally {
+            work.deleteRecursively()
         }
-        work.deleteRecursively()
-        return apkg
     }
 
     private fun createSchema(db: SQLiteDatabase) {

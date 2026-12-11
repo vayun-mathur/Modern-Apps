@@ -197,4 +197,13 @@
         <item quantity="one">Updated FSRS from %1$d review</item>
         <item quantity="other">Updated FSRS from %1$d reviews</item>
     </plurals>
+
+    <!-- Two-pane placeholder, error feedback, and accessibility -->
+    <string name="select_deck_prompt">Select a deck to browse its cards</string>
+    <string name="export_failed">Export failed</string>
+    <string name="tts_unavailable">Text-to-speech is unavailable</string>
+    <string name="review_progress_description">Review progress: %1$d%%</string>
+    <string name="heatmap_description">Review activity: %1$d active days, %2$d total reviews</string>
+    <string name="bar_chart_description">Chart with %1$d entries, peak %2$d</string>
+    <string name="bar_chart_empty_description">Empty chart</string>
 </resources>

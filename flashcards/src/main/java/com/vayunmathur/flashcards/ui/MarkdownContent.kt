@@ -49,7 +49,7 @@ fun MarkdownContent(
                 }
                 is Segment.ImageRun -> AsyncImage(
                     model = media.resolve(segment.name),
-                    contentDescription = segment.alt,
+                    contentDescription = segment.alt.ifBlank { null },
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(max = 240.dp)

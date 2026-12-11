@@ -11,6 +11,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.flashcards.R
@@ -37,9 +39,11 @@ fun NoteRowItem(
     ListItem(
         leadingContent = if (selection.isActive) {
             {
+                // Visual only: the row's combinedClickable toggles selection so TalkBack
+                // focuses one merged item rather than separate row + checkbox stops.
                 Checkbox(
                     checked = selection.isSelected(row.note.id),
-                    onCheckedChange = { selection.toggle(row.note.id) },
+                    onCheckedChange = null,
                 )
             }
         } else {
@@ -91,6 +95,8 @@ fun NoteRowItem(
                 }
             }
         },
-        modifier = Modifier.combinedClickable(onClick = onOpen, onLongClick = onLongPress),
+        modifier = Modifier
+            .semantics { if (selection.isActive) selected = selection.isSelected(row.note.id) }
+            .combinedClickable(onClick = onOpen, onLongClick = onLongPress),
     )
 }

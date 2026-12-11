@@ -1,6 +1,5 @@
 package com.vayunmathur.flashcards.ui
 
-import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
@@ -8,25 +7,22 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.flashcards.R
 import com.vayunmathur.flashcards.Route
 import com.vayunmathur.flashcards.data.Note
-import com.vayunmathur.flashcards.ui.DeckOption
 import com.vayunmathur.flashcards.platform.FlashcardsViewModel
-import com.vayunmathur.flashcards.platform.exportApkgImpl
-import com.vayunmathur.flashcards.platform.importApkgImpl
-import com.vayunmathur.flashcards.platform.importCsvImpl
-import com.vayunmathur.flashcards.platform.deleteNoteImpl
-import com.vayunmathur.flashcards.platform.reorderNotesImpl
-import com.vayunmathur.flashcards.platform.exportCsvImpl
-import com.vayunmathur.flashcards.platform.deleteNotesImpl
-import com.vayunmathur.flashcards.ui.NoteListActions
 import com.vayunmathur.flashcards.platform.cardsForImpl
+import com.vayunmathur.flashcards.platform.deleteNoteImpl
+import com.vayunmathur.flashcards.platform.deleteNotesImpl
+import com.vayunmathur.flashcards.platform.exportApkgImpl
+import com.vayunmathur.flashcards.platform.exportCsvImpl
+import com.vayunmathur.flashcards.platform.importFileImpl
 import com.vayunmathur.flashcards.platform.notesForImpl
+import com.vayunmathur.flashcards.platform.reorderNotesImpl
 import com.vayunmathur.flashcards.platform.setNotesSuspendedImpl
-import com.vayunmathur.flashcards.ui.NoteListUiState
-import com.vayunmathur.flashcards.ui.NoteRow
+import com.vayunmathur.library.ui.ExternalIntents
 import com.vayunmathur.library.util.NavBackStack
 
 /** Binds the deck with [deckId] to the stateless [NoteListScreen]. */
@@ -37,7 +33,7 @@ fun NoteListPage(
     deckId: Long,
 ) {
     val context = LocalContext.current
-    val shareTitle = androidx.compose.ui.res.stringResource(R.string.share_deck)
+    val shareTitle = stringResource(R.string.share_deck)
     val decks by viewModel.decks.collectAsStateWithLifecycle()
     val hasLoaded by viewModel.hasLoadedNotes.collectAsStateWithLifecycle()
     val notes by remember(deckId) { viewModel.notesForImpl(deckId) }
@@ -52,27 +48,23 @@ fun NoteListPage(
     val importLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
     ) { uri ->
-        uri?.let {
-            val name = queryFileName(context, it).orEmpty()
-            if (name.endsWith(".apkg", true) || isZip(context, it)) {
-                viewModel.importApkgImpl(it)
-            } else {
-                viewModel.importCsvImpl(deckId, it)
-            }
-        }
+        uri?.let { viewModel.importFileImpl(deckId, it) }
     }
 
     LaunchedEffect(viewModel, deckId) {
         viewModel.shareRequests.collect { uri ->
-            val intent = Intent(Intent.ACTION_SEND).apply {
+            val mimeType = if (uri.lastPathSegment?.endsWith(".csv", ignoreCase = true) == true) {
+                "text/csv"
+            } else {
                 // Real Anki package type (the exported file is a .apkg), so
                 // receivers such as AnkiDroid route it instead of generic handlers.
-                type = "application/vnd.anki"
-                putExtra(Intent.EXTRA_STREAM, uri)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                "application/vnd.anki"
             }
-            context.startActivity(
-                Intent.createChooser(intent, shareTitle),
+            ExternalIntents.shareFile(
+                context = context,
+                uri = uri,
+                mimeType = mimeType,
+                chooserTitle = shareTitle,
             )
         }
     }

@@ -1,5 +1,4 @@
 package com.vayunmathur.flashcards.platform
-import com.vayunmathur.flashcards.domain.DeckIo
 import com.vayunmathur.flashcards.domain.FsrsOptimizer
 import com.vayunmathur.flashcards.domain.Grade
 import com.vayunmathur.flashcards.domain.ReviewSession
@@ -14,7 +13,6 @@ import android.net.Uri
 import androidx.core.content.FileProvider
 import com.vayunmathur.flashcards.data.Card
 import com.vayunmathur.flashcards.data.CardState
-import com.vayunmathur.flashcards.data.FIELD_SEPARATOR
 import com.vayunmathur.flashcards.data.Note
 import com.vayunmathur.flashcards.data.NoteTypeKind
 import com.vayunmathur.flashcards.data.ReviewLog
@@ -36,18 +34,20 @@ import com.vayunmathur.flashcards.data.getReviewLogsByDeckOrderedImpl
 import com.vayunmathur.flashcards.data.insertReviewLogImpl
 import com.vayunmathur.flashcards.data.noteByIdImpl
 import com.vayunmathur.flashcards.data.notesForImpl
-import com.vayunmathur.flashcards.data.regenerateCardsImpl
 import com.vayunmathur.flashcards.data.reviewLogsForImpl
 import com.vayunmathur.flashcards.data.setCardsSuspendedImpl
 import com.vayunmathur.flashcards.data.upsertCardImpl
 import com.vayunmathur.flashcards.data.upsertDeckImpl
 import com.vayunmathur.flashcards.data.upsertNoteImpl
 import com.vayunmathur.flashcards.R
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.util.AppMessages
-import com.vayunmathur.library.util.DataStoreUtils
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
+import org.json.JSONException
+import java.io.IOException
 
 // ------------------------------------------------------------------
 // Settings + presets + FSRS optimization + reminder + review session +
@@ -299,6 +299,11 @@ internal fun FlashcardsViewModel.speakImpl(text: String) {
     speaker.speak(clean)
 }
 
+/** Stops any in-progress TTS utterance (called when leaving the review screen). */
+internal fun FlashcardsViewModel.stopSpeakingImpl() {
+    tts?.stop()
+}
+
 internal data class RenderedCardImpl(
     val front: String,
     val back: String,
@@ -356,60 +361,53 @@ internal fun FlashcardsViewModel.renderCardImpl(card: Card): RenderedCardImpl {
 /** Exports [deckId] (or the whole collection when null) as a shareable `.apkg`. */
 internal fun FlashcardsViewModel.exportApkgImpl(deckId: Long?) = launchIoImpl {
     val context = getApplication<Application>()
-    val exportedDecks =
-        if (deckId == null) repository.getAllDecksImpl() else listOfNotNull(repository.getDeckImpl(deckId))
-    val notes = if (deckId == null) repository.getAllNotesImpl() else repository.getNotesByDeckImpl(deckId)
-    val noteIds = notes.map { it.id }.toSet()
-    val exportedCards = repository.getAllCardsImpl().filter { it.noteId in noteIds }
-    val configs = loadNoteTypesImpl()
-    val uri = withContext(Dispatchers.IO) {
-        val name = exportedDecks.singleOrNull()?.name ?: "collection"
-        val file = ApkgExport.write(context, name, exportedDecks, notes, exportedCards, configs)
-        FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+    try {
+        val exportedDecks =
+            if (deckId == null) repository.getAllDecksImpl() else listOfNotNull(repository.getDeckImpl(deckId))
+        val notes = if (deckId == null) repository.getAllNotesImpl() else repository.getNotesByDeckImpl(deckId)
+        val noteIds = notes.map { it.id }.toSet()
+        val exportedCards = repository.getAllCardsImpl().filter { it.noteId in noteIds }
+        val configs = loadNoteTypesImpl()
+        val uri = withContext(Dispatchers.IO) {
+            val name = exportedDecks.singleOrNull()?.name ?: "collection"
+            val file = ApkgExport.write(context, name, exportedDecks, notes, exportedCards, configs)
+            FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+        }
+        shareRequestsFlow.emit(uri)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: IOException) {
+        Log.error(SETTINGS_OPS_TAG, "APKG export failed", e)
+        AppMessages.show(context.getString(R.string.export_failed))
+    } catch (e: IllegalArgumentException) {
+        Log.error(SETTINGS_OPS_TAG, "APKG export URI resolution failed", e)
+        AppMessages.show(context.getString(R.string.export_failed))
     }
-    shareRequestsFlow.emit(uri)
 }
 
 internal fun FlashcardsViewModel.importApkgImpl(uri: Uri) = launchIoImpl {
     val context = getApplication<Application>()
-    val message = withContext(Dispatchers.IO) {
-        runCatching {
-            repository.importApkg(context, uri)
-        }.getOrElse { it.message ?: context.getString(R.string.import_failed) }
+    val message = try {
+        withContext(Dispatchers.IO) { repository.importApkg(context, uri) }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: ApkgImport.ApkgFormatException) {
+        Log.error(SETTINGS_OPS_TAG, "APKG import rejected", e)
+        e.message ?: context.getString(R.string.import_failed)
+    } catch (e: IOException) {
+        Log.error(SETTINGS_OPS_TAG, "APKG import IO failure", e)
+        context.getString(R.string.import_failed)
+    } catch (e: SecurityException) {
+        Log.error(SETTINGS_OPS_TAG, "APKG import permission denied", e)
+        context.getString(R.string.import_failed)
     }
     AppMessages.show(message)
     messageFlow.emit(message)
 }
 
-internal fun FlashcardsViewModel.importCsvImpl(deckId: Long, uri: Uri) = launchIoImpl {
-    val context = getApplication<Application>()
-    val basicId = FlashcardsViewModel.BASIC_NOTE_TYPE_ID
-    val cfg = loadNoteTypesImpl().firstOrNull { it.noteType.id == basicId } ?: return@launchIoImpl
-    val text = withContext(Dispatchers.IO) {
-        context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-    } ?: return@launchIoImpl
-    val rows = DeckIo.parseCsv(text)
-    if (rows.isEmpty()) return@launchIoImpl
-    var position = repository.getNotesByDeckImpl(deckId).maxOfOrNull { it.position } ?: 0.0
-    rows.forEach { (front, back) ->
-        position += 1.0
-        val note = Note(
-            noteTypeId = FlashcardsViewModel.BASIC_NOTE_TYPE_ID,
-            deckId = deckId,
-            guid = FlashcardsViewModel.randomGuid(),
-            flds = listOf(front, back).joinToString(FIELD_SEPARATOR),
-            sortField = front,
-            mod = FlashcardsViewModel.nowSeconds(),
-            position = position,
-        )
-        val id = repository.upsertNoteImpl(note)
-        repository.regenerateCardsImpl(note.copy(id = id), cfg.noteType, cfg.templates, cfg.fields)
-    }
-}
-
 internal fun FlashcardsViewModel.parsePresetsImpl(json: String): List<DeckPreset> {
     if (json.isBlank()) return emptyList()
-    return runCatching {
+    return try {
         val arr = org.json.JSONArray(json)
         (0 until arr.length()).map { i ->
             val o = arr.getJSONObject(i)
@@ -420,7 +418,10 @@ internal fun FlashcardsViewModel.parsePresetsImpl(json: String): List<DeckPreset
                 desiredRetention = o.optDouble("desiredRetention", FlashcardsViewModel.DEFAULT_RETENTION),
             )
         }
-    }.getOrDefault(emptyList())
+    } catch (e: JSONException) {
+        Log.error(SETTINGS_OPS_TAG, "Corrupt deck presets JSON; falling back to empty list", e)
+        emptyList()
+    }
 }
 
 internal fun FlashcardsViewModel.presetsToJsonImpl(presets: List<DeckPreset>): String {
@@ -438,6 +439,4 @@ internal fun FlashcardsViewModel.presetsToJsonImpl(presets: List<DeckPreset>): S
     return arr.toString()
 }
 
-/** DataStore handle shared by the settings extensions in this file. */
-internal val FlashcardsViewModel.settingsDs: DataStoreUtils
-    get() = DataStoreUtils.getInstance(getApplication())
+private const val SETTINGS_OPS_TAG = "FlashcardsSettingsOps"

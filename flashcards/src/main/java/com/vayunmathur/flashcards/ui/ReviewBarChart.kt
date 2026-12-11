@@ -24,11 +24,17 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.vayunmathur.flashcards.R
 import com.vayunmathur.library.ui.LocalContentColor
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
@@ -45,6 +51,12 @@ fun ReviewBarChart(
     barColor: Color = MaterialTheme.colorScheme.primary,
 ) {
     val maxValue = (data.maxOfOrNull { it.second } ?: 0.0).coerceAtLeast(1.0)
+    val peakRaw = (data.maxOfOrNull { it.second } ?: 0.0).toLong()
+    val chartDescription = if (data.isEmpty()) {
+        stringResource(R.string.bar_chart_empty_description)
+    } else {
+        stringResource(R.string.bar_chart_description, data.size, peakRaw)
+    }
     val labelColor = LocalContentColor.current.copy(alpha = 0.6f)
     var selectedIndex by remember(data) { mutableIntStateOf(-1) }
 
@@ -76,6 +88,7 @@ fun ReviewBarChart(
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier
                     .align(Alignment.TopStart)
+                    .semantics { liveRegion = LiveRegionMode.Polite }
                     .offset(x = with(density) { barCenterX.toDp() })
                     .layout { measurable, constraints ->
                         val placeable = measurable.measure(constraints)
@@ -92,6 +105,7 @@ fun ReviewBarChart(
                 .height(chartHeight)
                 .align(Alignment.BottomStart)
                 .padding(end = sideLabelWidth, bottom = xAxisHeight)
+                .semantics { contentDescription = chartDescription }
                 .pointerInput(data) {
                     detectTapGestures { offset ->
                         val matched = data.indices.firstOrNull { idx ->

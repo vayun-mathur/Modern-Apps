@@ -253,9 +253,13 @@ object Scheduler {
         // drop a corrupt token and shift the remaining weights into the wrong
         // FSRS positions, and NaN/Infinity would poison every interval.
         if (tokens.size != DEFAULT_W.size) return DEFAULT_W
-        val nums = tokens.map { it.trim().toDoubleOrNull() }
-        if (nums.any { it == null || !it.isFinite() }) return DEFAULT_W
-        return DoubleArray(nums.size) { nums[it]!! }
+        val out = DoubleArray(tokens.size)
+        for (i in tokens.indices) {
+            val value = tokens[i].trim().toDoubleOrNull() ?: return DEFAULT_W
+            if (!value.isFinite()) return DEFAULT_W
+            out[i] = value
+        }
+        return out
     }
 
     /** Serializes FSRS [weights] to a JSON array string for storage. */

@@ -12,7 +12,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.vayunmathur.flashcards.R
 import com.vayunmathur.library.ui.MaterialTheme
 
 /**
@@ -31,6 +35,13 @@ fun ReviewHeatmap(
     val maxCount = (days.maxOfOrNull { it.count } ?: 0).coerceAtLeast(1)
     val today = java.time.LocalDate.now().toEpochDay()
     val emptyColor = color.copy(alpha = 0.10f)
+    val totalDays = weeks * 7
+    val startDay = today - (totalDays - 1)
+    val activeDays = counts.count { (day, count) -> day in startDay..today && count > 0 }
+    val totalReviews = counts.entries
+        .filter { (day, _) -> day in startDay..today }
+        .sumOf { it.value }
+    val heatmapDescription = stringResource(R.string.heatmap_description, activeDays, totalReviews)
 
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val density = LocalDensity.current
@@ -38,7 +49,8 @@ fun ReviewHeatmap(
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(with(density) { (cell * 7).toDp() }),
+                .height(with(density) { (cell * 7).toDp() })
+                .semantics { contentDescription = heatmapDescription },
         ) {
             val gap = cell * 0.14f
             val total = weeks * 7

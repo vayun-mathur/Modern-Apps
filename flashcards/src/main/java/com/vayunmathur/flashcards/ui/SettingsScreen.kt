@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -19,6 +20,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.flashcards.R
 import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.FilterChip
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconDelete
@@ -39,12 +41,12 @@ fun SettingsScreen(state: SettingsUiState, actions: SettingsActions) {
         title = stringResource(R.string.nav_settings),
         onNavigateBack = { actions.back() },
     ) { paddingValues ->
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .verticalScroll(rememberScrollState()),
-        ) {
+        DesktopMaxWidthContainer(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState()),
+            ) {
             SettingsSection(title = stringResource(R.string.study)) {
                 SettingsSliderRow(
                     title = stringResource(R.string.setting_retention),
@@ -133,7 +135,10 @@ fun SettingsScreen(state: SettingsUiState, actions: SettingsActions) {
                 )
                 state.presets.forEach { preset ->
                     Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .padding(horizontal = 16.dp, vertical = 4.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -157,6 +162,7 @@ fun SettingsScreen(state: SettingsUiState, actions: SettingsActions) {
                         IconButton(onClick = { actions.deleteDeckPreset(preset.name) }) { IconDelete() }
                     }
                 }
+            }
             }
         }
     }

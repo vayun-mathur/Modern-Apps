@@ -2,16 +2,21 @@ package com.vayunmathur.flashcards.platform
 
 import android.content.Context
 import android.net.Uri
+import com.vayunmathur.library.log.Log
 import java.io.File
+import java.io.IOException
 
 /**
  * App-private storage for card images. Images are referenced from note fields as
  * markdown `![alt](filename)` and stored as files under `filesDir/media/<name>`.
  * Pure file plumbing (no scheduling or DB) so it is easy to reason about.
+ *
+ * The media directory is created lazily on write so constructing [MediaStore]
+ * during composition never performs main-thread disk I/O.
  */
 class MediaStore(context: Context) {
 
-    private val dir: File = File(context.filesDir, DIR).apply { mkdirs() }
+    private val dir: File = File(context.applicationContext.filesDir, DIR)
 
     /** Resolves a bare media [name] to its file (may not exist). */
     fun resolve(name: String): File = File(dir, safeName(name))
@@ -30,22 +35,54 @@ class MediaStore(context: Context) {
 
     /**
      * Copies the picked [uri] into media storage under a unique name and returns
-     * the bare filename to embed as `![](name)`. Returns null if the copy fails.
+     * the bare filename to embed as `![](name)`. Returns null if the copy fails
+     * or exceeds [MAX_IMAGE_BYTES].
      */
     fun import(context: Context, uri: Uri): String? {
+        dir.mkdirs()
         val ext = extensionFor(context, uri)
         val name = "img_${System.currentTimeMillis()}_${(0..9999).random()}$ext"
         val target = File(dir, name)
-        return runCatching {
-            context.contentResolver.openInputStream(uri)?.use { input ->
-                target.outputStream().use { input.copyTo(it) }
-            } ?: return null
-            name
-        }.getOrNull()
+        return try {
+            val copied = copyStreamToFile(context, uri, target)
+            if (copied) {
+                name
+            } else {
+                target.delete()
+                null
+            }
+        } catch (e: IOException) {
+            target.delete()
+            Log.error(TAG, "Failed to import media from $uri", e)
+            null
+        } catch (e: SecurityException) {
+            target.delete()
+            Log.error(TAG, "Permission denied importing media from $uri", e)
+            null
+        }
     }
+
+    private fun copyStreamToFile(context: Context, uri: Uri, target: File): Boolean =
+        context.contentResolver.openInputStream(uri)?.use { input ->
+            target.outputStream().use { output ->
+                val buf = ByteArray(COPY_BUFFER_BYTES)
+                var total = 0L
+                while (true) {
+                    val n = input.read(buf)
+                    if (n <= 0) break
+                    total += n
+                    if (total > MAX_IMAGE_BYTES) {
+                        throw IOException("Image exceeds $MAX_IMAGE_BYTES bytes")
+                    }
+                    output.write(buf, 0, n)
+                }
+                true
+            }
+        } ?: false
 
     /** Copies raw [bytes] to media storage under [name] (renaming on collision). */
     fun writeBytes(name: String, bytes: ByteArray): String {
+        dir.mkdirs()
         val target = uniqueFile(name)
         target.writeBytes(bytes)
         return target.name
@@ -85,7 +122,10 @@ class MediaStore(context: Context) {
 
     /** Media directory name and the markdown image-reference pattern. */
     companion object {
+        private const val TAG = "MediaStore"
         private const val DIR = "media"
+        private const val COPY_BUFFER_BYTES = 8 * 1024
+        internal const val MAX_IMAGE_BYTES = 25L * 1024 * 1024
 
         /**
          * Files that must travel with the flashcards database in a backup: the

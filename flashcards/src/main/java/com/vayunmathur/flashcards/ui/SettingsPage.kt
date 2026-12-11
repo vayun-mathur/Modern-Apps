@@ -1,7 +1,6 @@
 package com.vayunmathur.flashcards.ui
 
 import android.Manifest
-import android.content.Intent
 import android.os.Build
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -22,6 +21,7 @@ import com.vayunmathur.flashcards.platform.setMaxReviewsImpl
 import com.vayunmathur.flashcards.platform.setNewPerDayImpl
 import com.vayunmathur.flashcards.platform.setReminderEnabledImpl
 import com.vayunmathur.flashcards.platform.setThemeModeImpl
+import com.vayunmathur.library.ui.ExternalIntents
 import com.vayunmathur.library.ui.rememberPermissionRequest
 import com.vayunmathur.library.util.NavBackStack
 
@@ -44,15 +44,13 @@ fun SettingsPage(backStack: NavBackStack<Route>, viewModel: FlashcardsViewModel)
 
     LaunchedEffect(viewModel) {
         viewModel.shareRequests.collect { uri ->
-            val intent = Intent(Intent.ACTION_SEND).apply {
+            ExternalIntents.shareFile(
+                context = context,
+                uri = uri,
                 // Real Anki package type (the exported file is a .apkg), so
                 // receivers such as AnkiDroid route it instead of generic handlers.
-                type = "application/vnd.anki"
-                putExtra(Intent.EXTRA_STREAM, uri)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
-            context.startActivity(
-                Intent.createChooser(intent, shareTitle),
+                mimeType = "application/vnd.anki",
+                chooserTitle = shareTitle,
             )
         }
     }
