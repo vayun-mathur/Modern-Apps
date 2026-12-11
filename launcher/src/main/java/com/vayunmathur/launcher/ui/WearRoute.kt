@@ -16,6 +16,10 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 sealed interface WearRoute : NavKey {
+    /** Startup placeholder shown while local watch launcher preferences and favorites hydrate. */
+    @Serializable
+    data object Loading : WearRoute
+
     @Serializable
     data object Home : WearRoute
 

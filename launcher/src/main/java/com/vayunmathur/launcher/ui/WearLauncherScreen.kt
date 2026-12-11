@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
+import androidx.wear.compose.material.CircularProgressIndicator
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
 import com.vayunmathur.launcher.R
@@ -87,6 +88,7 @@ fun WearLauncherScreen(
     val context = LocalContext.current
     val snapshot by store.snapshot.collectAsState()
     val prefs by store.prefs.collectAsState()
+    val storeLoaded by store.hasLoaded.collectAsState()
     val monitor = remember(context) { WearPackageMonitor(context) }
     DisposableEffect(monitor) {
         monitor.start()
@@ -94,11 +96,13 @@ fun WearLauncherScreen(
     }
     val installing by monitor.installing.collectAsState()
     val changeTick by monitor.changeTick.collectAsState()
-    val installed by produceState(initialValue = emptyList<WatchApp>(), context, changeTick) {
+    val installed by produceState<List<WatchApp>?>(initialValue = null, context, changeTick) {
         value = withContext(Dispatchers.IO) { InstalledApps.load(context) }
     }
-    val sections = remember(installed, snapshot) {
-        buildWearLauncherSections(installed, snapshot, emptyList(), context.packageName)
+    val installedApps = installed.orEmpty()
+    val hasLoaded = storeLoaded && installed != null
+    val sections = remember(installedApps, snapshot) {
+        buildWearLauncherSections(installedApps, snapshot, emptyList(), context.packageName)
     }
     val stockGlobal = remember(context) { WearPackageMonitor.stockAppViewGlobal(context) }
     val mode = resolveWearAppViewMode(prefs.appViewOverride(), stockGlobal)
@@ -110,7 +114,8 @@ fun WearLauncherScreen(
         changeTick = changeTick,
         ambient = ambient,
         ambientTick = ambientTick,
-        installedEmpty = installed.isEmpty(),
+        installedEmpty = installedApps.isEmpty(),
+        hasLoaded = hasLoaded,
         onOpenAppView = onOpenAppView,
         onOpenFlashlight = { runCatching { context.startActivity(InstalledApps.flashlightIntent(context)) } },
         onLaunch = { app ->
@@ -138,6 +143,7 @@ internal fun WearLauncherContent(
     ambient: Boolean = false,
     ambientTick: Int = 0,
     installedEmpty: Boolean,
+    hasLoaded: Boolean = true,
     onOpenAppView: () -> Unit = {},
     onOpenFlashlight: () -> Unit,
     onLaunch: (WatchApp) -> Unit,
@@ -181,7 +187,18 @@ internal fun WearLauncherContent(
                     .combinedClickable(onClick = onOpenAppView, onLongClick = onOpenAppView),
             )
         }
-        if (installedEmpty && installing.isEmpty()) {
+        if (!hasLoaded && installedEmpty && installing.isEmpty()) {
+            item {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 16.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CircularProgressIndicator()
+                }
+            }
+        } else if (installedEmpty && installing.isEmpty()) {
             item {
                 Text(
                     stringResource(R.string.wear_no_apps),

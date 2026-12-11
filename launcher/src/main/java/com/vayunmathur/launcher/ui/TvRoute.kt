@@ -4,7 +4,7 @@ import com.vayunmathur.library.util.NavKey
 import kotlinx.serialization.Serializable
 
 /**
- * The TV nav graph: Home only. The launcher has no in-app settings screen —
+ * The TV nav graph: Loading and Home. The launcher has no in-app settings screen —
  * the Settings tile opens the TV's system settings instead.
  *
  * Named TvRoute (not Route): the phone graph's `Route` lives in this same
@@ -17,6 +17,10 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 sealed interface TvRoute : NavKey {
+    /** Startup placeholder shown while installed TV apps, HDMI inputs, and saved order load. */
+    @Serializable
+    data object Loading : TvRoute
+
     /** The banner home: header, app banners, HDMI inputs, utility tiles. */
     @Serializable
     data object Home : TvRoute

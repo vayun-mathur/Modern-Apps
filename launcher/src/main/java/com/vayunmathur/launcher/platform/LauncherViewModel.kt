@@ -19,7 +19,10 @@ import com.vayunmathur.launcher.domain.PackageKey
 import com.vayunmathur.library.util.DataStoreUtils
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.sync.Mutex
 import java.util.concurrent.ConcurrentHashMap
 
@@ -76,6 +79,15 @@ class LauncherViewModel private constructor(
 
     internal val homeState = MutableStateFlow(HomeUiState())
     val home: StateFlow<HomeUiState> = homeState
+
+    internal val workspaceLoadedState = MutableStateFlow(false)
+    internal val prefsLoadedState = MutableStateFlow(false)
+
+    /** True once both the initial Room workspace snapshot and DataStore preferences have loaded. */
+    val hasLoaded: StateFlow<Boolean> =
+        combine(workspaceLoadedState, prefsLoadedState) { workspaceLoaded, prefsLoaded ->
+            workspaceLoaded && prefsLoaded
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     internal val drawerState = MutableStateFlow(DrawerUiState(loading = true))
     val drawer: StateFlow<DrawerUiState> = drawerState

@@ -60,12 +60,18 @@ fun TvActionsRow(
                 IconPackage(modifier = Modifier.size(30.dp), tint = Color.White)
             }
         }
-        TvActionTile(label = "Add app", onClick = onOpenAddMenu, modifier = Modifier.weight(1f)) {
+        TvActionTile(
+            label = "Add app",
+            onClick = onOpenAddMenu,
+            enabled = !state.loading,
+            modifier = Modifier.weight(1f),
+        ) {
             IconAdd(modifier = Modifier.size(30.dp), tint = Color.White)
         }
         TvActionTile(
             label = if (state.reorderArmed) "Done" else "Reorder",
             onClick = onToggleReorder,
+            enabled = !state.loading,
             modifier = Modifier.weight(1f),
         ) {
             if (state.reorderArmed) {

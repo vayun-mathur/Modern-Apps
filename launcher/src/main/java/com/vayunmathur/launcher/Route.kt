@@ -14,6 +14,10 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 sealed interface Route : NavKey {
+    /** Startup placeholder shown while the encrypted workspace layout and preferences load. */
+    @Serializable
+    data object Loading : Route
+
     /** The paged home screen, with the drawer, folders and item menus layered over it. */
     @Serializable
     data object Home : Route

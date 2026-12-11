@@ -13,8 +13,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.Text
 
 /**
  * The TV home: an art-forward, full-bleed dark home inside overscan padding.
@@ -78,13 +76,7 @@ fun TvHomeScreen(
             verticalArrangement = Arrangement.spacedBy(TvHomeDesign.RowGap),
         ) {
             TvClockHeader(onOpenNetworkSettings = onOpenNetworkSettings)
-            if (state.loading && state.rowApps.isEmpty()) {
-                Text(
-                    text = "Loading apps…",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = Color(0xB8FFFFFF),
-                )
-            } else if (state.rowApps.isNotEmpty()) {
+            if (state.rowApps.isNotEmpty()) {
                 TvAppGrid(
                     state = state,
                     onPressTile = onPressTile,
@@ -119,7 +111,7 @@ fun TvHomeScreen(
 }
 
 /** Dark Material background: near-black with a faint warm lift at the top. */
-private val TvHomeBackground = Brush.verticalGradient(
+internal val TvHomeBackground = Brush.verticalGradient(
     colors = listOf(
         Color(0xFF141318),
         Color(0xFF0B0B0F),

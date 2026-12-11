@@ -214,46 +214,51 @@ private fun LauncherViewModel.applyPreferencesSnapshot(
  */
 private fun LauncherViewModel.hydratePreferencesImpl() {
     viewModelScope.launch {
-        val persistedCols = ds.getLongAwait(KEY_COLUMNS)?.toInt()
-        val persistedRows = ds.getLongAwait(KEY_ROWS)?.toInt()
-        val persistedHotseat = ds.getLongAwait(KEY_HOTSEAT)?.toInt()
-        val persistedLabels = ds.getBooleanAwait(KEY_SHOW_LABELS, true)
-        val persistedList = ds.getBooleanAwait(KEY_DRAWER_LIST_LAYOUT, false)
-        val persistedTwoLine = ds.getBooleanAwait(KEY_DRAWER_TWO_LINE, false)
-        val persistedAddApps = ds.getBooleanAwait(KEY_ADD_APPS_TO_HOME, true)
-        val persistedDots = ds.getBooleanAwait(KEY_NOTIFICATION_DOTS, true)
-        val persistedThemed = ds.getBooleanAwait(KEY_THEMED_ICONS, false)
+        try {
+            val persistedCols = ds.getLongAwait(KEY_COLUMNS)?.toInt()
+            val persistedRows = ds.getLongAwait(KEY_ROWS)?.toInt()
+            val persistedHotseat = ds.getLongAwait(KEY_HOTSEAT)?.toInt()
+            val persistedLabels = ds.getBooleanAwait(KEY_SHOW_LABELS, true)
+            val persistedList = ds.getBooleanAwait(KEY_DRAWER_LIST_LAYOUT, false)
+            val persistedTwoLine = ds.getBooleanAwait(KEY_DRAWER_TWO_LINE, false)
+            val persistedAddApps = ds.getBooleanAwait(KEY_ADD_APPS_TO_HOME, true)
+            val persistedDots = ds.getBooleanAwait(KEY_NOTIFICATION_DOTS, true)
+            val persistedThemed = ds.getBooleanAwait(KEY_THEMED_ICONS, false)
 
-        val current = settingsState.value
-        val columns = if (KEY_COLUMNS in mutatedPrefKeys) current.columns else persistedCols ?: current.columns
-        val rows = if (KEY_ROWS in mutatedPrefKeys) current.rows else persistedRows ?: current.rows
-        val hotseat = if (KEY_HOTSEAT in mutatedPrefKeys) current.hotseatSlots else persistedHotseat ?: current.hotseatSlots
-        val showLabels = if (KEY_SHOW_LABELS in mutatedPrefKeys) current.showLabels else persistedLabels
-        val listLayout = if (KEY_DRAWER_LIST_LAYOUT in mutatedPrefKeys) current.drawerListLayout else persistedList
-        val twoLine = if (KEY_DRAWER_TWO_LINE in mutatedPrefKeys) current.drawerTwoLineLabels else persistedTwoLine
-        val addApps = if (KEY_ADD_APPS_TO_HOME in mutatedPrefKeys) current.addAppsToHome else persistedAddApps
-        val dots = if (KEY_NOTIFICATION_DOTS in mutatedPrefKeys) current.notificationDots else persistedDots
-        val themed = if (KEY_THEMED_ICONS in mutatedPrefKeys) current.themedIcons else persistedThemed
-        val themedChanged = themed != current.themedIcons
+            val current = settingsState.value
+            val columns = if (KEY_COLUMNS in mutatedPrefKeys) current.columns else persistedCols ?: current.columns
+            val rows = if (KEY_ROWS in mutatedPrefKeys) current.rows else persistedRows ?: current.rows
+            val hotseat =
+                if (KEY_HOTSEAT in mutatedPrefKeys) current.hotseatSlots else persistedHotseat ?: current.hotseatSlots
+            val showLabels = if (KEY_SHOW_LABELS in mutatedPrefKeys) current.showLabels else persistedLabels
+            val listLayout = if (KEY_DRAWER_LIST_LAYOUT in mutatedPrefKeys) current.drawerListLayout else persistedList
+            val twoLine = if (KEY_DRAWER_TWO_LINE in mutatedPrefKeys) current.drawerTwoLineLabels else persistedTwoLine
+            val addApps = if (KEY_ADD_APPS_TO_HOME in mutatedPrefKeys) current.addAppsToHome else persistedAddApps
+            val dots = if (KEY_NOTIFICATION_DOTS in mutatedPrefKeys) current.notificationDots else persistedDots
+            val themed = if (KEY_THEMED_ICONS in mutatedPrefKeys) current.themedIcons else persistedThemed
+            val themedChanged = themed != current.themedIcons
 
-        applyPreferencesSnapshot(
-            columns = columns,
-            rows = rows,
-            hotseat = hotseat,
-            showLabels = showLabels,
-            iconScale = current.iconScale,
-            drawerListLayout = listLayout,
-            drawerTwoLine = twoLine,
-            addAppsToHome = addApps,
-            notifDots = dots,
-            granted = current.notificationListenerGranted,
-            themed = themed,
-        )
-        if (themedChanged) {
-            iconCache.clear()
-            iconRevisionState.intValue += 1
+            applyPreferencesSnapshot(
+                columns = columns,
+                rows = rows,
+                hotseat = hotseat,
+                showLabels = showLabels,
+                iconScale = current.iconScale,
+                drawerListLayout = listLayout,
+                drawerTwoLine = twoLine,
+                addAppsToHome = addApps,
+                notifDots = dots,
+                granted = current.notificationListenerGranted,
+                themed = themed,
+            )
+            if (themedChanged) {
+                iconCache.clear()
+                iconRevisionState.intValue += 1
+            }
+            refreshNotificationDotsImpl()
+        } finally {
+            prefsLoadedState.value = true
         }
-        refreshNotificationDotsImpl()
     }
     viewModelScope.launch {
         ds.doubleFlow(KEY_ICON_SCALE).collect { stored ->
@@ -306,6 +311,7 @@ internal fun LauncherViewModel.observeWorkspaceImpl(
                 pages = next.first,
                 hotseat = next.second,
             )
+            workspaceLoadedState.value = true
             val signature = hotseatSyncSignature(items)
             val previous = lastHotseatSignature
             lastHotseatSignature = signature

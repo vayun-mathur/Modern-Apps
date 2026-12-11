@@ -88,6 +88,13 @@ class WearMetadataPreviews {
         }
     }
 
+    @PreviewTest
+    @Preview(name = "6-loading-round", device = ROUND, group = "wear")
+    @Composable
+    fun Preview6LoadingRound() {
+        RoundPreview { WearLauncherLoadingScreen() }
+    }
+
 }
 
 /** Round-watch framing: clip Layoutlib's rectangular canvas to the watch shape. */

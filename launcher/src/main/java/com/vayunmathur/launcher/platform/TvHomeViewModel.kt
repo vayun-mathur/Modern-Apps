@@ -18,6 +18,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -44,6 +45,11 @@ class TvHomeViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _home = MutableStateFlow(TvHomeState())
     val home: StateFlow<TvHomeState> = _home
+
+    private val _hasLoaded = MutableStateFlow(false)
+
+    /** True once the initial TV apps, HDMI inputs, and DataStore order load has completed. */
+    val hasLoaded: StateFlow<Boolean> = _hasLoaded.asStateFlow()
 
     private val packagesChanged = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -85,7 +91,7 @@ class TvHomeViewModel(app: Application) : AndroidViewModel(app) {
                 // the bottom row (layout jump) and re-emits a fresh tile list that
                 // recomposes the whole grid and re-requests first-tile focus on every
                 // HOME return.
-                val coldLoad = _home.value.rowApps.isEmpty()
+                val coldLoad = !_hasLoaded.value
                 if (coldLoad) _home.value = _home.value.copy(loading = true)
                 val settings = withContext(Dispatchers.IO) { prefs.settings.first() }
                 val entries = withContext(Dispatchers.IO) { TvApps.installed(context, context.packageName) }
@@ -146,6 +152,7 @@ class TvHomeViewModel(app: Application) : AndroidViewModel(app) {
                         systemSettingsAvailable = settingsAvailable,
                     )
                 }
+                _hasLoaded.value = true
             }
         }
     }

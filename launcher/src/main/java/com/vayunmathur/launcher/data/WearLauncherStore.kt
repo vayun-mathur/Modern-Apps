@@ -65,6 +65,11 @@ class WearLauncherStore internal constructor(
     private val _prefs = MutableStateFlow(WearLauncherPrefs())
     val prefs: StateFlow<WearLauncherPrefs> = _prefs.asStateFlow()
 
+    private val _hasLoaded = MutableStateFlow(false)
+
+    /** True once initial disk hydration of watch favorites, recents, and preferences completes. */
+    val hasLoaded: StateFlow<Boolean> = _hasLoaded.asStateFlow()
+
     private var snapshotMutated = false
     private var recentsMutated = false
     private var prefsMutated = false
@@ -87,6 +92,7 @@ class WearLauncherStore internal constructor(
                     if (!prefsMutated) _prefs.value = diskPrefs
                 }
             } finally {
+                _hasLoaded.value = true
                 loaded.complete(Unit)
             }
         }

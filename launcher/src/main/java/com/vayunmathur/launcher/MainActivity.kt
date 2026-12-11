@@ -18,10 +18,6 @@ import android.view.WindowManager
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import com.vayunmathur.launcher.platform.ActivityBridge
 import com.vayunmathur.launcher.platform.FormFactor
 import com.vayunmathur.launcher.ui.WearMainActivity
@@ -38,7 +34,6 @@ import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.library.xr.ui.SpatialAppHost
 import com.vayunmathur.library.util.NavBackStack
-import com.vayunmathur.library.util.rememberNavBackStack
 
 /**
  * Sole launcher entry of the single merged Launcher APK, and the
@@ -126,19 +121,15 @@ class MainActivity : MaActivity(), ActivityBridge {
         // compose nothing (and touch no phone/TV state) in the meantime.
         if (routedToWear) return
         if (tvMode) {
-            val stack = rememberNavBackStack<TvRoute>(TvRoute.Home)
-            SideEffect { tvBackStack = stack }
-            TvNavigation(tvViewModel, stack)
+            TvNavigation(tvViewModel) { tvBackStack = it }
         } else {
-            val stack = rememberNavBackStack<Route>(Route.Home)
-            SideEffect { backStack = stack }
             // XR: spatial panel on headsets, direct render everywhere else.
             // Only the phone branch is wrapped; the watch forward above and
             // the TV branch are untouched. On XR there is no third-party
             // HOME election, so this is the phone launcher UI as a spatial
             // panel, not a headset home screen.
             SpatialAppHost {
-                Navigation(viewModel, this, stack)
+                Navigation(viewModel, this) { backStack = it }
             }
         }
     }
@@ -219,7 +210,11 @@ class MainActivity : MaActivity(), ActivityBridge {
         super.onNewIntent(intent)
         if (routedToWear) return
         setIntent(intent)
-        if (tvMode) tvBackStack?.reset(TvRoute.Home) else backStack?.reset(Route.Home)
+        if (tvMode) {
+            tvBackStack?.reset(if (tvViewModel.hasLoaded.value) TvRoute.Home else TvRoute.Loading)
+        } else {
+            backStack?.reset(if (viewModel.hasLoaded.value) Route.Home else Route.Loading)
+        }
     }
 
     // ------------------------------------------------------------------

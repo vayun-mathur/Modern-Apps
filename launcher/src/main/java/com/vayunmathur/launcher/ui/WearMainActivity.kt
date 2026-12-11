@@ -6,6 +6,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -24,6 +25,7 @@ import com.vayunmathur.launcher.domain.resolveWearAppViewMode
 import com.vayunmathur.launcher.platform.WearPackageMonitor
 import com.vayunmathur.launcher.sync.WearLinkBridge
 import com.vayunmathur.library.util.NavBackStack
+import com.vayunmathur.library.util.rememberLoadingNavBackStack
 
 /**
  * Watch launcher entry. The first surface is the watch-face home
@@ -74,16 +76,23 @@ class WearMainActivity :
         // NotInstalled/Unavailable and the local store keeps working.
         val store = WearLauncherStore.get(this)
         WearLinkBridge.get(this)
-        val backStack = NavBackStack<WearRoute>(arrayOf(WearRoute.Home))
+        var activeBackStack: NavBackStack<WearRoute>? = null
         onBackPressedDispatcher.addCallback(
             this,
             object : OnBackPressedCallback(true) {
                 override fun handleOnBackPressed() {
-                    handleWearDismiss(backStack) { finish() }
+                    activeBackStack?.let { handleWearDismiss(it) { finish() } } ?: finish()
                 }
             },
         )
         setContent {
+            val hasLoaded by store.hasLoaded.collectAsState()
+            val backStack = rememberLoadingNavBackStack<WearRoute>(
+                loading = WearRoute.Loading,
+                ready = hasLoaded,
+                target = { WearRoute.Home },
+            )
+            SideEffect { activeBackStack = backStack }
             MaterialTheme {
                 Scaffold {
                     Box(
@@ -109,6 +118,7 @@ class WearMainActivity :
                                     )
                                 } else {
                                     when (route) {
+                                        WearRoute.Loading -> WearLauncherLoadingScreen()
                                         WearRoute.Home -> WearWatchFaceScreen(
                                             ambient = isAmbient,
                                             ambientTick = ambientTick,

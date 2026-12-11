@@ -170,6 +170,15 @@ class MetadataPreviews {
         }
     }
 
+    @PreviewTest
+    @Preview(name = "7-loading", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview7Loading() {
+        DynamicTheme(darkTheme = true) {
+            LauncherLoadingScreen()
+        }
+    }
+
     /**
      * The home screen reads its drag state from a composition local with no default, since
      * every real entry point provides one. A preview has to stand one up itself.

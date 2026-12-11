@@ -19,7 +19,9 @@ _Install: ./install launcher (dev by default). For a TV over Wi-Fi: `sh launcher
 - TV mode: art-forward home inside overscan padding — minimal header (date left, clock + focusable Wi-Fi chip right, top scrim over a dark gradient), unlabeled rows on one six-column grid (every app as 16:9 banners, six per row, vertically scrolling past two rows; HDMI chips, only when inputs exist; utility tiles App Store/Add app/Reorder/Settings/Make-default-home), captions under banners always on, leanback focus halo (1.06 scale + white-over-dark keyline; held tile 1.08 + primary keyline + MOVING badge), column-preserving no-wrap D-pad travel with focus restored to the last app, hold-OK/MENU edit menu plus single-OK pick-up/drop reorder with focus-chase and slot glide, no in-app settings and no title or hint text — the Settings tile opens the TV's system settings (`platform/TvSystemSettings`: Google TV `com.android.tv.settings/.MainSettings`, else `Settings.ACTION_SETTINGS`; tile disabled when neither resolves), HOME role — DataStore order + focus prefs, no Room/widget init
 - TV tile art loads activity banner (`PackageManager.getActivityBanner`) first, then application banner, then the app icon (`platform/TvApps.banner`); the tile image fills the whole 16:9 card. Every MA leanback app declares `android:banner` on both its `<application>` and its leanback activity with a Modern-Apps family banner PNG (shared #17191F background, per-app accent chip with its launcher-icon symbol, white app-name wordmark), so MA tiles show full-bleed brand art rather than a cropped phone icon. `platform/TvArtCache` keys art by package + installed (versionCode, lastUpdateTime) and `TvHomeViewModel` drops the changed package on package broadcasts (incl. `PACKAGE_REPLACED`), so an update install shows its new art without a launcher restart.
 **Architecture / data-flow:** `ui/` home/drawer/folder/settings → `platform/LauncherViewModel` (+ `LauncherUiContract`) → `data/LauncherRepository` over Room; `domain/` is pure grid math (occupancy, placement, reorder, folders, hotseat, pagination) — the single biggest pure-logic area in any app, testable without Compose. `ui/Tv*` → `platform/TvHomeViewModel` (+ `TvUiContract`) → `data/TvPrefs` (DataStore); `domain/TvRowOrder` is pure row-order math and `domain/TvFocusGrid` is pure D-pad focus/restore math. `MainActivity` routes by `UiModeManager`; neither mode initializes the other's stack.
-**Entry points + reading order:** `Route` → `MainActivity.kt` (UiMode branch) → phone `Navigation.kt` → `ui/HomeWorkspace.kt` → `platform/LauncherViewModel.kt` → `domain/GridPlacer.kt` + `domain/ReconcileUseCase.kt`; TV `TvRoute` (Home only) → `ui/TvNavigation.kt` → `ui/TvHomeScreen.kt` → `platform/TvHomeViewModel.kt` → `domain/TvRowOrder.kt` + `domain/TvFocusGrid.kt`.## One APK, three form factors (phone + TV + watch)
+**Entry points + reading order:** `Route` (`Loading`/`Home`/`Settings`/`UninstallDialog`) → `MainActivity.kt` (UiMode branch) → phone `Navigation.kt` (`rememberLoadingNavBackStack` on `LauncherViewModel.hasLoaded` → `ui/LauncherLoadingScreen.kt` with `containerColor = Color.Transparent` over the wallpaper) → `ui/HomeWorkspace.kt` → `platform/LauncherViewModel.kt` → `domain/GridPlacer.kt` + `domain/ReconcileUseCase.kt`; TV `TvRoute` (`Loading`/`Home`) → `ui/TvNavigation.kt` (`rememberLoadingNavBackStack` on `TvHomeViewModel.hasLoaded` → `ui/TvLauncherLoadingScreen.kt`) → `ui/TvHomeScreen.kt` → `platform/TvHomeViewModel.kt` → `domain/TvRowOrder.kt` + `domain/TvFocusGrid.kt`.
+
+## One APK, three form factors (phone + TV + watch)
 This module is the single Launcher APK for phones, TVs and watches: same
 `applicationId = "com.vayunmathur.launcher"` and signing on all, as the
 WearLink handshake requires. The manifest deliberately declares no
@@ -171,8 +173,8 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/launcher/platform/FormFactor.kt — watch detection (`FEATURE_WATCH`)
 - com/vayunmathur/launcher/platform/InstalledApps.kt — watch installed-app enumeration + settings targets
 ### Watch experience (ui/ + data/ + domain/ + platform/ + sync/)
-- com/vayunmathur/launcher/ui/WearMainActivity.kt — watch entry (exported=false)
-- com/vayunmathur/launcher/ui/WearWatchFaceScreen.kt (watch-face home, first surface) + WearLauncherScreen.kt (the single drawer surface) + WearListRows.kt (list/promise rows) + WearIcon.kt (icon pipeline, mono transform) + WearRoute.kt (Home/Drawer/AppView) + WearAppViewScreen.kt (App view settings)
+- com/vayunmathur/launcher/ui/WearMainActivity.kt — watch entry (exported=false); starts on `WearRoute.Loading` (`WearLauncherLoadingScreen`) via `rememberLoadingNavBackStack` until `WearLauncherStore.hasLoaded` flips true
+- com/vayunmathur/launcher/ui/WearWatchFaceScreen.kt (watch-face home) + WearLauncherLoadingScreen.kt (startup loading surface) + WearLauncherScreen.kt (the single drawer surface; gates `wear_no_apps` empty copy on store + installed-app load completion) + WearListRows.kt (list/promise rows) + WearIcon.kt (icon pipeline, mono transform) + WearRoute.kt (Loading/Home/Drawer/AppView) + WearAppViewScreen.kt (App view settings)
 - com/vayunmathur/launcher/platform/WearWatchFaceReader.kt — installed watch-face enumeration + selected-face hint matching + preview decoding; com/vayunmathur/launcher/domain/WearWatchFace.kt — pure face model/selection/clock formatting
 - com/vayunmathur/launcher/platform/WearPackageMonitor.kt — LauncherApps promise/change monitor + stock App-view global reader
 - com/vayunmathur/launcher/ui/WearFlashlightActivity.kt + WearFlashlightScreen.kt — our own watch flashlight (drawer hardcoded cell target)
@@ -182,8 +184,9 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/launcher/sync/WearLinkBridge.kt — watch conduit client node; favorites receive into the store, watch-state publish
 
 ### TV mode (UiMode-routed, DataStore order, no Room/widgets)
-- com/vayunmathur/launcher/ui/TvRoute.kt — Home route only; no in-app settings
+- com/vayunmathur/launcher/ui/TvRoute.kt — Loading + Home routes; no in-app settings
 - com/vayunmathur/launcher/ui/TvNavigation.kt
+- com/vayunmathur/launcher/ui/TvLauncherLoadingScreen.kt — stateless `TvRoute.Loading` surface over the dark TV gradient with header, disabled utility row, and scaffold refresh indicator
 - com/vayunmathur/launcher/ui/TvHomeDesign.kt — overscan/type/motion tokens for the 10-foot UI
 - com/vayunmathur/launcher/data/TvPrefs.kt — order and last-focused package
 - com/vayunmathur/launcher/domain/TvRowOrder.kt
@@ -207,6 +210,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - TV listing screenshots are the `group = "tv"` previews in `src/screenshotTest/.../ui/TvMetadataPreviews.kt`, collected by `:launcher:metadata` into `metadata_data/photos/launcher/tv/`
 
 ### ui/ + ui/components/ — workspace, drawer, drag system
+- com/vayunmathur/launcher/ui/LauncherLoadingScreen.kt — stateless `Route.Loading` surface keeping `containerColor = Color.Transparent` over the live wallpaper with scaffold refresh indication
 - com/vayunmathur/launcher/ui/HomeWorkspace.kt
 - com/vayunmathur/launcher/ui/HomePage.kt
 - com/vayunmathur/launcher/ui/HomeContent.kt

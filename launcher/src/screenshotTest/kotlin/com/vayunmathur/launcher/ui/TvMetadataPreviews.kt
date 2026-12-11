@@ -47,6 +47,15 @@ class TvMetadataPreviews {
         }
     }
 
+    @PreviewTest
+    @Preview(name = "2-tv-loading", device = TV, group = "tv", showSystemUi = true)
+    @Composable
+    fun Preview2TvLoading() {
+        DynamicTheme(darkTheme = true) {
+            TvLauncherLoadingScreen()
+        }
+    }
+
     private fun tvState() = TvHomeState(
         rowApps = listOf(
             "YouTube", "Netflix", "Prime Video", "Disney+", "Hulu", "Max",
