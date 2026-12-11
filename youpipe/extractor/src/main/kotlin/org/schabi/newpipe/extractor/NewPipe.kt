@@ -13,6 +13,7 @@ object NewPipe {
 
     private const val TAG = "NewPipe"
 
+    @Volatile
     private var downloaderInstance: Downloader? = null
 
     private var preferredLocalization: Localization? = null
@@ -45,7 +46,8 @@ object NewPipe {
     }
 
     @JvmStatic
-    fun getDownloader(): Downloader = downloaderInstance!!
+    fun getDownloader(): Downloader =
+        checkNotNull(downloaderInstance) { "NewPipe.init(downloader) must be called before getDownloader()" }
 
     @JvmStatic
     fun setYoutubeSessionPoTokenProvider(

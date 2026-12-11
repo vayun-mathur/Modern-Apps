@@ -56,11 +56,16 @@ class YoutubeChannelExtractor(
             "EgZ2aWRlb3PyBgQKAjoA", getExtractorLocalization(), getExtractorContentCountry()
         )
 
-        jsonResponse = data.jsonResponse
-        channelHeader = YoutubeChannelHelper.getChannelHeader(jsonResponse!!)
+        val response = data.jsonResponse
+        jsonResponse = response
+        channelHeader = YoutubeChannelHelper.getChannelHeader(response)
         channelId = data.channelId
-        channelAgeGateRenderer = YoutubeChannelHelper.getChannelAgeGateRenderer(jsonResponse!!)
+        channelAgeGateRenderer = YoutubeChannelHelper.getChannelAgeGateRenderer(response)
     }
+
+    @Throws(ParsingException::class)
+    private fun requireJsonResponse(): JsonObject =
+        jsonResponse ?: throw ParsingException("Channel page has not been fetched")
 
     override fun getUrl(): String {
         try {
@@ -72,20 +77,20 @@ class YoutubeChannelExtractor(
 
     override fun getId(): String {
         assertPageFetched()
-        return YoutubeChannelHelper.getChannelId(channelHeader, jsonResponse!!, channelId)
+        return YoutubeChannelHelper.getChannelId(channelHeader, requireJsonResponse(), channelId)
     }
 
     override fun getName(): String {
         assertPageFetched()
         return YoutubeChannelHelper.getChannelName(
-            channelHeader, channelAgeGateRenderer, jsonResponse!!
+            channelHeader, channelAgeGateRenderer, requireJsonResponse()
         )
     }
 
     override fun getAvatars(): List<Image> {
         assertPageFetched()
-        if (channelAgeGateRenderer != null) {
-            return channelAgeGateRenderer!!.getObject(AVATAR)
+        channelAgeGateRenderer?.let { ageGateRenderer ->
+            return ageGateRenderer.getObject(AVATAR)
                 ?.getArray(THUMBNAILS)
                 ?.let { YoutubeParsingHelper.getImagesFromThumbnailsArray(it) }
                 ?: throw ParsingException("Could not get avatars")
@@ -186,7 +191,9 @@ class YoutubeChannelExtractor(
 
             if (textObject != null) {
                 try {
-                    return Utils.mixedNumberWordToLong(getTextFromObject(textObject)!!)
+                    val subscriberText = getTextFromObject(textObject)
+                        ?: throw ParsingException("Could not get subscriber count")
+                    return Utils.mixedNumberWordToLong(subscriberText)
                 } catch (e: NumberFormatException) {
                     throw ParsingException("Could not get subscriber count", e)
                 }
@@ -234,13 +241,16 @@ class YoutubeChannelExtractor(
         }
 
         try {
-            if (channelHeader != null && channelHeader!!.headerType == HeaderType.INTERACTIVE_TABBED) {
-                return getTextFromObject(channelHeader!!.json.getObject("description"))
+            val header = channelHeader
+            if (header != null && header.headerType == HeaderType.INTERACTIVE_TABBED) {
+                return getTextFromObject(header.json.getObject("description"))
             }
 
-            return jsonResponse!!.getObject(METADATA).orEmptyObject()
+            return requireJsonResponse().getObject(METADATA).orEmptyObject()
                 .getObject("channelMetadataRenderer").orEmptyObject()
                 .getString("description")
+        } catch (e: ParsingException) {
+            throw e
         } catch (e: Exception) {
             throw ParsingException("Could not get channel description", e)
         }
@@ -259,13 +269,11 @@ class YoutubeChannelExtractor(
             return false
         }
 
-        if (channelHeader == null) {
-            throw ParsingException(
-                "Could not get channel verified status, no channel header has been extracted"
-            )
-        }
+        val header = channelHeader ?: throw ParsingException(
+            "Could not get channel verified status, no channel header has been extracted"
+        )
 
-        return YoutubeChannelHelper.isChannelVerified(channelHeader!!)
+        return YoutubeChannelHelper.isChannelVerified(header)
     }
 
     @Throws(ParsingException::class)
@@ -280,25 +288,27 @@ class YoutubeChannelExtractor(
 
     @Throws(ParsingException::class)
     private fun getTabsForNonAgeRestrictedChannels(): List<ListLinkHandler> {
-        val responseTabs = jsonResponse!!.getObject(CONTENTS).orEmptyObject()
+        val responseTabs = requireJsonResponse().getObject(CONTENTS).orEmptyObject()
             .getObject("twoColumnBrowseResultsRenderer").orEmptyObject()
             .getArray("tabs").orEmptyArray()
+
+        val name = getName()
+        val url = getUrl()
+        val id = getId()
+        val resolvedChannelId = channelId ?: id
 
         val tabs = mutableListOf<ListLinkHandler>()
         val addNonVideosTab: (String) -> Unit = { tabName ->
             try {
                 tabs.add(
                     YoutubeChannelTabLinkHandlerFactory.getInstance().fromQuery(
-                        channelId!!, listOf(tabName), ""
+                        resolvedChannelId, listOf(tabName), ""
                     )
                 )
-            } catch (ignored: ParsingException) {
+            } catch (_: ParsingException) {
+                // Skip tab if its URL cannot be constructed for this channel.
             }
         }
-
-        val name = getName()
-        val url = getUrl()
-        val id = getId()
 
         responseTabs.filterIsInstance<JsonObject>()
             .filter { it.containsKey(TAB_RENDERER) }
@@ -318,15 +328,16 @@ class YoutubeChannelExtractor(
 
                     val urlSuffix = urlParts[urlParts.size - 1]
 
-                    val channelHeaderCopy = if (channelHeader == null) null else
-                        YoutubeChannelHelper.ChannelHeader(channelHeader!!.json, channelHeader!!.headerType)
+                    val channelHeaderCopy = channelHeader?.let {
+                        YoutubeChannelHelper.ChannelHeader(it.json, it.headerType)
+                    }
 
                     when (urlSuffix) {
                         "videos" -> {
                             tabs.add(
                                 0, ReadyChannelTabListLinkHandler(
                                     tabUrl,
-                                    channelId!!,
+                                    resolvedChannelId,
                                     ChannelTabs.VIDEOS
                                 ) { service, linkHandler ->
                                     VideosTabExtractor(
@@ -352,12 +363,13 @@ class YoutubeChannelExtractor(
     private fun getTabsForAgeRestrictedChannels(): List<ListLinkHandler> {
         val tabs = mutableListOf<ListLinkHandler>()
         val channelUrl = getUrl()
+        val resolvedChannelId = channelId ?: getId()
 
         val addTab: (String) -> Unit = { tabName ->
             tabs.add(
                 ReadyChannelTabListLinkHandler(
                     "$channelUrl/$tabName",
-                    channelId!!, tabName
+                    resolvedChannelId, tabName
                 ) { service, linkHandler -> YoutubeChannelTabPlaylistExtractor(service, linkHandler) }
             )
         }
@@ -375,11 +387,10 @@ class YoutubeChannelExtractor(
             return emptyList()
         }
 
-        return jsonResponse!!.getObject("microformat").orEmptyObject()
+        return requireJsonResponse().getObject("microformat").orEmptyObject()
             .getObject("microformatDataRenderer").orEmptyObject()
             .getArray("tags").orEmptyArray()
-            .filterIsInstance<String>()
-            .toList()
+            .mapNotNull { (it as? kotlinx.serialization.json.JsonPrimitive)?.takeIf { p -> p.isString }?.content }
     }
 
     companion object {

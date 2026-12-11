@@ -367,7 +367,7 @@ object YoutubeSabrRequestHelper {
     }
 
     private fun appendQueryParameterIfMissing(url: String, name: String, value: String): String {
-        if (url.matches(Regex(".*(?:[?&])" + name + "=[^&]*.*"))) {
+        if (url.matches(Regex(".*(?:[?&])${Regex.escape(name)}=[^&]*.*"))) {
             return url
         }
         return url + (if (url.contains("?")) '&' else '?') + name + '=' + value

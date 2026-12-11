@@ -345,7 +345,8 @@ class YoutubeStreamExtractor(
         val dateText = getTextualUploadDate()
         try {
             return DateWrapper.fromOffsetDateTime(dateText)
-        } catch (e: ParsingException) {
+        } catch (_: ParsingException) {
+            // Not an ISO offset datetime; fall through to relative time-ago and date-only formats.
         }
 
         try {
@@ -354,7 +355,8 @@ class YoutubeStreamExtractor(
                 TimeAgoPatternsManager.getTimeAgoParserFor(localization)
                     ?.let { return it.parse(dateText) }
             }
-        } catch (e: ParsingException) {
+        } catch (_: ParsingException) {
+            // Not a relative time-ago string; fall through to explicit date patterns.
         }
 
         val date = parseOptionalDate(dateText, "MMM dd, yyyy")
@@ -364,9 +366,10 @@ class YoutubeStreamExtractor(
     }
 
     private fun parseOptionalDate(date: String?, pattern: String): LocalDate? {
+        if (date == null) return null
         return try {
             LocalDate.parse(date, DateTimeFormatter.ofPattern(pattern, Locale.ENGLISH))
-        } catch (e: java.time.format.DateTimeParseException) {
+        } catch (_: java.time.format.DateTimeParseException) {
             null
         }
     }
@@ -375,9 +378,13 @@ class YoutubeStreamExtractor(
     override fun getThumbnails(): List<Image> {
         assertPageFetched()
         try {
-            return getImagesFromThumbnailsArray(thumbnailsArray!!)
+            val thumbs = thumbnailsArray
+                ?: throw ParsingException("Could not get thumbnails")
+            return getImagesFromThumbnailsArray(thumbs)
+        } catch (e: ParsingException) {
+            throw e
         } catch (e: Exception) {
-            throw ParsingException("Could not get thumbnails")
+            throw ParsingException("Could not get thumbnails", e)
         }
     }
 
@@ -438,11 +445,9 @@ class YoutubeStreamExtractor(
     override fun getLength(): Long {
         assertPageFetched()
 
-        try {
-            val duration = playerResponse?.getObject(VIDEO_DETAILS)?.getString("lengthSeconds")
-            if (!duration.isNullOrEmpty()) return java.lang.Long.parseLong(duration)
-        } catch (e: Exception) {
-        }
+        val duration = playerResponse?.getObject(VIDEO_DETAILS)?.getString("lengthSeconds")
+        duration?.toLongOrNull()?.let { return it }
+
         return getDurationFromFirstAdaptiveFormat(
             listOf(androidStreamingData, iosStreamingData)
         ).toLong()
@@ -455,11 +460,8 @@ class YoutubeStreamExtractor(
             val adaptiveFormats = streamingData.getArray(ADAPTIVE_FORMATS) ?: continue
             if (adaptiveFormats.isEmpty()) continue
             val first = adaptiveFormats.getObject(0) ?: continue
-            val durationMs = first.getString("approxDurationMs") ?: continue
-            try {
-                return Math.round(java.lang.Long.parseLong(durationMs) / 1000f)
-            } catch (ignored: NumberFormatException) {
-            }
+            val durationMs = first.getString("approxDurationMs")?.toLongOrNull() ?: continue
+            return Math.round(durationMs / 1000f)
         }
 
         throw ParsingException("Could not get duration")
@@ -512,7 +514,8 @@ class YoutubeStreamExtractor(
 
         try {
             return parseLikeCountFromLikeButtonViewModel(topLevelButtons)
-        } catch (ignored: ParsingException) {
+        } catch (_: ParsingException) {
+            // New view-model button absent; fall back to legacy toggle/like button renderer.
         }
 
         try {
@@ -601,7 +604,7 @@ class YoutubeStreamExtractor(
     @Throws(ParsingException::class)
     override fun getUploaderSubscriberCount(): Long {
         val videoOwnerRenderer = JsonUtils.getObject(
-            videoSecondaryInfoRenderer!!,
+            getVideoSecondaryInfoRenderer(),
             "owner.videoOwnerRenderer"
         )
 
@@ -730,7 +733,7 @@ class YoutubeStreamExtractor(
     @Throws(ParsingException::class)
     override fun getStreamType(): StreamType {
         assertPageFetched()
-        return streamType!!
+        return streamType ?: throw ParsingException("Stream type has not been initialized")
     }
 
     private fun setStreamType() {
@@ -860,20 +863,22 @@ class YoutubeStreamExtractor(
         contentCountry: ContentCountry,
         videoId: String
     ) {
-        visionOsCpn = generateContentPlaybackNonce()
+        val cpn = generateContentPlaybackNonce()
+        visionOsCpn = cpn
 
-        playerResponse = YoutubeStreamHelper.getVisionOsPlayerResponse(
-            contentCountry, localization, videoId, visionOsCpn!!
+        val response = YoutubeStreamHelper.getVisionOsPlayerResponse(
+            contentCountry, localization, videoId, cpn
         )
+        playerResponse = response
 
-        checkPlayabilityStatus(playerResponse!!.getObject(PLAYABILITY_STATUS).orEmptyObject())
-        if (isPlayerResponseNotValid(playerResponse, videoId)) {
+        checkPlayabilityStatus(response.getObject(PLAYABILITY_STATUS).orEmptyObject())
+        if (isPlayerResponseNotValid(response, videoId)) {
             throw ExtractionException("VISIONOS player response is not valid")
         }
 
-        visionOsStreamingData = playerResponse?.getObject(STREAMING_DATA)
+        visionOsStreamingData = response.getObject(STREAMING_DATA)
 
-        playerCaptionsTracklistRenderer = playerResponse?.getObject(CAPTIONS)
+        playerCaptionsTracklistRenderer = response.getObject(CAPTIONS)
             ?.getObject(PLAYER_CAPTIONS_TRACKLIST_RENDERER)
     }
 
@@ -884,10 +889,11 @@ class YoutubeStreamExtractor(
         iosPoTokenResult: PoTokenResult?
     ) {
         try {
-            iosCpn = generateContentPlaybackNonce()
+            val cpn = generateContentPlaybackNonce()
+            iosCpn = cpn
 
             val iosPlayerResponse = YoutubeStreamHelper.getIosPlayerResponse(
-                contentCountry, localization, videoId, iosCpn!!, iosPoTokenResult
+                contentCountry, localization, videoId, cpn, iosPoTokenResult
             )
 
             if (!isPlayerResponseNotValid(iosPlayerResponse, videoId)) {
@@ -902,7 +908,9 @@ class YoutubeStreamExtractor(
                     iosStreamingUrlsPoToken = iosPoTokenResult.streamingDataPoToken
                 }
             }
-        } catch (ignored: Exception) {
+        } catch (e: Exception) {
+            // Best-effort supplementary iOS client fetch; primary streams come from VISIONOS/SABR.
+            ExtractorLogger.d("YoutubeStreamExtractor", "Optional iOS client fetch failed for {}: {}", videoId, e)
         }
     }
 
@@ -939,21 +947,15 @@ class YoutubeStreamExtractor(
     }
 
     private fun getVideoPrimaryInfoRenderer(): JsonObject {
-        if (videoPrimaryInfoRenderer != null) {
-            return videoPrimaryInfoRenderer!!
+        return videoPrimaryInfoRenderer ?: getVideoInfoRenderer("videoPrimaryInfoRenderer").also {
+            videoPrimaryInfoRenderer = it
         }
-
-        videoPrimaryInfoRenderer = getVideoInfoRenderer("videoPrimaryInfoRenderer")
-        return videoPrimaryInfoRenderer!!
     }
 
     private fun getVideoSecondaryInfoRenderer(): JsonObject {
-        if (videoSecondaryInfoRenderer != null) {
-            return videoSecondaryInfoRenderer!!
+        return videoSecondaryInfoRenderer ?: getVideoInfoRenderer("videoSecondaryInfoRenderer").also {
+            videoSecondaryInfoRenderer = it
         }
-
-        videoSecondaryInfoRenderer = getVideoInfoRenderer("videoSecondaryInfoRenderer")
-        return videoSecondaryInfoRenderer!!
     }
 
     private fun getVideoInfoRenderer(videoRendererName: String): JsonObject {
@@ -1042,6 +1044,8 @@ class YoutubeStreamExtractor(
                     }
                 }
             } catch (e: Exception) {
+                // Skip individual malformed SABR format entries without discarding valid streams.
+                ExtractorLogger.d("YoutubeSabr", "Skipping malformed SABR format itag={}: {}", format.getItag(), e)
             }
         }
         ExtractorLogger.d(

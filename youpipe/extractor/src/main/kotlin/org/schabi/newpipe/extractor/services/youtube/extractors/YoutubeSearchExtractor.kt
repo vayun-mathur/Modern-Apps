@@ -79,8 +79,12 @@ class YoutubeSearchExtractor(
     }
 
     @Throws(ParsingException::class)
+    private fun requireInitialData(): JsonObject =
+        initialData ?: throw ParsingException("Search page has not been fetched")
+
+    @Throws(ParsingException::class)
     override fun getSearchSuggestion(): String {
-        val itemSectionRenderer = initialData!!.getObject("contents").orEmptyObject()
+        val itemSectionRenderer = requireInitialData().getObject("contents").orEmptyObject()
             .getObject("twoColumnSearchResultsRenderer").orEmptyObject()
             .getObject("primaryContents").orEmptyObject()
             .getObject("sectionListRenderer").orEmptyObject()
@@ -104,7 +108,8 @@ class YoutubeSearchExtractor(
     }
 
     override fun isCorrectedSearch(): Boolean {
-        val showingResultsForRenderer = initialData!!.getObject("contents").orEmptyObject()
+        val data = initialData ?: return false
+        val showingResultsForRenderer = data.getObject("contents").orEmptyObject()
             .getObject("twoColumnSearchResultsRenderer").orEmptyObject().getObject("primaryContents").orEmptyObject()
             .getObject("sectionListRenderer").orEmptyObject().getArray("contents").orEmptyArray().getObject(0).orEmptyObject()
             .getObject("itemSectionRenderer").orEmptyObject().getArray("contents").orEmptyArray().getObject(0).orEmptyObject()
@@ -115,7 +120,7 @@ class YoutubeSearchExtractor(
     @Throws(ParsingException::class)
     override fun getMetaInfo(): List<MetaInfo> {
         return YoutubeMetaInfoHelper.getMetaInfo(
-            initialData!!.getObject("contents").orEmptyObject()
+            requireInitialData().getObject("contents").orEmptyObject()
                 .getObject("twoColumnSearchResultsRenderer").orEmptyObject()
                 .getObject("primaryContents").orEmptyObject()
                 .getObject("sectionListRenderer").orEmptyObject()
@@ -127,7 +132,7 @@ class YoutubeSearchExtractor(
     override fun getInitialPage(): InfoItemsPage<InfoItem> {
         val collector = MultiInfoItemsCollector(getServiceId())
 
-        val sections = initialData!!.getObject("contents").orEmptyObject()
+        val sections = requireInitialData().getObject("contents").orEmptyObject()
             .getObject("twoColumnSearchResultsRenderer").orEmptyObject()
             .getObject("primaryContents").orEmptyObject()
             .getObject("sectionListRenderer").orEmptyObject()
@@ -136,7 +141,7 @@ class YoutubeSearchExtractor(
         var nextPage: Page? = null
 
         for (section in sections) {
-            val sectionJsonObject = section as JsonObject
+            val sectionJsonObject = section as? JsonObject ?: continue
             if (sectionJsonObject.containsKey("itemSectionRenderer")) {
                 val itemSectionRenderer = sectionJsonObject.getObject("itemSectionRenderer").orEmptyObject()
 
@@ -190,7 +195,7 @@ class YoutubeSearchExtractor(
         val timeAgoParser = getTimeAgoParser()
 
         for (content in contents) {
-            val item = content as JsonObject
+            val item = content as? JsonObject ?: continue
             when {
                 item.containsKey("backgroundPromoRenderer") -> throw NothingFoundException(
                     getTextFromObject(item.getObject("backgroundPromoRenderer").orEmptyObject().getObject("bodyText"))

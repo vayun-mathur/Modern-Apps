@@ -18,6 +18,7 @@ import java.util.zip.GZIPInputStream
 /** Assembles UMP MEDIA_HEADER / MEDIA / MEDIA_END parts into complete [SabrMediaSegment]s. */
 object SabrMediaSegmentCollector {
     private const val MIN_PROGRESSIVE_SEGMENT_BYTES = 64 * 1024
+    internal const val MAX_IN_MEMORY_SEGMENT_BYTES = 64 * 1024 * 1024
 
     @JvmStatic
     @Throws(SabrProtocolException::class)
@@ -158,9 +159,9 @@ object SabrMediaSegmentCollector {
                 fixedData = null
                 dynamicData = null
             } else if (contentLength >= 0) {
-                if (contentLength > Int.MAX_VALUE) {
+                if (contentLength > MAX_IN_MEMORY_SEGMENT_BYTES) {
                     throw SabrProtocolException(
-                        "SABR media segment too large: headerId=" + header.getHeaderId() +
+                        "SABR in-memory media segment too large: headerId=" + header.getHeaderId() +
                             ", length=" + contentLength
                     )
                 }
@@ -206,7 +207,9 @@ object SabrMediaSegmentCollector {
                     throw SabrRecoverableException("Could not write SABR spool file", e)
                 }
             } else {
-                dynamicData!!.write(bytes, offset, count)
+                ensureInMemoryFits(count)
+                checkNotNull(dynamicData) { "Missing dynamic buffer for SABR media segment" }
+                    .write(bytes, offset, count)
             }
             if (fileOutput == null) {
                 length += count
@@ -257,7 +260,9 @@ object SabrMediaSegmentCollector {
                             throw SabrRecoverableException("Could not write SABR spool file", e)
                         }
                     } else {
-                        dynamicData!!.write(buffer, 0, read)
+                        ensureInMemoryFits(read)
+                        checkNotNull(dynamicData) { "Missing dynamic buffer for SABR media segment" }
+                            .write(buffer, 0, read)
                     }
                     remaining -= read
                 }
@@ -281,9 +286,11 @@ object SabrMediaSegmentCollector {
                     SabrMediaSegment.InternalAccess.completeProgressive(progressiveSegment)
                     return progressiveSegment
                 }
-                return SabrMediaSegment.InternalAccess.fromFile(header, file!!, length)
+                val spoolFile = checkNotNull(file) { "Missing spool file for SABR media segment" }
+                return SabrMediaSegment.InternalAccess.fromFile(header, spoolFile, length)
             }
-            val rawBytes: ByteArray = fixedData ?: dynamicData!!.toByteArray()
+            val rawBytes: ByteArray = fixedData
+                ?: checkNotNull(dynamicData) { "Missing buffer for SABR media segment" }.toByteArray()
             if (header.getContentLength() >= 0 && length.toLong() != header.getContentLength()) {
                 throw SabrRecoverableException(
                     "SABR media length mismatch: headerId=" + header.getHeaderId() +
@@ -301,6 +308,16 @@ object SabrMediaSegmentCollector {
                 throw SabrProtocolException(
                     "SABR media segment too large: headerId=" + header.getHeaderId() +
                         ", length>" + Int.MAX_VALUE
+                )
+            }
+        }
+
+        @Throws(SabrProtocolException::class)
+        private fun ensureInMemoryFits(count: Int) {
+            if (length > MAX_IN_MEMORY_SEGMENT_BYTES - count) {
+                throw SabrProtocolException(
+                    "SABR in-memory media segment too large: headerId=" + header.getHeaderId() +
+                        ", limit=" + MAX_IN_MEMORY_SEGMENT_BYTES
                 )
             }
         }
@@ -373,14 +390,7 @@ object SabrMediaSegmentCollector {
             private fun gunzip(bytes: ByteArray): ByteArray {
                 try {
                     GZIPInputStream(ByteArrayInputStream(bytes)).use { input ->
-                        ByteArrayOutputStream().use { output ->
-                            val buffer = ByteArray(8192)
-                            var read: Int
-                            while (input.read(buffer).also { read = it } != -1) {
-                                output.write(buffer, 0, read)
-                            }
-                            return output.toByteArray()
-                        }
+                        return readBoundedDecompressed(input, "gzip")
                     }
                 } catch (e: IOException) {
                     throw SabrRecoverableException(
@@ -393,19 +403,32 @@ object SabrMediaSegmentCollector {
             private fun brotli(bytes: ByteArray): ByteArray {
                 try {
                     BrotliInputStream(ByteArrayInputStream(bytes)).use { input ->
-                        ByteArrayOutputStream().use { output ->
-                            val buffer = ByteArray(8192)
-                            var read: Int
-                            while (input.read(buffer).also { read = it } != -1) {
-                                output.write(buffer, 0, read)
-                            }
-                            return output.toByteArray()
-                        }
+                        return readBoundedDecompressed(input, "brotli")
                     }
                 } catch (e: IOException) {
                     throw SabrRecoverableException(
                         "Could not decompress brotli SABR media segment", e
                     )
+                }
+            }
+
+            @Throws(IOException::class, SabrProtocolException::class)
+            private fun readBoundedDecompressed(input: InputStream, algorithm: String): ByteArray {
+                ByteArrayOutputStream().use { output ->
+                    val buffer = ByteArray(8192)
+                    var total = 0
+                    var read: Int
+                    while (input.read(buffer).also { read = it } != -1) {
+                        if (read > MAX_IN_MEMORY_SEGMENT_BYTES - total) {
+                            throw SabrProtocolException(
+                                "Decompressed $algorithm SABR media segment exceeds " +
+                                    "$MAX_IN_MEMORY_SEGMENT_BYTES bytes"
+                            )
+                        }
+                        output.write(buffer, 0, read)
+                        total += read
+                    }
+                    return output.toByteArray()
                 }
             }
         }

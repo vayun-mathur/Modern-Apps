@@ -103,7 +103,8 @@ class YoutubeMusicSearchExtractor(
             return it
         }
 
-        val contents = initialData!!
+        val data = initialData ?: return emptyList()
+        val contents = data
             .getObject("contents").orEmptyObject()
             .getObject("tabbedSearchResultsRenderer").orEmptyObject()
             .getArray("tabs").orEmptyArray()
@@ -113,13 +114,12 @@ class YoutubeMusicSearchExtractor(
             .getObject("sectionListRenderer").orEmptyObject()
             .getArray("contents").orEmptyArray()
 
-        cachedItemSectionRendererContents = contents
+        val resolved = contents
             .filterIsInstance<JsonObject>()
-            .map { c -> c.getObject("itemSectionRenderer") }
-            .filter { it != null && it.isNotEmpty() }
-            .map { it!!.getArray("contents").orEmptyArray().getObject(0).orEmptyObject() }
-            .toList()
-        return cachedItemSectionRendererContents!!
+            .mapNotNull { c -> c.getObject("itemSectionRenderer")?.takeIf { it.isNotEmpty() } }
+            .map { it.getArray("contents").orEmptyArray().getObject(0).orEmptyObject() }
+        cachedItemSectionRendererContents = resolved
+        return resolved
     }
 
     @Throws(ParsingException::class)
@@ -153,15 +153,16 @@ class YoutubeMusicSearchExtractor(
     override fun getInitialPage(): InfoItemsPage<InfoItem> {
         val collector = MultiInfoItemsCollector(getServiceId())
 
+        val data = initialData ?: throw ParsingException("Music search page has not been fetched")
         val contents = JsonUtils.getArray(
-            JsonUtils.getArray(initialData!!, "contents.tabbedSearchResultsRenderer.tabs").getObject(0).orEmptyObject(),
+            JsonUtils.getArray(data, "contents.tabbedSearchResultsRenderer.tabs").getObject(0).orEmptyObject(),
             "tabRenderer.content.sectionListRenderer.contents"
         )
 
         var nextPage: Page? = null
 
         for (content in contents) {
-            val contentObj = content as JsonObject
+            val contentObj = content as? JsonObject ?: continue
             if (contentObj.containsKey("musicShelfRenderer")) {
                 val musicShelfRenderer = contentObj.getObject("musicShelfRenderer").orEmptyObject()
 
@@ -228,12 +229,11 @@ class YoutubeMusicSearchExtractor(
         collector: MultiInfoItemsCollector,
         videos: JsonArray
     ) {
-        val searchType = linkHandler.contentFilters[0]
+        val searchType = linkHandler.contentFilters.firstOrNull() ?: return
         videos.filterIsInstance<JsonObject>()
-            .map { it.getObject("musicResponsiveListItemRenderer") }
-            .filter { it != null }
+            .mapNotNull { it.getObject("musicResponsiveListItemRenderer") }
             .forEach { infoItem ->
-                val displayPolicy = infoItem!!.getString("musicItemRendererDisplayPolicy", "")
+                val displayPolicy = infoItem.getString("musicItemRendererDisplayPolicy", "")
                 if (displayPolicy == "MUSIC_ITEM_RENDERER_DISPLAY_POLICY_GREY_OUT") {
                     return@forEach
                 }

@@ -86,24 +86,28 @@ class AudioStream : Stream {
     }
 
     internal constructor(builder: Builder) : super(
-        builder.id!!,
-        builder.content!!,
+        checkNotNull(builder.id) {
+            "The identifier of the audio stream has been not set or is null."
+        },
+        checkNotNull(builder.content) {
+            "The content of the audio stream has been not set or is null."
+        },
         builder.isUrl,
         builder.mediaFormat,
         builder.deliveryMethod,
         builder.manifestUrl,
         builder.deliveryMethodInfo
     ) {
-        if (builder.itagItem != null) {
-            this.itagItem = builder.itagItem
-            this.itag = builder.itagItem!!.id
-            this.quality = builder.itagItem!!.quality
-            this.bitrate = builder.itagItem!!.bitrate
-            this.initStart = builder.itagItem!!.initStart
-            this.initEnd = builder.itagItem!!.initEnd
-            this.indexStart = builder.itagItem!!.indexStart
-            this.indexEnd = builder.itagItem!!.indexEnd
-            this.codec = builder.itagItem!!.codec
+        builder.itagItem?.let { item ->
+            this.itagItem = item
+            this.itag = item.id
+            this.quality = item.quality
+            this.bitrate = item.bitrate
+            this.initStart = item.initStart
+            this.initEnd = item.initEnd
+            this.indexStart = item.indexStart
+            this.indexEnd = item.indexEnd
+            this.codec = item.codec
         }
         this.averageBitrate = builder.averageBitrate
         this.audioTrackId = builder.audioTrackId

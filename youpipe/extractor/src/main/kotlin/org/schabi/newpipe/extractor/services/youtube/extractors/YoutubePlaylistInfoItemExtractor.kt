@@ -33,7 +33,11 @@ open class YoutubePlaylistInfoItemExtractor(
                 thumbnails = playlistInfoItem.getObject("thumbnail").orEmptyObject()
                     .getArray("thumbnails")
             }
-            return getImagesFromThumbnailsArray(thumbnails!!)
+            return getImagesFromThumbnailsArray(
+                thumbnails ?: throw ParsingException("Could not get thumbnails")
+            )
+        } catch (e: ParsingException) {
+            throw e
         } catch (e: Exception) {
             throw ParsingException("Could not get thumbnails", e)
         }
@@ -42,7 +46,10 @@ open class YoutubePlaylistInfoItemExtractor(
     @Throws(ParsingException::class)
     override fun getName(): String {
         try {
-            return getTextFromObject(playlistInfoItem.getObject("title").orEmptyObject())!!
+            return getTextFromObject(playlistInfoItem.getObject("title").orEmptyObject())
+                ?: throw ParsingException("Could not get name")
+        } catch (e: ParsingException) {
+            throw e
         } catch (e: Exception) {
             throw ParsingException("Could not get name", e)
         }
@@ -51,8 +58,11 @@ open class YoutubePlaylistInfoItemExtractor(
     @Throws(ParsingException::class)
     override fun getUrl(): String {
         try {
-            val id = playlistInfoItem.getString("playlistId")!!
+            val id = playlistInfoItem.getString("playlistId")
+                ?: throw ParsingException("Could not get playlist id")
             return YoutubePlaylistLinkHandlerFactory.getInstance().getUrl(id)
+        } catch (e: ParsingException) {
+            throw e
         } catch (e: Exception) {
             throw ParsingException("Could not get url", e)
         }
@@ -61,7 +71,10 @@ open class YoutubePlaylistInfoItemExtractor(
     @Throws(ParsingException::class)
     override fun getUploaderName(): String? {
         try {
-            return getTextFromObject(playlistInfoItem.getObject("longBylineText").orEmptyObject())!!
+            return getTextFromObject(playlistInfoItem.getObject("longBylineText").orEmptyObject())
+                ?: throw ParsingException("Could not get uploader name")
+        } catch (e: ParsingException) {
+            throw e
         } catch (e: Exception) {
             throw ParsingException("Could not get uploader name", e)
         }
@@ -70,7 +83,10 @@ open class YoutubePlaylistInfoItemExtractor(
     @Throws(ParsingException::class)
     override fun getUploaderUrl(): String? {
         try {
-            return getUrlFromObject(playlistInfoItem.getObject("longBylineText").orEmptyObject())!!
+            return getUrlFromObject(playlistInfoItem.getObject("longBylineText").orEmptyObject())
+                ?: throw ParsingException("Could not get uploader url")
+        } catch (e: ParsingException) {
+            throw e
         } catch (e: Exception) {
             throw ParsingException("Could not get uploader url", e)
         }

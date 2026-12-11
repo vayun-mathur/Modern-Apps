@@ -67,10 +67,15 @@ open class YoutubeChannelTabExtractor(
             params, getExtractorLocalization(), getExtractorContentCountry()
         )
 
-        jsonResponse = data.jsonResponse
-        channelHeader = YoutubeChannelHelper.getChannelHeader(jsonResponse!!)
+        val response = data.jsonResponse
+        jsonResponse = response
+        channelHeader = YoutubeChannelHelper.getChannelHeader(response)
         channelId = data.channelId
     }
+
+    @Throws(ParsingException::class)
+    private fun requireJsonResponse(): JsonObject =
+        jsonResponse ?: throw ParsingException("Channel tab page has not been fetched")
 
     override fun getUrl(): String {
         try {
@@ -82,15 +87,16 @@ open class YoutubeChannelTabExtractor(
     }
 
     override fun getId(): String {
-        return YoutubeChannelHelper.getChannelId(channelHeader, jsonResponse!!, channelId)
+        return YoutubeChannelHelper.getChannelId(channelHeader, requireJsonResponse(), channelId)
     }
 
     @Throws(ParsingException::class)
     protected open fun getChannelName(): String {
+        val response = requireJsonResponse()
         return YoutubeChannelHelper.getChannelName(
             channelHeader,
-            YoutubeChannelHelper.getChannelAgeGateRenderer(jsonResponse!!),
-            jsonResponse!!
+            YoutubeChannelHelper.getChannelAgeGateRenderer(response),
+            response
         )
     }
 
@@ -102,9 +108,9 @@ open class YoutubeChannelTabExtractor(
         val tab = getTabData()
 
         if (tab != null) {
-            val tabContent = tab.getObject("content")
+            val tabContent = tab.getObject("content").orEmptyObject()
 
-            items = tabContent!!.getObject("sectionListRenderer").orEmptyObject()
+            items = tabContent.getObject("sectionListRenderer").orEmptyObject()
                 .getArray("contents").orEmptyArray()
                 .getObject(0).orEmptyObject()
                 .getObject("itemSectionRenderer").orEmptyObject()
@@ -124,10 +130,11 @@ open class YoutubeChannelTabExtractor(
             }
         }
 
-        val verifiedStatus: VerifiedStatus = if (channelHeader == null) {
+        val header = channelHeader
+        val verifiedStatus: VerifiedStatus = if (header == null) {
             VerifiedStatus.UNKNOWN
         } else {
-            if (YoutubeChannelHelper.isChannelVerified(channelHeader!!))
+            if (YoutubeChannelHelper.isChannelVerified(header))
                 VerifiedStatus.VERIFIED else VerifiedStatus.UNVERIFIED
         }
 
@@ -155,7 +162,8 @@ open class YoutubeChannelTabExtractor(
         val channelIds = page.ids
         val collector = MultiInfoItemsCollector(getServiceId())
 
-        val ajaxJson = getJsonPostResponse("browse", page.body!!, getExtractorLocalization())
+        val body = page.body ?: throw IllegalArgumentException("Page doesn't contain a body")
+        val ajaxJson = getJsonPostResponse("browse", body, getExtractorLocalization())
 
         val sectionListContinuation = ajaxJson.getArray("onResponseReceivedActions").orEmptyArray()
             .filterIsInstance<JsonObject>()
@@ -174,7 +182,7 @@ open class YoutubeChannelTabExtractor(
     internal open fun getTabData(): JsonObject? {
         val urlSuffix = YoutubeChannelTabLinkHandlerFactory.getUrlSuffix(getName())
 
-        return jsonResponse!!.getObject("contents").orEmptyObject()
+        return requireJsonResponse().getObject("contents").orEmptyObject()
             .getObject("twoColumnBrowseResultsRenderer").orEmptyObject()
             .getArray("tabs").orEmptyArray()
             .filterIsInstance<JsonObject>()

@@ -38,6 +38,7 @@ open class StreamInfoItemsCollector : InfoItemsCollector<StreamInfoItem, StreamI
         try {
             addItem(extract(extractor))
         } catch (_: FoundAdException) {
+            // Ads are intentionally filtered out rather than reported as extraction errors.
         } catch (e: Exception) {
             addError(e)
         }

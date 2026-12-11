@@ -73,7 +73,8 @@ class YoutubeStreamLinkHandlerFactory private constructor() : LinkHandlerFactory
                     return assertIsId(schemeSpecificPart)
                 }
             }
-        } catch (ignored: URISyntaxException) {
+        } catch (_: URISyntaxException) {
+            // Input is not a valid RFC 2396 URI (e.g. schemeless URL); fall through to URL parsing.
         }
 
         val parsedUrl: URL

@@ -140,7 +140,8 @@ open class YoutubeMixOrPlaylistLockupInfoItemExtractor(
         if (playlistType == PlaylistInfo.PlaylistType.NORMAL) {
             try {
                 return YoutubePlaylistLinkHandlerFactory.getInstance().getUrl(getPlaylistId())
-            } catch (ignored: Exception) {
+            } catch (_: ParsingException) {
+                // Playlist ID missing or invalid; fall back to navigation endpoint URL below.
             }
         }
 

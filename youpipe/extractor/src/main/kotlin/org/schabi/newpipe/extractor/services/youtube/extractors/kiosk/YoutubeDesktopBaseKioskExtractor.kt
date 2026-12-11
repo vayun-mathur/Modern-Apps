@@ -51,17 +51,23 @@ abstract class YoutubeDesktopBaseKioskExtractor(
     }
 
     @Throws(ParsingException::class)
+    private fun requireResponseJson(): JsonObject =
+        responseData?.jsonResponse ?: throw ParsingException("Kiosk page has not been fetched")
+
+    @Throws(ParsingException::class)
     override fun getName(): String {
+        val json = requireResponseJson()
         return YoutubeChannelHelper.getChannelName(
-            YoutubeChannelHelper.getChannelHeader(responseData!!.jsonResponse),
+            YoutubeChannelHelper.getChannelHeader(json),
             null,
-            responseData!!.jsonResponse
+            json
         )
     }
 
     @Throws(IOException::class, ExtractionException::class)
     override fun getInitialPage(): InfoItemsPage<StreamInfoItem> {
-        val tabRendererContent = responseData!!.jsonResponse.getObject("contents").orEmptyObject()
+        val json = requireResponseJson()
+        val tabRendererContent = json.getObject("contents").orEmptyObject()
             .getObject("twoColumnBrowseResultsRenderer").orEmptyObject()
             .getArray("tabs").orEmptyArray()
             .getObject(0).orEmptyObject()
@@ -89,7 +95,7 @@ abstract class YoutubeDesktopBaseKioskExtractor(
 
         return collectStreamItems(
             tabContents,
-            responseData!!.jsonResponse.getObject("responseContext")?.getString("visitorData")
+            json.getObject("responseContext")?.getString("visitorData")
         )
     }
 

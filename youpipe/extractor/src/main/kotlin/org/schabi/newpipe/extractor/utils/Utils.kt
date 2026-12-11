@@ -87,6 +87,7 @@ object Utils {
         try {
             multiplier = Parser.matchGroup("[\\d]+([\\.,][\\d]+)?([KMBkmb])+", numberWord, 2)
         } catch (_: ParsingException) {
+            // Optional suffix (K/M/B); plain numbers without a multiplier fall through to count.
         }
         val count = Parser.matchGroup1("([\\d]+([\\.,][\\d]+)?)", numberWord)
             .replace(",", ".").toDouble()
@@ -149,9 +150,20 @@ object Utils {
         if (urlQuery != null) {
             for (param in urlQuery.split("&")) {
                 val params = param.split("=", limit = 2)
-                val query = decodeUrlUtf8(params[0])
+                if (params.size < 2) continue
+                val query = try {
+                    decodeUrlUtf8(params[0])
+                } catch (_: IllegalArgumentException) {
+                    // Skip parameters with malformed percent-encoding.
+                    continue
+                }
                 if (query == parameterName) {
-                    return decodeUrlUtf8(params[1])
+                    return try {
+                        decodeUrlUtf8(params[1])
+                    } catch (_: IllegalArgumentException) {
+                        // Malformed percent-encoding in value; treat as absent rather than crashing.
+                        null
+                    }
                 }
             }
         }
@@ -239,7 +251,12 @@ object Utils {
             if (decoded.host.contains("google") && decoded.path == "/url") {
                 return decodeUrlUtf8(Parser.matchGroup1("&url=([^&]+)(?:&|$)", url))
             }
-        } catch (_: Exception) {
+        } catch (_: MalformedURLException) {
+            // Not a valid URL; return the original input unchanged.
+        } catch (_: ParsingException) {
+            // Google URL without an &url= redirect parameter; return unchanged.
+        } catch (_: IllegalArgumentException) {
+            // Malformed percent-encoding in redirect target; return unchanged.
         }
         return url
     }
@@ -357,6 +374,7 @@ object Utils {
             try {
                 return Parser.matchGroup(regex, input, group)
             } catch (_: Parser.RegexException) {
+                // Pattern did not match; try the next fallback regex in the array.
             }
         }
         throw Parser.RegexException("No regex matched the input on group $group")

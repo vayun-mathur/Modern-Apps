@@ -23,6 +23,7 @@ import org.w3c.dom.DOMException
 import org.w3c.dom.Document
 import org.w3c.dom.Element
 import java.io.StringWriter
+import java.net.URI
 import java.util.Locale
 import javax.xml.parsers.DocumentBuilderFactory
 import javax.xml.transform.OutputKeys
@@ -440,7 +441,8 @@ object YoutubeDashManifestCreatorsUtils {
         try {
             documentBuilderFactory.setAttribute("http://javax.xml.XMLConstants/property/accessExternalDTD", "")
             documentBuilderFactory.setAttribute("http://javax.xml.XMLConstants/property/accessExternalSchema", "")
-        } catch (ignored: Exception) {
+        } catch (_: IllegalArgumentException) {
+            // Some Android XML implementations do not recognize JAXP external-access attributes.
         }
         return documentBuilderFactory.newDocumentBuilder().newDocument()
     }
@@ -451,7 +453,8 @@ object YoutubeDashManifestCreatorsUtils {
         try {
             transformerFactory.setAttribute("http://javax.xml.XMLConstants/property/accessExternalDTD", "")
             transformerFactory.setAttribute("http://javax.xml.XMLConstants/property/accessExternalSchema", "")
-        } catch (ignored: Exception) {
+        } catch (_: IllegalArgumentException) {
+            // Some Android TransformerFactory implementations do not recognize JAXP external-access attributes.
         }
 
         val transformer = transformerFactory.newTransformer()
@@ -496,12 +499,14 @@ object YoutubeDashManifestCreatorsUtils {
                 }
 
                 responseMimeType = response.getHeader("Content-Type")
-                    ?: throw NullPointerException(
+                    ?: throw CreationException(
                         "Could not get the Content-Type header from the response headers"
                     )
 
                 if (responseMimeType == "text/plain") {
-                    streamingUrl = response.responseBody()
+                    val nextUrl = response.responseBody().trim()
+                    validateHtml5RedirectUrl(nextUrl)
+                    streamingUrl = nextUrl
                     redirectsCount++
                 } else {
                     return response
@@ -524,6 +529,23 @@ object YoutubeDashManifestCreatorsUtils {
                 "Could not get the streaming URL response of a HTML5 client",
                 e
             )
+        }
+    }
+
+    @Throws(CreationException::class)
+    internal fun validateHtml5RedirectUrl(redirectUrl: String) {
+        val uri = try {
+            URI.create(redirectUrl)
+        } catch (e: IllegalArgumentException) {
+            throw CreationException("Malformed HTML5 streaming redirect URL", e)
+        }
+        val host = uri.host?.lowercase(Locale.ROOT)
+        val allowedHost = host != null && (
+            host == "googlevideo.com" || host.endsWith(".googlevideo.com") ||
+                host == "youtube.com" || host.endsWith(".youtube.com")
+            )
+        if (!"https".equals(uri.scheme, ignoreCase = true) || uri.userInfo != null || !allowedHost) {
+            throw CreationException("HTML5 streaming redirect escaped allowed YouTube/GoogleVideo hosts")
         }
     }
 }

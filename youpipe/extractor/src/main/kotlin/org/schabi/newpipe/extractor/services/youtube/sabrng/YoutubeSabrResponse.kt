@@ -170,7 +170,8 @@ class YoutubeSabrResponse {
         reloadRequested = value
     }
 
-    fun getInfo(): YoutubeSabrInfo = info!!
+    fun getInfo(): YoutubeSabrInfo =
+        checkNotNull(info) { "SABR response has not completed yet" }
     fun getSegments(): List<SabrMediaSegment> = segments
     fun getSegmentCount(): Int = segmentCount
     fun getResponseCode(): Int = responseCode
@@ -249,7 +250,7 @@ class YoutubeSabrResponse {
         "parts=" + parts.size + ", status=" + streamProtectionStatus +
             ", maxRetries=" + streamProtectionMaxRetries + ", backoffMs=" + backoffTimeMs +
             ", policy=" + (nextRequestPolicy != null) + ", reload=" + reloadRequested +
-            ", redirect=" + (redirectUrl != null && redirectUrl!!.isNotEmpty()) +
+            ", redirect=" + (!redirectUrl.isNullOrEmpty()) +
             ", error=" + (sabrError ?: "null")
 
     companion object {

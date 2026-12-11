@@ -79,11 +79,8 @@ class Localization : Serializable {
                 val locale = Locale(language)
                 localeMap[locale.isO3Language] = locale
             }
-            if (localeMap.containsKey(code)) {
-                return localeMap[code]!!
-            } else {
-                throw ParsingException("Could not get Locale from this three letter language code$code")
-            }
+            return localeMap[code]
+                ?: throw ParsingException("Could not get Locale from this three letter language code$code")
         }
     }
 }

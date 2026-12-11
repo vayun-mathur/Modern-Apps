@@ -41,7 +41,8 @@ class SabrFormatInitializationMetadata private constructor(
             unknown = SabrProto.summarizeUnknownFields(
                 rawSummaryBytes, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10
             )
-        } catch (ignored: Exception) {
+        } catch (_: SabrProtocolException) {
+            // Best-effort diagnostic summary; retain default "unknown-error" if raw bytes fail to decode.
         }
         return "itag=" + itag +
             ", endSegment=" + endSegmentNumber +

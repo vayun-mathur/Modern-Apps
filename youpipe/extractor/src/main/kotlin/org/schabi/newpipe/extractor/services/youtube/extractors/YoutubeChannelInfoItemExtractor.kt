@@ -47,7 +47,10 @@ class YoutubeChannelInfoItemExtractor(
     @Throws(ParsingException::class)
     override fun getName(): String {
         try {
-            return getTextFromObject(channelInfoItem.getObject("title"))!!
+            return getTextFromObject(channelInfoItem.getObject("title"))
+                ?: throw ParsingException("Could not get name")
+        } catch (e: ParsingException) {
+            throw e
         } catch (e: Exception) {
             throw ParsingException("Could not get name", e)
         }
@@ -56,8 +59,12 @@ class YoutubeChannelInfoItemExtractor(
     @Throws(ParsingException::class)
     override fun getUrl(): String {
         try {
-            val id = "channel/" + channelInfoItem.getString("channelId")
+            val channelId = channelInfoItem.getString("channelId")
+                ?: throw ParsingException("Could not get channel id")
+            val id = "channel/$channelId"
             return YoutubeChannelLinkHandlerFactory.getInstance().getUrl(id)
+        } catch (e: ParsingException) {
+            throw e
         } catch (e: Exception) {
             throw ParsingException("Could not get url", e)
         }
@@ -73,17 +80,19 @@ class YoutubeChannelInfoItemExtractor(
 
             if (withHandle) {
                 if (channelInfoItem.containsKey("videoCountText")) {
-                    return Utils.mixedNumberWordToLong(
-                        getTextFromObject(channelInfoItem.getObject("videoCountText"))!!
-                    )
+                    val text = getTextFromObject(channelInfoItem.getObject("videoCountText"))
+                        ?: throw ParsingException("Could not get subscriber count text")
+                    return Utils.mixedNumberWordToLong(text)
                 } else {
                     return -1
                 }
             }
 
-            return Utils.mixedNumberWordToLong(
-                getTextFromObject(channelInfoItem.getObject("subscriberCountText"))!!
-            )
+            val text = getTextFromObject(channelInfoItem.getObject("subscriberCountText"))
+                ?: throw ParsingException("Could not get subscriber count text")
+            return Utils.mixedNumberWordToLong(text)
+        } catch (e: ParsingException) {
+            throw e
         } catch (e: Exception) {
             throw ParsingException("Could not get subscriber count", e)
         }
@@ -98,11 +107,13 @@ class YoutubeChannelInfoItemExtractor(
                 return ListExtractor.ITEM_COUNT_UNKNOWN
             }
 
+            val text = getTextFromObject(channelInfoItem.getObject("videoCountText"))
+                ?: throw ParsingException("Could not get video count text")
             return java.lang.Long.parseLong(
-                Utils.removeNonDigitCharacters(
-                    getTextFromObject(channelInfoItem.getObject("videoCountText"))!!
-                )
+                Utils.removeNonDigitCharacters(text)
             )
+        } catch (e: ParsingException) {
+            throw e
         } catch (e: Exception) {
             throw ParsingException("Could not get stream count", e)
         }

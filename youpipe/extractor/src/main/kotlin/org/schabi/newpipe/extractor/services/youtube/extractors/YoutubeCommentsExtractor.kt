@@ -44,7 +44,8 @@ class YoutubeCommentsExtractor(
         if (commentsDisabled) {
             return getInfoItemsPageForDisabledComments()
         }
-        return extractComments(ajaxJson!!)
+        val response = ajaxJson ?: throw ParsingException("Comments page has not been fetched")
+        return extractComments(response)
     }
 
     /**
@@ -125,16 +126,12 @@ class YoutubeCommentsExtractor(
             return null
         }
 
-        val continuationItemsArray: JsonArray
-        try {
-            val endpoint = onResponseReceivedEndpoints
-                .getObject(onResponseReceivedEndpoints.size - 1).orEmptyObject()
-            continuationItemsArray = (endpoint.getObject("reloadContinuationItemsCommand")
-                ?: endpoint.getObject("appendContinuationItemsAction"))!!
-                .getArray("continuationItems").orEmptyArray()
-        } catch (e: Exception) {
-            return null
-        }
+        val endpoint = onResponseReceivedEndpoints
+            .getObject(onResponseReceivedEndpoints.size - 1).orEmptyObject()
+        val continuationAction = endpoint.getObject("reloadContinuationItemsCommand")
+            ?: endpoint.getObject("appendContinuationItemsAction")
+            ?: return null
+        val continuationItemsArray = continuationAction.getArray("continuationItems").orEmptyArray()
 
         if (continuationItemsArray.isEmpty()) {
             return null
@@ -351,7 +348,8 @@ class YoutubeCommentsExtractor(
             return -1
         }
 
-        val countText = ajaxJson!!.getArray("onResponseReceivedEndpoints").orEmptyArray()
+        val response = ajaxJson ?: throw ExtractionException("Comments page has not been fetched")
+        val countText = response.getArray("onResponseReceivedEndpoints").orEmptyArray()
             .getObject(0).orEmptyObject()
             .getObject("reloadContinuationItemsCommand").orEmptyObject()
             .getArray("continuationItems").orEmptyArray()
@@ -360,7 +358,11 @@ class YoutubeCommentsExtractor(
             .getObject("countText").orEmptyObject()
 
         try {
-            return Utils.removeNonDigitCharacters(getTextFromObject(countText)!!).toInt()
+            val text = getTextFromObject(countText)
+                ?: throw ExtractionException("Unable to get comments count")
+            return Utils.removeNonDigitCharacters(text).toInt()
+        } catch (e: ExtractionException) {
+            throw e
         } catch (e: Exception) {
             throw ExtractionException("Unable to get comments count", e)
         }

@@ -57,21 +57,21 @@ class VideoStream : Stream {
         fun setItagItem(itagItem: ItagItem?): Builder { this.itagItem = itagItem; return this }
 
         fun build(): VideoStream {
-            if (id == null) throw IllegalStateException(
+            val resolvedId = checkNotNull(id) {
                 "The identifier of the video stream has been not set or is null. If you are not able to get an identifier, use the static constant ID_UNKNOWN of the Stream class."
-            )
-            if (content == null) throw IllegalStateException(
+            }
+            val resolvedContent = checkNotNull(content) {
                 "The content of the video stream has been not set or is null. Please specify a non-null one with setContent."
-            )
-            if (isVideoOnly == null) throw IllegalStateException(
+            }
+            val resolvedIsVideoOnly = checkNotNull(isVideoOnly) {
                 "The video stream has been not set as a video-only stream or as a video stream with embedded audio. Please specify this information with setIsVideoOnly."
-            )
-            if (resolution == null) throw IllegalStateException(
+            }
+            val resolvedResolution = checkNotNull(resolution) {
                 "The resolution of the video stream has been not set. Please specify it with setResolution (use an empty string if you are not able to get it)."
-            )
+            }
             return VideoStream(
-                id!!, content!!, isUrl, mediaFormat, deliveryMethod, resolution!!,
-                isVideoOnly!!, manifestUrl, itagItem, deliveryMethodInfo
+                resolvedId, resolvedContent, isUrl, mediaFormat, deliveryMethod, resolvedResolution,
+                resolvedIsVideoOnly, manifestUrl, itagItem, deliveryMethodInfo
             )
         }
     }

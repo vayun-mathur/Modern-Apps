@@ -48,8 +48,12 @@ class YoutubeTrendingExtractor(
     }
 
     @Throws(ParsingException::class)
+    private fun requireInitialData(): JsonObject =
+        initialData ?: throw ParsingException("Trending page has not been fetched")
+
+    @Throws(ParsingException::class)
     override fun getName(): String {
-        val header = initialData!!.getObject("header").orEmptyObject()
+        val header = requireInitialData().getObject("header").orEmptyObject()
         var name: String? = null
         when {
             header.containsKey("feedTabbedHeaderRenderer") ->
@@ -117,7 +121,7 @@ class YoutubeTrendingExtractor(
 
     @Throws(ParsingException::class)
     private fun getTrendingTab(): JsonObject {
-        return initialData!!.getObject("contents").orEmptyObject()
+        return requireInitialData().getObject("contents").orEmptyObject()
             .getObject("twoColumnBrowseResultsRenderer").orEmptyObject()
             .getArray("tabs").orEmptyArray()
             .filterIsInstance<JsonObject>()

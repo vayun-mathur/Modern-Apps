@@ -44,9 +44,7 @@ object YoutubeOtfDashManifestCreator {
         itagItem: ItagItem,
         durationSecondsFallback: Long
     ): String {
-        if (OTF_STREAMS_CACHE.containsKey(otfBaseStreamingUrl)) {
-            return OTF_STREAMS_CACHE.get(otfBaseStreamingUrl)!!.getSecond()
-        }
+        OTF_STREAMS_CACHE.get(otfBaseStreamingUrl)?.let { return it.getSecond() }
 
         var realOtfBaseStreamingUrl = otfBaseStreamingUrl
         val response = getInitializationResponse(realOtfBaseStreamingUrl, itagItem, DeliveryType.OTF)

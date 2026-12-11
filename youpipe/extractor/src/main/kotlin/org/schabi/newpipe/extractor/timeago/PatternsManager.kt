@@ -33,17 +33,10 @@ object PatternsManager {
     }
 
     private fun getPatternMap(): Map<String, PatternsHolder> {
-        var map = patternMap
-        if (map == null) {
-            synchronized(PatternsManager::class.java) {
-                map = patternMap
-                if (map == null) {
-                    map = loadPatterns()
-                    patternMap = map
-                }
-            }
+        patternMap?.let { return it }
+        return synchronized(PatternsManager::class.java) {
+            patternMap ?: loadPatterns().also { patternMap = it }
         }
-        return map!!
     }
 
     private fun loadPatterns(): Map<String, PatternsHolder> {

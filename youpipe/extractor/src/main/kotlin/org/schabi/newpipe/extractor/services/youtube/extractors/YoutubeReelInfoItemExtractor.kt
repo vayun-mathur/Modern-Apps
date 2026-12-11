@@ -32,14 +32,18 @@ open class YoutubeReelInfoItemExtractor(
 
     @Throws(ParsingException::class)
     override fun getName(): String {
-        return getTextFromObject(reelInfo.getObject("headline").orEmptyObject())!!
+        return getTextFromObject(reelInfo.getObject("headline").orEmptyObject())
+            ?: throw ParsingException("Could not get name")
     }
 
     @Throws(ParsingException::class)
     override fun getUrl(): String {
         try {
-            val videoId = reelInfo.getString("videoId")!!
+            val videoId = reelInfo.getString("videoId")
+                ?: throw ParsingException("Could not get video id")
             return YoutubeStreamLinkHandlerFactory.getInstance().getUrl(videoId)
+        } catch (e: ParsingException) {
+            throw e
         } catch (e: Exception) {
             throw ParsingException("Could not get URL", e)
         }

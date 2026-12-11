@@ -83,7 +83,7 @@ class YoutubeMusicSongOrVideoInfoItemExtractor(
                 .getArray("items").orEmptyArray()
             for (item in items) {
                 val menuNavigationItemRenderer =
-                    (item as JsonObject).getObject("menuNavigationItemRenderer").orEmptyObject()
+                    (item as? JsonObject)?.getObject("menuNavigationItemRenderer").orEmptyObject()
                 if (menuNavigationItemRenderer.getObject("icon").orEmptyObject()
                         .getString("iconType", "") == "ARTIST"
                 ) {

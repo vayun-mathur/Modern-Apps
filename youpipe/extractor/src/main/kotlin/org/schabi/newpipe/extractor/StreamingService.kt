@@ -70,36 +70,50 @@ abstract class StreamingService(
         getSearchExtractor(getSearchQHFactory().fromQuery(query, contentFilter, sortFilter))
 
     @Throws(ExtractionException::class)
-    fun getChannelExtractor(id: String, contentFilter: List<String>, sortFilter: String): ChannelExtractor =
-        getChannelExtractor(getChannelLHFactory()!!.fromQuery(id, contentFilter, sortFilter))
+    fun getChannelExtractor(id: String, contentFilter: List<String>, sortFilter: String): ChannelExtractor {
+        val factory = getChannelLHFactory()
+            ?: throw ExtractionException("Channel link handler factory is not supported by ${serviceInfo.name}")
+        return getChannelExtractor(factory.fromQuery(id, contentFilter, sortFilter))
+    }
 
     @Throws(ExtractionException::class)
-    fun getPlaylistExtractor(id: String, contentFilter: List<String>, sortFilter: String): PlaylistExtractor =
-        getPlaylistExtractor(getPlaylistLHFactory()!!.fromQuery(id, contentFilter, sortFilter))
+    fun getPlaylistExtractor(id: String, contentFilter: List<String>, sortFilter: String): PlaylistExtractor {
+        val factory = getPlaylistLHFactory()
+            ?: throw ExtractionException("Playlist link handler factory is not supported by ${serviceInfo.name}")
+        return getPlaylistExtractor(factory.fromQuery(id, contentFilter, sortFilter))
+    }
 
     @Throws(ExtractionException::class)
     fun getSearchExtractor(query: String): SearchExtractor =
         getSearchExtractor(getSearchQHFactory().fromQuery(query))
 
     @Throws(ExtractionException::class)
-    fun getChannelExtractor(url: String): ChannelExtractor =
-        getChannelExtractor(getChannelLHFactory()!!.fromUrl(url))
+    fun getChannelExtractor(url: String): ChannelExtractor {
+        val factory = getChannelLHFactory()
+            ?: throw ExtractionException("Channel link handler factory is not supported by ${serviceInfo.name}")
+        return getChannelExtractor(factory.fromUrl(url))
+    }
 
     @Throws(ExtractionException::class)
-    fun getChannelTabExtractorFromId(id: String, tab: String): ChannelTabExtractor =
-        getChannelTabExtractor(
-            getChannelTabLHFactory()!!.fromQuery(id, listOf(tab), "")
-        )
+    fun getChannelTabExtractorFromId(id: String, tab: String): ChannelTabExtractor {
+        val factory = getChannelTabLHFactory()
+            ?: throw ExtractionException("Channel tab link handler factory is not supported by ${serviceInfo.name}")
+        return getChannelTabExtractor(factory.fromQuery(id, listOf(tab), ""))
+    }
 
     @Throws(ExtractionException::class)
-    fun getChannelTabExtractorFromIdAndBaseUrl(id: String, tab: String, baseUrl: String): ChannelTabExtractor =
-        getChannelTabExtractor(
-            getChannelTabLHFactory()!!.fromQuery(id, listOf(tab), "", baseUrl)
-        )
+    fun getChannelTabExtractorFromIdAndBaseUrl(id: String, tab: String, baseUrl: String): ChannelTabExtractor {
+        val factory = getChannelTabLHFactory()
+            ?: throw ExtractionException("Channel tab link handler factory is not supported by ${serviceInfo.name}")
+        return getChannelTabExtractor(factory.fromQuery(id, listOf(tab), "", baseUrl))
+    }
 
     @Throws(ExtractionException::class)
-    fun getPlaylistExtractor(url: String): PlaylistExtractor =
-        getPlaylistExtractor(getPlaylistLHFactory()!!.fromUrl(url))
+    fun getPlaylistExtractor(url: String): PlaylistExtractor {
+        val factory = getPlaylistLHFactory()
+            ?: throw ExtractionException("Playlist link handler factory is not supported by ${serviceInfo.name}")
+        return getPlaylistExtractor(factory.fromUrl(url))
+    }
 
     @Throws(ExtractionException::class)
     fun getStreamExtractor(url: String): StreamExtractor =

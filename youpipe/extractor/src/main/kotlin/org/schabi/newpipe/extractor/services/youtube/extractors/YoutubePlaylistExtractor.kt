@@ -66,14 +66,15 @@ class YoutubePlaylistExtractor(
             .done().toString()
             .toByteArray(Charsets.UTF_8)
 
-        browseMetadataResponse = getJsonPostResponse(
+        val metadataResponse = getJsonPostResponse(
             BROWSE_ENDPOINT,
             listOf("\$fields=$SIDEBAR,$HEADER,$MICROFORMAT,alerts"),
             body,
             localization
         )
+        browseMetadataResponse = metadataResponse
 
-        YoutubeParsingHelper.defaultAlertsCheck(browseMetadataResponse!!)
+        YoutubeParsingHelper.defaultAlertsCheck(metadataResponse)
         isNewPlaylistInterface = checkIfResponseIsNewPlaylistInterface()
 
         val playlistContinuation = PlaylistContinuation.newBuilder()
@@ -101,67 +102,77 @@ class YoutubePlaylistExtractor(
         )
     }
 
+    @Throws(ParsingException::class)
+    private fun requireBrowseMetadataResponse(): JsonObject =
+        browseMetadataResponse ?: throw ParsingException("Playlist metadata has not been fetched")
+
+    @Throws(ParsingException::class)
+    private fun requireInitialBrowseContinuationResponse(): JsonObject =
+        initialBrowseContinuationResponse
+            ?: throw ParsingException("Playlist continuation has not been fetched")
+
     private fun checkIfResponseIsNewPlaylistInterface(): Boolean {
-        return browseMetadataResponse!!.containsKey(HEADER) && !browseMetadataResponse!!.containsKey(SIDEBAR)
+        val response = browseMetadataResponse ?: return false
+        return response.containsKey(HEADER) && !response.containsKey(SIDEBAR)
     }
 
     @Throws(ParsingException::class)
     private fun getUploaderInfoObj(): JsonObject {
-        if (uploaderInfo == null) {
-            uploaderInfo = browseMetadataResponse!!.getObject(SIDEBAR).orEmptyObject()
-                .getObject("playlistSidebarRenderer").orEmptyObject()
-                .getArray("items").orEmptyArray()
-                .filterIsInstance<JsonObject>()
-                .filter { item ->
-                    item.getObject("playlistSidebarSecondaryInfoRenderer")
-                        ?.getObject("videoOwner")
-                        ?.containsKey(VIDEO_OWNER_RENDERER) == true
-                }
-                .map { item ->
-                    item.getObject("playlistSidebarSecondaryInfoRenderer").orEmptyObject()
-                        .getObject("videoOwner").orEmptyObject()
-                        .getObject(VIDEO_OWNER_RENDERER).orEmptyObject()
-                }
-                .firstOrNull() ?: throw ParsingException("Could not get uploader info")
-        }
-        return uploaderInfo!!
+        uploaderInfo?.let { return it }
+        val resolved = requireBrowseMetadataResponse().getObject(SIDEBAR).orEmptyObject()
+            .getObject("playlistSidebarRenderer").orEmptyObject()
+            .getArray("items").orEmptyArray()
+            .filterIsInstance<JsonObject>()
+            .filter { item ->
+                item.getObject("playlistSidebarSecondaryInfoRenderer")
+                    ?.getObject("videoOwner")
+                    ?.containsKey(VIDEO_OWNER_RENDERER) == true
+            }
+            .map { item ->
+                item.getObject("playlistSidebarSecondaryInfoRenderer").orEmptyObject()
+                    .getObject("videoOwner").orEmptyObject()
+                    .getObject(VIDEO_OWNER_RENDERER).orEmptyObject()
+            }
+            .firstOrNull() ?: throw ParsingException("Could not get uploader info")
+        uploaderInfo = resolved
+        return resolved
     }
 
     @Throws(ParsingException::class)
     private fun getPlaylistInfoObj(): JsonObject {
-        if (playlistInfo == null) {
-            playlistInfo = browseMetadataResponse!!.getObject(SIDEBAR).orEmptyObject()
-                .getObject("playlistSidebarRenderer").orEmptyObject()
-                .getArray("items").orEmptyArray()
-                .filterIsInstance<JsonObject>()
-                .filter { it.containsKey("playlistSidebarPrimaryInfoRenderer") }
-                .map { it.getObject("playlistSidebarPrimaryInfoRenderer").orEmptyObject() }
-                .firstOrNull() ?: throw ParsingException("Could not get playlist info")
-        }
-        return playlistInfo!!
+        playlistInfo?.let { return it }
+        val resolved = requireBrowseMetadataResponse().getObject(SIDEBAR).orEmptyObject()
+            .getObject("playlistSidebarRenderer").orEmptyObject()
+            .getArray("items").orEmptyArray()
+            .filterIsInstance<JsonObject>()
+            .filter { it.containsKey("playlistSidebarPrimaryInfoRenderer") }
+            .map { it.getObject("playlistSidebarPrimaryInfoRenderer").orEmptyObject() }
+            .firstOrNull() ?: throw ParsingException("Could not get playlist info")
+        playlistInfo = resolved
+        return resolved
     }
 
     private fun getPlaylistHeaderObj(): JsonObject {
-        if (playlistHeader == null) {
-            playlistHeader = browseMetadataResponse!!.getObject(HEADER).orEmptyObject()
-                .getObject("playlistHeaderRenderer").orEmptyObject()
-        }
-        return playlistHeader!!
+        playlistHeader?.let { return it }
+        val resolved = (browseMetadataResponse ?: JsonObject(emptyMap())).getObject(HEADER).orEmptyObject()
+            .getObject("playlistHeaderRenderer").orEmptyObject()
+        playlistHeader = resolved
+        return resolved
     }
 
     private fun isCoursePlaylistCheck(): Boolean {
-        if (isCoursePlaylist == null) {
-            isCoursePlaylist = getPlaylistHeaderObj().getObject("onDescriptionTap").orEmptyObject()
-                .getObject(COMMAND_EXECUTOR_COMMAND).orEmptyObject()
-                .getArray("commands").orEmptyArray()
-                .filterIsInstance<JsonObject>()
-                .any { obj ->
-                    "engagement-panel-course-metadata" == obj.getObject("showEngagementPanelEndpoint")
-                        ?.getObject("identifier")
-                        ?.getString("tag")
-                }
-        }
-        return isCoursePlaylist!!
+        isCoursePlaylist?.let { return it }
+        val resolved = getPlaylistHeaderObj().getObject("onDescriptionTap").orEmptyObject()
+            .getObject(COMMAND_EXECUTOR_COMMAND).orEmptyObject()
+            .getArray("commands").orEmptyArray()
+            .filterIsInstance<JsonObject>()
+            .any { obj ->
+                "engagement-panel-course-metadata" == obj.getObject("showEngagementPanelEndpoint")
+                    ?.getObject("identifier")
+                    ?.getString("tag")
+            }
+        isCoursePlaylist = resolved
+        return resolved
     }
 
     @Throws(ParsingException::class)
@@ -170,7 +181,7 @@ class YoutubePlaylistExtractor(
         if (!isNullOrEmpty(name)) {
             return name
         }
-        return browseMetadataResponse!!.getObject(MICROFORMAT).orEmptyObject()
+        return requireBrowseMetadataResponse().getObject(MICROFORMAT).orEmptyObject()
             .getObject("microformatDataRenderer").orEmptyObject()
             .getString(TITLE)
             ?: throw ParsingException("Could not get playlist name")
@@ -184,7 +195,7 @@ class YoutubePlaylistExtractor(
                 .getObject(THUMBNAIL).orEmptyObject()
                 .getArray(THUMBNAILS)
         } else {
-            playlistInfo!!.getObject("thumbnailRenderer").orEmptyObject()
+            getPlaylistInfoObj().getObject("thumbnailRenderer").orEmptyObject()
                 .getObject("playlistVideoThumbnailRenderer").orEmptyObject()
                 .getObject(THUMBNAIL).orEmptyObject()
                 .getArray(THUMBNAILS)
@@ -194,7 +205,7 @@ class YoutubePlaylistExtractor(
             return getImagesFromThumbnailsArray(playlistMetadataThumbnailsArray)
         }
 
-        val microFormatThumbnailsArray = browseMetadataResponse!!.getObject(MICROFORMAT).orEmptyObject()
+        val microFormatThumbnailsArray = requireBrowseMetadataResponse().getObject(MICROFORMAT).orEmptyObject()
             .getObject("microformatDataRenderer").orEmptyObject()
             .getObject(THUMBNAIL).orEmptyObject()
             .getArray(THUMBNAILS).orEmptyArray()
@@ -233,7 +244,9 @@ class YoutubePlaylistExtractor(
                 } else {
                     getUploaderInfoObj().getObject(TITLE)
                 }
-            )!!
+            ) ?: throw ParsingException("Could not get playlist uploader name")
+        } catch (e: ParsingException) {
+            throw e
         } catch (e: Exception) {
             throw ParsingException("Could not get playlist uploader name", e)
         }
@@ -262,10 +275,7 @@ class YoutubePlaylistExtractor(
         if (isNewPlaylistInterface) {
             val numVideosText = getTextFromObject(getPlaylistHeaderObj().getObject("numVideosText"))
             if (numVideosText != null) {
-                try {
-                    return java.lang.Long.parseLong(Utils.removeNonDigitCharacters(numVideosText))
-                } catch (ignored: NumberFormatException) {
-                }
+                Utils.removeNonDigitCharacters(numVideosText).toLongOrNull()?.let { return it }
             }
 
             val firstByLineRendererText = getTextFromObject(
@@ -275,10 +285,7 @@ class YoutubePlaylistExtractor(
             )
 
             if (firstByLineRendererText != null) {
-                try {
-                    return java.lang.Long.parseLong(Utils.removeNonDigitCharacters(firstByLineRendererText))
-                } catch (ignored: NumberFormatException) {
-                }
+                Utils.removeNonDigitCharacters(firstByLineRendererText).toLongOrNull()?.let { return it }
             }
         }
 
@@ -287,7 +294,7 @@ class YoutubePlaylistExtractor(
         if (briefStats != null && briefStats.isNotEmpty()) {
             val briefsStatsText = getTextFromObject(briefStats.getObject(0))
             if (briefsStatsText != null) {
-                return java.lang.Long.parseLong(Utils.removeNonDigitCharacters(briefsStatsText))
+                Utils.removeNonDigitCharacters(briefsStatsText).toLongOrNull()?.let { return it }
             }
         }
 
@@ -296,7 +303,7 @@ class YoutubePlaylistExtractor(
         if (stats != null && stats.isNotEmpty()) {
             val statsText = getTextFromObject(stats.getObject(0))
             if (statsText != null) {
-                return java.lang.Long.parseLong(Utils.removeNonDigitCharacters(statsText))
+                Utils.removeNonDigitCharacters(statsText).toLongOrNull()?.let { return it }
             }
         }
 
@@ -315,15 +322,16 @@ class YoutubePlaylistExtractor(
     @Throws(IOException::class, ExtractionException::class)
     override fun getInitialPage(): InfoItemsPage<StreamInfoItem> {
         val collector = StreamInfoItemsCollector(getServiceId())
+        val initialResponse = requireInitialBrowseContinuationResponse()
 
-        var initialItems = initialBrowseContinuationResponse!!
+        var initialItems = initialResponse
             .getArray(ON_RESPONSE_RECEIVED_ACTIONS).orEmptyArray()
             .getObject(0).orEmptyObject()
             .getObject("reloadContinuationItemsCommand").orEmptyObject()
             .getArray(CONTINUATION_ITEMS).orEmptyArray()
 
         if (initialItems.isEmpty()) {
-            initialItems = initialBrowseContinuationResponse!!.getArray(ON_RESPONSE_RECEIVED_ACTIONS).orEmptyArray()
+            initialItems = initialResponse.getArray(ON_RESPONSE_RECEIVED_ACTIONS).orEmptyArray()
                 .getObject(0).orEmptyObject()
                 .getObject(APPEND_CONTINUATION_ITEMS_ACTION).orEmptyObject()
                 .getArray(CONTINUATION_ITEMS).orEmptyArray()
@@ -339,10 +347,11 @@ class YoutubePlaylistExtractor(
         if (isNullOrEmpty(page.url)) {
             throw IllegalArgumentException("Page doesn't contain an URL")
         }
+        val body = page.body ?: throw IllegalArgumentException("Page doesn't contain a body")
 
         val collector = StreamInfoItemsCollector(getServiceId())
 
-        val ajaxJson = getJsonPostResponse(BROWSE_ENDPOINT, page.body!!, getExtractorLocalization())
+        val ajaxJson = getJsonPostResponse(BROWSE_ENDPOINT, body, getExtractorLocalization())
 
         val continuation = ajaxJson.getArray(ON_RESPONSE_RECEIVED_ACTIONS).orEmptyArray()
             .getObject(0).orEmptyObject()

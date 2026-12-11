@@ -494,7 +494,8 @@ object YoutubeParsingHelper {
                     INNERTUBE_CONTEXT_CLIENT_VERSION_REGEXES,
                     1
                 )
-            } catch (ignored: Exception) {
+            } catch (_: Parser.RegexException) {
+                // HTML did not match known client version patterns; fall through to ECATCHER param.
             }
         }
 
@@ -534,9 +535,7 @@ object YoutubeParsingHelper {
     @JvmStatic
     @Throws(IOException::class, ExtractionException::class)
     fun getClientVersion(): String {
-        if (!isNullOrEmpty(clientVersion)) {
-            return clientVersion!!
-        }
+        clientVersion?.takeIf { it.isNotEmpty() }?.let { return it }
 
         try {
             extractClientVersionFromSwJs()
@@ -545,12 +544,12 @@ object YoutubeParsingHelper {
         }
 
         if (clientVersionExtracted) {
-            return clientVersion!!
+            clientVersion?.takeIf { it.isNotEmpty() }?.let { return it }
         }
 
         if (isHardcodedClientVersionValid()) {
             clientVersion = WEB_HARDCODED_CLIENT_VERSION
-            return clientVersion!!
+            return WEB_HARDCODED_CLIENT_VERSION
         }
 
         throw ExtractionException("Could not get YouTube WEB client version")
@@ -604,20 +603,18 @@ object YoutubeParsingHelper {
     @JvmStatic
     @Throws(IOException::class, ExtractionException::class, Parser.RegexException::class)
     fun getYoutubeMusicClientVersion(): String {
-        if (!isNullOrEmpty(youtubeMusicClientVersion)) {
-            return youtubeMusicClientVersion!!
-        }
+        youtubeMusicClientVersion?.takeIf { it.isNotEmpty() }?.let { return it }
         if (isHardcodedYoutubeMusicClientVersionValid()) {
             youtubeMusicClientVersion = WEB_REMIX_HARDCODED_CLIENT_VERSION
-            return youtubeMusicClientVersion!!
+            return WEB_REMIX_HARDCODED_CLIENT_VERSION
         }
 
-        try {
+        val extractedVersion = try {
             val url = "https://music.youtube.com/sw.js"
             val headers = getOriginReferrerHeaders(YOUTUBE_MUSIC_URL)
             val response = org.schabi.newpipe.extractor.NewPipe.getDownloader().get(url, headers).responseBody()
 
-            youtubeMusicClientVersion = getStringResultFromRegexArray(
+            getStringResultFromRegexArray(
                 response,
                 INNERTUBE_CONTEXT_CLIENT_VERSION_REGEXES,
                 1
@@ -626,14 +623,15 @@ object YoutubeParsingHelper {
             val url = "https://music.youtube.com/?ucbcb=1"
             val html = org.schabi.newpipe.extractor.NewPipe.getDownloader().get(url, getCookieHeader()).responseBody()
 
-            youtubeMusicClientVersion = getStringResultFromRegexArray(
+            getStringResultFromRegexArray(
                 html,
                 INNERTUBE_CONTEXT_CLIENT_VERSION_REGEXES,
                 1
             )
         }
 
-        return youtubeMusicClientVersion!!
+        youtubeMusicClientVersion = extractedVersion
+        return extractedVersion
     }
 
     @JvmStatic
@@ -719,7 +717,8 @@ object YoutubeParsingHelper {
                     "listItemViewModel.rendererContext.commandContext.onTap.innertubeCommand"
                 )
                 return getUrlFromNavigationEndpoint(command)
-            } catch (p: Exception) {
+            } catch (_: ParsingException) {
+                // Dialog layout lacked an innertubeCommand; fall through to commandMetadata.
             }
         }
 
@@ -863,21 +862,20 @@ object YoutubeParsingHelper {
 
     @JvmStatic
     fun getImagesFromThumbnailsArray(thumbnails: JsonArray): List<Image> {
-        return thumbnails.mapNotNull { it as? JsonObject }
-            .filter { !isNullOrEmpty(it.getString("url")) }
-            .map { thumbnail ->
-                val height = thumbnail["height"]?.let { el ->
-                    (el as? JsonPrimitive)?.content?.toIntOrNull()
-                } ?: Image.HEIGHT_UNKNOWN
-                val url = thumbnail.getString("url")!!
-                Image(
-                    fixThumbnailUrl(url),
-                    height,
-                    thumbnail["width"]?.let { (it as? JsonPrimitive)?.content?.toIntOrNull() }
-                        ?: Image.WIDTH_UNKNOWN,
-                    Image.ResolutionLevel.fromHeight(height)
-                )
-            }
+        return thumbnails.mapNotNull { elem ->
+            val thumbnail = elem as? JsonObject ?: return@mapNotNull null
+            val url = thumbnail.getString("url")?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+            val height = thumbnail["height"]?.let { el ->
+                (el as? JsonPrimitive)?.content?.toIntOrNull()
+            } ?: Image.HEIGHT_UNKNOWN
+            Image(
+                fixThumbnailUrl(url),
+                height,
+                thumbnail["width"]?.let { (it as? JsonPrimitive)?.content?.toIntOrNull() }
+                    ?: Image.WIDTH_UNKNOWN,
+                Image.ResolutionLevel.fromHeight(height)
+            )
+        }
     }
 
     @JvmStatic

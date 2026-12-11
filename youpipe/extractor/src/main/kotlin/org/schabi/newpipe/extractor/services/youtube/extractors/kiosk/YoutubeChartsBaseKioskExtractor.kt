@@ -97,7 +97,8 @@ abstract class YoutubeChartsBaseKioskExtractor(
 
     @Throws(IOException::class, ExtractionException::class)
     override fun getInitialPage(): InfoItemsPage<StreamInfoItem> {
-        val videos = browseResponse!!.getObject("contents").orEmptyObject()
+        val response = browseResponse ?: throw ParsingException("Charts page has not been fetched")
+        val videos = response.getObject("contents").orEmptyObject()
             .getObject("sectionListRenderer").orEmptyObject()
             .getArray("contents").orEmptyArray()
             .getObject(0).orEmptyObject()
@@ -153,12 +154,17 @@ abstract class YoutubeChartsBaseKioskExtractor(
 
         override fun getTextualUploadDate(): String? = null
 
+        @Throws(ParsingException::class)
         override fun getUploadDate(): DateWrapper {
             val releaseDate = videoObject.getObject("releaseDate").orEmptyObject()
-            val year = (releaseDate["year"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toInt() ?: 1970
-            val month = (releaseDate["month"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toInt() ?: 1
-            val day = (releaseDate["day"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toInt() ?: 1
-            val localDate = LocalDate.of(year, month, day)
+            val year = (releaseDate["year"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toIntOrNull() ?: 1970
+            val month = (releaseDate["month"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toIntOrNull() ?: 1
+            val day = (releaseDate["day"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toIntOrNull() ?: 1
+            val localDate = try {
+                LocalDate.of(year, month, day)
+            } catch (e: java.time.DateTimeException) {
+                throw ParsingException("Invalid chart releaseDate: $year-$month-$day", e)
+            }
             val instant = localDate.atStartOfDay(ZoneOffset.UTC).toInstant()
             return DateWrapper(instant, true)
         }

@@ -95,16 +95,16 @@ class YoutubeSubscriptionExtractor(youtubeService: YoutubeService) :
     fun fromZipInputStream(contentInputStream: InputStream): List<SubscriptionItem> {
         try {
             ZipInputStream(contentInputStream).use { zipInputStream ->
-                var zipEntry: ZipEntry?
-                while (zipInputStream.nextEntry.also { zipEntry = it } != null) {
-                    if (zipEntry!!.name.lowercase().endsWith(".csv")) {
+                while (true) {
+                    val zipEntry = zipInputStream.nextEntry ?: break
+                    if (zipEntry.name.lowercase().endsWith(".csv")) {
                         try {
-                            val csvItems = fromCsvInputStream(zipInputStream)
+                            val csvItems = parseCsvReader(BufferedReader(InputStreamReader(zipInputStream)))
                             if (csvItems.isNotEmpty()) {
                                 return csvItems
                             }
-                        } catch (e: ExtractionException) {
-                            // Ignore error and go to next file
+                        } catch (_: ExtractionException) {
+                            // Non-subscription CSV entry inside Takeout archive; continue to next entry.
                         }
                     }
                 }
@@ -120,27 +120,32 @@ class YoutubeSubscriptionExtractor(youtubeService: YoutubeService) :
 
     @Throws(ExtractionException::class)
     fun fromCsvInputStream(contentInputStream: InputStream): List<SubscriptionItem> {
+        return BufferedReader(InputStreamReader(contentInputStream)).use { reader ->
+            parseCsvReader(reader)
+        }
+    }
+
+    @Throws(ExtractionException::class)
+    private fun parseCsvReader(reader: BufferedReader): List<SubscriptionItem> {
         try {
-            BufferedReader(InputStreamReader(contentInputStream)).use { reader ->
-                return reader.lineSequence()
-                    .drop(1)
-                    // Java's String.split drops trailing empty strings, so a row with a
-                    // missing title is rejected by the size check below rather than
-                    // yielding a subscription with a blank name.
-                    .map { line -> line.split(",").dropLastWhile { it.isEmpty() }.toTypedArray() }
-                    .filter { values -> values.size >= 3 }
-                    .mapNotNull { values ->
-                        val channelUrl = values[1].replace("http://", "https://")
-                        if (channelUrl.startsWith(BASE_CHANNEL_URL)) {
-                            SubscriptionItem(
-                                service.serviceId,
-                                channelUrl,
-                                values[2]
-                            )
-                        } else null
-                    }
-                    .toList()
-            }
+            return reader.lineSequence()
+                .drop(1)
+                // Java's String.split drops trailing empty strings, so a row with a
+                // missing title is rejected by the size check below rather than
+                // yielding a subscription with a blank name.
+                .map { line -> line.split(",").dropLastWhile { it.isEmpty() }.toTypedArray() }
+                .filter { values -> values.size >= 3 }
+                .mapNotNull { values ->
+                    val channelUrl = values[1].replace("http://", "https://")
+                    if (channelUrl.startsWith(BASE_CHANNEL_URL)) {
+                        SubscriptionItem(
+                            service.serviceId,
+                            channelUrl,
+                            values[2]
+                        )
+                    } else null
+                }
+                .toList()
         } catch (e: UncheckedIOException) {
             throw InvalidSourceException("Error reading CSV file", e)
         } catch (e: IOException) {

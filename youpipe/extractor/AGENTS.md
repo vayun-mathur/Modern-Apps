@@ -60,6 +60,7 @@ _Install: ./install youpipe (dev by default)._
 
 ## Verify (this module only)
 ```
-./gradlew :youpipe:extractor:compileDevKotlin
-./gradlew :youpipe:extractor:lint
+./gradlew :youpipe:extractor:compileKotlin
+./gradlew :youpipe:extractor:test
+./gradlew :youpipe:compileDevKotlin
 ```

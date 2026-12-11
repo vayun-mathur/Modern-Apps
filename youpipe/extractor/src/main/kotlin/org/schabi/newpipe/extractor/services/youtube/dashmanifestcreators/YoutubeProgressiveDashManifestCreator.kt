@@ -31,9 +31,7 @@ object YoutubeProgressiveDashManifestCreator {
         itagItem: ItagItem,
         durationSecondsFallback: Long
     ): String {
-        if (PROGRESSIVE_STREAMS_CACHE.containsKey(progressiveStreamingBaseUrl)) {
-            return PROGRESSIVE_STREAMS_CACHE.get(progressiveStreamingBaseUrl)!!.getSecond()
-        }
+        PROGRESSIVE_STREAMS_CACHE.get(progressiveStreamingBaseUrl)?.let { return it.getSecond() }
 
         val itagItemDuration = itagItem.approxDurationMs
         val streamDuration: Long = if (itagItemDuration != -1L) {

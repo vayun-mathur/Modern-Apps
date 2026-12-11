@@ -37,9 +37,7 @@ object YoutubePostLiveStreamDvrDashManifestCreator {
         targetDurationSec: Int,
         durationSecondsFallback: Long
     ): String {
-        if (POST_LIVE_DVR_STREAMS_CACHE.containsKey(postLiveStreamDvrStreamingUrl)) {
-            return POST_LIVE_DVR_STREAMS_CACHE.get(postLiveStreamDvrStreamingUrl)!!.getSecond()
-        }
+        POST_LIVE_DVR_STREAMS_CACHE.get(postLiveStreamDvrStreamingUrl)?.let { return it.getSecond() }
 
         var realPostLiveStreamDvrStreamingUrl = postLiveStreamDvrStreamingUrl
         val streamDurationString: String
@@ -66,8 +64,14 @@ object YoutubePostLiveStreamDvrDashManifestCreator {
             }
 
             val responseHeaders = response.responseHeaders()
-            streamDurationString = responseHeaders["X-Head-Time-Millis"]!![0]
-            segmentCount = responseHeaders["X-Head-Seqnum"]!![0]
+            streamDurationString = responseHeaders["X-Head-Time-Millis"]?.firstOrNull()
+                ?: throw CreationException(
+                    "Could not get the value of the X-Head-Time-Millis or the X-Head-Seqnum header"
+                )
+            segmentCount = responseHeaders["X-Head-Seqnum"]?.firstOrNull()
+                ?: throw CreationException(
+                    "Could not get the value of the X-Head-Time-Millis or the X-Head-Seqnum header"
+                )
         } catch (e: IndexOutOfBoundsException) {
             throw CreationException(
                 "Could not get the value of the X-Head-Time-Millis or the X-Head-Seqnum header",

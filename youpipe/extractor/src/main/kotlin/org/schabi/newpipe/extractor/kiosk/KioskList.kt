@@ -70,8 +70,9 @@ class KioskList(
         nextPage: Page?,
         localization: Localization
     ): KioskExtractor<*>? {
-        return if (!Utils.isNullOrEmpty(defaultKiosk)) {
-            getExtractorById(defaultKiosk!!, nextPage, localization)
+        val defaultId = defaultKiosk
+        return if (!defaultId.isNullOrEmpty()) {
+            getExtractorById(defaultId, nextPage, localization)
         } else {
             val first = kioskList.keys.firstOrNull()
             if (first != null) {
@@ -107,12 +108,8 @@ class KioskList(
             kioskId
         )
 
-        if (forcedLocalization != null) {
-            kioskExtractor.forceLocalization(forcedLocalization!!)
-        }
-        if (forcedContentCountry != null) {
-            kioskExtractor.forceContentCountry(forcedContentCountry!!)
-        }
+        forcedLocalization?.let { kioskExtractor.forceLocalization(it) }
+        forcedContentCountry?.let { kioskExtractor.forceContentCountry(it) }
 
         return kioskExtractor
     }
@@ -142,7 +139,7 @@ class KioskList(
     }
 
     fun getListLinkHandlerFactoryByType(type: String): ListLinkHandlerFactory {
-        return kioskList[type]!!.handlerFactory
+        return requireNotNull(kioskList[type]) { "No kiosk found with the type: $type" }.handlerFactory
     }
 
     fun forceLocalization(@Nullable localization: Localization?) {

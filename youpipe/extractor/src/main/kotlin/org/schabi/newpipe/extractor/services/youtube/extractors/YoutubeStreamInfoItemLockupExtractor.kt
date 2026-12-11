@@ -55,9 +55,7 @@ open class YoutubeStreamInfoItemLockupExtractor(
 
     @Throws(ParsingException::class)
     override fun getStreamType(): StreamType {
-        cachedStreamType?.let { return it }
-        cachedStreamType = determineStreamType()
-        return cachedStreamType!!
+        return cachedStreamType ?: determineStreamType().also { cachedStreamType = it }
     }
 
     @Throws(ParsingException::class)
@@ -356,10 +354,9 @@ open class YoutubeStreamInfoItemLockupExtractor(
 
     @Throws(ParsingException::class)
     private fun channelImageViewModel(): ChannelImageViewModel {
-        if (cachedChannelImageViewModel == null) {
-            cachedChannelImageViewModel = determineChannelImageViewModel()
+        return cachedChannelImageViewModel ?: determineChannelImageViewModel().also {
+            cachedChannelImageViewModel = it
         }
-        return cachedChannelImageViewModel!!
     }
 
     @Throws(ParsingException::class)
@@ -417,8 +414,11 @@ open class YoutubeStreamInfoItemLockupExtractor(
             throw ParsingException("Could not get date text: no metadata part in the metadata parts array")
         }
 
-        cachedDateText = getTextContentFromMetadataPart(metadataPartsRow.getObject(metadataPartsRow.size - 1).orEmptyObject())
-        return cachedDateText!!
+        val resolvedDateText = getTextContentFromMetadataPart(
+            metadataPartsRow.getObject(metadataPartsRow.size - 1).orEmptyObject()
+        ) ?: throw ParsingException("Could not get date text: missing text content")
+        cachedDateText = resolvedDateText
+        return resolvedDateText
     }
 
     private fun getMetadataPartsFromMetadataRows(): List<JsonArray> {

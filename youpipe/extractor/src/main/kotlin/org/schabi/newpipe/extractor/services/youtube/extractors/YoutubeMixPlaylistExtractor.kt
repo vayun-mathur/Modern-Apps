@@ -82,8 +82,9 @@ class YoutubeMixPlaylistExtractor(
             localization
         )
 
-        initialData = JsonUtils.toJsonObject(getValidJsonResponseBody(response))
-        playlistData = initialData!!
+        val data = JsonUtils.toJsonObject(getValidJsonResponseBody(response))
+        initialData = data
+        playlistData = data
             .getObject("contents").orEmptyObject()
             .getObject("twoColumnWatchNextResults").orEmptyObject()
             .getObject("playlist").orEmptyObject()
@@ -101,8 +102,12 @@ class YoutubeMixPlaylistExtractor(
         cookieValue = extractCookieValue(COOKIE_NAME, response)
     }
 
+    @Throws(ParsingException::class)
+    private fun requirePlaylistData(): JsonObject =
+        playlistData ?: throw ParsingException("Mix playlist page has not been fetched")
+
     override fun getName(): String {
-        val name = YoutubeParsingHelper.getTextAtKey(playlistData!!, "title")
+        val name = YoutubeParsingHelper.getTextAtKey(requirePlaylistData(), "title")
         if (isNullOrEmpty(name)) {
             throw ParsingException("Could not get playlist name")
         }
@@ -111,14 +116,15 @@ class YoutubeMixPlaylistExtractor(
 
     override fun getThumbnails(): List<Image> {
         try {
-            return getThumbnailsFromPlaylistId(playlistData!!.getString("playlistId")!!)
+            val playlistId = requirePlaylistData().getString("playlistId")
+                ?: throw ParsingException("Could not get playlist id")
+            return getThumbnailsFromPlaylistId(playlistId)
         } catch (e: Exception) {
-            try {
-                return getThumbnailsFromVideoId(
-                    initialData!!.getObject("currentVideoEndpoint").orEmptyObject()
-                        .getObject("watchEndpoint").orEmptyObject().getString("videoId")!!
-                )
-            } catch (ignored: Exception) {
+            val fallbackVideoId = initialData?.getObject("currentVideoEndpoint")
+                ?.getObject("watchEndpoint")
+                ?.getString("videoId")
+            if (!isNullOrEmpty(fallbackVideoId)) {
+                return getThumbnailsFromVideoId(fallbackVideoId)
             }
 
             throw ParsingException("Could not get playlist thumbnails", e)
@@ -141,13 +147,14 @@ class YoutubeMixPlaylistExtractor(
     @Throws(IOException::class, ExtractionException::class)
     @Suppress("UNCHECKED_CAST")
     override fun getInitialPage(): ListExtractor.InfoItemsPage<StreamInfoItem> {
+        val data = requirePlaylistData()
         val collector = StreamInfoItemsCollector(getServiceId())
-        collectStreamsFrom(collector, playlistData!!.getArray("contents"))
+        collectStreamsFrom(collector, data.getArray("contents"))
 
         val cookies = mutableMapOf<String, String>()
         cookies[COOKIE_NAME] = cookieValue
 
-        return ListExtractor.InfoItemsPage(collector, getNextPageFrom(playlistData!!, cookies))
+        return ListExtractor.InfoItemsPage(collector, getNextPageFrom(data, cookies))
     }
 
     private fun getNextPageFrom(
@@ -204,9 +211,8 @@ class YoutubeMixPlaylistExtractor(
             .getObject("twoColumnWatchNextResults").orEmptyObject().getObject("playlist").orEmptyObject()
             .getObject("playlist").orEmptyObject()
         val allStreams = playlistJson.getArray("contents").orEmptyArray()
-        val newStreams = allStreams.subList(
-            (playlistJson.getInt("currentIndex") ?: 0) + 1, allStreams.size
-        ).toList()
+        val startIndex = ((playlistJson.getInt("currentIndex") ?: 0) + 1).coerceIn(0, allStreams.size)
+        val newStreams = allStreams.subList(startIndex, allStreams.size).toList()
 
         collectStreamsFrom(collector, newStreams)
         return ListExtractor.InfoItemsPage(collector, getNextPageFrom(playlistJson, page.cookies))
@@ -247,7 +253,7 @@ class YoutubeMixPlaylistExtractor(
 
     @Throws(ParsingException::class)
     override fun getPlaylistType(): PlaylistInfo.PlaylistType {
-        return extractPlaylistTypeFromPlaylistId(playlistData!!.getString("playlistId"))
+        return extractPlaylistTypeFromPlaylistId(requirePlaylistData().getString("playlistId"))
     }
 
     companion object {

@@ -129,7 +129,11 @@ class CommentsInfo private constructor(
             url: String,
             page: Page
         ): InfoItemsPage<CommentsInfoItem> {
-            return service.getCommentsExtractor(url)!!.getPage(page)
+            val extractor = service.getCommentsExtractor(url)
+                ?: throw ExtractionException(
+                    "Comments extractor is not available for ${service.serviceInfo.name}"
+                )
+            return extractor.getPage(page)
         }
     }
 }

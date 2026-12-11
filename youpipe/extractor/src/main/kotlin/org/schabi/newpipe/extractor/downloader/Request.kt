@@ -30,8 +30,8 @@ class Request(
     }
 
     private constructor(builder: Builder) : this(
-        builder.httpMethod!!,
-        builder.url!!,
+        requireNotNull(builder.httpMethod) { "Request httpMethod is required" },
+        requireNotNull(builder.url) { "Request url is required" },
         builder.headers,
         builder.dataToSend,
         builder.localization,
@@ -125,13 +125,9 @@ class Request(
         }
 
         fun addHeaders(headerName: String, headerValueList: List<String>): Builder {
-            var currentHeaderValueList = this.headers[headerName]
-            if (currentHeaderValueList == null) {
-                currentHeaderValueList = ArrayList()
-            }
-            val mutable = currentHeaderValueList.toMutableList()
+            val mutable = this.headers[headerName]?.toMutableList() ?: ArrayList()
             mutable.addAll(headerValueList)
-            this.headers[headerName] = headerValueList
+            this.headers[headerName] = mutable
             return this
         }
 

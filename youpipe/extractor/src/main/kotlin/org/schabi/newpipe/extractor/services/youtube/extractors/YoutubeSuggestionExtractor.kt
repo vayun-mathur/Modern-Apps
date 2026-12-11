@@ -47,9 +47,12 @@ class YoutubeSuggestionExtractor(service: StreamingService) : SuggestionExtracto
         try {
             val suggestions = JsonUtils.toJsonArray(responseBody)
                 .getArray(1) // 0: search query, 1: search suggestions, 2: tracking data?
-            return suggestions!!.filterIsInstance<JsonArray>()
+                ?: throw ParsingException("Could not find suggestions array in JSON response")
+            return suggestions.filterIsInstance<JsonArray>()
                 .map { it.getString(0) ?: "" }
                 .filter { !Utils.isBlank(it) }
+        } catch (e: ParsingException) {
+            throw e
         } catch (e: Exception) {
             throw ParsingException("Could not parse JSON response", e)
         }

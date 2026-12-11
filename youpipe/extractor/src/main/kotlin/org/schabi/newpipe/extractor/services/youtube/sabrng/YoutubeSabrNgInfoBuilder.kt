@@ -259,7 +259,7 @@ object YoutubeSabrNgInfoBuilder {
 
     private fun fillItagItem(itagItem: ItagItem, formatData: JsonObject) {
         val mimeType = formatData.getString("mimeType", "")
-        val codec = if (mimeType.contains("codecs")) mimeType.split("\"")[1] else ""
+        val codec = if (mimeType.contains("codecs")) mimeType.split("\"").getOrNull(1).orEmpty() else ""
         itagItem.bitrate = formatData.getInt("bitrate", itagItem.bitrate)
         itagItem.width = formatData.getInt("width", 0)
         itagItem.height = formatData.getInt("height", 0)
@@ -325,12 +325,12 @@ object YoutubeSabrNgInfoBuilder {
         val decryptedN = decoded.nParameters[encryptedN] ?: return url
         val queryMatcher = Regex("([?&])n=([^&]+)").find(url)
         if (queryMatcher != null) {
-            val group = queryMatcher.groups[2]!!
+            val group = queryMatcher.groups[2] ?: return url
             return url.substring(0, group.range.first) + encodeUrlComponent(decryptedN) +
                 url.substring(group.range.last + 1)
         }
         val pathMatcher = Regex("/n/([^/?#]+)").find(url) ?: return url
-        val group = pathMatcher.groups[1]!!
+        val group = pathMatcher.groups[1] ?: return url
         return url.substring(0, group.range.first) + decryptedN +
             url.substring(group.range.last + 1)
     }

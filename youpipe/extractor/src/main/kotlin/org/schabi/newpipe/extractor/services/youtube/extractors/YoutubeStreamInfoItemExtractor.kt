@@ -51,8 +51,7 @@ open class YoutubeStreamInfoItemExtractor(
                     if (badgeRenderer.getString("style", "") == "BADGE_STYLE_TYPE_LIVE_NOW" ||
                         badgeRenderer.getString("label", "") == "LIVE NOW"
                     ) {
-                        cachedStreamType = StreamType.LIVE_STREAM
-                        return cachedStreamType!!
+                        return StreamType.LIVE_STREAM.also { cachedStreamType = it }
                     }
                 }
             }
@@ -63,13 +62,11 @@ open class YoutubeStreamInfoItemExtractor(
             val style = overlay.getObject("thumbnailOverlayTimeStatusRenderer")
                 ?.getString("style", "") ?: ""
             if (style.equals("LIVE", ignoreCase = true)) {
-                cachedStreamType = StreamType.LIVE_STREAM
-                return cachedStreamType!!
+                return StreamType.LIVE_STREAM.also { cachedStreamType = it }
             }
         }
 
-        cachedStreamType = StreamType.VIDEO_STREAM
-        return cachedStreamType!!
+        return StreamType.VIDEO_STREAM.also { cachedStreamType = it }
     }
 
     @Throws(ParsingException::class)
@@ -80,8 +77,11 @@ open class YoutubeStreamInfoItemExtractor(
     @Throws(ParsingException::class)
     override fun getUrl(): String {
         try {
-            val videoId = videoInfo.getString("videoId")!!
+            val videoId = videoInfo.getString("videoId")
+                ?: throw ParsingException("Could not get video id")
             return YoutubeStreamLinkHandlerFactory.getInstance().getUrl(videoId)
+        } catch (e: ParsingException) {
+            throw e
         } catch (e: Exception) {
             throw ParsingException("Could not get url", e)
         }
@@ -269,14 +269,20 @@ open class YoutubeStreamInfoItemExtractor(
         if (!isNullOrEmpty(viewCountText)) {
             try {
                 return getViewCountFromViewCountText(viewCountText, false)
-            } catch (ignored: Exception) {
+            } catch (_: ParsingException) {
+                // Fall through to accessibility/secondary view count sources.
+            } catch (_: NumberFormatException) {
+                // Fall through to accessibility/secondary view count sources.
             }
         }
 
         if (getStreamType() != StreamType.LIVE_STREAM) {
             try {
                 return getViewCountFromAccessibilityData()
-            } catch (ignored: Exception) {
+            } catch (_: ParsingException) {
+                // Accessibility label did not contain a parseable view count; try next source.
+            } catch (_: NumberFormatException) {
+                // Accessibility label did not contain a parseable view count; try next source.
             }
         }
 
@@ -288,7 +294,10 @@ open class YoutubeStreamInfoItemExtractor(
                         .getObject(0).orEmptyObject()
                         .getString("text", ""), true
                 )
-            } catch (ignored: Exception) {
+            } catch (_: ParsingException) {
+                // videoInfo first run was not a view count; try shortViewCountText next.
+            } catch (_: NumberFormatException) {
+                // videoInfo first run was not a view count; try shortViewCountText next.
             }
         }
 
@@ -298,7 +307,10 @@ open class YoutubeStreamInfoItemExtractor(
                 if (!isNullOrEmpty(shortViewCountText)) {
                     return getViewCountFromViewCountText(shortViewCountText, true)
                 }
-            } catch (ignored: Exception) {
+            } catch (_: ParsingException) {
+                // shortViewCountText was not parseable; fall back to unknown (-1).
+            } catch (_: NumberFormatException) {
+                // shortViewCountText was not parseable; fall back to unknown (-1).
             }
         }
 
@@ -356,10 +368,7 @@ open class YoutubeStreamInfoItemExtractor(
     }
 
     private fun isPremiere(): Boolean {
-        if (isPremiere == null) {
-            isPremiere = videoInfo.containsKey("upcomingEventData")
-        }
-        return isPremiere!!
+        return isPremiere ?: videoInfo.containsKey("upcomingEventData").also { isPremiere = it }
     }
 
     @Throws(ParsingException::class)

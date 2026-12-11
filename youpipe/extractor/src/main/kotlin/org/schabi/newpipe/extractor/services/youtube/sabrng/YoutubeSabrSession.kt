@@ -489,8 +489,8 @@ class YoutubeSabrSession @JvmOverloads constructor(
         private fun validateRedirectUrl(redirectUrl: String) {
             try {
                 val uri = URI.create(redirectUrl)
-                val host = uri.host
-                if (!"https".equals(uri.scheme, ignoreCase = true) || host == null ||
+                val host = uri.host?.lowercase(java.util.Locale.ROOT)
+                if (!"https".equals(uri.scheme, ignoreCase = true) || uri.userInfo != null || host == null ||
                     !(host == "googlevideo.com" || host.endsWith(".googlevideo.com"))
                 ) {
                     throw SabrProtocolException("SABR redirect escaped the GoogleVideo Host")
