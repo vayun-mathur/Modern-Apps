@@ -28,4 +28,6 @@
     <string name="wear_due_tomorrow">Due tomorrow</string>
     <string name="wear_due_next_week">Due next week</string>
     <string name="wear_notes_truncated">More on phone</string>
+    <string name="wear_task_input_cd">Task text</string>
+    <string name="wear_title_input_cd">Task title</string>
 </resources>

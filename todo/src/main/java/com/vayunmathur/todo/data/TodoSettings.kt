@@ -14,7 +14,7 @@ class TodoSettings(context: Context) {
     private val store = DataStoreUtils.getInstance(context.applicationContext)
 
     private fun string(key: String, default: String): Flow<String> =
-        store.stringFlow(key).onStart { emit(store.getString(key) ?: default) }
+        store.stringFlow(key).onStart { emit(store.getStringAwait(key) ?: default) }
 
     val defaultView: Flow<TodoView> = string(KEY_DEFAULT_VIEW, TodoView.Today.key).map { TodoView.fromKey(it) }
     val defaultSort: Flow<SortMode> = string(KEY_DEFAULT_SORT, SortMode.MANUAL.name)
@@ -22,18 +22,20 @@ class TodoSettings(context: Context) {
     val showCompleted: Flow<Boolean> = store.booleanFlow(KEY_SHOW_COMPLETED, true)
     val digestEnabled: Flow<Boolean> = store.booleanFlow(KEY_DIGEST, false)
 
-    /** Minutes after midnight for the daily digest. */
+    /** Minutes after midnight for the daily digest, clamped against corrupt persisted values. */
     val digestMinutes: Flow<Long> = store.longFlow(KEY_DIGEST_MINUTES, DEFAULT_DIGEST_MINUTES)
+        .map { clampDigestMinutes(it) }
     val calendarMirror: Flow<Boolean> = store.booleanFlow(KEY_CALENDAR_MIRROR, false)
 
     /** Epoch ms of the last relay call from everysync, 0 when never. */
     val lastSyncAt: Flow<Long> = store.longFlow(KEY_LAST_SYNC, 0L)
+        .map { it.coerceAtLeast(0L) }
 
     suspend fun setDefaultView(view: TodoView) = store.setString(KEY_DEFAULT_VIEW, view.key)
     suspend fun setDefaultSort(sort: SortMode) = store.setString(KEY_DEFAULT_SORT, sort.name)
     suspend fun setShowCompleted(value: Boolean) = store.setBoolean(KEY_SHOW_COMPLETED, value)
     suspend fun setDigestEnabled(value: Boolean) = store.setBoolean(KEY_DIGEST, value)
-    suspend fun setDigestMinutes(value: Long) = store.setLong(KEY_DIGEST_MINUTES, value)
+    suspend fun setDigestMinutes(value: Long) = store.setLong(KEY_DIGEST_MINUTES, clampDigestMinutes(value))
     suspend fun setCalendarMirror(value: Boolean) = store.setBoolean(KEY_CALENDAR_MIRROR, value)
     suspend fun markSynced(at: Long = System.currentTimeMillis()) = store.setLongIfGreater(KEY_LAST_SYNC, at)
 
@@ -69,5 +71,10 @@ class TodoSettings(context: Context) {
         private const val KEY_CALENDAR_MIRROR = "todo_calendar_mirror"
         private const val KEY_LAST_SYNC = "todo_last_sync"
         const val DEFAULT_DIGEST_MINUTES = 8L * 60
+        const val MAX_DIGEST_MINUTES = 24L * 60 - 1
+
+        /** Clamps persisted/external digest minutes to a valid time of day (`0..1439`). */
+        fun clampDigestMinutes(minutes: Long): Long =
+            if (minutes in 0L..MAX_DIGEST_MINUTES) minutes else DEFAULT_DIGEST_MINUTES
     }
 }

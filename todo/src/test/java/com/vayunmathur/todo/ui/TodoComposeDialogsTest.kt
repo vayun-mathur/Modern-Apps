@@ -237,7 +237,7 @@ class TodoComposeDialogsTest {
             override fun clear() { cleared = true }; override fun selectAll() {}; override fun complete() { completed = true }
             override fun delete() {}; override fun move(listSyncId: String?) {}; override fun reschedule(dueAt: Long?) {}; override fun setPriority(priority: Int) {}
         }
-        rule.setContent { DynamicTheme { BulkActionBar(count = 2, lists = lists, actions = actions) } }
+        rule.setContent { DynamicTheme { BulkActionBar(count = 2, actions = actions) } }
         rule.onNodeWithText("2 selected").assertIsDisplayed()
     }
     @Test fun editorChipsRenderSections() {
@@ -258,7 +258,7 @@ class TodoComposeDialogsTest {
         rule.onNodeWithText("Every day", substring = true).assertExists()
     }
     @Test fun settingsSectionsRender() {
-        rule.setContent { DynamicTheme { Column { ReminderSettingsSection(digestEnabled = true, digestMinutes = 480, onDigestEnabled = {}, onDigestMinutes = {}); SyncSettingsSection(calendarMirror = false, onCalendarMirror = {}, lastSyncAt = 0L, pendingChanges = 2) } } }
+        rule.setContent { DynamicTheme { Column { ReminderSettingsSection(digestEnabled = true, digestMinutes = 480, onDigestEnabled = {}); SyncSettingsSection(calendarMirror = false, onCalendarMirror = {}, lastSyncAt = 0L, pendingChanges = 2) } } }
         rule.onNodeWithText("Reminders").assertIsDisplayed()
         rule.onNodeWithText("Daily summary").assertIsDisplayed()
         rule.onNodeWithText("Sync").assertExists()

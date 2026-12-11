@@ -461,4 +461,46 @@
         <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> task imported</item>
         <item quantity="other"><xliff:g id="count" example="12">%d</xliff:g> tasks imported</item>
     </plurals>
+    <!-- Snackbar when exporting tasks fails. -->
+    <string name="export_failed">Export failed</string>
+    <!-- Snackbar when importing tasks fails. -->
+    <string name="import_failed">Import failed</string>
+    <!-- Snackbar when no speech recognition app can handle voice input. -->
+    <string name="voice_input_unavailable">Voice input is not available</string>
+    <!-- Snackbar when no system document picker can handle import or export. -->
+    <string name="file_picker_unavailable">No file picker available</string>
+    <!-- Two-pane detail placeholder prompt before a task is selected. -->
+    <string name="select_task_prompt">Select a task to view or edit its details</string>
+    <!-- Two-pane detail placeholder button to create a task. Verb phrase. -->
+    <string name="new_task">New task</string>
+    <!-- Accessibility long-click label on a task row to toggle multi-select. Verb. -->
+    <string name="action_select">Select</string>
+    <!-- Accessibility state for an expanded collapsible section. Adjective. -->
+    <string name="state_expanded">Expanded</string>
+    <!-- Accessibility state for a collapsed collapsible section. Adjective. -->
+    <string name="state_collapsed">Collapsed</string>
+    <!-- Accessibility content description for the task drag-to-reorder handle. Verb phrase. -->
+    <string name="action_drag_reorder">Reorder task</string>
+    <!-- Accessibility progress description for the subtask completion bar. -->
+    <string name="subtask_progress_description"><xliff:g id="done" example="2">%1$d</xliff:g> of <xliff:g id="total" example="5">%2$d</xliff:g> subtasks completed</string>
+    <!-- Accessibility label for moving a list section upward. Verb phrase. -->
+    <string name="move_section_up">Move section up</string>
+    <!-- Accessibility label for removing a list section. Verb phrase. -->
+    <string name="remove_section">Remove section</string>
+    <!-- Accessibility name for list color swatch: red. -->
+    <string name="list_color_red">Red</string>
+    <!-- Accessibility name for list color swatch: orange. -->
+    <string name="list_color_orange">Orange</string>
+    <!-- Accessibility name for list color swatch: yellow. -->
+    <string name="list_color_yellow">Yellow</string>
+    <!-- Accessibility name for list color swatch: green. -->
+    <string name="list_color_green">Green</string>
+    <!-- Accessibility name for list color swatch: teal. -->
+    <string name="list_color_teal">Teal</string>
+    <!-- Accessibility name for list color swatch: blue. -->
+    <string name="list_color_blue">Blue</string>
+    <!-- Accessibility name for list color swatch: purple. -->
+    <string name="list_color_purple">Purple</string>
+    <!-- Accessibility name for list color swatch: brown. -->
+    <string name="list_color_brown">Brown</string>
 </resources>

@@ -1,18 +1,22 @@
 package com.vayunmathur.todo.notifications
 
-import com.vayunmathur.todo.data.getListBySyncId
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.todo.data.TodoRepository
 import com.vayunmathur.todo.data.TodoSettings
+import com.vayunmathur.todo.data.getListBySyncId
 import com.vayunmathur.todo.data.getLists
 import com.vayunmathur.todo.domain.TodoQuery
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 
 /** Fires a task's reminder, or the daily digest. */
 class ReminderReceiver : BroadcastReceiver() {
+    // Broad catch: alarm delivery failures must log without aborting pending.finish().
+    @Suppress("TooGenericExceptionCaught")
     override fun onReceive(context: Context, intent: Intent) {
         val app = context.applicationContext
         val repo = TodoRepository.get(app)
@@ -28,6 +32,10 @@ class ReminderReceiver : BroadcastReceiver() {
                     )
                     DigestScheduler.ACTION_DIGEST -> digest(app, repo)
                 }
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (e: Exception) {
+                Log.error(TAG, "reminder broadcast handling failed", e)
             } finally {
                 pending.finish()
             }
@@ -61,10 +69,16 @@ class ReminderReceiver : BroadcastReceiver() {
         }
         // Advance past EARLY_SLACK_MS so an alarm delivered slightly early does not
         // re-arm for the same day seconds later.
-        DigestScheduler.schedule(context, settings.digestEnabledNow(), settings.digestMinutesNow(), now + EARLY_SLACK_MS)
+        DigestScheduler.schedule(
+            context,
+            settings.digestEnabledNow(),
+            settings.digestMinutesNow(),
+            now + EARLY_SLACK_MS,
+        )
     }
 
     private companion object {
+        const val TAG = "ReminderReceiver"
         const val EARLY_SLACK_MS = 60_000L
     }
 }

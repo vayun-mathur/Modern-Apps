@@ -3,13 +3,17 @@ package com.vayunmathur.todo.sync
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import com.vayunmathur.todo.platform.FormFactor
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
 import com.vayunmathur.library.wearlink.conduit.ConduitSync
 import com.vayunmathur.library.wearlink.todo.WearTodoProtocol
+import com.vayunmathur.todo.platform.FormFactor
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
 /**
@@ -72,15 +76,37 @@ class ConduitSyncTriggerReceiver : BroadcastReceiver() {
             ) {
                 val pending = goAsync()
                 val appContext = context.applicationContext
-                val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+                val handler = CoroutineExceptionHandler { _, throwable ->
+                    Log.error(TAG, "scheduled sync trigger uncaught failure", throwable)
+                }
+                val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + handler)
                 scope.launch {
                     try {
-                        WearTodoSync.get(appContext).awaitBoundAndPublish(timeoutMs = 7_000L)
+                        publishScheduledSync(appContext)
                     } finally {
                         pending?.finish()
+                        scope.cancel()
                     }
                 }
             }
         if (!handled) return
+    }
+
+    // Broad catch: Room/conduit IPC failures during a background broadcast must be logged
+    // and must never abort pending.finish() or crash the broadcast receiver process.
+    @Suppress("TooGenericExceptionCaught")
+    private suspend fun publishScheduledSync(appContext: Context) {
+        try {
+            WearTodoSync.get(appContext).awaitBoundAndPublish(timeoutMs = AWAIT_BOUND_TIMEOUT_MS)
+        } catch (ce: CancellationException) {
+            throw ce
+        } catch (e: Exception) {
+            Log.error(TAG, "scheduled sync trigger publish failed", e)
+        }
+    }
+
+    private companion object {
+        const val TAG = "ConduitSyncTriggerReceiver"
+        const val AWAIT_BOUND_TIMEOUT_MS = 7_000L
     }
 }

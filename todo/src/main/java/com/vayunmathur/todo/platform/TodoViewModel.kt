@@ -1,21 +1,27 @@
 package com.vayunmathur.todo.platform
 
-import com.vayunmathur.todo.data.getLists
-import com.vayunmathur.todo.data.nextListPosition
-import com.vayunmathur.todo.data.upsertList
-import com.vayunmathur.todo.data.upsertLists
-import com.vayunmathur.todo.data.tombstoneList
 import android.app.Application
+import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.util.AppMessages
+import com.vayunmathur.todo.R
+import com.vayunmathur.todo.data.HabitLog
 import com.vayunmathur.todo.data.Todo
 import com.vayunmathur.todo.data.TodoList
 import com.vayunmathur.todo.data.TodoRepository
 import com.vayunmathur.todo.data.TodoSettings
+import com.vayunmathur.todo.data.getLists
+import com.vayunmathur.todo.data.nextListPosition
+import com.vayunmathur.todo.data.tombstoneList
+import com.vayunmathur.todo.data.upsertList
+import com.vayunmathur.todo.data.upsertLists
+import com.vayunmathur.todo.domain.DueDates
 import com.vayunmathur.todo.domain.Grocery
 import com.vayunmathur.todo.domain.Habits
 import com.vayunmathur.todo.domain.QuickAddParser
@@ -25,24 +31,29 @@ import com.vayunmathur.todo.domain.SortMode
 import com.vayunmathur.todo.domain.TodoListModel
 import com.vayunmathur.todo.domain.TodoQuery
 import com.vayunmathur.todo.domain.TodoView
-import com.vayunmathur.todo.domain.DueDates
+import com.vayunmathur.todo.domain.format.ExportFormat
+import com.vayunmathur.todo.domain.format.ImportedTask
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
-import com.vayunmathur.todo.domain.format.ExportFormat
-import com.vayunmathur.todo.domain.format.ImportedTask
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import java.io.IOException
 
 /** View model owning list state, counts, settings and task mutations for the todo screens. */
 class TodoViewModel(
@@ -113,24 +124,6 @@ class TodoViewModel(
 
     private val params = combine(searchQuery, sort, clock) { q, s, now -> Params(q, s, now) }
 
-    private fun buildModel(
-        view: TodoView,
-        todos: List<Todo>,
-        lists: List<TodoList>,
-        query: String,
-        sort: SortMode,
-        now: Long,
-        showDone: Boolean,
-        logs: List<com.vayunmathur.todo.data.HabitLog>,
-    ): Pair<TodoListModel, Long> {
-        val zone = TimeZone.currentSystemDefault()
-        val streaks = habitStreaks(todos, logs, now, zone)
-        val built = TodoQuery.build(
-            TodoQuery.Input(todos, lists, view, query, sort, now, zone, habitStreaks = streaks),
-        )
-        return (if (showDone) built else built.copy(completed = emptyList())) to now
-    }
-
     /**
      * The list model for [view] (the view named by the current `Route.TodoList` entry).
      * The route is authoritative: callers pass its view explicitly and this flow is
@@ -138,7 +131,7 @@ class TodoViewModel(
      * scoped to [viewModelScope]; pages should remember one instance per view.
      */
     fun modelFor(view: TodoView): StateFlow<Pair<TodoListModel, Long>> {
-        val initial = buildModel(
+        val initial = buildListModel(
             view = view,
             todos = todos.value,
             lists = lists.value,
@@ -149,7 +142,7 @@ class TodoViewModel(
             logs = habitLogs.value,
         )
         return combine(todos, lists, params, settings.showCompleted, habitLogs) { todos, lists, p, showDone, logs ->
-            buildModel(view, todos, lists, p.query, p.sort, p.now, showDone, logs)
+            buildListModel(view, todos, lists, p.query, p.sort, p.now, showDone, logs)
         }.stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
@@ -173,19 +166,18 @@ class TodoViewModel(
     }
 
     /** Text waiting to open in the quick-add sheet (share target, shortcut, tile), or null. */
-    private val _quickAddRequest = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
-    val quickAddRequest: StateFlow<String?> = _quickAddRequest
+    val quickAddRequest: StateFlow<String?> = savedState.getStateFlow(KEY_QUICK_ADD, null)
 
     fun requestQuickAdd(text: String) {
-        _quickAddRequest.value = text
+        savedState[KEY_QUICK_ADD] = text
     }
 
     fun clearQuickAddRequest() {
-        _quickAddRequest.value = null
+        savedState[KEY_QUICK_ADD] = null
     }
 
     suspend fun idForSyncId(syncId: String): Long? =
-        kotlinx.coroutines.withContext(io) { repository.getBySyncId(syncId)?.takeIf { !it.deleted }?.id }
+        withContext(io) { repository.getBySyncId(syncId)?.takeIf { !it.deleted }?.id }
 
     fun saveList(list: TodoList) {
         viewModelScope.launch(io) {
@@ -205,36 +197,59 @@ class TodoViewModel(
     }
 
     /** Changes the next sync still has to carry; meaningful once a sync has happened. */
-    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    @OptIn(ExperimentalCoroutinesApi::class)
     val pendingSync: StateFlow<Int> = settings.lastSyncAt
         .flatMapLatest { since -> repository.pendingSyncCount(since) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), 0)
 
     private val transfer = TodoDataTransfer(application, repository)
 
-    fun export(uri: android.net.Uri, format: ExportFormat, onDone: () -> Unit) {
+    fun export(uri: Uri, format: ExportFormat, onDone: () -> Unit) {
         viewModelScope.launch(io) {
             val ok = try {
                 transfer.export(uri, format)
                 true
-            } catch (e: java.io.IOException) {
-                com.vayunmathur.library.log.Log.error("TodoViewModel", "export failed", e)
+            } catch (e: IOException) {
+                Log.error(TAG, "export failed", e)
                 false
             } catch (e: SecurityException) {
-                com.vayunmathur.library.log.Log.error("TodoViewModel", "export permission denied", e)
+                Log.error(TAG, "export permission denied", e)
                 false
             }
-            if (ok) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { onDone() }
+            if (ok) {
+                withContext(Dispatchers.Main) { onDone() }
+            } else {
+                AppMessages.show(getApplication<Application>().getString(R.string.export_failed))
+            }
         }
     }
 
-    suspend fun readImport(uri: android.net.Uri): List<ImportedTask> =
-        kotlinx.coroutines.withContext(io) { runCatching { transfer.read(uri) }.getOrDefault(emptyList()) }
+    /** Reads tasks from [uri], returning null on I/O or permission error (empty list = empty file). */
+    suspend fun readImport(uri: Uri): List<ImportedTask>? = withContext(io) {
+        try {
+            transfer.read(uri)
+        } catch (e: IOException) {
+            Log.error(TAG, "import read failed", e)
+            null
+        } catch (e: SecurityException) {
+            Log.error(TAG, "import read permission denied", e)
+            null
+        }
+    }
 
+    // Broad catch: Room/SQLite errors during import must surface to the user instead of crashing.
+    @Suppress("TooGenericExceptionCaught")
     fun import(tasks: List<ImportedTask>, onDone: (Int) -> Unit) {
         viewModelScope.launch(io) {
-            val count = transfer.import(tasks)
-            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { onDone(count) }
+            try {
+                val count = transfer.import(tasks)
+                withContext(Dispatchers.Main) { onDone(count) }
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (e: Exception) {
+                Log.error(TAG, "import failed", e)
+                AppMessages.show(getApplication<Application>().getString(R.string.import_failed))
+            }
         }
     }
 
@@ -244,10 +259,6 @@ class TodoViewModel(
 
     fun setImportPreview(tasks: List<ImportedTask>) {
         _importPreview.value = tasks
-    }
-
-    fun clearImportPreview() {
-        _importPreview.value = emptyList()
     }
 
     fun updateSettings(block: suspend TodoSettings.() -> Unit) {
@@ -282,7 +293,6 @@ class TodoViewModel(
             }
         }
     }
-
 
     fun toggleDone(todo: Todo) {
         viewModelScope.launch(io) { repository.setDone(todo, !todo.done) }
@@ -331,8 +341,10 @@ class TodoViewModel(
 
     /** Saved-state keys, timing constants and the view-model factory. */
     companion object {
+        private const val TAG = "TodoViewModel"
         private const val KEY_QUERY = "search_query"
         private const val KEY_SORT = "sort"
+        private const val KEY_QUICK_ADD = "quick_add_request"
         private const val STOP_TIMEOUT_MS = 5_000L
         private const val TICK_MS = 60_000L
 
@@ -342,10 +354,28 @@ class TodoViewModel(
     }
 }
 
+private fun buildListModel(
+    view: TodoView,
+    todos: List<Todo>,
+    lists: List<TodoList>,
+    query: String,
+    sort: SortMode,
+    now: Long,
+    showDone: Boolean,
+    logs: List<HabitLog>,
+): Pair<TodoListModel, Long> {
+    val zone = TimeZone.currentSystemDefault()
+    val streaks = habitStreaks(todos, logs, now, zone)
+    val built = TodoQuery.build(
+        TodoQuery.Input(todos, lists, view, query, sort, now, zone, habitStreaks = streaks),
+    )
+    return (if (showDone) built else built.copy(completed = emptyList())) to now
+}
+
 /** Current streak per recurring task, from its logged habit days. */
 private fun habitStreaks(
     todos: List<Todo>,
-    logs: List<com.vayunmathur.todo.data.HabitLog>,
+    logs: List<HabitLog>,
     now: Long,
     zone: TimeZone,
 ): Map<String, Int> {
@@ -354,7 +384,9 @@ private fun habitStreaks(
     val today = DueDates.localDate(now, zone)
     return todos.mapNotNull { todo ->
         val recurrence = Recurrence.parse(todo.recurrence) ?: return@mapNotNull null
-        val dates = bySync[todo.syncId].orEmpty().mapNotNull { runCatching { kotlinx.datetime.LocalDate.parse(it.localDate) }.getOrNull() }.sorted()
+        val dates = bySync[todo.syncId].orEmpty()
+            .mapNotNull { runCatching { LocalDate.parse(it.localDate) }.getOrNull() }
+            .sorted()
         if (dates.isEmpty()) null else todo.syncId to Habits.stats(recurrence, dates, today).currentStreak
     }.toMap()
 }

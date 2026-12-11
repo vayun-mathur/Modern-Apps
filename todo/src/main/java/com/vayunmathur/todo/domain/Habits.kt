@@ -96,7 +96,11 @@ object Habits {
         )
     }
 
-    private fun afterCompletionStats(recurrence: Recurrence.AfterCompletion, logs: List<LocalDate>, today: LocalDate): Stats {
+    private fun afterCompletionStats(
+        recurrence: Recurrence.AfterCompletion,
+        logs: List<LocalDate>,
+        today: LocalDate,
+    ): Stats {
         var longest = 1
         var run = 1
         for (i in 1 until logs.size) {
@@ -127,44 +131,50 @@ object Habits {
     internal fun scheduledDates(recurrence: Recurrence, anchor: LocalDate, today: LocalDate): List<LocalDate> {
         if (anchor > today) return emptyList()
         return when (recurrence) {
-            is Recurrence.Daily -> {
-                val out = mutableListOf<LocalDate>()
-                var date = anchor
-                while (date <= today) {
-                    out += date
-                    date = date.plus(recurrence.interval, DateTimeUnit.DAY)
-                }
-                out
-            }
+            is Recurrence.Daily -> dailyDates(recurrence, anchor, today)
             is Recurrence.Weekly -> weeklyDates(recurrence, anchor, today)
-            is Recurrence.Monthly -> {
-                val wanted = recurrence.dayOfMonth ?: anchor.day
-                val out = mutableListOf<LocalDate>()
-                var month = LocalDate(anchor.year, anchor.month, 1)
-                while (true) {
-                    val date = clampedDay(month, wanted)
-                    if (date > today) break
-                    if (date >= anchor) out += date
-                    month = month.plus(recurrence.interval, DateTimeUnit.MONTH)
-                }
-                out
-            }
-            is Recurrence.Yearly -> {
-                val anchorMonth = recurrence.month ?: anchor.month
-                val anchorDay = recurrence.dayOfMonth ?: anchor.day
-                val out = mutableListOf<LocalDate>()
-                var year = anchor.year
-                while (true) {
-                    val first = LocalDate(year, anchorMonth, 1)
-                    val date = clampedDay(first, anchorDay)
-                    if (date > today) break
-                    if (date >= anchor) out += date
-                    year += recurrence.interval
-                }
-                out
-            }
+            is Recurrence.Monthly -> monthlyDates(recurrence, anchor, today)
+            is Recurrence.Yearly -> yearlyDates(recurrence, anchor, today)
             is Recurrence.AfterCompletion -> emptyList()
         }
+    }
+
+    private fun dailyDates(recurrence: Recurrence.Daily, anchor: LocalDate, today: LocalDate): List<LocalDate> {
+        val out = mutableListOf<LocalDate>()
+        var date = anchor
+        while (date <= today) {
+            out += date
+            date = date.plus(recurrence.interval, DateTimeUnit.DAY)
+        }
+        return out
+    }
+
+    private fun monthlyDates(recurrence: Recurrence.Monthly, anchor: LocalDate, today: LocalDate): List<LocalDate> {
+        val wanted = recurrence.dayOfMonth ?: anchor.day
+        val out = mutableListOf<LocalDate>()
+        var month = LocalDate(anchor.year, anchor.month, 1)
+        while (true) {
+            val date = clampedDay(month, wanted)
+            if (date > today) break
+            if (date >= anchor) out += date
+            month = month.plus(recurrence.interval, DateTimeUnit.MONTH)
+        }
+        return out
+    }
+
+    private fun yearlyDates(recurrence: Recurrence.Yearly, anchor: LocalDate, today: LocalDate): List<LocalDate> {
+        val anchorMonth = recurrence.month ?: anchor.month
+        val anchorDay = recurrence.dayOfMonth ?: anchor.day
+        val out = mutableListOf<LocalDate>()
+        var year = anchor.year
+        while (true) {
+            val first = LocalDate(year, anchorMonth, 1)
+            val date = clampedDay(first, anchorDay)
+            if (date > today) break
+            if (date >= anchor) out += date
+            year += recurrence.interval
+        }
+        return out
     }
 
     private fun weeklyDates(recurrence: Recurrence.Weekly, anchor: LocalDate, today: LocalDate): List<LocalDate> {

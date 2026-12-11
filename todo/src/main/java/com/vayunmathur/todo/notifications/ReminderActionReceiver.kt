@@ -3,9 +3,11 @@ package com.vayunmathur.todo.notifications
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.todo.data.TodoRepository
 import com.vayunmathur.todo.domain.DueDates
 import com.vayunmathur.todo.domain.Reminders
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.TimeZone
@@ -13,6 +15,8 @@ import kotlinx.datetime.plus
 
 /** Complete / snooze from a reminder notification. Rescheduling follows from the data change. */
 class ReminderActionReceiver : BroadcastReceiver() {
+    // Broad catch: notification action failures must log without aborting pending.finish().
+    @Suppress("TooGenericExceptionCaught")
     override fun onReceive(context: Context, intent: Intent) {
         val syncId = intent.getStringExtra(ReminderScheduler.EXTRA_SYNC_ID) ?: return
         val app = context.applicationContext
@@ -29,6 +33,10 @@ class ReminderActionReceiver : BroadcastReceiver() {
                         repo.upsert(todo.copy(reminderAt = until))
                     }
                 }
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (e: Exception) {
+                Log.error(TAG, "reminder action ${intent.action} failed", e)
             } finally {
                 pending.finish()
             }
@@ -45,6 +53,7 @@ class ReminderActionReceiver : BroadcastReceiver() {
 
     /** Notification action names, extras and snooze options for reminder actions. */
     companion object {
+        private const val TAG = "ReminderActionReceiver"
         const val ACTION_COMPLETE = "com.vayunmathur.todo.action.COMPLETE"
         const val ACTION_SNOOZE = "com.vayunmathur.todo.action.SNOOZE"
         const val EXTRA_SNOOZE = "snooze"

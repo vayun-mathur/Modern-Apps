@@ -3,16 +3,17 @@ package com.vayunmathur.todo.ui
 import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vayunmathur.library.ui.ExternalIntents
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconShare
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.ResultEffect
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.setValue
 import com.vayunmathur.todo.R
 import com.vayunmathur.todo.Route
 import com.vayunmathur.todo.data.Todo
@@ -42,14 +43,23 @@ fun TodoListPage(
     val hasLoaded by viewModel.hasLoaded.collectAsStateWithLifecycle()
     val quickAddRequest by viewModel.quickAddRequest.collectAsStateWithLifecycle()
     var bulkClearSignal by remember { mutableIntStateOf(0) }
-    ResultEffect<Boolean>(com.vayunmathur.todo.ui.BULK_RESULT_KEY) { bulkClearSignal++ }
+    ResultEffect<Boolean>(BULK_RESULT_KEY) { bulkClearSignal++ }
 
     val actions = remember(backStack, viewModel, onMenu, view) {
         object : TodoListActions {
-            override fun openTodo(id: Long) { backStack.add(Route.TodoDetail(id)) }
-            override fun createTodo() { backStack.add(Route.TodoDetail(0, newSyncId())) }
+            override fun openTodo(id: Long) {
+                backStack.pushOrReplace(Route.TodoDetail(id))
+            }
+
+            override fun createTodo() {
+                backStack.pushOrReplace(Route.TodoDetail(0, newSyncId()))
+            }
+
             override fun setSearchQuery(query: String) = viewModel.setSearchQuery(query)
-            override fun openDrawer() { onMenu?.invoke() }
+            override fun openDrawer() {
+                onMenu?.invoke()
+            }
+
             override fun setSort(sort: SortMode) = viewModel.setSort(sort)
             override fun quickAdd(texts: List<String>) = viewModel.quickAdd(texts, view)
             override fun toggleDone(todo: Todo) = viewModel.toggleDone(todo)
@@ -60,10 +70,17 @@ fun TodoListPage(
             override fun move(todos: List<Todo>, listSyncId: String?) = viewModel.move(todos, listSyncId)
             override fun reschedule(todos: List<Todo>, dueAt: Long?) = viewModel.reschedule(todos, dueAt)
             override fun setPriority(todos: List<Todo>, priority: Int) = viewModel.setPriority(todos, priority)
-            override fun openBulkMove(ids: List<Long>) { backStack.add(Route.BulkMoveDialog(ids)) }
-            override fun openBulkDate(ids: List<Long>) { backStack.add(Route.BulkDateDialog(ids)) }
+            override fun openBulkMove(ids: List<Long>) {
+                backStack.add(Route.BulkMoveDialog(ids))
+            }
+
+            override fun openBulkDate(ids: List<Long>) {
+                backStack.add(Route.BulkDateDialog(ids))
+            }
         }
     }
+
+    val activeDetail = backStack.backStack.filterIsInstance<Route.TodoDetail>().lastOrNull()
 
     TodoListScreen(
         state = TodoListUiState(
@@ -76,6 +93,7 @@ fun TodoListPage(
             now = model.second,
             bulkClearSignal = bulkClearSignal,
             hasLoaded = hasLoaded,
+            activeTodoId = activeDetail?.id?.takeIf { it != 0L },
         ),
         actions = actions,
         extraActions = {
@@ -91,7 +109,7 @@ fun TodoListPage(
                             putExtra(Intent.EXTRA_SUBJECT, shareTitle)
                             putExtra(Intent.EXTRA_TEXT, text)
                         }
-                        context.startActivity(Intent.createChooser(send, shareTitle))
+                        ExternalIntents.launch(context, Intent.createChooser(send, shareTitle))
                     },
                     enabled = openTitles.isNotEmpty(),
                 ) { IconShare() }

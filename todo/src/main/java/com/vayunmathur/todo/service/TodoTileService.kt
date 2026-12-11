@@ -35,6 +35,7 @@ class TodoTileService : MaTileService() {
     override fun previewSnapshot(): TileSnapshot =
         TileSnapshot(appName = "Todo", primary = "3 open", secondary = "Buy milk")
 
+    /** Activity launch target for tapping the Wear Todo tile. */
     companion object {
         const val LAUNCH_ACTIVITY_NAME: String = "com.vayunmathur.todo.MainActivity"
     }

@@ -13,13 +13,16 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
@@ -56,8 +59,9 @@ fun WearTodoQuickAddScreen(
 /** Stateless quick-add behind [WearTodoQuickAddScreen]: the save sink is a parameter for previews. */
 @Composable
 internal fun WearTodoQuickAddContent(initialText: String, onSave: (String) -> Unit, onDone: () -> Unit) {
-    var text by remember(initialText) { mutableStateOf(initialText) }
+    var text by rememberSaveable(initialText) { mutableStateOf(initialText) }
     val fieldShape = RoundedCornerShape(12.dp)
+    val inputLabel = stringResource(R.string.wear_task_input_cd)
     val submit = {
         val trimmed = text.trim()
         if (trimmed.isNotEmpty()) {
@@ -74,7 +78,7 @@ internal fun WearTodoQuickAddContent(initialText: String, onSave: (String) -> Un
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).semantics { heading() },
             )
         }
         item {
@@ -98,8 +102,9 @@ internal fun WearTodoQuickAddContent(initialText: String, onSave: (String) -> Un
                         color = MaterialTheme.colors.onSurfaceVariant.copy(alpha = 0.5f),
                         shape = fieldShape,
                     )
-                    .defaultMinSize(minHeight = 40.dp)
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                    .defaultMinSize(minHeight = 48.dp)
+                    .padding(horizontal = 12.dp, vertical = 10.dp)
+                    .semantics { contentDescription = inputLabel },
                 decorationBox = { innerTextField ->
                     Box(contentAlignment = Alignment.CenterStart) {
                         if (text.isEmpty()) {

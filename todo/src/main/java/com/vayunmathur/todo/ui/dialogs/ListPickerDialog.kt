@@ -1,17 +1,18 @@
 package com.vayunmathur.todo.ui.dialogs
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AlertDialog
@@ -39,20 +40,31 @@ fun ListPickerDialog(
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 ListItem(
-                    headlineContent = { Text(stringResource(R.string.view_inbox), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    headlineContent = {
+                        Text(stringResource(R.string.view_inbox), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    },
                     leadingContent = { IconInbox() },
                     trailingContent = if (current == null) ({ IconCheck() }) else null,
-                    modifier = Modifier.clickable { onPick(null) },
+                    modifier = Modifier.selectable(
+                        selected = current == null,
+                        role = Role.RadioButton,
+                        onClick = { onPick(null) },
+                    ),
                 )
                 lists.forEach { list ->
+                    val isSelected = current == list.syncId
                     ListItem(
                         headlineContent = { Text(list.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         leadingContent = {
                             val color = list.color?.let { Color(it) } ?: MaterialTheme.colorScheme.primary
                             Box(Modifier.size(16.dp).background(color, CircleShape))
                         },
-                        trailingContent = if (current == list.syncId) ({ IconCheck() }) else null,
-                        modifier = Modifier.clickable { onPick(list.syncId) },
+                        trailingContent = if (isSelected) ({ IconCheck() }) else null,
+                        modifier = Modifier.selectable(
+                            selected = isSelected,
+                            role = Role.RadioButton,
+                            onClick = { onPick(list.syncId) },
+                        ),
                     )
                 }
             }

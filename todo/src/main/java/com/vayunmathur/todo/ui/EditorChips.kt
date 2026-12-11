@@ -11,12 +11,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.DateString
@@ -57,7 +59,7 @@ internal enum class EditorSheet { DUE, REPEAT, REMINDER, LIST, TAGS, START, BLOC
 @Composable
 fun EditorChips(state: TodoUiState, actions: TodoActions, modifier: Modifier = Modifier) {
     val todo = state.todo
-    var sheet by remember { mutableStateOf<EditorSheet?>(null) }
+    var sheet by rememberSaveable { mutableStateOf<EditorSheet?>(null) }
     val icon = Modifier.size(18.dp)
     val chip: @Composable (Boolean, String, @Composable () -> Unit, () -> Unit) -> Unit = { on, label, lead, click ->
         FilterChip(
@@ -150,7 +152,12 @@ private fun TaskKindToggle(repeating: Boolean, onOnce: () -> Unit, onRepeating: 
 @Composable
 private fun ChipSection(title: String, content: @Composable FlowRowScope.() -> Unit) {
     Column {
-        Text(title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            title,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.semantics { heading() },
+        )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), content = content)
     }
 }
@@ -174,7 +181,7 @@ private fun reminderLabel(todo: Todo, repeating: Boolean, now: Long): String {
 
 @Composable
 private fun PriorityChip(priority: Int, onSet: (Int) -> Unit) {
-    var open by remember { mutableStateOf(false) }
+    var open by rememberSaveable { mutableStateOf(false) }
     Box {
         FilterChip(
             selected = priority != Todo.PRIORITY_NONE,
@@ -205,7 +212,7 @@ private fun PriorityChip(priority: Int, onSet: (Int) -> Unit) {
 
 @Composable
 private fun EstimateChip(minutes: Int?, onSet: (Int?) -> Unit) {
-    var open by remember { mutableStateOf(false) }
+    var open by rememberSaveable { mutableStateOf(false) }
     Box {
         FilterChip(
             selected = minutes != null,

@@ -10,22 +10,26 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material.Chip
@@ -55,8 +59,8 @@ fun WearTodoEditScreen(
     pageKey: String,
     onDone: () -> Unit,
 ) {
-    val pagesMap by store.pages.collectAsState()
-    val pending by store.pendingOps.collectAsState()
+    val pagesMap by store.pages.collectAsStateWithLifecycle()
+    val pending by store.pendingOps.collectAsStateWithLifecycle()
     val existing = resolveEditTask(pagesMap, pending, syncId, pageKey)
     WearTodoEditContent(
         syncId = syncId,
@@ -118,11 +122,11 @@ internal fun WearTodoEditContent(
     syncId: String = "",
 ) {
     // Key editor state only on syncId so background sync updates never wipe unsaved edits.
-    var title by remember(syncId) { mutableStateOf(initialTitle) }
-    var dueAt by remember(syncId) { mutableStateOf(initialDueAt) }
-    var clearDue by remember(syncId) { mutableStateOf(false) }
-    var dueChanged by remember(syncId) { mutableStateOf(false) }
-    var priority by remember(syncId) { mutableIntStateOf(initialPriority) }
+    var title by rememberSaveable(syncId) { mutableStateOf(initialTitle) }
+    var dueAt by rememberSaveable(syncId) { mutableStateOf(initialDueAt) }
+    var clearDue by rememberSaveable(syncId) { mutableStateOf(false) }
+    var dueChanged by rememberSaveable(syncId) { mutableStateOf(false) }
+    var priority by rememberSaveable(syncId) { mutableIntStateOf(initialPriority) }
     val zone = ZoneId.systemDefault()
     val today = LocalDate.now(zone)
     fun startOfDay(date: LocalDate): Long =
@@ -130,6 +134,7 @@ internal fun WearTodoEditContent(
 
     val selectedDate = dueAt?.let { Instant.ofEpochMilli(it).atZone(zone).toLocalDate() }
     val fieldShape = RoundedCornerShape(12.dp)
+    val titleInputLabel = stringResource(R.string.wear_title_input_cd)
 
     ScalingLazyColumn(state = rememberScalingLazyListState()) {
         item {
@@ -139,7 +144,7 @@ internal fun WearTodoEditContent(
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).semantics { heading() },
             )
         }
         item {
@@ -162,8 +167,9 @@ internal fun WearTodoEditContent(
                         color = MaterialTheme.colors.onSurfaceVariant.copy(alpha = 0.5f),
                         shape = fieldShape,
                     )
-                    .defaultMinSize(minHeight = 40.dp)
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                    .defaultMinSize(minHeight = 48.dp)
+                    .padding(horizontal = 12.dp, vertical = 10.dp)
+                    .semantics { contentDescription = titleInputLabel },
                 decorationBox = { innerTextField ->
                     Box(contentAlignment = Alignment.CenterStart) {
                         if (title.isEmpty()) {
@@ -214,22 +220,26 @@ internal fun WearTodoEditContent(
                 dueAt = startOfDay(today.plusWeeks(1))
             },
         )
-        dueOptions.forEach { (label, selected, apply) ->
+        dueOptions.forEach { (label, isSelected, apply) ->
             item {
                 Chip(
                     onClick = apply,
                     label = { Text(stringResource(label), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    colors = if (selected) {
+                    colors = if (isSelected) {
                         ChipDefaults.primaryChipColors()
                     } else {
                         ChipDefaults.secondaryChipColors()
                     },
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp)
+                        .semantics { selected = isSelected },
                 )
             }
         }
         for (p in 0..4) {
             item {
+                val isSelected = priority == p
                 Chip(
                     onClick = { priority = p },
                     label = {
@@ -243,12 +253,15 @@ internal fun WearTodoEditContent(
                             overflow = TextOverflow.Ellipsis,
                         )
                     },
-                    colors = if (priority == p) {
+                    colors = if (isSelected) {
                         ChipDefaults.primaryChipColors()
                     } else {
                         ChipDefaults.secondaryChipColors()
                     },
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp)
+                        .semantics { selected = isSelected },
                 )
             }
         }

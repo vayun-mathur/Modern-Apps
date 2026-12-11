@@ -27,6 +27,8 @@ data class TodoListUiState(
     val bulkClearSignal: Int = 0,
     /** False until the todos DAO emits at least once, so an empty list can show a spinner. */
     val hasLoaded: Boolean = true,
+    /** Currently open task id in two-pane list-detail layout, for active-row highlighting. */
+    val activeTodoId: Long? = null,
 )
 
 /** Every method has a no-op default so a preview can render without behaviour. */

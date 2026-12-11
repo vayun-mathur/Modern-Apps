@@ -14,7 +14,7 @@ _Install: ./install todo (dev by default)._
 ## Overview
 **Purpose:** Offline task manager: lists, smart views (including Habits and Grocery), subtasks, priorities, timed due dates, repeats, reminders, natural-language quick add, widgets, calendar mirror, import/export, and E2EE sync via EverySync. A habit is a recurring task (`recurrence != null`); its completions are kept as local history so streaks survive the roll-forward.
 **Architecture / data-flow:** `ui/` (stateless `*Screen` + binding `*Page`) → `platform/TodoViewModel` / `platform/TodoEditor` → `data/TodoRepository` over Room (`Todo`, `TodoList`, `SyncSnapshot`, `HabitLog`). Pure logic lives in `domain/` (no Android): `TodoQuery` (views/sort/groups), `QuickAddParser`, `Recurrence`, `Completion`, `Habits` (streaks/rates from logged days), `Grocery` (quantity/unit parsing from titles), `Positions`, `DueDates`, `format/` (todo.txt, CSV, VTODO). `platform/TodoBackground` (started by `TodoApplication`) reacts to any data change: reminder alarms, digest, per-list channels, widgets, calendar mirror.
-**Entry points + reading order:** `Route` (`Loading` / `TodoList` / `TodoDetail` / `Settings` / dialog routes) → `Navigation.kt` → `ui/TodoShell` → `ui/TodoLoadingScreen` / `ui/TodoListPage` → `platform/TodoViewModel` → `domain/TodoQuery` → `data/TodoRepository` → `sync/RelayTodoProvider`. `Navigation` starts at `Route.Loading` (`TodoLoadingScreen`) until `TodoViewModel.hasLoaded` flips true once Room queries (todos, lists, habit logs) and startup settings (default view, showCompleted) emit, then resolves in place to `Route.TodoList(defaultView.key)`.
+**Entry points + reading order:** `Route` (`Loading` / `TodoList` / `TodoDetail` / `Settings` / dialog routes) → `Navigation.kt` → `ui/TodoShell` → `ui/TodoLoadingScreen` / `ui/TodoListPage` → `platform/TodoViewModel` → `domain/TodoQuery` → `data/TodoRepository` → `sync/RelayTodoProvider`. `Navigation` starts at `Route.Loading` (`TodoLoadingScreen`) until `TodoViewModel.hasLoaded` flips true once Room queries (todos, lists, habit logs) and startup settings (default view, showCompleted) emit, then resolves in place to `Route.TodoList(defaultView.key)`. On expanded windows (`isExpandedWidth()`), `TodoShell` shows a permanent 280dp views panel beside the two-pane list-detail `MainNavigation` (using `TodoDetailPlaceholder` until a task is selected, highlighting the active row in `TodoListScreen`, and replacing detail routes via `pushOrReplace`). `MainActivity` and `OpenOnPhoneReceiver` validate incoming launch/share/open-on-phone intents through `intents/LaunchIntentContract`.
 
 ## One APK, two form factors (phone + watch)
 This module is the single Todo APK for phones and watches: same
@@ -69,7 +69,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 ### platform/
 - TodoViewModel.kt, TodoEditor.kt, TodoListUiContract.kt, TodoEditorUiContract.kt, TodoBackground.kt, IntentRouter.kt, TodoDataTransfer.kt, AppBackupAgent.kt
 ### ui/
-- TodoLoadingScreen.kt, TodoShell.kt, TodoListPage.kt, TodoListScreen.kt, TodoDetailPage.kt, TodoDetailScreen.kt, SettingsPage.kt, SettingsScreen.kt, IntentEffect.kt
+- NavigationEntries.kt, TodoLoadingScreen.kt, TodoShell.kt, TodoDetailPlaceholder.kt, TodoListPage.kt, TodoListScreen.kt, TodoDetailPage.kt, TodoDetailScreen.kt, SettingsPage.kt, SettingsScreen.kt, IntentEffect.kt
 ### ui/dialogs/
 - ListPickerDialog.kt, ListSectionPickerDialog.kt, ListEditDialog.kt, TodoDatePickerDialog.kt, TodoTimePickerDialog.kt, DeleteTodoDialog.kt, DeleteListDialog.kt, ImportConfirmDialog.kt (stateless dialog content for the dialog routes)
 ### sync/
@@ -80,7 +80,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - data/WearTodoStore.kt — watch cache (catalog, pages, pending ops)
 - platform/FormFactor.kt — watch detection (`FEATURE_WATCH`)
 ### notifications/ widget/ service/ intents/
-- ReminderScheduler, ReminderReceiver, ReminderActionReceiver, BootReceiver, DigestScheduler; TodayWidget, QuickAddWidget; QuickAddTileService; Get/Insert/CompleteTodoIntent (openassistant tools)
+- ReminderScheduler, ReminderReceiver, ReminderActionReceiver, BootReceiver, DigestScheduler; TodayWidget, QuickAddWidget; QuickAddTileService; LaunchIntentContract (MainActivity/OpenOnPhoneReceiver intent validation), Get/Insert/CompleteTodoIntent (openassistant tools)
 
 ## Verify (this module only)
 ```

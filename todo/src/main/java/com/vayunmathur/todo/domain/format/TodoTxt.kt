@@ -56,7 +56,12 @@ object TodoTxt {
     }
 
     fun parse(text: String, zone: TimeZone): List<ImportedTask> =
-        text.removePrefix("\uFEFF").lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.map { parseLine(it, zone) }.toList()
+        text.removePrefix("\uFEFF")
+            .lineSequence()
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .map { parseLine(it, zone) }
+            .toList()
 
     private fun parseLine(line: String, zone: TimeZone): ImportedTask {
         val words = line.split(Regex("\\s+")).toMutableList()
@@ -134,8 +139,10 @@ object TodoTxt {
         val count = n.toIntOrNull()?.coerceIn(1, MAX_REC_INTERVAL) ?: return null
         val r = when {
             strict.isEmpty() && unit == "d" -> Recurrence.AfterCompletion(count)
-            strict.isEmpty() && unit == "w" ->
-                Recurrence.AfterCompletion((count.toLong() * DAYS_PER_WEEK).coerceAtMost(MAX_REC_INTERVAL.toLong()).toInt())
+            strict.isEmpty() && unit == "w" -> {
+                val days = (count.toLong() * DAYS_PER_WEEK).coerceAtMost(MAX_REC_INTERVAL.toLong()).toInt()
+                Recurrence.AfterCompletion(days)
+            }
             unit == "d" -> Recurrence.Daily(count)
             unit == "w" -> Recurrence.Weekly(count)
             unit == "m" -> Recurrence.Monthly(count)

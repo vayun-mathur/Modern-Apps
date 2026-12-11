@@ -15,6 +15,7 @@ import com.vayunmathur.todo.R
 import com.vayunmathur.todo.data.Todo
 import com.vayunmathur.todo.domain.DueDates
 import com.vayunmathur.todo.domain.Recurrence
+import kotlinx.coroutines.CancellationException
 import kotlinx.datetime.TimeZone
 
 /**
@@ -54,6 +55,8 @@ object CalendarMirror {
             }
             val calendarId = findCalendar(context) ?: createCalendar(context) ?: return
             write(context, calendarId, todos.filter { it.isMirrored() })
+        } catch (ce: CancellationException) {
+            throw ce
         } catch (e: Exception) {
             Log.error(TAG, "reconcile failed", e)
         }
@@ -83,7 +86,7 @@ object CalendarMirror {
         val ops = ArrayList<ContentProviderOperation>()
         val zone = TimeZone.currentSystemDefault()
         for (todo in wanted) {
-            val values = eventValues(todo, calendarId, zone)
+            val values = eventValues(todo, calendarId, zone) ?: continue
             val fingerprint = values.getAsString(Events.SYNC_DATA1)
             val current = existing.remove(todo.syncId)
             when {
@@ -101,8 +104,8 @@ object CalendarMirror {
     }
 
     /** Calendar rules: all-day events are UTC midnights; recurring events use DURATION, not DTEND. */
-    private fun eventValues(todo: Todo, calendarId: Long, zone: TimeZone): ContentValues {
-        val due = todo.dueAt!!
+    private fun eventValues(todo: Todo, calendarId: Long, zone: TimeZone): ContentValues? {
+        val due = todo.dueAt ?: return null
         val start = if (todo.dueAllDay) DueDates.startOfDay(DueDates.localDate(due, zone), TimeZone.UTC) else due
         // Pass the due date so mirror-originated rules encode todo's
         // clamp-to-month-end semantics (see Recurrence.toRRule).

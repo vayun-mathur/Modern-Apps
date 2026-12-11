@@ -29,18 +29,23 @@ class TodoDataTransfer(private val context: Context, private val repo: TodoRepos
             ExportFormat.CSV -> TodoCsv.export(source, zone)
             ExportFormat.ICALENDAR -> VTodo.export(source, zone)
         }
-        context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(text.toByteArray(Charsets.UTF_8)) }
+        val stream = context.contentResolver.openOutputStream(uri, "wt")
+            ?: throw java.io.IOException("Unable to open output stream for $uri")
+        stream.use { it.write(text.toByteArray(Charsets.UTF_8)) }
     }
 
     /** Reads a file and picks the format from its content. */
     fun read(uri: Uri): List<ImportedTask> {
-        val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: ByteArray(0)
+        val stream = context.contentResolver.openInputStream(uri)
+            ?: throw java.io.IOException("Unable to open input stream for $uri")
+        val bytes = stream.use { it.readBytes() }
         val text = bytes.toString(Charsets.UTF_8).removePrefix("\uFEFF")
         val zone = TimeZone.currentSystemDefault()
         val firstLine = text.lineSequence().firstOrNull().orEmpty().trimStart()
+        val isCsv = firstLine.startsWith("Title,", true) || firstLine.startsWith("\"Title\",", true)
         return when {
             text.contains("BEGIN:VCALENDAR", ignoreCase = true) -> VTodo.parse(text, zone)
-            firstLine.startsWith("Title,", true) || firstLine.startsWith("\"Title\",", true) -> TodoCsv.parse(text, zone)
+            isCsv -> TodoCsv.parse(text, zone)
             else -> TodoTxt.parse(text, zone)
         }.filter { it.title.isNotBlank() }
     }

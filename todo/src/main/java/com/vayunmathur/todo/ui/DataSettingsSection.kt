@@ -1,19 +1,17 @@
 package com.vayunmathur.todo.ui
 
+import android.content.ActivityNotFoundException
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.SettingsRow
-import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.rememberMessenger
 import com.vayunmathur.todo.R
 import com.vayunmathur.todo.domain.format.ExportFormat
@@ -24,10 +22,11 @@ import kotlinx.coroutines.launch
 @Composable
 fun DataSettingsSection(viewModel: TodoViewModel, onOpenImportConfirm: () -> Unit = {}) {
     val messenger = rememberMessenger()
-    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val exported = stringResource(R.string.export_done)
     val nothing = stringResource(R.string.import_nothing)
+    val importFailed = stringResource(R.string.import_failed)
+    val noFilePicker = stringResource(R.string.file_picker_unavailable)
 
     val launchers = ExportFormat.entries.associateWith { format ->
         rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(format.mimeType)) { uri ->
@@ -38,11 +37,13 @@ fun DataSettingsSection(viewModel: TodoViewModel, onOpenImportConfirm: () -> Uni
         uri ?: return@rememberLauncherForActivityResult
         scope.launch {
             val tasks = viewModel.readImport(uri)
-            if (tasks.isEmpty()) {
-                messenger.show(nothing)
-            } else {
-                viewModel.setImportPreview(tasks)
-                onOpenImportConfirm()
+            when {
+                tasks == null -> messenger.show(importFailed)
+                tasks.isEmpty() -> messenger.show(nothing)
+                else -> {
+                    viewModel.setImportPreview(tasks)
+                    onOpenImportConfirm()
+                }
             }
         }
     }
@@ -51,16 +52,28 @@ fun DataSettingsSection(viewModel: TodoViewModel, onOpenImportConfirm: () -> Uni
     SettingsRow(
         title = stringResource(R.string.import_tasks),
         supportingText = stringResource(R.string.import_summary),
-        onClick = { importLauncher.launch(arrayOf("text/*", "application/octet-stream")) },
+        onClick = {
+            try {
+                importLauncher.launch(arrayOf("text/*", "application/octet-stream"))
+            } catch (e: ActivityNotFoundException) {
+                Log.error(TAG, "document picker not found for import", e)
+                messenger.show(noFilePicker)
+            }
+        },
     )
     ExportFormat.entries.forEach { format ->
         SettingsRow(
             title = stringResource(exportLabel(format)),
-            onClick = { launchers.getValue(format).launch("tasks.${format.extension}") },
+            onClick = {
+                try {
+                    launchers.getValue(format).launch("tasks.${format.extension}")
+                } catch (e: ActivityNotFoundException) {
+                    Log.error(TAG, "document picker not found for export", e)
+                    messenger.show(noFilePicker)
+                }
+            },
         )
     }
-
-
 }
 
 private fun exportLabel(format: ExportFormat) = when (format) {
@@ -68,3 +81,5 @@ private fun exportLabel(format: ExportFormat) = when (format) {
     ExportFormat.CSV -> R.string.export_csv
     ExportFormat.ICALENDAR -> R.string.export_ics
 }
+
+private const val TAG = "DataSettingsSection"

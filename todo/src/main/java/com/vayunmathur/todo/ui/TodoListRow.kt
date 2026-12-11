@@ -1,11 +1,16 @@
 package com.vayunmathur.todo.ui
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.vayunmathur.library.ui.Haptics
@@ -40,7 +45,7 @@ fun LazyItemScope.TodoListRow(
 ) {
     val id = row.todo.id
     val dragging = reorder?.drag?.draggingKey == id
-    val itemModifier = if (dragging && reorder != null) {
+    val itemModifier = if (dragging) {
         Modifier.zIndex(1f).graphicsLayer { translationY = reorder.drag.draggingItemTranslation }
     } else {
         itemMotion()
@@ -50,10 +55,34 @@ fun LazyItemScope.TodoListRow(
     val downLabel = stringResource(R.string.action_move_down)
     val deleteLabel = stringResource(R.string.delete)
     val a11y = buildList {
-        add(CustomAccessibilityAction(toggleLabel) { handlers.onToggle(row); true })
-        add(CustomAccessibilityAction(deleteLabel) { handlers.onDelete(row); true })
-        handlers.onMoveUp?.let { up -> add(CustomAccessibilityAction(upLabel) { up(row); true }) }
-        handlers.onMoveDown?.let { down -> add(CustomAccessibilityAction(downLabel) { down(row); true }) }
+        add(
+            CustomAccessibilityAction(toggleLabel) {
+                handlers.onToggle(row)
+                true
+            },
+        )
+        add(
+            CustomAccessibilityAction(deleteLabel) {
+                handlers.onDelete(row)
+                true
+            },
+        )
+        handlers.onMoveUp?.let { up ->
+            add(
+                CustomAccessibilityAction(upLabel) {
+                    up(row)
+                    true
+                },
+            )
+        }
+        handlers.onMoveDown?.let { down ->
+            add(
+                CustomAccessibilityAction(downLabel) {
+                    down(row)
+                    true
+                },
+            )
+        }
     }
     val callbacks = TodoRowCallbacks(
         onToggle = { handlers.onToggle(row) },
@@ -78,6 +107,8 @@ fun LazyItemScope.TodoListRow(
                     elevation = elevation,
                     callbacks = callbacks,
                     grocery = display.grocery,
+                    selectionMode = display.selectionMode,
+                    active = display.active,
                     trailing = if (reorder != null && !display.selectionMode) {
                         { DragHandle(reorder, id, haptics) }
                     } else {
@@ -90,7 +121,7 @@ fun LazyItemScope.TodoListRow(
     if (reorder != null) {
         ReorderableItem(reorder.drag, key = id, modifier = itemModifier, content = content)
     } else {
-        androidx.compose.foundation.layout.Box(itemModifier) { content(false) }
+        Box(itemModifier) { content(false) }
     }
 }
 
@@ -103,19 +134,26 @@ data class TodoRowDisplay(
     val selectionMode: Boolean,
     /** True in the Grocery view: strip quantities from titles and chip them in the meta line. */
     val grocery: Boolean = false,
+    /** True when this task is currently open in the two-pane detail view. */
+    val active: Boolean = false,
 )
 
 @Composable
 private fun DragHandle(reorder: TodoReorderState, key: Long, haptics: Haptics) {
+    val dragLabel = stringResource(R.string.action_drag_reorder)
     // Not a button: the reorder modifier owns the drag gesture, so the grip
     // is a plain container rather than a tappable IconButton with no click.
-    androidx.compose.foundation.layout.Box(
-        modifier = Modifier.reorderDragHandle(
-            reorderState = reorder.drag,
-            key = key,
-            onDragStarted = { haptics.longPress() },
-            onDragStopped = { haptics.confirm() },
-        ),
+    Box(
+        modifier = Modifier
+            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+            .semantics { contentDescription = dragLabel }
+            .reorderDragHandle(
+                reorderState = reorder.drag,
+                key = key,
+                onDragStarted = { haptics.longPress() },
+                onDragStopped = { haptics.confirm() },
+            ),
+        contentAlignment = Alignment.Center,
     ) {
         IconDragHandle()
     }

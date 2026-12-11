@@ -1,8 +1,8 @@
 package com.vayunmathur.todo.ui
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -14,6 +14,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.HorizontalDivider
@@ -57,11 +61,12 @@ interface DrawerActions {
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ViewDrawerContent(state: DrawerUiState, actions: DrawerActions, modifier: Modifier = Modifier) {
+    val editListLabel = stringResource(R.string.edit_list)
     Column(modifier.verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 16.dp)) {
         Text(
             stringResource(R.string.app_name),
             style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).semantics { heading() },
         )
         TodoView.smartViews.forEach { view ->
             val count = state.counts[view]
@@ -84,7 +89,20 @@ fun ViewDrawerContent(state: DrawerUiState, actions: DrawerActions, modifier: Mo
                 onClick = { actions.select(view) },
                 icon = { ListIcon(list.icon, tint = tint) },
                 badge = state.counts[view]?.takeIf { it > 0 }?.let { { Text(it.toString()) } },
-                modifier = Modifier.combinedClickable(onClick = { actions.select(view) }, onLongClick = { actions.editList(list) }),
+                modifier = Modifier
+                    .combinedClickable(
+                        onClick = { actions.select(view) },
+                        onLongClick = { actions.editList(list) },
+                        onLongClickLabel = editListLabel,
+                    )
+                    .semantics {
+                        customActions = listOf(
+                            CustomAccessibilityAction(editListLabel) {
+                                actions.editList(list)
+                                true
+                            },
+                        )
+                    },
             )
         }
         NavigationDrawerItem(
@@ -132,7 +150,7 @@ private fun SectionLabel(text: String) {
         text,
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).semantics { heading() },
     )
 }
 

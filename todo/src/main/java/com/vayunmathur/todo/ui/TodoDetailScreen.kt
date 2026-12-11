@@ -12,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -19,6 +20,9 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextDecoration
@@ -55,12 +59,15 @@ import com.vayunmathur.todo.platform.TodoUiState
 @Composable
 fun TodoDetailScreen(state: TodoUiState, actions: TodoActions) {
     val todo = state.todo
-    var menu by remember { mutableStateOf(false) }
+    var menu by rememberSaveable { mutableStateOf(false) }
     val titleFocus = remember { FocusRequester() }
     LaunchedEffect(state.isNew) { if (state.isNew) titleFocus.requestFocus() }
     val notes = key(todo.syncId) {
-        rememberOdfMarkdownEditorController(initialMarkdown = todo.notes) { md -> actions.update { it.copy(notes = md) } }
+        rememberOdfMarkdownEditorController(initialMarkdown = todo.notes) { md ->
+            actions.update { it.copy(notes = md) }
+        }
     }
+    val checkboxLabel = stringResource(if (todo.done) R.string.action_mark_not_done else R.string.action_mark_done)
 
     DetailScaffold(
         title = stringResource(R.string.todo_details),
@@ -99,7 +106,12 @@ fun TodoDetailScreen(state: TodoUiState, actions: TodoActions) {
             Checkbox(
                 checked = todo.done,
                 onCheckedChange = { actions.setDone(it) },
-                colors = if (tint != null) CheckboxDefaults.colors(uncheckedColor = tint, checkedColor = tint) else CheckboxDefaults.colors(),
+                modifier = Modifier.semantics { contentDescription = checkboxLabel },
+                colors = if (tint != null) {
+                    CheckboxDefaults.colors(uncheckedColor = tint, checkedColor = tint)
+                } else {
+                    CheckboxDefaults.colors()
+                },
             )
             TextField(
                 value = todo.title,
@@ -127,7 +139,7 @@ fun TodoDetailScreen(state: TodoUiState, actions: TodoActions) {
             stringResource(R.string.todo_notes),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp).semantics { heading() },
         )
         OdfMarkdownEditorField(
             controller = notes,
@@ -146,5 +158,4 @@ fun TodoDetailScreen(state: TodoUiState, actions: TodoActions) {
         }
         if (!state.isNew) EditorMetaFooter(todo, Modifier.padding(vertical = 16.dp))
     }
-
 }

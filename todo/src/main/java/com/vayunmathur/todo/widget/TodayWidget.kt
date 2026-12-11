@@ -34,6 +34,7 @@ import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.padding
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.widgets.MaWidget
 import com.vayunmathur.todo.MainActivity
 import com.vayunmathur.todo.R
@@ -44,9 +45,10 @@ import com.vayunmathur.todo.domain.TodoQuery
 import com.vayunmathur.todo.domain.TodoView
 import com.vayunmathur.todo.notifications.ReminderNotifications
 import com.vayunmathur.todo.platform.IntentRouter
-import kotlinx.datetime.TimeZone
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.TimeZone
 
 /** Open tasks due today or overdue, as the Today view shows them. */
 data class TodayWidgetData(val rows: List<TodayWidgetRow>)
@@ -158,20 +160,35 @@ internal fun quickAddIntent(context: Context) =
 
 /** Checking a task off in the widget; the widget refreshes from the data change. */
 class CompleteTaskAction : ActionCallback {
-    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+    // Broad catch: a widget action failure must be logged rather than crashing the widget host.
+    @Suppress("TooGenericExceptionCaught")
+    override suspend fun onAction(
+        context: Context,
+        glanceId: GlanceId,
+        parameters: ActionParameters,
+    ) {
         val syncId = parameters[SYNC_ID] ?: return
-        val repo = TodoRepository.get(context)
-        val todo: Todo? = repo.getBySyncId(syncId)
-        if (todo != null && !todo.done && !todo.deleted) {
-            repo.setDone(todo, true)
+        try {
+            val repo = TodoRepository.get(context)
+            withContext(repo.io) {
+                val todo: Todo? = repo.getBySyncId(syncId)
+                if (todo != null && !todo.done && !todo.deleted) {
+                    repo.setDone(todo, true)
+                }
+            }
+            // Refresh directly: TodoBackground may not be alive in this
+            // (widget-host) process, and stale done/deleted rows must also clear.
+            TodayWidget().updateAll(context)
+        } catch (ce: CancellationException) {
+            throw ce
+        } catch (e: Exception) {
+            Log.error(TAG, "widget complete action failed for $syncId", e)
         }
-        // Refresh directly: TodoBackground may not be alive in this
-        // (widget-host) process, and stale done/deleted rows must also clear.
-        TodayWidget().updateAll(context)
     }
 
     /** Action parameter key carrying the sync id of the task to complete from the widget. */
     companion object {
+        private const val TAG = "CompleteTaskAction"
         val SYNC_ID = ActionParameters.Key<String>("sync_id")
     }
 }

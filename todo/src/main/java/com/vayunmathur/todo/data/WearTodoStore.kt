@@ -15,10 +15,12 @@ import com.vayunmathur.todo.domain.DueDates
 import com.vayunmathur.todo.domain.Reminders
 import com.vayunmathur.todo.service.TodoTileService
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -53,6 +55,7 @@ class WearTodoStore internal constructor(
     private val onPendingQueued: () -> Unit = {},
 ) {
 
+    /** Singleton access and id generation for the watch cache. */
     companion object {
         private const val TAG = "WearTodoStore"
 
@@ -86,7 +89,10 @@ class WearTodoStore internal constructor(
 
     private val lock = Any()
     private val persistDispatcher = ioDispatcher.limitedParallelism(1)
-    private val persistScope = CoroutineScope(SupervisorJob() + persistDispatcher)
+    private val exceptionHandler = CoroutineExceptionHandler { _, throwable ->
+        Log.error(TAG, "persist coroutine failed", throwable)
+    }
+    private val persistScope = CoroutineScope(SupervisorJob() + persistDispatcher + exceptionHandler)
 
     private val _catalog = MutableStateFlow(loadCatalog())
     private val _pages = MutableStateFlow(loadPages())
@@ -131,7 +137,8 @@ class WearTodoStore internal constructor(
             // view so shifted rows cannot duplicate across slices; duplicate replays with
             // the same generatedAtMillis keep cached higher slices intact. Also drop any
             // slice whose offset now lies at or past totalCount.
-            val newerOffsetZero = page.offset == 0 && (existing == null || page.generatedAtMillis > existing.generatedAtMillis)
+            val newerOffsetZero =
+                page.offset == 0 && (existing == null || page.generatedAtMillis > existing.generatedAtMillis)
             val pruned = _pages.value.filterValues { slice ->
                 if (slice.pageKey != page.pageKey) return@filterValues true
                 if (newerOffsetZero && slice.offset > 0) return@filterValues false
@@ -297,24 +304,39 @@ class WearTodoStore internal constructor(
         withContext(persistDispatcher) {}
     }
 
+    /** Cancel background persistence for disposable test instances. */
+    internal fun close() {
+        persistScope.cancel()
+    }
+
     private fun pageKey(pageKey: String, offset: Int) = "$pageKey@$offset"
 
-    private fun loadCatalog(): WearTodoCatalog = runCatching {
-        WearTodoProtocol.json.decodeFromString<WearTodoCatalog>(catalogFile.readText())
-    }.getOrDefault(WearTodoCatalog())
+    private fun loadCatalog(): WearTodoCatalog =
+        loadJsonOrDefault(catalogFile, WearTodoCatalog()) {
+            WearTodoProtocol.json.decodeFromString<WearTodoCatalog>(it)
+        }
 
-    private fun loadPages(): Map<String, WearTodoPage> = runCatching {
-        WearTodoProtocol.json.decodeFromString<Map<String, WearTodoPage>>(pagesFile.readText())
-    }.getOrDefault(emptyMap())
+    private fun loadPages(): Map<String, WearTodoPage> =
+        loadJsonOrDefault(pagesFile, emptyMap()) {
+            WearTodoProtocol.json.decodeFromString<Map<String, WearTodoPage>>(it)
+        }
 
-    private fun loadPending(): List<WearTodoOp> = runCatching {
-        WearTodoProtocol.json.decodeFromString<List<WearTodoOp>>(pendingFile.readText())
-    }.getOrDefault(emptyList())
+    private fun loadPending(): List<WearTodoOp> =
+        loadJsonOrDefault(pendingFile, emptyList()) {
+            WearTodoProtocol.json.decodeFromString<List<WearTodoOp>>(it)
+        }
+
+    private fun <T> loadJsonOrDefault(file: File, default: T, decode: (String) -> T): T {
+        if (!file.exists()) return default
+        return runCatching { decode(file.readText()) }
+            .onFailure { Log.error(TAG, "corrupt or unreadable ${file.name}; using default", it) }
+            .getOrDefault(default)
+    }
 
     private fun enqueuePersist(file: File, text: String) {
         persistScope.launch {
             if (!AtomicJsonFile.writeTextAtomic(file, text)) {
-                runCatching { Log.status(TAG, "persist ${file.name} failed") }
+                Log.error(TAG, "persist ${file.name} failed")
             }
         }
     }

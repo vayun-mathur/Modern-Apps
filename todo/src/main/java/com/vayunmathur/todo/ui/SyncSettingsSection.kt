@@ -5,9 +5,11 @@ import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import com.vayunmathur.library.ui.ExternalIntents
 import com.vayunmathur.library.ui.SettingsDivider
 import com.vayunmathur.library.ui.SettingsRow
 import com.vayunmathur.library.ui.SettingsSection
@@ -36,12 +38,14 @@ fun SyncSettingsSection(
                 when {
                     !on -> onCalendarMirror(false)
                     CalendarMirror.hasPermission(context) -> onCalendarMirror(true)
-                    else -> permission.launch(arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR))
+                    else -> permission.launch(
+                        arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR),
+                    )
                 }
             },
         )
         val status = syncStatus(lastSyncAt)
-        val launch = context.packageManager.getLaunchIntentForPackage(EVERYSYNC)
+        val launch = remember(context) { context.packageManager.getLaunchIntentForPackage(EVERYSYNC) }
         SettingsRow(
             title = stringResource(R.string.settings_everysync),
             supportingText = if (status == null) {
@@ -53,7 +57,9 @@ fun SyncSettingsSection(
                 ).joinToString(" · ")
             },
             enabled = launch != null,
-            onClick = { launch?.let { context.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } },
+            onClick = {
+                launch?.let { ExternalIntents.launch(context, Intent(it).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            },
         )
     }
     SettingsDivider()

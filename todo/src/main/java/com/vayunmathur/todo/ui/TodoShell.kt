@@ -13,9 +13,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.library.ui.ModalDrawerSheet
 import com.vayunmathur.library.ui.ModalNavigationDrawer
 import com.vayunmathur.library.ui.Surface
+import com.vayunmathur.library.ui.VerticalDivider
 import com.vayunmathur.library.ui.isExpandedWidth
 import com.vayunmathur.library.util.NavBackStack
-import com.vayunmathur.todo.R
 import com.vayunmathur.todo.Route
 import com.vayunmathur.todo.data.TodoList
 import com.vayunmathur.todo.domain.TodoView
@@ -49,8 +49,15 @@ fun TodoShell(
             backStack.reset(Route.TodoList(view.key))
             shell.closeDrawer()
         }
-        override fun newList() { backStack.add(Route.ListEditDialog()) }
-        override fun editList(list: TodoList) { backStack.add(Route.ListEditDialog(list.syncId)) }
+
+        override fun newList() {
+            backStack.add(Route.ListEditDialog())
+        }
+
+        override fun editList(list: TodoList) {
+            backStack.add(Route.ListEditDialog(list.syncId))
+        }
+
         override fun openSettings() {
             backStack.add(Route.Settings)
             shell.closeDrawer()
@@ -62,6 +69,7 @@ fun TodoShell(
     if (wide) {
         Row {
             Surface(Modifier.width(PANEL).fillMaxHeight()) { ViewDrawerContent(state, actions) }
+            VerticalDivider()
             Box(Modifier.weight(1f).fillMaxHeight()) { content() }
         }
     } else {
@@ -71,7 +79,6 @@ fun TodoShell(
             content = content,
         )
     }
-
 }
 
 private val PANEL = 280.dp

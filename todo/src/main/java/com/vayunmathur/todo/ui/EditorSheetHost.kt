@@ -5,7 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -85,7 +85,7 @@ private fun StartDateDialog(startAt: Long?, onSet: (Long?) -> Unit, onDismiss: (
         TodoDatePickerDialog(initial = null, onConfirm = onSet, onDismiss = onDismiss)
         return
     }
-    var picking by remember { mutableStateOf(false) }
+    var picking by rememberSaveable { mutableStateOf(false) }
     if (picking) {
         TodoDatePickerDialog(initial = startAt, onConfirm = onSet, onDismiss = onDismiss)
         return

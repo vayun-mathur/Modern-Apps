@@ -3,10 +3,14 @@ package com.vayunmathur.todo.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.library.ui.DropdownMenu
 import com.vayunmathur.library.ui.DropdownMenuItem
@@ -21,7 +25,6 @@ import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TopAppBar
 import com.vayunmathur.todo.R
 import com.vayunmathur.todo.data.Todo
-import com.vayunmathur.todo.data.TodoList
 import com.vayunmathur.todo.domain.DueShortcuts
 
 /** What the selection bar can do to the selected tasks. */
@@ -44,8 +47,8 @@ interface BulkActions {
 /** Top bar shown while tasks are selected. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BulkActionBar(count: Int, lists: List<TodoList>, actions: BulkActions) {
-    var menu by remember { mutableStateOf(false) }
+fun BulkActionBar(count: Int, actions: BulkActions) {
+    var menu by rememberSaveable { mutableStateOf(false) }
 
     TopAppBar(
         title = {
@@ -53,6 +56,7 @@ fun BulkActionBar(count: Int, lists: List<TodoList>, actions: BulkActions) {
                 pluralStringResource(R.plurals.selected_count, count, count),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
         },
         navigationIcon = { IconButton(onClick = actions::clear) { IconClose() } },
@@ -62,10 +66,13 @@ fun BulkActionBar(count: Int, lists: List<TodoList>, actions: BulkActions) {
             IconButton(onClick = { menu = true }) { IconMoreVert() }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 val item: @Composable (Int, () -> Unit) -> Unit = { label, onClick ->
-                    DropdownMenuItem(text = { Text(stringResource(label)) }, onClick = {
-                        menu = false
-                        onClick()
-                    })
+                    DropdownMenuItem(
+                        text = { Text(stringResource(label)) },
+                        onClick = {
+                            menu = false
+                            onClick()
+                        },
+                    )
                 }
                 item(R.string.select_all, actions::selectAll)
                 item(R.string.move_to) { actions.openMovePicker() }
@@ -76,16 +83,18 @@ fun BulkActionBar(count: Int, lists: List<TodoList>, actions: BulkActions) {
                 item(R.string.pick_date) { actions.openDatePicker() }
                 HorizontalDivider()
                 for (p in 1..Todo.PRIORITY_MAX) {
-                    DropdownMenuItem(text = { Text(stringResource(R.string.priority_n, p)) }, onClick = {
-                        menu = false
-                        actions.setPriority(p)
-                    })
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.priority_n, p)) },
+                        onClick = {
+                            menu = false
+                            actions.setPriority(p)
+                        },
+                    )
                 }
                 item(R.string.no_priority) { actions.setPriority(Todo.PRIORITY_NONE) }
             }
         },
     )
-
 }
 
 private val DueShortcuts.label: Int

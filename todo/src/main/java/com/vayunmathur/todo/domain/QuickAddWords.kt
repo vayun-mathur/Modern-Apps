@@ -77,7 +77,8 @@ internal object RecurrenceWords {
         return when (unit) {
             DateTimeUnit.DAY -> if (afterCompletion) Recurrence.AfterCompletion(clamped) else Recurrence.Daily(clamped)
             DateTimeUnit.WEEK -> if (afterCompletion) {
-                Recurrence.AfterCompletion((clamped.toLong() * DAYS_PER_WEEK).coerceAtMost(MAX_INTERVAL.toLong()).toInt())
+                val days = (clamped.toLong() * DAYS_PER_WEEK).coerceAtMost(MAX_INTERVAL.toLong()).toInt()
+                Recurrence.AfterCompletion(days)
             } else {
                 Recurrence.Weekly(clamped)
             }

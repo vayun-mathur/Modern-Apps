@@ -53,7 +53,15 @@ class WearMetadataPreviews {
     @Composable
     fun Preview2PageRound() {
         RoundPreview {
-            WearTodoPageContent(title = "Today", tasks = fixtureTasks, slicesEmpty = false, hasMore = false, onOpenTask = {}, onQuickAdd = {}, onLoadMore = {}, onBack = {})
+            WearTodoPageContent(
+                title = "Today",
+                tasks = fixtureTasks,
+                slicesEmpty = false,
+                hasMore = false,
+                onOpenTask = {},
+                onQuickAdd = {},
+                onLoadMore = {},
+            )
         }
     }
 
@@ -62,7 +70,14 @@ class WearMetadataPreviews {
     @Composable
     fun Preview3TaskRound() {
         RoundPreview {
-            WearTodoTaskContent(task = fixtureTasks[0], onToggleSubtask = { _, _ -> }, onSetDone = { _, _ -> }, onSnooze = { _, _ -> }, onEdit = {}, onConfirmDelete = {}, onBack = {})
+            WearTodoTaskContent(
+                task = fixtureTasks[0],
+                onToggleSubtask = { _, _ -> },
+                onSetDone = { _, _ -> },
+                onSnooze = { _, _ -> },
+                onEdit = {},
+                onConfirmDelete = {},
+            )
         }
     }
 

@@ -1,9 +1,11 @@
 package com.vayunmathur.todo
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.xr.ui.SpatialAppHost
 import com.vayunmathur.todo.data.TodoRepository
@@ -30,7 +32,11 @@ class MainActivity : MaActivity() {
         routedToWear = FormFactor.isWatch(this)
         super.onCreate(savedInstanceState)
         if (routedToWear) {
-            startActivity(Intent(this, WearMainActivity::class.java))
+            try {
+                startActivity(Intent(this, WearMainActivity::class.java))
+            } catch (e: ActivityNotFoundException) {
+                Log.error(TAG, "WearMainActivity launch failed", e)
+            }
             finish()
         }
     }
@@ -54,6 +60,7 @@ class MainActivity : MaActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (routedToWear) return
         IntentRouter.handle(intent)
     }
 
@@ -66,5 +73,9 @@ class MainActivity : MaActivity() {
         SpatialAppHost {
             Navigation(todoViewModel)
         }
+    }
+
+    private companion object {
+        const val TAG = "MainActivity"
     }
 }

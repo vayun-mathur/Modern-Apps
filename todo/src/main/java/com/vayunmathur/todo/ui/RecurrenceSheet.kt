@@ -6,19 +6,27 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -35,25 +43,29 @@ import com.vayunmathur.library.ui.Switch
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.todo.R
 import com.vayunmathur.todo.domain.Recurrence
-import java.time.format.TextStyle
-import androidx.compose.ui.platform.LocalConfiguration
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.isoDayNumber
+import java.time.format.TextStyle
 
 private enum class Unit4 { DAYS, WEEKS, MONTHS, YEARS }
+
+private val DayOfWeekSetSaver = Saver<Set<DayOfWeek>, IntArray>(
+    save = { set -> set.map { it.ordinal }.toIntArray() },
+    restore = { arr -> arr.toList().mapNotNull { DayOfWeek.entries.getOrNull(it) }.toSet() },
+)
 
 /** Preset repeats plus a custom editor (interval, unit, weekdays, last day, from completion). */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun RecurrenceSheet(current: Recurrence?, onSet: (Recurrence) -> Unit, onDismiss: () -> Unit) {
-    var custom by remember { mutableStateOf(false) }
+    var custom by rememberSaveable { mutableStateOf(false) }
     ModalBottomSheet(onDismissRequest = onDismiss) {
         if (!custom) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
                 Text(
                     stringResource(R.string.repeat_how_often),
                     style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp).semantics { heading() },
                 )
                 val weekdays = Recurrence.Weekly(1, DayOfWeek.entries.take(WORKDAYS).toSet())
                 val presets = listOf(
@@ -77,7 +89,9 @@ fun RecurrenceSheet(current: Recurrence?, onSet: (Recurrence) -> Unit, onDismiss
                     )
                 }
                 ListItem(
-                    headlineContent = { Text(stringResource(R.string.custom), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    headlineContent = {
+                        Text(stringResource(R.string.custom), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    },
                     supportingContent = current?.takeIf { it !in presets }?.let {
                         { Text(recurrenceLabel(it), maxLines = 1, overflow = TextOverflow.Ellipsis) }
                     },
@@ -93,8 +107,8 @@ fun RecurrenceSheet(current: Recurrence?, onSet: (Recurrence) -> Unit, onDismiss
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CustomRecurrence(current: Recurrence?, onSet: (Recurrence) -> Unit) {
-    var interval by remember(current) { mutableStateOf((current?.interval ?: 1).toString()) }
-    var unit by remember(current) {
+    var interval by rememberSaveable(current) { mutableStateOf((current?.interval ?: 1).toString()) }
+    var unit by rememberSaveable(current) {
         mutableStateOf(
             when (current) {
                 is Recurrence.Weekly -> Unit4.WEEKS
@@ -104,9 +118,13 @@ private fun CustomRecurrence(current: Recurrence?, onSet: (Recurrence) -> Unit) 
             },
         )
     }
-    var days by remember(current) { mutableStateOf((current as? Recurrence.Weekly)?.days.orEmpty()) }
-    var lastDay by remember(current) { mutableStateOf((current as? Recurrence.Monthly)?.dayOfMonth == Recurrence.LAST_DAY) }
-    var fromCompletion by remember(current) { mutableStateOf(current is Recurrence.AfterCompletion) }
+    var days by rememberSaveable(current, stateSaver = DayOfWeekSetSaver) {
+        mutableStateOf((current as? Recurrence.Weekly)?.days.orEmpty())
+    }
+    var lastDay by rememberSaveable(current) {
+        mutableStateOf((current as? Recurrence.Monthly)?.dayOfMonth == Recurrence.LAST_DAY)
+    }
+    var fromCompletion by rememberSaveable(current) { mutableStateOf(current is Recurrence.AfterCompletion) }
     val parsedInterval = interval.toIntOrNull()?.takeIf { it >= 1 }
     val n = (parsedInterval ?: 1).coerceIn(1, MAX_INTERVAL)
 
@@ -126,17 +144,24 @@ private fun CustomRecurrence(current: Recurrence?, onSet: (Recurrence) -> Unit) 
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Unit4.entries.forEach { u ->
-                FilterChip(selected = unit == u, onClick = { unit = u }, label = { Text(stringResource(unitLabel(u))) })
+                FilterChip(
+                    selected = unit == u,
+                    onClick = { unit = u },
+                    label = { Text(stringResource(unitLabel(u))) },
+                )
             }
         }
         if (unit == Unit4.WEEKS && !fromCompletion) {
             val locale = LocalConfiguration.current.locales[0]
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 DayOfWeek.entries.forEach { d ->
+                    val javaDay = java.time.DayOfWeek.of(d.isoDayNumber)
+                    val fullName = javaDay.getDisplayName(TextStyle.FULL, locale)
                     FilterChip(
                         selected = d in days,
                         onClick = { days = if (d in days) days - d else days + d },
-                        label = { Text(java.time.DayOfWeek.of(d.isoDayNumber).getDisplayName(TextStyle.NARROW, locale)) },
+                        modifier = Modifier.semantics { contentDescription = fullName },
+                        label = { Text(javaDay.getDisplayName(TextStyle.NARROW, locale)) },
                     )
                 }
             }
@@ -180,9 +205,14 @@ private fun CustomRecurrence(current: Recurrence?, onSet: (Recurrence) -> Unit) 
 
 @Composable
 private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        modifier = Modifier
+            .heightIn(min = 48.dp)
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onChange),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Text(label, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        Switch(checked = checked, onCheckedChange = onChange)
+        Switch(checked = checked, onCheckedChange = null)
     }
 }
 

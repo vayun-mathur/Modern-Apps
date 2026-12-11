@@ -73,7 +73,9 @@ object VTodo {
                     subDepth = 0
                 }
                 props != null && line.startsWith("BEGIN:", ignoreCase = true) -> subDepth++
-                props != null && line.startsWith("END:", ignoreCase = true) -> subDepth = (subDepth - 1).coerceAtLeast(0)
+                props != null && line.startsWith("END:", ignoreCase = true) -> {
+                    subDepth = (subDepth - 1).coerceAtLeast(0)
+                }
                 props != null && subDepth == 0 -> parseProperty(line)?.let { (name, params, value) ->
                     props.getOrPut(name) { mutableListOf() }.add(params to value)
                 }

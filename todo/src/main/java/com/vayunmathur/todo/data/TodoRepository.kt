@@ -2,6 +2,7 @@ package com.vayunmathur.todo.data
 
 import android.content.Context
 import androidx.room3.withWriteTransaction
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.room.RoomRepository
 import com.vayunmathur.todo.domain.Completion
 import com.vayunmathur.todo.domain.DueDates
@@ -9,6 +10,7 @@ import com.vayunmathur.todo.domain.Positions
 import com.vayunmathur.todo.domain.Recurrence
 import com.vayunmathur.todo.domain.TombstonePolicy
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -24,8 +26,12 @@ class TodoRepository private constructor(
     val io: CoroutineDispatcher = Dispatchers.IO,
 ) : RoomRepository<TodoDatabase>(context, TodoDatabase::class, DB_NAME) {
 
+    private val scopeExceptionHandler = CoroutineExceptionHandler { _, throwable ->
+        Log.error("TodoRepository", "appScope coroutine failed", throwable)
+    }
+
     /** Outlives any screen, so a write started on the way out of the editor still lands. */
-    val appScope: CoroutineScope = CoroutineScope(SupervisorJob() + io)
+    val appScope: CoroutineScope = CoroutineScope(SupervisorJob() + io + scopeExceptionHandler)
 
     internal val dao get() = db.todoDao()
     internal val listDao get() = db.todoListDao()

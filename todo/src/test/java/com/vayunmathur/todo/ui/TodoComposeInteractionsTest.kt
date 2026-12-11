@@ -63,7 +63,7 @@ class TodoComposeInteractionsTest {
             override fun clear() { cleared = true }; override fun selectAll() { all = true }; override fun complete() { completed = true }; override fun delete() { deleted = true }
             override fun move(listSyncId: String?) {}; override fun reschedule(dueAt: Long?) { resched = dueAt }; override fun setPriority(priority: Int) { prio = priority }
         }
-        rule.setContent { DynamicTheme { BulkActionBar(count = 2, lists = lists, actions = actions) } }
+        rule.setContent { DynamicTheme { BulkActionBar(count = 2, actions = actions) } }
         rule.onNodeWithText("2 selected").assertIsDisplayed()
         rule.onNodeWithContentDescription("Check").performClick(); assertTrue(completed)
         rule.onNodeWithContentDescription("More").performClick()
@@ -82,7 +82,7 @@ class TodoComposeInteractionsTest {
             override fun move(listSyncId: String?) {}; override fun reschedule(dueAt: Long?) {}; override fun setPriority(priority: Int) {}
             override fun openMovePicker() { opened = true }
         }
-        rule.setContent { DynamicTheme { BulkActionBar(count = 1, lists = lists, actions = actions) } }
+        rule.setContent { DynamicTheme { BulkActionBar(count = 1, actions = actions) } }
         rule.onNodeWithContentDescription("More").performClick()
         rule.onNodeWithText("Move to\u2026").performClick()
         // The dialog itself is a route; the bar only requests it.
@@ -95,7 +95,7 @@ class TodoComposeInteractionsTest {
             override fun move(listSyncId: String?) {}; override fun reschedule(dueAt: Long?) {}; override fun setPriority(priority: Int) {}
             override fun openDatePicker() { opened = true }
         }
-        rule.setContent { DynamicTheme { BulkActionBar(count = 1, lists = lists, actions = actions) } }
+        rule.setContent { DynamicTheme { BulkActionBar(count = 1, actions = actions) } }
         rule.onNodeWithContentDescription("More").performClick()
         rule.onNodeWithText("Pick a date\u2026").performClick()
         assertTrue(opened)

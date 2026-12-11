@@ -3,15 +3,16 @@ package com.vayunmathur.todo.sync
 import android.content.Context
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.WearLinkListener
+import com.vayunmathur.library.wearlink.WearLinkState
 import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
 import com.vayunmathur.library.wearlink.conduit.WearLinkClientNode
-import com.vayunmathur.library.wearlink.WearLinkState
 import com.vayunmathur.library.wearlink.todo.WearTodoCatalog
 import com.vayunmathur.library.wearlink.todo.WearTodoPage
 import com.vayunmathur.library.wearlink.todo.WearTodoPageRequest
 import com.vayunmathur.library.wearlink.todo.WearTodoProtocol
 import com.vayunmathur.library.wearlink.todo.WearTodoWatchState
 import com.vayunmathur.todo.data.WearTodoStore
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -31,7 +32,10 @@ import kotlinx.serialization.encodeToString
  */
 object WearLinkBridge {
     private const val TAG = "WearLinkBridge"
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val exceptionHandler = CoroutineExceptionHandler { _, throwable ->
+        Log.error(TAG, "wear bridge coroutine failed", throwable)
+    }
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + exceptionHandler)
 
     @Volatile
     private var node: WearLinkClientNode? = null
@@ -78,11 +82,11 @@ object WearLinkBridge {
             path == WearTodoProtocol.CATALOG_PATH -> runCatching {
                 WearTodoProtocol.json.decodeFromString<WearTodoCatalog>(body.decodeToString())
             }.onSuccess { store.setCatalog(it) }
-                .onFailure { Log.status(TAG, "ignoring malformed catalog") }
+                .onFailure { Log.error(TAG, "ignoring malformed catalog", it) }
             WearTodoProtocol.isPagePath(path) -> runCatching {
                 WearTodoProtocol.json.decodeFromString<WearTodoPage>(body.decodeToString())
             }.onSuccess { store.setPage(it) }
-                .onFailure { Log.status(TAG, "ignoring malformed page") }
+                .onFailure { Log.error(TAG, "ignoring malformed page", it) }
         }
     }
 

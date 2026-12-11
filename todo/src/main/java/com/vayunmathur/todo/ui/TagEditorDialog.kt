@@ -12,7 +12,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -29,12 +30,17 @@ import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.todo.R
 import com.vayunmathur.library.ui.R as UiR
 
+private val TagListSaver = Saver<List<String>, ArrayList<String>>(
+    save = { ArrayList(it) },
+    restore = { it.toList() },
+)
+
 /** Edit a task's tags: remove with ×, type to add, tap a suggestion. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TagEditorDialog(tags: List<String>, allTags: List<String>, onSet: (List<String>) -> Unit, onDismiss: () -> Unit) {
-    var current by remember(tags) { mutableStateOf(tags) }
-    var input by remember(tags) { mutableStateOf("") }
+    var current by rememberSaveable(tags, stateSaver = TagListSaver) { mutableStateOf(tags) }
+    var input by rememberSaveable(tags) { mutableStateOf("") }
     val add = {
         val tag = input.trim().removePrefix("#").replace(' ', '-')
         if (tag.isNotEmpty() && current.none { it.equals(tag, true) }) current = current + tag
@@ -78,10 +84,12 @@ fun TagEditorDialog(tags: List<String>, allTags: List<String>, onSet: (List<Stri
             }
         },
         confirmButton = {
-            TextButton(onClick = {
-                add()
-                onSet(current)
-            }) { Text(stringResource(R.string.done_action)) }
+            TextButton(
+                onClick = {
+                    add()
+                    onSet(current)
+                },
+            ) { Text(stringResource(R.string.done_action)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.cancel)) } },
     )

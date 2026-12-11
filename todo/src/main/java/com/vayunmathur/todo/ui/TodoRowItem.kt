@@ -8,7 +8,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextDecoration
@@ -46,16 +48,29 @@ fun TodoRowItem(
     callbacks: TodoRowCallbacks,
     trailing: @Composable (() -> Unit)? = null,
     grocery: Boolean = false,
+    selectionMode: Boolean = false,
+    active: Boolean = false,
 ) {
     val todo = row.todo
     val done = todo.done
     val stateLabel = stringResource(if (done) R.string.state_completed else R.string.state_not_completed)
-    val container = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface
+    val toggleLabel = stringResource(if (done) R.string.action_mark_not_done else R.string.action_mark_done)
+    val selectLabel = stringResource(R.string.action_select)
+    val container = when {
+        selected -> MaterialTheme.colorScheme.secondaryContainer
+        active -> MaterialTheme.colorScheme.surfaceContainerHighest
+        else -> MaterialTheme.colorScheme.surface
+    }
     ListItem(
         modifier = Modifier
-            .combinedClickable(onClick = callbacks.onClick, onLongClick = callbacks.onLongClick)
+            .combinedClickable(
+                onClick = callbacks.onClick,
+                onLongClick = callbacks.onLongClick,
+                onLongClickLabel = selectLabel,
+            )
             .semantics(mergeDescendants = true) {
                 stateDescription = stateLabel
+                if (selectionMode) this.selected = selected
                 customActions = callbacks.accessibilityActions
             }
             .alpha(if (row.blocked && !done) BLOCKED_ALPHA else 1f),
@@ -64,6 +79,7 @@ fun TodoRowItem(
             Checkbox(
                 checked = done,
                 onCheckedChange = { callbacks.onToggle() },
+                modifier = Modifier.semantics { contentDescription = toggleLabel },
                 colors = if (tint != null) {
                     CheckboxDefaults.colors(uncheckedColor = tint, checkedColor = tint)
                 } else {

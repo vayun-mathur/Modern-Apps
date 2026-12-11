@@ -189,7 +189,11 @@ abstract class HabitLogDao {
 }
 
 /** Room database holding tasks, lists, sync snapshots and local habit history. */
-@Database(entities = [Todo::class, TodoList::class, SyncSnapshot::class, HabitLog::class], version = 4, exportSchema = true)
+@Database(
+    entities = [Todo::class, TodoList::class, SyncSnapshot::class, HabitLog::class],
+    version = 4,
+    exportSchema = true,
+)
 @ColumnTypeConverters(TodoConverters::class)
 abstract class TodoDatabase : RoomDatabase() {
     abstract fun todoDao(): TodoDao

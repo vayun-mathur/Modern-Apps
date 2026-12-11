@@ -10,13 +10,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextDecoration
@@ -38,16 +41,25 @@ import com.vayunmathur.todo.platform.TodoActions
 @Composable
 fun SubtaskList(subtasks: List<Todo>, canAdd: Boolean, actions: TodoActions, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth()) {
-        Text(stringResource(R.string.subtasks), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+        Text(
+            stringResource(R.string.subtasks),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.semantics { heading() },
+        )
         if (subtasks.isNotEmpty()) {
             val done = subtasks.count { it.done }
+            val progressDesc = stringResource(R.string.subtask_progress_description, done, subtasks.size)
             LinearProgressIndicator(
                 progress = { done.toFloat() / subtasks.size },
-                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 8.dp)
+                    .semantics { contentDescription = progressDesc },
             )
         }
         subtasks.forEach { sub -> key(sub.syncId) { SubtaskRow(sub, actions) } }
-        var text by remember { mutableStateOf("") }
+        var text by rememberSaveable { mutableStateOf("") }
         val add = {
             val trimmed = text.trim()
             if (canAdd && trimmed.isNotEmpty()) {
@@ -64,7 +76,10 @@ fun SubtaskList(subtasks: List<Todo>, canAdd: Boolean, actions: TodoActions, mod
                 modifier = Modifier.weight(1f),
                 placeholder = { Text(stringResource(R.string.add_subtask)) },
                 singleLine = true,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+                keyboardOptions = KeyboardOptions(
+                    capitalization = KeyboardCapitalization.Sentences,
+                    imeAction = ImeAction.Done,
+                ),
                 keyboardActions = KeyboardActions(onDone = { add() }),
                 colors = transparentFieldColors(),
             )
@@ -74,13 +89,18 @@ fun SubtaskList(subtasks: List<Todo>, canAdd: Boolean, actions: TodoActions, mod
 
 @Composable
 private fun SubtaskRow(sub: Todo, actions: TodoActions) {
-    var text by remember(sub.syncId, sub.title) { mutableStateOf(sub.title) }
+    var text by rememberSaveable(sub.syncId, sub.title) { mutableStateOf(sub.title) }
     val commit = {
         val trimmed = text.trim()
         if (trimmed.isNotEmpty() && trimmed != sub.title) actions.updateSubtask(sub.copy(title = trimmed))
     }
+    val checkboxLabel = stringResource(if (sub.done) R.string.action_mark_not_done else R.string.action_mark_done)
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Checkbox(checked = sub.done, onCheckedChange = { actions.toggleSubtask(sub) })
+        Checkbox(
+            checked = sub.done,
+            onCheckedChange = { actions.toggleSubtask(sub) },
+            modifier = Modifier.semantics { contentDescription = checkboxLabel },
+        )
         TextField(
             value = text,
             onValueChange = { text = it },

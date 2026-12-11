@@ -53,12 +53,20 @@ object Grocery {
 
     private fun parseLeadingUnit(trimmed: String): Parsed? = leadingUnit.matchEntire(trimmed)?.let { m ->
         val rest = m.groupValues[3].trim()
-        if (rest.isEmpty()) null else Parsed(rest, "${formatQuantity(m.groupValues[1])} ${m.groupValues[2].lowercase()}")
+        if (rest.isEmpty()) {
+            null
+        } else {
+            Parsed(rest, "${formatQuantity(m.groupValues[1])} ${m.groupValues[2].lowercase()}")
+        }
     }
 
     private fun parseTrailingUnit(trimmed: String): Parsed? = trailingUnit.matchEntire(trimmed)?.let { m ->
         val rest = m.groupValues[1].trim()
-        if (rest.isEmpty()) null else Parsed(rest, "${formatQuantity(m.groupValues[2])} ${m.groupValues[3].lowercase()}")
+        if (rest.isEmpty()) {
+            null
+        } else {
+            Parsed(rest, "${formatQuantity(m.groupValues[2])} ${m.groupValues[3].lowercase()}")
+        }
     }
 
     private fun parseLeadingX(trimmed: String): Parsed? = leadingX.matchEntire(trimmed)?.let { m ->
@@ -76,7 +84,11 @@ object Grocery {
         val rest = m.groupValues[2].trim()
         // A bare leading number followed by a lone unit word is a quantity
         // with no item (e.g. "1 kg") — leave it untouched.
-        if (rest.isEmpty() || rest.lowercase() in UNIT_ALTERNATIVES) null else Parsed(rest, "×${formatQuantity(m.groupValues[1])}")
+        if (rest.isEmpty() || rest.lowercase() in UNIT_ALTERNATIVES) {
+            null
+        } else {
+            Parsed(rest, "×${formatQuantity(m.groupValues[1])}")
+        }
     }
 
     /** Plain-text line for sharing one item, keeping its quantity when present. */

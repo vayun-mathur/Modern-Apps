@@ -10,11 +10,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.DateString
@@ -26,13 +29,18 @@ import com.vayunmathur.library.ui.ModalBottomSheet
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.rememberIs24Hour
 import com.vayunmathur.todo.R
-import com.vayunmathur.todo.ui.dialogs.TodoDatePickerDialog
-import com.vayunmathur.todo.ui.dialogs.TodoTimePickerDialog
 import com.vayunmathur.todo.data.Todo
 import com.vayunmathur.todo.domain.DueDates
 import com.vayunmathur.todo.domain.Reminders
+import com.vayunmathur.todo.ui.dialogs.TodoDatePickerDialog
+import com.vayunmathur.todo.ui.dialogs.TodoTimePickerDialog
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+
+private val NullableLocalDateSaver = Saver<LocalDate?, String>(
+    save = { it?.toString() },
+    restore = { runCatching { LocalDate.parse(it) }.getOrNull() },
+)
 
 /**
  * Reminder relative to the due time, or at a chosen moment. A repeating task's reminder keeps
@@ -49,15 +57,15 @@ fun ReminderSheet(todo: Todo, onSet: (Long?) -> Unit, onDismiss: () -> Unit) {
     val zone = TimeZone.currentSystemDefault()
     val requestPermission = rememberNotificationPermissionRequest()
     LaunchedEffect(Unit) { requestPermission() }
-    var pickDate by remember { mutableStateOf(false) }
-    var pickedDate by remember { mutableStateOf<LocalDate?>(null) }
+    var pickDate by rememberSaveable { mutableStateOf(false) }
+    var pickedDate by rememberSaveable(stateSaver = NullableLocalDateSaver) { mutableStateOf(null) }
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
             Text(
                 stringResource(if (repeating) R.string.remind_each_time else R.string.reminder),
                 style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp).semantics { heading() },
             )
             val option: @Composable (String, Long?) -> Unit = { label, value ->
                 ListItem(
@@ -84,7 +92,11 @@ fun ReminderSheet(todo: Todo, onSet: (Long?) -> Unit, onDismiss: () -> Unit) {
                 supportingContent = reminderAt?.let { at ->
                     {
                         Text(
-                            if (repeating) DateString.time(DueDates.localTime(at, zone), is24) else dueLabel(at, false, System.currentTimeMillis()),
+                            if (repeating) {
+                                DateString.time(DueDates.localTime(at, zone), is24)
+                            } else {
+                                dueLabel(at, false, System.currentTimeMillis())
+                            },
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -102,16 +114,24 @@ fun ReminderSheet(todo: Todo, onSet: (Long?) -> Unit, onDismiss: () -> Unit) {
     }
 
     if (pickDate) {
-        TodoDatePickerDialog(initial = reminderAt ?: dueAt, onConfirm = {
-            pickedDate = DueDates.localDate(it, zone)
-            pickDate = false
-        }, onDismiss = { pickDate = false })
+        TodoDatePickerDialog(
+            initial = reminderAt ?: dueAt,
+            onConfirm = {
+                pickedDate = DueDates.localDate(it, zone)
+                pickDate = false
+            },
+            onDismiss = { pickDate = false },
+        )
     }
     pickedDate?.let { date ->
-        TodoTimePickerDialog(initial = reminderAt?.let { DueDates.localTime(it, zone) }, onConfirm = {
-            onSet(DueDates.at(date, it, zone))
-            pickedDate = null
-        }, onDismiss = { pickedDate = null })
+        TodoTimePickerDialog(
+            initial = reminderAt?.let { DueDates.localTime(it, zone) },
+            onConfirm = {
+                onSet(DueDates.at(date, it, zone))
+                pickedDate = null
+            },
+            onDismiss = { pickedDate = null },
+        )
     }
 }
 

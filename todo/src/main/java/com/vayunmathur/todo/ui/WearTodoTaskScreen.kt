@@ -1,37 +1,43 @@
 package com.vayunmathur.todo.ui
-import com.vayunmathur.todo.sync.WearLinkBridge
-import com.vayunmathur.library.wearlink.wearOpenOnPhoneItem
-import com.vayunmathur.library.ui.IconMobileArrowRight
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.platform.LocalContext
-import kotlinx.coroutines.launch
-import com.vayunmathur.library.ui.IconCheck
-import com.vayunmathur.library.ui.IconDelete
-import com.vayunmathur.library.ui.IconEdit
-import com.vayunmathur.library.ui.IconSnooze
-import com.vayunmathur.library.wearlink.wearDeleteItem
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material.Chip
-import androidx.wear.compose.material.LocalContentColor
 import androidx.wear.compose.material.ChipDefaults
+import androidx.wear.compose.material.LocalContentColor
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
+import com.vayunmathur.library.ui.IconCheck
+import com.vayunmathur.library.ui.IconDelete
+import com.vayunmathur.library.ui.IconEdit
+import com.vayunmathur.library.ui.IconMobileArrowRight
+import com.vayunmathur.library.ui.IconSnooze
+import com.vayunmathur.library.wearlink.todo.WearTodoTask
 import com.vayunmathur.library.wearlink.todo.overlayPendingTasks
+import com.vayunmathur.library.wearlink.wearDeleteItem
+import com.vayunmathur.library.wearlink.wearOpenOnPhoneItem
 import com.vayunmathur.todo.R
 import com.vayunmathur.todo.data.WearTodoStore
+import com.vayunmathur.todo.sync.WearLinkBridge
+import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -49,11 +55,9 @@ fun WearTodoTaskScreen(
     pageKey: String,
     onEdit: (String) -> Unit,
     onConfirmDelete: (String) -> Unit,
-    // Subtasks toggle done inline (AGENTS.md); there is no subtask detail route.
-    onBack: () -> Unit,
 ) {
-    val pagesMap by store.pages.collectAsState()
-    val pending by store.pendingOps.collectAsState()
+    val pagesMap by store.pages.collectAsStateWithLifecycle()
+    val pending by store.pendingOps.collectAsStateWithLifecycle()
     val allTasks = overlayPendingTasks(
         pagesMap.values
             .filter { it.pageKey == pageKey }
@@ -67,7 +71,7 @@ fun WearTodoTaskScreen(
         ?: allTasks.firstOrNull { parent -> parent.subtasks.any { it.syncId == syncId } }
             ?.let { parent ->
                 val sub = parent.subtasks.first { it.syncId == syncId }
-                com.vayunmathur.library.wearlink.todo.WearTodoTask(
+                WearTodoTask(
                     syncId = sub.syncId,
                     title = sub.title,
                     done = sub.done,
@@ -80,20 +84,18 @@ fun WearTodoTaskScreen(
         onSnooze = { id, tomorrow -> store.snooze(id, tomorrow, pageKey) },
         onEdit = onEdit,
         onConfirmDelete = onConfirmDelete,
-        onBack = onBack,
     )
 }
 
 /** Stateless task detail behind [WearTodoTaskScreen]: the task is a parameter for previews. */
 @Composable
 internal fun WearTodoTaskContent(
-    task: com.vayunmathur.library.wearlink.todo.WearTodoTask?,
+    task: WearTodoTask?,
     onToggleSubtask: (String, Boolean) -> Unit,
     onSetDone: (String, Boolean) -> Unit,
     onSnooze: (String, Boolean) -> Unit,
     onEdit: (String) -> Unit,
     onConfirmDelete: (String) -> Unit,
-    onBack: () -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -101,6 +103,8 @@ internal fun WearTodoTaskContent(
     val repeatsLabel = stringResource(R.string.wear_repeats)
     val blockedLabel = stringResource(R.string.blocked)
     val deleteLabel = stringResource(R.string.wear_delete)
+    val doneState = stringResource(R.string.state_completed)
+    val openState = stringResource(R.string.state_not_completed)
     val dueMeta = task?.dueAt?.let { due ->
         val date = Instant.ofEpochMilli(due).atZone(ZoneId.systemDefault())
         stringResource(R.string.wear_due_date, DateTimeFormatter.ofPattern("EEE d MMM").format(date))
@@ -125,7 +129,7 @@ internal fun WearTodoTaskContent(
                     textAlign = TextAlign.Center,
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).semantics { heading() },
                 )
             }
             val meta = listOfNotNull(
@@ -179,7 +183,13 @@ internal fun WearTodoTaskContent(
                             )
                         },
                         colors = ChipDefaults.secondaryChipColors(),
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 8.dp)
+                            .semantics {
+                                role = Role.Checkbox
+                                stateDescription = if (sub.done) doneState else openState
+                            },
                     )
                 }
             }
@@ -203,7 +213,9 @@ internal fun WearTodoTaskContent(
             item {
                 Chip(
                     onClick = { onSnooze(task.syncId, false) },
-                    label = { Text(stringResource(R.string.wear_snooze_hour), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    label = {
+                        Text(stringResource(R.string.wear_snooze_hour), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    },
                     icon = { IconSnooze(tint = LocalContentColor.current) },
                     colors = ChipDefaults.secondaryChipColors(),
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
@@ -213,7 +225,11 @@ internal fun WearTodoTaskContent(
                 Chip(
                     onClick = { onSnooze(task.syncId, true) },
                     label = {
-                        Text(stringResource(R.string.wear_snooze_tomorrow), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            stringResource(R.string.wear_snooze_tomorrow),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     },
                     icon = { IconSnooze(tint = LocalContentColor.current) },
                     colors = ChipDefaults.secondaryChipColors(),
@@ -242,7 +258,11 @@ internal fun WearTodoTaskContent(
             icon = { IconMobileArrowRight(tint = LocalContentColor.current) },
         )
         if (task != null) {
-            wearDeleteItem(label = deleteLabel, onClick = { onConfirmDelete(task.syncId) }, icon = { IconDelete(tint = LocalContentColor.current) })
+            wearDeleteItem(
+                label = deleteLabel,
+                onClick = { onConfirmDelete(task.syncId) },
+                icon = { IconDelete(tint = LocalContentColor.current) },
+            )
         }
     }
 }

@@ -38,7 +38,6 @@ fun SettingsPage(backStack: NavBackStack<Route>, viewModel: TodoViewModel) {
                 digestEnabled = digestEnabled,
                 digestMinutes = digestMinutes,
                 onDigestEnabled = { on -> viewModel.updateSettings { setDigestEnabled(on) } },
-                onDigestMinutes = { m -> viewModel.updateSettings { setDigestMinutes(m) } },
                 onOpenDigestTimePicker = { backStack.add(Route.DigestTimeDialog(digestMinutes)) },
             )
             SyncSettingsSection(

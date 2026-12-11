@@ -12,10 +12,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
@@ -50,8 +52,8 @@ fun DueDateSheet(
     onDismiss: () -> Unit,
 ) {
     val zone = TimeZone.currentSystemDefault()
-    var pickDate by remember { mutableStateOf(false) }
-    var pickTime by remember { mutableStateOf(false) }
+    var pickDate by rememberSaveable { mutableStateOf(false) }
+    var pickTime by rememberSaveable { mutableStateOf(false) }
     val time = dueAt?.takeIf { !allDay }?.let { DueDates.localTime(it, zone) }
 
     fun setDate(date: LocalDate?) {
@@ -64,7 +66,7 @@ fun DueDateSheet(
             Text(
                 stringResource(if (repeating) R.string.next_occurrence else R.string.add_due_date),
                 style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp).semantics { heading() },
             )
             FlowRow(
                 modifier = Modifier.padding(horizontal = 16.dp),

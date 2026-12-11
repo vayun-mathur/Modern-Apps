@@ -1,18 +1,19 @@
 package com.vayunmathur.todo.ui.dialogs
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AlertDialog
@@ -41,27 +42,46 @@ fun ListSectionPickerDialog(
         title = { Text(stringResource(R.string.list)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
+                val inboxSelected = currentList == null
                 ListItem(
-                    headlineContent = { Text(stringResource(R.string.view_inbox), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    headlineContent = {
+                        Text(stringResource(R.string.view_inbox), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    },
                     leadingContent = { IconInbox() },
-                    trailingContent = check(currentList == null),
-                    modifier = Modifier.clickable { onPick(null, null) },
+                    trailingContent = check(inboxSelected),
+                    modifier = Modifier.selectable(
+                        selected = inboxSelected,
+                        role = Role.RadioButton,
+                        onClick = { onPick(null, null) },
+                    ),
                 )
                 lists.forEach { list ->
+                    val listSelected = currentList == list.syncId && currentSection == null
                     ListItem(
                         headlineContent = { Text(list.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         leadingContent = {
                             val color = list.color?.let { Color(it) } ?: MaterialTheme.colorScheme.primary
                             Box(Modifier.size(16.dp).background(color, CircleShape))
                         },
-                        trailingContent = check(currentList == list.syncId && currentSection == null),
-                        modifier = Modifier.clickable { onPick(list.syncId, null) },
+                        trailingContent = check(listSelected),
+                        modifier = Modifier.selectable(
+                            selected = listSelected,
+                            role = Role.RadioButton,
+                            onClick = { onPick(list.syncId, null) },
+                        ),
                     )
                     list.sections.forEach { section ->
+                        val sectionSelected = currentList == list.syncId && currentSection == section
                         ListItem(
                             headlineContent = { Text(section, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                            trailingContent = check(currentList == list.syncId && currentSection == section),
-                            modifier = Modifier.clickable { onPick(list.syncId, section) }.padding(start = 32.dp),
+                            trailingContent = check(sectionSelected),
+                            modifier = Modifier
+                                .selectable(
+                                    selected = sectionSelected,
+                                    role = Role.RadioButton,
+                                    onClick = { onPick(list.syncId, section) },
+                                )
+                                .padding(start = 32.dp),
                         )
                     }
                 }

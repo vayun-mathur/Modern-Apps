@@ -198,39 +198,45 @@ class RecurrenceTest {
  * BYSETPOS over INTERVAL steps — mirroring what the calendar provider does
  * with the stored RRULE. Invalid days (e.g. Feb 31) are skipped, per RFC.
  */
+private fun monthCandidates(
+    year: Int,
+    month: Int,
+    dtstart: LocalDate,
+    byMonthDay: List<Int>?,
+    bySetPos: List<Int>,
+): List<LocalDate> {
+    val first = LocalDate(year, month, 1)
+    val length = first.plus(1, DateTimeUnit.MONTH).minus(1, DateTimeUnit.DAY).day
+    val days = (byMonthDay ?: listOf(dtstart.day)).mapNotNull { wanted ->
+        when {
+            wanted > 0 -> wanted.takeIf { it <= length }
+            wanted < 0 -> (length + 1 + wanted).takeIf { it >= 1 }
+            else -> null
+        }
+    }
+    val all = days.distinct().sorted().map { LocalDate(year, month, it) }
+    if (bySetPos.isEmpty()) return all
+    return bySetPos.mapNotNull { pos ->
+        when {
+            pos > 0 -> all.getOrNull(pos - 1)
+            pos < 0 -> all.getOrNull(all.size + pos)
+            else -> null
+        }
+    }
+}
+
 private fun expandRfc(rrule: String, dtstart: LocalDate, from: LocalDate, to: LocalDate): List<LocalDate> {
     val parts = rrule.split(';').associate { it.substringBefore('=') to it.substringAfter('=') }
     val interval = parts["INTERVAL"]?.toIntOrNull() ?: 1
     val byMonthDay = parts["BYMONTHDAY"]?.split(',')?.map { it.toInt() }
     val bySetPos = parts["BYSETPOS"]?.split(',')?.map { it.toInt() }.orEmpty()
 
-    fun monthCandidates(year: Int, month: Int): List<LocalDate> {
-        val first = LocalDate(year, month, 1)
-        val length = first.plus(1, DateTimeUnit.MONTH).minus(1, DateTimeUnit.DAY).day
-        val days = (byMonthDay ?: listOf(dtstart.day)).mapNotNull { wanted ->
-            when {
-                wanted > 0 -> wanted.takeIf { it <= length }
-                wanted < 0 -> (length + 1 + wanted).takeIf { it >= 1 }
-                else -> null
-            }
-        }
-        val all = days.distinct().sorted().map { LocalDate(year, month, it) }
-        if (bySetPos.isEmpty()) return all
-        return bySetPos.mapNotNull { pos ->
-            when {
-                pos > 0 -> all.getOrNull(pos - 1)
-                pos < 0 -> all.getOrNull(all.size + pos)
-                else -> null
-            }
-        }
-    }
-
     val out = mutableListOf<LocalDate>()
     when (parts["FREQ"]) {
         "MONTHLY" -> {
             var cursor = LocalDate(dtstart.year, dtstart.month.number, 1)
             while (cursor <= to) {
-                out += monthCandidates(cursor.year, cursor.month.number)
+                out += monthCandidates(cursor.year, cursor.month.number, dtstart, byMonthDay, bySetPos)
                 cursor = cursor.plus(interval, DateTimeUnit.MONTH)
             }
         }
@@ -238,7 +244,7 @@ private fun expandRfc(rrule: String, dtstart: LocalDate, from: LocalDate, to: Lo
             val months = parts["BYMONTH"]?.split(',')?.map { it.toInt() } ?: listOf(dtstart.month.number)
             var year = dtstart.year
             while (LocalDate(year, 1, 1) <= to) {
-                months.forEach { out += monthCandidates(year, it) }
+                months.forEach { out += monthCandidates(year, it, dtstart, byMonthDay, bySetPos) }
                 year += interval
             }
         }

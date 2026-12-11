@@ -2,7 +2,6 @@ package com.vayunmathur.todo.ui.dialogs
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -20,11 +20,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
@@ -43,21 +49,33 @@ import com.vayunmathur.todo.ui.LIST_ICON_KEYS
 import com.vayunmathur.todo.ui.ListIcon
 import com.vayunmathur.library.ui.R as UiR
 
+private val SectionListSaver = Saver<List<String>, ArrayList<String>>(
+    save = { ArrayList(it) },
+    restore = { it.toList() },
+)
+
 /** Create or edit a list: name, colour, icon and sections. Deleting moves its tasks to the Inbox. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ListEditDialog(list: TodoList?, onSave: (TodoList) -> Unit, onDelete: ((TodoList) -> Unit)?, onDismiss: () -> Unit) {
+fun ListEditDialog(
+    list: TodoList?,
+    onSave: (TodoList) -> Unit,
+    onDelete: ((TodoList) -> Unit)?,
+    onDismiss: () -> Unit,
+) {
     val base = remember(list?.syncId) { list ?: TodoList() }
-    var name by remember(list?.syncId) { mutableStateOf(base.name) }
-    var color by remember(list?.syncId) { mutableStateOf(base.color) }
-    var icon by remember(list?.syncId) { mutableStateOf(base.icon) }
-    var sections by remember(list?.syncId) { mutableStateOf(base.sections) }
-    var newSection by remember(list?.syncId) { mutableStateOf("") }
+    var name by rememberSaveable(list?.syncId) { mutableStateOf(base.name) }
+    var color by rememberSaveable(list?.syncId) { mutableStateOf(base.color) }
+    var icon by rememberSaveable(list?.syncId) { mutableStateOf(base.icon) }
+    var sections by rememberSaveable(list?.syncId, stateSaver = SectionListSaver) { mutableStateOf(base.sections) }
+    var newSection by rememberSaveable(list?.syncId) { mutableStateOf("") }
     val addSection = {
         val s = newSection.trim()
         if (s.isNotEmpty() && s !in sections) sections = sections + s
         newSection = ""
     }
+    val moveUpLabel = stringResource(R.string.move_section_up)
+    val removeSectionLabel = stringResource(R.string.remove_section)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -75,21 +93,49 @@ fun ListEditDialog(list: TodoList?, onSave: (TodoList) -> Unit, onDelete: ((Todo
                     ),
                     modifier = Modifier.fillMaxWidth(),
                 )
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    LIST_COLORS.forEach { c ->
-                        val selected = color == c
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    LIST_COLOR_OPTIONS.forEach { (c, labelRes) ->
+                        val isSelected = color == c
+                        val colorLabel = stringResource(labelRes)
                         Box(
-                            Modifier.size(32.dp).background(Color(c), CircleShape)
-                                .border(if (selected) 3.dp else 0.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
-                                .clickable { color = c },
-                        )
+                            modifier = Modifier
+                                .size(48.dp)
+                                .selectable(
+                                    selected = isSelected,
+                                    role = Role.RadioButton,
+                                    onClick = { color = c },
+                                )
+                                .semantics { contentDescription = colorLabel },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Box(
+                                Modifier
+                                    .size(32.dp)
+                                    .background(Color(c), CircleShape)
+                                    .border(
+                                        if (isSelected) 3.dp else 0.dp,
+                                        MaterialTheme.colorScheme.onSurface,
+                                        CircleShape,
+                                    ),
+                            )
+                        }
                     }
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     LIST_ICON_KEYS.forEach { key ->
-                        val selected = (icon ?: "list") == key
-                        IconButton(onClick = { icon = key }) {
-                            ListIcon(key, tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                        val isSelected = (icon ?: "list") == key
+                        IconButton(
+                            onClick = { icon = key },
+                            modifier = Modifier.semantics { selected = isSelected },
+                        ) {
+                            ListIcon(
+                                key,
+                                tint = if (isSelected) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                            )
                         }
                     }
                 }
@@ -98,11 +144,17 @@ fun ListEditDialog(list: TodoList?, onSave: (TodoList) -> Unit, onDelete: ((Todo
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(section, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                         if (i > 0) {
-                            IconButton(onClick = { sections = sections.toMutableList().apply { add(i - 1, removeAt(i)) } }) {
+                            IconButton(
+                                onClick = { sections = sections.toMutableList().apply { add(i - 1, removeAt(i)) } },
+                                modifier = Modifier.semantics { contentDescription = moveUpLabel },
+                            ) {
                                 IconKeyboardArrowUp()
                             }
                         }
-                        IconButton(onClick = { sections = sections - section }) { IconClose() }
+                        IconButton(
+                            onClick = { sections = sections - section },
+                            modifier = Modifier.semantics { contentDescription = removeSectionLabel },
+                        ) { IconClose() }
                     }
                 }
                 OutlinedTextField(
@@ -139,7 +191,13 @@ fun ListEditDialog(list: TodoList?, onSave: (TodoList) -> Unit, onDelete: ((Todo
     )
 }
 
-private val LIST_COLORS = listOf(
-    0xFFE53935.toInt(), 0xFFFB8C00.toInt(), 0xFFFDD835.toInt(), 0xFF43A047.toInt(),
-    0xFF00ACC1.toInt(), 0xFF1E88E5.toInt(), 0xFF8E24AA.toInt(), 0xFF6D4C41.toInt(),
+private val LIST_COLOR_OPTIONS = listOf(
+    0xFFE53935.toInt() to R.string.list_color_red,
+    0xFFFB8C00.toInt() to R.string.list_color_orange,
+    0xFFFDD835.toInt() to R.string.list_color_yellow,
+    0xFF43A047.toInt() to R.string.list_color_green,
+    0xFF00ACC1.toInt() to R.string.list_color_teal,
+    0xFF1E88E5.toInt() to R.string.list_color_blue,
+    0xFF8E24AA.toInt() to R.string.list_color_purple,
+    0xFF6D4C41.toInt() to R.string.list_color_brown,
 )

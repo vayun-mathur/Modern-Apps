@@ -41,7 +41,6 @@ class WearMainActivity : WearShellActivity<WearRoute, WearTodoStore>(WearRoute.H
                 pageKey = current.pageKey,
                 onOpenTask = { navigate(WearRoute.TaskDetail(it, current.pageKey)) },
                 onQuickAdd = { navigate(WearRoute.QuickAdd(current.pageKey)) },
-                onBack = { navigate(WearRoute.Home) },
             )
             is WearRoute.TaskDetail -> WearTodoTaskScreen(
                 store = store,
@@ -51,7 +50,6 @@ class WearMainActivity : WearShellActivity<WearRoute, WearTodoStore>(WearRoute.H
                 onConfirmDelete = {
                     navigate(WearRoute.ConfirmDelete(it, current.pageKey))
                 },
-                onBack = { navigate(WearRoute.Page(current.pageKey)) },
             )
             is WearRoute.QuickAdd -> WearTodoQuickAddScreen(
                 store = store,

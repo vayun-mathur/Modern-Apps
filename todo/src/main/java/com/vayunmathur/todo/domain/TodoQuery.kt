@@ -115,9 +115,13 @@ object TodoQuery {
 
     private fun inView(row: TodoRow, input: Input): Boolean {
         val todo = row.todo
-        val view = input.view
-        if (hidesDeferred(view) && (todo.startAt ?: 0L) > input.now) return false
-        return when (view) {
+        if (hidesDeferred(input.view) && (todo.startAt ?: 0L) > input.now) return false
+        return matchesView(row, input)
+    }
+
+    private fun matchesView(row: TodoRow, input: Input): Boolean {
+        val todo = row.todo
+        return when (val view = input.view) {
             TodoView.Inbox -> todo.listSyncId == null
             TodoView.Today -> inToday(row, input)
             TodoView.Upcoming -> todo.dueAt != null && !row.overdue
