@@ -3,9 +3,10 @@ package com.vayunmathur.cast.service
 import android.os.Bundle
 import android.os.Message
 import android.os.ParcelFileDescriptor
-import com.vayunmathur.library.log.Log
+import androidx.core.os.BundleCompat
 import com.vayunmathur.cast.protocol.MediaResource
 import com.vayunmathur.cast.protocol.MediaResourceResolver
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.sdk.cast.CastContract
 import java.io.IOException
 import java.io.InputStream
@@ -83,37 +84,53 @@ class ClientResourceResolver(
             requestId = nextRequestId.getAndIncrement()
             waiting[requestId] = PendingRequest(resourceId, mailbox)
         }
-        try {
-            val request = Message.obtain(null, CastContract.MSG_RESOURCE_REQUEST).apply {
-                data = Bundle().apply {
-                    putInt(CastContract.KEY_REQUEST_ID, requestId)
-                    putString(CastContract.KEY_RESOURCE_ID, resourceId)
-                }
-            }
-            if (!send(request)) {
-                Log.status(TAG, "no client to ask for '$resourceId'")
-                return null
-            }
-            val answer = mailbox.poll(REQUEST_TIMEOUT_MS, TimeUnit.MILLISECONDS)
-            if (answer == null) {
-                Log.status(TAG, "the app did not answer for '$resourceId' within ${REQUEST_TIMEOUT_MS}ms")
-                return null
-            }
-            if (closed) return null
-            return answer.resource
-        } catch (_: InterruptedException) {
-            Thread.currentThread().interrupt()
-            return null
+        return try {
+            awaitResource(requestId, resourceId, mailbox)
         } finally {
             synchronized(lock) { waiting.remove(requestId) }
         }
     }
 
+    private fun awaitResource(
+        requestId: Int,
+        resourceId: String,
+        mailbox: ArrayBlockingQueue<Answer>,
+    ): MediaResource? {
+        val request =
+            Message.obtain(null, CastContract.MSG_RESOURCE_REQUEST).apply {
+                data =
+                    Bundle().apply {
+                        putInt(CastContract.KEY_REQUEST_ID, requestId)
+                        putString(CastContract.KEY_RESOURCE_ID, resourceId)
+                    }
+            }
+        if (!send(request)) {
+            Log.status(TAG, "no client to ask for '$resourceId'")
+            return null
+        }
+        val answer =
+            try {
+                mailbox.poll(REQUEST_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+            } catch (_: InterruptedException) {
+                Thread.currentThread().interrupt()
+                return null
+            }
+        if (answer == null) {
+            Log.status(TAG, "the app did not answer for '$resourceId' within ${REQUEST_TIMEOUT_MS}ms")
+            return null
+        }
+        return if (closed) null else answer.resource
+    }
+
     /** Hands a `MSG_RESOURCE_RESPONSE` to whichever [resolve] is waiting for it. */
     fun onResponse(data: Bundle?) {
         val requestId = data?.getInt(CastContract.KEY_REQUEST_ID) ?: return
-        @Suppress("DEPRECATION")
-        val descriptor = data.getParcelable(CastContract.KEY_RESOURCE_FD) as? ParcelFileDescriptor
+        val descriptor =
+            BundleCompat.getParcelable(
+                data,
+                CastContract.KEY_RESOURCE_FD,
+                ParcelFileDescriptor::class.java,
+            )
 
         // Cached atomically under [lock] before waking the waiting HTTP thread so a fast
         // `onComplete` arriving next on the same looper always finds the resource in [cache],

@@ -1,15 +1,16 @@
 package com.vayunmathur.cast.platform.mirror
 
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.media.projection.MediaProjectionManager
 import android.os.Bundle
-import com.vayunmathur.library.log.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.getSystemService
 import com.vayunmathur.cast.R
 import com.vayunmathur.cast.service.CastService
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.util.AppMessages
 
 private const val TAG = "MirrorConsent"
@@ -60,7 +61,17 @@ class MirrorConsentActivity : ComponentActivity() {
         // Only on a fresh launch: registerForActivityResult restores a pending request across a
         // configuration change on its own, and asking again would stack a second consent dialog.
         if (savedInstanceState == null) {
-            consent.launch(manager.createScreenCaptureIntent())
+            try {
+                consent.launch(manager.createScreenCaptureIntent())
+            } catch (e: ActivityNotFoundException) {
+                Log.status(TAG, "screen capture consent dialog unavailable", e)
+                AppMessages.show(getString(R.string.cast_mirror_unavailable))
+                finish()
+            } catch (e: SecurityException) {
+                Log.status(TAG, "screen capture consent launch refused", e)
+                AppMessages.show(getString(R.string.cast_mirror_unavailable))
+                finish()
+            }
         }
     }
 

@@ -57,20 +57,20 @@ rustNativeTests {
     // CastViewModel turns CastController's flows into a viewModelScope
     // stateIn collector (SharingStarted.WhileSubscribed) that is never
     // cleared when the test never calls onCleared, and
-    // MirrorPreferences reads/writes through the DataStoreUtils
+    // CastPrefs reads/writes through the DataStoreUtils
     // process-wide singleton (its init eagerly collects the preferences
     // DataStore), so persisted DataStore state leaks into classes
     // expecting defaults. Audit rule: any test instantiating
     // CastViewModel or launching MainActivity (which builds one), or
-    // using MirrorPreferences directly, belongs here, unless it already
+    // using CastPrefs directly, belongs here, unless it already
     // loads the native library above. All other classes batch.
     isolatedClasses.addAll(
         listOf(
             "com.vayunmathur.cast.platform.ActivitiesTest",
             "com.vayunmathur.cast.platform.CastViewModelTest",
             "com.vayunmathur.cast.platform.RemoteDisplayAndTileTest",
-            "com.vayunmathur.cast.platform.mirror.MirrorPreferencesEmptyTest",
-            "com.vayunmathur.cast.platform.mirror.MirrorPreferencesTest",
+            "com.vayunmathur.cast.data.CastPrefsEmptyTest",
+            "com.vayunmathur.cast.data.CastPrefsTest",
             "com.vayunmathur.cast.ui.CastComposeTest",
         )
     )

@@ -328,11 +328,13 @@ class CastService : Service() {
         private fun launch(context: Context, intent: Intent) {
             try {
                 context.startForegroundService(intent)
-            } catch (_: ForegroundServiceStartNotAllowedException) {
+            } catch (e: ForegroundServiceStartNotAllowedException) {
                 // Refused because the app is in the background with no exemption. The session
                 // still works; it just will not outlive the Activity.
-            } catch (_: SecurityException) {
+                Log.status(TAG, "foreground service start not allowed", e)
+            } catch (e: SecurityException) {
                 // The service or permission is missing from the manifest.
+                Log.status(TAG, "foreground service start refused", e)
             }
         }
     }

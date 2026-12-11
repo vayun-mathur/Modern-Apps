@@ -36,10 +36,9 @@ import com.vayunmathur.cast.protocol.Transcript
 import com.vayunmathur.cast.protocol.TvIdentity
 import com.vayunmathur.cast.protocol.VideoCodec
 import com.vayunmathur.cast.protocol.VideoCodecConfig
-import java.security.SecureRandom
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
+import java.security.SecureRandom
 
 private const val TAG = "MirrorClient"
 
@@ -331,7 +330,7 @@ class MirrorClient(
      * [appLabel] is empty for screen mirroring and the streaming app's name for an SDK session; the TV
      * shows it instead of the phone's name.
      */
-    fun configureStream(
+    suspend fun configureStream(
         width: Int,
         height: Int,
         frameRate: Float,
@@ -366,9 +365,7 @@ class MirrorClient(
             pendingStreamReady = waiter
             val watched = try {
                 if (socket.send(config) == null) return HandshakeOutcome.Failed(ClientFailure.StreamRefused)
-                runBlocking {
-                    withTimeoutOrNull(RECONFIGURE_TIMEOUT_MS) { waiter.await() }
-                }
+                withTimeoutOrNull(RECONFIGURE_TIMEOUT_MS) { waiter.await() }
             } finally {
                 if (pendingStreamReady === waiter) pendingStreamReady = null
             }
@@ -472,7 +469,7 @@ class MirrorClient(
      * bound to the pairing transcript. That is what lets the TV pin one certificate instead of
      * trusting an authority to vouch for an address on a LAN.
      */
-    fun openContentSession(
+    suspend fun openContentSession(
         host: String,
         port: Int,
         certificateFingerprint: ByteArray,
@@ -483,11 +480,14 @@ class MirrorClient(
         // Armed before the send when watched, or a television that answers immediately would
         // arrive at an unarmed watcher and be dropped - the same ordering [reconfigureStream]
         // already depends on.
-        val waiter = if (watchActive) CompletableDeferred<ContentReady?>().also {
-            pendingContentReady = it
-        } else {
-            null
-        }
+        val waiter =
+            if (watchActive) {
+                CompletableDeferred<ContentReady?>().also {
+                    pendingContentReady = it
+                }
+            } else {
+                null
+            }
         val offered = socket.send(
             ContentSession(
                 host = host,
@@ -507,9 +507,7 @@ class MirrorClient(
             // reader, so the answer arrives through it rather than through a competing read
             // that would drop or corrupt the framed reply.
             val answered = try {
-                runBlocking {
-                    withTimeoutOrNull(RECONFIGURE_TIMEOUT_MS) { waiter.await() }
-                }
+                withTimeoutOrNull(RECONFIGURE_TIMEOUT_MS) { waiter.await() }
             } finally {
                 if (pendingContentReady === waiter) pendingContentReady = null
             }

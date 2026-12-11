@@ -83,21 +83,29 @@ class MirrorClientTest {
     }
 
     @Test
-    fun `a TV that never answers stream config fails within the configure bound`() {
-        val tv = FakeTv(answerStream = false)
-        try {
-            val client = pairedClient(tv)
-            val started = System.currentTimeMillis()
-            val outcome = client.configureStream(
-                640, 480, 30f, 1_000_000, VideoCodec.Hevc, audio = true, video = true,
-            )
-            val elapsed = System.currentTimeMillis() - started
-            assertEquals(HandshakeOutcome.Failed(ClientFailure.StreamRefused), outcome)
-            assertTrue(elapsed < 20_000L, "configure took ${elapsed}ms; the bound is not working")
-        } finally {
-            tv.close()
+    fun `a TV that never answers stream config fails within the configure bound`() =
+        runBlocking {
+            val tv = FakeTv(answerStream = false)
+            try {
+                val client = pairedClient(tv)
+                val started = System.currentTimeMillis()
+                val outcome =
+                    client.configureStream(
+                        640,
+                        480,
+                        30f,
+                        1_000_000,
+                        VideoCodec.Hevc,
+                        audio = true,
+                        video = true,
+                    )
+                val elapsed = System.currentTimeMillis() - started
+                assertEquals(HandshakeOutcome.Failed(ClientFailure.StreamRefused), outcome)
+                assertTrue(elapsed < 20_000L, "configure took ${elapsed}ms; the bound is not working")
+            } finally {
+                tv.close()
+            }
         }
-    }
 
     @Test
     fun `remembered device key pairs without a code`() {
@@ -158,89 +166,130 @@ class MirrorClientTest {
     }
 
     @Test
-    fun `unconnected client fails begin and pre-pair calls are protocol failures`() {
-        val socket = ControlSocket("127.0.0.1", 1) // never connected
-        val client = MirrorClient(socket, senderId = "p", storedDeviceKey = null, senderName = "P")
-        assertEquals(HandshakeOutcome.Failed(ClientFailure.Unreachable), client.begin())
-        assertEquals(
-            HandshakeOutcome.Failed(ClientFailure.Protocol),
-            client.enterCode(FakeTv.CODE),
-        )
-        assertEquals(
-            HandshakeOutcome.Failed(ClientFailure.Protocol),
-            client.configureStream(640, 480, 30f, 1_000_000, VideoCodec.Hevc, audio = true, video = true),
-        )
-        assertEquals("Phone", MirrorClient.deviceName().ifBlank { "Phone" })
-    }
-
-    @Test
-    fun `configure stream and content session negotiate with the tv`() {
-        val tv = FakeTv()
-        try {
-            val client = pairedClient(tv)
-            val ready = client.configureStream(
-                1920, 1080, 30f, 8_000_000, VideoCodec.Hevc, audio = true, video = true, appLabel = "Music",
-            ) as HandshakeOutcome.Ready
-            assertEquals(45_678, ready.negotiation.udpPort)
-            assertNotNull(ready.negotiation.audio)
-            assertNotNull(ready.negotiation.video)
-            assertEquals(111L, ready.negotiation.audio?.receiverSsrc)
-
-            val content = client.openContentSession(
-                host = "127.0.0.1", port = 8443,
-                certificateFingerprint = ByteArray(32) { 1 }, token = "tok", video = false, appLabel = "Music",
-            )
-            assertEquals(ContentOutcome.Accepted, content)
-
-            // Fire-and-forget messages reach the TV.
-            client.playMedia(PlayMedia(resourceId = "song-1", mimeType = "audio/mpeg", durationMs = 1_000, startPositionMs = 0))
-            client.sendNowPlaying(NowPlaying(resourceId = "song-1", title = "T", author = "A", album = "", artworkResourceId = "", lyrics = emptyList(), plainLyrics = ""))
-            client.sendCodecConfig(byteArrayOf(1, 2, 3))
-            client.sendPlaybackState(PlaybackState(0, 0, playing = true, buffering = false, speed = 1f, volume = 1f, hasNext = false, hasPrevious = false))
-            client.sendPlaybackCommand(PlaybackCommand(PlaybackAction.Pause, null))
-            client.sendPing()
-            client.sendContentEnded()
-            client.sayGoodbye("done")
-
-            val deadline = System.currentTimeMillis() + 5_000
-            while (System.currentTimeMillis() < deadline &&
-                tv.received.none { it is com.vayunmathur.cast.protocol.ContentEnded }
-            ) {
-                Thread.sleep(10)
-            }
-            assertTrue(tv.received.any { it is PlayMedia })
-            assertTrue(tv.received.any { it is NowPlaying })
-            assertTrue(tv.received.any { it is com.vayunmathur.cast.protocol.ContentEnded })
-        } finally {
-            tv.close()
-        }
-    }
-
-    @Test
-    fun `refused content session and bad udp port are named refusals`() {
-        val refusing = FakeTv(contentAccepts = false)
-        try {
-            val client = pairedClient(refusing)
-            val outcome = client.openContentSession("127.0.0.1", 1, ByteArray(32), "t", video = true, appLabel = "")
-            assertTrue(outcome is ContentOutcome.Refused)
-            assertEquals("no opus here", (outcome as ContentOutcome.Refused).detail)
-            client.sayGoodbye("done")
-        } finally {
-            refusing.close()
-        }
-
-        val badPort = FakeTv(streamPort = 0)
-        try {
-            val client = pairedClient(badPort)
+    fun `unconnected client fails begin and pre-pair calls are protocol failures`() =
+        runBlocking {
+            val socket = ControlSocket("127.0.0.1", 1) // never connected
+            val client = MirrorClient(socket, senderId = "p", storedDeviceKey = null, senderName = "P")
+            assertEquals(HandshakeOutcome.Failed(ClientFailure.Unreachable), client.begin())
             assertEquals(
-                HandshakeOutcome.Failed(ClientFailure.StreamRefused),
+                HandshakeOutcome.Failed(ClientFailure.Protocol),
+                client.enterCode(FakeTv.CODE),
+            )
+            assertEquals(
+                HandshakeOutcome.Failed(ClientFailure.Protocol),
                 client.configureStream(640, 480, 30f, 1_000_000, VideoCodec.Hevc, audio = true, video = true),
             )
-            client.sayGoodbye("done")
-        } finally {
-            badPort.close()
+            assertEquals("Phone", MirrorClient.deviceName().ifBlank { "Phone" })
         }
+
+    @Test
+    fun `configure stream and content session negotiate with the tv`() =
+        runBlocking {
+            val tv = FakeTv()
+            try {
+                val client = pairedClient(tv)
+                val ready =
+                    client.configureStream(
+                        width = 1920,
+                        height = 1080,
+                        frameRate = 30f,
+                        bitRate = 8_000_000,
+                        videoCodec = VideoCodec.Hevc,
+                        audio = true,
+                        video = true,
+                        appLabel = "Music",
+                    ) as HandshakeOutcome.Ready
+                assertEquals(45_678, ready.negotiation.udpPort)
+                assertNotNull(ready.negotiation.audio)
+                assertNotNull(ready.negotiation.video)
+                assertEquals(111L, ready.negotiation.audio?.receiverSsrc)
+
+                val content =
+                    client.openContentSession(
+                        host = "127.0.0.1",
+                        port = 8443,
+                        certificateFingerprint = ByteArray(32) { 1 },
+                        token = "tok",
+                        video = false,
+                        appLabel = "Music",
+                    )
+                assertEquals(ContentOutcome.Accepted, content)
+                sendFireAndForgetMessages(client)
+
+                val deadline = System.currentTimeMillis() + 5_000
+                while (System.currentTimeMillis() < deadline &&
+                    tv.received.none { it is com.vayunmathur.cast.protocol.ContentEnded }
+                ) {
+                    Thread.sleep(10)
+                }
+                assertTrue(tv.received.any { it is PlayMedia })
+                assertTrue(tv.received.any { it is NowPlaying })
+                assertTrue(tv.received.any { it is com.vayunmathur.cast.protocol.ContentEnded })
+            } finally {
+                tv.close()
+            }
+        }
+
+    private fun sendFireAndForgetMessages(client: MirrorClient) {
+        client.playMedia(
+            PlayMedia(resourceId = "song-1", mimeType = "audio/mpeg", durationMs = 1_000, startPositionMs = 0),
+        )
+        client.sendNowPlaying(
+            NowPlaying(
+                resourceId = "song-1",
+                title = "T",
+                author = "A",
+                album = "",
+                artworkResourceId = "",
+                lyrics = emptyList(),
+                plainLyrics = "",
+            ),
+        )
+        client.sendCodecConfig(byteArrayOf(1, 2, 3))
+        client.sendPlaybackState(
+            PlaybackState(
+                0,
+                0,
+                playing = true,
+                buffering = false,
+                speed = 1f,
+                volume = 1f,
+                hasNext = false,
+                hasPrevious = false,
+            ),
+        )
+        client.sendPlaybackCommand(PlaybackCommand(PlaybackAction.Pause, null))
+        client.sendPing()
+        client.sendContentEnded()
+        client.sayGoodbye("done")
     }
+
+    @Test
+    fun `refused content session and bad udp port are named refusals`() =
+        runBlocking {
+            val refusing = FakeTv(contentAccepts = false)
+            try {
+                val client = pairedClient(refusing)
+                val outcome = client.openContentSession("127.0.0.1", 1, ByteArray(32), "t", video = true, appLabel = "")
+                assertTrue(outcome is ContentOutcome.Refused)
+                assertEquals("no opus here", outcome.detail)
+                client.sayGoodbye("done")
+            } finally {
+                refusing.close()
+            }
+
+            val badPort = FakeTv(streamPort = 0)
+            try {
+                val client = pairedClient(badPort)
+                assertEquals(
+                    HandshakeOutcome.Failed(ClientFailure.StreamRefused),
+                    client.configureStream(640, 480, 30f, 1_000_000, VideoCodec.Hevc, audio = true, video = true),
+                )
+                client.sayGoodbye("done")
+            } finally {
+                badPort.close()
+            }
+        }
 
     @Test
     fun `awaitEnd dispatches commands and state then returns bye reason`() {

@@ -3,6 +3,7 @@ package com.vayunmathur.cast.platform
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.vayunmathur.cast.data.CastPrefs
 import com.vayunmathur.cast.domain.CastDevice
 import com.vayunmathur.cast.domain.ClientFailure
 import com.vayunmathur.cast.domain.ClientPhase
@@ -101,7 +102,7 @@ class CastControllerTest {
                 CastController.device.value == null
         }
         assertTrue(
-            com.vayunmathur.cast.platform.mirror.MirrorPreferences
+            com.vayunmathur.cast.data.CastPrefs
                 .demotedCodecs(context, "tv-fake-1")
                 .contains(VideoCodec.Av1),
         )
@@ -149,9 +150,7 @@ class CastControllerTest {
             await { CastController.sessionState.value.phase == ClientPhase.Paired }
             assertEquals("Fake TV", CastController.sessionState.value.receiverName)
             // Device key persisted against the receiver id.
-            assertNotNull(
-                com.vayunmathur.cast.platform.mirror.MirrorPreferences.deviceKey(context, "tv-fake-1"),
-            )
+            assertNotNull(CastPrefs.deviceKey(context, "tv-fake-1"))
 
             // Connecting again to the live device is a no-op.
             CastController.connect(context, target, thenMirror = false)
@@ -312,7 +311,7 @@ class CastControllerTest {
             assertEquals(listOf(PlaybackAction.Next), commands.map { it.action })
             assertTrue(!CastController.mirrorFailure.value.isNullOrBlank())
             assertTrue(
-                com.vayunmathur.cast.platform.mirror.MirrorPreferences
+                com.vayunmathur.cast.data.CastPrefs
                     .demotedCodecs(context, "tv-fake-1")
                     .contains(VideoCodec.Av1),
             )

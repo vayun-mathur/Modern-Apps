@@ -141,6 +141,10 @@ class CastDiscoveryManager(context: Context) {
 
             override fun onStartDiscoveryFailed(serviceType: String, errorCode: Int) {
                 Log.status(TAG, "startDiscovery failed: $errorCode")
+                synchronized(browseLock) {
+                    closed = true
+                    listener = null
+                }
                 close()
             }
 
@@ -149,19 +153,21 @@ class CastDiscoveryManager(context: Context) {
             }
         }
         fun startBrowseLocked(): Boolean {
-            if (closed || isClosedForSend) return false
+            if (closed) return false
             val fresh = newListener()
             listener = fresh
             return try {
                 manager.discoverServices(MACAST_SERVICE_TYPE, NsdManager.PROTOCOL_DNS_SD, fresh)
                 true
             } catch (e: SecurityException) {
+                closed = true
                 listener = null
                 Log.error(TAG, "mDNS browse blocked - ACCESS_LOCAL_NETWORK not granted", e)
                 _localNetworkBlocked.value = true
                 close()
                 false
             } catch (e: IllegalArgumentException) {
+                closed = true
                 listener = null
                 Log.status(TAG, "discoverServices threw", e)
                 close(e)
@@ -176,29 +182,42 @@ class CastDiscoveryManager(context: Context) {
         var currentNetwork: Network? = connectivity?.activeNetwork
         val networkCallback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
-                if (network == currentNetwork) return
-                currentNetwork = network
-                restart()
+                synchronized(browseLock) {
+                    if (network == currentNetwork) return
+                    currentNetwork = network
+                    restartLocked()
+                }
             }
 
             override fun onLost(network: Network) {
-                if (currentNetwork == network) currentNetwork = null
-                restart()
-            }
-
-            private fun restart() {
                 synchronized(browseLock) {
-                    if (closed || isClosedForSend) return
-                    clear()
-                    val previous = listener
-                    listener = null
-                    if (previous != null) runCatching { manager.stopServiceDiscovery(previous) }
-                    startBrowseLocked()
+                    if (currentNetwork == network) currentNetwork = null
+                    restartLocked()
                 }
             }
+
+            private fun restartLocked() {
+                if (closed) return
+                clear()
+                val previous = listener
+                listener = null
+                if (previous != null) {
+                    runCatching { manager.stopServiceDiscovery(previous) }
+                        .onFailure {
+                            Log.dev(TAG, "stopServiceDiscovery failed on restart: ${it.javaClass.simpleName}")
+                        }
+                }
+                startBrowseLocked()
+            }
         }
-        runCatching { connectivity?.registerDefaultNetworkCallback(networkCallback) }
-            .onFailure { Log.status(TAG, "could not watch for network changes", it) }
+        val registeredNetworkCallback =
+            if (connectivity != null) {
+                runCatching { connectivity.registerDefaultNetworkCallback(networkCallback) }
+                    .onFailure { Log.status(TAG, "could not watch for network changes", it) }
+                    .isSuccess
+            } else {
+                false
+            }
         awaitClose {
             val active = synchronized(browseLock) {
                 closed = true
@@ -206,11 +225,16 @@ class CastDiscoveryManager(context: Context) {
                 listener = null
                 prev
             }
-            runCatching { connectivity?.unregisterNetworkCallback(networkCallback) }
+            if (registeredNetworkCallback) {
+                runCatching { connectivity?.unregisterNetworkCallback(networkCallback) }
+                    .onFailure { Log.dev(TAG, "unregisterNetworkCallback failed: ${it.javaClass.simpleName}") }
+            }
             try {
                 active?.let { manager.stopServiceDiscovery(it) }
-            } catch (_: IllegalArgumentException) {
-            } catch (_: SecurityException) {
+            } catch (e: IllegalArgumentException) {
+                Log.dev(TAG, "stopServiceDiscovery failed: ${e.javaClass.simpleName}")
+            } catch (e: SecurityException) {
+                Log.dev(TAG, "stopServiceDiscovery failed: ${e.javaClass.simpleName}")
             }
         }
     }

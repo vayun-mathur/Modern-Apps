@@ -10,11 +10,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -42,7 +46,7 @@ fun CastPairCodeCard(
     actions: CastActions,
     modifier: Modifier = Modifier,
 ) {
-    var code by remember(state.connectedDevice?.id) { mutableStateOf("") }
+    var code by rememberSaveable(state.connectedDevice?.id) { mutableStateOf("") }
     LaunchedEffect(state.pairCodeChanged) {
         if (state.pairCodeChanged) code = ""
     }
@@ -65,6 +69,7 @@ fun CastPairCodeCard(
                 style = MaterialTheme.typography.titleMedium,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.semantics { heading() },
             )
             Text(
                 stringResource(R.string.cast_pair_hint),
@@ -76,6 +81,7 @@ fun CastPairCodeCard(
                     stringResource(R.string.cast_pair_new_code),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
             } else if (state.pairAttemptsLeft in 1 until PairCode.MAX_ATTEMPTS) {
                 Text(
@@ -86,6 +92,7 @@ fun CastPairCodeCard(
                     ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
             }
             OutlinedTextField(
@@ -96,10 +103,11 @@ fun CastPairCodeCard(
                     code = entered.filter { it in '0'..'9' }.take(PairCode.DIGITS)
                 },
                 label = { Text(stringResource(R.string.cast_pair_code_label)) },
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.NumberPassword,
-                    imeAction = ImeAction.Done,
-                ),
+                keyboardOptions =
+                    KeyboardOptions(
+                        keyboardType = KeyboardType.NumberPassword,
+                        imeAction = ImeAction.Done,
+                    ),
                 keyboardActions = KeyboardActions(onDone = { submit() }),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),

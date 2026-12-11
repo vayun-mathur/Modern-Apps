@@ -101,7 +101,7 @@ class EngineFeedbackTest {
             assertTrue(report.length > 0)
             assertTrue(stopped.isEmpty(), "nothing failed: $stopped")
         } finally {
-            engine.stop()
+            kotlinx.coroutines.runBlocking { engine.stop() }
             peer.close()
         }
     }

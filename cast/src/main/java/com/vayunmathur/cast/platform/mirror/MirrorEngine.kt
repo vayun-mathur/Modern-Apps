@@ -19,13 +19,14 @@ import com.vayunmathur.cast.protocol.VideoCodec
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 
@@ -233,6 +234,7 @@ class MirrorEngine(
         val udp = CastUdpTransport(receiverHost, negotiation.udpPort)
         udp.hexDump = hexDump
         if (!udp.open()) {
+            releaseResources()
             onStopped(MirrorStopReason.Udp)
             return false
         }
@@ -244,7 +246,7 @@ class MirrorEngine(
         val audioUnavailable = audioStream != null && !startAudio(audioStream, udp)
 
         if (senders.isEmpty()) {
-            stop()
+            releaseResources()
             onStopped(MirrorStopReason.NoEncoders)
             return false
         }
@@ -659,24 +661,24 @@ class MirrorEngine(
     /**
      * Stop everything, in an order that does not race.
      *
-     * The loops are cancelled **and joined** before anything they touch is released: they call into
-     * `MediaCodec` and `AudioRecord` directly, and releasing either underneath a thread parked
-     * inside it is a native-side crash rather than a catchable exception. `runBlocking` is
-     * acceptable here because the loops only ever park for a few milliseconds.
+     * The loops are cancelled **and joined** under [NonCancellable] before anything they touch is
+     * released: they call into `MediaCodec` and `AudioRecord` directly, and releasing either
+     * underneath a thread parked inside it is a native-side crash rather than a catchable
+     * exception.
      */
-    fun stop() {
+    suspend fun stop() {
         val jobs = listOfNotNull(videoJob, audioJob, rtcpJob)
         videoJob = null
         audioJob = null
         rtcpJob = null
-        runCatching {
-            runBlocking {
-                for (job in jobs) {
-                    job.cancel()
-                    job.join()
-                }
-            }
+        withContext(NonCancellable) {
+            for (job in jobs) job.cancel()
+            for (job in jobs) job.join()
         }
+        releaseResources()
+    }
+
+    private fun releaseResources() {
         // The capture goes before the encoder: it is what is writing into the encoder's surface.
         //
         // **A `MirrorSource.SystemDisplay`'s display is deliberately not released here.** It

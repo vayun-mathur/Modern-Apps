@@ -72,7 +72,9 @@ class EngineScreenSourceTest {
         val started = engine.start()
         assertTrue(started, "video should carry the session; stopped=$stopped degraded=$degraded")
         Thread.sleep(300)
-        engine.stop()
-        engine.stop()
+        kotlinx.coroutines.runBlocking {
+            engine.stop()
+            engine.stop()
+        }
     }
 }

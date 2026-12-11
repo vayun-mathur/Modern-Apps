@@ -51,12 +51,10 @@ suspend fun CastController.startContentSession(
     val activeClient = client
     val device = deviceMutable.value
     val phase = sessionStateMutable.value.phase
-    if (!isPairable(activeClient, device, phase)) {
+    if (activeClient == null || device == null || !isPairedPhase(phase)) {
         Log.status(TAG, "asked for an app-content session with no paired TV")
         return@withContext ContentSessionResult.Failed(CastContract.REASON_NO_SESSION)
     }
-    requireNotNull(activeClient)
-    requireNotNull(device)
     endContentSession(CastContract.REASON_PREEMPTED)
     stopEngine()
     mirrorPhaseMutable.value = MirrorPhase.Negotiating
@@ -94,12 +92,6 @@ suspend fun CastController.startContentSession(
         appLabel = appLabel,
     )
 }
-
-private fun isPairable(
-    activeClient: MirrorClient?,
-    device: CastDevice?,
-    phase: ClientPhase,
-): Boolean = activeClient != null && device != null && isPairedPhase(phase)
 
 private fun isPairedPhase(phase: ClientPhase): Boolean =
     phase == ClientPhase.Paired || phase == ClientPhase.Streaming
@@ -215,7 +207,8 @@ internal suspend fun CastController.startServedSession(
     // a phone can be on Wi-Fi, a VPN and a tethering bridge at once, and only one of those is
     // reachable back from the television.
     val host = socket?.localAddress
-    if (host == null || host.hostAddress == null) {
+    val hostAddress = host?.hostAddress
+    if (host == null || hostAddress == null) {
         Log.status(TAG, "no local address on the control channel; nothing could be served")
         mirrorPhaseMutable.value = MirrorPhase.Failed
         return ContentSessionResult.Failed(CastContract.REASON_FAILED)
@@ -232,7 +225,7 @@ internal suspend fun CastController.startServedSession(
 
     val outcome = mutex.withLock {
         activeClient.openContentSession(
-            host = host.hostAddress!!,
+            host = hostAddress,
             port = endpoint.port,
             certificateFingerprint = endpoint.certificateFingerprint,
             token = token,

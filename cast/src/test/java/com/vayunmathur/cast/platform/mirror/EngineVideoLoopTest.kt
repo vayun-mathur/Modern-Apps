@@ -63,9 +63,9 @@ class EngineVideoLoopTest {
         // Let the video drain poll, the audio pump poll, and the RTCP loop pass
         // its one-second stats log.
         Thread.sleep(1_300)
-        engine.stop()
+        kotlinx.coroutines.runBlocking { engine.stop() }
         assertTrue(stopped.isEmpty(), "nothing should have failed: $stopped")
         assertTrue(configs.isEmpty())
-        engine.stop()
+        kotlinx.coroutines.runBlocking { engine.stop() }
     }
 }

@@ -291,7 +291,8 @@ class ContentCastService : Service() {
         return try {
             remote.send(message)
             true
-        } catch (_: RemoteException) {
+        } catch (e: RemoteException) {
+            Log.dev(TAG, "could not send message to bound client: ${e.javaClass.simpleName}")
             false
         }
     }
@@ -313,25 +314,31 @@ class ContentCastService : Service() {
  * Defaults rather than refusals for the optional fields: a client that never sets a speed is playing
  * at 1x, and a TV drawing 0x would be wrong in a way nothing would explain.
  */
-private fun Bundle.toPlaybackState(): PlaybackState = PlaybackState(
-    positionMs = getLong(CastContract.KEY_POSITION_MS),
-    durationMs = getLong(CastContract.KEY_DURATION_MS),
-    playing = getBoolean(CastContract.KEY_PLAYING),
-    buffering = getBoolean(CastContract.KEY_BUFFERING),
-    speed = getFloat(CastContract.KEY_SPEED, 1f),
-    volume = getFloat(CastContract.KEY_VOLUME, 1f),
-    hasNext = getBoolean(CastContract.KEY_HAS_NEXT),
-    hasPrevious = getBoolean(CastContract.KEY_HAS_PREVIOUS),
-)
+private const val MAX_IDENTIFIER_CHARS = 512
+
+private fun Bundle.toPlaybackState(): PlaybackState {
+    val speed = getFloat(CastContract.KEY_SPEED, 1f).takeIf { it.isFinite() && it >= 0f } ?: 1f
+    val volume = getFloat(CastContract.KEY_VOLUME, 1f).takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 1f
+    return PlaybackState(
+        positionMs = getLong(CastContract.KEY_POSITION_MS).coerceAtLeast(0L),
+        durationMs = getLong(CastContract.KEY_DURATION_MS).coerceAtLeast(0L),
+        playing = getBoolean(CastContract.KEY_PLAYING),
+        buffering = getBoolean(CastContract.KEY_BUFFERING),
+        speed = speed,
+        volume = volume,
+        hasNext = getBoolean(CastContract.KEY_HAS_NEXT),
+        hasPrevious = getBoolean(CastContract.KEY_HAS_PREVIOUS),
+    )
+}
 
 /** The item a client asked for, as the message the TV understands. See [Bundle.toPlaybackState]. */
 private fun Bundle.toPlayMedia(): PlayMedia = PlayMedia(
-    resourceId = getString(CastContract.KEY_RESOURCE_ID).orEmpty(),
+    resourceId = getString(CastContract.KEY_RESOURCE_ID).orEmpty().take(MAX_IDENTIFIER_CHARS),
     // A default rather than a refusal: ExoPlayer sniffs when it is not told, which costs a round
     // trip but plays, where a refused item would simply be silence.
-    mimeType = getString(CastContract.KEY_RESOURCE_TYPE).orEmpty(),
-    durationMs = getLong(CastContract.KEY_MEDIA_DURATION_MS),
-    startPositionMs = getLong(CastContract.KEY_START_POSITION_MS),
+    mimeType = getString(CastContract.KEY_RESOURCE_TYPE).orEmpty().take(MAX_IDENTIFIER_CHARS),
+    durationMs = getLong(CastContract.KEY_MEDIA_DURATION_MS).coerceAtLeast(0L),
+    startPositionMs = getLong(CastContract.KEY_START_POSITION_MS).coerceAtLeast(0L),
 )
 
 /**
@@ -371,11 +378,11 @@ internal fun nowPlayingOf(
     val timed = if (times.size == texts.size) clampLyrics(times, texts) else emptyList()
 
     return NowPlaying(
-        resourceId = resourceId,
+        resourceId = resourceId.take(MAX_IDENTIFIER_CHARS),
         title = title.take(CastContract.MAX_LYRIC_CHARS),
         author = author.take(CastContract.MAX_LYRIC_CHARS),
         album = album.take(CastContract.MAX_LYRIC_CHARS),
-        artworkResourceId = artworkResourceId,
+        artworkResourceId = artworkResourceId.take(MAX_IDENTIFIER_CHARS),
         lyrics = timed,
         // Dropped when there are timed lines, so the two can never both be on screen and the
         // television needs no precedence rule of its own.

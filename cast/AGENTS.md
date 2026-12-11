@@ -4,7 +4,7 @@
 
 _Install: ./install cast (dev by default)._
 - Gradle: :cast / dir: cast/
-- Package roots present: ui, domain, platform, network, service
+- Package roots present: ui, data, domain, platform, network, intents, service
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt (no `CastApplication` class)
 - Deps: :library:aosp-stubs, :cast:protocol, :sdk:cast, :library:xr
 - Metadata: metadata_data/cast.md (present)
@@ -33,6 +33,10 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/cast/MainActivity.kt
 - com/vayunmathur/cast/Navigation.kt
 - com/vayunmathur/cast/Route.kt
+### data/ — preferences owner
+- com/vayunmathur/cast/data/CastPrefs.kt — single DataStore preferences owner (target TV, sender id, per-TV pairing keys, demoted codecs, notification prompt flag) with corruption recovery
+### intents/ — exported entry-point validation
+- com/vayunmathur/cast/intents/CastIntentContract.kt — validates `CastPickerActivity` caller labels and `CastRemoteDisplayService` bind actions
 ### domain/ — device + client state
 - com/vayunmathur/cast/domain/CastDevice.kt
 - com/vayunmathur/cast/domain/ClientState.kt
@@ -66,7 +70,6 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/cast/platform/mirror/EncoderSupport.kt
 - com/vayunmathur/cast/platform/mirror/StreamSender.kt
 - com/vayunmathur/cast/platform/mirror/MirrorGeometry.kt
-- com/vayunmathur/cast/platform/mirror/MirrorPreferences.kt
 - com/vayunmathur/cast/platform/mirror/MirrorConsentActivity.kt
 - com/vayunmathur/cast/platform/mirror/MirrorTileService.kt
 ### platform/remotedisplay/ — system display routing

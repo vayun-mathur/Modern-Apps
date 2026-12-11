@@ -5,9 +5,9 @@ import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.vayunmathur.cast.data.CastPrefs
 import com.vayunmathur.cast.domain.CastDevice
 import com.vayunmathur.cast.domain.ClientPhase
-import com.vayunmathur.cast.platform.mirror.MirrorPreferences
 import com.vayunmathur.cast.platform.mirror.MirrorTileService
 import com.vayunmathur.cast.protocol.MACAST_SERVICE_TYPE
 import java.net.InetAddress
@@ -52,8 +52,8 @@ class TileIdleClickTest {
         val tv = FakeTv(codeRequired = false, rememberedKey = key)
         try {
             val stored = CastDevice(id = "tv-fake-1", friendlyName = "Fake TV", host = "192.0.2.1", port = 1)
-            MirrorPreferences.setTarget(context, stored)
-            MirrorPreferences.rememberDeviceKey(context, "tv-fake-1", key)
+            CastPrefs.setTarget(context, stored)
+            CastPrefs.rememberDeviceKey(context, "tv-fake-1", key)
 
             val controller = Robolectric.buildService(MirrorTileService::class.java)
             val service = controller.create().get()

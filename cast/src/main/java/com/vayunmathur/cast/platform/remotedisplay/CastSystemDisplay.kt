@@ -207,7 +207,7 @@ class CastSystemDisplay(context: Context) {
             // The rate frames are actually sent at, so the system composes at that rate rather
             // than at 60 and having half of every second's work thrown away by the encoder.
             // It is also the fallback rate for any mode that was not declared.
-            .setRequestedRefreshRate(geometry.frameRate.toFloat())
+            .setRequestedRefreshRate(geometry.frameRate)
         builder.applySupportedModes(supportedModes)
         receiverId?.let { builder.applyUniqueId("$UNIQUE_ID_PREFIX$it") }
         return manager.createVirtualDisplay(builder.build())
@@ -253,7 +253,7 @@ class CastSystemDisplay(context: Context) {
         if (modes.isEmpty()) return
         try {
             val displayModes =
-                modes.mapNotNull { buildDisplayMode(it.width, it.height, it.frameRate.toFloat()) }
+                modes.mapNotNull { buildDisplayMode(it.width, it.height, it.frameRate) }
             if (displayModes.isEmpty()) return
             VirtualDisplayConfig.Builder::class.java
                 .getMethod("setSupportedModes", List::class.java)

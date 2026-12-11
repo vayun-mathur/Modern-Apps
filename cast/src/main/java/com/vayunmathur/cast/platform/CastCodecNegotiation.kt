@@ -1,16 +1,16 @@
 package com.vayunmathur.cast.platform
 
 import android.content.Context
-import com.vayunmathur.library.log.Log
 import com.vayunmathur.cast.R
+import com.vayunmathur.cast.data.CastPrefs
 import com.vayunmathur.cast.domain.CastDevice
 import com.vayunmathur.cast.platform.mirror.EncoderSupport
-import com.vayunmathur.cast.platform.mirror.MirrorPreferences
 import com.vayunmathur.cast.protocol.CodecNegotiation
 import com.vayunmathur.cast.protocol.CodecSelection
 import com.vayunmathur.cast.protocol.DecoderLimits
 import com.vayunmathur.cast.protocol.StreamConstants
 import com.vayunmathur.cast.protocol.VideoCodec
+import com.vayunmathur.library.log.Log
 
 private const val TAG = "CastController"
 
@@ -48,7 +48,7 @@ internal suspend fun chooseCodec(
     height: Int,
 ): CodecOutcome {
     val receiverId = activeClient.receiverId ?: device.id
-    val demoted = MirrorPreferences.demotedCodecs(context, receiverId)
+    val demoted = CastPrefs.demotedCodecs(context, receiverId)
     if (demoted.isNotEmpty()) {
         Log.status(
             TAG,

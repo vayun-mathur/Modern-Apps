@@ -3,9 +3,9 @@ package com.vayunmathur.cast.platform
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.vayunmathur.cast.data.CastPrefs
 import com.vayunmathur.cast.domain.CastDevice
 import com.vayunmathur.cast.domain.ClientPhase
-import com.vayunmathur.cast.platform.mirror.MirrorPreferences
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.delay
@@ -99,7 +99,7 @@ class ConnectionExtraTest {
     @Test
     fun `remembered key connects without a code at controller level`() = runBlocking {
         val key = ByteArray(32) { (it + 3).toByte() }
-        MirrorPreferences.rememberDeviceKey(context, "tv-fake-1", key)
+        CastPrefs.rememberDeviceKey(context, "tv-fake-1", key)
         val tv = FakeTv(codeRequired = false, rememberedKey = key)
         try {
             CastController.connect(context, device(tv.port), thenMirror = false)

@@ -1,19 +1,24 @@
 package com.vayunmathur.cast.platform.mirror
 
 import android.app.PendingIntent
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import com.vayunmathur.cast.MainActivity
 import com.vayunmathur.cast.R
+import com.vayunmathur.cast.data.CastPrefs
 import com.vayunmathur.cast.domain.CastDevice
 import com.vayunmathur.cast.domain.ClientPhase
 import com.vayunmathur.cast.platform.CastController
 import com.vayunmathur.cast.platform.MirrorPhase
 import com.vayunmathur.cast.platform.connect
+import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.util.AppMessages
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.combine
@@ -21,6 +26,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+
+private const val TAG = "MirrorTileService"
 
 /**
  * Start and stop mirroring from the shade.
@@ -44,10 +51,18 @@ import kotlinx.coroutines.withTimeoutOrNull
 class MirrorTileService : TileService() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var refreshJob: Job? = null
+    private var clickJob: Job? = null
 
     override fun onStartListening() {
         super.onStartListening()
         refreshTile()
+    }
+
+    override fun onStopListening() {
+        refreshJob?.cancel()
+        refreshJob = null
+        super.onStopListening()
     }
 
     override fun onTileAdded() {
@@ -61,48 +76,53 @@ class MirrorTileService : TileService() {
         // Failed is drawn as inactive, so a tap on it has to *start* rather than stop - otherwise
         // the first press after a failure looks like it did nothing.
         if (phase == MirrorPhase.Mirroring || phase == MirrorPhase.Negotiating) {
+            clickJob?.cancel()
             CastController.stopMirroring(this)
             // stopMirroring is asynchronous, so waiting for Idle rather than reading the phase
             // straight back: refreshing now would re-publish the state we are leaving.
-            scope.launch {
-                CastController.mirrorPhase.first {
-                    it != MirrorPhase.Mirroring && it != MirrorPhase.Negotiating
+            clickJob =
+                scope.launch {
+                    CastController.mirrorPhase.first {
+                        it != MirrorPhase.Mirroring && it != MirrorPhase.Negotiating
+                    }
+                    refreshTile()
                 }
-                refreshTile()
-            }
             return
         }
-        scope.launch {
-            // Nothing to mirror to until a target has been chosen once in the app, and there is no
-            // device list in the shade to choose one from.
-            val stored = MirrorPreferences.target(this@MirrorTileService)
-            if (stored == null) {
-                openApp()
-                return@launch
+        if (clickJob?.isActive == true) return
+        clickJob =
+            scope.launch {
+                // Nothing to mirror to until a target has been chosen once in the app, and there is no
+                // device list in the shade to choose one from.
+                val stored = CastPrefs.target(this@MirrorTileService)
+                if (stored == null) {
+                    openApp()
+                    return@launch
+                }
+                // The app already holds a live session to this TV: consent is all that is missing.
+                if (isLiveTo(stored)) {
+                    startConsent()
+                    return@launch
+                }
+                // Otherwise connect first. Re-resolved rather than reused, because the TV binds an
+                // ephemeral control port - the stored one is stale after any TV restart.
+                val fresh =
+                    resolveTarget(stored) ?: run {
+                        openApp()
+                        return@launch
+                    }
+                CastController.connect(this@MirrorTileService, fresh, thenMirror = false)
+                // Consent goes through `collapseTo`, not the connect's own handoff: that one is a plain
+                // background start, which the platform drops, while collapsing the shade is the tile's
+                // sanctioned path to an Activity. Consent must be collected afresh every time.
+                if (awaitPaired(fresh) && CastController.device.value?.id == fresh.id) {
+                    startConsent()
+                } else {
+                    // AwaitingCode needs the app's code card; anything else wants the app's status
+                    // card rather than a silent shade.
+                    openApp()
+                }
             }
-            // The app already holds a live session to this TV: consent is all that is missing.
-            if (isLiveTo(stored)) {
-                startConsent()
-                return@launch
-            }
-            // Otherwise connect first. Re-resolved rather than reused, because the TV binds an
-            // ephemeral control port - the stored one is stale after any TV restart.
-            val fresh = resolveTarget(stored) ?: run {
-                openApp()
-                return@launch
-            }
-            CastController.connect(this@MirrorTileService, fresh, thenMirror = false)
-            // Consent goes through `collapseTo`, not the connect's own handoff: that one is a plain
-            // background start, which the platform drops, while collapsing the shade is the tile's
-            // sanctioned path to an Activity. Consent must be collected afresh every time.
-            if (awaitPaired(fresh) && CastController.device.value?.id == fresh.id) {
-                startConsent()
-            } else {
-                // AwaitingCode needs the app's code card; anything else wants the app's status
-                // card rather than a silent shade.
-                openApp()
-            }
-        }
     }
 
     /** True when the controller already holds a live session to [stored]. */
@@ -165,24 +185,28 @@ class MirrorTileService : TileService() {
      * `:share`.
      */
     private fun refreshTile() {
-        scope.launch {
-            val tile = qsTile ?: return@launch
-            val phase = CastController.mirrorPhase.value
-            val device = CastController.device.value
-            val target = MirrorPreferences.target(this@MirrorTileService)
-            tile.state = when (phase) {
-                MirrorPhase.Mirroring, MirrorPhase.Negotiating -> Tile.STATE_ACTIVE
-                else -> Tile.STATE_INACTIVE
+        refreshJob?.cancel()
+        refreshJob =
+            scope.launch {
+                val tile = qsTile ?: return@launch
+                val phase = CastController.mirrorPhase.value
+                val device = CastController.device.value
+                val target = CastPrefs.target(this@MirrorTileService)
+                tile.state =
+                    when (phase) {
+                        MirrorPhase.Mirroring, MirrorPhase.Negotiating -> Tile.STATE_ACTIVE
+                        else -> Tile.STATE_INACTIVE
+                    }
+                tile.subtitle =
+                    when {
+                        phase == MirrorPhase.Mirroring ->
+                            device?.friendlyName ?: getString(R.string.cast_tile_mirroring)
+                        phase == MirrorPhase.Negotiating -> getString(R.string.cast_tile_starting)
+                        target == null -> getString(R.string.cast_tile_no_target)
+                        else -> target.friendlyName
+                    }
+                tile.updateTile()
             }
-            tile.subtitle = when {
-                phase == MirrorPhase.Mirroring -> device?.friendlyName
-                    ?: getString(R.string.cast_tile_mirroring)
-                phase == MirrorPhase.Negotiating -> getString(R.string.cast_tile_starting)
-                target == null -> getString(R.string.cast_tile_no_target)
-                else -> target.friendlyName
-            }
-            tile.updateTile()
-        }
     }
 
     private fun openApp() {
@@ -198,17 +222,24 @@ class MirrorTileService : TileService() {
      */
     @Suppress("DEPRECATION", "StartActivityAndCollapseDeprecated")
     private fun collapseTo(intent: Intent) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            startActivityAndCollapse(
-                PendingIntent.getActivity(
-                    this,
-                    0,
-                    intent,
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-                ),
-            )
-        } else {
-            startActivityAndCollapse(intent)
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                startActivityAndCollapse(
+                    PendingIntent.getActivity(
+                        this,
+                        0,
+                        intent,
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                    ),
+                )
+            } else {
+                startActivityAndCollapse(intent)
+            }
+        } catch (e: ActivityNotFoundException) {
+            Log.status(TAG, "could not launch activity from tile", e)
+            AppMessages.show(getString(R.string.cast_mirror_unavailable))
+        } catch (e: IllegalStateException) {
+            Log.status(TAG, "tile was no longer bound when collapsing shade", e)
         }
     }
 

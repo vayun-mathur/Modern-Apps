@@ -60,7 +60,7 @@ class MirrorEngineTest {
         assertEquals(listOf(MirrorStopReason.NoEncoders), stopped)
         assertNull(engine.contentSurface)
         assertNull(engine.audioWriteEnd)
-        engine.stop()
+        kotlinx.coroutines.runBlocking { engine.stop() }
     }
 
     @Test
@@ -81,8 +81,8 @@ class MirrorEngineTest {
         engine.hexDump = true
         assertEquals(false, engine.start())
         assertEquals(listOf(MirrorStopReason.NoEncoders), stopped)
-        engine.stop()
-        engine.stop()
+        kotlinx.coroutines.runBlocking { engine.stop() }
+        kotlinx.coroutines.runBlocking { engine.stop() }
     }
 
     @Test

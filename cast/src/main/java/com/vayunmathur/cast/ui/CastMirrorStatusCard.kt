@@ -7,6 +7,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.cast.R
@@ -43,6 +48,11 @@ fun CastMirrorStatusCard(
                 style = MaterialTheme.typography.titleMedium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                modifier =
+                    Modifier.semantics {
+                        heading()
+                        liveRegion = LiveRegionMode.Polite
+                    },
             )
             // Both degradations are worth saying out loud: a silent audio stream or a video-only cast
             // otherwise just looks broken.
@@ -70,7 +80,7 @@ fun CastMirrorStatusCard(
                     enabled = state.canMirror,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    IconScreenShare()
+                    IconScreenShare(modifier = Modifier.clearAndSetSemantics {})
                     Text(
                         stringResource(R.string.cast_start_mirroring),
                         maxLines = 1,
@@ -84,21 +94,27 @@ fun CastMirrorStatusCard(
 }
 
 @Composable
-private fun Notice(text: String, isError: Boolean = false) {
+private fun Notice(
+    text: String,
+    isError: Boolean = false,
+) {
     Text(
         text = text,
         style = MaterialTheme.typography.bodySmall,
-        color = if (isError) {
-            MaterialTheme.colorScheme.error
-        } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
-        },
+        color =
+            if (isError) {
+                MaterialTheme.colorScheme.error
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
     )
 }
 
-private fun statusLabel(state: CastUiState): Int = when {
-    state.isMirroring -> R.string.cast_status_mirroring
-    state.mirrorPhase == MirrorPhase.Negotiating -> R.string.cast_status_starting
-    state.mirrorPhase == MirrorPhase.Failed -> R.string.cast_status_failed
-    else -> R.string.cast_status_ready
-}
+private fun statusLabel(state: CastUiState): Int =
+    when {
+        state.isMirroring -> R.string.cast_status_mirroring
+        state.mirrorPhase == MirrorPhase.Negotiating -> R.string.cast_status_starting
+        state.mirrorPhase == MirrorPhase.Failed -> R.string.cast_status_failed
+        else -> R.string.cast_status_ready
+    }

@@ -11,6 +11,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import com.vayunmathur.cast.domain.CastDevice
+import com.vayunmathur.cast.intents.CastIntentContract
 import com.vayunmathur.cast.ui.CastPickerContent
 import com.vayunmathur.library.ui.DynamicTheme
 
@@ -41,7 +42,7 @@ class CastPickerActivity : ComponentActivity() {
         // Backing out has to mean "cancelled" rather than an unset result, and the only way to
         // guarantee that is to set it before anything else can happen.
         setResult(RESULT_CANCELED)
-        val appName = resolveCallerLabel()
+        val appName = CastIntentContract.resolvePickerCallerLabel(packageManager, callingPackage)
         CastController.contentAppLabel = appName
         enableEdgeToEdge()
         setContent {
@@ -66,22 +67,6 @@ class CastPickerActivity : ComponentActivity() {
                     onCancel = { finish() },
                 )
             }
-        }
-    }
-
-    /**
-     * The calling app's display name, or empty if it cannot be established.
-     *
-     * Empty is the same value screen mirroring uses, so the TV falls back to the phone's name - which
-     * is the right answer for an unidentifiable caller, rather than inventing a label for it.
-     */
-    private fun resolveCallerLabel(): String {
-        val caller = callingPackage ?: return ""
-        return try {
-            val manager = packageManager
-            manager.getApplicationLabel(manager.getApplicationInfo(caller, 0)).toString()
-        } catch (_: Exception) {
-            ""
         }
     }
 }

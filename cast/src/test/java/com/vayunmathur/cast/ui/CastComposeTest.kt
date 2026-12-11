@@ -350,6 +350,28 @@ class CastComposeTest {
     }
 
     @Test
+    fun `pair dialog cancel button invokes onDismiss when provided`() {
+        var dismissed = false
+        rule.setContent {
+            DynamicTheme {
+                CastPairDialog(
+                    state =
+                        CastUiState(
+                            connectedDevice = tv,
+                            connection = CastConnection.AwaitingCode,
+                            pairAttemptsLeft = 3,
+                        ),
+                    actions = RecordingActions(),
+                    onDismiss = { dismissed = true },
+                )
+            }
+        }
+        rule.waitForIdle()
+        rule.onNodeWithText("Cancel").performClick()
+        assertTrue(dismissed)
+    }
+
+    @Test
     fun `loading screen shows top bar without no-televisions empty state`() {
         rule.setContent { DynamicTheme { CastLoadingScreen() } }
         rule.waitForIdle()

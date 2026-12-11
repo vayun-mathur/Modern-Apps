@@ -1,16 +1,16 @@
 package com.vayunmathur.cast.platform
 
 import android.content.Context
-import com.vayunmathur.library.log.Log
 import com.vayunmathur.cast.R
+import com.vayunmathur.cast.data.CastPrefs
 import com.vayunmathur.cast.domain.CastDevice
-import com.vayunmathur.cast.platform.mirror.MirrorPreferences
 import com.vayunmathur.cast.protocol.ByeReason
 import com.vayunmathur.cast.protocol.PING_INTERVAL_MS
 import com.vayunmathur.cast.protocol.PlaybackCommand
 import com.vayunmathur.cast.protocol.PlaybackState
 import com.vayunmathur.cast.protocol.VideoCodec
 import com.vayunmathur.cast.service.CastService
+import com.vayunmathur.library.log.Log
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -94,7 +94,7 @@ internal fun CastController.startWatch(
         // order matters, and setting either first would only have it wiped.
         val message = if (reason == ByeReason.MISSING_CODEC_CONFIG && endedCodec != null) {
             Log.status(TAG, "'${endedDevice.friendlyName}' never got ${endedCodec.label}'s codec config")
-            MirrorPreferences.demoteCodec(appContext, receiverId, endedCodec)
+            CastPrefs.demoteCodec(appContext, receiverId, endedCodec)
             appContext.getString(R.string.cast_mirror_codec_config_failed)
         } else {
             standing

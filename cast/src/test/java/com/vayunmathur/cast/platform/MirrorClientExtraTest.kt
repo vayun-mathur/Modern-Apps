@@ -77,24 +77,32 @@ class MirrorClientExtraTest {
     }
 
     @Test
-    fun `stream refused when the tv hangs up after pairing`() {
-        val tv = FakeTv()
-        val client = connectedClient(tv)
-        try {
-            client.begin()
-            client.enterCode(FakeTv.CODE)
-        } finally {
-            tv.close()
+    fun `stream refused when the tv hangs up after pairing`() =
+        kotlinx.coroutines.runBlocking {
+            val tv = FakeTv()
+            val client = connectedClient(tv)
+            try {
+                client.begin()
+                client.enterCode(FakeTv.CODE)
+            } finally {
+                tv.close()
+            }
+            val outcome =
+                client.configureStream(
+                    640,
+                    480,
+                    30f,
+                    1_000_000,
+                    VideoCodec.Hevc,
+                    audio = true,
+                    video = true,
+                )
+            assertTrue(
+                outcome == HandshakeOutcome.Failed(ClientFailure.StreamRefused) ||
+                    outcome == HandshakeOutcome.Failed(ClientFailure.Unreachable),
+                "got $outcome",
+            )
+            val content = client.openContentSession("127.0.0.1", 1, ByteArray(32), "t", video = true, appLabel = "")
+            assertTrue(content is ContentOutcome.Refused)
         }
-        val outcome = client.configureStream(
-            640, 480, 30f, 1_000_000, VideoCodec.Hevc, audio = true, video = true,
-        )
-        assertTrue(
-            outcome == HandshakeOutcome.Failed(ClientFailure.StreamRefused) ||
-                outcome == HandshakeOutcome.Failed(ClientFailure.Unreachable),
-            "got $outcome",
-        )
-        val content = client.openContentSession("127.0.0.1", 1, ByteArray(32), "t", video = true, appLabel = "")
-        assertTrue(content is ContentOutcome.Refused)
-    }
 }

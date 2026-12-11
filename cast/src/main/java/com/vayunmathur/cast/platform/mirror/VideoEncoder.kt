@@ -180,41 +180,57 @@ class VideoEncoder(
         val active = mediaCodec ?: return emptyList()
         val out = mutableListOf<EncodedChunk>()
         while (true) {
-            val index = try {
-                active.dequeueOutputBuffer(bufferInfo, TIMEOUT_US)
-            } catch (e: IllegalStateException) {
-                Log.status(TAG, "encoder went away mid-drain", e)
-                return out
-            }
+            val index = dequeueOutput(active) ?: return out
             if (index < 0) return out
-            try {
-                val buffer = active.getOutputBuffer(index)
-                if (buffer != null && bufferInfo.size > 0) {
-                    val bytes = buffer.readChunk()
-                    if (bufferInfo.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0) {
-                        onCodecConfigBuffer(bytes)
-                    } else {
-                        val isKeyFrame =
-                            bufferInfo.flags and MediaCodec.BUFFER_FLAG_KEY_FRAME != 0
-                        // Prepended only for a codec whose parameter sets belong in the stream. AV1's are
-                        // already on their way over the control channel, and putting them here as well
-                        // would hand the decoder bytes it has been configured to expect elsewhere.
-                        val payload =
-                            if (isKeyFrame && !sentParameterSets && !codec.needsCodecConfig) {
-                                sentParameterSets = true
-                                (parameterSets ?: ByteArray(0)) + bytes
-                            } else {
-                                bytes
-                            }
-                        out += EncodedChunk(payload, bufferInfo.presentationTimeUs, isKeyFrame)
-                    }
-                }
-                active.releaseOutputBuffer(index, false)
-            } catch (e: IllegalStateException) {
-                Log.status(TAG, "encoder went away mid-drain", e)
-                return out
-            }
+            if (!processOutputBuffer(active, index, out)) return out
         }
+    }
+
+    private fun dequeueOutput(active: MediaCodec): Int? =
+        try {
+            active.dequeueOutputBuffer(bufferInfo, TIMEOUT_US)
+        } catch (e: IllegalStateException) {
+            Log.status(TAG, "encoder went away mid-drain", e)
+            null
+        }
+
+    private fun processOutputBuffer(
+        active: MediaCodec,
+        index: Int,
+        out: MutableList<EncodedChunk>,
+    ): Boolean =
+        try {
+            val buffer = active.getOutputBuffer(index)
+            if (buffer != null && bufferInfo.size > 0) {
+                emitOutputBuffer(buffer.readChunk(), out)
+            }
+            active.releaseOutputBuffer(index, false)
+            true
+        } catch (e: IllegalStateException) {
+            Log.status(TAG, "encoder went away mid-drain", e)
+            false
+        }
+
+    private fun emitOutputBuffer(
+        bytes: ByteArray,
+        out: MutableList<EncodedChunk>,
+    ) {
+        if (bufferInfo.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0) {
+            onCodecConfigBuffer(bytes)
+            return
+        }
+        val isKeyFrame = bufferInfo.flags and MediaCodec.BUFFER_FLAG_KEY_FRAME != 0
+        // Prepended only for a codec whose parameter sets belong in the stream. AV1's are
+        // already on their way over the control channel, and putting them here as well
+        // would hand the decoder bytes it has been configured to expect elsewhere.
+        val payload =
+            if (isKeyFrame && !sentParameterSets && !codec.needsCodecConfig) {
+                sentParameterSets = true
+                (parameterSets ?: ByteArray(0)) + bytes
+            } else {
+                bytes
+            }
+        out += EncodedChunk(payload, bufferInfo.presentationTimeUs, isKeyFrame)
     }
 
     /**

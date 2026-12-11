@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.ParcelFileDescriptor
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.vayunmathur.cast.data.CastPrefs
 import com.vayunmathur.cast.protocol.NegotiatedStream
 import com.vayunmathur.cast.protocol.Negotiation
 import com.vayunmathur.cast.protocol.StreamKeys
@@ -73,7 +74,7 @@ class EncoderBackedTest {
                 client.begin() is com.vayunmathur.cast.platform.HandshakeOutcome.NeedsCode,
             )
             kotlinx.coroutines.runBlocking {
-                MirrorPreferences.demoteCodec(context, "tv-fake-1", VideoCodec.Av1)
+                CastPrefs.demoteCodec(context, "tv-fake-1", VideoCodec.Av1)
                 val outcome = com.vayunmathur.cast.platform.chooseCodec(
                     context,
                     com.vayunmathur.cast.domain.CastDevice("tv-fake-1", "Fake TV", "127.0.0.1", tv.port),
@@ -81,7 +82,7 @@ class EncoderBackedTest {
                 )
                 val chosen = outcome as com.vayunmathur.cast.platform.CodecOutcome.Chosen
                 kotlin.test.assertEquals(VideoCodec.Hevc, chosen.codec)
-                MirrorPreferences.clearDemotedCodecs(context, "tv-fake-1")
+                CastPrefs.clearDemotedCodecs(context, "tv-fake-1")
             }
             client.sayGoodbye("done")
         } finally {
@@ -182,8 +183,10 @@ class EncoderBackedTest {
         assertNotNull(engine.audioWriteEnd)
         assertEquals(listOf(MirrorDegradation(videoUnavailable = true, audioUnavailable = false)), degraded)
         Thread.sleep(700) // let the RTCP loop tick at least once
-        engine.stop()
-        engine.stop()
+        kotlinx.coroutines.runBlocking {
+            engine.stop()
+            engine.stop()
+        }
         assertNull(engine.audioWriteEnd)
     }
 }

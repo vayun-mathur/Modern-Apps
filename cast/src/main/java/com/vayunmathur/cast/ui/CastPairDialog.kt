@@ -1,6 +1,8 @@
 package com.vayunmathur.cast.ui
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -10,10 +12,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.cast.platform.CastActions
 import com.vayunmathur.cast.platform.CastUiState
+import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.ui.scrim
+import com.vayunmathur.library.ui.R as UiR
 
 /** Dark enough to read the card against Settings, light enough to keep the page recognisable. */
 private const val SCRIM_ALPHA = 0.6f
@@ -34,6 +40,7 @@ fun CastPairDialog(
     state: CastUiState,
     actions: CastActions,
     modifier: Modifier = Modifier,
+    onDismiss: (() -> Unit)? = null,
 ) {
     Box(
         modifier
@@ -46,6 +53,17 @@ fun CastPairDialog(
     ) {
         // Capped rather than full-width: six digits and a short prompt stretched across a tablet
         // would read as a page rather than as the prompt it is.
-        CastPairCodeCard(state = state, actions = actions, modifier = Modifier.widthIn(max = 420.dp))
+        Column(
+            modifier = Modifier.widthIn(max = 420.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            CastPairCodeCard(state = state, actions = actions)
+            if (onDismiss != null) {
+                TextButton(onClick = onDismiss) {
+                    Text(stringResource(UiR.string.cancel))
+                }
+            }
+        }
     }
 }

@@ -1,23 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Cast. Audited state: none. The device list is rebuilt by mDNS on every launch, the
-  session lives only as long as the TLS socket, and the file the user casts is read
-  straight from its content:// URI - nothing is copied into app storage. Nothing to
-  exclude, so back everything up.
+  Cast persists per-TV long-term pairing keys (cast_paired_*), this phone's random sender id,
+  and device-specific hardware codec demotions in DataStore. None of those may leave the device
+  via cloud backup or device-to-device transfer: pairing keys authenticate silent reconnects to
+  paired TVs and codec demotions describe only this device's encoder hardware.
 -->
 <data-extraction-rules>
     <cloud-backup>
-        <include domain="root" path="." />
-        <include domain="file" path="." />
-        <include domain="database" path="." />
-        <include domain="sharedpref" path="." />
-        <include domain="external" path="." />
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
     </cloud-backup>
     <device-transfer>
-        <include domain="root" path="." />
-        <include domain="file" path="." />
-        <include domain="database" path="." />
-        <include domain="sharedpref" path="." />
-        <include domain="external" path="." />
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
     </device-transfer>
 </data-extraction-rules>

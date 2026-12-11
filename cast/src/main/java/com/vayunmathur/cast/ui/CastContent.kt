@@ -13,6 +13,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -91,58 +95,75 @@ fun CastContent(
 }
 
 @Composable
-private fun SectionHeader(state: CastUiState, actions: CastActions) {
+private fun SectionHeader(
+    state: CastUiState,
+    actions: CastActions,
+) {
+    val liveHeading =
+        Modifier.semantics {
+            heading()
+            liveRegion = LiveRegionMode.Polite
+        }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         HorizontalDivider()
         val connected = state.connectedDevice
         when (state.connection) {
-            CastConnection.Connecting -> Text(
-                stringResource(R.string.cast_connecting_to, connected?.friendlyName ?: ""),
-                style = MaterialTheme.typography.titleSmall,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            // The card above already explains itself, so the header only names the device.
-            CastConnection.AwaitingCode -> Text(
-                stringResource(R.string.cast_pairing_with, connected?.friendlyName ?: ""),
-                style = MaterialTheme.typography.titleSmall,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            CastConnection.Connected -> Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            CastConnection.Connecting ->
                 Text(
-                    stringResource(R.string.cast_connected_to, connected?.friendlyName ?: ""),
+                    stringResource(R.string.cast_connecting_to, connected?.friendlyName ?: ""),
                     style = MaterialTheme.typography.titleSmall,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
+                    modifier = liveHeading,
                 )
-                TextButton(onClick = actions::disconnect) {
-                    Text(stringResource(R.string.cast_disconnect))
-                }
-            }
-            CastConnection.Failed -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            // The card above already explains itself, so the header only names the device.
+            CastConnection.AwaitingCode ->
                 Text(
-                    state.failure ?: stringResource(R.string.cast_protocol_error),
+                    stringResource(R.string.cast_pairing_with, connected?.friendlyName ?: ""),
                     style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.error,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = liveHeading,
                 )
-                // Tapping the device row again also retries, but a refusal leaves the row looking
-                // unchanged, so there has to be something obvious to press.
-                if (connected != null) {
-                    TextButton(onClick = { actions.connect(connected) }) {
-                        Text(stringResource(R.string.cast_retry))
+            CastConnection.Connected ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        stringResource(R.string.cast_connected_to, connected?.friendlyName ?: ""),
+                        style = MaterialTheme.typography.titleSmall,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f).then(liveHeading),
+                    )
+                    TextButton(onClick = actions::disconnect) {
+                        Text(stringResource(R.string.cast_disconnect))
                     }
                 }
-            }
-            CastConnection.Disconnected -> Text(
-                stringResource(R.string.cast_devices_heading),
-                style = MaterialTheme.typography.titleSmall,
-            )
+            CastConnection.Failed ->
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        state.failure ?: stringResource(R.string.cast_protocol_error),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = liveHeading,
+                    )
+                    // Tapping the device row again also retries, but a refusal leaves the row looking
+                    // unchanged, so there has to be something obvious to press.
+                    if (connected != null) {
+                        TextButton(onClick = { actions.connect(connected) }) {
+                            Text(stringResource(R.string.cast_retry))
+                        }
+                    }
+                }
+            CastConnection.Disconnected ->
+                Text(
+                    stringResource(R.string.cast_devices_heading),
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.semantics { heading() },
+                )
         }
     }
 }
@@ -188,6 +209,7 @@ private fun LocalNetworkBlocked(actions: CastActions) {
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.error,
             textAlign = TextAlign.Center,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )
         Text(
             stringResource(R.string.cast_local_network_blocked_hint),

@@ -3,6 +3,7 @@ package com.vayunmathur.cast.platform
 import android.content.Context
 import android.hardware.display.DisplayManager
 import com.vayunmathur.cast.R
+import com.vayunmathur.cast.data.CastPrefs
 import com.vayunmathur.cast.domain.CastDevice
 import com.vayunmathur.cast.domain.ClientPhase
 import com.vayunmathur.cast.domain.ClientState
@@ -11,7 +12,6 @@ import com.vayunmathur.cast.platform.discovery.CastDiscoveryManager
 import com.vayunmathur.cast.platform.mirror.CaptureGeometry
 import com.vayunmathur.cast.platform.mirror.MirrorDegradation
 import com.vayunmathur.cast.platform.mirror.MirrorEngine
-import com.vayunmathur.cast.platform.mirror.MirrorPreferences
 import com.vayunmathur.cast.platform.mirror.MirrorSource
 import com.vayunmathur.cast.platform.mirror.MirrorStopReason
 import com.vayunmathur.cast.protocol.PlaybackCommand
@@ -143,6 +143,7 @@ object CastController {
     internal val failureMutable = MutableStateFlow<String?>(null)
     val mirrorFailure: StateFlow<String?> = failureMutable.asStateFlow()
 
+    @Volatile
     private var discoveryManager: CastDiscoveryManager? = null
 
     internal val deviceMutable = MutableStateFlow<CastDevice?>(null)
@@ -205,8 +206,10 @@ object CastController {
     var contentAppLabel: String = ""
 
     fun discovery(context: Context): CastDiscoveryManager =
-        discoveryManager ?: CastDiscoveryManager(context.applicationContext)
-            .also { discoveryManager = it }
+        discoveryManager ?: synchronized(this) {
+            discoveryManager ?: CastDiscoveryManager(context.applicationContext)
+                .also { discoveryManager = it }
+        }
 
     /**
      * Log every packet and a throughput summary once a second.
@@ -285,7 +288,7 @@ object CastController {
         val receiverId = client?.receiverId ?: deviceMutable.value?.id
         val message = context.getString(R.string.cast_mirror_codec_config_failed)
         scope.launch {
-            if (receiverId != null) MirrorPreferences.demoteCodec(context, receiverId, codec)
+            if (receiverId != null) CastPrefs.demoteCodec(context, receiverId, codec)
             client?.let { mutex.withLock { it.sayGoodbye("no codec config") } }
             teardown()
             // After the teardown, which resets both of these - see startWatch for the same ordering.
@@ -305,7 +308,7 @@ object CastController {
         scope.launch { mutex.withLock { activeClient.sendCodecConfig(csd) } }
     }
 
-    internal fun stopEngine() {
+    internal suspend fun stopEngine() {
         stopWatchingDisplay()
         desktopSource?.let {
             it.display?.release()

@@ -49,13 +49,15 @@ class CastPairActivity : ComponentActivity() {
                     if (session.phase != ClientPhase.AwaitingCode) finish()
                 }
                 CastPairDialog(
-                    state = CastUiState(
-                        connectedDevice = device,
-                        connection = CastConnection.AwaitingCode,
-                        pairAttemptsLeft = session.attemptsLeft,
-                        pairCodeChanged = session.codeChanged,
-                    ),
+                    state =
+                        CastUiState(
+                            connectedDevice = device,
+                            connection = CastConnection.AwaitingCode,
+                            pairAttemptsLeft = session.attemptsLeft,
+                            pairCodeChanged = session.codeChanged,
+                        ),
                     actions = remember { PairPromptActions(appContext) },
+                    onDismiss = { finish() },
                 )
             }
         }

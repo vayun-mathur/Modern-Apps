@@ -3,9 +3,10 @@ package com.vayunmathur.cast.service
 import android.app.Service
 import android.content.Intent
 import android.os.IBinder
-import com.vayunmathur.library.log.Log
 import com.android.media.remotedisplay.RemoteDisplayProvider
+import com.vayunmathur.cast.intents.CastIntentContract
 import com.vayunmathur.cast.platform.remotedisplay.MaRemoteDisplayProvider
+import com.vayunmathur.library.log.Log
 
 private const val TAG = "CastRemoteDisplaySvc"
 
@@ -29,7 +30,7 @@ class CastRemoteDisplayService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? {
         Log.status(TAG, "onBind called action=${intent?.action}")
-        if (intent?.action != RemoteDisplayProvider.SERVICE_INTERFACE) {
+        if (!CastIntentContract.isRemoteDisplayBind(intent)) {
             Log.status(TAG, "onBind: action mismatch (want ${RemoteDisplayProvider.SERVICE_INTERFACE}), returning null")
             return null
         }
