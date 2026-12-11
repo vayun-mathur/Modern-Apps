@@ -36,6 +36,8 @@ struct RangingView: View {
 
             Spacer()
         }
+        .frame(maxWidth: 480)
+        .frame(maxWidth: .infinity)
         .padding(24)
         .navigationTitle(peer.name)
         .navigationBarTitleDisplayMode(.inline)
@@ -43,6 +45,7 @@ struct RangingView: View {
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 Button { dismiss() } label: { Image(systemName: "xmark") }
+                    .accessibilityLabel("Close")
             }
         }
         .onAppear {
@@ -98,12 +101,21 @@ private struct RangingBody: View {
         return Double(atan2(d.x, -d.z)) * 180.0 / .pi
     }
 
+    private var directionAccessibilityLabel: String {
+        guard let deg = azimuthDegrees else { return "Direction unavailable" }
+        if abs(deg) <= 30 { return "Ahead" }
+        if deg > 30 && deg < 150 { return "To your right" }
+        if deg < -30 && deg > -150 { return "To your left" }
+        return "Behind you"
+    }
+
     var body: some View {
         VStack(spacing: 32) {
             Text(distance.map { String(format: "%.1f m", $0) } ?? "—")
                 .font(.system(size: 96, weight: .bold, design: .rounded))
                 .foregroundStyle(distance ?? 999 < 1 ? .green : .primary)
                 .monospacedDigit()
+                .accessibilityLabel(distance.map { String(format: "%.1f meters away", $0) } ?? "Distance unavailable")
 
             Image(systemName: "arrow.up")
                 .resizable()
@@ -113,6 +125,7 @@ private struct RangingBody: View {
                 .opacity(azimuthDegrees != nil ? 1.0 : 0.25)
                 .rotationEffect(.degrees(azimuthDegrees ?? 0))
                 .animation(.easeOut(duration: 0.15), value: azimuthDegrees)
+                .accessibilityLabel(directionAccessibilityLabel)
 
             if azimuthDegrees == nil {
                 Text("Move your phone around to find a direction signal")

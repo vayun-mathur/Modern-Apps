@@ -89,7 +89,6 @@ public enum EnvelopeIPCError: Error {
 ///   change must update the contract doc AND the Kotlin shim spec together.
 public final class EnvelopeIPC {
     private let fileManager = FileManager.default
-    private let coordinator = NSFileCoordinator()
     private let queue = DispatchQueue(label: "com.vayunmathur.everysync.envelope-ipc")
 
     public init() {}
@@ -223,13 +222,22 @@ public final class EnvelopeIPC {
               !vaultId.contains("..") else {
             throw EnvelopeIPCError.invalidVaultId
         }
-        return try containerURL().appendingPathComponent("vault/\(vaultId)", isDirectory: true)
+        return try containerURL()
+            .appendingPathComponent("vault", isDirectory: true)
+            .appendingPathComponent(vaultId, isDirectory: true)
     }
 
     func databaseURL(vaultId: String) throws -> URL {
         let dir = try vaultDirectory(vaultId: vaultId)
-        try fileManager.createDirectory(at: dir, withIntermediateDirectories: true)
-        try fileManager.createDirectory(at: dir.appendingPathComponent("blobs", isDirectory: true), withIntermediateDirectories: true)
+        let protection: [FileAttributeKey: Any] = [
+            .protectionKey: FileProtectionType.completeUntilFirstUserAuthentication
+        ]
+        try fileManager.createDirectory(at: dir, withIntermediateDirectories: true, attributes: protection)
+        try fileManager.createDirectory(
+            at: dir.appendingPathComponent("blobs", isDirectory: true),
+            withIntermediateDirectories: true,
+            attributes: protection
+        )
         return dir.appendingPathComponent("envelopes.sqlite")
     }
 
@@ -243,6 +251,10 @@ public final class EnvelopeIPC {
             throw EnvelopeIPCError.sqlite("open failed: \(url.path)")
         }
         defer { sqlite3_close(db) }
+        try? fileManager.setAttributes(
+            [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
+            ofItemAtPath: url.path
+        )
         // NOTE: `PRAGMA journal_mode=WAL` returns a result row (SQLITE_ROW),
         // so it needs a query-style step — plain exec() would throw.
         try queryPragma(db: db, sql: "PRAGMA journal_mode=WAL;")
@@ -297,37 +309,32 @@ public final class EnvelopeIPC {
 
     /// Idempotent upsert keyed on `syncId`; preserves pulled timestamps
     /// (stores `updatedAt` verbatim — no rewriting). Batched in one
-    /// transaction.
+    /// transaction using a single prepared statement.
     private func upsert(db: OpaquePointer, table: EnvelopeTable, rows: [EnvelopeRow]) throws {
+        let sql = "INSERT INTO \(table.sql)(syncId, updatedAt, deleted, payloadJson, contentHash) VALUES (?, ?, ?, ?, ?) ON CONFLICT(syncId) DO UPDATE SET updatedAt = excluded.updatedAt, deleted = excluded.deleted, payloadJson = excluded.payloadJson, contentHash = excluded.contentHash;"
+        var stmt: OpaquePointer?
+        guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK, let stmt else {
+            throw EnvelopeIPCError.sqlite(String(cString: sqlite3_errmsg(db)))
+        }
+        defer { sqlite3_finalize(stmt) }
         try exec(db: db, sql: "BEGIN IMMEDIATE;", bind: [])
         do {
             for row in rows {
-                try upsertOne(db: db, table: table, row: row)
+                sqlite3_reset(stmt)
+                sqlite3_clear_bindings(stmt)
+                sqlite3_bind_text(stmt, 1, row.syncId, -1, SQLITE_TRANSIENT)
+                sqlite3_bind_int64(stmt, 2, row.updatedAt)
+                sqlite3_bind_int(stmt, 3, row.deleted ? 1 : 0)
+                sqlite3_bind_text(stmt, 4, row.payloadJson, -1, SQLITE_TRANSIENT)
+                sqlite3_bind_text(stmt, 5, row.contentHash, -1, SQLITE_TRANSIENT)
+                guard sqlite3_step(stmt) == SQLITE_DONE else {
+                    throw EnvelopeIPCError.sqlite(String(cString: sqlite3_errmsg(db)))
+                }
             }
             try exec(db: db, sql: "COMMIT;", bind: [])
         } catch {
             _ = try? exec(db: db, sql: "ROLLBACK;", bind: [])
             throw error
-        }
-    }
-
-    /// Single-row upsert. Factored out (not inlined in the loop) so the
-    /// statement `defer`-finalize runs per row — `defer` inside a `for` body
-    /// would pile up until function return and leak statements.
-    private func upsertOne(db: OpaquePointer, table: EnvelopeTable, row: EnvelopeRow) throws {
-        var stmt: OpaquePointer?
-        let sql = "INSERT INTO \(table.sql)(syncId, updatedAt, deleted, payloadJson, contentHash) VALUES (?, ?, ?, ?, ?) ON CONFLICT(syncId) DO UPDATE SET updatedAt = excluded.updatedAt, deleted = excluded.deleted, payloadJson = excluded.payloadJson, contentHash = excluded.contentHash;"
-        guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK, let stmt else {
-            throw EnvelopeIPCError.sqlite(String(cString: sqlite3_errmsg(db)))
-        }
-        defer { sqlite3_finalize(stmt) }
-        sqlite3_bind_text(stmt, 1, row.syncId, -1, SQLITE_TRANSIENT)
-        sqlite3_bind_int64(stmt, 2, row.updatedAt)
-        sqlite3_bind_int(stmt, 3, row.deleted ? 1 : 0)
-        sqlite3_bind_text(stmt, 4, row.payloadJson, -1, SQLITE_TRANSIENT)
-        sqlite3_bind_text(stmt, 5, row.contentHash, -1, SQLITE_TRANSIENT)
-        guard sqlite3_step(stmt) == SQLITE_DONE else {
-            throw EnvelopeIPCError.sqlite(String(cString: sqlite3_errmsg(db)))
         }
     }
 
@@ -383,6 +390,7 @@ public final class EnvelopeIPC {
 
     private func coordinateReading(url: URL, _ body: () -> Void) throws {
         var error: NSError?
+        let coordinator = NSFileCoordinator(filePresenter: nil)
         coordinator.coordinate(readingItemAt: url, options: [], error: &error, byAccessor: { _ in body() })
         // A coordination failure is an unhealthy read — NEVER fold as empty.
         if let error {
@@ -392,6 +400,7 @@ public final class EnvelopeIPC {
 
     private func coordinateWriting(url: URL, _ body: () -> Void) throws {
         var error: NSError?
+        let coordinator = NSFileCoordinator(filePresenter: nil)
         coordinator.coordinate(writingItemAt: url, options: [], error: &error, byAccessor: { _ in body() })
         if let error {
             throw EnvelopeIPCError.unhealthyRead("NSFileCoordinator write failed: \(error)")

@@ -4,6 +4,8 @@ import UserNotifications
 import Contacts
 import ContactsUI
 import SwiftUI
+import UniformTypeIdentifiers
+import CoreLocation
 
 // MARK: - Strings (English only for v1)
 
@@ -61,6 +63,7 @@ enum Strings {
     static let historyRewindLarge = "<<<"
     static let historyForwardLarge = ">>>"
 
+    static let waypointNameField = "Place Name"
     static let waypointNameBlankError = "Name is required"
     static let waypointRangeError = "Range must be a number"
     static let waypointRangeSuffix = "meters"
@@ -219,11 +222,15 @@ final class DeepLinkRouter: ObservableObject {
     @Published var pendingAddInvite: AddInvite?
 
     func handle(_ url: URL) {
-        guard url.scheme == "findfamily", url.host == "add" else { return }
-        let segment = (url.pathComponents.last { $0 != "/" } ?? "")
+        guard url.scheme?.lowercased() == "findfamily",
+              url.host?.lowercased() == "add" else { return }
+        let segments = url.pathComponents.filter { $0 != "/" }
+        guard segments.count == 1 else { return }
+        let segment = segments[0]
             .trimmingCharacters(in: .whitespaces)
             .uppercased()
         guard !segment.isEmpty,
+              segment.count <= 14,
               segment.allSatisfy({ $0.isASCII && $0.isLetter }),
               let id = Base26.decode(segment) else { return }
         pendingAddInvite = AddInvite(id: id, fingerprint: Self.fingerprint(from: url))
@@ -235,16 +242,32 @@ final class DeepLinkRouter: ObservableObject {
     private static func fingerprint(from url: URL) -> String? {
         guard let value = URLComponents(url: url, resolvingAgainstBaseURL: false)?
             .queryItems?.first(where: { $0.name == "k" })?.value?
-            .trimmingCharacters(in: .whitespaces), !value.isEmpty else { return nil }
+            .trimmingCharacters(in: .whitespaces),
+              !value.isEmpty,
+              value.count <= 128,
+              !value.unicodeScalars.contains(where: { $0.value < 0x20 || $0.value == 0x7F }) else {
+            return nil
+        }
         return value
     }
 }
 
 // MARK: - Platform (clipboard, share, contact picker)
 
+@MainActor
 enum Platform {
-    static func copy(_ text: String) {
-        UIPasteboard.general.string = text
+    static func copy(_ text: String, sensitive: Bool = false) {
+        if sensitive {
+            UIPasteboard.general.setItems(
+                [[UTType.plainText.identifier: text]],
+                options: [
+                    .localOnly: true,
+                    .expirationDate: Date().addingTimeInterval(120),
+                ]
+            )
+        } else {
+            UIPasteboard.general.string = text
+        }
     }
     static func share(_ text: String) {
         guard let vc = topViewController() else { return }
@@ -333,8 +356,7 @@ struct ContactPicker: UIViewControllerRepresentable {
 
 // MARK: - Permissions controller
 
-import CoreLocation
-
+@MainActor
 final class PermissionsController: NSObject, ObservableObject, CLLocationManagerDelegate {
     @Published var hasForeground = false
     @Published var hasBackground = false
@@ -362,7 +384,7 @@ final class PermissionsController: NSObject, ObservableObject, CLLocationManager
         manager.requestAlwaysAuthorization()
     }
 
-    func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
-        Task { @MainActor in self.refresh() }
+    nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        Task { @MainActor [weak self] in self?.refresh() }
     }
 }

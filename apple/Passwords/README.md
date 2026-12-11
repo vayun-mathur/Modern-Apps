@@ -66,7 +66,7 @@ in the XCFramework.
 
 - `NSFaceIDUsageDescription` — vault unlock (no password material leaves Keychain).
 - `com.apple.security.application-groups`: `group.<team>.everysync.shared` (envelope IPC).
-- `keychain-access-groups`: `$(AppIdentifierPrefix)com.vayunmathur.everysync.passwords(.autofill)`.
+- `keychain-access-groups`: `$(AppIdentifierPrefix)com.vayunmathur.everysync.shared`.
 - `com.apple.developer.authentication-services.autofill-credential-provider` = YES (extension target).
 
 ## Swift must NOT

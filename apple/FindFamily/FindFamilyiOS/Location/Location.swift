@@ -193,6 +193,7 @@ final class BackgroundTask {
     /// of location callbacks — without it, a stationary iPhone never calls
     /// `/api/location/receive` and so never sees peer locations.
     private var heartbeatTask: Task<Void, Never>?
+    private var tickTask: Task<Void, Never>?
 
     private let geocoder = CLGeocoder()
 
@@ -237,6 +238,8 @@ final class BackgroundTask {
     func stopHeartbeat() {
         heartbeatTask?.cancel()
         heartbeatTask = nil
+        tickTask?.cancel()
+        tickTask = nil
         lastKnownLocation = nil
         lastSavedSelfTimestamp = nil
     }
@@ -254,9 +257,12 @@ final class BackgroundTask {
         if isProcessing { return }
         lastUpdateAt = now
         isProcessing = true
-        Task { [weak self] in
+        tickTask = Task { [weak self] in
+            defer {
+                self?.isProcessing = false
+                self?.tickTask = nil
+            }
             await self?.runTick(loc: loc, sleep: sleep)
-            self?.isProcessing = false
         }
     }
 

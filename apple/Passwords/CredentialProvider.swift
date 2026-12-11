@@ -36,6 +36,10 @@ final class EverySyncCredentialProvider: ASCredentialProviderViewController {
     /// `com.vayunmathur.everysync.envelope-ipc` (see `PasswordsXPCService.swift`).
     private var xpc: NSXPCConnection?
 
+    deinit {
+        xpc?.invalidate()
+    }
+
     override func prepareCredentialList(for serviceIdentifiers: [ASCredentialServiceIdentifier]) {
         // TODO(Mac): open the XPC connection; fetch envelope rows for the
         // active vault; rank via XCFramework `DomainMatch` over each stored

@@ -48,36 +48,74 @@ struct HistoryBar: View {
                         .frame(width: geo.size.height, height: geo.size.width)
                         .position(x: geo.size.width / 2, y: geo.size.height / 2)
                         .onChange(of: pickedSecondsOfDay) { _, _ in updateHistoricalPosition() }
+                        .accessibilityLabel("Time of day")
+                        .accessibilityValue(TimeFormatting.amPmTimeSeconds.string(from: simulatedTimestamp))
                 }
                 .frame(maxHeight: .infinity)
 
                 HStack {
-                    Button(Strings.historyRewindLarge) { bump(-5 * 60) }
+                    Button { bump(-5 * 60) } label: {
+                        Text(Strings.historyRewindLarge)
+                            .frame(minWidth: 44, minHeight: 32)
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityLabel("Back 5 minutes")
                     Spacer()
-                    Button(Strings.historyForwardLarge) { bump(5 * 60) }
+                    Button { bump(5 * 60) } label: {
+                        Text(Strings.historyForwardLarge)
+                            .frame(minWidth: 44, minHeight: 32)
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityLabel("Forward 5 minutes")
                 }
                 HStack {
-                    Button(Strings.historyRewindMedium) { bump(-60) }
+                    Button { bump(-60) } label: {
+                        Text(Strings.historyRewindMedium)
+                            .frame(minWidth: 44, minHeight: 32)
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityLabel("Back 1 minute")
                     Spacer()
-                    Button(Strings.historyForwardMedium) { bump(60) }
+                    Button { bump(60) } label: {
+                        Text(Strings.historyForwardMedium)
+                            .frame(minWidth: 44, minHeight: 32)
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityLabel("Forward 1 minute")
                 }
                 HStack {
-                    Button(Strings.historyRewindSmall) { bump(-10) }
+                    Button { bump(-10) } label: {
+                        Text(Strings.historyRewindSmall)
+                            .frame(minWidth: 44, minHeight: 32)
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityLabel("Back 10 seconds")
                     Spacer()
-                    Button(Strings.historyForwardSmall) { bump(10) }
+                    Button { bump(10) } label: {
+                        Text(Strings.historyForwardSmall)
+                            .frame(minWidth: 44, minHeight: 32)
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityLabel("Forward 10 seconds")
                 }
                 .font(.caption)
 
                 Text(TimeFormatting.amPmTimeSeconds.string(from: simulatedTimestamp))
                     .font(.caption2)
 
-                Button(TimeFormatting.dayMonth.string(from: pickedDate)) {
+                Button {
                     showDatePicker = true
+                } label: {
+                    Text(TimeFormatting.dayMonth.string(from: pickedDate))
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .contentShape(Rectangle())
                 }
                 .font(.caption2)
+                .accessibilityLabel("Date \(TimeFormatting.dayMonth.string(from: pickedDate))")
+                .accessibilityHint("Opens calendar to choose a date")
             }
 
-            Button(isShowingPresent ? Strings.historyButton : Strings.hideButton) {
+            Button {
                 isShowingPresent.toggle()
                 if !isShowingPresent {
                     pickedDate = Date()
@@ -86,9 +124,12 @@ struct HistoryBar: View {
                 } else {
                     historicalPosition = nil
                 }
+            } label: {
+                Text(isShowingPresent ? Strings.historyButton : Strings.hideButton)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .contentShape(Rectangle())
             }
             .font(.caption2)
-            .frame(maxWidth: .infinity)
         }
         .padding(6)
         .background(RoundedRectangle(cornerRadius: 10).fill(.ultraThinMaterial))

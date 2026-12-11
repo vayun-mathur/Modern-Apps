@@ -30,7 +30,7 @@ private let relayLog = Logger(subsystem: "cc.findfamily.ios.swift", category: "R
 final class RelaySocket {
     static let shared = RelaySocket()
 
-    private static let url = URL(string: "wss://api.maproj.org/api/ws")!
+    private static let url: URL? = URL(string: "wss://api.maproj.org/api/ws")
 
     private static let opSub: UInt8 = 0x01
     private static let opPub: UInt8 = 0x02
@@ -92,7 +92,16 @@ final class RelaySocket {
         cfg.waitsForConnectivity = false
         // Pongs every pingInterval keep traffic flowing well inside this.
         cfg.timeoutIntervalForRequest = 120
+        cfg.tlsMinimumSupportedProtocolVersion = .TLSv12
         self.session = URLSession(configuration: cfg)
+    }
+
+    deinit {
+        loopTask?.cancel()
+        pingTask?.cancel()
+        for observer in lifecycleObservers {
+            NotificationCenter.default.removeObserver(observer)
+        }
     }
 
     // MARK: - Lifecycle
@@ -186,7 +195,8 @@ final class RelaySocket {
 
     /// One socket from connect to death. Returns whether it got subscribed.
     private func runOneConnection() async -> Bool {
-        let task = session.webSocketTask(with: Self.url)
+        guard let url = Self.url, url.scheme == "wss" else { return false }
+        let task = session.webSocketTask(with: url)
         self.task = task
         isSubscribed = false
         reliable = false
@@ -330,10 +340,10 @@ final class RelaySocket {
         guard let digest = RelayDedup.shared.beginProcessing(sealed) else { return }
         defer { RelayDedup.shared.finishProcessing(digest, commit: true) }
         if isUwb {
-            if let env = Networking.shared.decodeUwb(sealed: sealed) {
+            if let env = await Networking.shared.decodeUwb(sealed: sealed) {
                 BackgroundTask.shared.handleIncomingUwb([env])
             }
-        } else if let loc = Networking.shared.decodeLocation(sealed: sealed) {
+        } else if let loc = await Networking.shared.decodeLocation(sealed: sealed) {
             await BackgroundTask.shared.handleIncomingLocations([loc])
         }
         // Committed in defer even when decryption failed: a byte-identical retry fails the same way.
@@ -397,14 +407,14 @@ final class RelaySocket {
     private func drainHttpOnce() {
         guard !httpDrainInFlight else { return }
         httpDrainInFlight = true
-        Task {
+        Task { [weak self] in
+            defer { self?.httpDrainInFlight = false }
             if let locations = await Networking.shared.receiveLocations(), !locations.isEmpty {
                 await BackgroundTask.shared.handleIncomingLocations(locations)
             }
             if let envelopes = await Networking.shared.receiveUwbMessages(), !envelopes.isEmpty {
                 BackgroundTask.shared.handleIncomingUwb(envelopes)
             }
-            self.httpDrainInFlight = false
         }
     }
 

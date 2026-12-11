@@ -27,6 +27,9 @@
 
 import BackgroundTasks
 import Foundation
+import OSLog
+
+private let backgroundSyncLog = Logger(subsystem: "com.vayunmathur.everysync", category: "BackgroundSync")
 
 /// Registers the app's BGTask handlers. Call once at launch (before the
 /// XCFramework creates its `SyncScheduler` actual — the Kotlin actual calls
@@ -39,15 +42,23 @@ import Foundation
 public enum BackgroundSync {
     public static func register(handlers: [String: @Sendable (BGTask) -> Void]) {
         for (identifier, handler) in handlers {
-            BGTaskScheduler.shared.register(forTaskWithIdentifier: identifier, using: nil, launchHandler: handler)
+            let registered = BGTaskScheduler.shared.register(
+                forTaskWithIdentifier: identifier,
+                using: nil,
+                launchHandler: handler
+            )
+            if !registered {
+                backgroundSyncLog.error("Failed to register BGTask identifier: \(identifier, privacy: .public)")
+            }
         }
     }
 
     /// Schedules the next periodic pull. Kotlin's `SyncScheduler.actual`
     /// calls this shape through (interval from `schedulePeriodic`).
     public static func scheduleRefresh(identifier: String, intervalMinutes: Int = 15) throws {
+        let clampedMinutes = max(1, intervalMinutes)
         let request = BGAppRefreshTaskRequest(identifier: identifier)
-        request.earliestBeginDate = Date(timeIntervalSinceNow: TimeInterval(intervalMinutes * 60))
+        request.earliestBeginDate = Date(timeIntervalSinceNow: TimeInterval(clampedMinutes * 60))
         try BGTaskScheduler.shared.submit(request)
     }
 

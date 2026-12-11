@@ -2,6 +2,9 @@ import Foundation
 import UIKit
 import SwiftUI
 import UniformTypeIdentifiers
+import OSLog
+
+private let backupLog = Logger(subsystem: "cc.findfamily.ios.swift", category: "Backup")
 
 /// Exports a JSON snapshot of the DB (users, waypoints, locationValues, temporaryLinks)
 /// and re-imports it. Keeps things simple — no zip dependency, just one JSON file.
@@ -15,7 +18,7 @@ enum BackupManager {
     }
 
     @MainActor
-    static func export() -> URL? {
+    static func export() async throws -> URL {
         let snap = Snapshot(
             users: Database.shared.usersSubject.value,
             waypoints: Database.shared.waypointsSubject.value,
@@ -23,37 +26,54 @@ enum BackupManager {
             temporaryLinks: Database.shared.temporaryLinksSubject.value,
             userid: Networking.shared.userid
         )
-        do {
+        return try await Task.detached(priority: .userInitiated) {
             let encoder = JSONEncoder()
             encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
             encoder.dateEncodingStrategy = .secondsSince1970
             let data = try encoder.encode(snap)
-            let url = FileManager.default.temporaryDirectory.appendingPathComponent("findfamily-backup-\(Int(Date().timeIntervalSince1970)).json")
-            try data.write(to: url, options: .atomic)
+            let url = FileManager.default.temporaryDirectory
+                .appendingPathComponent("findfamily-backup-\(Int(Date().timeIntervalSince1970)).json")
+            try data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
             return url
+        }.value
+    }
+
+    static func cleanupTemporaryExport(at url: URL) {
+        do {
+            if FileManager.default.fileExists(atPath: url.path) {
+                try FileManager.default.removeItem(at: url)
+            }
         } catch {
-            print("Backup export error: \(error)")
-            return nil
+            backupLog.warning("Could not remove temporary backup file: \(error.localizedDescription)")
         }
     }
 
-    static func `import`(from url: URL) {
-        do {
+    static func `import`(from url: URL) async throws {
+        let snap: Snapshot = try await Task.detached(priority: .userInitiated) {
             let needsRelease = url.startAccessingSecurityScopedResource()
             defer { if needsRelease { url.stopAccessingSecurityScopedResource() } }
             let data = try Data(contentsOf: url)
             let decoder = JSONDecoder()
             decoder.dateDecodingStrategy = .secondsSince1970
-            let snap = try decoder.decode(Snapshot.self, from: data)
-            Database.shared.importSnapshot(
-                users: snap.users,
-                waypoints: snap.waypoints,
-                locationValues: snap.locationValues,
-                temporaryLinks: snap.temporaryLinks
-            )
-        } catch {
-            print("Backup import error: \(error)")
+            return try decoder.decode(Snapshot.self, from: data)
+        }.value
+        let validWaypoints = snap.waypoints.filter {
+            $0.coord.lat.isFinite && $0.coord.lon.isFinite && $0.range.isFinite && $0.range > 0
         }
+        let validLocations = snap.locationValues.compactMap { raw -> LocationValue? in
+            guard raw.coord.lat.isFinite, raw.coord.lon.isFinite else { return nil }
+            var clean = raw
+            clean.speed = raw.speed.isFinite ? max(0, raw.speed) : 0
+            clean.acc = raw.acc.isFinite ? max(0, raw.acc) : 0
+            clean.battery = raw.battery.isFinite ? min(100, max(0, raw.battery)) : 0
+            return clean
+        }
+        Database.shared.importSnapshot(
+            users: snap.users,
+            waypoints: validWaypoints,
+            locationValues: validLocations,
+            temporaryLinks: snap.temporaryLinks
+        )
     }
 }
 

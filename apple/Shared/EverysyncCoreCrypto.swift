@@ -24,6 +24,9 @@
 
 import CryptoKit
 import Foundation
+#if canImport(Darwin)
+import Darwin
+#endif
 
 /// Encrypts `plaintext` under 256-bit `key`. Returns
 /// `[12B nonce][ciphertext][16B tag]`, or nil on any failure (caller treats
@@ -35,11 +38,19 @@ public func everysyncAESGCMEncrypt(
     outPtr: UnsafeMutablePointer<UnsafeMutablePointer<UInt8>?>?,
     outLen: UnsafeMutablePointer<Int>?
 ) -> Int32 {
-    guard let keyPtr, let outPtr, let outLen,
-          keyLen == 32, ptLen >= 0, (ptLen == 0 || ptPtr != nil) else { return 0 }
+    guard let outPtr, let outLen else { return 0 }
+    outPtr.pointee = nil
+    outLen.pointee = 0
+    guard let keyPtr, keyLen == 32, ptLen >= 0 else { return 0 }
+    let plaintext: Data
+    if ptLen > 0 {
+        guard let ptPtr else { return 0 }
+        plaintext = Data(bytes: ptPtr, count: ptLen)
+    } else {
+        plaintext = Data()
+    }
     do {
         let key = SymmetricKey(data: Data(bytes: keyPtr, count: keyLen))
-        let plaintext = ptLen > 0 ? Data(bytes: ptPtr!, count: ptLen) : Data()
         let sealed = try AES.GCM.seal(plaintext, using: key)
         guard let combined = sealed.combined else { return 0 }
         let bytes = [UInt8](combined)
@@ -64,16 +75,16 @@ public func everysyncAESGCMDecrypt(
     outPtr: UnsafeMutablePointer<UnsafeMutablePointer<UInt8>?>?,
     outLen: UnsafeMutablePointer<Int>?
 ) -> Int32 {
-    guard let keyPtr, let ctPtr, let outPtr, let outLen,
-          keyLen == 32, ctLen >= 12 + 16 else { return 0 }
+    guard let outPtr, let outLen else { return 0 }
+    outPtr.pointee = nil
+    outLen.pointee = 0
+    guard let keyPtr, let ctPtr, keyLen == 32, ctLen >= 12 + 16 else { return 0 }
     do {
         let key = SymmetricKey(data: Data(bytes: keyPtr, count: keyLen))
         let box = try AES.GCM.SealedBox(combined: Data(bytes: ctPtr, count: ctLen))
         let plain = try AES.GCM.open(box, using: key)
         let bytes = [UInt8](plain)
         if bytes.isEmpty {
-            outPtr.pointee = nil
-            outLen.pointee = 0
             return 1
         }
         let out = UnsafeMutablePointer<UInt8>.allocate(capacity: bytes.count)
@@ -86,12 +97,20 @@ public func everysyncAESGCMDecrypt(
     }
 }
 
-/// Frees a buffer returned by the two functions above. The Kotlin cinterop
-/// actual MUST copy the bytes first, then call this (same discipline as
-/// Rust `pqc_free`: every `*mut u8 + len` out-param buffer is caller-freed).
+/// Frees a buffer returned by the two functions above, zeroing its bytes
+/// first so decrypted secrets do not linger in freed heap memory. The Kotlin
+/// cinterop actual MUST copy the bytes first, then call this (same discipline
+/// as Rust `pqc_free`: every `*mut u8 + len` out-param buffer is caller-freed).
 @_cdecl("everysync_crypto_free")
 public func everysyncCryptoFree(ptr: UnsafeMutablePointer<UInt8>?, len: Int) {
     guard let ptr else { return }
-    if len > 0 { ptr.deinitialize(count: len) }
+    if len > 0 {
+        #if canImport(Darwin)
+        _ = memset_s(ptr, len, 0, len)
+        #else
+        ptr.update(repeating: 0, count: len)
+        #endif
+        ptr.deinitialize(count: len)
+    }
     ptr.deallocate()
 }

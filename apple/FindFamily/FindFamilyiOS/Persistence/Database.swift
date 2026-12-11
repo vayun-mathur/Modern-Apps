@@ -1,6 +1,9 @@
 import Foundation
 import Combine
 import SQLite3
+import OSLog
+
+private let dbLog = Logger(subsystem: "cc.findfamily.ios.swift", category: "Database")
 
 /// Lightweight SQLite wrapper providing CRUD + Combine publishers for each entity.
 /// All access is serialized through a single dispatch queue to keep things simple and safe.
@@ -25,19 +28,45 @@ final class Database {
         loadAllLocked()
     }
 
+    deinit {
+        if let db {
+            sqlite3_close(db)
+        }
+    }
+
     // MARK: - Open / migrate
 
-    private var dbPath: String {
-        let dir = try! FileManager.default.url(
-            for: .applicationSupportDirectory, in: .userDomainMask,
-            appropriateFor: nil, create: true
-        )
-        return dir.appendingPathComponent("findfamily.sqlite").path
+    private var dbURL: URL {
+        do {
+            let dir = try FileManager.default.url(
+                for: .applicationSupportDirectory, in: .userDomainMask,
+                appropriateFor: nil, create: true
+            )
+            return dir.appendingPathComponent("findfamily.sqlite")
+        } catch {
+            dbLog.error("Application Support unavailable; falling back to temp dir: \(error.localizedDescription)")
+            return FileManager.default.temporaryDirectory.appendingPathComponent("findfamily.sqlite")
+        }
     }
 
     private func open() {
-        if sqlite3_open(dbPath, &db) != SQLITE_OK {
-            fatalError("Could not open SQLite at \(dbPath)")
+        let url = dbURL
+        let flags = SQLITE_OPEN_CREATE | SQLITE_OPEN_READWRITE | SQLITE_OPEN_FULLMUTEX
+        if sqlite3_open_v2(url.path, &db, flags, nil) != SQLITE_OK {
+            dbLog.fault("Could not open SQLite on disk; falling back to in-memory database")
+            if let db {
+                sqlite3_close(db)
+                self.db = nil
+            }
+            if sqlite3_open_v2(":memory:", &db, flags, nil) != SQLITE_OK {
+                dbLog.fault("Could not open fallback in-memory SQLite database")
+                return
+            }
+        } else {
+            try? FileManager.default.setAttributes(
+                [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
+                ofItemAtPath: url.path
+            )
         }
         exec("PRAGMA foreign_keys = ON;")
         exec("PRAGMA journal_mode = WAL;")
@@ -314,8 +343,10 @@ final class Database {
 
     func deleteUser(_ u: User) {
         queue.sync {
-            exec("DELETE FROM users WHERE id = \(u.id);")
-            exec("DELETE FROM locationValues WHERE userid = \(u.id);")
+            exec("BEGIN IMMEDIATE;")
+            let ok1 = execInt64("DELETE FROM users WHERE id = ?;", value: u.id)
+            let ok2 = execInt64("DELETE FROM locationValues WHERE userid = ?;", value: u.id)
+            exec((ok1 && ok2) ? "COMMIT;" : "ROLLBACK;")
             usersSubject.send(loadUsers())
             reloadLocations()
         }
@@ -331,8 +362,10 @@ final class Database {
         if rc != SQLITE_OK {
             // Fallback: older schema without the newer columns (should be migrated, but be safe during dev).
             sqlite3_finalize(stmt)
+            stmt = nil
             let sql2 = "SELECT id, name, photo, locationName, sendingEnabled, requestStatus, lastLocationChangeTime, encryptionKey, platform FROM users;"
-            sqlite3_prepare_v2(db, sql2, -1, &stmt, nil)
+            guard sqlite3_prepare_v2(db, sql2, -1, &stmt, nil) == SQLITE_OK else { return out }
+            defer { sqlite3_finalize(stmt) }
             while sqlite3_step(stmt) == SQLITE_ROW {
                 out.append(User(
                     id: sqlite3_column_int64(stmt, 0),
@@ -349,9 +382,9 @@ final class Database {
                     sharingAutoToggleAt: nil
                 ))
             }
-            sqlite3_finalize(stmt)
             return out
         }
+        defer { sqlite3_finalize(stmt) }
         while sqlite3_step(stmt) == SQLITE_ROW {
             out.append(User(
                 id: sqlite3_column_int64(stmt, 0),
@@ -368,7 +401,6 @@ final class Database {
                 sharingAutoToggleAt: optInt64(stmt, 11).map { Date(timeIntervalSince1970: TimeInterval($0)) }
             ))
         }
-        sqlite3_finalize(stmt)
         return out
     }
 
@@ -418,7 +450,7 @@ final class Database {
 
     func deleteWaypoint(_ w: Waypoint) {
         queue.sync {
-            exec("DELETE FROM waypoints WHERE id = \(w.id);")
+            _ = execInt64("DELETE FROM waypoints WHERE id = ?;", value: w.id)
             waypointsSubject.send(loadWaypoints())
         }
     }
@@ -427,7 +459,8 @@ final class Database {
         var out: [Waypoint] = []
         let sql = "SELECT id, name, range, lat, lon FROM waypoints;"
         var stmt: OpaquePointer?
-        sqlite3_prepare_v2(db, sql, -1, &stmt, nil)
+        guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else { return out }
+        defer { sqlite3_finalize(stmt) }
         while sqlite3_step(stmt) == SQLITE_ROW {
             out.append(Waypoint(
                 id: sqlite3_column_int64(stmt, 0),
@@ -436,7 +469,6 @@ final class Database {
                 coord: Coord(lat: sqlite3_column_double(stmt, 3), lon: sqlite3_column_double(stmt, 4))
             ))
         }
-        sqlite3_finalize(stmt)
         return out
     }
 
@@ -478,7 +510,7 @@ final class Database {
 
     func deleteLocationValuesOlderThan(_ cutoff: Date) {
         queue.sync {
-            exec("DELETE FROM locationValues WHERE timestamp < \(Int64(cutoff.timeIntervalSince1970));")
+            _ = execInt64("DELETE FROM locationValues WHERE timestamp < ?;", value: Int64(cutoff.timeIntervalSince1970))
             reloadLocations()
         }
     }
@@ -491,7 +523,8 @@ final class Database {
         var out: [LocationValue] = []
         let sql = "SELECT id, userid, lat, lon, speed, acc, timestamp, battery FROM locationValues;"
         var stmt: OpaquePointer?
-        sqlite3_prepare_v2(db, sql, -1, &stmt, nil)
+        guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else { return out }
+        defer { sqlite3_finalize(stmt) }
         while sqlite3_step(stmt) == SQLITE_ROW {
             out.append(LocationValue(
                 id: sqlite3_column_int64(stmt, 0),
@@ -503,7 +536,6 @@ final class Database {
                 battery: Float(sqlite3_column_double(stmt, 7))
             ))
         }
-        sqlite3_finalize(stmt)
         return out
     }
 
@@ -575,7 +607,7 @@ final class Database {
 
     func deleteTemporaryLink(_ link: TemporaryLink) {
         queue.sync {
-            exec("DELETE FROM temporaryLinks WHERE id = \(link.id);")
+            _ = execInt64("DELETE FROM temporaryLinks WHERE id = ?;", value: link.id)
             temporaryLinksSubject.send(loadTemporaryLinks())
         }
     }
@@ -588,8 +620,10 @@ final class Database {
         let rc = sqlite3_prepare_v2(db, sql, -1, &stmt, nil)
         if rc != SQLITE_OK {
             sqlite3_finalize(stmt)
+            stmt = nil
             let sql2 = "SELECT id, name, key, publicKey, deleteAt FROM temporaryLinks;"
-            sqlite3_prepare_v2(db, sql2, -1, &stmt, nil)
+            guard sqlite3_prepare_v2(db, sql2, -1, &stmt, nil) == SQLITE_OK else { return out }
+            defer { sqlite3_finalize(stmt) }
             while sqlite3_step(stmt) == SQLITE_ROW {
                 out.append(TemporaryLink(
                     id: sqlite3_column_int64(stmt, 0),
@@ -602,9 +636,9 @@ final class Database {
                     pqcSeed: nil
                 ))
             }
-            sqlite3_finalize(stmt)
             return out
         }
+        defer { sqlite3_finalize(stmt) }
         while sqlite3_step(stmt) == SQLITE_ROW {
             out.append(TemporaryLink(
                 id: sqlite3_column_int64(stmt, 0),
@@ -617,7 +651,6 @@ final class Database {
                 pqcSeed: text(stmt, 7)
             ))
         }
-        sqlite3_finalize(stmt)
         return out
     }
 
@@ -627,9 +660,25 @@ final class Database {
         var err: UnsafeMutablePointer<Int8>?
         if sqlite3_exec(db, sql, nil, nil, &err) != SQLITE_OK {
             let msg = err.map { String(cString: $0) } ?? "?"
-            print("SQLite error executing [\(sql)]: \(msg)")
+            dbLog.error("SQLite error executing statement: \(msg, privacy: .public)")
             sqlite3_free(err)
         }
+    }
+
+    @discardableResult
+    private func execInt64(_ sql: String, value: Int64) -> Bool {
+        var stmt: OpaquePointer?
+        guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else {
+            dbLog.error("SQLite prepare failed: \(String(cString: sqlite3_errmsg(self.db)), privacy: .public)")
+            return false
+        }
+        defer { sqlite3_finalize(stmt) }
+        sqlite3_bind_int64(stmt, 1, value)
+        guard sqlite3_step(stmt) == SQLITE_DONE else {
+            dbLog.error("SQLite step failed: \(String(cString: sqlite3_errmsg(self.db)), privacy: .public)")
+            return false
+        }
+        return true
     }
 
     /// Returns true if `column` already exists on `table`. Used to make ALTER TABLE

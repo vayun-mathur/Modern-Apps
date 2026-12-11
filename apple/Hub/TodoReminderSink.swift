@@ -35,6 +35,8 @@ import EverysyncCore
 /// Applies XCFramework driver output for one vault's todos to Reminders.
 /// Driver output in, `EKReminder` rows out — no merge/hash/crypto here.
 final class TodoReminderSink {
+    private static let utcTimeZone = TimeZone(secondsFromGMT: 0) ?? TimeZone(abbreviation: "GMT") ?? .current
+
     private let eventStore: EKEventStore
     private let syncIdMap: SyncIdMap
     private let calendar = Calendar(identifier: .gregorian)
@@ -71,7 +73,7 @@ final class TodoReminderSink {
     func dueDateComponents(fromDueAt dueAt: Int64?) -> DateComponents? {
         guard let dueAt else { return nil }
         var utc = calendar
-        utc.timeZone = TimeZone(secondsFromGMT: 0)!
+        utc.timeZone = Self.utcTimeZone
         return utc.dateComponents(
             [.calendar, .timeZone, .year, .month, .day, .hour, .minute, .second],
             from: Date(timeIntervalSince1970: TimeInterval(dueAt) / 1000.0)
@@ -81,7 +83,7 @@ final class TodoReminderSink {
     func dueAt(from components: DateComponents?) -> Int64? {
         guard let components else { return nil }
         var cal = components.calendar ?? calendar
-        cal.timeZone = components.timeZone ?? TimeZone(secondsFromGMT: 0)!
+        cal.timeZone = components.timeZone ?? Self.utcTimeZone
         guard let date = cal.date(from: components) else { return nil }
         return Int64((date.timeIntervalSince1970 * 1000.0).rounded())
     }

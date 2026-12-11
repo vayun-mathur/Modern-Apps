@@ -73,11 +73,13 @@ struct MapContainer: UIViewRepresentable {
 
         func mapView(_ mapView: MKMapView, viewFor annotation: any MKAnnotation) -> MKAnnotationView? {
             if let u = annotation as? UserAnnotation {
-                let v = mapView.dequeueReusableAnnotationView(withIdentifier: "user", for: u) as! UserAnnotationView
+                let v = (mapView.dequeueReusableAnnotationView(withIdentifier: "user", for: u) as? UserAnnotationView)
+                    ?? UserAnnotationView(annotation: u, reuseIdentifier: "user")
                 v.configure(with: u.user)
                 return v
             } else if let w = annotation as? WaypointAnnotation {
-                let v = mapView.dequeueReusableAnnotationView(withIdentifier: "waypoint", for: w) as! WaypointAnnotationView
+                let v = (mapView.dequeueReusableAnnotationView(withIdentifier: "waypoint", for: w) as? WaypointAnnotationView)
+                    ?? WaypointAnnotationView(annotation: w, reuseIdentifier: "waypoint")
                 v.configure(with: w.waypoint)
                 return v
             }
@@ -173,10 +175,12 @@ final class UserAnnotationView: MKAnnotationView {
         addSubview(imageBackground)
         imageBackground.addSubview(label)
     }
-    required init?(coder: NSCoder) { fatalError() }
+    required init?(coder: NSCoder) { return nil }
 
     func configure(with user: User) {
         label.text = String(user.name.first ?? "?")
+        isAccessibilityElement = true
+        accessibilityLabel = user.name
         // (Future: load image from data:image base64.)
     }
 }
@@ -192,6 +196,9 @@ final class WaypointAnnotationView: MKAnnotationView {
         addSubview(icon)
         canShowCallout = true
     }
-    required init?(coder: NSCoder) { fatalError() }
-    func configure(with wp: Waypoint) {}
+    required init?(coder: NSCoder) { return nil }
+    func configure(with wp: Waypoint) {
+        isAccessibilityElement = true
+        accessibilityLabel = wp.name
+    }
 }

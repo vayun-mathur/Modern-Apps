@@ -1,4 +1,7 @@
 import Foundation
+import OSLog
+
+private let pqcLog = Logger(subsystem: "cc.findfamily.ios.swift", category: "PQCKeyManager")
 
 // MARK: - PQC Key Manager (iOS mirror of Android PqcIdentity.loadOrCreate)
 //
@@ -16,7 +19,7 @@ import Foundation
 // This class is deliberately independent of Office — prefix `ff_pqc` ensures FindFamily PQC keys
 // don't collide with any future Office iOS implementation that might use `office` prefix.
 
-final class PQCKeyManager {
+final class PQCKeyManager: @unchecked Sendable {
     static let shared = PQCKeyManager()
 
     // Keychain account names — use ff_pqc prefix matching Android's "ff_pqc" prefix.
@@ -93,7 +96,7 @@ final class PQCKeyManager {
                 _privateBundle = privBundle
                 isLoaded = true
                 Keychain.setData(pubBundle, key: KC.publicBundle) // cache
-                print("PQCKeyManager: restored identity from Keychain pubBundle=\(pubBundle.count) privBundle=\(privBundle.count)")
+                pqcLog.info("Restored PQC identity from Keychain (pubBundle=\(pubBundle.count)B)")
                 return PQCIdentity(publicBundle: pubBundle, privateBundle: privBundle,
                                    kemPublic: kemPub, kemPrivate: kemPriv,
                                    dsaPublic: dsaPub, dsaPrivate: dsaPriv)
@@ -121,7 +124,7 @@ final class PQCKeyManager {
             isLoaded = true
             Keychain.setData(pubBundle, key: KC.publicBundle)
 
-            print("PQCKeyManager: generated fresh identity pubBundle=\(pubBundle.count) privBundle=\(privBundle.count)")
+            pqcLog.info("Generated fresh PQC identity (pubBundle=\(pubBundle.count)B)")
 
             return PQCIdentity(publicBundle: pubBundle, privateBundle: privBundle,
                                kemPublic: kemPub, kemPrivate: kemPriv,
@@ -177,7 +180,7 @@ final class PQCKeyManager {
 
 // MARK: - In-memory identity value type
 
-struct PQCIdentity {
+struct PQCIdentity: Sendable {
     let publicBundle: Data
     let privateBundle: Data
     let kemPublic: Data

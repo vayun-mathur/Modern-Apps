@@ -32,7 +32,7 @@ enum RelayKeyLookup {
         let bundle: Data?
     }
 
-    private static let url = URL(string: "wss://api.maproj.org/api/ws")!
+    private static let url: URL? = URL(string: "wss://api.maproj.org/api/ws")
 
     /// Matches the Android client's GETKEY timeout.
     private static let timeout: TimeInterval = 5
@@ -44,7 +44,10 @@ enum RelayKeyLookup {
     /// reply doesn't arrive in time; callers treat that as "unknown" rather than "absent".
     static func getKey(userId: Int64) async -> KeyResult? {
         if let live = await RelaySocket.shared.getKey(userId: userId) { return live }
-        let session = URLSession(configuration: .ephemeral)
+        guard let url = Self.url, url.scheme == "wss" else { return nil }
+        let cfg = URLSessionConfiguration.ephemeral
+        cfg.tlsMinimumSupportedProtocolVersion = .TLSv12
+        let session = URLSession(configuration: cfg)
         let task = session.webSocketTask(with: url)
         task.resume()
         defer {

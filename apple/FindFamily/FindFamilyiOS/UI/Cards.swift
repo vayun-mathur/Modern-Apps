@@ -24,6 +24,7 @@ struct UserPicture: View {
         .frame(width: size, height: size)
         .clipShape(Circle())
         .overlay(Circle().stroke(Color.accentColor, lineWidth: 2))
+        .accessibilityHidden(true)
     }
 }
 
@@ -65,6 +66,8 @@ struct BatteryBar: View {
             Text(Strings.batteryPercentage(Int(clampedPercent)))
                 .font(.caption2)
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Battery \(Int(clampedPercent)) percent")
     }
 }
 
@@ -103,33 +106,43 @@ struct UserCard: View {
         TimeFormatting.formatSpeed(latest?.speed ?? 0)
     }
 
-    var body: some View {
-        Button(action: showSupporting ? onTap : {}) {
-            HStack(alignment: .top, spacing: 12) {
-                VStack(spacing: 4) {
-                    UserPicture(user: user, size: 56)
-                    if let b = latest?.battery {
-                        BatteryBar(percent: b)
-                    }
-                }
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(user.name).font(.headline).lineLimit(1)
-                    if showSupporting {
-                        Text(Strings.userCardStatus(lastUpdatedString, user.locationName, sinceString))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-                Spacer()
-                if showSupporting {
-                    Text(speedString).font(.caption2).foregroundStyle(.secondary)
+    private var cardContent: some View {
+        HStack(alignment: .top, spacing: 12) {
+            VStack(spacing: 4) {
+                UserPicture(user: user, size: 56)
+                if let b = latest?.battery {
+                    BatteryBar(percent: b)
                 }
             }
-            .padding(12)
-            .background(RoundedRectangle(cornerRadius: 12).fill(Color(.secondarySystemBackground)))
+            VStack(alignment: .leading, spacing: 4) {
+                Text(user.name).font(.headline).lineLimit(1)
+                if showSupporting {
+                    Text(Strings.userCardStatus(lastUpdatedString, user.locationName, sinceString))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            Spacer()
+            if showSupporting {
+                Text(speedString).font(.caption2).foregroundStyle(.secondary)
+            }
         }
-        .buttonStyle(.plain)
-        .disabled(!showSupporting)
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: 12).fill(Color(.secondarySystemBackground)))
+    }
+
+    var body: some View {
+        if showSupporting {
+            Button(action: onTap) {
+                cardContent
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
+            .accessibilityHint("Shows details and location history")
+        } else {
+            cardContent
+                .accessibilityElement(children: .combine)
+        }
     }
 }
 
@@ -142,7 +155,13 @@ struct AwaitingRequestCard: View {
         HStack {
             Text(Strings.requestFrom(Base26.encode(id)))
             Spacer()
-            Button(action: onTap) { Image(systemName: "plus.circle.fill").font(.title2) }
+            Button(action: onTap) {
+                Image(systemName: "plus.circle.fill")
+                    .font(.title2)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel("Review request from \(Base26.encode(id))")
         }
         .padding(12)
         .background(RoundedRectangle(cornerRadius: 12).fill(Color(.secondarySystemBackground)))
@@ -167,14 +186,24 @@ struct TemporaryLinkCard: View {
                 // send just the 32-byte ML-KEM seed (`#s=`) with a Base26 id, which fits in an
                 // SMS; links minted before that still carry their full private bundle.
                 if let seed = link.pqcSeed {
-                    Platform.copy("https://api.maproj.org/view/\(Base26.encode(link.id))#s=\(seed)")
+                    Platform.copy("https://api.maproj.org/view/\(Base26.encode(link.id))#s=\(seed)", sensitive: true)
                 } else if let pqcKey = link.pqcKey {
-                    Platform.copy("https://api.maproj.org/view/\(UInt64(bitPattern: link.id))#pqc_key=\(pqcKey)")
+                    Platform.copy("https://api.maproj.org/view/\(UInt64(bitPattern: link.id))#pqc_key=\(pqcKey)", sensitive: true)
                 }
-            } label: { Image(systemName: "doc.on.doc") }
+            } label: {
+                Image(systemName: "doc.on.doc")
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel("Copy link for \(link.name)")
             Button(role: .destructive) {
                 Database.shared.deleteTemporaryLink(link)
-            } label: { Image(systemName: "trash") }
+            } label: {
+                Image(systemName: "trash")
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel("Delete link \(link.name)")
         }
         .padding(12)
         .background(RoundedRectangle(cornerRadius: 12).fill(Color(.secondarySystemBackground)))
@@ -206,10 +235,13 @@ struct WaypointCard: View {
                 }
                 Spacer()
                 Image(systemName: "square.and.pencil")
+                    .accessibilityHidden(true)
             }
             .padding(12)
             .background(RoundedRectangle(cornerRadius: 12).fill(Color(.secondarySystemBackground)))
         }
         .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityHint("Edits this saved place")
     }
 }

@@ -9,6 +9,7 @@ struct PermissionsGate: View {
             Spacer()
             Text(Strings.appName)
                 .font(.largeTitle.bold())
+                .accessibilityAddTraits(.isHeader)
 
             Button {
                 controller.requestForeground()
@@ -17,6 +18,7 @@ struct PermissionsGate: View {
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
+            .controlSize(.large)
             .disabled(controller.hasForeground)
 
             Button {
@@ -26,6 +28,7 @@ struct PermissionsGate: View {
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
+            .controlSize(.large)
             .disabled(!controller.hasForeground || controller.hasBackground)
 
             if controller.hasForeground && !controller.hasBackground {
@@ -36,6 +39,8 @@ struct PermissionsGate: View {
             }
             Spacer()
         }
+        .frame(maxWidth: 440)
+        .frame(maxWidth: .infinity)
         .padding()
         .onAppear { controller.refresh() }
     }

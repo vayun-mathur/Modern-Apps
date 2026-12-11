@@ -1,13 +1,17 @@
 import Foundation
+import OSLog
+
+private let netLog = Logger(subsystem: "cc.findfamily.ios.swift", category: "Networking")
 
 enum NetworkError: Error {
+    case invalidURL
     case badStatus(Int)
     case badBody
 }
 
 /// Thin URLSession wrapper for JSON POST endpoints.
 final class NetworkClient {
-    let baseURL = URL(string: "https://api.maproj.org")!
+    let baseURL: URL? = URL(string: "https://api.maproj.org")
     private let session: URLSession
 
     init() {
@@ -16,10 +20,14 @@ final class NetworkClient {
         cfg.timeoutIntervalForResource = 120
         cfg.waitsForConnectivity = true
         cfg.httpMaximumConnectionsPerHost = 4
+        cfg.tlsMinimumSupportedProtocolVersion = .TLSv12
         self.session = URLSession(configuration: cfg)
     }
 
     func postJSON(path: String, jsonBody: Data) async throws -> (Data, HTTPURLResponse) {
+        guard let baseURL, baseURL.scheme == "https" else {
+            throw NetworkError.invalidURL
+        }
         var req = URLRequest(url: baseURL.appendingPathComponent(path))
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -78,20 +86,20 @@ final class Networking: ObservableObject {
             userid = Int64.random(in: 1...Int64.max)
             Keychain.setInt64(userid, key: "userid")
         case .error(let status):
-            print("Networking: Keychain unavailable for userid (OSStatus \(status)); deferring identity init")
+            netLog.error("Keychain unavailable for userid (OSStatus \(status)); deferring identity init")
             return
         }
 
-        // PQC identity — post-quantum only. If the Rust XCFramework isn't linked this throws and
-        // pqcAvailable stays false; the app cannot share until the native lib is present. There is
-        // deliberately no RSA fallback.
+        // PQC identity — post-quantum only. Run key load/generation off the main actor.
         do {
-            let id = try PQCKeyManager.shared.identity()
+            let id = try await Task.detached(priority: .userInitiated) {
+                try PQCKeyManager.shared.identity()
+            }.value
             pqcIdentity = id
             pqcPublicBundleB64 = id.publicBundle.base64EncodedString()
-            print("Networking: PQC identity ready bundleLen=\(id.publicBundle.count)")
+            netLog.info("PQC identity ready (bundleLen=\(id.publicBundle.count))")
         } catch {
-            print("Networking: PQC unavailable (native not linked?): \(error.localizedDescription)")
+            netLog.error("PQC unavailable: \(error.localizedDescription)")
             pqcIdentity = nil
             pqcPublicBundleB64 = ""
         }
@@ -133,7 +141,7 @@ final class Networking: ObservableObject {
             "key": .string(pqcPublicBundleB64),
         ])
         let ok = await postBool("/api/pqc/register", body: body)
-        print("Networking: registerPqc userid=\(UInt64(bitPattern: userid)) ok=\(ok) bundleLen=\(pqcIdentity?.publicBundle.count ?? -1)")
+        netLog.info("registerPqc ok=\(ok) bundleLen=\(self.pqcIdentity?.publicBundle.count ?? -1)")
         return ok
     }
 
@@ -143,7 +151,7 @@ final class Networking: ObservableObject {
         guard pqcAvailable else { return false }
         if let serverBundle = await getPqcKeyRaw(forUserid: userid) {
             if serverBundle.base64EncodedString() != pqcPublicBundleB64 {
-                print("Networking: server PQC bundle mismatch for self, re-registering")
+                netLog.notice("Server PQC bundle mismatch for self; re-registering")
                 return await registerPqc()
             }
             return true
@@ -189,7 +197,7 @@ final class Networking: ObservableObject {
                 return PeerKeyCheck(status: .unknown, verifiedBundleB64: nil)
             }
             guard InviteFingerprint.matches(userId: id, publicBundle: bundle, expected: expected) else {
-                print("Networking: invite fingerprint mismatch for \(UInt64(bitPattern: id))")
+                netLog.warning("Invite fingerprint mismatch for peer")
                 return PeerKeyCheck(status: .keyMismatch, verifiedBundleB64: nil)
             }
             return PeerKeyCheck(status: .pqc, verifiedBundleB64: bundle.base64EncodedString())
@@ -273,7 +281,7 @@ final class Networking: ObservableObject {
 
     func publishLocation(_ location: LocationValue, toUser user: User) async -> Bool {
         guard let bundle = await resolvedPqcBundle(for: user) else {
-            print("Networking: publishLocation no PQC bundle for \(UInt64(bitPattern: user.id)); peer must update")
+            netLog.notice("publishLocation skipped: peer has no PQC bundle")
             return false
         }
         return await publishEncryptedPqc(location: location, recipientID: user.id, bundle: bundle) ?? false
@@ -301,12 +309,15 @@ final class Networking: ObservableObject {
     private func publishEncryptedPqc(location: LocationValue, recipientID: Int64, bundle: Data) async -> Bool? {
         guard pqcAvailable else { return nil }
         do {
-            let json = try JSONEncoder().encode(location.toCompatible(senderPlatform: Self.platformTag))
-            // Encrypt via PQC (ML-KEM encaps + AES-GCM), same as Kotlin Pqc.encryptTo
-            let sealed = try PQCKeyManager.shared.encryptTo(bundle: bundle, plaintext: json)
+            let compatible = location.toCompatible(senderPlatform: Self.platformTag)
+            // Run ML-KEM encapsulation + AES-GCM off the main actor.
+            let sealed: Data = try await Task.detached(priority: .userInitiated) {
+                let json = try JSONEncoder().encode(compatible)
+                return try PQCKeyManager.shared.encryptTo(bundle: bundle, plaintext: json)
+            }.value
             // Relay socket first (PUB); HTTP when the socket is down or not fresh.
             if await RelaySocket.shared.publish(recipient: recipientID, isUwb: false, sealed: sealed) {
-                print("publishEncryptedPqc to \(UInt64(bitPattern: recipientID)) via ws encLen=\(sealed.count)")
+                netLog.debug("publishEncryptedPqc via ws (encLen=\(sealed.count))")
                 return true
             }
             let body = encodeJSON([
@@ -314,10 +325,10 @@ final class Networking: ObservableObject {
                 "encryptedLocation": .string(sealed.base64EncodedString()),
             ])
             let ok = await postBool("/api/location/publish_pqc", body: body)
-            print("publishEncryptedPqc to \(UInt64(bitPattern: recipientID)) ok=\(ok) encLen=\(sealed.count)")
+            netLog.debug("publishEncryptedPqc via http ok=\(ok) (encLen=\(sealed.count))")
             return ok
         } catch {
-            print("publishEncryptedPqc error: \(error.localizedDescription)")
+            netLog.error("publishEncryptedPqc failed: \(error.localizedDescription)")
             return nil
         }
     }
@@ -332,29 +343,29 @@ final class Networking: ObservableObject {
     }
 
     private func receiveLocationsPqc() async -> [LocationValue]? {
-        guard pqcAvailable, (try? PQCKeyManager.shared.identity()) != nil else { return [] }
+        guard pqcAvailable else { return [] }
         let body = Data(#"{"userid": \#(UInt64(bitPattern: userid))}"#.utf8)
         do {
             let (data, http) = try await client.postJSON(path: "/api/location/receive_pqc", jsonBody: body)
             networkIsDown = false
             if http.statusCode == 204 || data.isEmpty { return [] }
             guard http.statusCode == 200 else {
-                print("receiveLocationsPqc: HTTP \(http.statusCode)")
+                netLog.warning("receiveLocationsPqc: HTTP \(http.statusCode)")
                 return nil
             }
             let arr = try JSONDecoder().decode([String].self, from: data)
             var out: [LocationValue] = []
             for b64 in arr {
                 guard let sealed = Data(base64Encoded: b64) else {
-                    print("receiveLocationsPqc: skipped non-base64")
+                    netLog.debug("receiveLocationsPqc: skipped non-base64 entry")
                     continue
                 }
                 // Already taken from the relay socket (a requeued un-ACKed frame).
                 if RelayDedup.shared.contains(sealed) { continue }
                 RelayDedup.shared.insert(sealed)
-                if let loc = decodeLocation(sealed: sealed) { out.append(loc) }
+                if let loc = await decodeLocation(sealed: sealed) { out.append(loc) }
             }
-            print("receiveLocationsPqc: \(out.count) location(s) for userid=\(UInt64(bitPattern: userid))")
+            netLog.debug("receiveLocationsPqc decoded \(out.count) location(s)")
             return out
         } catch {
             checkNetworkDown(error)
@@ -362,12 +373,14 @@ final class Networking: ObservableObject {
         }
     }
 
-    /// Decrypts one sealed location (HTTP drain or relay-socket push) and records the
-    /// sender's platform tag. Nil on decrypt/parse failure.
-    func decodeLocation(sealed: Data) -> LocationValue? {
+    /// Decrypts one sealed location off the main actor (HTTP drain or relay-socket push) and
+    /// records the sender's platform tag. Nil on decrypt/parse failure.
+    func decodeLocation(sealed: Data) async -> LocationValue? {
         do {
-            let plain = try PQCKeyManager.shared.decrypt(sealed: sealed)
-            let comp = try JSONDecoder().decode(LocationValueCompatible.self, from: plain)
+            let comp: LocationValueCompatible = try await Task.detached(priority: .userInitiated) {
+                let plain = try PQCKeyManager.shared.decrypt(sealed: sealed)
+                return try JSONDecoder().decode(LocationValueCompatible.self, from: plain)
+            }.value
             let loc = comp.toLocationValue()
             if loc.userid != userid,
                let platform = comp.senderPlatform,
@@ -377,15 +390,22 @@ final class Networking: ObservableObject {
             }
             return loc
         } catch {
-            print("decodeLocation: decrypt/parse failure: \(error.localizedDescription)")
+            netLog.warning("decodeLocation decrypt/parse failure: \(error.localizedDescription)")
             return nil
         }
     }
 
-    /// Decrypts one sealed UWB envelope (HTTP drain or relay-socket push).
-    func decodeUwb(sealed: Data) -> UwbEnvelope? {
-        guard let plain = try? PQCKeyManager.shared.decrypt(sealed: sealed) else { return nil }
-        return try? JSONDecoder().decode(UwbEnvelope.self, from: plain)
+    /// Decrypts one sealed UWB envelope off the main actor (HTTP drain or relay-socket push).
+    func decodeUwb(sealed: Data) async -> UwbEnvelope? {
+        do {
+            return try await Task.detached(priority: .userInitiated) {
+                let plain = try PQCKeyManager.shared.decrypt(sealed: sealed)
+                return try JSONDecoder().decode(UwbEnvelope.self, from: plain)
+            }.value
+        } catch {
+            netLog.warning("decodeUwb decrypt/parse failure: \(error.localizedDescription)")
+            return nil
+        }
     }
 
     // MARK: - UWB session-setup channel (post-quantum only)
@@ -403,7 +423,7 @@ final class Networking: ObservableObject {
             pqcBundle = data
         }
         guard let bundle = pqcBundle else {
-            print("publishUwbMessage: no PQC bundle for \(UInt64(bitPattern: recipientID)); peer must update")
+            netLog.notice("publishUwbMessage skipped: peer has no PQC bundle")
             return false
         }
         return await publishUwbMessagePqc(envelope, to: recipientID, bundle: bundle) ?? false
@@ -412,10 +432,12 @@ final class Networking: ObservableObject {
     private func publishUwbMessagePqc(_ envelope: UwbEnvelope, to recipientID: Int64, bundle: Data) async -> Bool? {
         guard pqcAvailable else { return nil }
         do {
-            let json = try JSONEncoder().encode(envelope)
-            let sealed = try PQCKeyManager.shared.encryptTo(bundle: bundle, plaintext: json)
+            let sealed: Data = try await Task.detached(priority: .userInitiated) {
+                let json = try JSONEncoder().encode(envelope)
+                return try PQCKeyManager.shared.encryptTo(bundle: bundle, plaintext: json)
+            }.value
             if await RelaySocket.shared.publish(recipient: recipientID, isUwb: true, sealed: sealed) {
-                print("publishUwbMessagePqc to \(UInt64(bitPattern: recipientID)) via ws")
+                netLog.debug("publishUwbMessagePqc sent via ws")
                 return true
             }
             let body = encodeJSON([
@@ -423,10 +445,10 @@ final class Networking: ObservableObject {
                 "encryptedLocation": .string(sealed.base64EncodedString()),
             ])
             let ok = await postBool("/api/uwb/publish_pqc", body: body)
-            print("publishUwbMessagePqc to \(UInt64(bitPattern: recipientID)) ok=\(ok)")
+            netLog.debug("publishUwbMessagePqc sent via http ok=\(ok)")
             return ok
         } catch {
-            print("publishUwbMessagePqc encrypt error: \(error)")
+            netLog.error("publishUwbMessagePqc encrypt failed: \(error.localizedDescription)")
             return nil
         }
     }
@@ -437,7 +459,7 @@ final class Networking: ObservableObject {
     }
 
     private func receiveUwbMessagesPqc() async -> [UwbEnvelope]? {
-        guard pqcAvailable, (try? PQCKeyManager.shared.identity()) != nil else { return [] }
+        guard pqcAvailable else { return [] }
         let body = Data(#"{"userid": \#(UInt64(bitPattern: userid))}"#.utf8)
         do {
             let (data, http) = try await client.postJSON(path: "/api/uwb/receive_pqc", jsonBody: body)
@@ -450,7 +472,7 @@ final class Networking: ObservableObject {
                 guard let sealed = Data(base64Encoded: b64) else { continue }
                 if RelayDedup.shared.contains(sealed) { continue }
                 RelayDedup.shared.insert(sealed)
-                if let env = decodeUwb(sealed: sealed) { out.append(env) }
+                if let env = await decodeUwb(sealed: sealed) { out.append(env) }
             }
             return out
         } catch {
@@ -475,7 +497,7 @@ final class Networking: ObservableObject {
 
     private func checkNetworkDown(_ error: Error) {
         if !networkIsDown {
-            print("network error: \(error.localizedDescription)")
+            netLog.warning("Network error: \(error.localizedDescription)")
         }
         networkIsDown = true
     }

@@ -136,24 +136,40 @@ public final class SyncIdMap {
         let base = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
         guard let base else { throw SyncIdMapError.supportDirUnavailable }
         let dir = base.appendingPathComponent("com.vayunmathur.everysync.hub", isDirectory: true)
-        try fileManager.createDirectory(at: dir, withIntermediateDirectories: true)
+        try fileManager.createDirectory(
+            at: dir,
+            withIntermediateDirectories: true,
+            attributes: [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication]
+        )
         return dir.appendingPathComponent("hub-syncids.sqlite")
     }
 
     private func withDatabase<T>(_ body: (OpaquePointer) throws -> T) throws -> T {
+        let url = try databaseURL()
         var db: OpaquePointer?
-        guard sqlite3_open_v2(try databaseURL().path, &db, SQLITE_OPEN_CREATE | SQLITE_OPEN_READWRITE | SQLITE_OPEN_FULLMUTEX, nil) == SQLITE_OK, let db else {
+        guard sqlite3_open_v2(url.path, &db, SQLITE_OPEN_CREATE | SQLITE_OPEN_READWRITE | SQLITE_OPEN_FULLMUTEX, nil) == SQLITE_OK, let db else {
             if let db { sqlite3_close(db) }
             throw SyncIdMapError.sqlite("open failed")
         }
         defer { sqlite3_close(db) }
+        try? fileManager.setAttributes(
+            [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
+            ofItemAtPath: url.path
+        )
         // `journal_mode` returns a row — step it query-style, not via exec().
         var pragma: OpaquePointer?
         guard sqlite3_prepare_v2(db, "PRAGMA journal_mode=WAL;", -1, &pragma, nil) == SQLITE_OK, let pragma else {
-            throw SyncIdMapError.sqlite("pragma failed")
+            throw SyncIdMapError.sqlite(String(cString: sqlite3_errmsg(db)))
         }
         defer { sqlite3_finalize(pragma) }
-        while sqlite3_step(pragma) == SQLITE_ROW {}
+        while true {
+            switch sqlite3_step(pragma) {
+            case SQLITE_ROW: continue
+            case SQLITE_DONE: break
+            default: throw SyncIdMapError.sqlite(String(cString: sqlite3_errmsg(db)))
+            }
+            break
+        }
         try exec(db: db, sql: "PRAGMA busy_timeout=5000;", bind: [])
         try exec(db: db, sql: """
             CREATE TABLE IF NOT EXISTS syncids(

@@ -19,6 +19,10 @@
 
 import SwiftUI
 import BackgroundTasks
+import UniformTypeIdentifiers
+#if canImport(UIKit)
+import UIKit
+#endif
 import EverysyncCore
 
 // MARK: - KMP entry points (Phase 3 wiring — call, never re-implement)
@@ -76,6 +80,9 @@ struct PasswordsApp: App {
         // `BGTaskSchedulerPermittedIdentifiers`.
         BackgroundSync.register(handlers: [
             "com.vayunmathur.everysync.passwords.refresh": { task in
+                task.expirationHandler = {
+                    task.setTaskCompleted(success: false)
+                }
                 // TODO(Mac): call XCFramework SyncDriver cycle for each vault,
                 // then re-schedule + `task.setTaskCompleted(success:)`.
                 // (Kotlin `SyncScheduler` actual owns the schedule; this
@@ -100,16 +107,41 @@ struct PasswordsRootView: View {
     @State private var query = ""
 
     var body: some View {
-        NavigationStack {
-            VStack {
+        NavigationSplitView {
+            List {
                 // TODO(Mac): replace with the XCFramework-driven list.
                 // Placeholder keeps the target compiling on Windows/Linux CI
                 // where EverysyncCore / SwiftUI previews are unavailable.
-                Text("EverySync Passwords")
-                    .navigationTitle("Passwords")
+                Text("No passwords synced yet")
+                    .foregroundStyle(.secondary)
             }
-            .searchable(text: $query)
+            .navigationTitle("Passwords")
+            .searchable(text: $query, prompt: "Search")
+        } detail: {
+            Text("Select a credential")
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: 680)
         }
+    }
+}
+
+/// Copies secret credential material (passwords, TOTP codes) to the pasteboard
+/// with `.localOnly` (no Universal Clipboard handoff) and an automatic expiry.
+@MainActor
+enum PasswordClipboard {
+    nonisolated static let defaultExpirationSeconds: TimeInterval = 60
+
+    static func copySecret(_ value: String, expiresIn seconds: TimeInterval = defaultExpirationSeconds) {
+        #if canImport(UIKit)
+        let ttl = max(5, seconds)
+        UIPasteboard.general.setItems(
+            [[UTType.plainText.identifier: value]],
+            options: [
+                .localOnly: true,
+                .expirationDate: Date().addingTimeInterval(ttl),
+            ]
+        )
+        #endif
     }
 }
 

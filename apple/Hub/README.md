@@ -94,7 +94,7 @@ Scheduling only — cycles run in the XCFramework.
 - `NSCalendarsUsageDescription` — calendar sink.
 - `NSContactsUsageDescription` — contacts sink.
 - `com.apple.security.application-groups`: `group.<team>.everysync.shared` (envelope IPC store).
-- `keychain-access-groups`: `$(AppIdentifierPrefix)com.vayunmathur.everysync.hub`.
+- `keychain-access-groups`: `$(AppIdentifierPrefix)com.vayunmathur.everysync.shared`.
 - `UIBackgroundModes`: `fetch` + `processing` (BGTaskScheduler periodic work).
 
 ## Swift must NOT

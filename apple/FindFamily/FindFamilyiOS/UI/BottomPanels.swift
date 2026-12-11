@@ -25,6 +25,7 @@ struct DefaultList: View {
                     .font(.caption.bold())
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.leading, 8)
+                    .accessibilityAddTraits(.isHeader)
             }
             ForEach(requests) { u in
                 AwaitingRequestCard(id: u.id) { onTapRequest(u.id) }
@@ -34,6 +35,7 @@ struct DefaultList: View {
                     .font(.caption.bold())
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.leading, 8)
+                    .accessibilityAddTraits(.isHeader)
             }
             ForEach(temporaryLinks) { link in
                 TemporaryLinkCard(link: link)
@@ -43,6 +45,7 @@ struct DefaultList: View {
                     .font(.caption.bold())
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.leading, 8)
+                    .accessibilityAddTraits(.isHeader)
             }
             ForEach(waypoints) { wp in
                 WaypointCard(waypoint: wp, users: users) { onSelectWaypoint(wp) }
@@ -69,12 +72,10 @@ struct UserDetailPanel: View {
             UserCard(user: user, latest: latest, showSupporting: true) {}
             if !isSelf {
                 VStack(spacing: 8) {
-                    HStack {
-                        Text(Strings.shareYourLocation)
-                        Spacer()
-                        Toggle("", isOn: Binding(get: { user.sendingEnabled }, set: { onToggleSending($0) }))
-                            .labelsHidden()
-                    }
+                    Toggle(
+                        Strings.shareYourLocation,
+                        isOn: Binding(get: { user.sendingEnabled }, set: { onToggleSending($0) })
+                    )
                     AutoToggleRow(user: user, onSet: onSetAutoToggle)
                 }
                 .padding(12)
@@ -149,10 +150,16 @@ struct AutoToggleRow: View {
             } label: {
                 HStack(spacing: 4) {
                     Text(currentLabel).font(.subheadline.monospacedDigit())
-                    Image(systemName: "chevron.up.chevron.down").font(.caption2)
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.caption2)
+                        .accessibilityHidden(true)
                 }
                 .foregroundStyle(Color.accentColor)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
             }
+            .accessibilityLabel("\(leadingLabel), \(currentLabel)")
+            .accessibilityHint("Choose how long until sharing changes")
         }
         .onReceive(ticker) { t in
             // Only advance the clock while a timer is active to avoid needless redraws.
@@ -178,7 +185,7 @@ struct WaypointEditorPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            TextField(Strings.addLinkLabelField, text: $name)
+            TextField(Strings.waypointNameField, text: $name)
                 .textFieldStyle(.roundedBorder)
             if name.trimmingCharacters(in: .whitespaces).isEmpty {
                 Text(Strings.waypointNameBlankError).font(.caption).foregroundStyle(.red)
@@ -188,7 +195,10 @@ struct WaypointEditorPanel: View {
                 TextField(Strings.waypointRangeSuffix, text: $range)
                     .keyboardType(.numberPad)
                     .textFieldStyle(.roundedBorder)
-                Text(Strings.waypointRangeSuffix).foregroundStyle(.secondary)
+                    .accessibilityLabel("Radius in meters")
+                Text(Strings.waypointRangeSuffix)
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
             }
             if !(Double(range).map { $0.isFinite && $0 > 0 } ?? false) {
                 Text(Strings.waypointRangeError).font(.caption).foregroundStyle(.red)
@@ -232,6 +242,8 @@ struct AddMenu: View {
                     .clipShape(Circle())
                     .shadow(radius: 4)
             }
+            .accessibilityLabel(expanded ? "Close add menu" : "Add")
+            .accessibilityHint(expanded ? "Closes the add menu" : "Opens options to share invite, add place, or create link")
         }
     }
 }
@@ -254,9 +266,11 @@ private struct MenuButton: View {
                     .foregroundStyle(.white)
                     .clipShape(Circle())
                     .shadow(radius: 2)
+                    .accessibilityHidden(true)
             }
         }
         .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -266,30 +280,72 @@ struct BackupButtons: View {
     @State private var exportURL: URL?
     @State private var showExport = false
     @State private var showImport = false
+    @State private var errorMessage: String?
+    @State private var backupTask: Task<Void, Never>?
 
     var body: some View {
         HStack {
             Button {
-                if let u = BackupManager.export() {
-                    exportURL = u
-                    showExport = true
+                backupTask?.cancel()
+                backupTask = Task {
+                    do {
+                        let url = try await BackupManager.export()
+                        guard !Task.isCancelled else {
+                            BackupManager.cleanupTemporaryExport(at: url)
+                            return
+                        }
+                        exportURL = url
+                        showExport = true
+                    } catch {
+                        if !Task.isCancelled {
+                            errorMessage = "Could not export backup: \(error.localizedDescription)"
+                        }
+                    }
                 }
             } label: { Image(systemName: "square.and.arrow.up") }
+            .accessibilityLabel(Strings.backupExport)
 
             Button {
                 showImport = true
             } label: { Image(systemName: "square.and.arrow.down") }
+            .accessibilityLabel(Strings.backupImport)
         }
-        .sheet(isPresented: $showExport) {
+        .sheet(isPresented: $showExport, onDismiss: {
+            if let url = exportURL {
+                BackupManager.cleanupTemporaryExport(at: url)
+                exportURL = nil
+            }
+        }) {
             if let u = exportURL {
                 ExportDocumentPicker(url: u) { showExport = false }
             }
         }
         .sheet(isPresented: $showImport) {
             ImportDocumentPicker { url in
-                BackupManager.import(from: url)
                 showImport = false
+                backupTask?.cancel()
+                backupTask = Task {
+                    do {
+                        try await BackupManager.import(from: url)
+                    } catch {
+                        if !Task.isCancelled {
+                            errorMessage = "Could not import backup: \(error.localizedDescription)"
+                        }
+                    }
+                }
             }
+        }
+        .alert("Backup Error", isPresented: Binding(
+            get: { errorMessage != nil },
+            set: { if !$0 { errorMessage = nil } }
+        )) {
+            Button(Strings.okButton, role: .cancel) { errorMessage = nil }
+        } message: {
+            Text(errorMessage ?? "")
+        }
+        .onDisappear {
+            backupTask?.cancel()
+            backupTask = nil
         }
     }
 }

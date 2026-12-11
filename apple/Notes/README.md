@@ -94,7 +94,7 @@ processing task after local edits. Scheduling only.
 ## Info.plist / entitlements notes
 
 - `com.apple.security.application-groups`: `group.<team>.everysync.shared` (envelope IPC + blob store).
-- `keychain-access-groups`: `$(AppIdentifierPrefix)com.vayunmathur.everysync.notes`.
+- `keychain-access-groups`: `$(AppIdentifierPrefix)com.vayunmathur.everysync.shared`.
 - `NSExtension` (`com.apple.share-services`) on the Share-extension target, sharing the App Group.
 - No camera/photo-library keys in this shell (image blocks reference shared-store files; capture UI adds its own usage strings later).
 

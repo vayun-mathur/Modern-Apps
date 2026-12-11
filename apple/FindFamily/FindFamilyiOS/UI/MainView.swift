@@ -36,6 +36,7 @@ final class MainViewModel: ObservableObject {
 struct MainView: View {
     @StateObject private var vm = MainViewModel()
     @ObservedObject private var deepLink = DeepLinkRouter.shared
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     // Selection state
     @State private var selectedUserId: Int64?
@@ -66,51 +67,20 @@ struct MainView: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 0) {
-                // Map fills remaining space, with FAB and HistoryBar overlaid.
-                ZStack(alignment: .bottomTrailing) {
-                    MapContainer(
-                        users: vm.users,
-                        latestLocations: vm.latestLocations,
-                        waypoints: vm.waypoints,
-                        selectedUserId: selectedUserId,
-                        selectedWaypoint: selectedWaypointPreview,
-                        historicalPosition: isShowingPresent ? nil : historicalPosition,
-                        onUserTap: { id in
-                            selectedUserId = id
-                            selectedWaypointId = nil
-                            isShowingPresent = true
-                        },
-                        onMapTap: {
-                            if selectedWaypointId == 0 {
-                                // Don't deselect during waypoint creation.
-                            } else {
-                                selectedUserId = nil
-                                selectedWaypointId = nil
-                            }
-                        },
-                        onCenterChanged: { coord in
-                            mapCenter.center = coord.clLocationCoordinate
-                            if selectedWaypointId == 0 {
-                                waypointCoord = coord
-                            }
-                        },
-                        animateToCoord: animateToCoord
-                    )
-                    if let uid = selectedUserId {
-                        HistoryBar(
-                            userid: uid,
-                            isShowingPresent: $isShowingPresent,
-                            historicalPosition: $historicalPosition
-                        )
-                        .frame(width: 105, height: 360, alignment: .bottomTrailing)
-                        .padding(8)
+            Group {
+                if horizontalSizeClass == .regular {
+                    HStack(spacing: 0) {
+                        panelContent(isSidebar: true)
+                            .frame(width: 360)
+                        Divider()
+                        mapPane
                     }
-                    addFAB
-                        .padding(.trailing, 16)
-                        .padding(.bottom, 16)
+                } else {
+                    VStack(spacing: 0) {
+                        mapPane
+                        panelContent(isSidebar: false)
+                    }
                 }
-                bottomPanel
             }
             .navigationTitle(Text(headerTitle))
             .navigationBarTitleDisplayMode(.inline)
@@ -170,6 +140,53 @@ struct MainView: View {
         }
     }
 
+    // MARK: - Map pane
+
+    private var mapPane: some View {
+        ZStack(alignment: .bottomTrailing) {
+            MapContainer(
+                users: vm.users,
+                latestLocations: vm.latestLocations,
+                waypoints: vm.waypoints,
+                selectedUserId: selectedUserId,
+                selectedWaypoint: selectedWaypointPreview,
+                historicalPosition: isShowingPresent ? nil : historicalPosition,
+                onUserTap: { id in
+                    selectedUserId = id
+                    selectedWaypointId = nil
+                    isShowingPresent = true
+                },
+                onMapTap: {
+                    if selectedWaypointId == 0 {
+                        // Don't deselect during waypoint creation.
+                    } else {
+                        selectedUserId = nil
+                        selectedWaypointId = nil
+                    }
+                },
+                onCenterChanged: { coord in
+                    mapCenter.center = coord.clLocationCoordinate
+                    if selectedWaypointId == 0 {
+                        waypointCoord = coord
+                    }
+                },
+                animateToCoord: animateToCoord
+            )
+            if let uid = selectedUserId {
+                HistoryBar(
+                    userid: uid,
+                    isShowingPresent: $isShowingPresent,
+                    historicalPosition: $historicalPosition
+                )
+                .frame(width: 116, height: 360, alignment: .bottomTrailing)
+                .padding(8)
+            }
+            addFAB
+                .padding(.trailing, 16)
+                .padding(.bottom, 16)
+        }
+    }
+
     // MARK: - Top bar
 
     @ToolbarContentBuilder
@@ -180,6 +197,7 @@ struct MainView: View {
                     selectedUserId = nil
                     selectedWaypointId = nil
                 } label: { Image(systemName: "chevron.backward") }
+                .accessibilityLabel("Back")
             }
         }
         ToolbarItemGroup(placement: .topBarTrailing) {
@@ -190,16 +208,20 @@ struct MainView: View {
                 Button {
                     showSecurityCode = true
                 } label: { Image(systemName: "checkmark.shield") }
+                .accessibilityLabel(Strings.securityCodeTitle)
+                .accessibilityHint("Compare encryption security code")
                 Button(role: .destructive) {
                     Database.shared.deleteUser(user)
                     selectedUserId = nil
                 } label: { Image(systemName: "trash") }
+                .accessibilityLabel("Delete \(user.name)")
             } else if let wid = selectedWaypointId, wid != 0,
                       let wp = vm.waypoints.first(where: { $0.id == wid }) {
                 Button(role: .destructive) {
                     Database.shared.deleteWaypoint(wp)
                     selectedWaypointId = nil
                 } label: { Image(systemName: "trash") }
+                .accessibilityLabel("Delete \(wp.name)")
             }
         }
     }
@@ -207,6 +229,11 @@ struct MainView: View {
     private var headerTitle: String {
         if selectedUserId == nil && selectedWaypointId == nil { return Strings.appName }
         return ""
+    }
+
+    private var canSaveWaypoint: Bool {
+        guard let rng = Double(waypointRange), rng.isFinite, rng > 0 else { return false }
+        return !waypointName.isBlank
     }
 
     // MARK: - FAB
@@ -246,24 +273,26 @@ struct MainView: View {
                 Image(systemName: "checkmark")
                     .font(.title2)
                     .frame(width: 56, height: 56)
-                    .background(Color.accentColor)
+                    .background(Color.accentColor.opacity(canSaveWaypoint ? 1.0 : 0.4))
                     .foregroundStyle(.white)
                     .clipShape(Circle())
                     .shadow(radius: 4)
             }
+            .disabled(!canSaveWaypoint)
+            .accessibilityLabel("Save place")
         }
     }
 
-    // MARK: - Bottom panel
+    // MARK: - Bottom / sidebar panel
 
-    /// Maximum height the bottom panel will grow to before scrolling.
+    /// Maximum height the bottom panel will grow to before scrolling on compact screens.
     private let bottomPanelMaxHeight: CGFloat = 360
 
     @ViewBuilder
-    private var bottomPanel: some View {
+    private func panelContent(isSidebar: Bool) -> some View {
         Group {
             if let uid = selectedUserId, let user = vm.users.first(where: { $0.id == uid }) {
-                UserDetailPanel(
+                let detail = UserDetailPanel(
                     user: user,
                     latest: vm.latestLocations[uid],
                     onChangeContact: { name, photo in
@@ -279,10 +308,18 @@ struct MainView: View {
                     }
                 )
                 .padding(.vertical, 12)
-                .fixedSize(horizontal: false, vertical: true)
+                if isSidebar {
+                    ScrollView { detail }
+                } else {
+                    detail.fixedSize(horizontal: false, vertical: true)
+                }
             } else if selectedWaypointId != nil {
-                WaypointEditorPanel(name: $waypointName, range: $waypointRange)
-                    .fixedSize(horizontal: false, vertical: true)
+                let editor = WaypointEditorPanel(name: $waypointName, range: $waypointRange)
+                if isSidebar {
+                    ScrollView { editor }
+                } else {
+                    editor.fixedSize(horizontal: false, vertical: true)
+                }
             } else {
                 ScrollView {
                     DefaultList(
@@ -309,7 +346,7 @@ struct MainView: View {
                         }
                     )
                 }
-                .frame(maxHeight: bottomPanelMaxHeight)
+                .frame(maxHeight: isSidebar ? .infinity : bottomPanelMaxHeight)
             }
         }
         .background(Color(.systemBackground))

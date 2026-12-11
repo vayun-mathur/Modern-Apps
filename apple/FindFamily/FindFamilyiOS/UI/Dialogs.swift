@@ -1,4 +1,7 @@
 import SwiftUI
+import OSLog
+
+private let dialogLog = Logger(subsystem: "cc.findfamily.ios.swift", category: "Dialogs")
 
 // MARK: - ShareInviteDialog
 
@@ -30,6 +33,7 @@ struct ShareInviteDialog: View {
                     } label: {
                         HStack {
                             Image(systemName: "square.and.arrow.up")
+                                .accessibilityHidden(true)
                             Text(Strings.shareInviteLink)
                             Spacer()
                         }
@@ -63,6 +67,7 @@ struct AcceptPersonDialog: View {
     @State private var showKeyMismatch = false
     @State private var showVerifyUnavailable = false
     @State private var working = false
+    @State private var submitTask: Task<Void, Never>?
 
     private var model: AcceptPersonDialogModel {
         let existing = Database.shared.user(id: presetID)
@@ -111,6 +116,10 @@ struct AcceptPersonDialog: View {
             } message: {
                 Text("Could not reach the server to verify this invite link's encryption key. Check your connection and try again.")
             }
+            .onDisappear {
+                submitTask?.cancel()
+                submitTask = nil
+            }
         }
     }
 
@@ -118,12 +127,17 @@ struct AcceptPersonDialog: View {
         guard !working else { return }
         working = true
         let current = model
-        Task { @MainActor in
-            defer { working = false }
+        submitTask?.cancel()
+        submitTask = Task { @MainActor in
+            defer {
+                working = false
+                submitTask = nil
+            }
             let check = await Networking.shared.peerCryptoStatus(
                 forUserid: current.contactID,
                 expectedFingerprint: fingerprint
             )
+            guard !Task.isCancelled else { return }
             if check.status == .needsUpdate {
                 showNeedsUpdate = true
                 return
@@ -155,9 +169,10 @@ struct AcceptPersonDialog: View {
 
 // MARK: - SecurityCodeView
 
-/// Displays the RSA safety number for a connection so both users can compare it out-of-band
-/// (mirrors Android's SecurityCodeDialog). The code is computed off the main actor since it
-/// runs SHA-256 ×4000. If the peer's key isn't available yet, an explanatory state is shown.
+/// Displays the post-quantum safety number for a connection so both users can compare it
+/// out-of-band (mirrors Android's SecurityCodeDialog). The code is computed off the main
+/// actor since it runs SHA-256 ×4000. If the peer's key isn't available yet, an explanatory
+/// state is shown.
 struct SecurityCodeView: View {
     let user: User
     @Binding var isPresented: Bool
@@ -183,6 +198,7 @@ struct SecurityCodeView: View {
                         .padding()
                         .frame(maxWidth: .infinity)
                         .background(RoundedRectangle(cornerRadius: 12).fill(Color(.secondarySystemBackground)))
+                        .accessibilityLabel("Security code: \(code)")
                 } else {
                     Text(Strings.securityCodeUnavailable(user.name))
                         .font(.callout)
@@ -191,6 +207,8 @@ struct SecurityCodeView: View {
                 }
                 Spacer()
             }
+            .frame(maxWidth: 480)
+            .frame(maxWidth: .infinity)
             .padding()
             .navigationTitle(Strings.securityCodeTitle)
             .navigationBarTitleDisplayMode(.inline)
@@ -201,6 +219,7 @@ struct SecurityCodeView: View {
             }
             .task {
                 let result = await Networking.shared.securityCode(for: user)
+                guard !Task.isCancelled else { return }
                 code = result
                 loading = false
             }
@@ -215,6 +234,7 @@ struct AddLinkDialog: View {
     @State private var expirySeconds: TimeInterval = 60 * 60   // 1h default
     @State private var working = false
     @State private var errorMessage: String?
+    @State private var submitTask: Task<Void, Never>?
 
     private let expiryOptions: [(label: String, seconds: TimeInterval)] = [
         ("15 minutes", 15 * 60),
@@ -262,18 +282,30 @@ struct AddLinkDialog: View {
             } message: {
                 Text(errorMessage ?? "")
             }
+            .onDisappear {
+                submitTask?.cancel()
+                submitTask = nil
+            }
         }
     }
 
     private func submit() {
         guard !working else { return }
         working = true
-        Task { @MainActor in
-            defer { working = false }
+        let trimmedName = name.trimmingCharacters(in: .whitespaces)
+        let expiry = expirySeconds
+        submitTask?.cancel()
+        submitTask = Task { @MainActor in
+            defer {
+                working = false
+                submitTask = nil
+            }
             do {
-                // Links are post-quantum only: generate an ML-KEM link key. There is no RSA
-                // fallback, so this fails the creation rather than downgrading to classic crypto.
-                let linkKey = try PQCKeyManager.shared.generateLinkKey()
+                // Links are post-quantum only: generate an ML-KEM link key off the main actor.
+                let linkKey = try await Task.detached(priority: .userInitiated) {
+                    try PQCKeyManager.shared.generateLinkKey()
+                }.value
+                guard !Task.isCancelled else { return }
                 let link = TemporaryLink(
                     // A link id is the server-side recipient id (what `/view/<id>` resolves to)
                     // and shares the random 64-bit namespace of userids. Room-style autoincrement
@@ -281,10 +313,10 @@ struct AddLinkDialog: View {
                     // server queue. Use a random positive Int64 instead (mirrors Android
                     // newTemporaryLinkId()); this routes through the explicit-id INSERT OR REPLACE.
                     id: Int64.random(in: 1...Int64.max),
-                    name: name.trimmingCharacters(in: .whitespaces),
+                    name: trimmedName,
                     key: "",
                     publicKey: "",
-                    deleteAt: Date().addingTimeInterval(expirySeconds),
+                    deleteAt: Date().addingTimeInterval(expiry),
                     pqcPublicKey: linkKey.publicB64,
                     pqcKey: nil,
                     pqcSeed: linkKey.seedB64Url
@@ -292,8 +324,10 @@ struct AddLinkDialog: View {
                 _ = Database.shared.upsertTemporaryLink(link)
                 isPresented = false
             } catch {
-                print("AddLink: PQC link key error: \(error.localizedDescription)")
-                errorMessage = error.localizedDescription
+                if !Task.isCancelled {
+                    dialogLog.error("PQC link key generation failed: \(error.localizedDescription)")
+                    errorMessage = error.localizedDescription
+                }
             }
         }
     }

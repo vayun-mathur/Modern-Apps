@@ -50,6 +50,9 @@ struct NotesApp: App {
         // `BGTaskSchedulerPermittedIdentifiers`.
         BackgroundSync.register(handlers: [
             "com.vayunmathur.everysync.notes.refresh": { task in
+                task.expirationHandler = {
+                    task.setTaskCompleted(success: false)
+                }
                 // TODO(Mac): call XCFramework SyncDriver cycle for each vault,
                 // then re-schedule + `task.setTaskCompleted(success:)`.
                 task.setTaskCompleted(success: true)
@@ -72,13 +75,18 @@ struct NotesRootView: View {
     @State private var query = ""
 
     var body: some View {
-        NavigationStack {
-            VStack {
+        NavigationSplitView {
+            List {
                 // TODO(Mac): replace with the XCFramework-driven list.
-                Text("EverySync Notes")
-                    .navigationTitle("Notes")
+                Text("No notes synced yet")
+                    .foregroundStyle(.secondary)
             }
-            .searchable(text: $query)
+            .navigationTitle("Notes")
+            .searchable(text: $query, prompt: "Search")
+        } detail: {
+            Text("Select a note")
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: 680)
         }
     }
 }

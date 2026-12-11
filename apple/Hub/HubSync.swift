@@ -66,12 +66,18 @@ final class HubSync {
         // `BGTaskSchedulerPermittedIdentifiers`.
         BackgroundSync.register(handlers: [
             "com.vayunmathur.everysync.hub.refresh": { task in
+                task.expirationHandler = {
+                    task.setTaskCompleted(success: false)
+                }
                 // TODO(Mac): run SyncDriver cycles for every vault (todos +
                 // contacts + calendar + hub-side passwords/notes relay ops),
                 // then re-schedule + `task.setTaskCompleted(success:)`.
                 task.setTaskCompleted(success: true)
             },
             "com.vayunmathur.everysync.hub.upload": { task in
+                task.expirationHandler = {
+                    task.setTaskCompleted(success: false)
+                }
                 // TODO(Mac): one-shot after local system-store changes
                 // (EKEventStore notifications); push deltas, then complete.
                 task.setTaskCompleted(success: true)

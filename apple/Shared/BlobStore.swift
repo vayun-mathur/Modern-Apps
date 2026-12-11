@@ -21,7 +21,6 @@ public enum BlobStoreError: Error {
 /// separator or `..` so a hostile envelope can never escape the vault dir.
 public final class BlobStore {
     private let fileManager = FileManager.default
-    private let coordinator = NSFileCoordinator()
     private let queue = DispatchQueue(label: "com.vayunmathur.everysync.blob-store")
 
     public init() {}
@@ -34,10 +33,11 @@ public final class BlobStore {
     public func read(vaultId: String, fileName: String) throws -> Data? {
         let safe = try checkedFileName(fileName)
         return try queue.sync {
-            let url = try blobURL(vaultId: vaultId, fileName: safe)
+            let url = try blobURL(vaultId: vaultId, fileName: safe, createDirectory: false)
             var result: Data?
             var caught: Error?
             var coordError: NSError?
+            let coordinator = NSFileCoordinator(filePresenter: nil)
             coordinator.coordinate(readingItemAt: url, options: [], error: &coordError) { readURL in
                 do {
                     result = try Data(contentsOf: readURL)
@@ -58,12 +58,13 @@ public final class BlobStore {
     public func write(vaultId: String, fileName: String, data: Data) throws {
         let safe = try checkedFileName(fileName)
         try queue.sync {
-            let url = try blobURL(vaultId: vaultId, fileName: safe)
+            let url = try blobURL(vaultId: vaultId, fileName: safe, createDirectory: true)
             var caught: Error?
             var coordError: NSError?
+            let coordinator = NSFileCoordinator(filePresenter: nil)
             coordinator.coordinate(writingItemAt: url, options: [], error: &coordError) { writeURL in
                 do {
-                    try data.write(to: writeURL, options: .atomic)
+                    try data.write(to: writeURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
                 } catch {
                     caught = error
                 }
@@ -80,6 +81,7 @@ public final class BlobStore {
             var coordError: NSError?
             var caught: Error?
             var names: [String] = []
+            let coordinator = NSFileCoordinator(filePresenter: nil)
             coordinator.coordinate(readingItemAt: dir, options: [], error: &coordError) { readDir in
                 do {
                     names = try fileManager.contentsOfDirectory(atPath: readDir.path)
@@ -110,12 +112,21 @@ public final class BlobStore {
         guard let container = fileManager.containerURL(forSecurityApplicationGroupIdentifier: EverysyncGroup.identifier) else {
             throw BlobStoreError.containerUnavailable
         }
-        return container.appendingPathComponent("vault/\(vaultId)/blobs", isDirectory: true)
+        return container
+            .appendingPathComponent("vault", isDirectory: true)
+            .appendingPathComponent(vaultId, isDirectory: true)
+            .appendingPathComponent("blobs", isDirectory: true)
     }
 
-    func blobURL(vaultId: String, fileName: String) throws -> URL {
+    func blobURL(vaultId: String, fileName: String, createDirectory: Bool = true) throws -> URL {
         let dir = try blobsDirectory(vaultId: vaultId)
-        try fileManager.createDirectory(at: dir, withIntermediateDirectories: true)
+        if createDirectory {
+            try fileManager.createDirectory(
+                at: dir,
+                withIntermediateDirectories: true,
+                attributes: [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication]
+            )
+        }
         return dir.appendingPathComponent(fileName)
     }
 

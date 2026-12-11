@@ -1,6 +1,9 @@
 import Foundation
 import Security
 import CryptoKit
+import OSLog
+
+private let keychainLog = Logger(subsystem: "cc.findfamily.ios.swift", category: "Keychain")
 
 // MARK: - Keychain wrapper
 
@@ -8,15 +11,30 @@ enum Keychain {
     private static let service = "cc.findfamily.ios.swift"
 
     static func setData(_ data: Data, key: String) {
-        delete(key: key)
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
             kSecAttrAccount as String: key,
-            kSecValueData as String: data,
-            kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlock,
         ]
-        SecItemAdd(query as CFDictionary, nil)
+        let attributes: [String: Any] = [
+            kSecValueData as String: data,
+            kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
+        ]
+        let updateStatus = SecItemUpdate(query as CFDictionary, attributes as CFDictionary)
+        if updateStatus == errSecSuccess {
+            return
+        }
+        if updateStatus != errSecItemNotFound {
+            keychainLog.error("Keychain update failed for key \(key, privacy: .public) (OSStatus \(updateStatus))")
+            SecItemDelete(query as CFDictionary)
+        }
+        var addQuery = query
+        addQuery[kSecValueData as String] = data
+        addQuery[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        let addStatus = SecItemAdd(addQuery as CFDictionary, nil)
+        if addStatus != errSecSuccess {
+            keychainLog.error("Keychain add failed for key \(key, privacy: .public) (OSStatus \(addStatus))")
+        }
     }
 
     enum ReadResult {
@@ -154,7 +172,11 @@ enum Base26 {
         var v: UInt64 = 0
         for ch in s.uppercased() {
             guard let idx = digits.firstIndex(of: ch) else { return nil }
-            v = v &* 26 &+ UInt64(idx)
+            let (shifted, mulOverflow) = v.multipliedReportingOverflow(by: 26)
+            guard !mulOverflow else { return nil }
+            let (next, addOverflow) = shifted.addingReportingOverflow(UInt64(idx))
+            guard !addOverflow else { return nil }
+            v = next
         }
         return Int64(bitPattern: v)
     }

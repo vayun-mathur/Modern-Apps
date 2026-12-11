@@ -41,19 +41,24 @@ final class RangingSession: NSObject, ObservableObject, NISessionDelegate {
     private var currentSessionId: String?
     private var inboxSub: AnyCancellable?
     private var timeoutTask: Task<Void, Never>?
+    private var publishTask: Task<Void, Never>?
     private let pingHaptic = UIImpactFeedbackGenerator(style: .light)
     private var lastHapticBucket: Int = -1
 
     deinit {
         // Synchronous deinit; the session is already invalidated by SwiftUI's
         // .onDisappear normally — this is a defensive cleanup.
+        timeoutTask?.cancel()
+        publishTask?.cancel()
+        inboxSub?.cancel()
         session?.invalidate()
     }
 
     func start(peer: User) {
         guard phase == .idle else { return }
+        let sessionId = UUID().uuidString
         self.peer = peer
-        self.currentSessionId = UUID().uuidString
+        self.currentSessionId = sessionId
         self.phase = .starting
 
         // Hardware capability check.
@@ -72,7 +77,7 @@ final class RangingSession: NSObject, ObservableObject, NISessionDelegate {
         // the "accessory" and will respond with an accessory-data blob on a
         // separate `config` envelope (see UwbAccessoryProtocol.swift).
         if peer.platform == "android" {
-            beginCrossPlatformAsController(peer: peer)
+            beginCrossPlatformAsController(peer: peer, sessionId: sessionId)
             return
         }
 
@@ -96,7 +101,7 @@ final class RangingSession: NSObject, ObservableObject, NISessionDelegate {
         }
 
         let envelope = UwbEnvelope(
-            sessionId: currentSessionId!,
+            sessionId: sessionId,
             sender: UInt64(bitPattern: Networking.shared.userid),
             senderPlatform: Networking.platformTag,
             kind: UwbEnvelopeKind.request,
@@ -104,10 +109,11 @@ final class RangingSession: NSObject, ObservableObject, NISessionDelegate {
         )
         phase = .waitingForPeer
         scheduleTimeout()
-        Task { [weak self] in
-            guard let self = self else { return }
+        publishTask?.cancel()
+        publishTask = Task { [weak self] in
+            guard let self else { return }
             let ok = await Networking.shared.publishUwbMessage(envelope, to: peer.id)
-            guard self.session === s else { return }
+            guard !Task.isCancelled, self.session === s else { return }
             if !ok {
                 self.invalidateLocal(nextPhase: .failed("Could not reach peer."))
             }
@@ -187,10 +193,11 @@ final class RangingSession: NSObject, ObservableObject, NISessionDelegate {
             kind: UwbEnvelopeKind.ack,
             payload: UwbHandshake(discoveryTokenB64: archived.base64EncodedString())
         )
-        Task { [weak self] in
-            guard let self = self else { return }
+        publishTask?.cancel()
+        publishTask = Task { [weak self] in
+            guard let self else { return }
             let ok = await Networking.shared.publishUwbMessage(ack, to: peer.id)
-            guard self.session === s else { return }
+            guard !Task.isCancelled, self.session === s else { return }
             if !ok {
                 self.invalidateLocal(nextPhase: .failed("Could not reach peer."))
                 return
@@ -212,13 +219,14 @@ final class RangingSession: NSObject, ObservableObject, NISessionDelegate {
                 kind: UwbEnvelopeKind.cancel,
                 payload: nil
             )
-            Task { await Networking.shared.publishUwbMessage(env, to: p.id) }
+            Task { _ = await Networking.shared.publishUwbMessage(env, to: p.id) }
         }
         invalidateLocal()
     }
 
     private func invalidateLocal(nextPhase: Phase = .idle) {
         timeoutTask?.cancel(); timeoutTask = nil
+        publishTask?.cancel(); publishTask = nil
         inboxSub?.cancel(); inboxSub = nil
         session?.invalidate(); session = nil
         currentSessionId = nil
@@ -268,7 +276,7 @@ final class RangingSession: NSObject, ObservableObject, NISessionDelegate {
     // return to the accessory so it can configure its own UWB. Transport is
     // the same encrypted /api/uwb/* channel as same-platform.
 
-    private func beginCrossPlatformAsController(peer: User) {
+    private func beginCrossPlatformAsController(peer: User, sessionId: String) {
         let s = session
         inboxSub = UwbInbox.shared.publisher
             .receive(on: DispatchQueue.main)
@@ -277,7 +285,7 @@ final class RangingSession: NSObject, ObservableObject, NISessionDelegate {
         // Send REQUEST with no payload. Android responds with a CONFIG envelope
         // carrying its accessoryConfigDataB64.
         let envelope = UwbEnvelope(
-            sessionId: currentSessionId!,
+            sessionId: sessionId,
             sender: UInt64(bitPattern: Networking.shared.userid),
             senderPlatform: Networking.platformTag,
             kind: UwbEnvelopeKind.request,
@@ -285,10 +293,11 @@ final class RangingSession: NSObject, ObservableObject, NISessionDelegate {
         )
         phase = .waitingForPeer
         scheduleTimeout()
-        Task { [weak self] in
-            guard let self = self else { return }
+        publishTask?.cancel()
+        publishTask = Task { [weak self] in
+            guard let self else { return }
             let ok = await Networking.shared.publishUwbMessage(envelope, to: peer.id)
-            guard self.session === s else { return }
+            guard !Task.isCancelled, self.session === s else { return }
             if !ok {
                 self.invalidateLocal(nextPhase: .failed("Could not reach peer."))
             }
@@ -330,8 +339,8 @@ final class RangingSession: NSObject, ObservableObject, NISessionDelegate {
         for object: NINearbyObject
     ) {
         let b64 = shareableConfigurationData.base64EncodedString()
-        Task { @MainActor in
-            guard self.session === session, let sid = self.currentSessionId, let peer = self.peer else { return }
+        Task { @MainActor [weak self] in
+            guard let self, self.session === session, let sid = self.currentSessionId, let peer = self.peer else { return }
             let env = UwbEnvelope(
                 sessionId: sid,
                 sender: UInt64(bitPattern: Networking.shared.userid),
@@ -378,8 +387,8 @@ final class RangingSession: NSObject, ObservableObject, NISessionDelegate {
     // MARK: - NISessionDelegate
 
     nonisolated func session(_ session: NISession, didUpdate nearbyObjects: [NINearbyObject]) {
-        Task { @MainActor in
-            guard self.session === session, let obj = nearbyObjects.first else { return }
+        Task { @MainActor [weak self] in
+            guard let self, self.session === session, let obj = nearbyObjects.first else { return }
             self.distance = obj.distance
             self.direction = obj.direction
             self.maybeHaptic()
@@ -391,8 +400,8 @@ final class RangingSession: NSObject, ObservableObject, NISessionDelegate {
         didRemove nearbyObjects: [NINearbyObject],
         reason: NINearbyObject.RemovalReason
     ) {
-        Task { @MainActor in
-            guard self.session === session else { return }
+        Task { @MainActor [weak self] in
+            guard let self, self.session === session else { return }
             self.distance = nil
             self.direction = nil
             self.phase = .peerLost
@@ -403,8 +412,8 @@ final class RangingSession: NSObject, ObservableObject, NISessionDelegate {
     nonisolated func sessionSuspensionEnded(_ session: NISession) {}
 
     nonisolated func session(_ session: NISession, didInvalidateWith error: Error) {
-        Task { @MainActor in
-            guard self.session === session else { return }
+        Task { @MainActor [weak self] in
+            guard let self, self.session === session else { return }
             if let niError = error as? NIError {
                 switch niError.code {
                 case .userDidNotAllow:

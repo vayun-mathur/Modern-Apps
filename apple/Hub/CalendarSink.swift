@@ -70,7 +70,9 @@ final class CalendarSink {
 
     /// Composite sync key (matches `CalendarKind.syncId` exactly).
     static func syncKey(uid: String, recurrenceId: String?) -> String {
-        guard let recurrenceId, !recurrenceId.isEmpty else { return uid }
+        guard let recurrenceId, !recurrenceId.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            return uid
+        }
         return "\(uid)\u{0000}\(recurrenceId)"
     }
 }

@@ -85,28 +85,71 @@ public protocol EnvelopeIPCServiceProtocol {
 /// shared module) or this file won't resolve. Same for `EverysyncCore`.
 @objc(EnvelopeIPCService)
 public final class EnvelopeIPCService: NSObject, EnvelopeIPCServiceProtocol {
+    public static let serviceName = "com.vayunmathur.everysync.envelope-ipc"
+    private static let errorDomain = "com.vayunmathur.everysync.envelope-ipc"
+
     private let store = EnvelopeIPC()
+
+    /// Builds an `NSXPCInterface` with `XPCEnvelopeRow` explicitly registered
+    /// in the `NSSecureCoding` class allowlist for both `querySince` replies
+    /// and `upsertRaw` inputs.
+    public static func makeInterface() -> NSXPCInterface {
+        let interface = NSXPCInterface(with: EnvelopeIPCServiceProtocol.self)
+        if let allowed = NSSet(objects: NSArray.self, XPCEnvelopeRow.self) as? Set<AnyHashable> {
+            interface.setClasses(
+                allowed,
+                for: #selector(EnvelopeIPCServiceProtocol.querySince(vaultId:table:since:reply:)),
+                argumentIndex: 0,
+                ofReply: true
+            )
+            interface.setClasses(
+                allowed,
+                for: #selector(EnvelopeIPCServiceProtocol.upsertRaw(vaultId:table:rows:reply:)),
+                argumentIndex: 2,
+                ofReply: false
+            )
+        }
+        return interface
+    }
 
     private func table(named raw: String) -> EnvelopeTable? {
         EnvelopeTable(rawValue: raw)
     }
 
+    /// Bridges Swift errors to plain `NSError` values safe for `NSXPCConnection`
+    /// serialization without leaking secret payloads.
+    private static func xpcError(_ error: Error) -> NSError {
+        if let ipcError = error as? EnvelopeIPCError {
+            switch ipcError {
+            case .containerUnavailable:
+                return NSError(domain: errorDomain, code: 1, userInfo: [NSLocalizedDescriptionKey: "App-Group container unavailable"])
+            case .invalidVaultId:
+                return NSError(domain: errorDomain, code: 2, userInfo: [NSLocalizedDescriptionKey: "Invalid vault identifier"])
+            case .sqlite(let message):
+                return NSError(domain: errorDomain, code: 3, userInfo: [NSLocalizedDescriptionKey: message])
+            case .unhealthyRead(let message):
+                return NSError(domain: errorDomain, code: 4, userInfo: [NSLocalizedDescriptionKey: message])
+            }
+        }
+        return NSError(domain: errorDomain, code: 5, userInfo: [NSLocalizedDescriptionKey: error.localizedDescription])
+    }
+
     public func querySince(vaultId: String, table: String, since: Int64, reply: @escaping ([XPCEnvelopeRow]?, Error?) -> Void) {
         guard let t = self.table(named: table) else {
-            reply(nil, EnvelopeIPCError.sqlite("unknown table: \(table)"))
+            reply(nil, Self.xpcError(EnvelopeIPCError.sqlite("unknown table: \(table)")))
             return
         }
         do {
             let rows = try store.querySince(vaultId: vaultId, table: t, since: since)
             reply(rows.map { XPCEnvelopeRow(syncId: $0.syncId, updatedAt: $0.updatedAt, deleted: $0.deleted, payloadJson: $0.payloadJson, contentHash: $0.contentHash) }, nil)
         } catch {
-            reply(nil, error)
+            reply(nil, Self.xpcError(error))
         }
     }
 
     public func upsertRaw(vaultId: String, table: String, rows: [XPCEnvelopeRow], reply: @escaping (Error?) -> Void) {
         guard let t = self.table(named: table) else {
-            reply(EnvelopeIPCError.sqlite("unknown table: \(table)"))
+            reply(Self.xpcError(EnvelopeIPCError.sqlite("unknown table: \(table)")))
             return
         }
         do {
@@ -115,20 +158,20 @@ public final class EnvelopeIPCService: NSObject, EnvelopeIPCServiceProtocol {
             })
             reply(nil)
         } catch {
-            reply(error)
+            reply(Self.xpcError(error))
         }
     }
 
     public func deleteByVault(vaultId: String, table: String, syncId: String, now: Int64, reply: @escaping (Error?) -> Void) {
         guard let t = self.table(named: table) else {
-            reply(EnvelopeIPCError.sqlite("unknown table: \(table)"))
+            reply(Self.xpcError(EnvelopeIPCError.sqlite("unknown table: \(table)")))
             return
         }
         do {
             try store.deleteByVault(vaultId: vaultId, table: t, syncId: syncId, now: now)
             reply(nil)
         } catch {
-            reply(error)
+            reply(Self.xpcError(error))
         }
     }
 }
