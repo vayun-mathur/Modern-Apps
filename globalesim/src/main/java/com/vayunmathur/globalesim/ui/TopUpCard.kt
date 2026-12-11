@@ -1,11 +1,10 @@
 package com.vayunmathur.globalesim.ui
 
-import android.content.ActivityNotFoundException
-import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -22,24 +21,31 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
 import com.vayunmathur.globalesim.R
 import com.vayunmathur.globalesim.domain.QuoteMath
 import com.vayunmathur.globalesim.domain.QuoteMath.PAYMENT_MAX_CENTS
 import com.vayunmathur.globalesim.domain.QuoteMath.PAYMENT_MIN_CENTS
+import com.vayunmathur.globalesim.platform.openCryptoCheckout
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.OutlinedTextField
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.rememberMessenger
+import com.vayunmathur.library.ui.R as UiR
+
+private val MIN_TOUCH_TARGET = 48.dp
 
 /**
  * Custom-amount top-up: any dollar amount from $5 to $20, paid by card or
@@ -59,28 +65,32 @@ fun TopUpCard(
     val focus = LocalFocusManager.current
     val messenger = rememberMessenger()
     val noAppFound = stringResource(UiR.string.no_app_found)
+    val cryptoBonusDesc = stringResource(R.string.crypto_bonus_description)
+    val pendingCheckoutDesc = stringResource(R.string.pending_crypto_checkout)
     var amountText by rememberSaveable { mutableStateOf("") }
     val amountCents = remember(amountText) { QuoteMath.parseAmountCents(amountText) }
     val amountOk = amountCents != null && amountCents in PAYMENT_MIN_CENTS..PAYMENT_MAX_CENTS
-    val inputError: String? = when {
-        amountText.isBlank() -> null
-        amountCents == null -> stringResource(R.string.topup_invalid_amount)
-        amountCents < PAYMENT_MIN_CENTS ->
-            stringResource(R.string.topup_minimum_payment, QuoteMath.formatCents(PAYMENT_MIN_CENTS))
-        amountCents > PAYMENT_MAX_CENTS ->
-            stringResource(R.string.topup_max_payment, QuoteMath.formatCents(PAYMENT_MAX_CENTS))
-        else -> null
-    }
+    val inputError: String? =
+        when {
+            amountText.isBlank() -> null
+            amountCents == null -> stringResource(R.string.topup_invalid_amount)
+            amountCents < PAYMENT_MIN_CENTS ->
+                stringResource(R.string.topup_minimum_payment, QuoteMath.formatCents(PAYMENT_MIN_CENTS))
+            amountCents > PAYMENT_MAX_CENTS ->
+                stringResource(R.string.topup_max_payment, QuoteMath.formatCents(PAYMENT_MAX_CENTS))
+            else -> null
+        }
     Card(modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
             OutlinedTextField(
                 value = amountText,
                 onValueChange = { amountText = it },
                 label = { Text(stringResource(R.string.topup_amount_label)) },
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Decimal,
-                    imeAction = ImeAction.Done,
-                ),
+                keyboardOptions =
+                    KeyboardOptions(
+                        keyboardType = KeyboardType.Decimal,
+                        imeAction = ImeAction.Done,
+                    ),
                 keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
                 singleLine = true,
                 isError = inputError != null,
@@ -93,7 +103,10 @@ fun TopUpCard(
                     style = MaterialTheme.typography.bodySmall,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 4.dp),
+                    modifier =
+                        Modifier
+                            .padding(top = 4.dp)
+                            .semantics { liveRegion = LiveRegionMode.Polite },
                 )
             }
             Row(
@@ -103,7 +116,7 @@ fun TopUpCard(
                 Button(
                     onClick = { amountCents?.let(onBuyWithCard) },
                     enabled = !busy && amountOk,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).defaultMinSize(minHeight = MIN_TOUCH_TARGET),
                 ) {
                     Text(
                         stringResource(R.string.card_topup),
@@ -115,7 +128,11 @@ fun TopUpCard(
                     Button(
                         onClick = { amountCents?.let(onBuyWithCrypto) },
                         enabled = !busy && amountOk && pendingInvoiceUrl == null,
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .defaultMinSize(minHeight = MIN_TOUCH_TARGET)
+                                .semantics { stateDescription = cryptoBonusDesc },
                     ) {
                         Text(
                             stringResource(R.string.crypto_topup),
@@ -132,13 +149,11 @@ fun TopUpCard(
                 ) {
                     OutlinedButton(
                         onClick = {
-                            try {
-                                context.startActivity(Intent(Intent.ACTION_VIEW, pendingInvoiceUrl.toUri()))
-                            } catch (_: ActivityNotFoundException) {
+                            if (!openCryptoCheckout(context, pendingInvoiceUrl)) {
                                 messenger.show(noAppFound)
                             }
                         },
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).defaultMinSize(minHeight = MIN_TOUCH_TARGET),
                     ) {
                         Text(
                             stringResource(R.string.reopen_checkout),
@@ -148,7 +163,11 @@ fun TopUpCard(
                     }
                     OutlinedButton(
                         onClick = onClearCryptoInvoice,
-                        modifier = Modifier.weight(1f),
+                        modifier =
+                            Modifier
+                                .weight(1f)
+                                .defaultMinSize(minHeight = MIN_TOUCH_TARGET)
+                                .semantics { stateDescription = pendingCheckoutDesc },
                     ) {
                         Text(
                             stringResource(UiR.string.cancel),
@@ -162,7 +181,7 @@ fun TopUpCard(
     }
 }
 
-/** Small pill badge overlapped on the top-end corner of [content]. */
+/** Small visual pill badge overlapped on the top-end corner of [content]. */
 @Composable
 private fun BadgedBox(
     badge: String,
@@ -174,7 +193,11 @@ private fun BadgedBox(
         Surface(
             shape = MaterialTheme.shapes.small,
             color = MaterialTheme.colorScheme.tertiaryContainer,
-            modifier = Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-8).dp),
+            modifier =
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .offset(x = 4.dp, y = (-8).dp)
+                    .clearAndSetSemantics {},
         ) {
             Text(
                 badge,

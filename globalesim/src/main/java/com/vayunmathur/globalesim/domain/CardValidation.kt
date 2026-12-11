@@ -12,13 +12,16 @@ import java.util.Calendar
  * confirm (never log or persist them).
  */
 object CardValidation {
-    /** Parsed, validated card fields ready to build Stripe params. */
+    /** Parsed, validated card fields ready to build Stripe params. Redacts PAN and CVC in `toString()`. */
     data class ValidCard(
         val number: String,
         val expMonth: Int,
         val expYear: Int,
         val cvc: String,
-    )
+    ) {
+        override fun toString(): String =
+            "ValidCard(number=[REDACTED], expMonth=$expMonth, expYear=$expYear, cvc=[REDACTED])"
+    }
 
     /** Typed validation errors so UI can map to localized string resources. */
     enum class CardFieldError {
@@ -57,23 +60,25 @@ object CardValidation {
         return sum % 10 == 0
     }
 
-    fun numberErrorCode(raw: String): CardFieldError? = when {
-        raw.isBlank() -> null
-        else -> {
-            val digits = cleanNumber(raw)
-            when {
-                digits == null -> CardFieldError.NON_DIGITS
-                !passesLuhn(digits) -> CardFieldError.INVALID_NUMBER
-                else -> null
+    fun numberErrorCode(raw: String): CardFieldError? =
+        when {
+            raw.isBlank() -> null
+            else -> {
+                val digits = cleanNumber(raw)
+                when {
+                    digits == null -> CardFieldError.NON_DIGITS
+                    !passesLuhn(digits) -> CardFieldError.INVALID_NUMBER
+                    else -> null
+                }
             }
         }
-    }
 
-    fun numberError(raw: String): String? = when (numberErrorCode(raw)) {
-        CardFieldError.NON_DIGITS -> "Digits only."
-        CardFieldError.INVALID_NUMBER -> "Invalid card number."
-        else -> null
-    }
+    fun numberError(raw: String): String? =
+        when (numberErrorCode(raw)) {
+            CardFieldError.NON_DIGITS -> "Digits only."
+            CardFieldError.INVALID_NUMBER -> "Invalid card number."
+            else -> null
+        }
 
     /** Parse "MM/YY" or "MM/YYYY" to (month, full year); null when malformed. */
     fun parseExpiry(raw: String): Pair<Int, Int>? {
@@ -86,7 +91,10 @@ object CardValidation {
         return month to year
     }
 
-    fun expiryErrorCode(raw: String, now: Calendar = Calendar.getInstance()): CardFieldError? {
+    fun expiryErrorCode(
+        raw: String,
+        now: Calendar = Calendar.getInstance(),
+    ): CardFieldError? {
         if (raw.isBlank()) return null
         val (month, year) = parseExpiry(raw) ?: return CardFieldError.INVALID_EXPIRY
         val nowYear = now.get(Calendar.YEAR)
@@ -97,35 +105,48 @@ object CardValidation {
         return null
     }
 
-    fun expiryError(raw: String, now: Calendar = Calendar.getInstance()): String? =
+    fun expiryError(
+        raw: String,
+        now: Calendar = Calendar.getInstance(),
+    ): String? =
         when (expiryErrorCode(raw, now)) {
             CardFieldError.INVALID_EXPIRY -> "Use MM/YY."
             CardFieldError.EXPIRED -> "Card expired."
             else -> null
         }
 
-    fun cvcErrorCode(raw: String): CardFieldError? = when {
-        raw.isBlank() -> null
-        raw.length !in 3..4 || !DIGITS.matches(raw) -> CardFieldError.INVALID_CVC
-        else -> null
-    }
+    fun cvcErrorCode(raw: String): CardFieldError? =
+        when {
+            raw.isBlank() -> null
+            raw.length !in 3..4 || !DIGITS.matches(raw) -> CardFieldError.INVALID_CVC
+            else -> null
+        }
 
-    fun cvcError(raw: String): String? = when (cvcErrorCode(raw)) {
-        CardFieldError.INVALID_CVC -> "Enter 3–4 digits."
-        else -> null
-    }
+    fun cvcError(raw: String): String? =
+        when (cvcErrorCode(raw)) {
+            CardFieldError.INVALID_CVC -> "Enter 3–4 digits."
+            else -> null
+        }
 
     /** All three fields valid; returns the parsed card or null. */
-    fun validCard(numberRaw: String, expiryRaw: String, cvcRaw: String): ValidCard? {
-        if (numberError(numberRaw) != null) return null
-        if (expiryError(expiryRaw) != null) return null
-        if (cvcError(cvcRaw) != null) return null
-        // cvcError is null for a blank field by design (untouched shows no
-        // inline error), so gate validity on the CVC itself: number/expiry
-        // blanks are caught by the parse re-checks below, a blank CVC was not.
-        if (cvcRaw.length !in 3..4 || !DIGITS.matches(cvcRaw)) return null
-        val number = cleanNumber(numberRaw) ?: return null
-        val (month, year) = parseExpiry(expiryRaw) ?: return null
-        return ValidCard(number, month, year, cvcRaw)
+    fun validCard(
+        numberRaw: String,
+        expiryRaw: String,
+        cvcRaw: String,
+    ): ValidCard? {
+        val hasFieldError =
+            numberErrorCode(numberRaw) != null ||
+                expiryErrorCode(expiryRaw) != null ||
+                cvcErrorCode(cvcRaw) != null
+        val number = if (hasFieldError) null else cleanNumber(numberRaw)
+        val expiry = if (number != null) parseExpiry(expiryRaw) else null
+        // cvcErrorCode is null for a blank field by design (untouched shows no
+        // inline error), so gate validity on the CVC length/digits directly.
+        val cvcValid = cvcRaw.length in 3..4 && DIGITS.matches(cvcRaw)
+        return if (number != null && expiry != null && cvcValid) {
+            ValidCard(number, expiry.first, expiry.second, cvcRaw)
+        } else {
+            null
+        }
     }
 }

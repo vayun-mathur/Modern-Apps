@@ -1,5 +1,6 @@
 package com.vayunmathur.globalesim.ui
 
+import android.content.ActivityNotFoundException
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -13,9 +14,13 @@ import com.stripe.android.model.CardParams
 import com.stripe.android.model.ConfirmPaymentIntentParams
 import com.stripe.android.model.PaymentMethodCreateParams
 import com.stripe.android.payments.paymentlauncher.PaymentLauncher
-import com.vayunmathur.globalesim.data.StripeKeyStore
+import com.vayunmathur.globalesim.data.GlobalEsimPrefs
 import com.vayunmathur.globalesim.domain.CardValidation.ValidCard
 import com.vayunmathur.globalesim.platform.EsimUiState
+import com.vayunmathur.library.log.Log
+import java.security.MessageDigest
+
+private const val TAG = "CardPaymentHost"
 
 /**
  * Stripe launcher for card payment, created once in [com.vayunmathur.globalesim.MainActivity]
@@ -26,6 +31,7 @@ import com.vayunmathur.globalesim.platform.EsimUiState
 data class CardPaymentLaunchers(
     val paymentLauncher: PaymentLauncher,
 )
+
 /**
  * Card-payment orchestration for the Purchase tab: our own form
  * ([CardPaymentSheet]) confirmed via the activity-created [PaymentLauncher].
@@ -57,19 +63,20 @@ fun CardPaymentHost(
     onAbandonCardPurchase: () -> Unit = {},
 ) {
     val context = LocalContext.current
-    val keyStore = remember { StripeKeyStore(context) }
+    val prefs = remember(context) { GlobalEsimPrefs(context) }
     var publishableKey by remember { mutableStateOf<String?>(null) }
     var confirming by remember { mutableStateOf(false) }
     // The validated card waits only for the secret; cleared on confirm.
     // Never logged or persisted — consumed into Stripe params immediately.
     var pendingCard by remember { mutableStateOf<ValidCard?>(null) }
-    // Confirm each client secret once. Saved across recreation so a rotation
-    // with the secret still pending doesn't confirm a second time.
+    // Confirm each client secret once. Save only a one-way SHA-256 fingerprint
+    // across recreation so the raw Stripe client_secret never enters SavedState.
     val pendingSecret = state.pendingClientSecret
-    var presentedSecret by rememberSaveable { mutableStateOf<String?>(null) }
+    var presentedSecretHash by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(pendingSecret) {
-        if (pendingSecret != null && pendingSecret != presentedSecret) {
-            presentedSecret = pendingSecret
+        val secretHash = pendingSecret?.let(::secretFingerprint)
+        if (pendingSecret != null && secretHash != presentedSecretHash) {
+            presentedSecretHash = secretHash
             if (onPresentPaymentSheet != null) {
                 onPresentPaymentSheet.invoke(pendingSecret)
             } else {
@@ -77,19 +84,31 @@ fun CardPaymentHost(
                 pendingCard = null
                 val paymentLauncher = launchers?.paymentLauncher
                 if (card != null && paymentLauncher != null) {
-                    val cardParams = CardParams(
-                        number = card.number,
-                        expMonth = card.expMonth,
-                        expYear = card.expYear,
-                        cvc = card.cvc,
-                    )
+                    val cardParams =
+                        CardParams(
+                            number = card.number,
+                            expMonth = card.expMonth,
+                            expYear = card.expYear,
+                            cvc = card.cvc,
+                        )
                     val methodParams = PaymentMethodCreateParams.createCard(cardParams)
-                    val confirmParams = ConfirmPaymentIntentParams.createWithPaymentMethodCreateParams(
-                        paymentMethodCreateParams = methodParams,
-                        clientSecret = pendingSecret,
-                    )
-                    confirming = true
-                    paymentLauncher.confirm(confirmParams)
+                    val confirmParams =
+                        ConfirmPaymentIntentParams.createWithPaymentMethodCreateParams(
+                            paymentMethodCreateParams = methodParams,
+                            clientSecret = pendingSecret,
+                        )
+                    try {
+                        confirming = true
+                        paymentLauncher.confirm(confirmParams)
+                    } catch (expected: IllegalStateException) {
+                        Log.error(TAG, "Stripe confirmation failed to launch", expected)
+                        confirming = false
+                        onAbandonCardPurchase()
+                    } catch (expected: ActivityNotFoundException) {
+                        Log.error(TAG, "Stripe confirmation activity unavailable", expected)
+                        confirming = false
+                        onAbandonCardPurchase()
+                    }
                 } else {
                     // No card/launcher can ever confirm this secret now.
                     // Abandon it instead of consuming it as "presented":
@@ -117,7 +136,7 @@ fun CardPaymentHost(
                 pendingCard = card
                 onStartCardPurchase(sheetAmountCents, publishableKey) { key ->
                     publishableKey = key
-                    keyStore.save(key)
+                    prefs.saveStripeKey(key)
                     PaymentConfiguration.init(context, key)
                 }
             },
@@ -133,4 +152,16 @@ fun CardPaymentHost(
             },
         )
     }
+}
+
+private const val HEX_CHARS = "0123456789abcdef"
+
+private fun secretFingerprint(secret: String): String {
+    val digest = MessageDigest.getInstance("SHA-256").digest(secret.toByteArray(Charsets.UTF_8))
+    val sb = StringBuilder(digest.size * 2)
+    for (byte in digest) {
+        val v = byte.toInt() and 0xFF
+        sb.append(HEX_CHARS[v ushr 4]).append(HEX_CHARS[v and 0x0F])
+    }
+    return sb.toString()
 }

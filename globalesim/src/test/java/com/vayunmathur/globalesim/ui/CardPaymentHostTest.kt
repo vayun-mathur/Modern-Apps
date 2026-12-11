@@ -6,9 +6,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.globalesim.MainActivity
@@ -27,17 +25,16 @@ import com.vayunmathur.globalesim.network.StripeKeyResponse
 import com.vayunmathur.globalesim.network.TransferInRequest
 import com.vayunmathur.globalesim.platform.EsimUiState
 import com.vayunmathur.library.ui.DynamicTheme
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** CardPaymentHost secret-presentation and sheet pay flow, plus DTO defaults. */
 @RunWith(RobolectricTestRunner::class)
 class CardPaymentHostTest {
-
     @get:Rule
     val composeRule = createComposeRule()
 
@@ -52,7 +49,8 @@ class CardPaymentHostTest {
                     onDismissSheet = {},
                     onSheetAmountConsumed = {},
                     onStartCardPurchase = { _, _, _ -> },
-                    onPresentPaymentSheet = { presented.add(it) })
+                    onPresentPaymentSheet = { presented.add(it) },
+                )
             }
         }
         composeRule.waitForIdle()
@@ -76,7 +74,8 @@ class CardPaymentHostTest {
                     onDismissSheet = {},
                     onSheetAmountConsumed = {},
                     onStartCardPurchase = { _, _, _ -> },
-                    onAbandonCardPurchase = { abandoned++ })
+                    onAbandonCardPurchase = { abandoned++ },
+                )
             }
         }
         composeRule.waitForIdle()
@@ -96,7 +95,8 @@ class CardPaymentHostTest {
                     onSheetAmountConsumed = {},
                     onStartCardPurchase = { _, _, _ -> },
                     onPresentPaymentSheet = { presented.add(it) },
-                    onAbandonCardPurchase = { abandoned++ })
+                    onAbandonCardPurchase = { abandoned++ },
+                )
             }
         }
         composeRule.waitForIdle()
@@ -117,7 +117,8 @@ class CardPaymentHostTest {
                     onStartCardPurchase = { amount, _, onKey ->
                         startedAmount = amount
                         onKey("pk_test_host")
-                    })
+                    },
+                )
             }
         }
         composeRule.onAllNodesWithText("Pay $15.00")[0].assertIsDisplayed()

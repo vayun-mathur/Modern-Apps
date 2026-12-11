@@ -1,37 +1,38 @@
 package com.vayunmathur.globalesim.ui
 
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.globalesim.Navigation
-import com.vayunmathur.globalesim.Route
 import com.vayunmathur.globalesim.network.NetworkDto
 import com.vayunmathur.globalesim.network.RateDto
 import com.vayunmathur.globalesim.platform.EsimUiState
 import com.vayunmathur.globalesim.platform.EsimViewModel
 import com.vayunmathur.library.ui.DynamicTheme
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import androidx.test.core.app.ApplicationProvider
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
 /** PricingScreen search/expansion and the CardPaymentSheet form. */
 @RunWith(RobolectricTestRunner::class)
 class PricingSheetComposeTest {
-
     @get:Rule
     val composeRule = createComposeRule()
 
-    private fun rate(code: String, name: String, cents: Long, vararg ops: Pair<String, Long>) =
-        RateDto(code, name, cents, ops.map { NetworkDto(it.first, it.second) })
+    private fun rate(
+        code: String,
+        name: String,
+        cents: Long,
+        vararg ops: Pair<String, Long>,
+    ) = RateDto(code, name, cents, ops.map { NetworkDto(it.first, it.second) })
 
     @Test fun pricingEmptyStates() {
         composeRule.setContent {
@@ -42,9 +43,11 @@ class PricingSheetComposeTest {
     }
 
     @Test fun pricingSearchFilterAndExpand() {
-        val rates = listOf(
-            rate("PT", "Portugal", 450L, "MEO" to 450L, "NOS" to 500L),
-            rate("FR", "France", 300L))
+        val rates =
+            listOf(
+                rate("PT", "Portugal", 450L, "MEO" to 450L, "NOS" to 500L),
+                rate("FR", "France", 300L),
+            )
         composeRule.setContent {
             DynamicTheme { PricingScreen(state = EsimUiState(rates = rates), onRefresh = {}) }
         }
@@ -82,17 +85,25 @@ class PricingSheetComposeTest {
         composeRule.setContent {
             DynamicTheme {
                 CardPaymentSheet(
-                    amountCents = 1000L, busy = false, confirming = false,
-                    onPayWithCard = { paid = it }, onDismiss = {})
+                    amountCents = 1000L,
+                    busy = false,
+                    confirming = false,
+                    onPayWithCard = { paid = it },
+                    onDismiss = {},
+                )
             }
         }
         composeRule.onAllNodesWithText("Pay $10.00")[0].assertIsDisplayed()
         composeRule.onNodeWithText("Card number").performTextInput("4242424242424242")
         composeRule.onNodeWithText("Expiry").performTextInput("1299")
         composeRule.onNodeWithText("CVC").performTextInput("123")
-        composeRule.onNode(
-            androidx.compose.ui.test.hasText("Pay $10.00") and
-                androidx.compose.ui.test.hasClickAction()).performClick()
+        composeRule
+            .onNode(
+                androidx.compose.ui.test
+                    .hasText("Pay $10.00") and
+                    androidx.compose.ui.test
+                        .hasClickAction(),
+            ).performClick()
         val card = checkNotNull(paid) { "valid card should pay" }
         assertEquals("4242424242424242", card.number.replace(" ", ""))
         assertEquals(12, card.expMonth)
@@ -103,8 +114,12 @@ class PricingSheetComposeTest {
         composeRule.setContent {
             DynamicTheme {
                 CardPaymentSheet(
-                    amountCents = 500L, busy = false, confirming = false,
-                    onPayWithCard = {}, onDismiss = {})
+                    amountCents = 500L,
+                    busy = false,
+                    confirming = false,
+                    onPayWithCard = {},
+                    onDismiss = {},
+                )
             }
         }
         composeRule.onNodeWithText("Card number").performTextInput("1234")

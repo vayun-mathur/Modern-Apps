@@ -6,7 +6,6 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 class GlobalesimBugFixRegressionTest {
-
     @Test
     fun `cleanNumber rejects embedded letters instead of stripping them`() {
         assertNull(CardValidation.cleanNumber("4242 4242 4242 4242abc"))

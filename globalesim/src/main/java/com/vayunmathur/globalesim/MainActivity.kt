@@ -6,6 +6,7 @@ import com.stripe.android.payments.paymentlauncher.PaymentLauncher
 import com.stripe.android.payments.paymentlauncher.PaymentResult
 import com.vayunmathur.globalesim.platform.EsimViewModel
 import com.vayunmathur.globalesim.ui.CardPaymentLaunchers
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.network.NetworkClient
 import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.ui.MaActivity
@@ -31,20 +32,23 @@ class MainActivity : MaActivity() {
         // roots in FIRST_PARTY. The reseller vendor is never contacted here —
         // all vendor calls stay server-side behind /esim/v1/*.
         NetworkClient.init(this, TrustBundle.FIRST_PARTY)
-        val paymentLauncher = PaymentLauncher.create(this) { result ->
-            when (result) {
-                is PaymentResult.Completed -> {
-                    viewModel.notifyMessage(getString(R.string.payment_complete))
-                    viewModel.finishCardPurchase(true)
+        val paymentLauncher =
+            PaymentLauncher.create(this) { result ->
+                when (result) {
+                    is PaymentResult.Completed -> {
+                        viewModel.notifyMessage(getString(R.string.payment_complete))
+                        viewModel.finishCardPurchase(true)
+                    }
+                    is PaymentResult.Canceled -> viewModel.finishCardPurchase(false)
+                    is PaymentResult.Failed -> {
+                        Log.error(TAG, "Card payment failed: ${result.throwable::class.simpleName}")
+                        viewModel.finishCardPurchaseWithError(
+                            result.throwable.localizedMessage?.takeIf { it.isNotBlank() }
+                                ?: getString(R.string.payment_failed),
+                        )
+                    }
                 }
-                is PaymentResult.Canceled -> viewModel.finishCardPurchase(false)
-                is PaymentResult.Failed ->
-                    viewModel.finishCardPurchaseWithError(
-                        result.throwable.localizedMessage?.takeIf { it.isNotBlank() }
-                            ?: getString(R.string.payment_failed),
-                    )
             }
-        }
         paymentLaunchers = CardPaymentLaunchers(paymentLauncher)
     }
 
@@ -54,5 +58,9 @@ class MainActivity : MaActivity() {
         SpatialAppHost {
             Navigation(viewModel, paymentLaunchers)
         }
+    }
+
+    private companion object {
+        const val TAG = "GlobalEsimMain"
     }
 }

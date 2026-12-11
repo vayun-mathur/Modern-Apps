@@ -4,28 +4,27 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.globalesim.network.ProfileDto
-import org.robolectric.Shadows
 import com.vayunmathur.globalesim.platform.EsimUiState
 import com.vayunmathur.library.ui.DynamicTheme
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** HomeScreen states and TopUpCard/ClaimCard interactions. */
 @RunWith(RobolectricTestRunner::class)
 class HomeTopUpComposeTest {
-
     @get:Rule
     val composeRule = createComposeRule()
 
@@ -42,7 +41,8 @@ class HomeTopUpComposeTest {
                     onStartCryptoPurchase = onStartCryptoPurchase,
                     onClearCryptoInvoice = {},
                     onClaim = onClaim,
-                    onRefresh = {})
+                    onRefresh = {},
+                )
             }
         }
     }
@@ -67,10 +67,13 @@ class HomeTopUpComposeTest {
         composeRule.onNodeWithText("Top up amount (USD)").assertIsDisplayed()
         composeRule.onAllNodes(hasSetTextAction())[1].performTextInput("  sim-abc  ")
         composeRule.onNodeWithText("  sim-abc  ").assertExists()
-        composeRule.onNode(
-            androidx.compose.ui.test.hasText("Claim eSIM") and
-                androidx.compose.ui.test.hasClickAction())
-            .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        composeRule
+            .onNode(
+                androidx.compose.ui.test
+                    .hasText("Claim eSIM") and
+                    androidx.compose.ui.test
+                        .hasClickAction(),
+            ).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         assertEquals("sim-abc", claimed)
     }
 
@@ -85,9 +88,16 @@ class HomeTopUpComposeTest {
             EsimUiState(
                 statusLoaded = true,
                 simId = "sim-xyz",
-                profile = ProfileDto(
-                    iccid = "8901", status = "active", walletUsdCents = 1234L,
-                    activationCode = "CODE1", smdpAddress = "smdp.example")))
+                profile =
+                    ProfileDto(
+                        iccid = "8901",
+                        status = "active",
+                        walletUsdCents = 1234L,
+                        activationCode = "CODE1",
+                        smdpAddress = "smdp.example",
+                    ),
+            ),
+        )
         composeRule.onNodeWithText("$12.34").assertIsDisplayed()
         composeRule.onNodeWithText("Balance · Active").assertIsDisplayed()
         composeRule.onNodeWithText("Install eSIM").assertIsDisplayed()
@@ -100,23 +110,34 @@ class HomeTopUpComposeTest {
                 statusLoaded = true,
                 balanceStale = true,
                 profile = ProfileDto(iccid = "1", status = "unknown", walletUsdCents = 0L),
-                pendingCreditCents = 200L))
+                pendingCreditCents = 200L,
+            ),
+        )
         composeRule.onNodeWithText("—").assertIsDisplayed()
         composeRule.onNodeWithText("$2.00 on its way").assertIsDisplayed()
     }
 
-    private fun assertStatusLabel(status: String, label: String) {
+    private fun assertStatusLabel(
+        status: String,
+        label: String,
+    ) {
         home(
             EsimUiState(
                 statusLoaded = true,
-                profile = ProfileDto(iccid = "1", status = status, walletUsdCents = 100L)))
+                profile = ProfileDto(iccid = "1", status = status, walletUsdCents = 100L),
+            ),
+        )
         composeRule.onNodeWithText(label).assertIsDisplayed()
     }
 
     @Test fun statusPendingIsActivating() = assertStatusLabel("pending", "Balance · Activating")
+
     @Test fun statusSuspendedIsPaused() = assertStatusLabel("suspended", "Balance · Paused")
+
     @Test fun statusTerminated() = assertStatusLabel("terminated", "Balance · Terminated")
+
     @Test fun statusUnknownIsChecking() = assertStatusLabel("unknown", "Balance · Checking…")
+
     @Test fun statusCustomIsCapitalized() = assertStatusLabel("weird", "Balance · Weird")
 
     @Test fun profileWithoutActivationCodeHasInstallDisabled() {
@@ -129,7 +150,9 @@ class HomeTopUpComposeTest {
             EsimUiState(
                 statusLoaded = true,
                 simId = "sim-xyz",
-                profile = ProfileDto(iccid = "8901", status = "pending", walletUsdCents = 200L)))
+                profile = ProfileDto(iccid = "8901", status = "pending", walletUsdCents = 200L),
+            ),
+        )
         composeRule.onNodeWithText("Balance · Activating").assertIsDisplayed()
         composeRule.onNodeWithText("Install eSIM").assertIsNotEnabled()
     }
@@ -140,16 +163,29 @@ class HomeTopUpComposeTest {
             EsimUiState(
                 statusLoaded = true,
                 simId = "sim-copy-me",
-                profile = ProfileDto(
-                    iccid = "8901", status = "active", walletUsdCents = 100L,
-                    activationCode = "CODE9", smdpAddress = "smdp.example")))
+                profile =
+                    ProfileDto(
+                        iccid = "8901",
+                        status = "active",
+                        walletUsdCents = 100L,
+                        activationCode = "CODE9",
+                        smdpAddress = "smdp.example",
+                    ),
+            ),
+        )
         composeRule.onNodeWithText("Install eSIM").performClick()
         val intent = Shadows.shadowOf(ctx as android.app.Application).nextStartedActivity
         assertTrue(intent.data.toString().contains("esim_qrcode_provisioning"), "${intent.data}")
         assertTrue(intent.data.toString().contains("LPA:1\$smdp.example\$CODE9"), "${intent.data}")
         composeRule.onNodeWithText("Copy SIM ID").performClick()
         val clipboard = ctx.getSystemService(android.content.ClipboardManager::class.java)
-        assertEquals("sim-copy-me", clipboard.primaryClip?.getItemAt(0)?.text?.toString())
+        assertEquals(
+            "sim-copy-me",
+            clipboard.primaryClip
+                ?.getItemAt(0)
+                ?.text
+                ?.toString(),
+        )
     }
 
     @Test fun topUpAmountValidationAndBuy() {
@@ -162,7 +198,8 @@ class HomeTopUpComposeTest {
                     onBuyWithCard = { card = it },
                     onBuyWithCrypto = { crypto = it },
                     pendingInvoiceUrl = null,
-                    onClearCryptoInvoice = {})
+                    onClearCryptoInvoice = {},
+                )
             }
         }
         // Too small.
@@ -181,8 +218,11 @@ class HomeTopUpComposeTest {
             DynamicTheme {
                 TopUpCard(
                     busy = false,
-                    onBuyWithCard = {}, onBuyWithCrypto = {},
-                    pendingInvoiceUrl = null, onClearCryptoInvoice = {})
+                    onBuyWithCard = {},
+                    onBuyWithCrypto = {},
+                    pendingInvoiceUrl = null,
+                    onClearCryptoInvoice = {},
+                )
             }
         }
         composeRule.onNode(hasSetTextAction()).performTextInput("abc")
@@ -197,9 +237,11 @@ class HomeTopUpComposeTest {
             DynamicTheme {
                 TopUpCard(
                     busy = false,
-                    onBuyWithCard = {}, onBuyWithCrypto = {},
+                    onBuyWithCard = {},
+                    onBuyWithCrypto = {},
                     pendingInvoiceUrl = "https://pay.example/invoice",
-                    onClearCryptoInvoice = { cleared++ })
+                    onClearCryptoInvoice = { cleared++ },
+                )
             }
         }
         composeRule.onNodeWithText("Reopen checkout").assertIsDisplayed()

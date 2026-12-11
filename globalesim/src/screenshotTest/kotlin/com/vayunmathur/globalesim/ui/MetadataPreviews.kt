@@ -19,32 +19,40 @@ private const val PHONE = "spec:width=411dp,height=891dp,dpi=420"
  * a class member, and is named Preview<N>… for listing order.
  */
 class MetadataPreviews {
-    private val demoProfile = ProfileDto(
-        iccid = "8999201200000000001",
-        status = "active",
-        activationCode = "LPA:1\$demo.example\$CODE",
-        smdpAddress = "demo.example",
-        walletUsdCents = 1250,
-    )
-    private val demoRates = listOf(
-        RateDto(
-            "US", "United States", 87,
-            networks = listOf(
-                NetworkDto("T-Mobile USA", 87),
-                NetworkDto("AT&T", 128),
-                NetworkDto("Verizon Wireless", 165),
+    private val demoProfile =
+        ProfileDto(
+            iccid = "8999201200000000001",
+            status = "active",
+            activationCode = "LPA:1\$demo.example\$CODE",
+            smdpAddress = "demo.example",
+            walletUsdCents = 1250,
+        )
+    private val demoRates =
+        listOf(
+            RateDto(
+                "US",
+                "United States",
+                87,
+                networks =
+                    listOf(
+                        NetworkDto("T-Mobile USA", 87),
+                        NetworkDto("AT&T", 128),
+                        NetworkDto("Verizon Wireless", 165),
+                    ),
             ),
-        ),
-        RateDto(
-            "JP", "Japan", 138,
-            networks = listOf(
-                NetworkDto("KDDI Corporation", 138),
-                NetworkDto("Rakuten", 170),
+            RateDto(
+                "JP",
+                "Japan",
+                138,
+                networks =
+                    listOf(
+                        NetworkDto("KDDI Corporation", 138),
+                        NetworkDto("Rakuten", 170),
+                    ),
             ),
-        ),
-        RateDto("FR", "France", 52),
-        RateDto("GB", "United Kingdom", 95),
-    )
+            RateDto("FR", "France", 52),
+            RateDto("GB", "United Kingdom", 95),
+        )
 
     @PreviewTest
     @Preview(name = "1-purchase", device = PHONE, group = "phone", showSystemUi = true)

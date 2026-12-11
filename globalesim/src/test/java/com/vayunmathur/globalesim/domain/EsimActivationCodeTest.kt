@@ -53,4 +53,14 @@ class EsimActivationCodeTest {
             ),
         )
     }
+
+    @Test
+    fun rejectsQueryDelimitersAndControlChars() {
+        assertNull(buildActivationCode("TN123&extra=1", "smdp.example"))
+        assertNull(buildActivationCode("TN123#frag", "smdp.example"))
+        assertNull(buildActivationCode("TN123?q=1", "smdp.example"))
+        assertNull(buildActivationCode("TN 123", "smdp.example"))
+        assertNull(buildActivationCode("TN1\n23", "smdp.example"))
+        assertNull(buildActivationCode("TN1\u000023", "smdp.example"))
+    }
 }

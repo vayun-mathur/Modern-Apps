@@ -8,6 +8,7 @@ import com.vayunmathur.globalesim.network.EsimApi
 import com.vayunmathur.globalesim.network.ProfileDto
 import com.vayunmathur.testsupport.awaitWithMainIdle
 import com.vayunmathur.testsupport.idleMainLooper
+import kotlinx.coroutines.runBlocking
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -15,7 +16,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlinx.coroutines.runBlocking
 
 /**
  * EsimViewModel offline behaviour: the API is unreachable from tests, so
@@ -40,7 +40,6 @@ import kotlinx.coroutines.runBlocking
  */
 @org.junit.runner.RunWith(org.robolectric.RobolectricTestRunner::class)
 class EsimViewModelTest {
-
     private val app: Application get() = ApplicationProvider.getApplicationContext()
 
     private lateinit var viewModelStore: ViewModelStore
@@ -74,7 +73,10 @@ class EsimViewModelTest {
      * each step yields so those threads get wall time, and the bound is a
      * failure limit only, never the mechanism.
      */
-    private fun await(description: String, cond: () -> Boolean): Boolean =
+    private fun await(
+        description: String,
+        cond: () -> Boolean,
+    ): Boolean =
         try {
             awaitWithMainIdle(description, maxSteps = AWAIT_MAX_STEPS, condition = cond)
             true
@@ -91,12 +93,15 @@ class EsimViewModelTest {
     @Test fun initMintsSimIdAndSettlesOffline() {
         assertTrue(
             await("init settles offline") { vm.state.statusLoaded && vm.state.simId != null },
-            "state=${vm.state}")
+            "state=${vm.state}",
+        )
         assertTrue(vm.hasLoaded.value)
         assertFalse(vm.state.loading)
         assertNull(vm.state.profile)
         assertEquals(
-            "Offline or connection failed.", vm.state.message)
+            "Offline or connection failed.",
+            vm.state.message,
+        )
         assertTrue(vm.state.rates.isEmpty())
     }
 
@@ -130,7 +135,9 @@ class EsimViewModelTest {
         vm.startCardPurchase(1_000L, publishableKey = "pk_test") { keyCallback = it }
         assertTrue(await("action fails offline") { !vm.state.loading && vm.state.message != null }, "state=${vm.state}")
         assertEquals(
-            "Offline or connection failed.", vm.state.message)
+            "Offline or connection failed.",
+            vm.state.message,
+        )
         assertNull(vm.state.pendingClientSecret)
         assertNull(keyCallback)
 
@@ -139,7 +146,9 @@ class EsimViewModelTest {
         vm.startCryptoPurchase(1_000L) { invoiceReady = it }
         assertTrue(await("action fails offline") { !vm.state.loading && vm.state.message != null }, "state=${vm.state}")
         assertEquals(
-            "Offline or connection failed.", vm.state.message)
+            "Offline or connection failed.",
+            vm.state.message,
+        )
         assertNull(vm.state.pendingInvoiceUrl)
         assertNull(invoiceReady)
     }
@@ -149,7 +158,9 @@ class EsimViewModelTest {
         vm.claim("  some-sim-id  ")
         assertTrue(await("action fails offline") { !vm.state.loading && vm.state.message != null }, "state=${vm.state}")
         assertEquals(
-            "Offline or connection failed.", vm.state.message)
+            "Offline or connection failed.",
+            vm.state.message,
+        )
         // SIM ID is not adopted on failure.
         assertTrue(vm.state.simId != "some-sim-id")
 
@@ -178,7 +189,8 @@ class EsimViewModelTest {
         assertTrue(
             await("credit watch leaves purchase state cleared") {
                 vm.state.pendingClientSecret == null && !vm.state.loading
-            })
+            },
+        )
         idleMainLooper()
         assertNull(vm.state.pendingClientSecret)
         assertFalse(vm.state.loading)
@@ -186,22 +198,33 @@ class EsimViewModelTest {
     }
 
     @Test fun routeAndStateValueSemantics() {
-        val loadingEncoded = kotlinx.serialization.json.Json.encodeToString(
-            com.vayunmathur.globalesim.Route.serializer(),
-            com.vayunmathur.globalesim.Route.Loading)
+        val loadingEncoded =
+            kotlinx.serialization.json.Json.encodeToString(
+                com.vayunmathur.globalesim.Route
+                    .serializer(),
+                com.vayunmathur.globalesim.Route.Loading,
+            )
         assertEquals(
             com.vayunmathur.globalesim.Route.Loading,
             kotlinx.serialization.json.Json.decodeFromString(
-                com.vayunmathur.globalesim.Route.serializer(),
-                loadingEncoded))
-        val encoded = kotlinx.serialization.json.Json.encodeToString(
-            com.vayunmathur.globalesim.Route.serializer(),
-            com.vayunmathur.globalesim.Route.Purchase)
+                com.vayunmathur.globalesim.Route
+                    .serializer(),
+                loadingEncoded,
+            ),
+        )
+        val encoded =
+            kotlinx.serialization.json.Json.encodeToString(
+                com.vayunmathur.globalesim.Route
+                    .serializer(),
+                com.vayunmathur.globalesim.Route.Purchase,
+            )
         assertTrue(encoded.contains("Purchase"), encoded)
-        val s = EsimUiState(loading = true, simId = "x")
+        val s = EsimUiState(loading = true, simId = "secret-sim-id", pendingClientSecret = "pi_secret")
         assertEquals(s, s.copy())
         assertEquals(s.hashCode(), s.copy().hashCode())
-        assertTrue(s.toString().contains("simId=x"))
+        assertTrue(s.toString().contains("simId=[REDACTED]"))
+        assertFalse(s.toString().contains("secret-sim-id"))
+        assertFalse(s.toString().contains("pi_secret"))
         assertTrue(s != s.copy(loading = false))
     }
 

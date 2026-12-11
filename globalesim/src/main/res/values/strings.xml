@@ -123,6 +123,24 @@
     <string name="esim_already_on_phone">This device already has an eSIM.</string>
     <!-- EsimViewModel: Messenger message when payment polling times out. -->
     <string name="payment_not_detected">Payment still pending. Pull to refresh.</string>
+    <!-- HomeScreen: Messenger message when the SIM ID could not be copied to the clipboard. -->
+    <string name="sim_id_copy_failed">Could not copy SIM ID.</string>
+    <!-- HomeScreen: Accessibility description for the em-dash placeholder when balance is unknown. -->
+    <string name="balance_unavailable">Balance unavailable</string>
+    <!-- HomeScreen: Accessibility state description when Install eSIM is disabled before activation data arrives. -->
+    <string name="install_esim_not_ready">Activation code not ready</string>
+    <!-- PricingScreen: Accessibility state description for an expanded country card. -->
+    <string name="pricing_expanded">Expanded</string>
+    <!-- PricingScreen: Accessibility state description for a collapsed country card. -->
+    <string name="pricing_collapsed">Collapsed</string>
+    <!-- PricingScreen: Accessibility action label to expand a country's carrier rates. -->
+    <string name="pricing_expand_carriers">Show carriers</string>
+    <!-- PricingScreen: Accessibility action label to collapse a country's carrier rates. -->
+    <string name="pricing_collapse_carriers">Hide carriers</string>
+    <!-- TopUpCard: Accessibility state description for the crypto top-up bonus badge. -->
+    <string name="crypto_bonus_description" formatted="false">+5% bonus</string>
+    <!-- TopUpCard: Accessibility state description clarifying what the Cancel button cancels. -->
+    <string name="pending_crypto_checkout">Pending crypto checkout</string>
     <!-- EsimViewModel: Messenger error when server rejects payment bounds. -->
     <string name="payment_amount_bounds">Payments must be $5–$20.</string>
 </resources>

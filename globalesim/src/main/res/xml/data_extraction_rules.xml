@@ -1,25 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Global eSIM. Audited state: the anonymous account id, written through
-  DataStore into file/datastore/esim_account.preferences_pb. Everything else
-  (rates cache, eSIM list) is refetched from api.maproj.org on launch.
-  The rules include whole domains rather than that one file so that if further
-  persistence is added later it is covered by default instead of being silently
-  dropped.
+  Deny-all backup and device-transfer rules. Overrides the permissive default in :library.
+
+  Global eSIM's anonymous account id (file/datastore/esim_account.preferences_pb) is the
+  account's sole bearer credential for eSIM wallet funds and activation codes. It must never
+  leave the device via cloud backup or implicit device transfer; users transfer explicitly via
+  Copy SIM ID (sensitive clipboard) and Claim eSIM on the new phone.
 -->
 <data-extraction-rules>
     <cloud-backup>
-        <include domain="root" path="." />
-        <include domain="file" path="." />
-        <include domain="database" path="." />
-        <include domain="sharedpref" path="." />
-        <include domain="external" path="." />
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
     </cloud-backup>
     <device-transfer>
-        <include domain="root" path="." />
-        <include domain="file" path="." />
-        <include domain="database" path="." />
-        <include domain="sharedpref" path="." />
-        <include domain="external" path="." />
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
     </device-transfer>
 </data-extraction-rules>
