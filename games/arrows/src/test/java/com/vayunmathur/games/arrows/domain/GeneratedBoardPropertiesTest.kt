@@ -19,7 +19,6 @@ import kotlin.test.assertTrue
  * configuration rather than hand-built fixtures — these are the boards players actually get.
  */
 class GeneratedBoardPropertiesTest {
-
     private val ladder = 1..LADDER_DEPTH
 
     private fun boardFor(level: Int): ArrowsPuzzle? = BOARDS[level]
@@ -36,11 +35,12 @@ class GeneratedBoardPropertiesTest {
         // The point of the exercise: a redirector nothing routes through is scenery.
         for (level in ladder) {
             val puzzle = boardFor(level) ?: continue
-            val unused = puzzle.mirrors.keys.filter { mirror ->
-                puzzle.pieces.none { piece ->
-                    ArrowsRules.exitPath(puzzle, piece.head, piece.direction)?.contains(mirror) == true
+            val unused =
+                puzzle.mirrors.keys.filter { mirror ->
+                    puzzle.pieces.none { piece ->
+                        ArrowsRules.exitPath(puzzle, piece.head, piece.direction)?.contains(mirror) == true
+                    }
                 }
-            }
             assertTrue(unused.isEmpty(), "level $level has mirrors no arrow uses: $unused")
         }
     }
@@ -104,10 +104,11 @@ class GeneratedBoardPropertiesTest {
     fun theOpeningIsTightOnTheOverwhelmingMajorityOfLevels() {
         // The ceiling above is the hard guarantee; this pins the typical case, so a change that quietly
         // relies on the slack for every board fails here rather than shipping a ladder of loose openings.
-        val strict = ladder.count { level ->
-            val puzzle = boardFor(level) ?: return@count false
-            openCount(puzzle) <= availabilityCapFor(puzzle.pieces.size)
-        }
+        val strict =
+            ladder.count { level ->
+                val puzzle = boardFor(level) ?: return@count false
+                openCount(puzzle) <= availabilityCapFor(puzzle.pieces.size)
+            }
         assertTrue(
             strict >= LADDER_DEPTH * 8 / 10,
             "only $strict of $LADDER_DEPTH levels met the strict cap",
@@ -184,7 +185,9 @@ class GeneratedBoardPropertiesTest {
 
     /** Current thread's CPU time, falling back to wall clock where the bean is unsupported. */
     private fun threadCpuTimeNanos(): Long {
-        val bean = java.lang.management.ManagementFactory.getThreadMXBean()
+        val bean =
+            java.lang.management.ManagementFactory
+                .getThreadMXBean()
         return if (bean.isCurrentThreadCpuTimeSupported) {
             bean.currentThreadCpuTime
         } else {
@@ -199,13 +202,14 @@ class GeneratedBoardPropertiesTest {
      * bug in that bookkeeping cannot hide behind agreeing with itself.
      */
     private fun openCount(puzzle: ArrowsPuzzle): Int {
-        val state = ArrowsGameState(
-            puzzle = puzzle,
-            removed = emptySet(),
-            hearts = STARTING_HEARTS,
-            mode = GameMode.CASUAL,
-            level = 1,
-        )
+        val state =
+            ArrowsGameState(
+                puzzle = puzzle,
+                removed = emptySet(),
+                hearts = STARTING_HEARTS,
+                mode = GameMode.CASUAL,
+                level = 1,
+            )
         return ArrowsRules.clearableNow(state).size
     }
 
@@ -224,13 +228,14 @@ class GeneratedBoardPropertiesTest {
          */
         const val MAX_LADDER_REF_RATIO = 55L
 
-        fun generate(level: Int): ArrowsPuzzle? = ArrowsGenerator.generateSeeded(
-            cols = boardSizeForLevel(level).first,
-            rows = boardSizeForLevel(level).second,
-            targetPieces = arrowCountForLevel(level),
-            mirrorCount = mirrorCountForLevel(level),
-            seed = level.toLong() * LEVEL_SEED,
-        )
+        fun generate(level: Int): ArrowsPuzzle? =
+            ArrowsGenerator.generateSeeded(
+                cols = boardSizeForLevel(level).first,
+                rows = boardSizeForLevel(level).second,
+                targetPieces = arrowCountForLevel(level),
+                mirrorCount = mirrorCountForLevel(level),
+                seed = level.toLong() * LEVEL_SEED,
+            )
 
         /**
          * The whole ladder, built once.

@@ -24,15 +24,21 @@ interface ArrowsGameActions {
     fun finishMove(moveId: Long) {}
 
     fun nextLevel() {}
+
     fun restartLevel() {}
+
     /** Rebuilds the board after generation failed. Restarting cannot do this: it only resets progress. */
     fun retryGeneration() {}
+
     fun setGameMode(mode: GameMode) {}
+
     /** Hides the one-time redirector explanation for good. */
     fun dismissRedirectorHint() {}
 
     /** Holds the no-op [ArrowsGameActions] used by previews. */
-    companion object { val Noop: ArrowsGameActions = object : ArrowsGameActions {} }
+    companion object {
+        val Noop: ArrowsGameActions = object : ArrowsGameActions {}
+    }
 }
 
 /**
@@ -88,11 +94,18 @@ data class ArrowsUiState(
 /** Actions the Arrows settings screen can request, including route display and reminders. */
 interface SettingsActions {
     fun setShowRoutes(enabled: Boolean) {}
+
     fun setReminderEnabled(enabled: Boolean) {}
-    fun setReminderTime(hour: Int, minute: Int) {}
+
+    fun setReminderTime(
+        hour: Int,
+        minute: Int,
+    ) {}
 
     /** Holds the no-op [SettingsActions] used by previews. */
-    companion object { val Noop: SettingsActions = object : SettingsActions {} }
+    companion object {
+        val Noop: SettingsActions = object : SettingsActions {}
+    }
 }
 
 /** State the Arrows settings screen renders, including route display and reminder preferences. */

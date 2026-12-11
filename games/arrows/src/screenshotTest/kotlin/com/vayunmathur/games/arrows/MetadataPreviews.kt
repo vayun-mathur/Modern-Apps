@@ -5,14 +5,14 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
 import com.vayunmathur.games.arrows.data.ArrowsGameState
 import com.vayunmathur.games.arrows.data.ArrowsPuzzle
+import com.vayunmathur.games.arrows.data.BIGGEST_BOARD_LEVEL
 import com.vayunmathur.games.arrows.data.DAILY_ARROWS
 import com.vayunmathur.games.arrows.data.DAILY_BOARD
 import com.vayunmathur.games.arrows.data.DAILY_MIRRORS
 import com.vayunmathur.games.arrows.data.GameMode
+import com.vayunmathur.games.arrows.data.MAX_BOARD
 import com.vayunmathur.games.arrows.data.STARTING_HEARTS
 import com.vayunmathur.games.arrows.data.arrowCountForLevel
-import com.vayunmathur.games.arrows.data.BIGGEST_BOARD_LEVEL
-import com.vayunmathur.games.arrows.data.MAX_BOARD
 import com.vayunmathur.games.arrows.data.boardSizeForLevel
 import com.vayunmathur.games.arrows.data.mirrorCountForLevel
 import com.vayunmathur.games.arrows.domain.ArrowsGenerator
@@ -39,7 +39,6 @@ private const val PHONE = "spec:width=411dp,height=891dp,dpi=420"
  * settles on the first frame.
  */
 class MetadataPreviews {
-
     @PreviewTest
     @Preview(name = "1-level", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
@@ -64,9 +63,10 @@ class MetadataPreviews {
     @Composable
     fun Preview3Daily() {
         val (cols, rows) = DAILY_BOARD
-        val puzzle = requireNotNull(
-            ArrowsGenerator.generateSeeded(cols, rows, DAILY_ARROWS, DAILY_MIRRORS, seed = 20260824L)
-        )
+        val puzzle =
+            requireNotNull(
+                ArrowsGenerator.generateSeeded(cols, rows, DAILY_ARROWS, DAILY_MIRRORS, seed = 20260824L),
+            )
         Board(
             game(puzzle, level = 1, cleared = 5, mode = GameMode.DAILY, hearts = 2),
             streak = 4,
@@ -95,16 +95,20 @@ class MetadataPreviews {
     }
 
     @Composable
-    private fun Board(game: ArrowsGameState, streak: Long = 0) {
+    private fun Board(
+        game: ArrowsGameState,
+        streak: Long = 0,
+    ) {
         // Layoutlib has no wallpaper to sample, so Material You falls back to the default palette.
         DynamicTheme(darkTheme = true) {
             ArrowsGameScreen(
-                state = ArrowsUiState(
-                    game = game,
-                    mode = game.mode,
-                    level = game.level,
-                    dailyStreak = streak,
-                ),
+                state =
+                    ArrowsUiState(
+                        game = game,
+                        mode = game.mode,
+                        level = game.level,
+                        dailyStreak = streak,
+                    ),
                 actions = ArrowsGameActions.Noop,
                 onOpenSettings = {},
                 onOpenGameCenter = {},
@@ -122,7 +126,7 @@ class MetadataPreviews {
                 targetPieces = arrowCountForLevel(level),
                 mirrorCount = mirrorCountForLevel(level),
                 seed = level.toLong(),
-            )
+            ),
         ) { "no board for level $level" }
     }
 
@@ -141,13 +145,14 @@ class MetadataPreviews {
         blocked: Boolean = false,
     ): ArrowsGameState {
         val order = ArrowsRules.solve(puzzle).orEmpty()
-        val state = ArrowsGameState(
-            puzzle = puzzle,
-            removed = order.take(cleared).toSet(),
-            hearts = hearts,
-            level = level,
-            mode = mode,
-        )
+        val state =
+            ArrowsGameState(
+                puzzle = puzzle,
+                removed = order.take(cleared).toSet(),
+                hearts = hearts,
+                level = level,
+                mode = mode,
+            )
         if (!blocked) return state
         // Flag an arrow that genuinely cannot move, so the red highlight and the dotted route are
         // showing something real rather than a state the rules would never produce.

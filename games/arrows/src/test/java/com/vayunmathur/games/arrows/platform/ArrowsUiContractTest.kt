@@ -12,7 +12,6 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ArrowsUiContractTest {
-
     @Test
     fun noopGameActionsDoNothingAndDoNotThrow() {
         val noop = ArrowsGameActions.Noop
@@ -23,7 +22,8 @@ class ArrowsUiContractTest {
         noop.setGameMode(GameMode.DAILY)
         // A custom object with only defaults also works
         val custom = object : ArrowsGameActions {}
-        custom.tapArrow(0); custom.nextLevel()
+        custom.tapArrow(0)
+        custom.nextLevel()
         assertEquals(noop, ArrowsGameActions.Noop)
     }
 
@@ -56,7 +56,17 @@ class ArrowsUiContractTest {
     fun uiStateCopyRetainsUnchangedFields() {
         val game = ArrowsGameState(ArrowsPuzzle(3, 3, emptyList()), emptySet(), 3, 2, GameMode.DAILY)
         val move = ArrowMove(1, listOf(0, 1), 1, true)
-        val s = ArrowsUiState(game = game, mode = GameMode.DAILY, level = 5, showRoutes = false, dailyStreak = 7, dailyDone = true, generating = true, moves = listOf(move))
+        val s =
+            ArrowsUiState(
+                game = game,
+                mode = GameMode.DAILY,
+                level = 5,
+                showRoutes = false,
+                dailyStreak = 7,
+                dailyDone = true,
+                generating = true,
+                moves = listOf(move),
+            )
         assertEquals(game, s.game)
         assertEquals(listOf(move), s.moves)
         val copy = s.copy(generating = false)

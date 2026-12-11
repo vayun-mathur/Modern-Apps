@@ -38,22 +38,34 @@ import kotlin.test.assertEquals
 class ArrowsBoardRtlTest {
     @get:Rule val rule = createComposeRule()
     private val ctx get() = ApplicationProvider.getApplicationContext<Context>()
-    private fun str(id: Int, vararg args: Any) = ctx.getString(id, *args)
 
-    private fun at(r: Int, c: Int) = r * 5 + c
+    private fun str(
+        id: Int,
+        vararg args: Any,
+    ) = ctx.getString(id, *args)
+
+    private fun at(
+        r: Int,
+        c: Int,
+    ) = r * 5 + c
 
     // A's head is at column 0 and B's head at column 4 of the same row: exactly each other's
     // mirror image, so a mirrored tap target for one lands on the other.
-    private val game = ArrowsGameState(
-        ArrowsPuzzle(
-            5, 5,
-            listOf(
-                ArrowPiece(0, listOf(at(1, 0), at(0, 0)), Direction.UP),
-                ArrowPiece(1, listOf(at(0, 3), at(0, 4)), Direction.RIGHT),
+    private val game =
+        ArrowsGameState(
+            ArrowsPuzzle(
+                5,
+                5,
+                listOf(
+                    ArrowPiece(0, listOf(at(1, 0), at(0, 0)), Direction.UP),
+                    ArrowPiece(1, listOf(at(0, 3), at(0, 4)), Direction.RIGHT),
+                ),
             ),
-        ),
-        emptySet(), STARTING_HEARTS, 1, GameMode.CASUAL,
-    )
+            emptySet(),
+            STARTING_HEARTS,
+            1,
+            GameMode.CASUAL,
+        )
 
     private fun setRtlBoard(onTap: (Int) -> Unit) {
         rule.setContent {

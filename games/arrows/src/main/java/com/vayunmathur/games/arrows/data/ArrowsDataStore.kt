@@ -1,17 +1,34 @@
 package com.vayunmathur.games.arrows.data
 
 import android.content.Context
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import androidx.datastore.preferences.core.MutablePreferences
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.vayunmathur.library.log.Log
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
+import java.io.IOException
 
-private val Context.dataStore by preferencesDataStore(name = "settings")
+private const val DATA_STORE_TAG = "ArrowsDataStore"
+
+private val Context.dataStore by preferencesDataStore(
+    name = "settings",
+    corruptionHandler =
+        ReplaceFileCorruptionHandler { e ->
+            Log.error(DATA_STORE_TAG, "Corrupt arrows preferences; resetting to defaults", e)
+            emptyPreferences()
+        },
+)
 
 /**
  * Everything the game remembers.
@@ -19,54 +36,69 @@ private val Context.dataStore by preferencesDataStore(name = "settings")
  * Casual progress is a single level number plus which arrows have flown and how many hearts are left;
  * advancing clears both, so there is no level list and no way back. Daily progress is kept separately
  * and stamped with the day it belongs to, so yesterday's board can never bleed into today's.
+ *
+ * Recovers from corrupt preferences files via [ReplaceFileCorruptionHandler] and from transient
+ * read/write [IOException]s by falling back to documented defaults and logging via [Log].
  */
-class ArrowsDataStore(private val context: Context) {
+class ArrowsDataStore(
+    private val context: Context,
+) {
+    private val prefs: Flow<Preferences> =
+        context.dataStore.data.catch { e ->
+            if (e is IOException) {
+                Log.error(DATA_STORE_TAG, "Failed to read arrows preferences; using defaults", e)
+                emit(emptyPreferences())
+            } else {
+                throw e
+            }
+        }
 
-    val currentLevel: Flow<Int> = context.dataStore.data.map { it[LEVEL_KEY] ?: 1 }
+    val currentLevel: Flow<Int> = prefs.map { (it[LEVEL_KEY] ?: 1).coerceAtLeast(1) }
 
-    val removedArrows: Flow<Set<Int>> = context.dataStore.data.map { it[REMOVED_KEY].toIds() }
+    val removedArrows: Flow<Set<Int>> = prefs.map { it[REMOVED_KEY].toIds() }
 
-    val hearts: Flow<Int> = context.dataStore.data.map { it[HEARTS_KEY] ?: STARTING_HEARTS }
+    val hearts: Flow<Int> = prefs.map { (it[HEARTS_KEY] ?: STARTING_HEARTS).coerceIn(0, STARTING_HEARTS) }
 
-    val gameMode: Flow<GameMode> = context.dataStore.data.map { prefs ->
-        prefs[GAME_MODE_KEY]?.let { runCatching { GameMode.valueOf(it) }.getOrNull() }
-            ?: GameMode.CASUAL
-    }
+    val gameMode: Flow<GameMode> =
+        prefs.map { p ->
+            p[GAME_MODE_KEY]?.let { raw -> GameMode.entries.firstOrNull { it.name == raw } }
+                ?: GameMode.CASUAL
+        }
 
     /** Whether tapping a blocked arrow should preview why it cannot leave. */
-    val showRoutes: Flow<Boolean> = context.dataStore.data.map { it[SHOW_ROUTES_KEY] ?: true }
+    val showRoutes: Flow<Boolean> = prefs.map { it[SHOW_ROUTES_KEY] ?: true }
 
     /** Whether the one-time explanation of redirectors has been seen (dismissed or a board cleared). */
     val redirectorHintSeen: Flow<Boolean> =
-        context.dataStore.data.map { it[REDIRECTOR_HINT_SEEN_KEY] ?: false }
+        prefs.map { it[REDIRECTOR_HINT_SEEN_KEY] ?: false }
 
     /** Whether the one-time explanation of why a blocked tap costs a heart has been shown. */
-    val heartHintSeen: Flow<Boolean> = context.dataStore.data.map { it[HEART_HINT_SEEN_KEY] ?: false }
+    val heartHintSeen: Flow<Boolean> = prefs.map { it[HEART_HINT_SEEN_KEY] ?: false }
 
     /** Lifetime count of cleared boards, which survives [saveLevel] resetting the current one. */
-    val boardsCleared: Flow<Int> = context.dataStore.data.map { it[CLEARED_KEY] ?: 0 }
+    val boardsCleared: Flow<Int> = prefs.map { (it[CLEARED_KEY] ?: 0).coerceAtLeast(0) }
 
     // ---- Daily ----
 
-    val dailyDay: Flow<Long> = context.dataStore.data.map { it[DAILY_DAY_KEY] ?: NO_DAY }
-    val dailyRemoved: Flow<Set<Int>> = context.dataStore.data.map { it[DAILY_REMOVED_KEY].toIds() }
+    val dailyDay: Flow<Long> = prefs.map { it[DAILY_DAY_KEY] ?: NO_DAY }
+    val dailyRemoved: Flow<Set<Int>> = prefs.map { it[DAILY_REMOVED_KEY].toIds() }
     val dailyHearts: Flow<Int> =
-        context.dataStore.data.map { it[DAILY_HEARTS_KEY] ?: STARTING_HEARTS }
+        prefs.map { (it[DAILY_HEARTS_KEY] ?: STARTING_HEARTS).coerceIn(0, STARTING_HEARTS) }
 
     suspend fun setGameMode(mode: GameMode) {
-        context.dataStore.edit { it[GAME_MODE_KEY] = mode.name }
+        editSafely { it[GAME_MODE_KEY] = mode.name }
     }
 
     suspend fun setShowRoutes(enabled: Boolean) {
-        context.dataStore.edit { it[SHOW_ROUTES_KEY] = enabled }
+        editSafely { it[SHOW_ROUTES_KEY] = enabled }
     }
 
     suspend fun markRedirectorHintSeen() {
-        context.dataStore.edit { it[REDIRECTOR_HINT_SEEN_KEY] = true }
+        editSafely { it[REDIRECTOR_HINT_SEEN_KEY] = true }
     }
 
     suspend fun markHeartHintSeen() {
-        context.dataStore.edit { it[HEART_HINT_SEEN_KEY] = true }
+        editSafely { it[HEART_HINT_SEEN_KEY] = true }
     }
 
     /**
@@ -76,8 +108,8 @@ class ArrowsDataStore(private val context: Context) {
      * arrows or spent hearts attached to the new board.
      */
     suspend fun saveLevel(level: Int) {
-        context.dataStore.edit { prefs ->
-            prefs[LEVEL_KEY] = level
+        editSafely { prefs ->
+            prefs[LEVEL_KEY] = level.coerceAtLeast(1)
             prefs[REMOVED_KEY] = emptySet()
             prefs[HEARTS_KEY] = STARTING_HEARTS
         }
@@ -85,18 +117,22 @@ class ArrowsDataStore(private val context: Context) {
 
     /** Puts every arrow back and restores the hearts, for a restart or a failed level. */
     suspend fun resetBoard(daily: Boolean) {
-        context.dataStore.edit { prefs ->
+        editSafely { prefs ->
             prefs[if (daily) DAILY_REMOVED_KEY else REMOVED_KEY] = emptySet()
             prefs[if (daily) DAILY_HEARTS_KEY else HEARTS_KEY] = STARTING_HEARTS
         }
     }
 
     /** Records the outcome of a tap: which arrows have gone, and what the hearts stand at. */
-    suspend fun saveProgress(removed: Set<Int>, hearts: Int, daily: Boolean) {
-        context.dataStore.edit { prefs ->
+    suspend fun saveProgress(
+        removed: Set<Int>,
+        hearts: Int,
+        daily: Boolean,
+    ) {
+        editSafely { prefs ->
             prefs[if (daily) DAILY_REMOVED_KEY else REMOVED_KEY] =
                 removed.mapTo(mutableSetOf()) { it.toString() }
-            prefs[if (daily) DAILY_HEARTS_KEY else HEARTS_KEY] = hearts
+            prefs[if (daily) DAILY_HEARTS_KEY else HEARTS_KEY] = hearts.coerceIn(0, STARTING_HEARTS)
         }
     }
 
@@ -105,7 +141,7 @@ class ArrowsDataStore(private val context: Context) {
      *
      * The check and the bump share one edit, so a won board replaying through a fresh ViewModel
      * after process death — or two collectors firing at once — cannot count it twice. Returns the
-     * new total, or null if [key] was already counted.
+     * new total, or null if [key] was already counted (or if persistence failed with an [IOException]).
      *
      * Every banked key is kept, not just the latest: a casual board and today's daily can both
      * sit won at once, and switching back to either replays its clear through the progress
@@ -115,10 +151,10 @@ class ArrowsDataStore(private val context: Context) {
      */
     suspend fun recordClearedOnce(key: Long): Int? {
         var total: Int? = null
-        context.dataStore.edit { prefs ->
+        editSafely { prefs ->
             val banked = prefs[BANKED_KEYS_KEY] ?: emptySet()
-            if (key.toString() in banked || prefs[BANKED_KEY] == key) return@edit
-            val next = (prefs[CLEARED_KEY] ?: 0) + 1
+            if (key.toString() in banked || prefs[BANKED_KEY] == key) return@editSafely
+            val next = (prefs[CLEARED_KEY] ?: 0).coerceAtLeast(0) + 1
             prefs[BANKED_KEYS_KEY] = banked + key.toString()
             prefs[BANKED_KEY] = key
             prefs[CLEARED_KEY] = next
@@ -134,18 +170,30 @@ class ArrowsDataStore(private val context: Context) {
      * early return keeps re-entering daily mode from wiping work in progress.
      */
     suspend fun ensureDailyDay(day: Long) {
-        context.dataStore.edit { prefs ->
-            if (prefs[DAILY_DAY_KEY] == day) return@edit
+        editSafely { prefs ->
+            if (prefs[DAILY_DAY_KEY] == day) return@editSafely
             prefs[DAILY_DAY_KEY] = day
             prefs[DAILY_REMOVED_KEY] = emptySet()
             prefs[DAILY_HEARTS_KEY] = STARTING_HEARTS
         }
     }
 
+    private suspend inline fun editSafely(crossinline transform: (MutablePreferences) -> Unit) {
+        try {
+            context.dataStore.edit { transform(it) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: IOException) {
+            Log.error(DATA_STORE_TAG, "Failed to persist arrows preferences", e)
+        }
+    }
+
     private companion object {
         val LEVEL_KEY = intPreferencesKey("current_level")
+
         /** Every clear key already banked; guards the lifetime counter across process death. */
         val BANKED_KEYS_KEY = stringSetPreferencesKey("banked_clears")
+
         /** The latest banked clear key, kept for stores written before [BANKED_KEYS_KEY]. */
         val BANKED_KEY = longPreferencesKey("last_banked_clear")
         val REMOVED_KEY = stringSetPreferencesKey("removed_arrows")
@@ -166,5 +214,4 @@ class ArrowsDataStore(private val context: Context) {
 }
 
 /** Arrow ids are stored as strings because DataStore has no int-set type. */
-private fun Set<String>?.toIds(): Set<Int> =
-    this?.mapNotNullTo(mutableSetOf()) { it.toIntOrNull() } ?: emptySet()
+private fun Set<String>?.toIds(): Set<Int> = this?.mapNotNullTo(mutableSetOf()) { it.toIntOrNull() } ?: emptySet()

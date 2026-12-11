@@ -7,7 +7,6 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ArrowModelsTest {
-
     @Test
     fun directionOppositesAndDeltas() {
         assertEquals(Direction.DOWN, Direction.UP.opposite)
@@ -61,7 +60,8 @@ class ArrowModelsTest {
     private fun twoPiecePuzzle(): ArrowsPuzzle {
         // 5x5: piece0 cells 0,1 head1 RIGHT; piece1 cells 10,15 head15 DOWN
         return ArrowsPuzzle(
-            5, 5,
+            5,
+            5,
             listOf(
                 ArrowPiece(0, listOf(0, 1), Direction.RIGHT),
                 ArrowPiece(1, listOf(10, 15), Direction.DOWN),

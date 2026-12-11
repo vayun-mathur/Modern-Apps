@@ -25,11 +25,13 @@ import kotlin.test.assertTrue
  * [ArrowsRules.solve] — on handcrafted boards, and then on generated boards per tier.
  */
 class ArrowsMirrorNecessityTest {
-
     private val cols = 5
     private val rows = 5
 
-    private fun at(row: Int, col: Int) = row * cols + col
+    private fun at(
+        row: Int,
+        col: Int,
+    ) = row * cols + col
 
     /** An arrow that bends up through a `/` mirror, but could equally fly straight off the board. */
     private fun decorativeBoard(): ArrowsPuzzle {
@@ -77,10 +79,12 @@ class ArrowsMirrorNecessityTest {
 
     @Test
     fun aBoardWithNoMirrorsDoesNotRequireMirrors() {
-        val puzzle = ArrowsPuzzle(
-            cols, rows,
-            listOf(ArrowPiece(0, listOf(at(2, 1), at(2, 2)), Direction.RIGHT)),
-        )
+        val puzzle =
+            ArrowsPuzzle(
+                cols,
+                rows,
+                listOf(ArrowPiece(0, listOf(at(2, 1), at(2, 2)), Direction.RIGHT)),
+            )
         assertNotNull(ArrowsRules.solve(puzzle))
         assertFalse(ArrowsAnalysis.requiresMirrors(puzzle))
         assertEquals(0, ArrowsAnalysis.requiredMirrorCount(puzzle))
@@ -101,17 +105,18 @@ class ArrowsMirrorNecessityTest {
         for (difficulty in ArrowsDifficulty.entries) {
             var mirrorBoards = 0
             for (seed in 0 until 6) {
-                val puzzle = assertNotNull(
-                    ArrowsGenerator.generateSeeded(
-                        cols = 7,
-                        rows = 9,
-                        targetPieces = 14,
-                        mirrorCount = 2,
-                        seed = 41_000L + seed * 733L,
-                        difficulty = difficulty,
-                    ),
-                    "$difficulty seed $seed produced nothing",
-                )
+                val puzzle =
+                    assertNotNull(
+                        ArrowsGenerator.generateSeeded(
+                            cols = 7,
+                            rows = 9,
+                            targetPieces = 14,
+                            mirrorCount = 2,
+                            seed = 41_000L + seed * 733L,
+                            difficulty = difficulty,
+                        ),
+                        "$difficulty seed $seed produced nothing",
+                    )
                 assertNotNull(ArrowsRules.solve(puzzle), "$difficulty seed $seed with mirrors")
                 if (puzzle.mirrors.isEmpty()) continue
                 mirrorBoards++
@@ -130,16 +135,17 @@ class ArrowsMirrorNecessityTest {
 
     @Test
     fun mirrorlessGeneratedBoardsAreUnaffectedByTheGate() {
-        val puzzle = assertNotNull(
-            ArrowsGenerator.generateSeeded(
-                cols = 6,
-                rows = 8,
-                targetPieces = 12,
-                mirrorCount = 0,
-                seed = 4242L,
-                difficulty = ArrowsDifficulty.CASUAL,
-            ),
-        )
+        val puzzle =
+            assertNotNull(
+                ArrowsGenerator.generateSeeded(
+                    cols = 6,
+                    rows = 8,
+                    targetPieces = 12,
+                    mirrorCount = 0,
+                    seed = 4242L,
+                    difficulty = ArrowsDifficulty.CASUAL,
+                ),
+            )
         assertTrue(puzzle.mirrors.isEmpty())
         assertNotNull(ArrowsRules.solve(puzzle))
         assertFalse(ArrowsAnalysis.requiresMirrors(puzzle))
@@ -192,12 +198,17 @@ class ArrowsMirrorNecessityTest {
     fun dailyMirrorBoardsRequireTheirMirrors() {
         val (dailyCols, dailyRows) = DAILY_BOARD
         for (day in 20_300L..20_307L) {
-            val puzzle = assertNotNull(
-                ArrowsGenerator.generateSeeded(
-                    dailyCols, dailyRows, DAILY_ARROWS, DAILY_MIRRORS, seed = 1_300_000_000L + day,
-                ),
-                "no daily board for day $day",
-            )
+            val puzzle =
+                assertNotNull(
+                    ArrowsGenerator.generateSeeded(
+                        dailyCols,
+                        dailyRows,
+                        DAILY_ARROWS,
+                        DAILY_MIRRORS,
+                        seed = 1_300_000_000L + day,
+                    ),
+                    "no daily board for day $day",
+                )
             assertTrue(puzzle.mirrors.isNotEmpty(), "daily $day lost its mirrors")
             assertTrue(ArrowsAnalysis.requiresMirrors(puzzle), "daily $day clears without its mirrors")
         }
@@ -213,14 +224,15 @@ class ArrowsMirrorNecessityTest {
     }
 
     /** Uses the same size, count, mirror, seed and tier rules the game uses for a real level. */
-    private fun generateFor(level: Int) = boardSizeForLevel(level).let { (cols, rows) ->
-        ArrowsGenerator.generateSeeded(
-            cols = cols,
-            rows = rows,
-            targetPieces = arrowCountForLevel(level),
-            mirrorCount = mirrorCountForLevel(level),
-            seed = level.toLong(),
-            difficulty = ArrowsAnalysis.difficultyForLevel(level),
-        )
-    }
+    private fun generateFor(level: Int) =
+        boardSizeForLevel(level).let { (cols, rows) ->
+            ArrowsGenerator.generateSeeded(
+                cols = cols,
+                rows = rows,
+                targetPieces = arrowCountForLevel(level),
+                mirrorCount = mirrorCountForLevel(level),
+                seed = level.toLong(),
+                difficulty = ArrowsAnalysis.difficultyForLevel(level),
+            )
+        }
 }

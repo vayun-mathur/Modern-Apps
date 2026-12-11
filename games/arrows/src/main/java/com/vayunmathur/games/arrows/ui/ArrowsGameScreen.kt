@@ -15,12 +15,16 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -34,9 +38,9 @@ import com.vayunmathur.library.ui.AppBarAlignment
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.ConfirmDialog
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedButton
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
@@ -44,14 +48,26 @@ import com.vayunmathur.library.ui.game.DailyStreakText
 import com.vayunmathur.library.ui.game.GameModeChooser
 import com.vayunmathur.library.ui.game.GameTopBarActions
 import com.vayunmathur.library.ui.game.HeartsRow
+import com.vayunmathur.library.ui.isCompactHeight
+import com.vayunmathur.library.ui.isExpandedWidth
+import com.vayunmathur.library.ui.R as UiR
 
-/** Caps the board on tablets, where a full-width grid would give absurdly large cells. */
+/** Caps the board on phones and medium portrait screens. */
 private val BoardMaxWidth = 420.dp
+
+/** Caps the board on expanded tablets/desktops so cells stay generous without overflowing. */
+private val ExpandedBoardMaxWidth = 540.dp
+
+/** Caps the combined board + side-panel container on ultra-wide desktop windows. */
+private val WideContentMaxWidth = 960.dp
+
+/** Minimum container width before switching to a side-by-side layout on wide windows. */
+private val WideSplitMinWidth = 600.dp
 
 /** Below this height (a landscape phone) the status moves beside the board. */
 private val CompactHeight = 480.dp
 
-/** The landscape status panel only needs room for a button and a line of text. */
+/** The side status panel only needs room for hearts, a status message, and an action button. */
 private val SidePanelMaxWidth = 280.dp
 
 /**
@@ -66,8 +82,10 @@ fun ArrowsGameScreen(
     onOpenGameCenter: () -> Unit,
 ) {
     val daily = state.mode == GameMode.DAILY
-    var confirmRestart by remember(state.mode, state.level) { mutableStateOf(false) }
+    var confirmRestart by rememberSaveable(state.mode, state.level) { mutableStateOf(false) }
     val isLoading = state.generating || (state.game == null && !state.generationFailed)
+    val expanded = isExpandedWidth()
+    val compactHeight = isCompactHeight()
     AppScaffold(
         title = {
             GameModeChooser(
@@ -89,6 +107,7 @@ fun ArrowsGameScreen(
                     )
                 },
                 onSelect = actions::setGameMode,
+                modifier = Modifier.semantics { heading() },
             )
         },
         alignment = AppBarAlignment.Center,
@@ -103,92 +122,111 @@ fun ArrowsGameScreen(
     ) { padding ->
         val game = state.game
         when {
-            state.generationFailed || game == null -> Column(
-                Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = Spacing.md, vertical = Spacing.md),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = if (state.generationFailed) {
-                    Arrangement.spacedBy(Spacing.md, Alignment.CenterVertically)
-                } else {
-                    Arrangement.spacedBy(Spacing.md)
-                },
-            ) {
-                if (daily) DailyStreakText(state.dailyStreak)
-                if (state.generationFailed) GenerationFailed(actions)
-            }
-
-            else -> BoxWithConstraints(
-                Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .padding(horizontal = Spacing.md),
-            ) {
-                val board: @Composable (Modifier) -> Unit = { boardModifier ->
-                    ArrowsBoard(
-                        game = game,
-                        showRoutes = state.showRoutes,
-                        moves = state.moves,
-                        onTapArrow = actions::tapArrow,
-                        onMoveFinished = actions::finishMove,
-                        modifier = boardModifier.widthIn(max = BoardMaxWidth),
-                    )
-                }
-                val onRestart: (Boolean) -> Unit = { hasProgress ->
-                    if (hasProgress) confirmRestart = true else actions.restartLevel()
-                }
-                // A landscape phone has too little height to stack the status under a tall
-                // board, so the status moves to a panel beside it and the board gets the full
-                // height. The board itself sizes its cells to fit both ways, so it never scrolls.
-                if (maxWidth > maxHeight && maxHeight < CompactHeight) {
-                    Row(
-                        Modifier.fillMaxSize(),
-                        horizontalArrangement = Arrangement.spacedBy(Spacing.lg),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Box(
-                            Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                                .padding(vertical = Spacing.sm),
-                            contentAlignment = Alignment.Center,
-                        ) { board(Modifier.fillMaxSize()) }
-                        Column(
-                            Modifier
-                                .widthIn(max = SidePanelMaxWidth)
-                                .fillMaxHeight()
-                                .verticalScroll(rememberScrollState())
-                                .padding(vertical = Spacing.sm),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(Spacing.md, Alignment.CenterVertically),
-                        ) {
-                            GameHeader(state, game.hearts)
-                            GameStatus(state, actions, onRestart)
-                        }
-                    }
-                } else {
+            state.generationFailed || game == null ->
+                DesktopMaxWidthContainer(
+                    modifier = Modifier.padding(padding),
+                    maxWidth = WideContentMaxWidth,
+                ) {
                     Column(
                         Modifier
                             .fillMaxSize()
-                            .padding(bottom = Spacing.md),
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = Spacing.md, vertical = Spacing.md),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(Spacing.md),
+                        verticalArrangement =
+                            if (state.generationFailed) {
+                                Arrangement.spacedBy(Spacing.md, Alignment.CenterVertically)
+                            } else {
+                                Arrangement.spacedBy(Spacing.md)
+                            },
                     ) {
-                        GameHeader(state, game.hearts)
-                        // Takes whatever height the header and status leave, but no more, so a
-                        // board that fits keeps the status right under it.
-                        Box(
-                            Modifier
-                                .weight(1f, fill = false)
-                                .fillMaxWidth(),
-                            contentAlignment = Alignment.Center,
-                        ) { board(Modifier.fillMaxWidth()) }
-                        GameStatus(state, actions, onRestart)
+                        if (daily) DailyStreakText(state.dailyStreak)
+                        if (state.generationFailed) GenerationFailed(actions)
                     }
                 }
-            }
+
+            else ->
+                BoxWithConstraints(
+                    Modifier
+                        .fillMaxSize()
+                        .padding(padding)
+                        .padding(horizontal = Spacing.md),
+                ) {
+                    val boardMaxWidth = if (expanded) ExpandedBoardMaxWidth else BoardMaxWidth
+                    val board: @Composable (Modifier) -> Unit = { boardModifier ->
+                        ArrowsBoard(
+                            game = game,
+                            showRoutes = state.showRoutes,
+                            moves = state.moves,
+                            onTapArrow = actions::tapArrow,
+                            onMoveFinished = actions::finishMove,
+                            modifier = boardModifier.widthIn(max = boardMaxWidth),
+                        )
+                    }
+                    val onRestart: (Boolean) -> Unit = { hasProgress ->
+                        if (hasProgress) confirmRestart = true else actions.restartLevel()
+                    }
+                    // Side-by-side on expanded tablets/desktops (when container is wide enough),
+                    // landscape tablets/foldables, and landscape phones with compact height.
+                    val sideBySide =
+                        (expanded && maxWidth >= WideSplitMinWidth) ||
+                            (
+                                maxWidth > maxHeight &&
+                                    (compactHeight || maxHeight < CompactHeight || maxWidth >= WideSplitMinWidth)
+                            )
+                    if (sideBySide) {
+                        DesktopMaxWidthContainer(
+                            maxWidth = WideContentMaxWidth,
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Row(
+                                Modifier.fillMaxSize(),
+                                horizontalArrangement = Arrangement.spacedBy(Spacing.lg),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Box(
+                                    Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                        .padding(vertical = Spacing.sm),
+                                    contentAlignment = Alignment.Center,
+                                ) { board(Modifier.fillMaxSize()) }
+                                Column(
+                                    Modifier
+                                        .widthIn(max = SidePanelMaxWidth)
+                                        .fillMaxHeight()
+                                        .verticalScroll(rememberScrollState())
+                                        .padding(vertical = Spacing.sm),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement =
+                                        Arrangement.spacedBy(Spacing.md, Alignment.CenterVertically),
+                                ) {
+                                    GameHeader(state, game.hearts)
+                                    GameStatus(state, actions, onRestart)
+                                }
+                            }
+                        }
+                    } else {
+                        Column(
+                            Modifier
+                                .fillMaxSize()
+                                .padding(bottom = Spacing.md),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(Spacing.md),
+                        ) {
+                            GameHeader(state, game.hearts)
+                            // Takes whatever height the header and status leave, but no more, so a
+                            // board that fits keeps the status right under it.
+                            Box(
+                                Modifier
+                                    .weight(1f, fill = false)
+                                    .fillMaxWidth(),
+                                contentAlignment = Alignment.Center,
+                            ) { board(Modifier.fillMaxWidth()) }
+                            GameStatus(state, actions, onRestart)
+                        }
+                    }
+                }
         }
     }
 
@@ -211,7 +249,10 @@ private fun GenerationFailed(actions: ArrowsGameActions) {
         stringResource(R.string.generation_failed),
         color = MaterialTheme.colorScheme.error,
         textAlign = TextAlign.Center,
-        modifier = Modifier.widthIn(max = BoardMaxWidth),
+        modifier =
+            Modifier
+                .widthIn(max = BoardMaxWidth)
+                .semantics { liveRegion = LiveRegionMode.Polite },
     )
     Button(onClick = { actions.retryGeneration() }) {
         Text(
@@ -224,9 +265,14 @@ private fun GenerationFailed(actions: ArrowsGameActions) {
 
 /** The streak (daily only) and the hearts, above the board or at the top of the side panel. */
 @Composable
-private fun GameHeader(state: ArrowsUiState, hearts: Int) {
+private fun GameHeader(
+    state: ArrowsUiState,
+    hearts: Int,
+) {
     if (state.mode == GameMode.DAILY) DailyStreakText(state.dailyStreak)
-    HeartsRow(remaining = hearts, total = STARTING_HEARTS)
+    Box(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
+        HeartsRow(remaining = hearts, total = STARTING_HEARTS)
+    }
 }
 
 /**
@@ -234,7 +280,11 @@ private fun GameHeader(state: ArrowsUiState, hearts: Int) {
  * playing. [onRestart] gets whether the board has progress worth confirming before it is lost.
  */
 @Composable
-private fun GameStatus(state: ArrowsUiState, actions: ArrowsGameActions, onRestart: (Boolean) -> Unit) {
+private fun GameStatus(
+    state: ArrowsUiState,
+    actions: ArrowsGameActions,
+    onRestart: (Boolean) -> Unit,
+) {
     val game = state.game ?: return
     val daily = state.mode == GameMode.DAILY
     when {
@@ -244,6 +294,11 @@ private fun GameStatus(state: ArrowsUiState, actions: ArrowsGameActions, onResta
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.primary,
                 textAlign = TextAlign.Center,
+                modifier =
+                    Modifier.semantics {
+                        heading()
+                        liveRegion = LiveRegionMode.Polite
+                    },
             )
             if (daily) {
                 Text(
@@ -258,9 +313,10 @@ private fun GameStatus(state: ArrowsUiState, actions: ArrowsGameActions, onResta
                 Button(
                     onClick = { actions.nextLevel() },
                     enabled = !state.generating,
-                    modifier = Modifier
-                        .widthIn(max = BoardMaxWidth)
-                        .fillMaxWidth(),
+                    modifier =
+                        Modifier
+                            .widthIn(max = BoardMaxWidth)
+                            .fillMaxWidth(),
                 ) {
                     Text(
                         stringResource(UiR.string.next_level),
@@ -277,12 +333,18 @@ private fun GameStatus(state: ArrowsUiState, actions: ArrowsGameActions, onResta
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.error,
                 textAlign = TextAlign.Center,
+                modifier =
+                    Modifier.semantics {
+                        heading()
+                        liveRegion = LiveRegionMode.Polite
+                    },
             )
             Button(
                 onClick = { actions.restartLevel() },
-                modifier = Modifier
-                    .widthIn(max = BoardMaxWidth)
-                    .fillMaxWidth(),
+                modifier =
+                    Modifier
+                        .widthIn(max = BoardMaxWidth)
+                        .fillMaxWidth(),
             ) {
                 Text(
                     stringResource(R.string.try_again),
@@ -299,7 +361,10 @@ private fun GameStatus(state: ArrowsUiState, actions: ArrowsGameActions, onResta
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.error,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.widthIn(max = BoardMaxWidth),
+                    modifier =
+                        Modifier
+                            .widthIn(max = BoardMaxWidth)
+                            .semantics { liveRegion = LiveRegionMode.Polite },
                 )
             }
             if (game.puzzle.mirrors.isNotEmpty() && !state.redirectorHintSeen) {
@@ -343,6 +408,7 @@ private fun RedirectorHint(onDismiss: () -> Unit) {
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.tertiary,
             textAlign = TextAlign.Center,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )
         TextButton(onClick = onDismiss) {
             Text(

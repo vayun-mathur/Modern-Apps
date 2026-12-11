@@ -8,12 +8,12 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
-import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.IOException
 
 /**
  * Gameplay journey: launch onto the board, restart the level, tap an arrow, board stays.
@@ -28,7 +28,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class GamePlayTest {
-
     @Test
     fun launch_restart_tapArrow_staysOnBoard() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -38,9 +37,11 @@ class GamePlayTest {
 
         grantAllRequestedPermissions(instrumentation.uiAutomation, targetContext.packageManager, packageName)
 
-        val intent = targetContext.packageManager.getLaunchIntentForPackage(packageName)
-        assertNotNull("no launcher intent for $packageName", intent)
-        intent!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
+        val intent =
+            requireNotNull(targetContext.packageManager.getLaunchIntentForPackage(packageName)) {
+                "no launcher intent for $packageName"
+            }
+        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
         targetContext.startActivity(intent)
 
         // Past the permission screen: the gate wall never appears and the Levels mode label shows.
@@ -54,9 +55,11 @@ class GamePlayTest {
         )
 
         // Start action: restart the level from the board's own button.
-        val restart = device.wait(Until.findObject(By.text(RESTART_BUTTON)), CONTENT_TIMEOUT_MS)
-        assertNotNull("restart button never appeared on the arrows board", restart)
-        restart!!.click()
+        val restart =
+            requireNotNull(device.wait(Until.findObject(By.text(RESTART_BUTTON)), CONTENT_TIMEOUT_MS)) {
+                "restart button never appeared on the arrows board"
+            }
+        restart.click()
 
         // Board visible after restart: the Levels label is still showing.
         assertNotNull(
@@ -65,9 +68,11 @@ class GamePlayTest {
         )
 
         // One move: tap the first arrow cell.
-        val arrow = device.wait(Until.findObject(By.descContains(ARROW_DESC)), CONTENT_TIMEOUT_MS)
-        assertNotNull("no arrow cell appeared to tap", arrow)
-        arrow!!.click()
+        val arrow =
+            requireNotNull(device.wait(Until.findObject(By.descContains(ARROW_DESC)), CONTENT_TIMEOUT_MS)) {
+                "no arrow cell appeared to tap"
+            }
+        arrow.click()
 
         // Board still visible and in front after the tap.
         assertNotNull(
@@ -82,11 +87,12 @@ class GamePlayTest {
         packageManager: PackageManager,
         packageName: String,
     ) {
-        val info = try {
-            packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $packageName not installed", e)
-        }
+        val info =
+            try {
+                packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
+            } catch (e: PackageManager.NameNotFoundException) {
+                throw AssertionError("package $packageName not installed", e)
+            }
         for (permission in info.requestedPermissions.orEmpty()) {
             try {
                 uiAutomation.executeShellCommand("pm grant $packageName $permission").close()
@@ -121,9 +127,10 @@ class GamePlayTest {
          * have no pm-grantable permission, but the shell can flip their appops.
          * Ignored where the appop does not exist; the gate assertion reports it.
          */
-        private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-            "appops set %s SCHEDULE_EXACT_ALARM allow",
-            "appops set %s USE_FULL_SCREEN_INTENT allow",
-        )
+        private val SPECIAL_ACCESS_COMMANDS =
+            arrayOf(
+                "appops set %s SCHEDULE_EXACT_ALARM allow",
+                "appops set %s USE_FULL_SCREEN_INTENT allow",
+            )
     }
 }

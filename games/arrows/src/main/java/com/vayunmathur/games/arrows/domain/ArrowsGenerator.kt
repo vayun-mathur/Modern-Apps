@@ -102,8 +102,9 @@ object ArrowsGenerator {
                 } else {
                     difficulty
                 }
-            val roundMirrors = (mirrorCount - concession.fewerMirrors)
-                .coerceAtLeast(if (mirrorCount > 0) 1 else 0)
+            val roundMirrors =
+                (mirrorCount - concession.fewerMirrors)
+                    .coerceAtLeast(if (mirrorCount > 0) 1 else 0)
             generate(
                 cols = cols,
                 rows = rows,
@@ -154,21 +155,7 @@ object ArrowsGenerator {
         openSlack: Int,
         difficulty: ArrowsDifficulty = ArrowsDifficulty.STANDARD,
     ): ArrowsPuzzle? {
-        val cellCount = cols * rows
-        // Mirrors are kept off the border: one on an edge cell mostly deflects arrows straight back
-        // out again, which reads as a decoration rather than an obstacle.
-        val interior =
-            (0 until cellCount).filter {
-                val row = it / cols
-                val col = it % cols
-                row in 1 until rows - 1 && col in 1 until cols - 1
-            }
-        val mirrors =
-            interior
-                .shuffled(rng)
-                .take(mirrorCount.coerceAtMost(interior.size))
-                .associateWith { if (rng.nextBoolean()) Mirror.FORWARD else Mirror.BACK }
-
+        val mirrors = placeMirrors(cols, rows, mirrorCount, rng)
         // Two different notions of "occupied", and conflating them is what made mirrors decorative: an
         // arrow may not be *drawn* on a mirror, but a mirror does not *block* a route - it bends it.
         // Treating mirror cells as blockers rejected every candidate whose path reached one, and since a
@@ -214,31 +201,48 @@ object ArrowsGenerator {
             failures = 0
         }
 
-        if (pieces.isEmpty()) return null
-        // A mirror nothing routes through is scenery. Throwing the board away is cheap next to shipping a
-        // level whose one distinguishing feature does nothing.
-        if (unusedMirrors.isNotEmpty()) return null
-        val tierCap = maxOf(MIN_AVAILABLE_FLOOR, (pieces.size + difficulty.openDivisor - 1) / difficulty.openDivisor)
-        val cap =
-            if (difficulty == ArrowsDifficulty.STANDARD) {
-                availabilityCapFor(pieces.size)
-            } else {
-                tierCap
-            }
-        if (openCount(pieces, paths) > cap + openSlack) return null
         val puzzle = ArrowsPuzzle(cols, rows, pieces, mirrors)
-        // Difficulty shaping: harder tiers must force a dependency chain, not just a bigger board.
+        return puzzle.takeIf { meetsConstraints(it, paths, unusedMirrors, openSlack, difficulty) }
+    }
+
+    /** Places mirrors on interior cells so edge mirrors cannot deflect arrows straight back out. */
+    private fun placeMirrors(
+        cols: Int,
+        rows: Int,
+        mirrorCount: Int,
+        rng: Random,
+    ): Map<Int, Mirror> {
+        val interior =
+            (0 until cols * rows).filter {
+                val row = it / cols
+                val col = it % cols
+                row in 1 until rows - 1 && col in 1 until cols - 1
+            }
+        return interior
+            .shuffled(rng)
+            .take(mirrorCount.coerceAtMost(interior.size))
+            .associateWith { if (rng.nextBoolean()) Mirror.FORWARD else Mirror.BACK }
+    }
+
+    /** Verifies every mirror is used and necessary, opening moves stay within cap, and depth meets the tier floor. */
+    private fun meetsConstraints(
+        puzzle: ArrowsPuzzle,
+        paths: List<Set<Int>>,
+        unusedMirrors: Set<Int>,
+        openSlack: Int,
+        difficulty: ArrowsDifficulty,
+    ): Boolean {
+        val pieces = puzzle.pieces
+        if (pieces.isEmpty() || unusedMirrors.isNotEmpty()) return false
+        val tierCap = maxOf(MIN_AVAILABLE_FLOOR, (pieces.size + difficulty.openDivisor - 1) / difficulty.openDivisor)
+        val cap = if (difficulty == ArrowsDifficulty.STANDARD) availabilityCapFor(pieces.size) else tierCap
+        if (openCount(pieces, paths) > cap + openSlack) return false
         if (pieces.size >= MIN_PIECES_FOR_DEPTH &&
             ArrowsAnalysis.dependencyDepth(puzzle) < difficulty.minDependencyDepth
         ) {
-            return null
+            return false
         }
-        // Necessity gate: a board with mirrors must need them. Lying on some arrow's route (the
-        // unused-mirror check above) is not enough — if the board still clears with every mirror
-        // removed, the mirrors are decoration the player can ignore, so the board is discarded.
-        // Boards without mirrors are unaffected.
-        if (mirrors.isNotEmpty() && !ArrowsAnalysis.requiresMirrors(puzzle)) return null
-        return puzzle
+        return puzzle.mirrors.isEmpty() || ArrowsAnalysis.requiresMirrors(puzzle)
     }
 
     private class Candidate(

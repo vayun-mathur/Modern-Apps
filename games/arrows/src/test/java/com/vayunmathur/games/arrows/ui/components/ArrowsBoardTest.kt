@@ -4,14 +4,13 @@ import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.click
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.games.arrows.R
 import com.vayunmathur.games.arrows.data.ArrowPiece
@@ -34,27 +33,48 @@ import kotlin.test.assertTrue
 class ArrowsBoardTest {
     @get:Rule val rule = createComposeRule()
     private val ctx get() = ApplicationProvider.getApplicationContext<Context>()
-    private fun str(id: Int, vararg args: Any) = ctx.getString(id, *args)
 
-    private fun at(r: Int, c: Int) = r * 5 + c
+    private fun str(
+        id: Int,
+        vararg args: Any,
+    ) = ctx.getString(id, *args)
+
+    private fun at(
+        r: Int,
+        c: Int,
+    ) = r * 5 + c
 
     private fun game(
         removed: Set<Int> = emptySet(),
         blockedId: Int = -1,
         mirrors: Map<Int, Mirror> = emptyMap(),
     ): ArrowsGameState {
-        val pieces = listOf(
-            ArrowPiece(0, listOf(at(2, 1), at(2, 2)), Direction.RIGHT),
-            ArrowPiece(1, listOf(at(0, 4), at(1, 4)), Direction.DOWN),
+        val pieces =
+            listOf(
+                ArrowPiece(0, listOf(at(2, 1), at(2, 2)), Direction.RIGHT),
+                ArrowPiece(1, listOf(at(0, 4), at(1, 4)), Direction.DOWN),
+            )
+        return ArrowsGameState(
+            ArrowsPuzzle(5, 5, pieces, mirrors),
+            removed,
+            STARTING_HEARTS,
+            1,
+            GameMode.CASUAL,
+            blockedId,
         )
-        return ArrowsGameState(ArrowsPuzzle(5, 5, pieces, mirrors), removed, STARTING_HEARTS, 1, GameMode.CASUAL, blockedId)
     }
 
     @Test
     fun boardRendersArrowSemanticsAndClickTapsHead() {
         val tapped = mutableListOf<Int>()
         rule.setContent {
-            ArrowsBoard(game(), showRoutes = true, moves = emptyList(), onTapArrow = { tapped += it }, onMoveFinished = {})
+            ArrowsBoard(
+                game(),
+                showRoutes = true,
+                moves = emptyList(),
+                onTapArrow = { tapped += it },
+                onMoveFinished = {},
+            )
         }
         // Head of piece0 at row3 col3 (1-based), pointing right
         val desc0 = str(R.string.cd_arrow, str(R.string.cd_right), 3, 3)
@@ -72,7 +92,10 @@ class ArrowsBoardTest {
         rule.setContent {
             ArrowsBoard(
                 game(removed = setOf(0), mirrors = mapOf(at(1, 1) to Mirror.FORWARD)),
-                showRoutes = true, moves = emptyList(), onTapArrow = {}, onMoveFinished = {},
+                showRoutes = true,
+                moves = emptyList(),
+                onTapArrow = {},
+                onMoveFinished = {},
             )
         }
         rule.onNodeWithContentDescription(str(R.string.cd_redirector)).assertExists()
@@ -86,7 +109,10 @@ class ArrowsBoardTest {
         rule.setContent {
             ArrowsBoard(
                 game(blockedId = 0),
-                showRoutes = true, moves = emptyList(), onTapArrow = { tapped += it }, onMoveFinished = {},
+                showRoutes = true,
+                moves = emptyList(),
+                onTapArrow = { tapped += it },
+                onMoveFinished = {},
             )
         }
         val desc0 = str(R.string.cd_arrow, str(R.string.cd_right), 3, 3)
@@ -98,7 +124,13 @@ class ArrowsBoardTest {
     @Test
     fun boardWithoutRoutesStillRendersBlockedArrow() {
         rule.setContent {
-            ArrowsBoard(game(blockedId = 0), showRoutes = false, moves = emptyList(), onTapArrow = {}, onMoveFinished = {})
+            ArrowsBoard(
+                game(blockedId = 0),
+                showRoutes = false,
+                moves = emptyList(),
+                onTapArrow = {},
+                onMoveFinished = {},
+            )
         }
         rule.onNodeWithContentDescription(str(R.string.cd_arrow, str(R.string.cd_right), 3, 3)).assertIsDisplayed()
     }
@@ -152,7 +184,13 @@ class ArrowsBoardTest {
         val m0 = ArrowMove(p0.id, p0.cells + listOf(at(2, 3), at(2, 4)), 2, true, id = 1L)
         val m1 = ArrowMove(p1.id, p1.cells + listOf(at(2, 4), at(3, 4), at(4, 4)), 3, true, id = 2L)
         rule.setContent {
-            ArrowsBoard(g, showRoutes = true, moves = listOf(m0, m1), onTapArrow = {}, onMoveFinished = { finished += it })
+            ArrowsBoard(
+                g,
+                showRoutes = true,
+                moves = listOf(m0, m1),
+                onTapArrow = {},
+                onMoveFinished = { finished += it },
+            )
         }
         rule.waitUntil(timeoutMillis = 10_000) { finished.size == 2 }
         assertEquals(setOf(1L, 2L), finished.toSet())
@@ -168,7 +206,10 @@ class ArrowsBoardTest {
         rule.mainClock.autoAdvance = false
         rule.setContent {
             if (shown) {
-                ArrowsBoard(g, showRoutes = true, moves = listOf(move), onTapArrow = {}, onMoveFinished = { finished += it })
+                ArrowsBoard(g, showRoutes = true, moves = listOf(move), onTapArrow = {}, onMoveFinished = {
+                    finished +=
+                        it
+                })
             }
         }
         // Two frames in: well short of the shortest flight, so the arrow is still in the air.
@@ -187,7 +228,13 @@ class ArrowsBoardTest {
     fun boardCanvasTapViaTouchHitsArrow() {
         val tapped = mutableListOf<Int>()
         rule.setContent {
-            ArrowsBoard(game(), showRoutes = true, moves = emptyList(), onTapArrow = { tapped += it }, onMoveFinished = {})
+            ArrowsBoard(
+                game(),
+                showRoutes = true,
+                moves = emptyList(),
+                onTapArrow = { tapped += it },
+                onMoveFinished = {},
+            )
         }
         // Touch near the centre should hit some arrow cell or at least not crash; head clicks are
         // covered via semantics above, this exercises the board's pointerInput path.

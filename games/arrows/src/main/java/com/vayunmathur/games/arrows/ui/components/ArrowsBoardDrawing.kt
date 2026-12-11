@@ -24,7 +24,11 @@ import com.vayunmathur.games.arrows.platform.ArrowMove
  * enough of a lattice to judge alignment without adding a second set of lines to read past. Skipped
  * wherever something is drawn, so a dot never shows through a stroke.
  */
-internal fun DrawScope.drawDots(game: ArrowsGameState, cell: Float, color: Color) {
+internal fun DrawScope.drawDots(
+    game: ArrowsGameState,
+    cell: Float,
+    color: Color,
+) {
     val radius = cell * 0.035f
     val occupied = game.occupancy
     for (row in 0 until game.puzzle.rows) {
@@ -70,10 +74,11 @@ internal fun DrawScope.drawMirror(
     val right = (col + 1) * size - inset
     val top = row * size + inset
     val bottom = (row + 1) * size - inset
-    val (start, end) = when (mirror) {
-        Mirror.FORWARD -> Offset(left, bottom) to Offset(right, top)
-        Mirror.BACK -> Offset(left, top) to Offset(right, bottom)
-    }
+    val (start, end) =
+        when (mirror) {
+            Mirror.FORWARD -> Offset(left, bottom) to Offset(right, top)
+            Mirror.BACK -> Offset(left, top) to Offset(right, bottom)
+        }
     drawLine(color, start, end, strokeWidth = size * MIRROR_STROKE, cap = StrokeCap.Round)
 }
 
@@ -157,8 +162,12 @@ internal fun DrawScope.drawTravellingArrow(
     val sampled = Offset(ahead.x - head.x, ahead.y - head.y)
     // A mirror ring leaves an arrow with no escape path at all, so there is nothing ahead to sample and
     // the arrowhead would collapse to a dot. Fall back to the direction it is painted pointing.
-    val heading = if (kotlin.math.hypot(sampled.x, sampled.y) > 0.01f) sampled
-    else Offset(piece.direction.dCol.toFloat(), piece.direction.dRow.toFloat())
+    val heading =
+        if (kotlin.math.hypot(sampled.x, sampled.y) > 0.01f) {
+            sampled
+        } else {
+            Offset(piece.direction.dCol.toFloat(), piece.direction.dRow.toFloat())
+        }
     drawArrowShape(centres, heading, cell, color)
 }
 
@@ -168,7 +177,14 @@ internal fun DrawScope.drawTravellingArrow(
  * Beyond the last cell it keeps going in the direction of the final step, so an exiting arrow carries on
  * off the board rather than piling up on the edge.
  */
-internal fun routePoint(route: List<Int>, at: Float, cols: Int, cell: Float): Offset {
+internal fun routePoint(
+    route: List<Int>,
+    at: Float,
+    cols: Int,
+    cell: Float,
+): Offset {
+    if (route.isEmpty() || cols <= 0) return Offset.Zero
+
     fun centre(index: Int) = Offset((index % cols + 0.5f) * cell, (index / cols + 0.5f) * cell)
 
     val last = route.size - 1
@@ -197,7 +213,12 @@ internal fun routePoint(route: List<Int>, at: Float, cols: Int, cell: Float): Of
  * [HEAD_REACH] to leave room for the barbs while staying inside its own cell rather than poking
  * into the next one.
  */
-internal fun DrawScope.drawArrow(piece: ArrowPiece, cols: Int, cell: Float, color: Color) {
+internal fun DrawScope.drawArrow(
+    piece: ArrowPiece,
+    cols: Int,
+    cell: Float,
+    color: Color,
+) {
     val centres = piece.cells.map { Offset((it % cols + 0.5f) * cell, (it / cols + 0.5f) * cell) }
     val heading = Offset(piece.direction.dCol.toFloat(), piece.direction.dRow.toFloat())
     drawArrowShape(centres, heading, cell, color)
@@ -217,7 +238,10 @@ internal fun DrawScope.drawArrow(piece: ArrowPiece, cols: Int, cell: Float, colo
  * curve leaves one straight tangentially and joins the next the same way, which at stroke width is
  * indistinguishable from the true arc while needing no angle bookkeeping per turn.
  */
-internal fun arrowBodyPath(points: List<Offset>, cell: Float): Path {
+internal fun arrowBodyPath(
+    points: List<Offset>,
+    cell: Float,
+): Path {
     val path = Path()
     if (points.isEmpty()) return path
     path.moveTo(points.first().x, points.first().y)
@@ -232,9 +256,12 @@ internal fun arrowBodyPath(points: List<Offset>, cell: Float): Path {
         val outLength = kotlin.math.hypot(next.x - corner.x, next.y - corner.y)
         val radius = minOf(maxRadius, inLength / 2f, outLength / 2f)
         // Collinear (or degenerate) points have no turn to round: cross product ~ 0.
-        val cross = (corner.x - previous.x) * (next.y - corner.y) -
-            (corner.y - previous.y) * (next.x - corner.x)
-        if (radius <= 0f || inLength <= 0f || outLength <= 0f ||
+        val cross =
+            (corner.x - previous.x) * (next.y - corner.y) -
+                (corner.y - previous.y) * (next.x - corner.x)
+        if (radius <= 0f ||
+            inLength <= 0f ||
+            outLength <= 0f ||
             kotlin.math.abs(cross) <= 0.001f * inLength * outLength
         ) {
             path.lineTo(corner.x, corner.y)
@@ -263,6 +290,7 @@ internal fun DrawScope.drawArrowShape(
     cell: Float,
     color: Color,
 ) {
+    if (centres.isEmpty()) return
     val stroke = cell * 0.11f
     val length = kotlin.math.hypot(heading.x, heading.y).takeIf { it > 0.0001f } ?: 1f
     val unit = Offset(heading.x / length, heading.y / length)
@@ -283,10 +311,11 @@ internal fun DrawScope.drawArrowShape(
         drawLine(
             color = color,
             start = tip,
-            end = Offset(
-                tip.x + (-unit.x + -unit.y * side) * barb,
-                tip.y + (-unit.y + unit.x * side) * barb,
-            ),
+            end =
+                Offset(
+                    tip.x + (-unit.x + -unit.y * side) * barb,
+                    tip.y + (-unit.y + unit.x * side) * barb,
+                ),
             strokeWidth = stroke,
             cap = StrokeCap.Round,
         )
@@ -299,7 +328,12 @@ internal fun DrawScope.drawArrowShape(
  * Dots rather than a line, so it reads as an attempt rather than another arrow, and stops on the cell
  * that turned it back — which is the cell the player needs to look at.
  */
-internal fun DrawScope.drawRoute(route: List<Int>, cols: Int, cell: Float, color: Color) {
+internal fun DrawScope.drawRoute(
+    route: List<Int>,
+    cols: Int,
+    cell: Float,
+    color: Color,
+) {
     val faded = color.copy(alpha = 0.55f)
     for (index in route) {
         drawCircle(

@@ -3,10 +3,10 @@ package com.vayunmathur.games.arrows.domain
 import com.vayunmathur.games.arrows.data.DAILY_ARROWS
 import com.vayunmathur.games.arrows.data.DAILY_BOARD
 import com.vayunmathur.games.arrows.data.DAILY_MIRRORS
+import com.vayunmathur.games.arrows.data.MIRROR_FIRST_LEVEL
 import com.vayunmathur.games.arrows.data.arrowCountForLevel
 import com.vayunmathur.games.arrows.data.boardSizeForLevel
 import com.vayunmathur.games.arrows.data.mirrorCountForLevel
-import com.vayunmathur.games.arrows.data.MIRROR_FIRST_LEVEL
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -14,7 +14,6 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class ArrowsGeneratorTest {
-
     @Test
     fun everyGeneratedBoardCanBeCleared() {
         // The whole promise of reverse construction.
@@ -136,12 +135,17 @@ class ArrowsGeneratorTest {
     fun theDailyBoardIsGeneratedForAnyDay() {
         val (cols, rows) = DAILY_BOARD
         for (day in 20_300L..20_330L) {
-            val puzzle = assertNotNull(
-                ArrowsGenerator.generateSeeded(
-                    cols, rows, DAILY_ARROWS, DAILY_MIRRORS, seed = day,
-                ),
-                "no daily board for day $day",
-            )
+            val puzzle =
+                assertNotNull(
+                    ArrowsGenerator.generateSeeded(
+                        cols,
+                        rows,
+                        DAILY_ARROWS,
+                        DAILY_MIRRORS,
+                        seed = day,
+                    ),
+                    "no daily board for day $day",
+                )
             assertNotNull(ArrowsRules.solve(puzzle), "daily $day is unsolvable")
         }
     }
@@ -161,13 +165,14 @@ class ArrowsGeneratorTest {
     }
 
     /** Uses the same size, count, mirror and seed rules the game uses for a real level. */
-    private fun generateFor(level: Int) = boardSizeForLevel(level).let { (cols, rows) ->
-        ArrowsGenerator.generateSeeded(
-            cols = cols,
-            rows = rows,
-            targetPieces = arrowCountForLevel(level),
-            mirrorCount = mirrorCountForLevel(level),
-            seed = level.toLong(),
-        )
-    }
+    private fun generateFor(level: Int) =
+        boardSizeForLevel(level).let { (cols, rows) ->
+            ArrowsGenerator.generateSeeded(
+                cols = cols,
+                rows = rows,
+                targetPieces = arrowCountForLevel(level),
+                mirrorCount = mirrorCountForLevel(level),
+                seed = level.toLong(),
+            )
+        }
 }

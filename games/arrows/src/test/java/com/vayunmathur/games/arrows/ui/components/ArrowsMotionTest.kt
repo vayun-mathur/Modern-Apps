@@ -9,7 +9,6 @@ import kotlin.test.assertTrue
  * later, without any segment ever passing the move's destination.
  */
 class ArrowsMotionTest {
-
     @Test
     fun headMovesImmediatelyWhileTheTailStillWaits() {
         // Four segments: at a tenth of a cell of global travel only the head has started.
@@ -40,7 +39,8 @@ class ArrowsMotionTest {
             val target = globalAdvanceTarget(max, count)
             for (index in 0 until count) {
                 assertEquals(
-                    max, laggedAdvance(target, index, count, max),
+                    max,
+                    laggedAdvance(target, index, count, max),
                     "segment $index of $count should finish at max",
                 )
             }

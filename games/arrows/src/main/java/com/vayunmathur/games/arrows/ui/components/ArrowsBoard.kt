@@ -26,11 +26,14 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.stateDescription
 import com.vayunmathur.games.arrows.R
 import com.vayunmathur.games.arrows.data.ArrowsGameState
 import com.vayunmathur.games.arrows.data.Direction
+import com.vayunmathur.games.arrows.data.Mirror
 import com.vayunmathur.games.arrows.domain.ArrowsRules
 import com.vayunmathur.games.arrows.platform.ArrowMove
 import com.vayunmathur.library.ui.MaterialTheme
@@ -69,39 +72,48 @@ fun ArrowsBoard(
     // tapped, so a second arrow can set off while the first is still in the air. Keyed by move id
     // so adding or retiring one never restarts another.
     val finished by rememberUpdatedState(onMoveFinished)
-    val flights = moves.map { move ->
-        key(move.id) {
-            val segmentCount =
-                game.puzzle.pieces.firstOrNull { it.id == move.pieceId }?.cells?.size ?: 1
-            val flight = remember { Flight(move, segmentCount) }
-            LaunchedEffect(Unit) {
-                // `finally`, so a flight cut short is settled too. The move was applied at tap
-                // time, so all that is left is to stop drawing it in the air; without this, a
-                // board that left composition mid-flight (Settings opened, Game Center pushed)
-                // kept the move pending and replayed the whole flight from the start on return.
-                try {
-                    flight.fly()
-                } finally {
-                    finished(move.id)
+    val flights =
+        moves.map { move ->
+            key(move.id) {
+                val segmentCount =
+                    game.puzzle.pieces
+                        .firstOrNull { it.id == move.pieceId }
+                        ?.cells
+                        ?.size ?: 1
+                val flight = remember { Flight(move, segmentCount) }
+                LaunchedEffect(Unit) {
+                    // `finally`, so a flight cut short is settled too. The move was applied at tap
+                    // time, so all that is left is to stop drawing it in the air; without this, a
+                    // board that left composition mid-flight (Settings opened, Game Center pushed)
+                    // kept the move pending and replayed the whole flight from the start on return.
+                    try {
+                        flight.fly()
+                    } finally {
+                        finished(move.id)
+                    }
                 }
+                flight
             }
-            flight
         }
-    }
     val flightFor = flights.associateBy { it.move.pieceId }
 
     // The route the last blocked arrow tried to take, up to and including what stopped it. Derived rather
     // than stored, so it cannot go stale against the board. Held back while that arrow is still on its
     // way to the obstruction, so the trail appears when it hits rather than the moment it is tapped.
     val blockedStillTravelling = flightFor[game.blockedId]?.let { !it.showBlocked } == true
-    val blockedRoute = if (!showRoutes || game.blockedId < 0 || blockedStillTravelling) emptyList() else {
-        game.puzzle.pieces.firstOrNull { it.id == game.blockedId }?.let { piece ->
-            val travel = ArrowsRules.travel(game, piece)
-            // route is body + path, so drop the body and keep one past where it stopped: the cell that
-            // stopped it is the one the player needs to look at.
-            travel.route.drop(piece.length).take(travel.advance + 1)
-        }.orEmpty()
-    }
+    val blockedRoute =
+        if (!showRoutes || game.blockedId < 0 || blockedStillTravelling) {
+            emptyList()
+        } else {
+            game.puzzle.pieces
+                .firstOrNull { it.id == game.blockedId }
+                ?.let { piece ->
+                    val travel = ArrowsRules.travel(game, piece)
+                    // route is body + path, so drop the body and keep one past where it stopped: the cell that
+                    // stopped it is the one the player needs to look at.
+                    travel.route.drop(piece.length).take(travel.advance + 1)
+                }.orEmpty()
+        }
 
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         // Fit both ways when the height is bounded, so a tall board on a landscape phone shrinks
@@ -123,8 +135,7 @@ fun ArrowsBoard(
                         if (!game.puzzle.contains(row, col)) return@detectTapGestures
                         game.pieceAt(row * cols + col)?.let { onTapArrow(it.id) }
                     }
-                }
-                .drawBehind {
+                }.drawBehind {
                     val cellPx = size.width / cols
                     drawDots(game, cellPx, dotColor)
                     for ((index, mirror) in game.puzzle.mirrors) {
@@ -141,11 +152,18 @@ fun ArrowsBoard(
                     // In-flight arrows last, over the settled ones they pass. A clearing arrow is
                     // already gone from `game.remaining`, so it is drawn from the puzzle.
                     for (flight in flights) {
-                        val piece = game.puzzle.pieces.firstOrNull { it.id == flight.move.pieceId }
-                            ?: continue
+                        val piece =
+                            game.puzzle.pieces.firstOrNull { it.id == flight.move.pieceId }
+                                ?: continue
                         val color = if (flight.showBlocked) blockedColor else arrowColor
                         drawTravellingArrow(
-                            piece, flight.move, flight.advance.value, flight.maxAdvance, cols, cellPx, color,
+                            piece,
+                            flight.move,
+                            flight.advance.value,
+                            flight.maxAdvance,
+                            cols,
+                            cellPx,
+                            color,
                         )
                     }
                 },
@@ -167,36 +185,58 @@ fun ArrowsBoard(
             // different arrow, and any interaction state they hold - a half-finished ripple - replays on
             // an unrelated head. `indication = null` then makes sure there is no ripple to leak, since
             // the board draws its own feedback and a stray square flashing over a cell reads as a bug.
+            val launchLabel = stringResource(R.string.cd_launch_arrow)
+            val blockedLabel = stringResource(R.string.cd_arrow_blocked)
             for (piece in game.remaining) {
                 key(piece.id) {
-                    val description = stringResource(
-                        R.string.cd_arrow,
-                        stringResource(piece.direction.spokenNameRes),
-                        piece.head / cols + 1,
-                        piece.head % cols + 1,
-                    )
+                    val description =
+                        stringResource(
+                            R.string.cd_arrow,
+                            stringResource(piece.direction.spokenNameRes),
+                            piece.head / cols + 1,
+                            piece.head % cols + 1,
+                        )
+                    val isBlocked = piece.id == game.blockedId
                     Box(
                         Modifier
                             .absoluteOffset(x = cell * (piece.head % cols), y = cell * (piece.head / cols))
                             .size(cell)
                             .clickable(
                                 enabled = !game.isOver,
+                                onClickLabel = launchLabel,
+                                role = Role.Button,
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null,
                             ) { onTapArrow(piece.id) }
-                            .clearAndSetSemantics { contentDescription = description }
+                            .clearAndSetSemantics {
+                                contentDescription = description
+                                if (isBlocked) stateDescription = blockedLabel
+                            },
                     )
                 }
             }
             // Redirectors are not interactive, but a screen reader still has to know they are there.
             val redirector = stringResource(R.string.cd_redirector)
-            for (index in game.puzzle.mirrors.keys) {
+            val forwardSlash = stringResource(R.string.cd_mirror_forward)
+            val backslash = stringResource(R.string.cd_mirror_back)
+            for ((index, mirror) in game.puzzle.mirrors) {
                 key(index) {
+                    val orientation = if (mirror == Mirror.FORWARD) forwardSlash else backslash
+                    val mirrorState =
+                        stringResource(
+                            R.string.cd_redirector_state,
+                            orientation,
+                            index / cols + 1,
+                            index % cols + 1,
+                        )
                     Box(
                         Modifier
                             .absoluteOffset(x = cell * (index % cols), y = cell * (index / cols))
                             .size(cell)
-                            .clearAndSetSemantics { contentDescription = redirector }
+                            .clearAndSetSemantics {
+                                contentDescription = redirector
+                                stateDescription = mirrorState
+                            },
                     )
                 }
             }
@@ -208,7 +248,10 @@ fun ArrowsBoard(
  * One tap being animated: how far along its route the arrow is, in cells, and whether it has
  * hit something yet.
  */
-private class Flight(val move: ArrowMove, private val segmentCount: Int) {
+private class Flight(
+    val move: ArrowMove,
+    private val segmentCount: Int,
+) {
     val advance = Animatable(0f)
 
     /** Turns red only once it has actually run into something, not from the first frame. */
@@ -216,15 +259,16 @@ private class Flight(val move: ArrowMove, private val segmentCount: Int) {
         private set
 
     /** How far each segment ultimately travels. */
-    val maxAdvance: Float = when {
-        // One past the end of the route, so the tail clears the edge too rather than winking out
-        // on it. The route already ends with the head's escape path, so its size alone is the
-        // distance that takes the tail out.
-        move.clears -> move.route.size.toFloat()
-        // Wedged arrows still get a nudge, or a tap on one reads as the game ignoring the input.
-        move.advance == 0 -> NUDGE_CELLS
-        else -> move.advance.toFloat()
-    }
+    val maxAdvance: Float =
+        when {
+            // One past the end of the route, so the tail clears the edge too rather than winking out
+            // on it. The route already ends with the head's escape path, so its size alone is the
+            // distance that takes the tail out.
+            move.clears -> move.route.size.toFloat()
+            // Wedged arrows still get a nudge, or a tap on one reads as the game ignoring the input.
+            move.advance == 0 -> NUDGE_CELLS
+            else -> move.advance.toFloat()
+        }
 
     /**
      * Segments do not share this advance: each converts it with laggedAdvance(), so the head
@@ -256,8 +300,7 @@ private const val MILLIS_PER_CELL = 45
 /** Floor on the animation, so a one-cell move is still long enough to register. */
 private const val MIN_MOVE_MILLIS = 120
 
-private fun cellMillis(cells: Float): Int =
-    (cells * MILLIS_PER_CELL).toInt().coerceAtLeast(MIN_MOVE_MILLIS)
+private fun cellMillis(cells: Float): Int = (cells * MILLIS_PER_CELL).toInt().coerceAtLeast(MIN_MOVE_MILLIS)
 
 /** How far a wedged arrow lurches before coming back, in cells. */
 private const val NUDGE_CELLS = 0.3f
@@ -267,9 +310,10 @@ private const val BLOCKED_HOLD_MILLIS = 180L
 
 /** Spoken name for a direction, for the board's accessibility description. */
 val Direction.spokenNameRes: Int
-    get() = when (this) {
-        Direction.UP -> R.string.cd_up
-        Direction.DOWN -> R.string.cd_down
-        Direction.LEFT -> R.string.cd_left
-        Direction.RIGHT -> R.string.cd_right
-    }
+    get() =
+        when (this) {
+            Direction.UP -> R.string.cd_up
+            Direction.DOWN -> R.string.cd_down
+            Direction.LEFT -> R.string.cd_left
+            Direction.RIGHT -> R.string.cd_right
+        }

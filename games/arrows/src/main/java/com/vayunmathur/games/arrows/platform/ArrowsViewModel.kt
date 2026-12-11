@@ -18,11 +18,14 @@ import com.vayunmathur.games.arrows.data.mirrorCountForLevel
 import com.vayunmathur.games.arrows.domain.ArrowsAnalysis
 import com.vayunmathur.games.arrows.domain.ArrowsGenerator
 import com.vayunmathur.games.arrows.domain.ArrowsRules
+import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.util.Achievement
 import com.vayunmathur.library.util.AchievementsManager
 import com.vayunmathur.library.util.DailyChallengeStore
 import com.vayunmathur.library.util.DailyStreakReporter
 import com.vayunmathur.library.work.DailyPuzzleReminder
 import com.vayunmathur.library.work.DailyReminderSettings
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -33,8 +36,10 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.IOException
 
 /**
  * Owns the board on screen and the progress behind it.
@@ -46,9 +51,11 @@ import kotlinx.coroutines.withContext
  * Generation runs on [Dispatchers.Default]: building a board means repeatedly placing an arrow and
  * simulating its escape, which is fast but not free.
  */
-class ArrowsViewModel(application: Application) : AndroidViewModel(application),
-    ArrowsGameActions, SettingsActions {
-
+class ArrowsViewModel(
+    application: Application,
+) : AndroidViewModel(application),
+    ArrowsGameActions,
+    SettingsActions {
     val dataStore = ArrowsDataStore(application)
 
     /**
@@ -71,20 +78,32 @@ class ArrowsViewModel(application: Application) : AndroidViewModel(application),
     private var casualBoard: Pair<Int, ArrowsPuzzle>? = null
     private var dailyBoard: Pair<Long, ArrowsPuzzle>? = null
 
-    val reminderEnabled: StateFlow<Boolean> = reminderSettings.enabled
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+    val reminderEnabled: StateFlow<Boolean> =
+        reminderSettings.enabled
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
-    val reminderMinutesOfDay: StateFlow<Long> = reminderSettings.minutesOfDay
-        .stateIn(
-            viewModelScope,
-            SharingStarted.WhileSubscribed(5_000),
-            DailyPuzzleReminder.DEFAULT_MINUTES_OF_DAY,
-        )
+    val reminderMinutesOfDay: StateFlow<Long> =
+        reminderSettings.minutesOfDay
+            .stateIn(
+                viewModelScope,
+                SharingStarted.WhileSubscribed(5_000),
+                DailyPuzzleReminder.DEFAULT_MINUTES_OF_DAY,
+            )
 
-    val achievementsManager: AchievementsManager = run {
-        val json = application.assets.open("achievements.json").bufferedReader().readText()
-        ArrowsAchievementsManager(application, json, dataStore, dailyStore)
-    }
+    private val _achievementsManager = MutableStateFlow<ArrowsAchievementsManager?>(null)
+
+    /** Loaded asynchronously off the main thread; null only briefly while `achievements.json` reads. */
+    val achievementsManagerFlow: StateFlow<AchievementsManager?> = _achievementsManager.asStateFlow()
+
+    /** Current manager instance once loaded, or null while initializing. */
+    val achievementsManager: AchievementsManager? get() = _achievementsManager.value
+
+    private val _newAchievement = MutableStateFlow<Achievement?>(null)
+
+    /** Pending achievement unlock toast, forwarded from [achievementsManagerFlow]. */
+    val newAchievement: StateFlow<Achievement?> = _newAchievement.asStateFlow()
+
+    private val achievementsDeferred = CompletableDeferred<ArrowsAchievementsManager?>()
 
     /**
      * Bumped to make [load] run again after a failed generation.
@@ -104,7 +123,22 @@ class ArrowsViewModel(application: Application) : AndroidViewModel(application),
     private var heartHintSeen = true
 
     init {
-        achievementsManager.checkExistingAchievements()
+        viewModelScope.launch(Dispatchers.IO) {
+            val manager = loadAchievementsManager(application)
+            if (!isActive) {
+                manager?.shutdown()
+                achievementsDeferred.cancel()
+                return@launch
+            }
+            _achievementsManager.value = manager
+            achievementsDeferred.complete(manager)
+            if (manager != null) {
+                manager.checkExistingAchievements()
+                viewModelScope.launch {
+                    manager.newAchievement.collect { _newAchievement.value = it }
+                }
+            }
+        }
 
         viewModelScope.launch {
             combine(
@@ -113,8 +147,7 @@ class ArrowsViewModel(application: Application) : AndroidViewModel(application),
                 retryCount,
             ) { mode, level, retries ->
                 Session(mode, level, retries)
-            }
-                .distinctUntilChanged()
+            }.distinctUntilChanged()
                 .collectLatest { session -> load(session) }
         }
         viewModelScope.launch {
@@ -158,11 +191,16 @@ class ArrowsViewModel(application: Application) : AndroidViewModel(application),
             )
         }
 
-        val puzzle = withContext(Dispatchers.Default) {
-            val cached = if (daily) dailyBoard?.takeIf { it.first == day }?.second
-            else casualBoard?.takeIf { it.first == session.level }?.second
-            cached ?: buildBoard(daily, session.level, day, session.retries)
-        }
+        val puzzle =
+            withContext(Dispatchers.Default) {
+                val cached =
+                    if (daily) {
+                        dailyBoard?.takeIf { it.first == day }?.second
+                    } else {
+                        casualBoard?.takeIf { it.first == session.level }?.second
+                    }
+                cached ?: buildBoard(daily, session.level, day, session.retries)
+            }
 
         if (puzzle == null) {
             _uiState.update { it.copy(generating = false, generationFailed = true) }
@@ -178,7 +216,12 @@ class ArrowsViewModel(application: Application) : AndroidViewModel(application),
      * every player sees the same board, and only a board that failed to generate at all — which no
      * player ever saw — is rebuilt from a different seed on retry.
      */
-    private fun buildBoard(daily: Boolean, level: Int, day: Long, retries: Int): ArrowsPuzzle? =
+    private fun buildBoard(
+        daily: Boolean,
+        level: Int,
+        day: Long,
+        retries: Int,
+    ): ArrowsPuzzle? =
         if (daily) {
             val (cols, rows) = DAILY_BOARD
             ArrowsGenerator.generateSeeded(
@@ -207,7 +250,11 @@ class ArrowsViewModel(application: Application) : AndroidViewModel(application),
      * write from yesterday can never show up on today's board even if the rollover edit was
      * interrupted.
      */
-    private suspend fun observeProgress(session: Session, puzzle: ArrowsPuzzle, day: Long) {
+    private suspend fun observeProgress(
+        session: Session,
+        puzzle: ArrowsPuzzle,
+        day: Long,
+    ) {
         val daily = session.mode == GameMode.DAILY
         boardDay = day
         val removedFlow = if (daily) dataStore.dailyRemoved else dataStore.removedArrows
@@ -216,7 +263,11 @@ class ArrowsViewModel(application: Application) : AndroidViewModel(application),
         // A fresh board starts with nothing of ours in flight; see [expectedProgress].
         expectedProgress = null
         combine(removedFlow, heartsFlow, dataStore.dailyDay, dailyStore.lastCompletedDayFlow) {
-            removed, hearts, storedDay, lastCompleted ->
+            removed,
+            hearts,
+            storedDay,
+            lastCompleted,
+            ->
             val stale = daily && storedDay != day
             Progress(
                 removed = if (stale) emptySet() else removed,
@@ -226,9 +277,10 @@ class ArrowsViewModel(application: Application) : AndroidViewModel(application),
         }.collectLatest { progress ->
             // Ids that no longer exist are dropped: a board rebuilt after a code change could
             // otherwise be considered finished by leftover progress that does not match it.
-            val valid = progress.removed.filterTo(mutableSetOf()) { id ->
-                puzzle.pieces.any { it.id == id }
-            }
+            val valid =
+                progress.removed.filterTo(mutableSetOf()) { id ->
+                    puzzle.pieces.any { it.id == id }
+                }
             val expected = expectedProgress
             if (expected != null) {
                 if (expected != (valid to progress.hearts)) {
@@ -240,14 +292,15 @@ class ArrowsViewModel(application: Application) : AndroidViewModel(application),
                 }
                 expectedProgress = null
             }
-            val game = ArrowsGameState(
-                puzzle = puzzle,
-                removed = valid,
-                hearts = progress.hearts,
-                level = session.level,
-                mode = session.mode,
-                blockedId = lastBlockedId,
-            )
+            val game =
+                ArrowsGameState(
+                    puzzle = puzzle,
+                    removed = valid,
+                    hearts = progress.hearts,
+                    level = session.level,
+                    mode = session.mode,
+                    blockedId = lastBlockedId,
+                )
             _uiState.update {
                 it.copy(
                     game = game,
@@ -259,7 +312,11 @@ class ArrowsViewModel(application: Application) : AndroidViewModel(application),
         }
     }
 
-    private data class Progress(val removed: Set<Int>, val hearts: Int, val dailyDone: Boolean)
+    private data class Progress(
+        val removed: Set<Int>,
+        val hearts: Int,
+        val dailyDone: Boolean,
+    )
 
     /**
      * The arrow the last tap could not move.
@@ -317,13 +374,14 @@ class ArrowsViewModel(application: Application) : AndroidViewModel(application),
         // The first heart ever lost is explained once; nothing else on the board says why it went.
         val explainHeart = outcome == TapOutcome.BLOCKED && !heartHintSeen
         if (explainHeart) heartHintSeen = true
-        val move = ArrowMove(
-            pieceId = pieceId,
-            route = travel.route,
-            advance = travel.advance,
-            clears = travel.clears,
-            id = nextMoveId++,
-        )
+        val move =
+            ArrowMove(
+                pieceId = pieceId,
+                route = travel.route,
+                advance = travel.advance,
+                clears = travel.clears,
+                id = nextMoveId++,
+            )
         _uiState.update {
             it.copy(
                 game = next,
@@ -339,7 +397,7 @@ class ArrowsViewModel(application: Application) : AndroidViewModel(application),
             dataStore.saveProgress(next.removed, next.hearts, daily)
             if (explainHeart) dataStore.markHeartHintSeen()
             if (outcome == TapOutcome.BLOCKED) {
-                achievementsManager.onAchievementUnlocked("first_block")
+                achievementsDeferred.await()?.onAchievementUnlocked("first_block")
             }
         }
         // The progress collector would see the win too, but it skips echoes it is not expecting;
@@ -425,7 +483,10 @@ class ArrowsViewModel(application: Application) : AndroidViewModel(application),
         }
     }
 
-    override fun setReminderTime(hour: Int, minute: Int) {
+    override fun setReminderTime(
+        hour: Int,
+        minute: Int,
+    ) {
         viewModelScope.launch(storeWrites) {
             val minutes = (hour * 60 + minute).toLong()
             reminderSettings.setMinutesOfDay(minutes)
@@ -433,18 +494,46 @@ class ArrowsViewModel(application: Application) : AndroidViewModel(application),
         }
     }
 
-    private fun rescheduleReminder(enabled: Boolean, minutesOfDay: Long) {
-        DailyPuzzleReminder.update(
-            context = getApplication(),
-            keyPrefix = DAILY_KEY_PREFIX,
-            notificationId = REMINDER_NOTIFICATION_ID,
-            enabled = enabled,
-            hour = (minutesOfDay / 60).toInt(),
-            minute = (minutesOfDay % 60).toInt(),
-        )
+    private fun rescheduleReminder(
+        enabled: Boolean,
+        minutesOfDay: Long,
+    ) {
+        try {
+            DailyPuzzleReminder.update(
+                context = getApplication(),
+                keyPrefix = DAILY_KEY_PREFIX,
+                notificationId = REMINDER_NOTIFICATION_ID,
+                enabled = enabled,
+                hour = (minutesOfDay / 60).toInt(),
+                minute = (minutesOfDay % 60).toInt(),
+            )
+        } catch (e: IllegalStateException) {
+            Log.error(TAG, "Failed to reschedule daily reminder", e)
+        }
     }
 
-    fun dismissAchievementNotification() = achievementsManager.dismissNotification()
+    fun dismissAchievementNotification() {
+        _achievementsManager.value?.dismissNotification()
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        _achievementsManager.value?.shutdown()
+        achievementsDeferred.cancel()
+    }
+
+    private fun loadAchievementsManager(application: Application): ArrowsAchievementsManager? =
+        try {
+            val json =
+                application.assets
+                    .open(ACHIEVEMENTS_ASSET)
+                    .bufferedReader()
+                    .use { it.readText() }
+            ArrowsAchievementsManager(application, json, dataStore, dailyStore, viewModelScope)
+        } catch (e: IOException) {
+            Log.error(TAG, "Failed to read $ACHIEVEMENTS_ASSET", e)
+            null
+        }
 
     /**
      * The one place a cleared board is recorded.
@@ -464,7 +553,11 @@ class ArrowsViewModel(application: Application) : AndroidViewModel(application),
      * won. Re-running them costs nothing: unlocks latch, and recording the same day again
      * yields the same streak.
      */
-    private fun onCleared(game: ArrowsGameState, daily: Boolean, day: Long) {
+    private fun onCleared(
+        game: ArrowsGameState,
+        daily: Boolean,
+        day: Long,
+    ) {
         // Daily clears are keyed by day and casual ones by negated level, which cannot collide.
         val key = if (daily) day else -game.level.toLong()
 
@@ -472,25 +565,25 @@ class ArrowsViewModel(application: Application) : AndroidViewModel(application),
             // Null means this board was already banked — a replayed win, not a new clear — so
             // only the lifetime count and its progress skip; the rest below still runs.
             val total = dataStore.recordClearedOnce(key)
-            val manager = achievementsManager
-            manager.onAchievementUnlocked("first_board")
-            if (game.hearts == STARTING_HEARTS) manager.onAchievementUnlocked("flawless")
+            val manager = achievementsDeferred.await()
+            manager?.onAchievementUnlocked("first_board")
+            if (game.hearts == STARTING_HEARTS) manager?.onAchievementUnlocked("flawless")
             if (game.puzzle.mirrors.isNotEmpty()) {
-                manager.onAchievementUnlocked("through_the_looking_glass")
+                manager?.onAchievementUnlocked("through_the_looking_glass")
                 // Clearing a board with redirectors shows they are understood; stop explaining.
                 dataStore.markRedirectorHintSeen()
             }
             if (total != null) {
-                manager.onProgressUpdated("boards_10", total)
-                manager.onProgressUpdated("boards_50", total)
+                manager?.onProgressUpdated("boards_10", total)
+                manager?.onProgressUpdated("boards_50", total)
             }
 
             if (daily) {
-                manager.onAchievementUnlocked("first_daily")
+                manager?.onAchievementUnlocked("first_daily")
                 val streak = dailyStore.recordDayCompleted(day)
                 DailyStreakReporter.report(getApplication(), "arrows", streak, day)
-                manager.onProgressUpdated("daily_streak_7", streak.current.toInt())
-                manager.onProgressUpdated("daily_streak_30", streak.current.toInt())
+                manager?.onProgressUpdated("daily_streak_7", streak.current.toInt())
+                manager?.onProgressUpdated("daily_streak_30", streak.current.toInt())
             }
         }
     }
@@ -500,6 +593,8 @@ class ArrowsViewModel(application: Application) : AndroidViewModel(application),
         /** Namespace shared by the daily-challenge store and its reminder. */
         const val DAILY_KEY_PREFIX = "arrows_daily"
 
+        private const val TAG = "ArrowsViewModel"
+        private const val ACHIEVEMENTS_ASSET = "achievements.json"
         private const val REMINDER_NOTIFICATION_ID = 5105
 
         /**

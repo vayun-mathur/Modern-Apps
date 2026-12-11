@@ -30,6 +30,7 @@ data class ArrowsBoardMetrics(
     val requiresMirrors: Boolean,
 )
 
+/** Pure structural analysis for Arrows boards: dependency depth, mirror necessity, and difficulty mapping. */
 object ArrowsAnalysis {
     fun metrics(puzzle: ArrowsPuzzle): ArrowsBoardMetrics {
         val state =

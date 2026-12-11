@@ -15,7 +15,6 @@ import com.vayunmathur.games.arrows.data.TapOutcome
  * clean exit or a lost heart — can be unit tested without an Android dependency.
  */
 object ArrowsRules {
-
     /**
      * What happens when an arrow is tapped, in enough detail to animate it.
      *
@@ -23,7 +22,11 @@ object ArrowsRules {
      * @param advance how many cells the head moves before it leaves or is stopped.
      * @param clears whether it gets off the board.
      */
-    data class Travel(val route: List<Int>, val advance: Int, val clears: Boolean)
+    data class Travel(
+        val route: List<Int>,
+        val advance: Int,
+        val clears: Boolean,
+    )
 
     /**
      * The cells an arrow's head visits after leaving [from], heading [direction], until it is off the
@@ -33,7 +36,12 @@ object ArrowsRules {
      * ring of mirrors can arrange; the caller treats that as impassable rather than looping forever.
      * The starting cell is not included, because the head is already there.
      */
-    fun exitPath(puzzle: ArrowsPuzzle, from: Int, direction: Direction): List<Int>? {
+    fun exitPath(
+        puzzle: ArrowsPuzzle,
+        from: Int,
+        direction: Direction,
+    ): List<Int>? {
+        if (puzzle.cols <= 0 || puzzle.rows <= 0) return null
         val path = mutableListOf<Int>()
         var row = from / puzzle.cols
         var col = from % puzzle.cols
@@ -61,7 +69,10 @@ object ArrowsRules {
      * [Travel.advance] is how many cells the head can move: the full path length for a clean exit, or the
      * number of free cells before the obstruction. Zero means it is wedged against something already.
      */
-    fun travel(state: ArrowsGameState, piece: ArrowPiece): Travel {
+    fun travel(
+        state: ArrowsGameState,
+        piece: ArrowPiece,
+    ): Travel {
         val path = exitPath(state.puzzle, piece.head, piece.direction)
         // A route that never leaves is impassable; nothing moves.
         if (path == null) return Travel(piece.cells, advance = 0, clears = false)
@@ -84,7 +95,10 @@ object ArrowsRules {
      * this never comes up, but a mirror can turn an arrow back into itself, and letting it pass through
      * its own tail would be indefensible to a player watching it happen.
      */
-    fun isBlocked(state: ArrowsGameState, piece: ArrowPiece): Boolean = !travel(state, piece).clears
+    fun isBlocked(
+        state: ArrowsGameState,
+        piece: ArrowPiece,
+    ): Boolean = !travel(state, piece).clears
 
     /**
      * Applies a tap on the arrow with [pieceId].
@@ -93,10 +107,14 @@ object ArrowsRules {
      * what went wrong. Running out of hearts is not handled here — [resetAfterFailure] is a separate
      * step, so the UI can show the failure before the board is rebuilt.
      */
-    fun tap(state: ArrowsGameState, pieceId: Int): Pair<ArrowsGameState, TapOutcome> {
+    fun tap(
+        state: ArrowsGameState,
+        pieceId: Int,
+    ): Pair<ArrowsGameState, TapOutcome> {
         if (state.isOver) return state to TapOutcome.IGNORED
-        val piece = state.puzzle.pieces.firstOrNull { it.id == pieceId }
-            ?: return state to TapOutcome.IGNORED
+        val piece =
+            state.puzzle.pieces.firstOrNull { it.id == pieceId }
+                ?: return state to TapOutcome.IGNORED
         if (piece.id in state.removed) return state to TapOutcome.IGNORED
 
         return if (isBlocked(state, piece)) {
@@ -115,8 +133,7 @@ object ArrowsRules {
      *
      * Used by the generator to confirm a board is still solvable, and by the hint in the UI.
      */
-    fun clearableNow(state: ArrowsGameState): List<ArrowPiece> =
-        state.remaining.filterNot { isBlocked(state, it) }
+    fun clearableNow(state: ArrowsGameState): List<ArrowPiece> = state.remaining.filterNot { isBlocked(state, it) }
 
     /**
      * A removal order that empties the board, or null if none exists.
@@ -127,13 +144,14 @@ object ArrowsRules {
      * needed.
      */
     fun solve(puzzle: ArrowsPuzzle): List<Int>? {
-        var state = ArrowsGameState(
-            puzzle = puzzle,
-            removed = emptySet(),
-            hearts = STARTING_HEARTS,
-            level = 0,
-            mode = GameMode.CASUAL,
-        )
+        var state =
+            ArrowsGameState(
+                puzzle = puzzle,
+                removed = emptySet(),
+                hearts = STARTING_HEARTS,
+                level = 0,
+                mode = GameMode.CASUAL,
+            )
         val order = mutableListOf<Int>()
         while (state.removed.size < puzzle.pieces.size) {
             val next = clearableNow(state).firstOrNull() ?: return null

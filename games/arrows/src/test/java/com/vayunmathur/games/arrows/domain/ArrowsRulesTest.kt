@@ -16,11 +16,13 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ArrowsRulesTest {
-
     private val cols = 5
     private val rows = 5
 
-    private fun at(row: Int, col: Int) = row * cols + col
+    private fun at(
+        row: Int,
+        col: Int,
+    ) = row * cols + col
 
     private fun puzzle(
         pieces: List<ArrowPiece>,
@@ -34,7 +36,12 @@ class ArrowsRulesTest {
     ) = ArrowsGameState(puzzle, removed, hearts, level = 1, mode = GameMode.CASUAL)
 
     /** A two-cell arrow whose head is at (row, col) pointing [direction]. */
-    private fun arrow(id: Int, row: Int, col: Int, direction: Direction): ArrowPiece {
+    private fun arrow(
+        id: Int,
+        row: Int,
+        col: Int,
+        direction: Direction,
+    ): ArrowPiece {
         val head = at(row, col)
         val tail = at(row - direction.dRow, col - direction.dCol)
         return ArrowPiece(id, listOf(tail, head), direction)
@@ -92,12 +99,13 @@ class ArrowsRulesTest {
     fun aRingOfMirrorsTrapsTheHeadAndReportsNoExit() {
         // Four mirrors at the corners of a square, oriented to hand the head on clockwise:
         // (1,1) sends UP->RIGHT, (1,3) RIGHT->DOWN, (3,3) DOWN->LEFT, (3,1) LEFT->UP.
-        val ring = mapOf(
-            at(1, 1) to Mirror.FORWARD,
-            at(1, 3) to Mirror.BACK,
-            at(3, 3) to Mirror.FORWARD,
-            at(3, 1) to Mirror.BACK,
-        )
+        val ring =
+            mapOf(
+                at(1, 1) to Mirror.FORWARD,
+                at(1, 3) to Mirror.BACK,
+                at(3, 3) to Mirror.FORWARD,
+                at(3, 1) to Mirror.BACK,
+            )
         // Entering the ring along one of its sides, so the head joins the circuit.
         assertNull(ArrowsRules.exitPath(puzzle(emptyList(), ring), at(2, 1), Direction.UP))
     }
@@ -135,11 +143,12 @@ class ArrowsRulesTest {
     @Test
     fun anArrowIsNotBlockedByItsOwnBody() {
         // A four-cell arrow heading right, tail trailing behind it: nothing in the way.
-        val piece = ArrowPiece(
-            id = 0,
-            cells = listOf(at(2, 0), at(2, 1), at(2, 2), at(2, 3)),
-            direction = Direction.RIGHT,
-        )
+        val piece =
+            ArrowPiece(
+                id = 0,
+                cells = listOf(at(2, 0), at(2, 1), at(2, 2), at(2, 3)),
+                direction = Direction.RIGHT,
+            )
         assertFalse(ArrowsRules.isBlocked(state(puzzle(listOf(piece))), piece))
     }
 
@@ -147,16 +156,18 @@ class ArrowsRulesTest {
     fun anArrowTurnedBackIntoItselfIsBlocked() {
         // Head at (2,2) heading right. The mirrors walk it up, back along row 1, then down onto its
         // own tail at (2,1): RIGHT->UP at (2,3), UP->LEFT at (1,3), LEFT->DOWN at (1,1).
-        val piece = ArrowPiece(
-            id = 0,
-            cells = listOf(at(2, 1), at(2, 2)),
-            direction = Direction.RIGHT,
-        )
-        val mirrors = mapOf(
-            at(2, 3) to Mirror.FORWARD,
-            at(1, 3) to Mirror.BACK,
-            at(1, 1) to Mirror.FORWARD,
-        )
+        val piece =
+            ArrowPiece(
+                id = 0,
+                cells = listOf(at(2, 1), at(2, 2)),
+                direction = Direction.RIGHT,
+            )
+        val mirrors =
+            mapOf(
+                at(2, 3) to Mirror.FORWARD,
+                at(1, 3) to Mirror.BACK,
+                at(1, 1) to Mirror.FORWARD,
+            )
         val p = puzzle(listOf(piece), mirrors)
         // exitPath is purely geometric - it runs to the edge regardless of what is in the way - so
         // the check is that the route crosses the tail, and that isBlocked acts on it.
@@ -259,12 +270,13 @@ class ArrowsRulesTest {
     @Test
     fun travelOnAnImpassableRouteReportsNoMovement() {
         // A ring of mirrors traps the head, so the arrow can never leave and must not appear to try.
-        val ring = mapOf(
-            at(1, 1) to Mirror.FORWARD,
-            at(1, 3) to Mirror.BACK,
-            at(3, 3) to Mirror.FORWARD,
-            at(3, 1) to Mirror.BACK,
-        )
+        val ring =
+            mapOf(
+                at(1, 1) to Mirror.FORWARD,
+                at(1, 3) to Mirror.BACK,
+                at(3, 3) to Mirror.FORWARD,
+                at(3, 1) to Mirror.BACK,
+            )
         val piece = ArrowPiece(0, listOf(at(3, 1), at(2, 1)), Direction.UP)
         val travel = ArrowsRules.travel(state(puzzle(listOf(piece), ring)), piece)
         assertFalse(travel.clears)

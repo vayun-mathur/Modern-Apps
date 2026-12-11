@@ -13,6 +13,7 @@ import com.vayunmathur.games.arrows.data.GameMode
 import com.vayunmathur.games.arrows.domain.ArrowsGenerator
 import com.vayunmathur.games.arrows.domain.ArrowsRules
 import com.vayunmathur.library.util.DailyChallengeStore
+import com.vayunmathur.testsupport.awaitWithMainIdle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -21,9 +22,8 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.test.setMain
-import com.vayunmathur.testsupport.awaitWithMainIdle
+import kotlinx.coroutines.withTimeout
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import kotlin.test.AfterTest
@@ -91,8 +91,7 @@ class ArrowsViewModelTest {
      * runBlocking with a deadline, so a wedged store fails the test instead of hanging the whole
      * run (and the shared build slot) forever.
      */
-    private fun <T> blocking(block: suspend CoroutineScope.() -> T): T =
-        runBlocking { withTimeout(30_000) { block() } }
+    private fun <T> blocking(block: suspend CoroutineScope.() -> T): T = runBlocking { withTimeout(30_000) { block() } }
 
     // Step-bounded pumped wait (shared DeterministicAwait), not a
     // wall-clock deadline: under CI contention a 30s
@@ -100,7 +99,10 @@ class ArrowsViewModelTest {
     // board-generation work behind the condition got a CPU slice,
     // while each pump step here is itself the looper work that lets
     // that work land, with a park so IO/Default producers run.
-    private fun await(desc: String, cond: () -> Boolean) {
+    private fun await(
+        desc: String,
+        cond: () -> Boolean,
+    ) {
         awaitWithMainIdle(desc, maxSteps = 60_000, condition = cond)
     }
 
@@ -118,6 +120,7 @@ class ArrowsViewModelTest {
         assertTrue(game.puzzle.pieces.isNotEmpty())
         assertEquals(initial.mode, game.mode)
         assertEquals(initial.level, game.level)
+        await("achievements load") { vm.achievementsManager != null }
         assertNotNull(vm.achievementsManager)
         assertEquals("arrows_daily", ArrowsViewModel.DAILY_KEY_PREFIX)
         vm.dismissAchievementNotification()
@@ -125,24 +128,32 @@ class ArrowsViewModelTest {
         // Unknown tap and finishing an unknown move are no-ops.
         vm.tapArrow(999_999)
         vm.finishMove(42L)
-        assertTrue(vm.uiState.value.moves.isEmpty())
+        assertTrue(
+            vm.uiState.value.moves
+                .isEmpty(),
+        )
 
         // A clearable arrow leaves the board the moment it is tapped and animates as a move.
         val piece = ArrowsRules.clearableNow(game).first()
         vm.tapArrow(piece.id)
         val afterFirst = vm.uiState.value
-        assertTrue(piece.id in afterFirst.game!!.removed, "tap applies at once")
+        val afterFirstGame = assertNotNull(afterFirst.game)
+        assertTrue(piece.id in afterFirstGame.removed, "tap applies at once")
         val firstMove = afterFirst.moves.single()
         assertEquals(piece.id, firstMove.pieceId)
         assertTrue(firstMove.clears)
 
         // A second arrow can set off while the first is still in the air, judged against the
         // board without the first; tapping the one in flight again does nothing.
-        val second = ArrowsRules.clearableNow(afterFirst.game!!).firstOrNull()
+        val second = ArrowsRules.clearableNow(afterFirstGame).firstOrNull()
         if (second != null) {
             vm.tapArrow(second.id)
-            assertEquals(listOf(piece.id, second.id), vm.uiState.value.moves.map { it.pieceId })
-            assertTrue(second.id in vm.uiState.value.game!!.removed)
+            assertEquals(
+                listOf(piece.id, second.id),
+                vm.uiState.value.moves
+                    .map { it.pieceId },
+            )
+            assertTrue(second.id in assertNotNull(vm.uiState.value.game).removed)
         }
         val movesBefore = vm.uiState.value.moves
         vm.tapArrow(piece.id)
@@ -151,11 +162,14 @@ class ArrowsViewModelTest {
         // Finishing an animation only retires the move; the board keeps the cleared arrows,
         // including once the store has caught up with both writes.
         vm.finishMove(firstMove.id)
-        assertTrue(vm.uiState.value.moves.none { it.id == firstMove.id })
-        val expected = vm.uiState.value.game!!.removed
+        assertTrue(
+            vm.uiState.value.moves
+                .none { it.id == firstMove.id },
+        )
+        val expected = assertNotNull(vm.uiState.value.game).removed
         await("store catches up") { blocking { vm.dataStore.removedArrows.first() } == expected }
         Thread.sleep(200)
-        assertEquals(expected, vm.uiState.value.game!!.removed)
+        assertEquals(expected, assertNotNull(vm.uiState.value.game).removed)
 
         vm.restartLevel()
         await("restart persisted") { blocking { vm.dataStore.removedArrows.first() }.isEmpty() }
@@ -165,20 +179,29 @@ class ArrowsViewModelTest {
     fun blockedTapCostsOneHeartAtOnceAndRestartIsImmediate() {
         val vm = loadedViewModel()
         // Some progress first, so the restart below has something to undo.
-        ArrowsRules.clearableNow(vm.uiState.value.game!!).firstOrNull()?.let { vm.tapArrow(it.id) }
+        ArrowsRules.clearableNow(assertNotNull(vm.uiState.value.game)).firstOrNull()?.let { vm.tapArrow(it.id) }
         vm.restartLevel()
-        assertTrue(vm.uiState.value.game!!.removed.isEmpty(), "restart applies at once")
-        assertTrue(vm.uiState.value.moves.isEmpty())
-        val fresh = vm.uiState.value.game!!
+        val fresh = assertNotNull(vm.uiState.value.game)
+        assertTrue(fresh.removed.isEmpty(), "restart applies at once")
+        assertTrue(
+            vm.uiState.value.moves
+                .isEmpty(),
+        )
         val blocked = fresh.remaining.firstOrNull { ArrowsRules.isBlocked(fresh, it) }
         if (blocked != null) {
             vm.tapArrow(blocked.id)
-            assertEquals(false, vm.uiState.value.moves.single().clears)
-            assertEquals(2, vm.uiState.value.game!!.hearts)
-            assertEquals(blocked.id, vm.uiState.value.game!!.blockedId)
-            assertTrue(blocked.id !in vm.uiState.value.game!!.removed)
+            val afterBlock = assertNotNull(vm.uiState.value.game)
+            assertEquals(
+                false,
+                vm.uiState.value.moves
+                    .single()
+                    .clears,
+            )
+            assertEquals(2, afterBlock.hearts)
+            assertEquals(blocked.id, afterBlock.blockedId)
+            assertTrue(blocked.id !in afterBlock.removed)
             vm.tapArrow(blocked.id)
-            assertEquals(2, vm.uiState.value.game!!.hearts, "double tap costs one heart")
+            assertEquals(2, assertNotNull(vm.uiState.value.game).hearts, "double tap costs one heart")
         }
         vm.restartLevel()
         await("restart persisted") { blocking { vm.dataStore.hearts.first() } == 3 }
@@ -187,7 +210,7 @@ class ArrowsViewModelTest {
     @Test
     fun firstBlockedTapEverExplainsTheLostHeartOnce() {
         val vm = loadedViewModel()
-        val game = vm.uiState.value.game!!
+        val game = assertNotNull(vm.uiState.value.game)
         val blocked = game.remaining.firstOrNull { ArrowsRules.isBlocked(game, it) } ?: return
         // The store may already be past its first blocked tap if another test got there first.
         val firstEver = !blocking { vm.dataStore.heartHintSeen.first() }
@@ -235,9 +258,16 @@ class ArrowsViewModelTest {
 
         // Winning the board (via persisted progress for every arrow) records the clear.
         val clearedBefore = blocking { vm.dataStore.boardsCleared.first() }
-        val allIds = vm.uiState.value.game!!.puzzle.pieces.map { it.id }.toSet()
+        val allIds =
+            assertNotNull(vm.uiState.value.game)
+                .puzzle.pieces
+                .map { it.id }
+                .toSet()
         blocking { vm.dataStore.saveProgress(allIds, 3, daily = false) }
-        await("board won") { vm.uiState.value.game?.isWon == true }
+        await("board won") {
+            vm.uiState.value.game
+                ?.isWon == true
+        }
         await("clear recorded") {
             blocking { vm.dataStore.boardsCleared.first() } > clearedBefore
         }
@@ -265,18 +295,31 @@ class ArrowsViewModelTest {
         // and counts it again. Each relaunch below must leave the lifetime counter alone.
         val vm = tracked(ArrowsViewModel(app))
         await("board loads") { vm.uiState.value.game != null && !vm.uiState.value.generating }
-        val allIds = vm.uiState.value.game!!.puzzle.pieces.map { it.id }.toSet()
+        val allIds =
+            assertNotNull(vm.uiState.value.game)
+                .puzzle.pieces
+                .map { it.id }
+                .toSet()
         blocking { vm.dataStore.saveProgress(allIds, 3, daily = false) }
-        await("board won") { vm.uiState.value.game?.isWon == true }
+        await("board won") {
+            vm.uiState.value.game
+                ?.isWon == true
+        }
         // A second ViewModel over the same store is a fresh process for guard purposes: its
         // in-memory clear guard starts empty while the won board is already persisted.
         val first = tracked(ArrowsViewModel(app))
-        await("relaunch loads won board") { first.uiState.value.game?.isWon == true }
+        await("relaunch loads won board") {
+            first.uiState.value.game
+                ?.isWon == true
+        }
         Thread.sleep(2_000)
         val afterFirst = blocking { first.dataStore.boardsCleared.first() }
 
         val second = tracked(ArrowsViewModel(app))
-        await("second relaunch loads won board") { second.uiState.value.game?.isWon == true }
+        await("second relaunch loads won board") {
+            second.uiState.value.game
+                ?.isWon == true
+        }
         Thread.sleep(2_000)
         val afterSecond = blocking { second.dataStore.boardsCleared.first() }
 
@@ -288,74 +331,79 @@ class ArrowsViewModelTest {
         blocking { second.dataStore.resetBoard(daily = false) }
     }
 
+    private fun ensureModeLoaded(
+        vm: ArrowsViewModel,
+        mode: GameMode,
+        desc: String,
+    ) {
+        if (vm.uiState.value.mode != mode) vm.setGameMode(mode)
+        await(desc) {
+            vm.uiState.value.game
+                ?.mode == mode &&
+                !vm.uiState.value.generating
+        }
+    }
+
+    private fun awaitStaleBoardWindow(vm: ArrowsViewModel): Boolean {
+        val deadline = System.nanoTime() + 5_000_000_000L
+        while (System.nanoTime() < deadline) {
+            val s = vm.uiState.value
+            val stale = s.mode == GameMode.DAILY && s.generating && s.game?.mode == GameMode.CASUAL
+            val dailyReady = s.mode == GameMode.DAILY && s.game?.mode == GameMode.DAILY && !s.generating
+            if (stale || dailyReady) return stale
+            Thread.sleep(1)
+        }
+        return false
+    }
+
     @Test
     fun actionsOnTheStaleBoardWhileTheNewModeLoadsAreIgnored() {
         val vm = loadedViewModel()
         try {
-            if (vm.uiState.value.mode != GameMode.CASUAL) {
-                vm.setGameMode(GameMode.CASUAL)
-                await("casual loads") {
-                    vm.uiState.value.game?.mode == GameMode.CASUAL && !vm.uiState.value.generating
-                }
-            }
+            ensureModeLoaded(vm, GameMode.CASUAL, "casual loads")
             // Some casual progress first, so a stray restart or tap has something to
             // lose on this board and something to transfer to the incoming one.
             vm.restartLevel()
             await("casual board fresh") {
-                vm.uiState.value.game!!.removed.isEmpty() && vm.uiState.value.game!!.hearts == 3
+                val g = vm.uiState.value.game
+                g != null && g.removed.isEmpty() && g.hearts == 3
             }
-            val cleared = ArrowsRules.clearableNow(vm.uiState.value.game!!).first()
+            val cleared = ArrowsRules.clearableNow(assertNotNull(vm.uiState.value.game)).first()
             vm.tapArrow(cleared.id)
-            val progressed = vm.uiState.value.game!!
+            val progressed = assertNotNull(vm.uiState.value.game)
             assertEquals(setOf(cleared.id), progressed.removed)
-            val blocked = assertNotNull(
-                progressed.remaining.firstOrNull { ArrowsRules.isBlocked(progressed, it) },
-            )
+            val blocked =
+                assertNotNull(
+                    progressed.remaining.firstOrNull { ArrowsRules.isBlocked(progressed, it) },
+                )
 
             vm.setGameMode(GameMode.DAILY)
             // load() flips the mode as soon as the new session starts but keeps the
             // previous board on screen while the daily board generates. Spin until
             // that stale window is visible, then act on the stale board.
-            var staleShown = false
-            val deadline = System.nanoTime() + 5_000_000_000L
-            while (System.nanoTime() < deadline) {
-                val s = vm.uiState.value
-                if (s.mode == GameMode.DAILY && s.generating && s.game?.mode == GameMode.CASUAL) {
-                    staleShown = true
-                    break
-                }
-                if (s.mode == GameMode.DAILY && s.game?.mode == GameMode.DAILY && !s.generating) break
-                Thread.sleep(1)
-            }
-            assertTrue(staleShown, "the stale casual board was never shown during the daily load")
+            assertTrue(awaitStaleBoardWindow(vm), "the stale casual board was never shown during the daily load")
             vm.restartLevel()
             vm.tapArrow(blocked.id)
 
             // Neither action touched the stale board...
-            assertEquals(setOf(cleared.id), vm.uiState.value.game!!.removed)
-            assertEquals(3, vm.uiState.value.game!!.hearts)
+            val stillStale = assertNotNull(vm.uiState.value.game)
+            assertEquals(setOf(cleared.id), stillStale.removed)
+            assertEquals(3, stillStale.hearts)
             // ...and neither leaked into the daily board that replaces it: the restart
             // must not wipe its saved progress and the blocked tap must not spend its heart.
-            await("daily loads") {
-                vm.uiState.value.game?.mode == GameMode.DAILY && !vm.uiState.value.generating
-            }
-            val daily = vm.uiState.value.game!!
+            ensureModeLoaded(vm, GameMode.DAILY, "daily loads")
+            val daily = assertNotNull(vm.uiState.value.game)
             assertEquals(3, daily.hearts, "a tap on the stale casual board must not spend a daily heart")
             assertTrue(daily.removed.isEmpty(), "a tap on the stale casual board must not clear daily arrows")
 
             // Back on the casual board, the progress made before the switch is still there:
             // the restart issued against the stale board did not reset this board either.
-            vm.setGameMode(GameMode.CASUAL)
-            await("casual reloads") {
-                vm.uiState.value.game?.mode == GameMode.CASUAL && !vm.uiState.value.generating
-            }
-            assertEquals(setOf(cleared.id), vm.uiState.value.game!!.removed)
-            assertEquals(3, vm.uiState.value.game!!.hearts)
+            ensureModeLoaded(vm, GameMode.CASUAL, "casual reloads")
+            val reloaded = assertNotNull(vm.uiState.value.game)
+            assertEquals(setOf(cleared.id), reloaded.removed)
+            assertEquals(3, reloaded.hearts)
         } finally {
-            vm.setGameMode(GameMode.CASUAL)
-            await("back to casual") {
-                vm.uiState.value.game?.mode == GameMode.CASUAL && !vm.uiState.value.generating
-            }
+            ensureModeLoaded(vm, GameMode.CASUAL, "back to casual")
             vm.restartLevel()
             await("restart persisted") { blocking { vm.dataStore.hearts.first() } == 3 }
             blocking { vm.dataStore.resetBoard(daily = true) }
@@ -372,16 +420,17 @@ class ArrowsViewModelTest {
         val dailyStore = DailyChallengeStore(app, ArrowsViewModel.DAILY_KEY_PREFIX)
         val day = dailyStore.todayEpochDay()
         val (cols, rows) = DAILY_BOARD
-        val puzzle = assertNotNull(
-            ArrowsGenerator.generateSeeded(
-                cols = cols,
-                rows = rows,
-                targetPieces = DAILY_ARROWS,
-                mirrorCount = DAILY_MIRRORS,
-                seed = 1_300_000_000L + day,
-            ),
-            "no daily board for today",
-        )
+        val puzzle =
+            assertNotNull(
+                ArrowsGenerator.generateSeeded(
+                    cols = cols,
+                    rows = rows,
+                    targetPieces = DAILY_ARROWS,
+                    mirrorCount = DAILY_MIRRORS,
+                    seed = 1_300_000_000L + day,
+                ),
+                "no daily board for today",
+            )
         val store = ArrowsDataStore(app)
         blocking {
             // Yesterday was the last recorded completion, and today's board sits won
@@ -395,7 +444,9 @@ class ArrowsViewModelTest {
         val vm = tracked(ArrowsViewModel(app))
         try {
             await("relaunch loads the won daily board") {
-                vm.uiState.value.mode == GameMode.DAILY && vm.uiState.value.game?.isWon == true
+                vm.uiState.value.mode == GameMode.DAILY &&
+                    vm.uiState.value.game
+                        ?.isWon == true
             }
             await("replayed win records the daily completion") { vm.uiState.value.dailyDone }
         } finally {
@@ -417,24 +468,31 @@ class ArrowsViewModelTest {
 
         // Keep the WhileSubscribed reminder flows subscribed while we change them.
         val collectors = CoroutineScope(Dispatchers.Unconfined + Job())
-        val jobs = listOf(
-            collectors.launch { vm.reminderEnabled.collect {} },
-            collectors.launch { vm.reminderMinutesOfDay.collect {} },
-        )
+        val jobs =
+            listOf(
+                collectors.launch { vm.reminderEnabled.collect {} },
+                collectors.launch { vm.reminderMinutesOfDay.collect {} },
+            )
         try {
             vm.setGameMode(GameMode.DAILY)
             await("daily loads") {
                 vm.uiState.value.mode == GameMode.DAILY && vm.uiState.value.game != null && !vm.uiState.value.generating
             }
-            val dailyGame = vm.uiState.value.game!!
+            val dailyGame = assertNotNull(vm.uiState.value.game)
             assertEquals(GameMode.DAILY, dailyGame.mode)
             assertEquals(7, dailyGame.puzzle.cols)
             assertEquals(9, dailyGame.puzzle.rows)
 
             // Winning the daily board records the daily clear as well.
-            val dailyIds = dailyGame.puzzle.pieces.map { it.id }.toSet()
+            val dailyIds =
+                dailyGame.puzzle.pieces
+                    .map { it.id }
+                    .toSet()
             blocking { vm.dataStore.saveProgress(dailyIds, 3, daily = true) }
-            await("daily won") { vm.uiState.value.game?.isWon == true }
+            await("daily won") {
+                vm.uiState.value.game
+                    ?.isWon == true
+            }
             await("daily marked done") { vm.uiState.value.dailyDone }
 
             val levelBefore = vm.uiState.value.level

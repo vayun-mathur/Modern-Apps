@@ -7,19 +7,24 @@ import kotlinx.serialization.Serializable
 enum class GameMode { CASUAL, DAILY }
 
 /** The four ways an arrow can travel. */
-enum class Direction(val dRow: Int, val dCol: Int) {
+enum class Direction(
+    val dRow: Int,
+    val dCol: Int,
+) {
     UP(-1, 0),
     RIGHT(0, 1),
     DOWN(1, 0),
-    LEFT(0, -1);
+    LEFT(0, -1),
+    ;
 
     val opposite: Direction
-        get() = when (this) {
-            UP -> DOWN
-            RIGHT -> LEFT
-            DOWN -> UP
-            LEFT -> RIGHT
-        }
+        get() =
+            when (this) {
+                UP -> DOWN
+                RIGHT -> LEFT
+                DOWN -> UP
+                LEFT -> RIGHT
+            }
 }
 
 /**
@@ -33,23 +38,28 @@ enum class Mirror {
     FORWARD,
 
     /** `\` — swaps a horizontal heading for the downward one, and vice versa. */
-    BACK;
+    BACK,
 
-    fun reflect(direction: Direction): Direction = when (this) {
-        FORWARD -> when (direction) {
-            Direction.RIGHT -> Direction.UP
-            Direction.UP -> Direction.RIGHT
-            Direction.LEFT -> Direction.DOWN
-            Direction.DOWN -> Direction.LEFT
-        }
+    ;
 
-        BACK -> when (direction) {
-            Direction.RIGHT -> Direction.DOWN
-            Direction.DOWN -> Direction.RIGHT
-            Direction.LEFT -> Direction.UP
-            Direction.UP -> Direction.LEFT
+    fun reflect(direction: Direction): Direction =
+        when (this) {
+            FORWARD ->
+                when (direction) {
+                    Direction.RIGHT -> Direction.UP
+                    Direction.UP -> Direction.RIGHT
+                    Direction.LEFT -> Direction.DOWN
+                    Direction.DOWN -> Direction.LEFT
+                }
+
+            BACK ->
+                when (direction) {
+                    Direction.RIGHT -> Direction.DOWN
+                    Direction.DOWN -> Direction.RIGHT
+                    Direction.LEFT -> Direction.UP
+                    Direction.UP -> Direction.LEFT
+                }
         }
-    }
 }
 
 /**
@@ -85,7 +95,10 @@ data class ArrowsPuzzle(
 ) {
     val cellCount: Int get() = cols * rows
 
-    fun contains(row: Int, col: Int): Boolean = row in 0 until rows && col in 0 until cols
+    fun contains(
+        row: Int,
+        col: Int,
+    ): Boolean = row in 0 until rows && col in 0 until cols
 }
 
 /** How a tap turned out, so the ViewModel knows whether to spend a heart. */
@@ -125,9 +138,10 @@ data class ArrowsGameState(
 
     /** Cell to arrow id, for every arrow still on the board. */
     val occupancy: Map<Int, Int>
-        get() = buildMap {
-            for (piece in remaining) for (cell in piece.cells) put(cell, piece.id)
-        }
+        get() =
+            buildMap {
+                for (piece in remaining) for (cell in piece.cells) put(cell, piece.id)
+            }
 
     fun pieceAt(cell: Int): ArrowPiece? = remaining.firstOrNull { cell in it.cells }
 }
@@ -149,18 +163,23 @@ fun boardSizeForLevel(level: Int): Pair<Int, Int> {
     return if (tier != null) tier.cols to tier.rows else MAX_BOARD
 }
 
-private data class BoardTier(val maxLevel: Int, val cols: Int, val rows: Int)
-
-private val BOARD_TIERS = listOf(
-    BoardTier(maxLevel = 3, cols = 5, rows = 6),
-    BoardTier(maxLevel = 8, cols = 5, rows = 7),
-    BoardTier(maxLevel = 14, cols = 6, rows = 8),
-    BoardTier(maxLevel = 21, cols = 6, rows = 9),
-    BoardTier(maxLevel = 29, cols = 7, rows = 9),
-    BoardTier(maxLevel = 38, cols = 7, rows = 10),
-    BoardTier(maxLevel = 48, cols = 8, rows = 10),
-    BoardTier(maxLevel = 60, cols = 8, rows = 11),
+private data class BoardTier(
+    val maxLevel: Int,
+    val cols: Int,
+    val rows: Int,
 )
+
+private val BOARD_TIERS =
+    listOf(
+        BoardTier(maxLevel = 3, cols = 5, rows = 6),
+        BoardTier(maxLevel = 8, cols = 5, rows = 7),
+        BoardTier(maxLevel = 14, cols = 6, rows = 8),
+        BoardTier(maxLevel = 21, cols = 6, rows = 9),
+        BoardTier(maxLevel = 29, cols = 7, rows = 9),
+        BoardTier(maxLevel = 38, cols = 7, rows = 10),
+        BoardTier(maxLevel = 48, cols = 8, rows = 10),
+        BoardTier(maxLevel = 60, cols = 8, rows = 11),
+    )
 
 /** The largest board the ladder reaches, from [BIGGEST_BOARD_LEVEL] on. */
 val MAX_BOARD: Pair<Int, Int> = 9 to 12
@@ -207,8 +226,11 @@ private const val ARROW_MAX_FRACTION = 4
  * enough to learn on its own, and redirection only makes sense once that is second nature.
  */
 fun mirrorCountForLevel(level: Int): Int =
-    if (level < MIRROR_FIRST_LEVEL) 0
-    else ((level - MIRROR_FIRST_LEVEL) / MIRROR_STEP_LEVELS + 1).coerceAtMost(MAX_MIRRORS)
+    if (level < MIRROR_FIRST_LEVEL) {
+        0
+    } else {
+        ((level - MIRROR_FIRST_LEVEL) / MIRROR_STEP_LEVELS + 1).coerceAtMost(MAX_MIRRORS)
+    }
 
 private const val MIRROR_STEP_LEVELS = 6
 private const val MAX_MIRRORS = 4

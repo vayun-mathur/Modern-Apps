@@ -49,27 +49,32 @@ class ArrowsRapidTapTest {
         val vm = ArrowsViewModel(app).also { vmStore.put("vm", it) }
         awaitWithMainIdle("board loads") { vm.uiState.value.game != null && !vm.uiState.value.generating }
         vm.restartLevel()
-        awaitWithMainIdle("fresh board") { vm.uiState.value.game!!.removed.isEmpty() }
+        awaitWithMainIdle("fresh board") {
+            vm.uiState.value.game
+                ?.removed
+                ?.isEmpty() == true
+        }
 
-        val puzzleBefore = vm.uiState.value.game!!.puzzle
+        val puzzleBefore = requireNotNull(vm.uiState.value.game).puzzle
         vm.setShowRoutes(false)
         awaitWithMainIdle("showRoutes off") { !vm.uiState.value.showRoutes }
         assertFalse(vm.uiState.value.generating)
-        assertEquals(puzzleBefore, vm.uiState.value.game!!.puzzle)
+        assertEquals(puzzleBefore, requireNotNull(vm.uiState.value.game).puzzle)
         vm.setShowRoutes(true)
         awaitWithMainIdle("showRoutes on") { vm.uiState.value.showRoutes }
 
         // Fire two clearable taps back-to-back without waiting for the first store write.
-        val first = ArrowsRules.clearableNow(vm.uiState.value.game!!).first()
+        val first = ArrowsRules.clearableNow(requireNotNull(vm.uiState.value.game)).first()
         vm.tapArrow(first.id)
-        val second = ArrowsRules.clearableNow(vm.uiState.value.game!!).firstOrNull()
+        val second = ArrowsRules.clearableNow(requireNotNull(vm.uiState.value.game)).firstOrNull()
         if (second != null) {
             vm.tapArrow(second.id)
             val expected = setOf(first.id, second.id)
             awaitWithMainIdle("both taps persisted") {
                 runBlocking { vm.dataStore.removedArrows.first() } == expected
             }
-            assertTrue(expected.all { it in vm.uiState.value.game!!.removed })
+            val currentRemoved = requireNotNull(vm.uiState.value.game).removed
+            assertTrue(expected.all { it in currentRemoved })
         }
 
         vm.restartLevel()

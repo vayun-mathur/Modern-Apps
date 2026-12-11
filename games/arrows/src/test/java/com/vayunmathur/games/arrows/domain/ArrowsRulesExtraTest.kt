@@ -17,17 +17,30 @@ import kotlin.test.assertTrue
 
 class ArrowsRulesExtraTest {
     private val cols = 5
-    private fun at(r: Int, c: Int) = r * cols + c
-    private fun puzzle(pieces: List<ArrowPiece>, mirrors: Map<Int, Mirror> = emptyMap()) =
-        ArrowsPuzzle(cols, 5, pieces, mirrors)
+
+    private fun at(
+        r: Int,
+        c: Int,
+    ) = r * cols + c
+
+    private fun puzzle(
+        pieces: List<ArrowPiece>,
+        mirrors: Map<Int, Mirror> = emptyMap(),
+    ) = ArrowsPuzzle(cols, 5, pieces, mirrors)
+
     private fun state(
         p: ArrowsPuzzle,
         removed: Set<Int> = emptySet(),
         hearts: Int = STARTING_HEARTS,
         blockedId: Int = -1,
     ) = ArrowsGameState(p, removed, hearts, 1, GameMode.CASUAL, blockedId)
-    private fun arrow(id: Int, row: Int, col: Int, dir: Direction) =
-        ArrowPiece(id, listOf(at(row - dir.dRow, col - dir.dCol), at(row, col)), dir)
+
+    private fun arrow(
+        id: Int,
+        row: Int,
+        col: Int,
+        dir: Direction,
+    ) = ArrowPiece(id, listOf(at(row - dir.dRow, col - dir.dCol), at(row, col)), dir)
 
     @Test
     fun travelClearsWithFullRoute() {
@@ -62,10 +75,13 @@ class ArrowsRulesExtraTest {
     @Test
     fun travelMirrorRingDoesNotClearAndHasNoAdvance() {
         val piece = ArrowPiece(0, listOf(at(2, 0), at(2, 1)), Direction.UP)
-        val ring = mapOf(
-            at(1, 1) to Mirror.FORWARD, at(1, 3) to Mirror.BACK,
-            at(3, 3) to Mirror.FORWARD, at(3, 1) to Mirror.BACK,
-        )
+        val ring =
+            mapOf(
+                at(1, 1) to Mirror.FORWARD,
+                at(1, 3) to Mirror.BACK,
+                at(3, 3) to Mirror.FORWARD,
+                at(3, 1) to Mirror.BACK,
+            )
         val t = ArrowsRules.travel(state(puzzle(listOf(piece), ring)), piece)
         assertFalse(t.clears)
         assertEquals(0, t.advance)

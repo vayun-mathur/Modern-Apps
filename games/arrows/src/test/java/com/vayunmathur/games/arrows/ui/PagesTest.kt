@@ -13,10 +13,10 @@ import com.vayunmathur.games.arrows.R
 import com.vayunmathur.games.arrows.Route
 import com.vayunmathur.games.arrows.platform.ArrowsViewModel
 import com.vayunmathur.library.util.NavBackStack
+import com.vayunmathur.testsupport.awaitWithMainIdle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.setMain
-import com.vayunmathur.testsupport.awaitWithMainIdle
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -31,6 +31,7 @@ class PagesTest {
     @get:Rule val rule = createComposeRule()
     private val app get() = ApplicationProvider.getApplicationContext<Application>()
     private val ctx get() = ApplicationProvider.getApplicationContext<Context>()
+
     private fun str(id: Int) = ctx.getString(id)
 
     @BeforeTest fun setUp() {
@@ -44,7 +45,12 @@ class PagesTest {
             }
         }
         runCatching {
-            androidx.work.WorkManager.initialize(app, androidx.work.Configuration.Builder().build())
+            androidx.work.WorkManager.initialize(
+                app,
+                androidx.work.Configuration
+                    .Builder()
+                    .build(),
+            )
         }
     }
 
@@ -68,7 +74,10 @@ class PagesTest {
     // Step-bounded pumped wait (shared DeterministicAwait), not a
     // wall-clock deadline that CI contention can burn before the
     // work behind the condition runs.
-    private fun await(desc: String, cond: () -> Boolean) {
+    private fun await(
+        desc: String,
+        cond: () -> Boolean,
+    ) {
         awaitWithMainIdle(desc, maxSteps = 60_000, condition = cond)
     }
 
