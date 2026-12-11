@@ -2,6 +2,7 @@ package com.vayunmathur.backup.platform
 
 import android.Manifest
 import android.app.Application
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -14,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.vayunmathur.backup.R
 import com.vayunmathur.backup.data.BackendType
@@ -25,6 +27,7 @@ import com.vayunmathur.backup.data.files.FileBackupManager
 import com.vayunmathur.backup.domain.crypto.Bip39
 import com.vayunmathur.backup.domain.crypto.Crypto
 import com.vayunmathur.backup.platform.crypto.KeyManager
+import com.vayunmathur.library.log.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -51,7 +54,10 @@ data class BackupUiState(
 }
 
 /** ViewModel holding backup configuration, key state and one-shot UI messages. */
-class BackupViewModel(app: Application) : AndroidViewModel(app) {
+class BackupViewModel @JvmOverloads constructor(
+    app: Application,
+    private val savedStateHandle: SavedStateHandle? = null,
+) : AndroidViewModel(app) {
     private val config = BackupConfig(app)
     private val keyManager = KeyManager(app)
 
@@ -60,12 +66,21 @@ class BackupViewModel(app: Application) : AndroidViewModel(app) {
     /** Flips true once initial keystore and DataStore config state have loaded. */
     val hasLoaded: StateFlow<Boolean> = _hasLoaded.asStateFlow()
 
-    var state by mutableStateOf(BackupUiState())
+    var state by mutableStateOf(
+        BackupUiState(
+            generatedCode = savedStateHandle?.get<ArrayList<String>>(KEY_GENERATED_CODE).orEmpty(),
+        ),
+    )
         private set
 
     init {
         viewModelScope.launch {
-            val storedKey = withContext(Dispatchers.IO) { keyManager.hasMasterKey() }
+            val storedKey = runIo {
+                Bip39.warmUp()
+                keyManager.hasMasterKey()
+            }.onFailure { err ->
+                Log.error(TAG, "failed to probe master key during startup", err)
+            }.getOrDefault(false)
             var appliedInitialKey = false
             config.settings.collect { settings ->
                 state = state.copy(
@@ -82,7 +97,9 @@ class BackupViewModel(app: Application) : AndroidViewModel(app) {
     // --- Recovery code ---
 
     fun generateRecoveryCode() {
-        state = state.copy(generatedCode = Bip39.generate(), error = null, message = null)
+        val code = Bip39.generate()
+        savedStateHandle?.set(KEY_GENERATED_CODE, ArrayList(code))
+        state = state.copy(generatedCode = code, error = null, message = null)
     }
 
     /** Confirms the generated code (or a re-typed one) and derives + stores the master key. */
@@ -105,6 +122,7 @@ class BackupViewModel(app: Application) : AndroidViewModel(app) {
             }
             state = outcome.fold(
                 onSuccess = {
+                    savedStateHandle?.remove<ArrayList<String>>(KEY_GENERATED_CODE)
                     state.copy(
                         busy = false,
                         hasKey = true,
@@ -128,11 +146,15 @@ class BackupViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setSafBackend(treeUri: String) {
         viewModelScope.launch {
-            config.setSafBackend(treeUri)
-            if (config.settings.first().fileBackupEnabled) {
-                FileBackupWorker.schedule(getApplication(), BackendType.SAF)
-            }
-            state = state.copy(message = str(R.string.status_folder_selected), error = null)
+            runIo {
+                config.setSafBackend(treeUri)
+                if (config.settings.first().fileBackupEnabled) {
+                    FileBackupWorker.schedule(getApplication(), BackendType.SAF)
+                }
+            }.fold(
+                onSuccess = { state = state.copy(message = str(R.string.status_folder_selected), error = null) },
+                onFailure = { reportFailure(it) },
+            )
         }
     }
 
@@ -147,11 +169,15 @@ class BackupViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         viewModelScope.launch {
-            config.setWebDavBackend(trimmedUrl, user.trim(), password)
-            if (config.settings.first().fileBackupEnabled) {
-                FileBackupWorker.schedule(getApplication(), BackendType.WEBDAV)
-            }
-            state = state.copy(message = str(R.string.status_webdav_saved), error = null)
+            runIo {
+                config.setWebDavBackend(trimmedUrl, user.trim(), password)
+                if (config.settings.first().fileBackupEnabled) {
+                    FileBackupWorker.schedule(getApplication(), BackendType.WEBDAV)
+                }
+            }.fold(
+                onSuccess = { state = state.copy(message = str(R.string.status_webdav_saved), error = null) },
+                onFailure = { reportFailure(it) },
+            )
         }
     }
 
@@ -162,36 +188,51 @@ class BackupViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun setAppBackupEnabled(enabled: Boolean) {
-        viewModelScope.launch { config.setAppBackupEnabled(enabled) }
+        viewModelScope.launch {
+            runIo { config.setAppBackupEnabled(enabled) }
+                .onFailure { reportFailure(it) }
+        }
     }
 
     fun setFileBackupEnabled(enabled: Boolean) {
         viewModelScope.launch {
-            config.setFileBackupEnabled(enabled)
-            if (enabled) {
-                val backendType = config.settings.first().backendType
-                FileBackupWorker.schedule(getApplication(), backendType)
-            } else {
-                FileBackupWorker.cancel(getApplication())
-            }
+            runIo {
+                config.setFileBackupEnabled(enabled)
+                if (enabled) {
+                    val backendType = config.settings.first().backendType
+                    FileBackupWorker.schedule(getApplication(), backendType)
+                } else {
+                    FileBackupWorker.cancel(getApplication())
+                }
+            }.onFailure { reportFailure(it) }
         }
     }
 
     fun onFolderPicked(uri: Uri) {
-        val granted = runCatching {
-            getApplication<Application>().contentResolver.takePersistableUriPermission(
-                uri,
-                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
-            )
+        viewModelScope.launch {
+            val granted = runIo {
+                getApplication<Application>().contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                )
+            }
+            if (granted.isSuccess) {
+                setSafBackend(uri.toString())
+            } else {
+                state = state.copy(
+                    error = str(R.string.error_folder_permission),
+                    message = null,
+                )
+            }
         }
-        if (granted.isSuccess) {
-            setSafBackend(uri.toString())
-        } else {
-            state = state.copy(
-                error = str(R.string.error_folder_permission),
-                message = null,
-            )
-        }
+    }
+
+    fun onFolderPickerUnavailable() {
+        state = state.copy(error = str(R.string.error_folder_picker_unavailable), message = null)
+    }
+
+    fun onMediaPermissionsUnavailable() {
+        state = state.copy(error = str(R.string.error_permissions_unavailable), message = null)
     }
 
     fun onMediaPermissionsResult(grants: Map<String, Boolean>) {
@@ -253,33 +294,49 @@ class BackupViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    private fun reportFailure(err: Throwable) {
+        state = state.copy(
+            message = null,
+            error = err.message ?: str(R.string.error_operation_failed),
+        )
+    }
+
     private fun str(@StringRes id: Int): String = getApplication<Application>().getString(id)
 
     private fun quantityStr(@PluralsRes id: Int, count: Int): String =
         getApplication<Application>().resources.getQuantityString(id, count, count)
 
-    private suspend fun <T> runCancellableIo(block: suspend () -> T): Result<T> {
-        val outcome = try {
-            withContext(Dispatchers.IO) { runCatching { block() } }
+    private suspend fun <T> runIo(block: suspend () -> T): Result<T> {
+        val outcome = withContext(Dispatchers.IO) { runCatching { block() } }
+        outcome.exceptionOrNull()?.let { if (it is CancellationException) throw it }
+        return outcome
+    }
+
+    private suspend fun <T> runCancellableIo(block: suspend () -> T): Result<T> =
+        try {
+            runIo(block)
         } catch (ce: CancellationException) {
             state = state.copy(busy = false)
             throw ce
         }
-        outcome.exceptionOrNull()?.let {
-            if (it is CancellationException) {
-                state = state.copy(busy = false)
-                throw it
-            }
-        }
-        return outcome
-    }
 
     fun dismissMessages() {
         state = state.copy(message = null, error = null)
     }
 
-    /** SDK-scoped media permission sets for [BackupViewModel]. */
+    /** SDK-scoped media permission sets and guarded launcher helpers for [BackupViewModel]. */
     companion object {
+        private const val TAG = "BackupViewModel"
+        private const val KEY_GENERATED_CODE = "generated_code"
+
+        fun launchGuarded(onUnavailable: () -> Unit, launch: () -> Unit) {
+            try {
+                launch()
+            } catch (_: ActivityNotFoundException) {
+                onUnavailable()
+            }
+        }
+
         fun mediaPermissionsForSdk(): Array<String> =
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 arrayOf(

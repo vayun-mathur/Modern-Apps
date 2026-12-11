@@ -240,4 +240,31 @@ class BackupViewModelTest {
         assertNull(vm.state.message)
         assertEquals(BackendType.SAF, vm.state.settings.backendType)
     }
+
+    @Test fun generatedCodeSurvivesSavedStateHandleRecreationAndClearsOnConfirm() {
+        val handle = androidx.lifecycle.SavedStateHandle()
+        val first = BackupViewModel(app, handle)
+        first.generateRecoveryCode()
+        val generated = first.state.generatedCode
+        assertEquals(12, generated.size)
+
+        val recreated = BackupViewModel(app, handle)
+        assertEquals(generated, recreated.state.generatedCode)
+
+        recreated.confirmNewCode(generated); idle()
+        awaitState { recreated.state.hasKey }
+        assertTrue(recreated.state.generatedCode.isEmpty())
+        assertTrue(BackupViewModel(app, handle).state.generatedCode.isEmpty())
+    }
+
+    @Test fun unavailablePickersSurfaceErrors() {
+        val vm = vm(); idle()
+        vm.onFolderPickerUnavailable()
+        assertNotNull(vm.state.error)
+        assertNull(vm.state.message)
+        vm.dismissMessages()
+        vm.onMediaPermissionsUnavailable()
+        assertNotNull(vm.state.error)
+        assertNull(vm.state.message)
+    }
 }

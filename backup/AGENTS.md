@@ -21,7 +21,10 @@ _Install: ./install backup (dev by default)._
 **Gotchas:**
 - Onboarding ends when the ViewModel has key + destination, not via navigation — the stack follows the flag
 - Media-permission grant funnels straight into `backupFilesNow()`
-- Internet is used only for WebDAV remotes; everything else is offline
+- Internet is used only for WebDAV remotes (`TrustBundle.SYSTEM`, initialized in `MainActivity.onCreateBeforeContent()` and `BackendFactory.create()` for headless workers/transport); everything else is offline
+- `android:allowBackup="false"` and exclude-all `data_extraction_rules.xml`: Backup restores solely from the 12-word BIP-39 recovery code and never exports keystore prefs, WebDAV credentials, or decrypted `BackupRestore/` files
+- `ConfigurableBackupTransport` bridges synchronous Binder framework callbacks to suspend storage/DataStore calls through a single `runTransportBlocking` helper on `Dispatchers.IO`
+- `OnboardingScreen` and `DashboardScreen` switch to a two-column layout on `Expanded` widths (`isExpandedWidth()`) with `movableContentOf` panes and `rememberSaveable` / `SavedStateHandle` form persistence so inputs survive live fold/unfold, rotation, and process death
 - SAF blob writes are staged to a hidden `.tmp-` sibling and committed by rename (copy fallback when a provider cannot rename); a failed writer leaves the previous blob intact, and staging names never appear in `list()`
 
 ## Android XR (same APK on headsets)

@@ -86,7 +86,9 @@
     <string name="error_webdav_url_invalid">Use an http:// or https:// URL</string>
     <string name="status_webdav_saved">WebDAV destination saved</string>
     <string name="error_folder_permission">Folder lacks persistent read/write access</string>
+    <string name="error_folder_picker_unavailable">No folder picker available on this device</string>
     <string name="error_media_permission">Media permission required</string>
+    <string name="error_permissions_unavailable">Permission dialog unavailable on this device</string>
     <string name="status_backing_up">Backing up files…</string>
     <string name="status_restoring">Restoring files…</string>
     <plurals name="status_backed_up_files">

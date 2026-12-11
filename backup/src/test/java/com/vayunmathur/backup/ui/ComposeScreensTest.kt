@@ -1,16 +1,26 @@
 package com.vayunmathur.backup.ui
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.isHeading
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.unit.dp
 import com.vayunmathur.backup.data.BackendType
 import com.vayunmathur.backup.data.BackupSettings
 import com.vayunmathur.backup.platform.BackupUiState
@@ -182,5 +192,111 @@ class ComposeScreensTest {
         rule.onNodeWithText("WebDAV: https://h").assertIsDisplayed()
         rule.onNodeWithText("https://h").assertIsDisplayed()
         rule.onNodeWithText("bob").assertIsDisplayed()
+    }
+
+    @Test fun onboardingAndBackendFormsSurviveStateRestoration() {
+        val restoration = StateRestorationTester(rule)
+        restoration.setContent {
+            OnboardingScreen(
+                state = BackupUiState(),
+                onPickFolder = {},
+                onSetWebDav = { _, _, _ -> },
+                onGenerate = {},
+                onConfirmNew = {},
+                onRestoreWithCode = {},
+                onDismissMessages = {},
+            )
+        }
+        rule.onNodeWithText("WebDAV URL").performScrollTo().performTextInput("https://dav.example.com")
+        rule.onNodeWithText("Username").performScrollTo().performTextInput("alice")
+        rule.onNodeWithText("Restore existing").performScrollTo().performClick()
+        rule.onNodeWithText("12-word recovery code").performScrollTo().performTextInput("abandon ability able")
+
+        restoration.emulateSavedInstanceStateRestore()
+
+        rule.onNodeWithText("https://dav.example.com").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("alice").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("abandon ability able").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test fun dashboardSemanticsExposeHeadingsAndLiveRegions() {
+        rule.setContent {
+            DashboardScreen(
+                state = BackupUiState(error = "Storage full", message = "Retrying"),
+                onPickFolder = {},
+                onSetWebDav = { _, _, _ -> },
+                onAppBackupToggle = {},
+                onFileBackupToggle = {},
+                onBackupNow = {},
+                onRestoreNow = {},
+            )
+        }
+        rule.onNodeWithText("Status").assert(isHeading())
+        rule.onNodeWithText("What to back up").assert(isHeading())
+        rule.onNodeWithText("Backup destination").assert(isHeading())
+        rule.onNodeWithText("Storage full").assert(
+            SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Assertive),
+        )
+        rule.onNodeWithText("Retrying").assert(
+            SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite),
+        )
+    }
+
+    @org.robolectric.annotation.Config(qualifiers = "w1000dp-h900dp")
+    @Test fun wideBackendSectionRendersAllFields() {
+        rule.setContent {
+            Box(Modifier.width(600.dp)) {
+                BackendSection(
+                    settings = BackupSettings(BackendType.NONE),
+                    onPickFolder = {},
+                    onSetWebDav = { _, _, _ -> },
+                )
+            }
+        }
+        rule.onNodeWithText("Backup destination").assert(isHeading()).assertIsDisplayed()
+        rule.onNodeWithText("WebDAV URL").assertIsDisplayed()
+        rule.onNodeWithText("Username").assertIsDisplayed()
+        rule.onNodeWithText("Password").assertIsDisplayed()
+        rule.onNodeWithText("Save WebDAV").assertIsDisplayed()
+    }
+
+    @org.robolectric.annotation.Config(qualifiers = "w1000dp-h900dp")
+    @Test fun expandedDashboardShowsTwoColumnContentWithoutScroll() {
+        rule.setContent {
+            DashboardScreen(
+                state = BackupUiState(
+                    settings = BackupSettings(BackendType.SAF, safTreeUri = "content://tree/primary%3ABackups"),
+                ),
+                onPickFolder = {},
+                onSetWebDav = { _, _, _ -> },
+                onAppBackupToggle = {},
+                onFileBackupToggle = {},
+                onBackupNow = {},
+                onRestoreNow = {},
+            )
+        }
+        rule.onNodeWithText("Status").assertIsDisplayed()
+        rule.onNodeWithText("What to back up").assertIsDisplayed()
+        rule.onNodeWithText("Back up files now").assertIsDisplayed()
+        rule.onNodeWithText("Backup destination").assertIsDisplayed()
+        rule.onNodeWithText("Save WebDAV").assertIsDisplayed()
+    }
+
+    @org.robolectric.annotation.Config(qualifiers = "w1000dp-h900dp")
+    @Test fun expandedOnboardingShowsDestinationAndRecoverySideBySide() {
+        rule.setContent {
+            OnboardingScreen(
+                state = BackupUiState(),
+                onPickFolder = {},
+                onSetWebDav = { _, _, _ -> },
+                onGenerate = {},
+                onConfirmNew = {},
+                onRestoreWithCode = {},
+                onDismissMessages = {},
+            )
+        }
+        rule.onNodeWithText("Backup destination").assertIsDisplayed()
+        rule.onNodeWithText("Recovery code").assertIsDisplayed()
+        rule.onNodeWithText("Generate recovery code").assertIsDisplayed()
     }
 }

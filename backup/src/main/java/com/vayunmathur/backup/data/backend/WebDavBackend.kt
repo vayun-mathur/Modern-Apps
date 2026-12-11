@@ -65,7 +65,12 @@ class WebDavBackend(
         val prefix = mutableListOf<String>()
         for (seg in segments) {
             prefix.add(seg)
-            val resp = NetworkClient.execute(url(prefix), method = "MKCOL", headers = headers())
+            val resp = NetworkClient.execute(
+                url(prefix),
+                method = "MKCOL",
+                headers = headers(),
+                useSystemTrust = true,
+            )
             // 201 created; 405/301/200 tolerated as "already exists"; 409 is a
             // parent race and also tolerated. Anything else (401/403/500...) is
             // a real failure and must not be silently treated as success.
@@ -87,6 +92,7 @@ class WebDavBackend(
                 method = "PUT",
                 headers = headers("Content-Type" to "application/octet-stream"),
                 body = buffer.toByteArray(),
+                useSystemTrust = true,
             )
             if (!resp.isSuccess) throw IOException("WebDAV PUT $path failed: ${resp.status}")
         }
@@ -99,6 +105,7 @@ class WebDavBackend(
                 url(segments),
                 method = "GET",
                 headers = headers(),
+                useSystemTrust = true,
             )
             stream.use { input ->
                 checkGetStatus(status, path)
@@ -113,21 +120,22 @@ class WebDavBackend(
         }
     }
 
-    override suspend fun list(dir: String): List<String> {
+    override suspend fun list(dir: String): List<String> = withContext(Dispatchers.IO) {
         val targetUrl = url(dir)
         val resp = NetworkClient.execute(
             targetUrl,
             method = "PROPFIND",
             headers = headers("Depth" to "1", "Content-Type" to "application/xml"),
             body = PROPFIND_BODY,
+            useSystemTrust = true,
         )
-        if (resp.status == HTTP_NOT_FOUND) return emptyList()
+        if (resp.status == HTTP_NOT_FOUND) return@withContext emptyList()
         if (!resp.isSuccess && resp.status != HTTP_MULTI_STATUS) {
             throw IOException("WebDAV PROPFIND $dir failed: ${resp.status}")
         }
         val selfPath = targetUrl.toUri().path?.trimEnd('/') ?: ""
         val childPrefix = "$selfPath/"
-        return HREF_REGEX.findAll(resp.text)
+        HREF_REGEX.findAll(resp.text)
             .mapNotNull { normalizeHrefPath(it.groupValues[1]) }
             .filter { it.startsWith(childPrefix) }
             .map { it.removePrefix(childPrefix) }
@@ -139,7 +147,12 @@ class WebDavBackend(
     override suspend fun delete(path: String) {
         val segments = pathSegments(path)
         if (segments.isEmpty()) return
-        val resp = NetworkClient.execute(url(segments), method = "DELETE", headers = headers())
+        val resp = NetworkClient.execute(
+            url(segments),
+            method = "DELETE",
+            headers = headers(),
+            useSystemTrust = true,
+        )
         if (!resp.isSuccess && resp.status != HTTP_NOT_FOUND) {
             throw IOException("WebDAV DELETE $path failed: ${resp.status}")
         }
@@ -150,6 +163,7 @@ class WebDavBackend(
             url(path),
             method = "PROPFIND",
             headers = headers("Depth" to "0"),
+            useSystemTrust = true,
         )
         return when {
             resp.status == HTTP_MULTI_STATUS || resp.isSuccess -> true

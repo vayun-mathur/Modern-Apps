@@ -16,7 +16,9 @@ import com.vayunmathur.backup.data.files.FileBackupManager
 import com.vayunmathur.backup.domain.crypto.Crypto
 import com.vayunmathur.backup.platform.crypto.KeyManager
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 import java.security.GeneralSecurityException
 import java.util.concurrent.TimeUnit
 
@@ -31,16 +33,15 @@ class FileBackupWorker(
     params: WorkerParameters,
 ) : CoroutineWorker(context, params) {
 
-    override suspend fun doWork(): Result {
-        val config = BackupConfig(applicationContext)
-        val settings = config.settings.first()
-        if (!settings.fileBackupEnabled) return Result.success()
+    override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
+        runCatching {
+            val config = BackupConfig(applicationContext)
+            val settings = config.settings.first()
+            if (!settings.fileBackupEnabled) return@runCatching
+            val backend = BackendFactory.create(applicationContext, settings) ?: return@runCatching
+            val keyManager = KeyManager(applicationContext)
+            if (!keyManager.hasMasterKey()) return@runCatching
 
-        val backend = BackendFactory.create(applicationContext, settings) ?: return Result.success()
-        val keyManager = KeyManager(applicationContext)
-        if (!keyManager.hasMasterKey()) return Result.success()
-
-        return runCatching {
             val repo = BackupRepository(backend, Crypto(keyManager.getMasterKey()))
             FileBackupManager(applicationContext, repo).backupAll()
             config.setLastRun(System.currentTimeMillis())

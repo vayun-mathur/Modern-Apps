@@ -36,8 +36,13 @@
         android:name="com.vayunmathur.backup.OPEN_SETTINGS"
         android:protectionLevel="signature" />
 
+    <!--
+      allowBackup is false: Backup restores solely from the user's 12-word BIP-39 recovery code.
+      Excluding the app from Android cloud/D2D backup prevents recursive self-backup and avoids
+      exporting keystore-wrapped preferences, WebDAV credentials, or decrypted restored files.
+    -->
     <application
-        android:allowBackup="true"
+        android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"

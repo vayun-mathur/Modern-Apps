@@ -43,13 +43,21 @@ fun Navigation(viewModel: BackupViewModel) {
         ActivityResultContracts.RequestMultiplePermissions(),
     ) { grants -> viewModel.onMediaPermissionsResult(grants) }
     val mediaPermissionList = BackupViewModel.mediaPermissionsForSdk()
+    val launchFolderPicker: () -> Unit = {
+        BackupViewModel.launchGuarded(viewModel::onFolderPickerUnavailable) { folderPicker.launch(null) }
+    }
+    val launchMediaPermissions: () -> Unit = {
+        BackupViewModel.launchGuarded(viewModel::onMediaPermissionsUnavailable) {
+            mediaPermissions.launch(mediaPermissionList)
+        }
+    }
 
     MainNavigation(backStack) {
         entry<Route.Loading>(metadata = LoadingPage()) { BackupLoadingScreen() }
         entry<Route.Onboarding> {
             OnboardingScreen(
                 state = state,
-                onPickFolder = { folderPicker.launch(null) },
+                onPickFolder = launchFolderPicker,
                 onSetWebDav = viewModel::setWebDavBackend,
                 onGenerate = viewModel::generateRecoveryCode,
                 onConfirmNew = viewModel::confirmNewCode,
@@ -60,11 +68,11 @@ fun Navigation(viewModel: BackupViewModel) {
         entry<Route.Dashboard> {
             DashboardScreen(
                 state = state,
-                onPickFolder = { folderPicker.launch(null) },
+                onPickFolder = launchFolderPicker,
                 onSetWebDav = viewModel::setWebDavBackend,
                 onAppBackupToggle = viewModel::setAppBackupEnabled,
                 onFileBackupToggle = viewModel::setFileBackupEnabled,
-                onBackupNow = { mediaPermissions.launch(mediaPermissionList) },
+                onBackupNow = launchMediaPermissions,
                 onRestoreNow = viewModel::restoreFilesNow,
             )
         }

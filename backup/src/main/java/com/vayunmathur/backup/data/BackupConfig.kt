@@ -44,34 +44,36 @@ private val Context.backupDataStore by preferencesDataStore(
 )
 
 /** DataStore-backed persistence for [BackupSettings]. */
-class BackupConfig(private val context: Context) {
-    val settings: Flow<BackupSettings> = context.backupDataStore.data
+class BackupConfig(context: Context) {
+    private val appContext = context.applicationContext
+
+    val settings: Flow<BackupSettings> = appContext.backupDataStore.data
         .catch { err ->
             if (err is IOException) emit(emptyPreferences()) else throw err
         }
         .map { p ->
-        BackupSettings(
-            backendType = p[KEY_BACKEND]?.let { runCatching { BackendType.valueOf(it) }.getOrNull() }
-                ?: BackendType.NONE,
-            safTreeUri = p[KEY_SAF_URI],
-            webdavUrl = p[KEY_WEBDAV_URL] ?: "",
-            webdavUser = p[KEY_WEBDAV_USER] ?: "",
-            webdavPassword = p[KEY_WEBDAV_PASS] ?: "",
-            appBackupEnabled = (p[KEY_APP_ENABLED] ?: 0L) == 1L,
-            fileBackupEnabled = (p[KEY_FILE_ENABLED] ?: 0L) == 1L,
-            lastRun = p[KEY_LAST_RUN] ?: 0L,
-        )
-    }
+            BackupSettings(
+                backendType = p[KEY_BACKEND]?.let { runCatching { BackendType.valueOf(it) }.getOrNull() }
+                    ?: BackendType.NONE,
+                safTreeUri = p[KEY_SAF_URI],
+                webdavUrl = p[KEY_WEBDAV_URL] ?: "",
+                webdavUser = p[KEY_WEBDAV_USER] ?: "",
+                webdavPassword = p[KEY_WEBDAV_PASS] ?: "",
+                appBackupEnabled = (p[KEY_APP_ENABLED] ?: 0L) == 1L,
+                fileBackupEnabled = (p[KEY_FILE_ENABLED] ?: 0L) == 1L,
+                lastRun = p[KEY_LAST_RUN] ?: 0L,
+            )
+        }
 
     suspend fun setSafBackend(treeUri: String) {
-        context.backupDataStore.edit {
+        appContext.backupDataStore.edit {
             it[KEY_BACKEND] = BackendType.SAF.name
             it[KEY_SAF_URI] = treeUri
         }
     }
 
     suspend fun setWebDavBackend(url: String, user: String, password: String) {
-        context.backupDataStore.edit {
+        appContext.backupDataStore.edit {
             it[KEY_BACKEND] = BackendType.WEBDAV.name
             it[KEY_WEBDAV_URL] = url
             it[KEY_WEBDAV_USER] = user
@@ -80,19 +82,19 @@ class BackupConfig(private val context: Context) {
     }
 
     suspend fun setAppBackupEnabled(enabled: Boolean) {
-        context.backupDataStore.edit { it[KEY_APP_ENABLED] = if (enabled) 1L else 0L }
+        appContext.backupDataStore.edit { it[KEY_APP_ENABLED] = if (enabled) 1L else 0L }
     }
 
     suspend fun setFileBackupEnabled(enabled: Boolean) {
-        context.backupDataStore.edit { it[KEY_FILE_ENABLED] = if (enabled) 1L else 0L }
+        appContext.backupDataStore.edit { it[KEY_FILE_ENABLED] = if (enabled) 1L else 0L }
     }
 
     suspend fun setLastRun(epochMillis: Long) {
-        context.backupDataStore.edit { it[KEY_LAST_RUN] = epochMillis }
+        appContext.backupDataStore.edit { it[KEY_LAST_RUN] = epochMillis }
     }
 
     suspend fun clear() {
-        context.backupDataStore.edit { it.clear() }
+        appContext.backupDataStore.edit { it.clear() }
     }
 
     /** DataStore preference keys for [BackupConfig]. */

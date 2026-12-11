@@ -92,5 +92,6 @@ class BackupConfigTest {
         assertTrue(saf is SafBackend); assertNotNull(saf!!.displayName)
         val dav = BackendFactory.create(ctx, BackupSettings(BackendType.WEBDAV, webdavUrl = "https://dav.example.com/path/", webdavUser = "u", webdavPassword = "p"))
         assertTrue(dav is WebDavBackend); assertEquals("dav.example.com", dav!!.displayName)
+        assertEquals(com.vayunmathur.library.network.TrustBundle.SYSTEM, com.vayunmathur.library.network.NetworkClient.currentBundle)
     }
 }

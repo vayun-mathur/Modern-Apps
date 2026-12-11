@@ -190,9 +190,18 @@ class SafBackend(
     private fun childrenUri(parentDocId: String): Uri =
         DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, parentDocId)
 
-    private fun openOutput(uri: Uri): OutputStream? =
-        runCatching { resolver.openOutputStream(uri, "wt") }.getOrNull()
-            ?: runCatching { resolver.openOutputStream(uri, "w") }.getOrNull()
+    private fun openOutput(uri: Uri): OutputStream? {
+        val truncated = try {
+            resolver.openOutputStream(uri, "wt")
+        } catch (_: UnsupportedOperationException) {
+            null
+        } catch (_: IllegalArgumentException) {
+            null
+        } catch (_: IOException) {
+            null
+        }
+        return truncated ?: resolver.openOutputStream(uri, "w")
+    }
 
     private fun findChild(parentDocId: String, name: String): Child? {
         resolver.query(

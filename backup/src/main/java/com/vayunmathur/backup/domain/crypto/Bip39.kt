@@ -42,6 +42,11 @@ object Bip39 {
         return words
     }
 
+    /** Pre-loads the bundled wordlist and lookup map off the main thread. */
+    fun warmUp() {
+        wordIndex
+    }
+
     /** A fresh random 12-word recovery code. */
     fun generate(): List<String> =
         entropyToMnemonic(ByteArray(ENTROPY_BYTES).also { SecureRandom().nextBytes(it) })

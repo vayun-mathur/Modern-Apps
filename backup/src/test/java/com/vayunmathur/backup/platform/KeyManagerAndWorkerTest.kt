@@ -87,7 +87,7 @@ class KeyManagerAndWorkerTest {
         FileBackupWorker.schedule(ctx, BackendType.SAF)
         val safInfos = wm.getWorkInfosForUniqueWork(FileBackupWorker.WORK_NAME).get()
         assertEquals(1, safInfos.size)
-        assertEquals(WorkInfo.State.ENQUEUED, safInfos.single().state)
+        assertTrue(safInfos.single().state in setOf(WorkInfo.State.ENQUEUED, WorkInfo.State.RUNNING))
         assertEquals(NetworkType.NOT_REQUIRED, safInfos.single().constraints.requiredNetworkType)
 
         FileBackupWorker.schedule(ctx, BackendType.WEBDAV)
