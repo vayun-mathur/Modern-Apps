@@ -14,6 +14,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -62,7 +63,7 @@ fun TvSubscriptionsPage(
     val fetchProgress by ypvm.fetchProgress.collectAsState()
     val history by ypvm.historyVideos.collectAsState()
     val historyById = remember(history) { history.associate { it.id to it.progress } }
-    var selectedCategory by remember { mutableStateOf<String?>(null) }
+    var selectedCategory by rememberSaveable { mutableStateOf<String?>(null) }
     val latestSubs by remember(selectedCategory) { ypvm.subscriptionVideosFor(selectedCategory) }
         .collectAsState(initial = emptyList())
     val latestRows = rememberTvVideoRows(latestSubs, ypvm, historyById)

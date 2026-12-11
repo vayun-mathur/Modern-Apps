@@ -31,7 +31,7 @@ object TranscriptFetcher {
     suspend fun fetchTranscript(tracks: List<SubtitleTrack>): List<TranscriptCue>? {
         val track = preferredTrack(tracks) ?: return null
         return try {
-            val response = NetworkClient.performRequest(track.url, useSystemTrust = true)
+            val response = NetworkClient.performRequest(track.url)
             if (!response.isSuccess) {
                 Log.status(TAG, "Caption fetch failed with status ${response.status}")
                 return null
@@ -39,7 +39,10 @@ object TranscriptFetcher {
             VttParser.parse(response.body).takeIf { it.isNotEmpty() }
         } catch (e: CancellationException) {
             throw e
-        } catch (error: Exception) {
+        } catch (error: java.io.IOException) {
+            Log.status(TAG, "Caption fetch failed", error)
+            null
+        } catch (error: IllegalArgumentException) {
             Log.status(TAG, "Caption fetch failed", error)
             null
         }

@@ -15,6 +15,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -61,8 +62,8 @@ fun TvSearchPage(
     val results by ypvm.searchResults.collectAsState()
     val history by ypvm.historyVideos.collectAsState()
     val historyById = remember(history) { history.associate { it.id to it.progress } }
-    var fieldText by remember(query) { mutableStateOf(query) }
-    var submitted by remember { mutableStateOf(false) }
+    var fieldText by rememberSaveable(query) { mutableStateOf(query) }
+    var submitted by rememberSaveable { mutableStateOf(false) }
     val fieldFocus = remember { FocusRequester() }
     fun submit(text: String) {
         val trimmed = text.trim()

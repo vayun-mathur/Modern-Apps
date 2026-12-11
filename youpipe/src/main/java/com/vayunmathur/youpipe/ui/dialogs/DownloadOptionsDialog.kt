@@ -17,6 +17,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -97,11 +98,12 @@ internal fun DownloadOptionsDialogContent(
     onDismiss: () -> Unit,
     onDownload: (videoUrl: String, audioUrl: String?) -> Unit,
 ) {
-    var selectedVideoStream by remember(videoStreams) {
-        mutableStateOf(videoStreams.maxByOrNull { it.height } ?: videoStreams.first())
+    var selectedVideoUrl by rememberSaveable {
+        mutableStateOf((videoStreams.maxByOrNull { it.height } ?: videoStreams.first()).url)
     }
-    // Always highest quality opus for selected language in download as well
-    var selectedAudioStream by remember(audioStreams) { mutableStateOf(audioStreams.maxByOrNull { it.bitrate }) }
+    val selectedVideoStream = videoStreams.firstOrNull { it.url == selectedVideoUrl }
+        ?: videoStreams.maxByOrNull { it.height }
+        ?: videoStreams.first()
 
     val languageEntriesDownload = remember(audioStreams) {
         audioStreams.map { it.language to (it.displayName ?: it.language) }
@@ -109,8 +111,15 @@ internal fun DownloadOptionsDialogContent(
             .sortedBy { it.first }
     }
     val languages = languageEntriesDownload.map { it.first }
-    var selectedLanguage by remember(audioStreams) {
-        mutableStateOf(selectedAudioStream?.language ?: languages.firstOrNull() ?: "Default")
+    var selectedLanguage by rememberSaveable {
+        mutableStateOf(
+            audioStreams.maxByOrNull { it.bitrate }?.language ?: languages.firstOrNull() ?: "Default",
+        )
+    }
+    // Always highest quality opus for selected language in download as well
+    val selectedAudioStream = remember(audioStreams, selectedLanguage) {
+        audioStreams.filter { it.language == selectedLanguage }.maxByOrNull { it.bitrate }
+            ?: audioStreams.maxByOrNull { it.bitrate }
     }
 
     Dialog(onDismissRequest = onDismiss) {
@@ -124,7 +133,7 @@ internal fun DownloadOptionsDialogContent(
                 VideoQualityDropdown(
                     streams = videoStreams,
                     selected = selectedVideoStream,
-                    onSelect = { selectedVideoStream = it },
+                    onSelect = { selectedVideoUrl = it.url },
                     modifier = Modifier.fillMaxWidth(),
                 )
 
@@ -135,11 +144,7 @@ internal fun DownloadOptionsDialogContent(
                     AudioLanguageDropdown(
                         options = languageEntriesDownload,
                         selectedCode = selectedLanguage,
-                        onSelect = { code ->
-                            selectedLanguage = code
-                            selectedAudioStream = audioStreams.filter { it.language == code }
-                                .maxByOrNull { it.bitrate }
-                        },
+                        onSelect = { code -> selectedLanguage = code },
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -17,6 +18,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.image.ImageRequest
 import com.vayunmathur.library.image.compose.AsyncImage
@@ -41,27 +46,40 @@ fun VideoDetails(
     actions: VideoDetailActions,
     titleSharedKey: Any? = null,
 ) {
+    val goToChannelDescription = stringResource(R.string.tv_action_go_to_channel)
     Column {
         ListItem(modifier = Modifier, overlineContent = {}, supportingContent = {
             Text(state.byline)
         }, leadingContent = {
-            // Block behind the avatar: the placeholder while it loads, and the whole of it
-            // in a preview, where there is no network to load it from.
+            // 48dp accessible hit target centered around the 32dp circular avatar.
             Box(
-                Modifier.size(32.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .clickable { actions.openChannel() }
+                Modifier
+                    .size(48.dp)
+                    .clickable(role = Role.Button) { actions.openChannel() }
+                    .semantics {
+                        contentDescription = goToChannelDescription
+                        role = Role.Button
+                    },
+                contentAlignment = Alignment.Center,
             ) {
-                if (state.authorThumbnailURL.isNotEmpty()) {
-                    AsyncImage(
-                        model = ImageRequest.Builder(LocalContext.current)
-                            .data(state.authorThumbnailURL)
-                            .memoryCacheKey("author-thumb-${state.authorURL}")
-                            .build(),
-                        contentDescription = null,
-                        Modifier.fillMaxSize()
-                    )
+                // Block behind the avatar: the placeholder while it loads, and the whole of it
+                // in a preview, where there is no network to load it from.
+                Box(
+                    Modifier
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surfaceVariant),
+                ) {
+                    if (state.authorThumbnailURL.isNotEmpty()) {
+                        AsyncImage(
+                            model = ImageRequest.Builder(LocalContext.current)
+                                .data(state.authorThumbnailURL)
+                                .memoryCacheKey("author-thumb-${state.authorURL}")
+                                .build(),
+                            contentDescription = null,
+                            Modifier.fillMaxSize(),
+                        )
+                    }
                 }
             }
         }) {
@@ -73,17 +91,22 @@ fun VideoDetails(
         }
 
         if (state.originalTitle != null) {
-            Text(
-                text = stringResource(
-                    if (state.showingOriginalTitle) R.string.ai_show_honest_title
-                    else R.string.ai_show_original_title
-                ),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.primary,
+            Box(
                 modifier = Modifier
-                    .padding(horizontal = 16.dp)
-                    .clickable { actions.toggleOriginalTitle() },
-            )
+                    .heightIn(min = 48.dp)
+                    .clickable(role = Role.Button) { actions.toggleOriginalTitle() }
+                    .padding(horizontal = 16.dp),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                Text(
+                    text = stringResource(
+                        if (state.showingOriginalTitle) R.string.ai_show_honest_title
+                        else R.string.ai_show_original_title
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
         }
         if (state.noTranscriptNote) {
             Text(

@@ -19,6 +19,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.vayunmathur.library.image.ImageRequest
 import com.vayunmathur.library.image.compose.AsyncImage
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.tv.TvButton
 import com.vayunmathur.library.tv.TvDialog
 import com.vayunmathur.library.tv.TvMediaCard
@@ -77,7 +78,14 @@ internal fun probeTvWebView(): TvWebViewStatus {
         } else {
             TvWebViewStatus.Ready
         }
-    } catch (_: Exception) {
+    } catch (e: android.util.AndroidRuntimeException) {
+        Log.dev("TvVideo", "WebView probe failed", e)
+        TvWebViewStatus.Unavailable("missing")
+    } catch (e: SecurityException) {
+        Log.dev("TvVideo", "WebView probe failed", e)
+        TvWebViewStatus.Unavailable("missing")
+    } catch (e: IllegalStateException) {
+        Log.dev("TvVideo", "WebView probe failed", e)
         TvWebViewStatus.Unavailable("missing")
     }
 }

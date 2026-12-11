@@ -57,6 +57,7 @@ import androidx.tv.material3.Text
 import com.google.common.util.concurrent.MoreExecutors
 import com.vayunmathur.library.image.compose.AsyncImage
 import com.vayunmathur.library.image.ImageRequest
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.tv.TvButton
 import com.vayunmathur.library.tv.TvInitialFocus
 import com.vayunmathur.library.ui.FadeVisibility
@@ -92,7 +93,13 @@ internal fun TvPlayerControllerEffect(
                 future.get()
             } catch (_: java.util.concurrent.CancellationException) {
                 null
-            } catch (_: Exception) {
+            } catch (e: java.util.concurrent.ExecutionException) {
+                Log.error("TvPlayer", "MediaController connect failed", e)
+                AppMessages.show(playbackErrorMessage)
+                null
+            } catch (e: InterruptedException) {
+                Thread.currentThread().interrupt()
+                Log.error("TvPlayer", "MediaController connect interrupted", e)
                 AppMessages.show(playbackErrorMessage)
                 null
             }
@@ -184,6 +191,7 @@ internal fun TvPlayerTransportObserverEffect(
             }
 
             override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                Log.error("TvPlayer", "TV playback error", error)
                 if (playbackErrorMessage.isNotEmpty()) AppMessages.show(playbackErrorMessage)
             }
 

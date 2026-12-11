@@ -12,11 +12,15 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.youpipe.R
 import com.vayunmathur.youpipe.domain.AiSegment
 
 /**
@@ -39,16 +43,26 @@ fun VideoPlayerNotificationProgressBar(
     val bufferedFraction = if (duration > 0) bufferedPosition.toFloat() / duration else 0f
     val playedColor =
         if (isPlaying) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.55f)
-    // 28dp touch target around the 4dp visual bar so taps land without pixel-hunting.
+    val seekBarDescription = stringResource(R.string.cd_seek_bar)
+    // 48dp touch target around the 4dp visual bar so taps and TalkBack exploration land cleanly.
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(28.dp)
+            .height(48.dp)
             .semantics {
+                contentDescription = seekBarDescription
                 progressBarRangeInfo = ProgressBarRangeInfo(
                     current = currentPosition.toFloat(),
                     range = 0f..duration.toFloat().coerceAtLeast(1f),
                 )
+                setProgress { target ->
+                    if (duration > 0) {
+                        onSeekTo(target.toLong().coerceIn(0L, duration))
+                        true
+                    } else {
+                        false
+                    }
+                }
             }
             .pointerInput(duration, onSeekTo) {
                 detectTapGestures(

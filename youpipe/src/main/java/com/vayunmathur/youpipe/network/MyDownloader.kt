@@ -1,6 +1,7 @@
 package com.vayunmathur.youpipe.network
 
 import com.vayunmathur.library.network.NetworkClient
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.schabi.newpipe.extractor.downloader.Downloader
 import org.schabi.newpipe.extractor.downloader.Request
@@ -11,14 +12,17 @@ import org.schabi.newpipe.extractor.localization.Localization
 /**
  * YouPipe downloader – migrated from Ktor/OkHttp to Android-only NetworkClient.
  *
+ * NewPipe's Java [Downloader] contract is synchronous, whereas [NetworkClient] exposes
+ * suspending HTTP entry points. Each override bridges via [runBlocking] on [Dispatchers.IO],
+ * and all Kotlin extractor callers dispatch on [Dispatchers.IO] so the main thread is never
+ * blocked.
+ *
  * Non-streaming [execute] uses NetworkClient.performRequest (HttpURLConnection).
- * Streaming SABR transfers previously used a dedicated OkHttp sabrClient because
- * Ktor forced Content-Type: application/octet-stream. HttpURLConnection does NOT
- * force Content-Type when body is null, so [NetworkClient.performRequestInputStream]
- * is now sufficient and exposes true streaming InputStream with redirect follow.
+ * Streaming SABR transfers use [NetworkClient.performRequestInputStream], which exposes a true
+ * streaming InputStream with redirect follow and does not force Content-Type when body is null.
  */
 class MyDownloader : Downloader() {
-    override fun execute(request: Request): Response = runBlocking {
+    override fun execute(request: Request): Response = runBlocking(Dispatchers.IO) {
         val url = request.url
         val method = request.httpMethod
         val body = request.dataToSend
@@ -43,35 +47,29 @@ class MyDownloader : Downloader() {
         url: String,
         headers: Map<String, List<String>>?,
         localization: Localization?
-    ): StreamingResponse = runBlocking {
-        executeStreamingSync(url, "GET", headers, null, timeoutMs = null)
-    }
+    ): StreamingResponse = executeStreamingBlocking(url, "GET", headers, null, timeoutMs = null)
 
     override fun getStreaming(
         url: String,
         headers: Map<String, List<String>>?,
         localization: Localization?,
         timeoutMs: Long
-    ): StreamingResponse = runBlocking {
-        executeStreamingSync(url, "GET", headers, null, timeoutMs.coerceAtLeast(1))
-    }
+    ): StreamingResponse = executeStreamingBlocking(url, "GET", headers, null, timeoutMs.coerceAtLeast(1))
 
     override fun postStreaming(
         url: String,
         headers: Map<String, List<String>>?,
         dataToSend: ByteArray?,
         localization: Localization?
-    ): StreamingResponse = runBlocking {
-        executeStreamingSync(url, "POST", headers, dataToSend, timeoutMs = null)
-    }
+    ): StreamingResponse = executeStreamingBlocking(url, "POST", headers, dataToSend, timeoutMs = null)
 
-    private suspend fun executeStreamingSync(
+    private fun executeStreamingBlocking(
         url: String,
         method: String,
         headers: Map<String, List<String>>?,
         data: ByteArray?,
         timeoutMs: Long?
-    ): StreamingResponse {
+    ): StreamingResponse = runBlocking(Dispatchers.IO) {
         val hdr = mutableMapOf<String, MutableList<String>>()
         val hasUserAgent = headers?.keys?.any { it.equals("User-Agent", ignoreCase = true) } == true
         if (!hasUserAgent) {
@@ -89,7 +87,7 @@ class MyDownloader : Downloader() {
             body = data,
             timeoutMs = timeoutMs
         )
-        return StreamingResponse(code, respHeaders, stream)
+        StreamingResponse(code, respHeaders, stream)
     }
 
     private fun withDefaultHeaders(

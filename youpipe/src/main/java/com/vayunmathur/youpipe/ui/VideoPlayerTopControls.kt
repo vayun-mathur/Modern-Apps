@@ -1,23 +1,28 @@
 package com.vayunmathur.youpipe.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.Checkbox
@@ -36,8 +41,8 @@ import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.youpipe.R
 import com.vayunmathur.library.ui.R as UiR
-private fun Modifier.chipModifier(): Modifier =
-    background(Color.Black.copy(alpha = 0.5f), RoundedCornerShape(4.dp)).size(32.dp)
+private fun Modifier.chipPillBackground(): Modifier =
+    size(32.dp).background(Color.Black.copy(alpha = 0.5f), RoundedCornerShape(4.dp))
 
 /**
  * The row of picker chips drawn top-right over the video: quality, audio language,
@@ -75,24 +80,31 @@ internal fun VideoPlayerTopControls(
     isCasting: Boolean,
     onCastClick: () -> Unit,
 ) {
+    val qualityLabel = stringResource(R.string.label_quality)
+    val languageLabel = stringResource(R.string.language)
+    val captionsLabel = stringResource(R.string.label_captions)
+    val chaptersLabel = stringResource(R.string.tv_section_chapters)
+    val speedLabel = stringResource(R.string.label_speed)
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState())
-            .padding(16.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box {
             Surface(
                 onClick = { onVideoMenuExpandedChange(true) },
                 color = Color.Black.copy(alpha = 0.5f),
-                shape = RoundedCornerShape(4.dp)
+                shape = RoundedCornerShape(4.dp),
+                modifier = Modifier.semantics { contentDescription = qualityLabel },
             ) {
                 Row(modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     // Per user request: button shows only quality, codec only in dropdown
                     Text(text = currentVideoStream.quality, color = Color.White, style = MaterialTheme.typography.labelMedium)
-                    IconArrowDropDown(tint = Color.White)
+                    IconArrowDropDown(tint = Color.White, modifier = Modifier.clearAndSetSemantics {})
                 }
             }
             DropdownMenu(expanded = isVideoMenuExpanded, onDismissRequest = { onVideoMenuExpandedChange(false) }) {
@@ -111,7 +123,8 @@ internal fun VideoPlayerTopControls(
                     Surface(
                         onClick = { onLanguageMenuExpandedChange(true) },
                         color = Color.Black.copy(alpha = 0.5f),
-                        shape = RoundedCornerShape(4.dp)
+                        shape = RoundedCornerShape(4.dp),
+                        modifier = Modifier.semantics { contentDescription = languageLabel },
                     ) {
                         Row(modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                             val displayLabel = languageEntries.find { it.first == language }?.second ?: language
@@ -122,7 +135,7 @@ internal fun VideoPlayerTopControls(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
-                            IconArrowDropDown(tint = Color.White)
+                            IconArrowDropDown(tint = Color.White, modifier = Modifier.clearAndSetSemantics {})
                         }
                     }
                     DropdownMenu(expanded = isLanguageMenuExpanded, onDismissRequest = { onLanguageMenuExpandedChange(false) }) {
@@ -142,11 +155,12 @@ internal fun VideoPlayerTopControls(
                 Surface(
                     onClick = { onCaptionMenuExpandedChange(true) },
                     color = Color.Black.copy(alpha = 0.5f),
-                    shape = RoundedCornerShape(4.dp)
+                    shape = RoundedCornerShape(4.dp),
+                    modifier = Modifier.semantics { contentDescription = captionsLabel },
                 ) {
                     Row(modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(text = selectedSubtitle?.languageTag?.ifEmpty { stringResource(R.string.cc) } ?: stringResource(R.string.cc), color = Color.White, style = MaterialTheme.typography.labelMedium)
-                        IconArrowDropDown(tint = Color.White)
+                        IconArrowDropDown(tint = Color.White, modifier = Modifier.clearAndSetSemantics {})
                     }
                 }
                 DropdownMenu(expanded = isCaptionMenuExpanded, onDismissRequest = { onCaptionMenuExpandedChange(false) }) {
@@ -166,23 +180,24 @@ internal fun VideoPlayerTopControls(
 
         // Always visible, whether or not Cast is installed: an icon that appears only when
         // it would work is an icon nobody discovers.
-        IconButton(
-            onClick = onCastClick,
-            modifier = Modifier.chipModifier()
-        ) {
-            if (isCasting) {
-                IconCastConnected(tint = Color.White, modifier = Modifier.size(20.dp))
-            } else {
-                IconCast(tint = Color.White, modifier = Modifier.size(20.dp))
+        IconButton(onClick = onCastClick) {
+            Box(Modifier.chipPillBackground(), contentAlignment = Alignment.Center) {
+                if (isCasting) {
+                    IconCastConnected(tint = Color.White, modifier = Modifier.size(20.dp))
+                } else {
+                    IconCast(tint = Color.White, modifier = Modifier.size(20.dp))
+                }
             }
         }
 
         if (segments.isNotEmpty()) {
             IconButton(
                 onClick = { onChapterMenuVisibleChange(true) },
-                modifier = Modifier.chipModifier()
+                modifier = Modifier.semantics { contentDescription = chaptersLabel },
             ) {
-                IconList(tint = Color.White, modifier = Modifier.size(20.dp))
+                Box(Modifier.chipPillBackground(), contentAlignment = Alignment.Center) {
+                    IconList(tint = Color.White, modifier = Modifier.size(20.dp).clearAndSetSemantics {})
+                }
             }
         }
 
@@ -190,7 +205,8 @@ internal fun VideoPlayerTopControls(
             Surface(
                 onClick = { onSpeedMenuExpandedChange(true) },
                 color = Color.Black.copy(alpha = 0.5f),
-                shape = RoundedCornerShape(4.dp)
+                shape = RoundedCornerShape(4.dp),
+                modifier = Modifier.semantics { contentDescription = speedLabel },
             ) {
                 Row(modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -198,7 +214,7 @@ internal fun VideoPlayerTopControls(
                         color = Color.White,
                         style = MaterialTheme.typography.labelMedium
                     )
-                    IconArrowDropDown(tint = Color.White)
+                    IconArrowDropDown(tint = Color.White, modifier = Modifier.clearAndSetSemantics {})
                 }
             }
             DropdownMenu(expanded = isSpeedMenuExpanded, onDismissRequest = { onSpeedMenuExpandedChange(false) }) {
@@ -239,18 +255,21 @@ internal fun VideoPlayerTopControls(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable {
-                                onUnhookPitchChange(!unhookPitch)
-                                if (unhookPitch) onPitchChange(playbackSpeed)
-                            },
-                        verticalAlignment = Alignment.CenterVertically
+                            .heightIn(min = 48.dp)
+                            .toggleable(
+                                value = unhookPitch,
+                                role = Role.Checkbox,
+                                onValueChange = { checked ->
+                                    onUnhookPitchChange(checked)
+                                    if (!checked) onPitchChange(playbackSpeed)
+                                },
+                            ),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Checkbox(
                             checked = unhookPitch,
-                            onCheckedChange = {
-                                onUnhookPitchChange(it)
-                                if (!it) onPitchChange(playbackSpeed)
-                            },
+                            onCheckedChange = null,
+                            modifier = Modifier.padding(end = 8.dp),
                         )
                         Text(text = stringResource(R.string.playback_unhook_pitch), style = MaterialTheme.typography.bodyMedium)
                     }

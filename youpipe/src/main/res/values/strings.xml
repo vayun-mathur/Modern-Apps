@@ -323,7 +323,11 @@
     <string name="playback_unhook_pitch">Unhook pitch (may distort)</string>
     <!-- Player controls: button that resets tempo and pitch to default. Verb -->
     <!-- Player controls: content description for the lock-controls button shown in fullscreen. Verb phrase -->
+    <string name="cd_lock_controls">Lock player controls</string>
     <!-- Player controls: content description for the unlock button shown while controls are locked. Verb phrase -->
+    <string name="cd_unlock_controls">Unlock player controls</string>
+    <!-- Player controls: content description for the video seek bar. Verb phrase -->
+    <string name="cd_seek_bar">Seek video</string>
 
     <!-- Player section header in general settings. Noun -->
     <string name="label_player">Player</string>

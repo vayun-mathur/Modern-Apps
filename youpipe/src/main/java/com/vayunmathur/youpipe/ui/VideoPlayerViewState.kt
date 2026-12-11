@@ -13,6 +13,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -88,7 +89,7 @@ internal fun rememberVideoPlayerViewState(
     var isVideoMenuExpanded by isVideoMenuExpandedState
     val isLanguageMenuExpandedState = remember { mutableStateOf(false) }
     var isLanguageMenuExpanded by isLanguageMenuExpandedState
-    val isChapterMenuVisibleState = remember { mutableStateOf(false) }
+    val isChapterMenuVisibleState = rememberSaveable { mutableStateOf(false) }
     var isChapterMenuVisible by isChapterMenuVisibleState
     val isCaptionMenuExpandedState = remember { mutableStateOf(false) }
     var isCaptionMenuExpanded by isCaptionMenuExpandedState
@@ -102,7 +103,7 @@ internal fun rememberVideoPlayerViewState(
 
     // Lock hides all controls (and disables seek/speed gestures) so a fullscreen video can't be
     // disturbed by accidental touches, until the user taps the on-screen unlock button.
-    val isLockedState = remember { mutableStateOf(false) }
+    val isLockedState = rememberSaveable { mutableStateOf(false) }
     var isLocked by isLockedState
 
     // Desktop: hovering the player with a mouse keeps the controls up the way a finger

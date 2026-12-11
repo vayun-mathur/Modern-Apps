@@ -160,7 +160,9 @@ class PlaybackService : MediaSessionService() {
                 if (aUri.scheme == "sabr") {
                     audioItag = aUri.getQueryParameter("a")?.toIntOrNull() ?: 0
                 }
-            } catch (_: Exception) {}
+            } catch (e: IllegalArgumentException) {
+                Log.dev("YouPipeSabr", "Failed to parse audio itag from $rawAudioUri", e)
+            }
         }
         val info = SabrNgSessionStore.getExtractorInfo(videoId)
             ?: throw IllegalStateException("No SABR info available for $videoId")
@@ -234,13 +236,17 @@ class PlaybackService : MediaSessionService() {
                 out.filterIsInstance<androidx.media3.exoplayer.text.TextRenderer>().forEach { textRenderer ->
                     try {
                         textRenderer.experimentalSetLegacyDecodingEnabled(true)
-                    } catch (_: Exception) {}
+                    } catch (e: IllegalStateException) {
+                        Log.dev("YouPipeSubs", "Could not enable legacy text decoding", e)
+                    }
                 }
                 if (out.none { it.trackType == androidx.media3.common.C.TRACK_TYPE_TEXT }) {
                     val tr = androidx.media3.exoplayer.text.TextRenderer(output, outputLooper)
                     try {
                         tr.experimentalSetLegacyDecodingEnabled(true)
-                    } catch (_: Exception) {}
+                    } catch (e: IllegalStateException) {
+                        Log.dev("YouPipeSubs", "Could not enable legacy text decoding on fallback renderer", e)
+                    }
                     out.add(tr)
                 }
             }
@@ -293,9 +299,7 @@ class PlaybackService : MediaSessionService() {
             .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
             .build()
 
-        try {
-            Log.dev("YouPipeSubs", "Attempting to enable legacy text decoding")
-        } catch (_: Exception) {}
+        Log.dev("YouPipeSubs", "Attempting to enable legacy text decoding")
 
         val renderersFactory = buildRenderersFactory()
 
@@ -363,7 +367,8 @@ class PlaybackService : MediaSessionService() {
             Log.error("YouPipePlayer", "PlaybackService start suppressed in background", e)
             try {
                 stopSelf(startId)
-            } catch (_: Exception) {
+            } catch (stopError: IllegalStateException) {
+                Log.dev("YouPipePlayer", "stopSelf failed after suppressed start", stopError)
             }
             START_NOT_STICKY
         }
@@ -388,7 +393,9 @@ class PlaybackService : MediaSessionService() {
                 player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
                     .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true)
                     .build()
-            } catch (_: Exception) {}
+            } catch (e: IllegalStateException) {
+                Log.dev("YouPipePlayer", "Failed to disable video track on task removal", e)
+            }
             return
         }
         player?.let {

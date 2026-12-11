@@ -52,7 +52,8 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/youpipe/data/RecommendationImpression.kt
 - com/vayunmathur/youpipe/data/RecommendationStore.kt
 - com/vayunmathur/youpipe/data/AiLabelCache.kt — per-video AI labels (segments/clickbait/frame) in `files/ai_labels/`, keyed by SHA-256 of the video id; transcripts are not stored
-### intents/ — assistant IPC (read-only, local cache)
+### intents/ — validated launch & assistant IPC
+- com/vayunmathur/youpipe/intents/YouPipeLaunchIntent.kt — validated contract for `MainActivity` and its share aliases (`.ShareWatchLater`, `.SharePlaylist`): enforces `http`/`https` schemes, YouTube host allowlist, MIME type, and shared text bounds before routing
 - com/vayunmathur/youpipe/intents/GetSubscriptionsLatestIntent.kt — `youpipe_get_subscriptions_latest`: newest cached subscription videos (query/category filter, limit ≤10, titles ≤120 ch, metadata only — no transcripts/descriptions/playback); Room reads only, never triggers a refresh
 - com/vayunmathur/youpipe/intents/YouPipeAssistantShaping.kt — pure provider-side caps/clamps for both intents (DTOs in `library/intents/youpipe/`); guarded by the signature `ACCESS_YOUPIPE` permission
 ### nativeext/ — Rust extractor bridge

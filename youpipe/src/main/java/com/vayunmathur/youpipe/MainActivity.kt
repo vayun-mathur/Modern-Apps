@@ -9,7 +9,7 @@ import com.vayunmathur.library.util.DataStoreUtils
 import com.vayunmathur.library.util.OfflineAware
 import com.vayunmathur.library.xr.ui.SpatialAppHost
 import com.vayunmathur.youpipe.data.SubscriptionRepository
-import com.vayunmathur.youpipe.network.parseSharedVideoId
+import com.vayunmathur.youpipe.intents.YouPipeLaunchIntent
 import com.vayunmathur.youpipe.platform.DEFAULT_PAGE_KEY
 import com.vayunmathur.youpipe.platform.YouPipeViewModel
 import com.vayunmathur.youpipe.platform.YouPipeViewModelFactory
@@ -50,37 +50,20 @@ class MainActivity : MaActivity() {
      * user's chosen default page (see [DEFAULT_PAGE_KEY]), defaulting to Home. Read synchronously
      * here because this runs in [onCreate] before `setContent`.
      */
-    private fun resolveInitialBackStack(intent: Intent): List<Route> {
-        if (intent.action == Intent.ACTION_APPLICATION_PREFERENCES) {
-            return listOf(Route.Settings)
+    private fun resolveInitialBackStack(intent: Intent): List<Route> =
+        when (val launch = YouPipeLaunchIntent.fromIntent(intent, packageName)) {
+            YouPipeLaunchIntent.OpenSettings -> listOf(Route.Settings)
+            is YouPipeLaunchIntent.AddToWatchLater ->
+                listOf(Route.Home, Route.VideoPage(launch.videoId), Route.AddToWatchLater(launch.videoId))
+            is YouPipeLaunchIntent.AddToPlaylist -> listOf(
+                Route.Home,
+                Route.VideoPage(launch.videoId),
+                Route.AddToPlaylist(launch.videoId, includeWatchLater = false),
+            )
+            is YouPipeLaunchIntent.OpenVideo -> listOf(Route.Home, Route.VideoPage(launch.videoId))
+            YouPipeLaunchIntent.Default ->
+                defaultBackStack(DataStoreUtils.getInstance(this).getString(DEFAULT_PAGE_KEY))
         }
-        if (intent.action == Intent.ACTION_SEND && intent.type == "text/plain") {
-            val videoID = intent.getStringExtra(Intent.EXTRA_TEXT)?.let { parseSharedVideoId(it) }
-            if (videoID != null) {
-                return when (intent.component?.className) {
-                    "$packageName.ShareWatchLater" ->
-                        listOf(Route.Home, Route.VideoPage(videoID), Route.AddToWatchLater(videoID))
-                    "$packageName.SharePlaylist" ->
-                        listOf(
-                            Route.Home,
-                            Route.VideoPage(videoID),
-                            Route.AddToPlaylist(videoID, includeWatchLater = false),
-                        )
-                    else -> listOf(Route.Home, Route.VideoPage(videoID))
-                }
-            }
-        }
-        val uri = intent.data
-        // Total parse: watch, youtu.be, /shorts/, /live/ and /embed/ links route to the
-        // video; anything without an 11-char id (channel pages, playlists, garbage `v`
-        // params that used to crash videoURLtoID in onCreate) falls through to default.
-        if (uri != null) {
-            parseSharedVideoId(uri.toString())?.let { videoID ->
-                return listOf(Route.Home, Route.VideoPage(videoID))
-            }
-        }
-        return defaultBackStack(DataStoreUtils.getInstance(this).getString(DEFAULT_PAGE_KEY))
-    }
     override fun onPictureInPictureModeChanged(
         isInPictureInPictureMode: Boolean,
         newConfig: Configuration

@@ -21,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -78,7 +79,7 @@ fun PlaylistDetailPage(
     }
 
     val hapticFeedback = LocalHapticFeedback.current
-    val selectedIds = remember { mutableStateListOf<Long>() }
+    val selectedIds = rememberSaveable(saver = LongStateListSaver) { mutableStateListOf<Long>() }
     val isSelectionMode by remember { derivedStateOf { selectedIds.isNotEmpty() } }
     BackHandler(enabled = isSelectionMode) { selectedIds.clear() }
 

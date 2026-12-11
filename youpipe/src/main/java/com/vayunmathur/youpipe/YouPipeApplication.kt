@@ -2,15 +2,17 @@ package com.vayunmathur.youpipe
 
 import android.app.Application
 import com.vayunmathur.library.image.ImageLoader
+import com.vayunmathur.library.image.fetchers.HttpImageFetcher
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.network.NetworkClient
 import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.util.DataStoreUtils
-import com.vayunmathur.library.image.fetchers.HttpImageFetcher
 import com.vayunmathur.youpipe.network.MyDownloader
 import com.vayunmathur.youpipe.network.sabr.LocalDomPoTokenProvider
 import com.vayunmathur.youpipe.platform.youtubeLocalization
+import java.io.IOException
 import org.schabi.newpipe.extractor.NewPipe
+import org.schabi.newpipe.extractor.services.youtube.sabrng.exception.SabrProtocolException
 
 /** You Pipe Application: a application implementation for you pipe application. */
 class YouPipeApplication : Application() {
@@ -30,7 +32,9 @@ class YouPipeApplication : Application() {
         // shared image pipeline; the fetch function is built here from
         // NetworkClient so no library-to-library edge is needed (#884).
         ImageLoader.setDefault(
-            ImageLoader.Builder(this).remote { data, _ -> HttpImageFetcher.fetch(data, NetworkClient::getBytes) }.build(),
+            ImageLoader.Builder(this)
+                .remote { data, _ -> HttpImageFetcher.fetch(data, NetworkClient::getBytes) }
+                .build(),
         )
         appContext = applicationContext
         val language = DataStoreUtils.getInstance(this).getString("youtube_language").orEmpty()
@@ -42,9 +46,16 @@ class YouPipeApplication : Application() {
         Thread({
             try {
                 poTokenProvider.prewarmSessionPoToken()
-            } catch (_: Throwable) {
-                // Prewarm is best-effort; token minting will retry lazily on first use.
+            } catch (e: SabrProtocolException) {
+                Log.dev("YouPipeApp", "PO token prewarm skipped", e)
+            } catch (e: IOException) {
+                Log.dev("YouPipeApp", "PO token prewarm skipped", e)
+            } catch (e: IllegalStateException) {
+                Log.dev("YouPipeApp", "PO token prewarm skipped", e)
             }
-        }, "YoutubeSessionPoTokenPrewarmKick").start()
+        }, "YoutubeSessionPoTokenPrewarmKick").apply {
+            isDaemon = true
+            start()
+        }
     }
 }

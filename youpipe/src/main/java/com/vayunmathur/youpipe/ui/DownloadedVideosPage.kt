@@ -35,7 +35,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,8 +58,8 @@ fun DownloadedVideosPage(backStack: NavBackStack<Route>, youPipeViewModel: YouPi
     val activeDownloads by DownloadManager.activeDownloads.collectAsState()
     val downloads by youPipeViewModel.downloadedVideosByRecency.collectAsState()
 
-    var selectedIds by remember { mutableStateOf(setOf<Long>()) }
-    var selectedActiveIds by remember { mutableStateOf(setOf<Long>()) }
+    var selectedIds by rememberSaveable(stateSaver = LongSetSaver) { mutableStateOf(setOf<Long>()) }
+    var selectedActiveIds by rememberSaveable(stateSaver = LongSetSaver) { mutableStateOf(setOf<Long>()) }
     val isSelectionMode = selectedIds.isNotEmpty() || selectedActiveIds.isNotEmpty()
     BackHandler(enabled = isSelectionMode) {
         selectedIds = emptySet()

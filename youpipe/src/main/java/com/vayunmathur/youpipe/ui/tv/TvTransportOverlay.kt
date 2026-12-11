@@ -28,6 +28,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -242,13 +245,23 @@ private fun RowScope.TvControlUtilityActions(
     chrome: TvPlayerChrome, hasCaptions: Boolean, captionsOn: Boolean,
     onCaptions: () -> Unit, onSettings: () -> Unit,
 ) {
+    val watchLaterLabel = stringResource(R.string.playlist_watch_later)
+    val addToPlaylistLabel = stringResource(R.string.add_to_playlist)
     Row(
         Modifier.weight(1f),
         horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TvIconButton(onClick = chrome.onWatchLater, icon = { IconSchedule() })
-        TvIconButton(onClick = chrome.onSaveToPlaylist, icon = { IconList() })
+        TvIconButton(
+            onClick = chrome.onWatchLater,
+            modifier = Modifier.semantics { contentDescription = watchLaterLabel },
+            icon = { IconSchedule(modifier = Modifier.clearAndSetSemantics {}) },
+        )
+        TvIconButton(
+            onClick = chrome.onSaveToPlaylist,
+            modifier = Modifier.semantics { contentDescription = addToPlaylistLabel },
+            icon = { IconList(modifier = Modifier.clearAndSetSemantics {}) },
+        )
         if (hasCaptions) {
             TvCaptionsButton(on = captionsOn, onClick = onCaptions)
         }

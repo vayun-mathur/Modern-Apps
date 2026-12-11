@@ -1,5 +1,6 @@
 package com.vayunmathur.youpipe.ui
 
+import android.content.ActivityNotFoundException
 import androidx.annotation.OptIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -24,12 +25,16 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.compose.PlayerSurface
 import androidx.media3.ui.compose.SURFACE_TYPE_TEXTURE_VIEW
 import androidx.media3.ui.compose.material3.buttons.PlayPauseButton
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.ExternalIntents
 import com.vayunmathur.library.ui.FadeVisibility
 import com.vayunmathur.library.ui.IconButton
@@ -241,7 +246,13 @@ fun VideoPlayer(
                                     CastPlayback.close()
                                 } else {
                                     CastPlayback.markConnecting()
-                                    castPicker.launch(Unit)
+                                    try {
+                                        castPicker.launch(Unit)
+                                    } catch (e: ActivityNotFoundException) {
+                                        CastPlayback.close()
+                                        Log.error("YouPipePlayer", "Cast picker activity not found", e)
+                                        AppMessages.show(castFailedMessage)
+                                    }
                                 }
                         }
                     },
@@ -289,6 +300,7 @@ fun VideoPlayer(
             }
         }
 
+        val unlockControlsDescription = stringResource(R.string.cd_unlock_controls)
         FadeVisibility(visible = isLocked && isControlsVisible && !isPipMode) {
             Box(modifier = Modifier.fillMaxSize()) {
                 IconButton(
@@ -300,8 +312,12 @@ fun VideoPlayer(
                         .align(Alignment.Center)
                         .background(Color.Black.copy(alpha = 0.5f), androidx.compose.foundation.shape.CircleShape)
                         .size(56.dp)
+                        .semantics { contentDescription = unlockControlsDescription }
                 ) {
-                    IconLock(tint = Color.White, modifier = Modifier.size(28.dp))
+                    IconLock(
+                        tint = Color.White,
+                        modifier = Modifier.size(28.dp).clearAndSetSemantics {},
+                    )
                 }
             }
         }
@@ -317,26 +333,5 @@ fun VideoPlayer(
         }
     }
     }
-    }
-}
-
-/** Cast-request sizing, the casting panel and tempo formatting live in VideoPlayerCasting.kt. */
-
-/** How far one double-tap on either side of the player moves playback. */
-internal const val DOUBLE_TAP_SKIP_MS = 10_000L
-
-/**
- * Where a double-tap skip lands, given the position at tap time.
- *
- * Pure so it is unit-testable; the gesture handler reads the live player position and clamps here.
- * An unknown duration ([durationMs] <= 0, e.g. `C.TIME_UNSET`) means forward seeks are unbounded
- * and backward seeks still floor at zero.
- */
-internal fun doubleTapSeekTarget(currentPosition: Long, durationMs: Long, forward: Boolean): Long {
-    val end = durationMs.takeIf { it > 0 } ?: Long.MAX_VALUE
-    return if (forward) {
-        (currentPosition + DOUBLE_TAP_SKIP_MS).coerceAtMost(end)
-    } else {
-        (currentPosition - DOUBLE_TAP_SKIP_MS).coerceAtLeast(0L)
     }
 }

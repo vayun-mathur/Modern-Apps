@@ -291,8 +291,9 @@ class SharedWebViewRuntime private constructor(context: Context) {
             val settings = view.settings
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = false
-            // Android 18 (target 38) flips the default to false; attestation renders inline HTML only, never content://.
+            // Android 18 (target 38) flips the default to false; attestation renders inline HTML only.
             settings.allowContentAccess = false
+            settings.allowFileAccess = false
             settings.userAgentString = USER_AGENT
             settings.blockNetworkLoads = true
             if (WebViewFeature.isFeatureSupported(WebViewFeature.SAFE_BROWSING_ENABLE)) {
@@ -566,19 +567,10 @@ class SharedWebViewRuntime private constructor(context: Context) {
         @Volatile private var instance: SharedWebViewRuntime? = null
 
         @JvmStatic
-        fun get(context: Context): SharedWebViewRuntime {
-            var runtime = instance
-            if (runtime == null) {
-                synchronized(SharedWebViewRuntime::class.java) {
-                    runtime = instance
-                    if (runtime == null) {
-                        runtime = SharedWebViewRuntime(context)
-                        instance = runtime
-                    }
-                }
+        fun get(context: Context): SharedWebViewRuntime =
+            instance ?: synchronized(SharedWebViewRuntime::class.java) {
+                instance ?: SharedWebViewRuntime(context).also { instance = it }
             }
-            return runtime!!
-        }
 
         @JvmStatic
         fun warmUp(context: Context) {

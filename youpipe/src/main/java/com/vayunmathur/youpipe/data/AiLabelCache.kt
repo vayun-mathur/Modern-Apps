@@ -1,12 +1,15 @@
 package com.vayunmathur.youpipe.data
 
 import android.content.Context
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.youpipe.domain.AiSegment
 import com.vayunmathur.youpipe.domain.ClickbaitResult
 import com.vayunmathur.youpipe.domain.RepresentativeFrame
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import java.io.File
+import java.io.IOException
 import java.security.MessageDigest
 
 /**
@@ -40,15 +43,25 @@ class AiLabelCache(context: Context) {
     fun read(videoId: Long): AiLabels? = try {
         val file = fileFor(videoId)
         if (!file.exists()) null else json.decodeFromString<AiLabels>(file.readText())
-    } catch (_: Exception) {
+    } catch (e: IOException) {
+        Log.dev("AiLabelCache", "Failed to read cached AI labels", e)
+        null
+    } catch (e: SerializationException) {
+        Log.dev("AiLabelCache", "Failed to decode cached AI labels", e)
+        null
+    } catch (e: IllegalArgumentException) {
+        Log.dev("AiLabelCache", "Failed to decode cached AI labels", e)
         null
     }
 
     fun write(videoId: Long, labels: AiLabels) {
         try {
             fileFor(videoId).writeText(json.encodeToString(labels))
-        } catch (_: Exception) {
+        } catch (e: IOException) {
             // Caching is best-effort: analysis simply reruns next play.
+            Log.dev("AiLabelCache", "Failed to write cached AI labels", e)
+        } catch (e: SerializationException) {
+            Log.dev("AiLabelCache", "Failed to encode cached AI labels", e)
         }
     }
 }

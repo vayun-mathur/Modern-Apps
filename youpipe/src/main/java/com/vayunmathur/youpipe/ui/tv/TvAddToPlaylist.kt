@@ -9,9 +9,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -32,6 +34,7 @@ import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.youpipe.R
 import com.vayunmathur.youpipe.data.Playlist
 import com.vayunmathur.youpipe.data.PlaylistItem
+import com.vayunmathur.youpipe.ui.LongSetSaver
 import com.vayunmathur.youpipe.ui.VideoInfo
 import com.vayunmathur.youpipe.platform.YouPipeViewModel
 
@@ -70,8 +73,14 @@ fun TvAddToPlaylistPage(
     val membership = remember(allItems, videoID) {
         allItems.filter { it.videoItem.videoID == videoID }.map { it.playlistId }.toSet()
     }
-    var staged by remember(membership) { mutableStateOf(membership) }
-    var newName by remember { mutableStateOf("") }
+    var staged by rememberSaveable(videoID, stateSaver = LongSetSaver) { mutableStateOf(membership) }
+    var hasEditedStaged by rememberSaveable(videoID) { mutableStateOf(false) }
+    LaunchedEffect(membership) {
+        if (!hasEditedStaged) {
+            staged = membership
+        }
+    }
+    var newName by rememberSaveable { mutableStateOf("") }
     val watchLaterLabel = stringResource(R.string.playlist_watch_later)
 
     TvInitialFocus(closeFocus)
@@ -89,6 +98,7 @@ fun TvAddToPlaylistPage(
                 watchLaterLabel = watchLaterLabel, newName = newName,
                 onNewNameChange = { newName = it },
                 onToggle = { playlist, checked ->
+                    hasEditedStaged = true
                     staged = if (checked) staged - playlist.id else staged + playlist.id
                 },
                 onCreate = {
@@ -203,7 +213,7 @@ private fun TvNewPlaylistRow(
     onNewNameChange: (String) -> Unit,
     onCreate: () -> Unit,
 ) {
-    var nameOpen by remember { mutableStateOf(false) }
+    var nameOpen by rememberSaveable { mutableStateOf(false) }
     if (!nameOpen) {
         TvListRow(
             headline = stringResource(R.string.new_playlist),

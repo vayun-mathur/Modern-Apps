@@ -170,9 +170,9 @@ class DownloadWorker(context: Context, params: WorkerParameters) :
             }
         }
 
-        val aJob = input.audioUrl?.let { url ->
+        val aJob = if (input.audioUrl != null && audioFile != null) {
             async(Dispatchers.IO) {
-                downloadFileChunked(url, audioFile!!) { p ->
+                downloadFileChunked(input.audioUrl, audioFile) { p ->
                     val combined = synchronized(progressLock) {
                         audioP = p
                         (videoP * videoWeight) + (audioP * (1.0 - videoWeight))
@@ -180,6 +180,8 @@ class DownloadWorker(context: Context, params: WorkerParameters) :
                     DownloadManager.updateProgress(input.videoID, combined)
                 }
             }
+        } else {
+            null
         }
 
         vJob.await()

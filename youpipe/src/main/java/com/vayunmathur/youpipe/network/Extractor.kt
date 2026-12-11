@@ -4,7 +4,8 @@ import androidx.core.text.HtmlCompat
 import com.vayunmathur.youpipe.ui.ChannelInfo
 import com.vayunmathur.youpipe.ui.VideoInfo
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.schabi.newpipe.extractor.ServiceList
 import org.schabi.newpipe.extractor.stream.ContentAvailability
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
@@ -70,7 +71,8 @@ fun videoIDtoURL(id: Long): String = "https://www.youtube.com/watch?v=${decodeVi
  * it to the app's [Long] id. Returns null when no 11-char id can be found.
  */
 fun parseSharedVideoId(text: String): Long? {
-    val match = Regex("""(?:v=|/shorts/|/live/|/embed/|youtu\.be/)([A-Za-z0-9_-]{11})""").find(text)
+    val match = Regex("""(?:(?:^|[?&])v=|/shorts/|/live/|/embed/|youtu\.be/)([A-Za-z0-9_-]{11})""")
+        .find(text)
         ?: return null
     return runCatching { encodeVideoID(match.groupValues[1]) }.getOrNull()
 }
@@ -84,11 +86,11 @@ fun channelIDtoURL(id: String): String {
 }
 
 /** Full [VideoInfo] for one video, or null if it has no upload date (same rule as [toVideoInfo]). */
-suspend fun getVideoInfo(videoId: Long): VideoInfo? = coroutineScope {
+suspend fun getVideoInfo(videoId: Long): VideoInfo? = withContext(Dispatchers.IO) {
     val idString = decodeVideoID(videoId)
     val ex = ServiceList.YouTube.getStreamExtractor("https://www.youtube.com/watch?v=$idString")
     ex.fetchPage()
-    val uploadDate = ex.getUploadDate() ?: return@coroutineScope null
+    val uploadDate = ex.getUploadDate() ?: return@withContext null
     VideoInfo(
         ex.getName().decodeHtml(),
         videoId,
@@ -127,15 +129,15 @@ private fun nextChannelPage(
 }
 
 /** First page of the YouTube Trending kiosk, mapped to [VideoInfo]. */
-suspend fun getTrendingVideos(): List<VideoInfo> = coroutineScope {
+suspend fun getTrendingVideos(): List<VideoInfo> = withContext(Dispatchers.IO) {
     val ex = ServiceList.YouTube.getKioskList().getDefaultKioskExtractor()
-        ?: return@coroutineScope emptyList()
+        ?: return@withContext emptyList()
     ex.fetchPage()
     ex.getInitialPage().getItems().filterIsInstance<StreamInfoItem>().mapNotNull { it.toVideoInfo() }
 }
 
 /** First page of video results for [query], mapped to [VideoInfo]. */
-suspend fun searchVideos(query: String): List<VideoInfo> = coroutineScope {
+suspend fun searchVideos(query: String): List<VideoInfo> = withContext(Dispatchers.IO) {
     val ex = ServiceList.YouTube.getSearchExtractor(query)
     ex.fetchPage()
     ex.getInitialPage().getItems().filterIsInstance<StreamInfoItem>().mapNotNull { it.toVideoInfo() }
@@ -143,7 +145,7 @@ suspend fun searchVideos(query: String): List<VideoInfo> = coroutineScope {
 
 suspend fun getChannelInfo(channelId: String): ChannelInfo = getChannelInfoFromURL(channelIDtoURL(channelId))
 
-suspend fun getChannelInfoFromURL(url: String): ChannelInfo = coroutineScope {
+suspend fun getChannelInfoFromURL(url: String): ChannelInfo = withContext(Dispatchers.IO) {
     val ex = ServiceList.YouTube.getChannelExtractor(url)
     ex.fetchPage()
     ChannelInfo(

@@ -15,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -54,7 +55,7 @@ fun TvCreateCategoryPage(
     val subscriptions by ypvm.subscriptions.collectAsState()
     val categories by ypvm.subscriptionCategories.collectAsState()
     val categoryNames = categories.map { it.category }
-    var categoryName by remember(id) { mutableStateOf(id ?: "") }
+    var categoryName by rememberSaveable(id) { mutableStateOf(id ?: "") }
     val subscriptionsAlreadyInCategory by remember(id) {
         ypvm.subscriptionsInCategory(id ?: "")
     }.collectAsState(initial = emptyList())

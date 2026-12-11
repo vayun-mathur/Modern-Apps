@@ -1,5 +1,6 @@
 package com.vayunmathur.youpipe.ui
 
+import android.content.ActivityNotFoundException
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
@@ -7,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.LinkInteractionListener
 import androidx.compose.ui.text.SpanStyle
@@ -14,8 +16,11 @@ import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextDecoration
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.LocalTextStyle
 import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.R as UiR
+import com.vayunmathur.library.util.AppMessages
 
 private val UrlRegex = Regex("""(https?://\S+|www\.\S+)""")
 
@@ -52,6 +57,7 @@ fun LinkifiedText(
     val uriHandler = LocalUriHandler.current
     val linkColor = MaterialTheme.colorScheme.primary
     val contentColor = LocalContentColor.current
+    val noAppMessage = stringResource(UiR.string.no_app_found)
 
     // Fix: foundation BasicText does NOT resolve Color.Unspecified to LocalContentColor,
     // unlike Material3 Text. It falls back to Color.Black, making description/comments invisible
@@ -98,8 +104,12 @@ fun LinkifiedText(
                             linkInteractionListener = LinkInteractionListener {
                                 try {
                                     uriHandler.openUri(resolvedUrl)
-                                } catch (_: Exception) {
-                                    // Ignore failures to open URI (no browser, malformed URL, etc.)
+                                } catch (e: ActivityNotFoundException) {
+                                    Log.dev("YouPipeLinks", "Failed to open link $resolvedUrl", e)
+                                    AppMessages.show(noAppMessage)
+                                } catch (e: IllegalArgumentException) {
+                                    Log.dev("YouPipeLinks", "Failed to open link $resolvedUrl", e)
+                                    AppMessages.show(noAppMessage)
                                 }
                             },
                         ),

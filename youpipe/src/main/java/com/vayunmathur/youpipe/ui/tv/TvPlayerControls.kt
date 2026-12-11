@@ -28,6 +28,12 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
@@ -83,9 +89,17 @@ internal fun TvPlayerSeekBar(ypvm: YouPipeViewModel, focusRequester: FocusReques
                         .map { it.start.toFloat() / duration }
             }
         }
+        val seekBarDescription = stringResource(R.string.cd_seek_bar)
         Column(
             modifier
                 .fillMaxWidth()
+                .semantics {
+                    contentDescription = seekBarDescription
+                    progressBarRangeInfo = ProgressBarRangeInfo(
+                        current = position.toFloat(),
+                        range = 0f..duration.toFloat().coerceAtLeast(1f),
+                    )
+                }
                 .focusRequester(focusRequester)
                 .onFocusChanged {
                     focused = it.isFocused
@@ -132,9 +146,15 @@ internal fun TvPlayPauseButton(modifier: Modifier = Modifier) {
 /** The channel avatar as a round focusable button that opens the channel. */
 @Composable
 internal fun TvChannelAvatarButton(url: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val goToChannelDescription = stringResource(R.string.tv_action_go_to_channel)
     Surface(
         onClick = onClick,
-        modifier = modifier.size(52.dp),
+        modifier = modifier
+            .size(52.dp)
+            .semantics {
+                contentDescription = goToChannelDescription
+                role = Role.Button
+            },
         shape = ClickableSurfaceDefaults.shape(CircleShape),
         border = ClickableSurfaceDefaults.border(
             focusedBorder = Border(BorderStroke(3.dp, MaterialTheme.colorScheme.inverseSurface), shape = CircleShape),

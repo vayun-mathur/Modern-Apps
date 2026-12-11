@@ -53,7 +53,9 @@ internal fun VideoPlayerMediaItemEffect(
                 try {
                     val aUri = audio.url.toUri()
                     aUri.getQueryParameter("a")?.toIntOrNull()?.let { putInt("extra_audio_itag", it) }
-                } catch (_: Exception) {}
+                } catch (e: IllegalArgumentException) {
+                    Log.dev("YouPipeSabr", "Failed to parse audio itag from ${audio.url}", e)
+                }
             }
             metadataBuilder.setExtras(extras)
         }

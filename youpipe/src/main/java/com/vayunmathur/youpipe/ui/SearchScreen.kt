@@ -1,64 +1,45 @@
 package com.vayunmathur.youpipe.ui
 
 // SCAFFOLD SEARCH EXCEPTION: expandable Material3 SearchBar whose expanded overlay is the search-results/suggestions surface (see the raw-scaffold exception below)
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import com.vayunmathur.library.ui.EmptyState
-import com.vayunmathur.library.ui.ListItem
-import com.vayunmathur.library.ui.ListItemDefaults
-import com.vayunmathur.library.ui.MaterialTheme
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.ExpandedFullScreenSearchBar
 import androidx.compose.material3.SearchBar
 import androidx.compose.material3.rememberSearchBarState
-import com.vayunmathur.library.ui.AppScaffold
-import com.vayunmathur.library.ui.SearchBarDefaults
-import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.isExpandedWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.vayunmathur.library.image.compose.AsyncImage
-import com.vayunmathur.library.image.ImageRequest
-import com.vayunmathur.library.ui.invisibleClickable
-import com.vayunmathur.library.util.NavBackStack
-import com.vayunmathur.youpipe.R
+import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.R as UiR
-import com.vayunmathur.youpipe.Route
+import com.vayunmathur.library.ui.SearchBarDefaults
+import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.adaptiveGridCells
+import com.vayunmathur.library.ui.invisibleClickable
+import com.vayunmathur.library.ui.isExpandedWidth
+import com.vayunmathur.youpipe.R
 import com.vayunmathur.youpipe.platform.SearchActions
 import com.vayunmathur.youpipe.platform.SearchResultRow
 import com.vayunmathur.youpipe.platform.SearchUiState
-import com.vayunmathur.youpipe.platform.VideoRowState
-import com.vayunmathur.youpipe.platform.YouPipeViewModel
-import com.vayunmathur.youpipe.platform.resolveWatchUrl
-import com.vayunmathur.youpipe.platform.blockChannel
-import com.vayunmathur.youpipe.platform.boostChannel
-import com.vayunmathur.youpipe.platform.loadRecommendations
-import com.vayunmathur.youpipe.platform.pinChannel
-import com.vayunmathur.youpipe.platform.removeInterest
 import kotlinx.coroutines.launch
 
 
@@ -81,6 +62,15 @@ fun SearchScreen(
         scope.launch { searchBarState.animateToCollapsed() }
     }
 
+    // Process-death recovery: rememberTextFieldState restores the typed query even
+    // when a fresh ViewModel starts with an empty query. Seed the VM once rather than
+    // wiping the restored input.
+    LaunchedEffect(Unit) {
+        val restored = textFieldState.text.toString()
+        if (restored.isNotEmpty() && state.query.isEmpty()) {
+            actions.setSearchQuery(restored)
+        }
+    }
     // Text field -> ViewModel: forward edits. Keyed on the query too so the
     // comparison never goes stale; the guard drops the initial emission.
     LaunchedEffect(textFieldState, state.query) {
@@ -90,7 +80,7 @@ fun SearchScreen(
     }
     // ViewModel -> text field: reflect external query changes.
     LaunchedEffect(state.query) {
-        if (textFieldState.text.toString() != state.query) {
+        if (state.query.isNotEmpty() && textFieldState.text.toString() != state.query) {
             textFieldState.setTextAndPlaceCursorAtEnd(state.query)
         }
     }
@@ -124,17 +114,26 @@ fun SearchScreen(
                 state = searchBarState,
                 inputField = inputField,
             ) {
-                LazyColumn {
-                    if (state.results.isNotEmpty()) {
-                        items(state.results, key = {
-                            when (it) {
-                                is SearchResultRow.Video -> "v-${it.video.videoID}"
-                                is SearchResultRow.Channel -> "c-${it.channelID}"
-                            }
-                        }) { item ->
+                if (state.results.isNotEmpty() && isExpandedWidth()) {
+                    LazyVerticalGrid(
+                        columns = adaptiveGridCells(320.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        items(
+                            items = state.results,
+                            key = { searchResultKey(it) },
+                            span = { item ->
+                                when (item) {
+                                    is SearchResultRow.Channel -> GridItemSpan(maxLineSpan)
+                                    is SearchResultRow.Video -> GridItemSpan(1)
+                                }
+                            },
+                        ) { item ->
                             when (item) {
                                 is SearchResultRow.Video -> VideoRow(
                                     row = item.video,
+                                    vertical = true,
                                     modifier = Modifier.clickable {
                                         collapseSearch()
                                         actions.openVideo(item.video.videoID)
@@ -146,21 +145,46 @@ fun SearchScreen(
                                 }
                             }
                         }
-                    } else {
-                        items(state.suggestions, key = { it }) { suggestion ->
-                            Text(
-                                text = suggestion,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        textFieldState.setTextAndPlaceCursorAtEnd(suggestion)
-                                        actions.setSearchQuery(suggestion)
-                                        if (actions.submitSearch()) collapseSearch()
+                    }
+                } else {
+                    LazyColumn {
+                        if (state.results.isNotEmpty()) {
+                            items(state.results, key = { searchResultKey(it) }) { item ->
+                                when (item) {
+                                    is SearchResultRow.Video -> VideoRow(
+                                        row = item.video,
+                                        modifier = Modifier.clickable {
+                                            collapseSearch()
+                                            actions.openVideo(item.video.videoID)
+                                        },
+                                    )
+                                    is SearchResultRow.Channel -> ChannelRow(item) {
+                                        collapseSearch()
+                                        actions.openChannel(item.channelID)
                                     }
-                                    .padding(12.dp)
-                            )
+                                }
+                            }
+                        } else {
+                            items(state.suggestions, key = { it }) { suggestion ->
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 48.dp)
+                                        .clickable {
+                                            textFieldState.setTextAndPlaceCursorAtEnd(suggestion)
+                                            actions.setSearchQuery(suggestion)
+                                            if (actions.submitSearch()) collapseSearch()
+                                        }
+                                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                                    contentAlignment = Alignment.CenterStart,
+                                ) {
+                                    Text(
+                                        text = suggestion,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -215,4 +239,9 @@ fun SearchScreen(
             }
         }
     }
+}
+
+private fun searchResultKey(item: SearchResultRow): String = when (item) {
+    is SearchResultRow.Video -> "v-${item.video.videoID}"
+    is SearchResultRow.Channel -> "c-${item.channelID}"
 }

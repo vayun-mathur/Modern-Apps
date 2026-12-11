@@ -82,7 +82,7 @@ internal fun VideoPlayerControllerLifecycle(
             // If we were ever in PiP (including PiP closed -> background audio), don't stop the
             // ExoPlayer inside the service. Just release the controller connection. The service
             // will itself switch to audio-only when PiP is dismissed to save bandwidth.
-            val activity = try { context.findActivity() } catch (_: Exception) { null }
+            val activity = runCatching { context.findActivity() }.getOrNull()
             val keepPlaying = wasInPipMode || activity?.isInPictureInPictureMode == true
             if (keepPlaying) {
                 controller?.let {
@@ -91,7 +91,9 @@ internal fun VideoPlayerControllerLifecycle(
                         it.trackSelectionParameters = it.trackSelectionParameters.buildUpon()
                             .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true)
                             .build()
-                    } catch (_: Exception) {}
+                    } catch (e: IllegalStateException) {
+                        Log.dev("YouPipePlayer", "Failed to disable video track on dispose", e)
+                    }
                     it.release()
                 }
             } else {
@@ -142,7 +144,7 @@ internal fun VideoPlayerTransportObserver(
             }
             override fun onIsPlayingChanged(isPlayingNow: Boolean) {
                 CastPlayback.update { it.copy(playing = isPlayingNow) }
-                val activity = context.findActivity()
+                val activity = runCatching { context.findActivity() }.getOrNull() ?: return
                 val sourceRect = Rect()
                 activity.window.decorView.getGlobalVisibleRect(sourceRect)
                 activity.setPictureInPictureParams(PictureInPictureParams.Builder().apply {
@@ -166,7 +168,7 @@ internal fun VideoPlayerTransportObserver(
         onDispose {
             player.removeListener(listener)
             CastPlayback.detachPlayer(player)
-            val activity = context.findActivity()
+            val activity = runCatching { context.findActivity() }.getOrNull() ?: return@onDispose
             val sourceRect = Rect()
             activity.window.decorView.getGlobalVisibleRect(sourceRect)
             activity.setPictureInPictureParams(PictureInPictureParams.Builder().apply {

@@ -15,6 +15,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -101,7 +102,7 @@ fun VideoPage(
     val clickbaitEnabled by ypvm.clickbaitEnabled.collectAsState()
     val clickbaitCache by ypvm.clickbaitCache.collectAsState()
     val deArrowThumbs by ypvm.deArrowThumbnailCache.collectAsState()
-    var showOriginalTitle by remember(videoID) { mutableStateOf(false) }
+    var showOriginalTitle by rememberSaveable(videoID) { mutableStateOf(false) }
     val honestTitle = videoState.clickbait?.honestTitle
     val likelyClickbait = ypvm.isClickbaitScoreLikely(videoState.clickbait?.score ?: 0f)
     val useHonestTitle = clickbaitEnabled && likelyClickbait && honestTitle != null && !showOriginalTitle
@@ -143,14 +144,14 @@ fun VideoPage(
         }
     }
 
-    var isFullscreen by remember { mutableStateOf(false) }
+    var isFullscreen by rememberSaveable { mutableStateOf(false) }
     // Whether fullscreen was entered by rotating rather than by the button. Rotation-entered
     // fullscreen must leave the orientation unlocked, otherwise rotating back to portrait is
     // impossible and the only way out is the exit button.
-    var fullscreenFromRotation by remember { mutableStateOf(false) }
+    var fullscreenFromRotation by rememberSaveable { mutableStateOf(false) }
     // Set when the user leaves fullscreen while still holding the device in landscape, so that
     // auto-fullscreen doesn't immediately put them back. Cleared on the next portrait.
-    var autoFullscreenSuppressed by remember { mutableStateOf(false) }
+    var autoFullscreenSuppressed by rememberSaveable { mutableStateOf(false) }
 
     val configuration = LocalConfiguration.current
     // smallestScreenWidthDp is the shorter edge, so unlike a window size class it gives the same

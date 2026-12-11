@@ -83,7 +83,12 @@ class LocalDomPoTokenProvider(context: Context) : YoutubeSessionPoTokenProvider 
             if (!task.isDone || task.isCancelled) return
             val state = try {
                 task.get()
-            } catch (_: Exception) {
+            } catch (e: InterruptedException) {
+                Thread.currentThread().interrupt()
+                Log.dev(TAG, "Interrupted reading PO token state during invalidate", e)
+                return
+            } catch (e: ExecutionException) {
+                Log.dev(TAG, "Failed reading PO token state during invalidate", e)
                 return
             }
             initializationTask = null

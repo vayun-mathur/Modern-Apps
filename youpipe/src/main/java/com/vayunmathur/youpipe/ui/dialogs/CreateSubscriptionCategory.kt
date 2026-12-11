@@ -11,11 +11,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,6 +44,7 @@ import com.vayunmathur.youpipe.Route
 import com.vayunmathur.youpipe.data.Subscription
 import com.vayunmathur.youpipe.network.decodeHtml
 import com.vayunmathur.youpipe.platform.YouPipeViewModel
+import com.vayunmathur.youpipe.ui.LongSetSaver
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -80,8 +83,16 @@ internal fun CreateSubscriptionCategoryDialogContent(
     onSubmit: (name: String, selectedIds: List<Long>) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var categoryName by remember(editingId) { mutableStateOf(editingId ?: "") }
-    var selectedIds by remember(initialSelectedIds) { mutableStateOf(initialSelectedIds) }
+    var categoryName by rememberSaveable(editingId) { mutableStateOf(editingId ?: "") }
+    var selectedIds by rememberSaveable(editingId, stateSaver = LongSetSaver) {
+        mutableStateOf(initialSelectedIds)
+    }
+    var hasEditedSelection by rememberSaveable(editingId) { mutableStateOf(false) }
+    LaunchedEffect(initialSelectedIds) {
+        if (!hasEditedSelection) {
+            selectedIds = initialSelectedIds
+        }
+    }
     val trimmed = categoryName.trim()
     val context = LocalContext.current
 
@@ -117,6 +128,7 @@ internal fun CreateSubscriptionCategoryDialogContent(
                                 Checkbox(
                                     subscription.id in selectedIds,
                                     {
+                                        hasEditedSelection = true
                                         selectedIds = if (subscription.id in selectedIds) {
                                             selectedIds - subscription.id
                                         } else {

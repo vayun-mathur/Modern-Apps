@@ -2,6 +2,7 @@ package com.vayunmathur.youpipe.platform
 
 import android.app.Application
 import androidx.lifecycle.viewModelScope
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.util.DataStoreUtils
 import com.vayunmathur.youpipe.data.AiLabelCache
 import com.vayunmathur.youpipe.domain.AiCategories
@@ -46,6 +47,10 @@ private val aiCacheLock = Any()
 internal fun YouPipeViewModel.aiLabelCache(): AiLabelCache =
     synchronized(aiCacheLock) { aiLabelCacheByVm.getOrPut(this) { AiLabelCache(getApplication()) } }
 
+/** Non-blocking read of already-loaded AI models (never opens assets on the main thread). */
+internal fun YouPipeViewModel.cachedAiModels(): TrainedModels? =
+    synchronized(aiCacheLock) { aiModelsByVm[this] }
+
 /** The bundled trained models, loaded once per ViewModel; null when the asset is unusable. */
 fun YouPipeViewModel.aiModels(): TrainedModels? {
     synchronized(aiCacheLock) {
@@ -55,7 +60,8 @@ fun YouPipeViewModel.aiModels(): TrainedModels? {
         getApplication<Application>().assets.open("youpipe_ai.bin").use { stream ->
             TrainedModels.parse(stream.readBytes())
         }
-    } catch (_: Exception) {
+    } catch (e: java.io.IOException) {
+        Log.error("YouPipeAi", "Failed to load youpipe_ai.bin", e)
         null
     }
     synchronized(aiCacheLock) {
@@ -80,74 +86,76 @@ fun YouPipeViewModel.launchAiAnalysis(
         val cached = aiLabelCache().read(videoID)
         ensureActive()
         if (cached != null) {
-            videoStateMutable.update {
-                it.copy(
-                    sponsorSegments = cached.segments,
-                    clickbait = cached.clickbait,
-                    representativeFrame = cached.frame,
-                    hasTranscript = cached.hasTranscript,
-                    aiAnalyzed = true,
-                )
-            }
+            publishAiLabels(cached)
             return@launch
         }
         if (models == null) {
             videoStateMutable.update { it.copy(aiAnalyzed = true) }
             return@launch
         }
-        val durationMs = durationSeconds * 1000
-        val cues = if (aiSponsorEnabledNow()) {
-            TranscriptFetcher.fetchTranscript(subtitles)
-        } else {
-            null
-        }
+        val cues = if (aiSponsorEnabledNow()) TranscriptFetcher.fetchTranscript(subtitles) else null
         ensureActive()
-        val chapterPairs = chapters.map { it.time to it.title }
-        val chapterPreviews = chapters.map { it.time to it.previewURL }
-        val labels = if (cues != null) {
-            val segments = SponsorSegmentDetector.detect(models, cues, durationMs)
-            val generated = TitleGenerator.generate(models, title, chapterPairs, cues, segments, durationMs)
-            AiLabelCache.AiLabels(
-                segments = segments,
-                clickbait = ClickbaitResult(
-                    score = ClickbaitAnalyzer.scoreTitle(models, title),
-                    honestTitle = generated
-                        ?: ClickbaitAnalyzer.honestTitle(models, chapterPairs, cues, segments, durationMs),
-                ),
-                frame = FramePicker.pick(chapterPairs, chapterPreviews, segments, durationMs),
-                hasTranscript = true,
-            )
-        } else {
-            // No captions: chapters are the only timed text available. Their
-            // titles still yield a generated/honest title and a real frame,
-            // but no sponsor reads are claimed.
-            val pseudoCues = chapters.map {
-                TranscriptCue(it.time.toLong(), it.time.toLong() + 5_000, it.title)
-            }
-            val segments = SponsorSegmentDetector.detect(models, pseudoCues, durationMs)
-                .filter { it.category != AiCategories.SPONSOR }
-            AiLabelCache.AiLabels(
-                segments = segments,
-                clickbait = ClickbaitResult(
-                    score = ClickbaitAnalyzer.scoreTitle(models, title),
-                    honestTitle = ClickbaitAnalyzer.honestTitle(models, chapterPairs, emptyList(), segments, durationMs),
-                ),
-                frame = FramePicker.pick(chapterPairs, chapterPreviews, segments, durationMs),
-                hasTranscript = false,
-            )
-        }
+        val labels = computeAiLabels(models, cues, chapters, durationSeconds * 1000, title)
         aiLabelCache().write(videoID, labels)
         ensureActive()
-        videoStateMutable.update {
-            it.copy(
-                sponsorSegments = labels.segments,
-                clickbait = labels.clickbait,
-                representativeFrame = labels.frame,
-                hasTranscript = labels.hasTranscript,
-                aiAnalyzed = true,
-            )
-        }
+        publishAiLabels(labels)
     }
+}
+
+private fun YouPipeViewModel.publishAiLabels(labels: AiLabelCache.AiLabels) {
+    videoStateMutable.update {
+        it.copy(
+            sponsorSegments = labels.segments,
+            clickbait = labels.clickbait,
+            representativeFrame = labels.frame,
+            hasTranscript = labels.hasTranscript,
+            aiAnalyzed = true,
+        )
+    }
+}
+
+private fun computeAiLabels(
+    models: TrainedModels,
+    cues: List<TranscriptCue>?,
+    chapters: List<VideoChapter>,
+    durationMs: Long,
+    title: String,
+): AiLabelCache.AiLabels {
+    val chapterPairs = chapters.map { it.time to it.title }
+    val chapterPreviews = chapters.map { it.time to it.previewURL }
+    if (cues != null) {
+        val segments = SponsorSegmentDetector.detect(models, cues, durationMs)
+        val generated = TitleGenerator.generate(models, title, chapterPairs, cues, segments, durationMs)
+        return AiLabelCache.AiLabels(
+            segments = segments,
+            clickbait = ClickbaitResult(
+                score = ClickbaitAnalyzer.scoreTitle(models, title),
+                honestTitle = generated
+                    ?: ClickbaitAnalyzer.honestTitle(models, chapterPairs, cues, segments, durationMs),
+            ),
+            frame = FramePicker.pick(chapterPairs, chapterPreviews, segments, durationMs),
+            hasTranscript = true,
+        )
+    }
+    // No captions: chapters are the only timed text available. Their titles still yield
+    // a generated/honest title and a real frame, but no sponsor reads are claimed.
+    val pseudoCues = chapters.map {
+        TranscriptCue(it.time.toLong(), it.time.toLong() + 5_000, it.title)
+    }
+    val segments = SponsorSegmentDetector.detect(models, pseudoCues, durationMs)
+        .filter { it.category != AiCategories.SPONSOR }
+    val honestTitle = ClickbaitAnalyzer.honestTitle(
+        models, chapterPairs, emptyList(), segments, durationMs,
+    )
+    return AiLabelCache.AiLabels(
+        segments = segments,
+        clickbait = ClickbaitResult(
+            score = ClickbaitAnalyzer.scoreTitle(models, title),
+            honestTitle = honestTitle,
+        ),
+        frame = FramePicker.pick(chapterPairs, chapterPreviews, segments, durationMs),
+        hasTranscript = false,
+    )
 }
 
 private suspend fun YouPipeViewModel.aiSponsorEnabledNow(): Boolean =

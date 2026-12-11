@@ -42,6 +42,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -431,6 +432,7 @@ class YouPipeViewModel(
                 val channelVideos = mutableListOf<VideoInfo>()
                 val seenVideoIds = HashSet<Long>()
                 getChannelVideos(info.channelID).forEach { video ->
+                    ensureActive()
                     if (hidePaid && video.isPaid) return@forEach
                     if (!seenVideoIds.add(video.videoID)) return@forEach
                     channelVideos.add(video)
@@ -498,13 +500,13 @@ class YouPipeViewModel(
     /** Per-video DeArrow thumbnail URLs for rows and watch pages (titles stay AI-generated). */
     val deArrowThumbnailCache: StateFlow<Map<Long, String?>> = deArrowThumbnailCacheMutable.asStateFlow()
 
-    /** Whether [score] clears the trained clickbait threshold. */
+    /** Whether [score] clears the trained clickbait threshold (non-blocking cache read). */
     fun isClickbaitScoreLikely(score: Float): Boolean =
-        aiModels()?.let { score >= it.clickbaitThreshold() } ?: false
+        cachedAiModels()?.let { score >= it.clickbaitThreshold() } ?: false
 
-    /** Whether [title] scores as likely clickbait under the trained model. */
+    /** Whether [title] scores as likely clickbait under the trained model (non-blocking cache read). */
     fun isClickbaitTitleLikely(title: String): Boolean =
-        aiModels()?.let {
+        cachedAiModels()?.let {
             com.vayunmathur.youpipe.domain.ClickbaitAnalyzer.isLikelyClickbait(it, title)
         } ?: false
 
@@ -652,6 +654,7 @@ class YouPipeViewModel(
             }
         }
         viewModelScope.launch(Dispatchers.IO) {
+            aiModels()
             val cutoff = Clock.System.now() - 30.days
             repository.recommendationStore.deleteCachedRelatedOlderThan(cutoff)
             repository.recommendationStore.deleteRecommendationImpressionsOlderThan(cutoff)

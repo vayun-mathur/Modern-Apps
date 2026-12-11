@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -36,7 +37,7 @@ fun TvCreatePlaylistPage(
     ypvm: YouPipeViewModel,
 ) {
     val allPlaylists by ypvm.playlists.collectAsStateWithLifecycle()
-    var name by remember { mutableStateOf("") }
+    var name by rememberSaveable { mutableStateOf("") }
     val createFocus = remember { FocusRequester() }
 
     val canCreate = name.isNotBlank() && allPlaylists.none { it.name == name.trim() }

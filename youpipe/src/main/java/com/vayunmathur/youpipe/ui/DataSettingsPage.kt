@@ -1,6 +1,8 @@
 package com.vayunmathur.youpipe.ui
 
+import android.content.ActivityNotFoundException
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,11 +15,14 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.LinearProgressIndicator
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
+import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.SettingsRow
 import com.vayunmathur.library.ui.SettingsSection
+import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.youpipe.R
 import com.vayunmathur.youpipe.Route
@@ -49,43 +54,53 @@ fun DataSettingsPage(
         if (uri != null) ypvm.importNewPipe(uri)
     }
 
+    val noAppMessage = stringResource(UiR.string.no_app_found)
+    fun launchPicker(launcher: ActivityResultLauncher<String>, input: String) {
+        try {
+            launcher.launch(input)
+        } catch (e: ActivityNotFoundException) {
+            Log.error("DataSettingsPage", "No file picker available for $input", e)
+            AppMessages.show(noAppMessage)
+        }
+    }
+
     AppScaffold(
         title = stringResource(R.string.settings_data),
         backStack = backStack,
         isRefreshing = isLoading,
     ) { padding ->
         Column(
-                Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .verticalScroll(rememberScrollState())
-            ) {
-                if (isLoading) LinearProgressIndicator({ progress }, modifier = Modifier.fillMaxWidth())
-                SettingsSection(title = stringResource(R.string.title_history)) {
-                    SettingsRow(
-                        title = stringResource(R.string.clear_history),
-                        onClick = { backStack.add(Route.ClearHistoryDialog) },
-                    )
-                }
-                SettingsSection(title = stringResource(R.string.label_backup_restore)) {
-                    SettingsRow(
-                        title = stringResource(R.string.label_export_youpipe),
-                        onClick = { exportLauncher.launch("youpipe_subscriptions.json") },
-                    )
-                    SettingsRow(
-                        title = stringResource(R.string.label_restore_youpipe),
-                        onClick = { restoreLauncher.launch("application/json") },
-                    )
-                    SettingsRow(
-                        title = stringResource(R.string.label_import_newpipe),
-                        onClick = { newPipeLauncher.launch("application/json") },
-                    )
-                    SettingsRow(
-                        title = stringResource(R.string.label_import_youtube),
-                        onClick = { youtubeLauncher.launch("application/zip") },
-                    )
-                }
+            Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState()),
+        ) {
+            if (isLoading) LinearProgressIndicator({ progress }, modifier = Modifier.fillMaxWidth())
+            SettingsSection(title = stringResource(R.string.title_history)) {
+                SettingsRow(
+                    title = stringResource(R.string.clear_history),
+                    onClick = { backStack.add(Route.ClearHistoryDialog) },
+                )
             }
+            SettingsSection(title = stringResource(R.string.label_backup_restore)) {
+                SettingsRow(
+                    title = stringResource(R.string.label_export_youpipe),
+                    onClick = { launchPicker(exportLauncher, "youpipe_subscriptions.json") },
+                )
+                SettingsRow(
+                    title = stringResource(R.string.label_restore_youpipe),
+                    onClick = { launchPicker(restoreLauncher, "application/json") },
+                )
+                SettingsRow(
+                    title = stringResource(R.string.label_import_newpipe),
+                    onClick = { launchPicker(newPipeLauncher, "application/json") },
+                )
+                SettingsRow(
+                    title = stringResource(R.string.label_import_youtube),
+                    onClick = { launchPicker(youtubeLauncher, "application/zip") },
+                )
+            }
+        }
     }
 
 }

@@ -1,39 +1,22 @@
 package com.vayunmathur.youpipe.ui
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import com.vayunmathur.library.ui.LinearProgressIndicator
-import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.AppScaffold
-import com.vayunmathur.library.ui.adaptiveGridCells
-import com.vayunmathur.library.ui.isExpandedWidth
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.LinearProgressIndicator
+import com.vayunmathur.library.ui.adaptiveGridCells
 import com.vayunmathur.library.ui.invisibleClickable
-import com.vayunmathur.library.util.NavBackStack
-import com.vayunmathur.youpipe.Route
+import com.vayunmathur.library.ui.isExpandedWidth
 import com.vayunmathur.youpipe.platform.SubscriptionFeedActions
 import com.vayunmathur.youpipe.platform.SubscriptionFeedUiState
-import com.vayunmathur.youpipe.platform.YouPipeViewModel
 
 private const val SKELETON_ROW_COUNT = 8
 
@@ -43,15 +26,23 @@ fun SubscriptionVideosScreen(
     actions: SubscriptionFeedActions,
 ) {
     AppScaffold(topBar = {}) { paddingValues ->
-        if (isExpandedWidth() && !state.isLoading && state.fetchProgress !in 0f..1f) {
+        if (isExpandedWidth() && !state.isLoading) {
             // Desktop: the feed fills the window with an adaptive grid instead of
-            // stretching one column across it. Loading states stay a list below.
+            // stretching one column across it. Any active refresh bar spans full width.
             LazyVerticalGrid(
                 columns = adaptiveGridCells(320.dp),
                 modifier = Modifier.padding(paddingValues),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                if (state.fetchProgress in 0f..1f) {
+                    item(key = "fetch-progress", span = { GridItemSpan(maxLineSpan) }) {
+                        LinearProgressIndicator(
+                            { state.fetchProgress },
+                            modifier = Modifier.fillMaxWidth().padding(16.dp),
+                        )
+                    }
+                }
                 items(state.videos, key = { it.videoID }) { row ->
                     FeedVideoRow(
                         row = row,
