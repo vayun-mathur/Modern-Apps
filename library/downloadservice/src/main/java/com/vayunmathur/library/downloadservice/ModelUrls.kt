@@ -11,7 +11,8 @@ import java.io.File
  *
  * Mirror contents (path = file served under MIRROR_BASE):
  *   models/gemma4/gemma4_text.maml, gemma4_embed.maml, gemma4_head.maml,
- *     gemma4_vision.maml, gemma4_audio.maml, gemma4_tokenizer.spm1
+ *     gemma4_vision.maml, gemma4_audio.maml, gemma4_prefix.kv,
+ *     gemma4_tokenizer.spm1
  */
 object ModelUrls {
     const val MIRROR_BASE = "https://data.maproj.org/models/"
@@ -54,6 +55,12 @@ object ModelUrls {
                 "Audio Tower",
                 "be3ac4f968835fa257291f0845be642750f71e63e197a6e199ad5210316cb4f2",
                 173_999_072L,
+            ),
+            item(
+                "gemma4_prefix.kv",
+                "Prefix Cache",
+                "d3ad1988b37322851762e6488774a0ddf17c6ba90e7adae334f55648ce3a2bff",
+                119_844_908L,
             ),
             item(
                 "gemma4_tokenizer.spm1",

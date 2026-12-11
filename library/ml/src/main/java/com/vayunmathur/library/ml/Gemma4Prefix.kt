@@ -138,6 +138,43 @@ private fun Gemma4Handle.installPrefix(
     return true
 }
 
+/**
+ * Token ids of a prompt's leading text segment: every [Gemma4Handle.Part.Tokens] before the
+ * first image/audio part, flattened. Empty when the prompt opens with media. Pure, so the
+ * cache-reuse arithmetic stays testable on the JVM like `fitAudio`.
+ */
+internal fun leadingTokenIds(parts: List<Gemma4Handle.Part>): IntArray {
+    val leading = parts.takeWhile { it is Gemma4Handle.Part.Tokens }
+    val out = IntArray(leading.sumOf { it.positions })
+    var at = 0
+    for (part in leading) {
+        val ids = (part as Gemma4Handle.Part.Tokens).ids
+        ids.copyInto(out, at)
+        at += ids.size
+    }
+    return out
+}
+
+/** How many leading ids [prior] and [candidate] share; the whole candidate may match. */
+internal fun prefixReuseLength(prior: IntArray?, candidate: IntArray?): Int {
+    if (prior == null || candidate == null) return 0
+    val ceiling = minOf(prior.size, candidate.size)
+    var reused = 0
+    while (reused < ceiling && prior[reused] == candidate[reused]) reused++
+    return reused
+}
+
+/**
+ * Reuse for a multimodal prompt's leading text segment, against both cache records: the
+ * previous text prompt's ids and the previous multimodal head. Either describes the same
+ * leading cache positions when it matches, so the longer match wins.
+ */
+internal fun leadingReuseLength(
+    priorText: IntArray?,
+    priorLeading: IntArray?,
+    leading: IntArray?,
+): Int = maxOf(prefixReuseLength(priorText, leading), prefixReuseLength(priorLeading, leading))
+
 private const val PREFIX_MAGIC = "GKV1"
 private const val PREFIX_MAGIC_BYTES = 4
 private const val PREFIX_POSITIONS_OFFSET = 4

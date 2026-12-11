@@ -11,6 +11,7 @@ import com.vayunmathur.library.ml.shortFiles
 import com.vayunmathur.openassistant.domain.ChatGenerator
 import com.vayunmathur.openassistant.domain.ParsedToolCall
 import com.vayunmathur.openassistant.domain.TtftTiming
+import com.vayunmathur.openassistant.domain.prefixHeader
 import com.vayunmathur.openassistant.domain.ToolLoopOutcome
 import com.vayunmathur.openassistant.domain.decodeWavMono16k
 import com.vayunmathur.openassistant.domain.fitConversation
@@ -210,8 +211,9 @@ open class MamlChatEngine(private val modelDir: File) : AutoCloseable {
      * Prepares the fixed system header off the send path, at service
      * pre-warm: loads the model, then seeds the prefix.
      *
-     * Seeding first tries the baked `gemma4_prefix.kv`. When no baked cache
-     * matches (the file is not part of the model download today), seeding
+     * Seeding first tries the baked `gemma4_prefix.kv`, which ships in the
+     * model download set. When no baked cache matches (a custom system
+     * prompt, or a header that changed after the bake), seeding
      * instead pre-fills the header with a one-token warm generation: the
      * native KV cache keeps the shared header positions, and the first real
      * turn's prompt reuses exactly that prefix (see Gemma4Handle's shared
@@ -413,7 +415,7 @@ open class MamlChatEngine(private val modelDir: File) : AutoCloseable {
         val key = (system + "\u0000" + declared).hashCode()
         if (key == prefixKey) return
         prefixKey = key
-        if (model.loadPrefix("<bos><|turn>system\n$system$declared<turn|>\n")) return
+        if (model.loadPrefix(prefixHeader(system, declared))) return
         Log.status(TAG, "no matching baked prefix; the system block will be prefilled")
         if (!warmIfNoBaked) return
         // No baked cache on this device: pay the header prefill now, at
