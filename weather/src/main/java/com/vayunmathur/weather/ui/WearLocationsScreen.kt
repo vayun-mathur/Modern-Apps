@@ -9,6 +9,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -19,7 +21,6 @@ import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.wearlink.weather.WearWeatherSnapshot
 import com.vayunmathur.weather.R
 import com.vayunmathur.weather.data.WearWeatherStore
@@ -27,9 +28,13 @@ import com.vayunmathur.weather.domain.WearTemperatureUnit
 import com.vayunmathur.weather.domain.wearConditionLabel
 import com.vayunmathur.weather.domain.wearTemp
 import com.vayunmathur.weather.platform.systemWearTemperatureUnit
+import com.vayunmathur.library.ui.R as UiR
 
 @Composable
-fun WearLocationsScreen(store: WearWeatherStore, onOpen: (Long) -> Unit) {
+fun WearLocationsScreen(
+    store: WearWeatherStore,
+    onOpen: (Long) -> Unit,
+) {
     val s by store.snapshot.collectAsState()
     val tempUnit = remember(LocalConfiguration.current) { systemWearTemperatureUnit() }
     WearLocationsContent(snapshot = s, onOpen = onOpen, tempUnit = tempUnit)
@@ -57,7 +62,11 @@ internal fun WearLocationsContent(
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp)
+                        .semantics { heading() },
             )
         }
         if (snapshot.locations.isEmpty()) {
@@ -71,9 +80,10 @@ internal fun WearLocationsContent(
             }
         } else {
             items(snapshot.locations, key = { it.locationId }) { loc ->
-                val summary = loc.current?.let {
-                    "${wearTemp(it.temperatureC, tempUnit)} ${wearConditionLabel(it.weatherCode)}"
-                } ?: noDataText
+                val summary =
+                    loc.current?.let {
+                        "${wearTemp(it.temperatureC, tempUnit)} ${wearConditionLabel(it.weatherCode)}"
+                    } ?: noDataText
                 Chip(
                     onClick = { onOpen(loc.locationId) },
                     label = {

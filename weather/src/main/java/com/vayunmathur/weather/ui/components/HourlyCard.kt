@@ -1,13 +1,11 @@
 package com.vayunmathur.weather.ui.components
 
-import com.vayunmathur.library.util.DateNameStyle
-import com.vayunmathur.library.util.localizedDayOfWeekNames
-import kotlinx.datetime.isoDayNumber
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,16 +14,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
-import com.vayunmathur.library.ui.ExperimentalMaterial3ExpressiveApi
-import com.vayunmathur.library.ui.IconSchedule
-import com.vayunmathur.library.ui.MaterialShapes
-import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.Surface
-import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
@@ -33,19 +23,33 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.sp
+import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.ui.ExperimentalMaterial3ExpressiveApi
+import com.vayunmathur.library.ui.IconSchedule
+import com.vayunmathur.library.ui.MaterialShapes
+import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.Surface
+import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.toShape
+import com.vayunmathur.library.util.DateNameStyle
+import com.vayunmathur.library.util.localizedDayOfWeekNames
 import com.vayunmathur.weather.R
-import com.vayunmathur.weather.network.Hourly
 import com.vayunmathur.weather.domain.TemperatureUnit
 import com.vayunmathur.weather.domain.formatStripHour
 import com.vayunmathur.weather.domain.formatTemperatureCompact
 import com.vayunmathur.weather.domain.parseLocalIsoToEpochSec
 import com.vayunmathur.weather.domain.weatherConditionForCode
-import androidx.compose.ui.unit.sp
+import com.vayunmathur.weather.network.Hourly
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
@@ -77,20 +81,24 @@ fun HourlyCard(
     /** The location's IANA zone when resolvable; conversions use the offset in force at each local time. */
     timeZone: TimeZone? = null,
 ) {
-    val cells = hourly.time.indices
-        .mapNotNull { i ->
-            val iso = hourly.time.getOrNull(i) ?: return@mapNotNull null
-            val ts = (timeZone?.let { parseLocalIsoToEpochSec(iso, it) }
-                ?: parseLocalIsoToEpochSec(iso, utcOffsetSeconds)) ?: return@mapNotNull null
-            HourCell(
-                iso = iso,
-                epochSec = ts,
-                temperature = hourly.temperature.getOrNull(i) ?: 0.0,
-                weatherCode = hourly.weatherCode.getOrNull(i) ?: 0,
-                precip = hourly.precipitationProbability.getOrNull(i) ?: 0,
-                isDay = (hourly.isDay.getOrNull(i) ?: 1) == 1,
-            )
-        }
+    val cells =
+        hourly.time.indices
+            .mapNotNull { i ->
+                val iso = hourly.time.getOrNull(i) ?: return@mapNotNull null
+                val ts =
+                    (
+                        timeZone?.let { parseLocalIsoToEpochSec(iso, it) }
+                            ?: parseLocalIsoToEpochSec(iso, utcOffsetSeconds)
+                    ) ?: return@mapNotNull null
+                HourCell(
+                    iso = iso,
+                    epochSec = ts,
+                    temperature = hourly.temperature.getOrNull(i) ?: 0.0,
+                    weatherCode = hourly.weatherCode.getOrNull(i) ?: 0,
+                    precip = hourly.precipitationProbability.getOrNull(i) ?: 0,
+                    isDay = (hourly.isDay.getOrNull(i) ?: 1) == 1,
+                )
+            }
     if (cells.isEmpty()) return
 
     // Open scrolled so now is visible with history to its left, unless the
@@ -98,11 +106,12 @@ fun HourlyCard(
     val nowIdx = cells.indexOfFirst { it.iso == nowIsoHour }.takeIf { it >= 0 }
     val listState = rememberLazyListState()
     LaunchedEffect(scrollToIsoDate, nowIdx, cells) {
-        val target = if (scrollToIsoDate != null) {
-            cells.indexOfFirst { it.iso.substringBefore('T') == scrollToIsoDate }.takeIf { it >= 0 }
-        } else {
-            nowIdx?.minus(1)?.coerceAtLeast(0)
-        }
+        val target =
+            if (scrollToIsoDate != null) {
+                cells.indexOfFirst { it.iso.substringBefore('T') == scrollToIsoDate }.takeIf { it >= 0 }
+            } else {
+                nowIdx?.minus(1)?.coerceAtLeast(0)
+            }
         if (target != null && target >= 0) listState.scrollToItem(target)
     }
 
@@ -117,20 +126,23 @@ fun HourlyCard(
                 items(cells.size, key = { "${cells[it].epochSec}_$it" }) { index ->
                     val cell = cells[index]
                     val isNow = cell.iso == nowIsoHour
+                    val condition = weatherConditionForCode(cell.weatherCode)
                     HourlyItem(
-                        time = if (isNow) {
-                            stringResource(R.string.now)
-                        } else if (timeZone != null) {
-                            formatStripHour(cell.epochSec, use24Hour, timeZone)
-                        } else {
-                            formatStripHour(cell.epochSec, use24Hour, utcOffsetSeconds)
-                        },
+                        time =
+                            if (isNow) {
+                                stringResource(R.string.now)
+                            } else if (timeZone != null) {
+                                formatStripHour(cell.epochSec, use24Hour, timeZone)
+                            } else {
+                                formatStripHour(cell.epochSec, use24Hour, utcOffsetSeconds)
+                            },
                         dayLabel = formatDayLabel(cell.epochSec, nowEpochSec, utcOffsetSeconds, timeZone),
                         precipitationProbability = cell.precip,
                         temperature = cell.temperature,
                         isNow = isNow,
                         isSelected = selectedIsoTime == cell.iso,
-                        icon = weatherConditionForCode(cell.weatherCode).iconContent(cell.isDay),
+                        icon = condition.iconContent(cell.isDay),
+                        conditionLabel = stringResource(condition.label),
                         tempUnit = tempUnit,
                         onClick = { onHourSelected(cell.iso) },
                     )
@@ -149,28 +161,29 @@ private fun HourlyItem(
     isNow: Boolean,
     isSelected: Boolean,
     icon: @Composable (Modifier, Color) -> Unit,
+    conditionLabel: String,
     tempUnit: TemperatureUnit,
     onClick: () -> Unit,
 ) {
     Column(
-        modifier = Modifier
-            .heightIn(min = 135.dp)
-            .widthIn(min = 45.dp)
-            .then(
-                if (isNow) {
-                    Modifier
-                        .padding(1.dp)
-                        .border(
-                            width = 1.dp,
-                            color = MaterialTheme.colorScheme.primary,
-                            shape = MaterialTheme.shapes.medium,
-                        )
-                        .padding(1.dp)
-                } else {
-                    Modifier.padding(2.dp)
-                }
-            )
-            .clickable(onClick = onClick),
+        modifier =
+            Modifier
+                .heightIn(min = 135.dp)
+                .widthIn(min = 48.dp)
+                .then(
+                    if (isNow) {
+                        Modifier
+                            .padding(1.dp)
+                            .border(
+                                width = 1.dp,
+                                color = MaterialTheme.colorScheme.primary,
+                                shape = MaterialTheme.shapes.medium,
+                            ).padding(1.dp)
+                    } else {
+                        Modifier.padding(2.dp)
+                    },
+                ).semantics { selected = isSelected }
+                .clickable(onClick = onClick),
         verticalArrangement = Arrangement.Bottom,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -182,14 +195,16 @@ private fun HourlyItem(
         )
         Spacer(Modifier.height(2.dp))
         Text(
-            "${precipitationProbability}%",
+            "$precipitationProbability%",
             color = MaterialTheme.colorScheme.primary,
             style = MaterialTheme.typography.labelMedium,
-            modifier = Modifier
-                .padding(bottom = 3.dp)
-                .alpha(if (precipitationProbability > 0) 1f else 0f),
+            modifier =
+                Modifier
+                    .padding(bottom = 3.dp)
+                    .alpha(if (precipitationProbability > 0) 1f else 0f)
+                    .then(if (precipitationProbability == 0) Modifier.clearAndSetSemantics {} else Modifier),
         )
-        WeatherIconBox(icon = icon, size = 28.dp)
+        WeatherIconBox(icon = icon, size = 28.dp, contentDescription = conditionLabel)
         Spacer(Modifier.height(3.dp))
         Text(
             time,
@@ -239,33 +254,44 @@ private data class HourCell(
     val isDay: Boolean,
 )
 
+@Suppress("TooGenericExceptionCaught")
 @Composable
-private fun formatDayLabel(epochSec: Long, nowEpochSec: Long, utcOffsetSeconds: Int, timeZone: TimeZone? = null): String {
+private fun formatDayLabel(
+    epochSec: Long,
+    nowEpochSec: Long,
+    utcOffsetSeconds: Int,
+    timeZone: TimeZone? = null,
+): String {
     // Same shift-then-read-in-UTC as domain localTimeAt: Instant.toLocalDateTime(UtcOffset)
     // is internal in this kotlinx-datetime version. With an IANA zone, the
     // date is read directly in that zone (DST-aware).
-    val date = timeZone?.let { Instant.fromEpochSeconds(epochSec).toLocalDateTime(it).date }
-        ?: Instant.fromEpochSeconds(epochSec + utcOffsetSeconds).toLocalDateTime(TimeZone.UTC).date
-    val today = timeZone?.let { Instant.fromEpochSeconds(nowEpochSec).toLocalDateTime(it).date }
-        ?: Instant.fromEpochSeconds(nowEpochSec + utcOffsetSeconds).toLocalDateTime(TimeZone.UTC).date
+    val date =
+        timeZone?.let { Instant.fromEpochSeconds(epochSec).toLocalDateTime(it).date }
+            ?: Instant.fromEpochSeconds(epochSec + utcOffsetSeconds).toLocalDateTime(TimeZone.UTC).date
+    val today =
+        timeZone?.let { Instant.fromEpochSeconds(nowEpochSec).toLocalDateTime(it).date }
+            ?: Instant.fromEpochSeconds(nowEpochSec + utcOffsetSeconds).toLocalDateTime(TimeZone.UTC).date
     val tomorrow = today.plus(1, DateTimeUnit.DAY)
     return when (date) {
         today -> stringResource(R.string.today_short)
         tomorrow -> stringResource(R.string.tomorrow_short)
         else -> {
-            val locale = LocalConfiguration.current.locales[0]
+            val locales = LocalConfiguration.current.locales
+            val locale = if (!locales.isEmpty) locales[0] else java.util.Locale.getDefault()
             try {
-                val isoNum = when (date.dayOfWeek) {
-                    kotlinx.datetime.DayOfWeek.MONDAY -> 1
-                    kotlinx.datetime.DayOfWeek.TUESDAY -> 2
-                    kotlinx.datetime.DayOfWeek.WEDNESDAY -> 3
-                    kotlinx.datetime.DayOfWeek.THURSDAY -> 4
-                    kotlinx.datetime.DayOfWeek.FRIDAY -> 5
-                    kotlinx.datetime.DayOfWeek.SATURDAY -> 6
-                    kotlinx.datetime.DayOfWeek.SUNDAY -> 7
-                }
+                val isoNum =
+                    when (date.dayOfWeek) {
+                        kotlinx.datetime.DayOfWeek.MONDAY -> 1
+                        kotlinx.datetime.DayOfWeek.TUESDAY -> 2
+                        kotlinx.datetime.DayOfWeek.WEDNESDAY -> 3
+                        kotlinx.datetime.DayOfWeek.THURSDAY -> 4
+                        kotlinx.datetime.DayOfWeek.FRIDAY -> 5
+                        kotlinx.datetime.DayOfWeek.SATURDAY -> 6
+                        kotlinx.datetime.DayOfWeek.SUNDAY -> 7
+                    }
                 localizedDayOfWeekNames(DateNameStyle.SHORT, locale)[isoNum - 1]
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                Log.dev("HourlyCard", "Localized weekday fallback", e)
                 localizedDayOfWeekNames(DateNameStyle.SHORT)[date.dayOfWeek.isoDayNumber - 1]
             }
         }

@@ -3,13 +3,16 @@ package com.vayunmathur.weather.sync
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
 import com.vayunmathur.library.wearlink.conduit.ConduitSync
 import com.vayunmathur.library.wearlink.weather.WearWeatherProtocol
 import com.vayunmathur.weather.platform.FormFactor
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
 /**
@@ -51,6 +54,7 @@ object ConduitSyncTriggerHandler {
  * is handed off (or times out).
  */
 class ConduitSyncTriggerReceiver : BroadcastReceiver() {
+    @Suppress("TooGenericExceptionCaught")
     override fun onReceive(
         context: Context,
         intent: Intent,
@@ -68,8 +72,13 @@ class ConduitSyncTriggerReceiver : BroadcastReceiver() {
                 scope.launch {
                     try {
                         WearWeatherSync.get(appContext).awaitBoundAndPublish()
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Log.error("ConduitSyncTrigger", "Conduit sync trigger failed", e)
                     } finally {
                         pending.finish()
+                        scope.cancel()
                     }
                 }
             }

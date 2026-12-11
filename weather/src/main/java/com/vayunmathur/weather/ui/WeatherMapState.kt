@@ -1,26 +1,28 @@
 package com.vayunmathur.weather.ui
 
-import com.vayunmathur.library.log.Log
-import com.vayunmathur.library.map.GeoBounds
-import com.vayunmathur.weather.domain.map.OmMapMetadata
-import com.vayunmathur.weather.domain.parseUtcIsoToEpochSec
-import com.vayunmathur.weather.domain.map.colorizeToBitmap
-import com.vayunmathur.weather.domain.map.omVariable
-import com.vayunmathur.weather.network.WxStatic
-import com.vayunmathur.weather.domain.WeatherMetric
-import com.vayunmathur.weather.domain.colorRamp
-import com.vayunmathur.weather.domain.mapMetrics
-import com.vayunmathur.weather.network.RegionTimezone
-import com.vayunmathur.weather.network.WeatherApi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.graphics.ImageBitmap
+import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.map.GeoBounds
+import com.vayunmathur.weather.domain.WeatherMetric
+import com.vayunmathur.weather.domain.colorRamp
+import com.vayunmathur.weather.domain.map.OmMapMetadata
+import com.vayunmathur.weather.domain.map.colorizePixels
+import com.vayunmathur.weather.domain.map.omVariable
+import com.vayunmathur.weather.domain.map.pixelsToImageBitmap
+import com.vayunmathur.weather.domain.mapMetrics
+import com.vayunmathur.weather.domain.parseUtcIsoToEpochSec
+import com.vayunmathur.weather.network.RegionTimezone
+import com.vayunmathur.weather.network.WeatherApi
+import com.vayunmathur.weather.network.WxStatic
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.collectLatest
@@ -31,6 +33,9 @@ import kotlin.math.roundToInt
 
 /** Longest side (px) of the decoded/colorized overlay raster. */
 internal const val RASTER_MAX_DIM = 512
+
+/** Rasters at or above this pixel count colorize off the main thread on [Dispatchers.Default]. */
+private const val COLORIZE_OFFLOAD_MIN_PIXELS = 1024
 
 /**
  * Minimum camera zoom before the map resolves and shows the zoomed-in region's
@@ -84,23 +89,43 @@ internal class WeatherMapState(
     val supportedMetrics: List<WeatherMetric>
         get() = metadata?.let { m -> mapMetrics.filter { m.supports(it) } } ?: mapMetrics
     val times: List<String> get() = metadata?.validTimes.orEmpty()
+
+    companion object {
+        val Saver =
+            listSaver<WeatherMapState, Any>(
+                save = { listOf(it.selectedMetric.name, it.timeIndex, it.userScrubbed) },
+                restore = { saved ->
+                    WeatherMapState(saved[0] as String).apply {
+                        timeIndex = saved[1] as Int
+                        userScrubbed = saved[2] as Boolean
+                    }
+                },
+            )
+    }
 }
 
 @Composable
-internal fun rememberWeatherMapState(metric: String): WeatherMapState {
-    return remember { WeatherMapState(metric) }
-}
+internal fun rememberWeatherMapState(metric: String): WeatherMapState =
+    rememberSaveable(metric, saver = WeatherMapState.Saver) { WeatherMapState(metric) }
 
 /** Loads run metadata (from the R2 tile serving the page's location) once, then seeds the time index near the requested time. */
 @Composable
-internal fun WeatherMapMetadataEffect(state: WeatherMapState, isoTime: String?, latitude: Double, longitude: Double) {
+internal fun WeatherMapMetadataEffect(
+    state: WeatherMapState,
+    isoTime: String?,
+    latitude: Double,
+    longitude: Double,
+) {
     LaunchedEffect(latitude, longitude) {
         val meta = WxStatic.mapMetadata(latitude, longitude)
         state.metadata = meta
         Log.status(
             "OmMap",
-            if (meta == null) "metadata NULL (no static tile for the page location)"
-            else "metadata ok ref=${meta.referenceTime} times=${meta.validTimes.size} vars=${meta.variables.size}",
+            if (meta == null) {
+                "metadata NULL (no static tile for the page location)"
+            } else {
+                "metadata ok ref=${meta.referenceTime} times=${meta.validTimes.size} vars=${meta.variables.size}"
+            },
         )
         if (meta != null) {
             if (meta.validTimes.isNotEmpty() && !state.userScrubbed) {
@@ -116,6 +141,7 @@ internal fun WeatherMapMetadataEffect(state: WeatherMapState, isoTime: String?, 
     }
 }
 
+@Suppress("TooGenericExceptionCaught")
 @OptIn(FlowPreview::class)
 @Composable
 internal fun WeatherMapCameraEffects(
@@ -148,15 +174,17 @@ internal fun WeatherMapCameraEffects(
                     state.regionTz = it
                     return@collectLatest
                 }
-                val tz = withContext(Dispatchers.IO) {
-                    try {
-                        WeatherApi.timezoneAt(target.latitude, target.longitude)
-                    } catch (e: kotlinx.coroutines.CancellationException) {
-                        throw e
-                    } catch (_: Exception) {
-                        null
+                val tz =
+                    withContext(Dispatchers.IO) {
+                        try {
+                            WeatherApi.timezoneAt(target.latitude, target.longitude)
+                        } catch (e: kotlinx.coroutines.CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            Log.dev("OmMap", "Region timezone lookup failed", e)
+                            null
+                        }
                     }
-                }
                 if (tz?.timezone != null) {
                     state.tzCache[key] = tz
                     state.regionTz = tz
@@ -186,38 +214,54 @@ internal fun WeatherMapDecodeEffect(state: WeatherMapState) {
                 val variable = req.metric.omVariable
                 val key = cacheKey(bbox, variable, validTime)
 
-                val region = state.cache[key] ?: run {
-                    state.loading = true
-                    val decoded = try {
-                        withContext(Dispatchers.IO) {
-                            val (w, h) = rasterSize(bbox)
-                            val t0 = System.currentTimeMillis()
-                            // Sampled from the R2 run tiles (nearest ICON cell;
-                            // see WxStatic.regionValues for the precision note).
-                            val values = WxStatic.regionValues(
-                                variable, validTime,
-                                bbox.west, bbox.south, bbox.east, bbox.north,
-                                w, h,
-                            )
-                            if (values == null) {
-                                Log.status("OmMap", "regionValues null for $variable $validTime")
-                                return@withContext null
+                val region =
+                    state.cache[key] ?: run {
+                        state.loading = true
+                        val decoded =
+                            try {
+                                withContext(Dispatchers.IO) {
+                                    val (w, h) = rasterSize(bbox)
+                                    val t0 = System.currentTimeMillis()
+                                    // Sampled from the R2 run tiles (nearest ICON cell;
+                                    // see WxStatic.regionValues for the precision note).
+                                    val values =
+                                        WxStatic.regionValues(
+                                            variable,
+                                            validTime,
+                                            bbox.west,
+                                            bbox.south,
+                                            bbox.east,
+                                            bbox.north,
+                                            w,
+                                            h,
+                                        )
+                                    if (values == null) {
+                                        Log.status("OmMap", "regionValues null for $variable $validTime")
+                                        return@withContext null
+                                    }
+                                    Log.status(
+                                        "OmMap",
+                                        "sampled $variable $validTime ${w}x$h in ${System.currentTimeMillis() - t0}ms",
+                                    )
+                                    DecodedRegion(values, w, h, bbox)
+                                }
+                            } finally {
+                                state.loading = false
                             }
-                            Log.status(
-                                "OmMap",
-                                "sampled $variable $validTime ${w}x$h in ${System.currentTimeMillis() - t0}ms",
-                            )
-                            DecodedRegion(values, w, h, bbox)
-                        }
-                    } finally {
-                        state.loading = false
+                        if (decoded != null) state.cache[key] = decoded
+                        decoded
                     }
-                    if (decoded != null) state.cache[key] = decoded
-                    decoded
-                }
 
                 if (region != null) {
-                    state.overlay = colorizeToBitmap(region.values, region.width, region.height, req.metric.colorRamp)
+                    val pixels =
+                        if (region.values.size >= COLORIZE_OFFLOAD_MIN_PIXELS) {
+                            withContext(Dispatchers.Default) {
+                                colorizePixels(region.values, region.width, region.height, req.metric.colorRamp)
+                            }
+                        } else {
+                            colorizePixels(region.values, region.width, region.height, req.metric.colorRamp)
+                        }
+                    state.overlay = pixelsToImageBitmap(pixels, region.width, region.height)
                     state.overlayBounds = region.bbox
                 }
             }
@@ -236,7 +280,11 @@ internal fun rasterSize(bbox: GeoBounds): Pair<Int, Int> {
 }
 
 /** Cache key: metric variable + valid time + bounds rounded to ~0.1°. */
-internal fun cacheKey(bbox: GeoBounds, variable: String, validTime: String): String {
+internal fun cacheKey(
+    bbox: GeoBounds,
+    variable: String,
+    validTime: String,
+): String {
     fun r(v: Double) = (v * 10).roundToInt()
     return "$variable@$validTime:${r(bbox.north)},${r(bbox.south)},${r(bbox.east)},${r(bbox.west)}"
 }
@@ -250,7 +298,10 @@ internal fun cacheKey(bbox: GeoBounds, variable: String, validTime: String): Str
  * naive location-local selections are converted by `localIsoToUtcIso` at the
  * call site that knows the forecast offset.
  */
-internal fun indexForIso(times: List<String>, isoTime: String?): Int {
+internal fun indexForIso(
+    times: List<String>,
+    isoTime: String?,
+): Int {
     if (times.isEmpty()) return 0
     if (isoTime != null) {
         val exact = times.indexOf(isoTime)

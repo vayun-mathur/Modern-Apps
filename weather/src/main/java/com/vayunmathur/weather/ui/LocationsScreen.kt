@@ -2,64 +2,64 @@ package com.vayunmathur.weather.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
-import com.vayunmathur.library.ui.Button
-import com.vayunmathur.library.ui.ExperimentalMaterial3Api
-import com.vayunmathur.library.ui.IconBack
-import com.vayunmathur.library.ui.IconDelete
-import com.vayunmathur.library.ui.IconDragHandle
-import com.vayunmathur.library.ui.IconSearch
-import com.vayunmathur.library.ui.IconSettings
-import com.vayunmathur.library.ui.IconButton
-import com.vayunmathur.library.ui.ListItem
-import com.vayunmathur.library.ui.ListItemDefaults
-import com.vayunmathur.library.ui.LazyListScaffold
-import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.ModalBottomSheet
-import com.vayunmathur.library.ui.OutlinedButton
-import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.TopAppBar
-import com.vayunmathur.library.ui.TopAppBarDefaults
-import com.vayunmathur.library.ui.SheetValue
-import com.vayunmathur.library.ui.rememberBottomSheetState
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.vayunmathur.library.ui.Button
+import com.vayunmathur.library.ui.ExperimentalMaterial3Api
+import com.vayunmathur.library.ui.IconBack
+import com.vayunmathur.library.ui.IconButton
+import com.vayunmathur.library.ui.IconDelete
+import com.vayunmathur.library.ui.IconDragHandle
+import com.vayunmathur.library.ui.IconSearch
+import com.vayunmathur.library.ui.IconSettings
+import com.vayunmathur.library.ui.LazyListScaffold
+import com.vayunmathur.library.ui.ListItem
+import com.vayunmathur.library.ui.ListItemDefaults
+import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.ModalBottomSheet
+import com.vayunmathur.library.ui.OutlinedButton
+import com.vayunmathur.library.ui.ReorderableItem
+import com.vayunmathur.library.ui.SheetValue
+import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.TopAppBar
+import com.vayunmathur.library.ui.TopAppBarDefaults
+import com.vayunmathur.library.ui.animatedDp
+import com.vayunmathur.library.ui.draggableHandle
+import com.vayunmathur.library.ui.rememberBottomSheetState
+import com.vayunmathur.library.ui.rememberReorderableLazyListState
 import com.vayunmathur.weather.R
 import com.vayunmathur.weather.data.SavedLocation
-import com.vayunmathur.weather.ui.components.LocationItem
-import com.vayunmathur.weather.ui.components.UseDeviceLocationCard
 import com.vayunmathur.weather.platform.LocationsUiState
 import com.vayunmathur.weather.platform.WeatherActions
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
-import com.vayunmathur.library.ui.ReorderableItem
-import com.vayunmathur.library.ui.draggableHandle
-import com.vayunmathur.library.ui.rememberReorderableLazyListState
-import com.vayunmathur.library.ui.animatedDp
+import com.vayunmathur.weather.ui.components.LocationItem
+import com.vayunmathur.weather.ui.components.UseDeviceLocationCard
 
-/**
- * Binds [WeatherViewModel] and the back stack to the stateless [LocationsScreen].
- *
- * The per-row "Last updated 4m ago" line is built here because it needs both a [Resources]
- * for the string and a clock; the screen only ever sees the finished text.
- */
 /**
  * Locations drawer content, with no dependency on the ViewModel or the back stack so it can
  * be rendered from a `@Preview` — see `src/screenshotTest`, which is where the store listing
@@ -77,24 +77,31 @@ fun LocationsScreen(
     onSearchLocation: () -> Unit = {},
     onUseDeviceLocation: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
+    showCloseButton: Boolean = true,
 ) {
-    var longPressedLocation: SavedLocation? by remember { mutableStateOf(null) }
-    val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded))
+    var longPressedLocationId: Long? by rememberSaveable { mutableStateOf(null) }
+    val sheetState =
+        rememberBottomSheetState(
+            initialValue = SheetValue.Hidden,
+            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+        )
+    val renderCloseButton = showCloseButton && !LocalLocationsPanelPermanent.current
 
     val haptics = LocalHapticFeedback.current
     val listState = rememberLazyListState()
     var localData by remember { mutableStateOf(state.rows) }
     var hasDragged by remember { mutableStateOf(false) }
 
-    val reorderState = rememberReorderableLazyListState(listState) { from, to ->
-        if (localData.isEmpty()) return@rememberReorderableLazyListState
-        val fromIdx = from.index.coerceIn(localData.indices)
-        val toIdx = to.index.coerceIn(localData.indices)
-        if (fromIdx == toIdx) return@rememberReorderableLazyListState
-        localData = localData.toMutableList().apply { add(toIdx, removeAt(fromIdx)) }
-        hasDragged = true
-        haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
-    }
+    val reorderState =
+        rememberReorderableLazyListState(listState) { from, to ->
+            if (localData.isEmpty()) return@rememberReorderableLazyListState
+            val fromIdx = from.index.coerceIn(localData.indices)
+            val toIdx = to.index.coerceIn(localData.indices)
+            if (fromIdx == toIdx) return@rememberReorderableLazyListState
+            localData = localData.toMutableList().apply { add(toIdx, removeAt(fromIdx)) }
+            hasDragged = true
+            haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+        }
 
     LaunchedEffect(state.rows) {
         if (!reorderState.isAnyItemDragging) localData = state.rows
@@ -114,12 +121,14 @@ fun LocationsScreen(
         verticalArrangement = Arrangement.spacedBy(8.dp),
         topBar = {
             TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                ),
+                colors =
+                    TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    ),
                 title = {
                     Text(
                         stringResource(R.string.locations),
+                        modifier = Modifier.semantics { heading() },
                         color = MaterialTheme.colorScheme.onSurface,
                         style = MaterialTheme.typography.titleLarge,
                         maxLines = 1,
@@ -127,8 +136,10 @@ fun LocationsScreen(
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = onClose) {
-                        IconBack(tint = MaterialTheme.colorScheme.onSurface)
+                    if (renderCloseButton) {
+                        IconButton(onClick = onClose) {
+                            IconBack(tint = MaterialTheme.colorScheme.onSurface)
+                        }
                     }
                 },
                 actions = {
@@ -141,9 +152,10 @@ fun LocationsScreen(
         bottomBar = {
             val context = LocalContext.current
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Button(
@@ -192,47 +204,60 @@ fun LocationsScreen(
                     isDay = row.isDay,
                     isSelected = loc.id == state.activeLocationId,
                     onClick = { onLocationSelect(loc) },
-                    onLongClick = { longPressedLocation = loc },
+                    onLongClick = { longPressedLocationId = loc.id },
                     modifier = Modifier.shadow(elevation, MaterialTheme.shapes.extraLarge),
-                    dragHandle = if (localData.size > 1) {
-                        {
-                            // Not a button: the reorder modifier owns the gesture, so the
-                            // grip is a plain container rather than a dead IconButton.
-                            androidx.compose.foundation.layout.Box(
-                                modifier = Modifier.draggableHandle(
-                                    reorderState,
-                                    key = loc.id,
-                                    index = idx,
-                                    onDragStarted = {
-                                        haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
-                                    },
-                                    onDragStopped = {
-                                        haptics.performHapticFeedback(HapticFeedbackType.GestureEnd)
-                                    },
-                                ),
-                            ) {
-                                IconDragHandle(tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    dragHandle =
+                        if (localData.size > 1) {
+                            {
+                                // Not a button: the reorder modifier owns the gesture, so the
+                                // grip is a plain container rather than a dead IconButton.
+                                Box(
+                                    modifier =
+                                        Modifier
+                                            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                                            .draggableHandle(
+                                                reorderState,
+                                                key = loc.id,
+                                                index = idx,
+                                                onDragStarted = {
+                                                    haptics.performHapticFeedback(
+                                                        HapticFeedbackType.GestureThresholdActivate,
+                                                    )
+                                                },
+                                                onDragStopped = {
+                                                    haptics.performHapticFeedback(HapticFeedbackType.GestureEnd)
+                                                },
+                                            ),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    IconDragHandle(tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
                             }
-                        }
-                    } else {
-                        null
-                    },
+                        } else {
+                            null
+                        },
                 )
             }
         }
     }
 
-    val sheetLocation = longPressedLocation
+    val sheetLocation =
+        longPressedLocationId?.let { id ->
+            localData.firstOrNull { it.location.id == id }?.location
+        }
     if (sheetLocation != null) {
         ModalBottomSheet(
-            onDismissRequest = { longPressedLocation = null },
+            onDismissRequest = { longPressedLocationId = null },
             sheetState = sheetState,
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
         ) {
             Column(modifier = Modifier.padding(bottom = 16.dp)) {
                 Text(
                     text = sheetLocation.name,
-                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp),
+                    modifier =
+                        Modifier
+                            .padding(horizontal = 24.dp, vertical = 12.dp)
+                            .semantics { heading() },
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
@@ -251,13 +276,13 @@ fun LocationsScreen(
                             overflow = TextOverflow.Ellipsis,
                         )
                     },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            actions.deleteLocation(sheetLocation)
-                            longPressedLocation = null
-                        }
-                        .padding(horizontal = 8.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                actions.deleteLocation(sheetLocation)
+                                longPressedLocationId = null
+                            }.padding(horizontal = 8.dp),
                 )
             }
         }

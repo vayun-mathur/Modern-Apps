@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -70,11 +71,14 @@ fun WeatherLoadingScreen(
         if (homeUsesPermanentLocationsPanel(layout)) {
             Row(modifier = Modifier.fillMaxSize()) {
                 Box(
-                    modifier = Modifier
-                        .width(locationsPanelWidthDp(availableWidthDp).dp)
-                        .fillMaxHeight(),
+                    modifier =
+                        Modifier
+                            .width(locationsPanelWidthDp(availableWidthDp).dp)
+                            .fillMaxHeight(),
                 ) {
-                    drawerContent()
+                    CompositionLocalProvider(LocalLocationsPanelPermanent provides true) {
+                        drawerContent()
+                    }
                 }
                 LoadingForecastScaffold(
                     drawerState = drawerState,

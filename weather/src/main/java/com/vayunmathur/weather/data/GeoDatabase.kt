@@ -97,12 +97,17 @@ object GeoDatabase {
         data object Preparing : Status
 
         /** Immutable value describing ready; carries meta. */
-        data class Ready(val meta: Meta) : Status {
+        data class Ready(
+            val meta: Meta,
+        ) : Status {
             override val installed: Meta get() = meta
         }
 
         /** Immutable value describing failed; carries message, installed. */
-        data class Failed(val message: String, override val installed: Meta?) : Status
+        data class Failed(
+            val message: String,
+            override val installed: Meta?,
+        ) : Status
     }
 
     private val json = Json { ignoreUnknownKeys = true }
@@ -140,8 +145,17 @@ object GeoDatabase {
      * does not have to. Unpacking is a ~13 MB brotli decompression and disk
      * write — about a second, once.
      */
+    @Suppress("TooGenericExceptionCaught")
     fun warmUp(scope: CoroutineScope) {
-        scope.launch { runCatching { prepare() } }
+        scope.launch {
+            try {
+                prepare()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.error(TAG, "Places catalogue warm-up failed", e)
+            }
+        }
     }
 
     /**
@@ -152,7 +166,10 @@ object GeoDatabase {
      * ties), then bm25. Empty when the catalogue is absent or when nothing
      * matches.
      */
-    suspend fun searchPlaces(query: String, limit: Int = 5): List<GeocodingResult> =
+    suspend fun searchPlaces(
+        query: String,
+        limit: Int = 5,
+    ): List<GeocodingResult> =
         withContext(Dispatchers.IO) {
             val match = escapeFtsQuery(query) ?: return@withContext emptyList()
             val db = openHandle() ?: return@withContext emptyList()
@@ -160,44 +177,46 @@ object GeoDatabase {
             // LIKE prefix pattern. Escape char is `!` (not backslash: in a
             // Kotlin raw string '\\' reaches SQLite as two characters, which
             // it rejects — "ESCAPE expression must be a single character").
-            val like = trimmed
-                .replace("!", "!!")
-                .replace("%", "!%")
-                .replace("_", "!_") + "%"
+            val like =
+                trimmed
+                    .replace("!", "!!")
+                    .replace("%", "!%")
+                    .replace("_", "!_") + "%"
             try {
-                db.rawQuery(
-                    """
-                    SELECT p.id, p.name, p.latitude, p.longitude,
-                        p.country_name, p.country_code, p.admin1, p.timezone
-                    FROM places_fts fts
-                    JOIN places p ON fts.rowid = p.rowid
-                    WHERE places_fts MATCH ?
-                    ORDER BY
-                        (p.name = ? OR p.asciiname = ?) DESC,
-                        (p.name LIKE ? ESCAPE '!' OR p.asciiname LIKE ? ESCAPE '!') DESC,
-                        p.population DESC,
-                        bm25(places_fts)
-                    LIMIT ?
-                    """.trimIndent(),
-                    arrayOf(match, trimmed, trimmed, like, like, limit.toString()),
-                ).use { cursor ->
-                    buildList {
-                        while (cursor.moveToNext()) {
-                            add(
-                                GeocodingResult(
-                                    id = cursor.getLong(COL_ID),
-                                    name = cursor.getString(COL_NAME),
-                                    latitude = cursor.getDouble(COL_LATITUDE),
-                                    longitude = cursor.getDouble(COL_LONGITUDE),
-                                    country = cursor.getString(COL_COUNTRY)?.takeIf { it.isNotEmpty() },
-                                    countryCode = cursor.getString(COL_COUNTRY_CODE)?.takeIf { it.isNotEmpty() },
-                                    admin1 = cursor.getString(COL_ADMIN1)?.takeIf { it.isNotEmpty() },
-                                    timezone = cursor.getString(COL_TIMEZONE)?.takeIf { it.isNotEmpty() },
-                                ),
-                            )
+                db
+                    .rawQuery(
+                        """
+                        SELECT p.id, p.name, p.latitude, p.longitude,
+                            p.country_name, p.country_code, p.admin1, p.timezone
+                        FROM places_fts fts
+                        JOIN places p ON fts.rowid = p.rowid
+                        WHERE places_fts MATCH ?
+                        ORDER BY
+                            (p.name = ? OR p.asciiname = ?) DESC,
+                            (p.name LIKE ? ESCAPE '!' OR p.asciiname LIKE ? ESCAPE '!') DESC,
+                            p.population DESC,
+                            bm25(places_fts)
+                        LIMIT ?
+                        """.trimIndent(),
+                        arrayOf(match, trimmed, trimmed, like, like, limit.toString()),
+                    ).use { cursor ->
+                        buildList {
+                            while (cursor.moveToNext()) {
+                                add(
+                                    GeocodingResult(
+                                        id = cursor.getLong(COL_ID),
+                                        name = cursor.getString(COL_NAME),
+                                        latitude = cursor.getDouble(COL_LATITUDE),
+                                        longitude = cursor.getDouble(COL_LONGITUDE),
+                                        country = cursor.getString(COL_COUNTRY)?.takeIf { it.isNotEmpty() },
+                                        countryCode = cursor.getString(COL_COUNTRY_CODE)?.takeIf { it.isNotEmpty() },
+                                        admin1 = cursor.getString(COL_ADMIN1)?.takeIf { it.isNotEmpty() },
+                                        timezone = cursor.getString(COL_TIMEZONE)?.takeIf { it.isNotEmpty() },
+                                    ),
+                                )
+                            }
                         }
                     }
-                }
             } catch (e: android.database.sqlite.SQLiteException) {
                 Log.error(TAG, "Place search failed", e)
                 emptyList()
@@ -227,50 +246,58 @@ object GeoDatabase {
      * appearance.
      */
     @Suppress("TooGenericExceptionCaught")
-    suspend fun prepare(): Result<Meta> = withContext(Dispatchers.IO) {
-        if (!::appContext.isInitialized) return@withContext fail("Places catalogue is not initialized")
-        verified?.let { return@withContext Result.success(it) }
+    suspend fun prepare(): Result<Meta> =
+        withContext(Dispatchers.IO) {
+            if (!::appContext.isInitialized) return@withContext fail("Places catalogue is not initialized")
+            verified?.let { return@withContext Result.success(it) }
 
-        prepareMutex.withLock {
-            verified?.let { return@withLock Result.success(it) }
+            prepareMutex.withLock {
+                verified?.let { return@withLock Result.success(it) }
 
-            val asset = assetMeta()
-                ?: return@withLock fail("This build has no places catalogue")
+                val asset =
+                    assetMeta()
+                        ?: return@withLock fail("This build has no places catalogue")
 
-            if (asset.schemaVersion != SUPPORTED_SCHEMA_VERSION) {
-                return@withLock fail("Bundled places catalogue is not readable by this build")
-            }
-
-            installedMeta()?.let { current ->
-                if (current == asset && openHandle() != null) {
-                    verified = current
-                    _status.value = Status.Ready(current)
-                    return@withLock Result.success(current)
+                if (asset.schemaVersion != SUPPORTED_SCHEMA_VERSION) {
+                    return@withLock fail("Bundled places catalogue is not readable by this build")
                 }
-            }
 
-            val needed = asset.bytes * DB_SIZE_FACTOR
-            val free = allocateForDatabase(needed)
-            if (free in 1 until needed) {
-                return@withLock fail("Not enough free space for the places catalogue")
-            }
+                tryUseInstalled(asset)?.let { return@withLock Result.success(it) }
 
-            _status.value = Status.Preparing
+                val needed = asset.bytes * DB_SIZE_FACTOR
+                val free = allocateForDatabase(needed)
+                if (free in 1 until needed) {
+                    return@withLock fail("Not enough free space for the places catalogue")
+                }
+
+                unpackAsset(asset)
+            }
+        }
+
+    private fun tryUseInstalled(asset: Meta): Meta? {
+        val current = installedMeta() ?: return null
+        if (current != asset || openHandle() == null) return null
+        verified = current
+        _status.value = Status.Ready(current)
+        return current
+    }
+
+    @Suppress("TooGenericExceptionCaught")
+    private suspend fun unpackAsset(asset: Meta): Result<Meta> {
+        _status.value = Status.Preparing
+        partDbFile.delete()
+        return try {
+            decompressAsset()
+            swapInDatabase(asset)
+            Result.success(asset)
+        } catch (e: kotlinx.coroutines.CancellationException) {
             partDbFile.delete()
-
-            try {
-                decompressAsset()
-                swapInDatabase(asset)
-                Result.success(asset)
-            } catch (e: Exception) {
-                partDbFile.delete()
-                Log.error(TAG, "Unpack failed", e)
-                if (e is kotlinx.coroutines.CancellationException) {
-                    _status.value = installedMeta()?.let { Status.Ready(it) } ?: Status.Absent
-                    throw e
-                }
-                fail(e.message ?: "Couldn't prepare the places catalogue")
-            }
+            _status.value = installedMeta()?.let { Status.Ready(it) } ?: Status.Absent
+            throw e
+        } catch (e: Exception) {
+            partDbFile.delete()
+            Log.error(TAG, "Unpack failed", e)
+            fail(e.message ?: "Couldn't prepare the places catalogue")
         }
     }
 
@@ -304,17 +331,18 @@ object GeoDatabase {
         _status.value = Status.Ready(asset)
     }
 
-    private fun assetMeta(): Meta? = try {
-        appContext.assets.open(ASSET_META).bufferedReader().use {
-            json.decodeFromString<Meta>(it.readText())
+    private fun assetMeta(): Meta? =
+        try {
+            appContext.assets.open(ASSET_META).bufferedReader().use {
+                json.decodeFromString<Meta>(it.readText())
+            }
+        } catch (e: IOException) {
+            Log.status(TAG, "No bundled places catalogue asset: ${e.message}")
+            null
+        } catch (e: IllegalArgumentException) {
+            Log.status(TAG, "No bundled places catalogue asset: ${e.message}")
+            null
         }
-    } catch (e: IOException) {
-        Log.status(TAG, "No bundled places catalogue asset: ${e.message}")
-        null
-    } catch (e: IllegalArgumentException) {
-        Log.status(TAG, "No bundled places catalogue asset: ${e.message}")
-        null
-    }
 
     private fun installedMeta(): Meta? {
         if (!dbFile.exists() || !metaFile.exists()) return null
@@ -338,13 +366,14 @@ object GeoDatabase {
             return try {
                 // Empty passphrase => open as an ordinary unencrypted database. This is public
                 // reference data, deliberately separate from the SQLCipher-encrypted Room database.
-                SQLiteDatabase.openDatabase(
-                    dbFile.absolutePath,
-                    "",
-                    null,
-                    SQLiteDatabase.OPEN_READONLY,
-                    null,
-                ).also { handle = it }
+                SQLiteDatabase
+                    .openDatabase(
+                        dbFile.absolutePath,
+                        "",
+                        null,
+                        SQLiteDatabase.OPEN_READONLY,
+                        null,
+                    ).also { handle = it }
             } catch (e: android.database.sqlite.SQLiteException) {
                 Log.error(TAG, "Failed to open the places catalogue", e)
                 null
@@ -352,22 +381,29 @@ object GeoDatabase {
         }
     }
 
+    @Suppress("TooGenericExceptionCaught")
     private fun closeHandle() {
         synchronized(lock) {
-            try { handle?.close() } catch (_: Exception) {}
+            try {
+                handle?.close()
+            } catch (e: Exception) {
+                Log.dev(TAG, "Failed to close places catalogue handle", e)
+            }
             handle = null
         }
     }
 
     private fun allocateForDatabase(needed: Long): Long {
-        val sm = appContext.getSystemService(StorageManager::class.java)
-            ?: return appContext.filesDir.usableSpace
+        val sm =
+            appContext.getSystemService(StorageManager::class.java)
+                ?: return appContext.filesDir.usableSpace
         return try {
             val uuid = sm.getUuidForPath(appContext.filesDir)
             val allocatable = sm.getAllocatableBytes(uuid)
             if (allocatable >= needed) sm.allocateBytes(uuid, needed)
             allocatable
-        } catch (_: IOException) {
+        } catch (e: IOException) {
+            Log.dev(TAG, "StorageManager allocation unavailable; falling back to usableSpace", e)
             appContext.filesDir.usableSpace
         }
     }

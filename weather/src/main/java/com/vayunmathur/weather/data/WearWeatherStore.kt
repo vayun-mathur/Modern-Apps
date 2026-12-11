@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.encodeToString
 import java.io.File
 
+/** Persistent store for the watch's locally synced [WearWeatherSnapshot]. */
 class WearWeatherStore internal constructor(
     private val file: File,
     private val onUpdated: (WearWeatherSnapshot) -> Unit,
@@ -25,6 +26,7 @@ class WearWeatherStore internal constructor(
         onPublishWatchState = { snap -> WearLinkBridge.publishWatchState(context, snap) },
     )
 
+    /** Singleton accessor and storage constants for [WearWeatherStore]. */
     companion object {
         private const val TAG = "WearWeatherStore"
         private const val FILE_NAME = "wear-weather-snapshot.json"

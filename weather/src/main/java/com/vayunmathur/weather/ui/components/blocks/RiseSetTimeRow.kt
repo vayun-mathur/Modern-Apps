@@ -1,22 +1,20 @@
 package com.vayunmathur.weather.ui.components.blocks
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.ui.text.style.TextOverflow
-import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.Text
 
 /**
  * One line of the translucent bottom panel on the Sun and Moon blocks: a small
@@ -29,8 +27,15 @@ fun RiseSetTimeRow(
     text: String,
     icon: @Composable (Modifier, Color) -> Unit,
     style: TextStyle = MaterialTheme.typography.labelLarge,
+    label: String? = null,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier =
+            Modifier.semantics(mergeDescendants = true) {
+                if (label != null) contentDescription = "$label $text"
+            },
+    ) {
         icon(Modifier.size(18.dp), MaterialTheme.colorScheme.onSurface)
         Spacer(Modifier.width(5.dp))
         Text(

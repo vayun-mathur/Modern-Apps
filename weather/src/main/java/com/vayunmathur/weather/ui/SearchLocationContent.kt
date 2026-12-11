@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
@@ -19,6 +20,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -29,13 +34,13 @@ import com.vayunmathur.library.ui.ListItem
 import com.vayunmathur.library.ui.ListItemDefaults
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedTextField
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.weather.R
 import com.vayunmathur.weather.domain.TemperatureUnit
 import com.vayunmathur.weather.domain.formatTemperatureCompact
 import com.vayunmathur.weather.network.GeocodingResult
+import com.vayunmathur.library.ui.R as UiR
 
 /**
  * Stateless search-location dialog body: the query field and its result
@@ -55,17 +60,20 @@ fun SearchLocationContent(
 ) {
     val keyboard = LocalSoftwareKeyboardController.current
     Surface(
+        modifier = Modifier.widthIn(max = 560.dp),
         shape = MaterialTheme.shapes.extraLarge,
         color = MaterialTheme.colorScheme.surfaceContainer,
         tonalElevation = 0.dp,
     ) {
         Column(
-            modifier = Modifier
-                .padding(16.dp)
-                .heightIn(min = 220.dp, max = 480.dp),
+            modifier =
+                Modifier
+                    .padding(16.dp)
+                    .heightIn(min = 220.dp, max = 480.dp),
         ) {
             Text(
                 stringResource(R.string.search_location),
+                modifier = Modifier.semantics { heading() },
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
@@ -77,15 +85,16 @@ fun SearchLocationContent(
                 onValueChange = onQueryChange,
                 placeholder = { Text(stringResource(UiR.string.search)) },
                 leadingIcon = { IconSearch() },
-                trailingIcon = if (query.isNotEmpty()) {
-                    {
-                        IconButton(onClick = { onQueryChange("") }) {
-                            IconClose()
+                trailingIcon =
+                    if (query.isNotEmpty()) {
+                        {
+                            IconButton(onClick = { onQueryChange("") }) {
+                                IconClose()
+                            }
                         }
-                    }
-                } else {
-                    null
-                },
+                    } else {
+                        null
+                    },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
@@ -93,32 +102,40 @@ fun SearchLocationContent(
             )
             Spacer(Modifier.height(8.dp))
             Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f, fill = false)
-                    .heightIn(min = 80.dp, max = 320.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .weight(1f, fill = false)
+                        .heightIn(min = 80.dp, max = 320.dp),
             ) {
                 when {
                     searching && results.isEmpty() -> {
                         Text(
                             stringResource(R.string.loading),
-                            modifier = Modifier.align(Alignment.Center),
+                            modifier =
+                                Modifier
+                                    .align(Alignment.Center)
+                                    .semantics { liveRegion = LiveRegionMode.Polite },
                         )
                     }
                     query.isNotBlank() && results.isEmpty() && !searching -> {
                         Text(
                             stringResource(R.string.no_matches),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.align(Alignment.Center),
+                            modifier =
+                                Modifier
+                                    .align(Alignment.Center)
+                                    .semantics { liveRegion = LiveRegionMode.Polite },
                         )
                     }
                     else -> {
                         LazyColumn(modifier = Modifier.fillMaxSize()) {
                             items(results, key = { it.id }) { r ->
                                 ListItem(
-                                    colors = ListItemDefaults.colors(
-                                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                                    ),
+                                    colors =
+                                        ListItemDefaults.colors(
+                                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                        ),
                                     content = {
                                         Text(
                                             r.name,
@@ -152,10 +169,11 @@ fun SearchLocationContent(
                                             )
                                         }
                                     },
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(vertical = 2.dp)
-                                        .clickable { onPick(r) },
+                                    modifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 2.dp)
+                                            .clickable { onPick(r) },
                                 )
                             }
                         }

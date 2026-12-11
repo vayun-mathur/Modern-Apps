@@ -10,20 +10,21 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import com.vayunmathur.library.ui.DrawerState
-import com.vayunmathur.library.ui.ExperimentalMaterial3Api
-import com.vayunmathur.library.ui.IconMenu
-import com.vayunmathur.library.ui.IconButton
-import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.Surface
-import com.vayunmathur.library.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.vayunmathur.library.ui.DrawerState
+import com.vayunmathur.library.ui.ExperimentalMaterial3Api
+import com.vayunmathur.library.ui.IconButton
+import com.vayunmathur.library.ui.IconMenu
+import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.Surface
+import com.vayunmathur.library.ui.Text
 import com.vayunmathur.weather.R
 import com.vayunmathur.weather.data.SavedLocation
 import kotlinx.coroutines.launch
@@ -57,33 +58,47 @@ fun MainSearchBar(
         }
         Unit
     }
-    val locationText = activeLocation?.let { loc ->
-        buildString {
-            append(loc.name)
-            if (loc.country.isNotBlank()) {
-                append(", "); append(loc.country)
+    val locationText =
+        activeLocation?.let { loc ->
+            buildString {
+                append(loc.name)
+                if (loc.country.isNotBlank()) {
+                    append(", ")
+                    append(loc.country)
+                }
             }
-        }
-    } ?: placeholderText
+        } ?: placeholderText
+
+    val locationsActionLabel = stringResource(R.string.locations)
 
     Surface(
         color = getSearchBarColor(),
         shape = CircleShape,
         shadowElevation = 1.dp,
-        modifier = Modifier
-            .padding(
-                top = paddingValues.calculateTopPadding() + 8.dp,
-                start = 16.dp,
-                end = 16.dp,
-            )
-            .fillMaxWidth()
-            .then(if (drawerToggleEnabled) Modifier.clickable { toggleDrawer() } else Modifier),
+        modifier =
+            Modifier
+                .padding(
+                    top = paddingValues.calculateTopPadding() + 8.dp,
+                    start = 16.dp,
+                    end = 16.dp,
+                ).fillMaxWidth()
+                .then(
+                    if (drawerToggleEnabled) {
+                        Modifier.clickable(
+                            onClickLabel = locationsActionLabel,
+                            role = Role.Button,
+                        ) { toggleDrawer() }
+                    } else {
+                        Modifier
+                    },
+                ),
     ) {
         Row(
-            modifier = Modifier
-                .height(56.dp)
-                .fillMaxWidth()
-                .padding(horizontal = 4.dp),
+            modifier =
+                Modifier
+                    .height(56.dp)
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (drawerToggleEnabled) {
@@ -116,5 +131,4 @@ fun MainSearchBar(
 }
 
 @Composable
-private fun getSearchBarColor() =
-    MaterialTheme.colorScheme.surface.copy(alpha = 0.4f)
+private fun getSearchBarColor() = MaterialTheme.colorScheme.surface.copy(alpha = 0.4f)

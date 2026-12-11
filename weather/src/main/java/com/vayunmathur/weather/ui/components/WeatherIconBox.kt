@@ -1,10 +1,12 @@
 package com.vayunmathur.weather.ui.components
 
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.layout.size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.Icon
@@ -21,8 +23,15 @@ fun WeatherIconBox(
     icon: @Composable (Modifier, Color) -> Unit,
     size: Dp = 24.dp,
     tint: Color = MaterialTheme.colorScheme.onSurface,
+    contentDescription: String? = null,
 ) {
-    icon(Modifier.size(size), tint)
+    val modifier =
+        if (contentDescription != null) {
+            Modifier.size(size).semantics { this.contentDescription = contentDescription }
+        } else {
+            Modifier.size(size)
+        }
+    icon(modifier, tint)
 }
 
 /**

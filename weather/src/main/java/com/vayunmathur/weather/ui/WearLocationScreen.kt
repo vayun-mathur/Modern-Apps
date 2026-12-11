@@ -19,6 +19,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -29,7 +31,6 @@ import androidx.wear.compose.material.LocalContentColor
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
 import com.vayunmathur.library.ui.IconMobileArrowRight
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.library.wearlink.wearOpenOnPhoneItem
 import com.vayunmathur.library.wearlink.weather.WearWeatherLocation
 import com.vayunmathur.weather.R
@@ -46,12 +47,12 @@ import com.vayunmathur.weather.platform.systemWearTemperatureUnit
 import com.vayunmathur.weather.platform.systemWearWindUnit
 import com.vayunmathur.weather.sync.WearLinkBridge
 import kotlinx.coroutines.launch
+import com.vayunmathur.library.ui.R as UiR
 
 @Composable
 fun WearLocationScreen(
     store: WearWeatherStore,
     locationId: Long,
-    onBack: () -> Unit,
 ) {
     val s by store.snapshot.collectAsState()
     val loc = s.locations.firstOrNull { it.locationId == locationId } ?: s.locations.firstOrNull()
@@ -98,7 +99,11 @@ internal fun WearLocationContent(
                     textAlign = TextAlign.Center,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp)
+                            .semantics { heading() },
                 )
             }
             location.current?.let { c ->
@@ -130,7 +135,11 @@ internal fun WearLocationContent(
                         text = stringResource(R.string.wear_hourly),
                         style = MaterialTheme.typography.caption1,
                         textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp)
+                                .semantics { heading() },
                     )
                 }
                 items(location.hourly) { h ->
@@ -147,7 +156,11 @@ internal fun WearLocationContent(
                         text = stringResource(R.string.wear_daily),
                         style = MaterialTheme.typography.caption1,
                         textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp)
+                                .semantics { heading() },
                     )
                 }
                 items(location.daily) { d ->
@@ -179,7 +192,8 @@ private fun WearForecastRow(
                 .padding(horizontal = 8.dp)
                 .clip(RoundedCornerShape(16.dp))
                 .background(MaterialTheme.colors.surface)
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+                .padding(horizontal = 14.dp, vertical = 10.dp)
+                .semantics(mergeDescendants = true) {},
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),

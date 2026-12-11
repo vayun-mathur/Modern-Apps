@@ -5,6 +5,11 @@ import com.vayunmathur.weather.R
 import com.vayunmathur.weather.domain.parseLocalIsoToEpochSec
 import com.vayunmathur.weather.network.Minutely15
 
+private data class PrecipSlot(
+    val epoch: Long,
+    val precip: Double,
+)
+
 /**
  * Short-range precipitation nowcast built from the bundle's 15-minute
  * [Minutely15] series. Returns a localized string like "Raining now",
@@ -16,48 +21,59 @@ fun precipitationNowcast(
     minutely15: Minutely15?,
     utcOffsetSeconds: Int,
     timeZone: kotlinx.datetime.TimeZone? = null,
-    nowEpochSec: Long = System.currentTimeMillis() / 1000,
+    nowEpochSec: Long = System.currentTimeMillis() / MS_PER_SECOND,
 ): String? {
     val series = minutely15 ?: return null
-    if (series.time.isEmpty() || series.precipitation.isEmpty()) return null
+    val slots = parsePrecipSlots(series, utcOffsetSeconds, timeZone)
+    val horizon = nowEpochSec + HORIZON_SECONDS
+    val hasCoverage = slots.any { it.epoch >= nowEpochSec - SLOT_SECONDS && it.epoch <= horizon }
+    if (!hasCoverage) return null
 
-    val now = nowEpochSec
-    val horizon = now + 2 * 3600
+    // Slot covering "now" (each slot spans 15 min).
+    val currentSlot = slots.lastOrNull { it.epoch <= nowEpochSec }
+    if (currentSlot != null && currentSlot.epoch >= nowEpochSec - SLOT_SECONDS && currentSlot.precip > 0.0) {
+        return context.getString(R.string.precip_raining_now)
+    }
 
-    data class Slot(val epoch: Long, val precip: Double)
-    val slots = ArrayList<Slot>(series.time.size)
+    val next =
+        slots.firstOrNull { it.epoch > nowEpochSec && it.epoch <= horizon && it.precip > 0.0 }
+            ?: return context.getString(R.string.precip_no_rain_next_2h)
+    return formatRainEta(context, next.epoch - nowEpochSec)
+}
+
+private fun parsePrecipSlots(
+    series: Minutely15,
+    utcOffsetSeconds: Int,
+    timeZone: kotlinx.datetime.TimeZone?,
+): List<PrecipSlot> {
+    if (series.time.isEmpty() || series.precipitation.isEmpty()) return emptyList()
+    val slots = ArrayList<PrecipSlot>(series.time.size)
     var prevEpoch: Long? = null
     for (i in series.time.indices) {
         // Zone-aware when the IANA zone resolves (the offset in force at
         // that local time); the fetch-time offset is the fallback.
-        var epoch = (timeZone?.let { parseLocalIsoToEpochSec(series.time[i], it) }
-            ?: parseLocalIsoToEpochSec(series.time[i], utcOffsetSeconds)) ?: continue
+        var epoch =
+            (
+                timeZone?.let { parseLocalIsoToEpochSec(series.time[i], it) }
+                    ?: parseLocalIsoToEpochSec(series.time[i], utcOffsetSeconds)
+            ) ?: continue
         // On DST fall-back, repeated local 15-min slots parse to the earlier
         // instant; push them forward strictly past the previous slot so the
         // second occurrence lands on its true post-transition epoch.
-        val prev = prevEpoch
-        if (prev != null) {
-            while (epoch <= prev) epoch += SLOT_SECONDS
-        }
+        prevEpoch?.let { prev -> while (epoch <= prev) epoch += SLOT_SECONDS }
         prevEpoch = epoch
         val precip = series.precipitation.getOrNull(i)?.takeIf { it.isFinite() } ?: 0.0
-        slots.add(Slot(epoch, precip))
+        slots.add(PrecipSlot(epoch, precip))
     }
-    if (slots.isEmpty()) return null
-    // Stale or future-only series with no slot covering now..horizon has no usable data.
-    val hasCoverage = slots.any { it.epoch >= now - SLOT_SECONDS && it.epoch <= horizon }
-    if (!hasCoverage) return null
-    // Slot covering "now" (each slot spans 15 min).
-    val currentSlot = slots.lastOrNull { it.epoch <= now }
-    if (currentSlot != null && currentSlot.epoch >= now - SLOT_SECONDS && currentSlot.precip > 0.0) {
-        return context.getString(R.string.precip_raining_now)
-    }
+    return slots
+}
 
-    val next = slots.firstOrNull { it.epoch > now && it.epoch <= horizon && it.precip > 0.0 }
-        ?: return context.getString(R.string.precip_no_rain_next_2h)
-
-    val mins = ((next.epoch - now) / 60.0).toInt()
-    val rounded = ((mins + 2) / 5) * 5 // nearest 5 min
+private fun formatRainEta(
+    context: Context,
+    deltaSec: Long,
+): String {
+    val mins = (deltaSec / SECONDS_PER_MINUTE).toInt()
+    val rounded = ((mins + ROUNDING_HALF_STEP) / ROUNDING_STEP) * ROUNDING_STEP
     return if (rounded <= 0) {
         context.getString(R.string.precip_rain_starting_now)
     } else {
@@ -67,3 +83,8 @@ fun precipitationNowcast(
 
 /** Length of one precipitation slot (15 minutes) in seconds. */
 private const val SLOT_SECONDS = 15 * 60
+private const val HORIZON_SECONDS = 2 * 3600L
+private const val MS_PER_SECOND = 1000L
+private const val SECONDS_PER_MINUTE = 60.0
+private const val ROUNDING_STEP = 5
+private const val ROUNDING_HALF_STEP = 2

@@ -11,25 +11,40 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import com.vayunmathur.library.ui.IconBack
-import com.vayunmathur.library.ui.FilledTonalIconButton
-import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.Slider
-import com.vayunmathur.library.ui.Surface
-import com.vayunmathur.library.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.vayunmathur.library.map.CameraPosition
+import com.vayunmathur.library.map.GeoPoint
+import com.vayunmathur.library.map.GestureOptions
+import com.vayunmathur.library.map.ImageOverlay
+import com.vayunmathur.library.map.MapOptions
+import com.vayunmathur.library.map.MapStyle
+import com.vayunmathur.library.map.OrnamentOptions
+import com.vayunmathur.library.map.VectorMap
+import com.vayunmathur.library.map.rememberCameraState
+import com.vayunmathur.library.ui.DesktopContentMaxWidth
+import com.vayunmathur.library.ui.FilledTonalIconButton
+import com.vayunmathur.library.ui.IconBack
+import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.Slider
+import com.vayunmathur.library.ui.Surface
+import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.util.ConnectivityMonitor
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.weather.R
-import com.vayunmathur.library.ui.R as UiR
 import com.vayunmathur.weather.Route
-import com.vayunmathur.weather.domain.WeatherMetric
 import com.vayunmathur.weather.domain.colorRamp
 import com.vayunmathur.weather.domain.formatInstantInZone
 import com.vayunmathur.weather.domain.metricValueFormatter
@@ -37,18 +52,9 @@ import com.vayunmathur.weather.platform.rememberPressureUnit
 import com.vayunmathur.weather.platform.rememberTempUnit
 import com.vayunmathur.weather.platform.rememberUse24Hour
 import com.vayunmathur.weather.platform.rememberWindUnit
-import kotlin.math.roundToInt
 import kotlinx.datetime.TimeZone
-import com.vayunmathur.library.map.CameraPosition
-import com.vayunmathur.library.map.GestureOptions
-import com.vayunmathur.library.map.ImageOverlay
-import com.vayunmathur.library.map.MapOptions
-import com.vayunmathur.library.map.OrnamentOptions
-import com.vayunmathur.library.map.MapStyle
-import com.vayunmathur.library.map.VectorMap
-import com.vayunmathur.library.map.rememberCameraState
-import com.vayunmathur.library.util.ConnectivityMonitor
-import com.vayunmathur.library.map.GeoPoint
+import kotlin.math.roundToInt
+import com.vayunmathur.library.ui.R as UiR
 
 /**
  * Full-screen map that shades an area by a chosen weather [metric], sampled
@@ -75,9 +81,10 @@ fun WeatherMapPage(
     val state = rememberWeatherMapState(metric)
 
     // north-up, no tilt so the axis-aligned image quad stays correct.
-    val camera = rememberCameraState(
-        CameraPosition(target = GeoPoint(longitude, latitude), zoom = 7.0),
-    )
+    val camera =
+        rememberCameraState(
+            CameraPosition(target = GeoPoint(longitude, latitude), zoom = 7.0),
+        )
 
     WeatherMapMetadataEffect(state, isoTime, latitude, longitude)
     WeatherMapCameraEffects(state, camera)
@@ -99,29 +106,32 @@ fun WeatherMapPage(
             // Muted, so the colour-ramp overlay below reads over the basemap rather than
             // competing with it. This is what TileSource.CartoPositron was for.
             style = MapStyle.Muted,
-            options = MapOptions(
-                // Lock rotation/tilt so the north-up image quad stays aligned.
-                gestureOptions = GestureOptions.TiltLocked,
-                // Ornaments off. Attribution is not an ornament any more — the overlay that
-                // drew it was removed, and nothing renders it in its place, so this app
-                // ships without the ODbL credit the OpenStreetMap data requires. Weather's
-                // own copy in the bottom panel was removed rather than duplicated; adding
-                // the credit back somewhere visible is a separate, still-open call.
-                ornamentOptions = OrnamentOptions.AllDisabled,
-            ),
-            imageOverlay = state.overlay?.let { bmp ->
-                state.overlayBounds?.let { bounds -> ImageOverlay(bmp, bounds, 0.7f) }
-            },
+            options =
+                MapOptions(
+                    // Lock rotation/tilt so the north-up image quad stays aligned.
+                    gestureOptions = GestureOptions.TiltLocked,
+                    // Ornaments off. Attribution is not an ornament any more — the overlay that
+                    // drew it was removed, and nothing renders it in its place, so this app
+                    // ships without the ODbL credit the OpenStreetMap data requires. Weather's
+                    // own copy in the bottom panel was removed rather than duplicated; adding
+                    // the credit back somewhere visible is a separate, still-open call.
+                    ornamentOptions = OrnamentOptions.AllDisabled,
+                ),
+            imageOverlay =
+                state.overlay?.let { bmp ->
+                    state.overlayBounds?.let { bounds -> ImageOverlay(bmp, bounds, 0.7f) }
+                },
             online = ConnectivityMonitor.isOnline,
         )
 
         // Top bar: back + title + measure selector.
         Column(
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .fillMaxWidth()
-                .statusBarsPadding()
-                .padding(12.dp),
+            modifier =
+                Modifier
+                    .align(Alignment.TopStart)
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(
@@ -143,6 +153,7 @@ fun WeatherMapPage(
                     shape = CircleShape,
                     color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
                     tonalElevation = 2.dp,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 ) {
                     Text(
                         text = stringResource(R.string.loading),
@@ -156,29 +167,34 @@ fun WeatherMapPage(
 
         // Bottom panel: time scrubber + legend.
         Surface(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(12.dp),
+            modifier =
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .widthIn(max = DesktopContentMaxWidth)
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(12.dp),
             color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
             shape = MaterialTheme.shapes.largeIncreased,
             tonalElevation = 3.dp,
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
                 val currentIso = times.getOrNull(state.timeIndex)
-                if (currentIso != null) {
+                val currentTimeLabel = currentIso?.let { formatInstantInZone(it, userZone, use24Hour) }
+                val timeSliderDesc = stringResource(R.string.map_time_slider)
+                if (currentIso != null && currentTimeLabel != null) {
                     Text(
-                        text = formatInstantInZone(currentIso, userZone, use24Hour),
+                        text = currentTimeLabel,
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                     val region = state.regionTz
-                    val regionZone = region?.timezone?.let {
-                        runCatching { TimeZone.of(it) }.getOrNull()
-                    }
+                    val regionZone =
+                        region?.timezone?.let {
+                            runCatching { TimeZone.of(it) }.getOrNull()
+                        }
                     if (regionZone != null && regionZone.id != userZone.id) {
                         val abbrev = region.abbreviation?.let { " · $it" }.orEmpty()
                         Text(
@@ -207,6 +223,11 @@ fun WeatherMapPage(
                         },
                         valueRange = 0f..(times.size - 1).toFloat(),
                         steps = (times.size - 2).coerceAtLeast(0),
+                        modifier =
+                            Modifier.semantics {
+                                contentDescription = timeSliderDesc
+                                if (currentTimeLabel != null) stateDescription = currentTimeLabel
+                            },
                     )
                 }
                 Spacer(Modifier.height(8.dp))

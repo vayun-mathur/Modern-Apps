@@ -1,10 +1,12 @@
 package com.vayunmathur.weather
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.lifecycleScope
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.network.NetworkClient
 import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.ui.MaActivity
@@ -28,7 +30,6 @@ import com.vayunmathur.weather.widget.WeatherGlanceWidgetReceiver
  * owns the [WeatherViewModel] and the tab UI.
  */
 class MainActivity : MaActivity() {
-
     /** True on a watch, where this activity only forwards to [WearMainActivity]. */
     private var routedToWear = false
 
@@ -36,7 +37,11 @@ class MainActivity : MaActivity() {
         routedToWear = FormFactor.isWatch(this)
         super.onCreate(savedInstanceState)
         if (routedToWear) {
-            startActivity(Intent(this, WearMainActivity::class.java))
+            try {
+                startActivity(Intent(this, WearMainActivity::class.java))
+            } catch (e: ActivityNotFoundException) {
+                Log.error("MainActivity", "Failed to launch WearMainActivity", e)
+            }
             finish()
         }
     }

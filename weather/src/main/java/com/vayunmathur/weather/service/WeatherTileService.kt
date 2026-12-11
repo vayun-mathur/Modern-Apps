@@ -27,8 +27,9 @@ class WeatherTileService : MaTileService() {
         val location = snapshot.locations.firstOrNull { it.isPrimary } ?: snapshot.locations.firstOrNull()
         val current = location?.current ?: return TileSnapshot.empty("Weather")
         val condition = weatherConditionForCode(current.weatherCode)
-        val conditionLabel = runCatching { context.getString(condition.label) }
-            .getOrElse { wearConditionLabel(current.weatherCode) }
+        val conditionLabel =
+            runCatching { context.getString(condition.label) }
+                .getOrElse { wearConditionLabel(current.weatherCode) }
         return weatherTileSnapshot(
             locationName = location.name,
             temperatureC = current.temperatureC,
@@ -38,10 +39,12 @@ class WeatherTileService : MaTileService() {
         )
     }
 
-    override fun previewSnapshot(): TileSnapshot = weatherTileSnapshot("Home", 21.0, "Clear", iconResId = 0)
+    override fun previewSnapshot(): TileSnapshot = weatherTileSnapshot("Home", PREVIEW_TEMP_C, "Clear", iconResId = 0)
 
+    /** Constants for [WeatherTileService]. */
     companion object {
         const val LAUNCH_ACTIVITY_NAME: String = "com.vayunmathur.weather.MainActivity"
+        private const val PREVIEW_TEMP_C = 21.0
     }
 }
 
@@ -52,12 +55,13 @@ fun weatherTileSnapshot(
     conditionLabel: String,
     iconResId: Int,
     unit: WearTemperatureUnit = WearTemperatureUnit.Celsius,
-): TileSnapshot = TileSnapshot(
-    appName = "Weather",
-    primary = wearTemp(temperatureC, unit),
-    secondary = listOf(conditionLabel, locationName).filter { it.isNotEmpty() }.joinToString(" · "),
-    iconResId = iconResId,
-)
+): TileSnapshot =
+    TileSnapshot(
+        appName = "Weather",
+        primary = wearTemp(temperatureC, unit),
+        secondary = listOf(conditionLabel, locationName).filter { it.isNotEmpty() }.joinToString(" · "),
+        iconResId = iconResId,
+    )
 
 internal fun weatherTileSnapshotFor(
     snapshot: WearWeatherSnapshot,

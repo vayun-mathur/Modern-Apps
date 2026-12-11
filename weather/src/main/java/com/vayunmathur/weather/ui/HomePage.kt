@@ -8,15 +8,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import com.vayunmathur.library.ui.AppScaffold
-import com.vayunmathur.library.ui.Button
-import com.vayunmathur.library.ui.DrawerState
-import com.vayunmathur.library.ui.DrawerValue
-import com.vayunmathur.library.ui.ExperimentalMaterial3Api
-import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.OutlinedButton
-import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -31,6 +22,16 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.Button
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
+import com.vayunmathur.library.ui.DrawerState
+import com.vayunmathur.library.ui.DrawerValue
+import com.vayunmathur.library.ui.ExperimentalMaterial3Api
+import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.OutlinedButton
+import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.rememberDrawerState
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.weather.R
 import com.vayunmathur.weather.Route
@@ -101,25 +102,27 @@ fun HomePage(
     // "Rain in ~30 min" needs both the wall clock and the string table, so it is
     // resolved here rather than inside the screen — see WeatherUiContract.
     val context = LocalContext.current
-    val nowcast = if (selected == null && forecast != null) {
-        precipitationNowcast(context, forecast.minutely15, forecast.utcOffsetSeconds, forecast.locationZone())
-    } else {
-        null
-    }
+    val nowcast =
+        if (selected == null && forecast != null) {
+            precipitationNowcast(context, forecast.minutely15, forecast.utcOffsetSeconds, forecast.locationZone())
+        } else {
+            null
+        }
 
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     val closeDrawer = { scope.launch { drawerState.close() } }
 
     HomeScreen(
-        state = LocationUiState(
-            location = activeLocation,
-            forecast = forecast,
-            airQuality = forecastState?.airQuality?.current,
-            refreshing = forecastState?.refreshing == true,
-            error = forecastState?.error,
-            selected = selected,
-        ),
+        state =
+            LocationUiState(
+                location = activeLocation,
+                forecast = forecast,
+                airQuality = forecastState?.airQuality?.current,
+                refreshing = forecastState?.refreshing == true,
+                error = forecastState?.error,
+                selected = selected,
+            ),
         units = rememberDisplayUnits(),
         actions = viewModel,
         drawerState = drawerState,
@@ -132,7 +135,7 @@ fun HomePage(
                     name = activeLocation.name,
                     isoTime = isoTime,
                     metric = metric.name,
-                )
+                ),
             )
         },
         drawerContent = {
@@ -156,7 +159,6 @@ fun HomePage(
         },
     )
 }
-
 
 /**
  * The forecast body under its floating in-content search bar. Shared by the
@@ -207,32 +209,46 @@ internal fun ForecastScaffold(
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun EmptyHome(viewModel: WeatherViewModel, onAddLocation: () -> Unit) {
+private fun EmptyHome(
+    viewModel: WeatherViewModel,
+    onAddLocation: () -> Unit,
+) {
     val (onUseCurrent, requesting) = rememberRequestDeviceLocation(viewModel)
 
     AppScaffold(title = stringResource(R.string.app_name)) { padding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(24.dp),
+        DesktopMaxWidthContainer(
+            modifier = Modifier.padding(padding),
             contentAlignment = Alignment.Center,
         ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    stringResource(R.string.no_locations_yet),
-                    style = MaterialTheme.typography.titleMedium,
-                    textAlign = TextAlign.Center,
-                )
-                Spacer(Modifier.height(16.dp))
-                Button(onClick = onAddLocation) { Text(stringResource(R.string.add_location)) }
-                Spacer(Modifier.height(8.dp))
-                OutlinedButton(
-                    onClick = { onUseCurrent() },
-                    enabled = !requesting,
-                ) {
-                    Text(if (requesting) stringResource(R.string.locating) else stringResource(R.string.use_current_location))
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(24.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        stringResource(R.string.no_locations_yet),
+                        style = MaterialTheme.typography.titleMedium,
+                        textAlign = TextAlign.Center,
+                    )
+                    Spacer(Modifier.height(16.dp))
+                    Button(onClick = onAddLocation) { Text(stringResource(R.string.add_location)) }
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(
+                        onClick = { onUseCurrent() },
+                        enabled = !requesting,
+                    ) {
+                        Text(
+                            if (requesting) {
+                                stringResource(R.string.locating)
+                            } else {
+                                stringResource(R.string.use_current_location)
+                            },
+                        )
+                    }
                 }
             }
         }

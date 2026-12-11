@@ -7,20 +7,20 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import com.vayunmathur.library.ui.HorizontalDivider
-import com.vayunmathur.library.ui.IconClearNight
-import com.vayunmathur.library.ui.IconSchedule
-import com.vayunmathur.library.ui.IconSunny
-import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.vayunmathur.library.ui.HorizontalDivider
+import com.vayunmathur.library.ui.IconClearNight
+import com.vayunmathur.library.ui.IconSchedule
+import com.vayunmathur.library.ui.IconSunny
+import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.weather.R
 import com.vayunmathur.weather.domain.formatClockTime
 import kotlin.math.cos
@@ -53,10 +53,17 @@ fun SunBlock(
         val arcColor = MaterialTheme.colorScheme.tertiaryContainer
         val sunColor = MaterialTheme.colorScheme.primary
 
-        val progress: Float = if (sunriseEpochSec != null && sunsetEpochSec != null && sunsetEpochSec > sunriseEpochSec) {
-            ((nowEpochSec - sunriseEpochSec).toDouble() / (sunsetEpochSec - sunriseEpochSec))
-                .coerceIn(0.0, 1.0).toFloat()
-        } else 0f
+        val progress: Float =
+            if (sunriseEpochSec != null &&
+                sunsetEpochSec != null &&
+                sunsetEpochSec > sunriseEpochSec
+            ) {
+                ((nowEpochSec - sunriseEpochSec).toDouble() / (sunsetEpochSec - sunriseEpochSec))
+                    .coerceIn(0.0, 1.0)
+                    .toFloat()
+            } else {
+                0f
+            }
 
         Canvas(modifier = Modifier.fillMaxSize()) {
             val w = size.width
@@ -71,11 +78,14 @@ fun SunBlock(
                 sweepAngle = 180f,
                 useCenter = false,
                 topLeft = Offset(cx - r, cy - r),
-                size = androidx.compose.ui.geometry.Size(r * 2, r * 2),
-                style = Stroke(
-                    width = 3.dp.toPx(),
-                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f)),
-                ),
+                size =
+                    androidx.compose.ui.geometry
+                        .Size(r * 2, r * 2),
+                style =
+                    Stroke(
+                        width = 3.dp.toPx(),
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f)),
+                    ),
             )
             // Sun marker.
             val theta = Math.toRadians(180 + 180.0 * progress)
@@ -96,21 +106,38 @@ fun SunBlock(
                     verticalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
                     RiseSetTimeRow(
-                        text = sunriseEpochSec?.let {
-                            if (timeZone != null) formatClockTime(it, use24Hour, timeZone) else formatClockTime(it, use24Hour, utcOffsetSeconds)
-                        } ?: "—",
+                        text =
+                            sunriseEpochSec?.let {
+                                if (timeZone !=
+                                    null
+                                ) {
+                                    formatClockTime(it, use24Hour, timeZone)
+                                } else {
+                                    formatClockTime(it, use24Hour, utcOffsetSeconds)
+                                }
+                            } ?: "—",
                         icon = { m, c -> IconSunny(m, c) },
+                        label = stringResource(R.string.sunrise),
                     )
                     RiseSetTimeRow(
-                        text = sunsetEpochSec?.let {
-                            if (timeZone != null) formatClockTime(it, use24Hour, timeZone) else formatClockTime(it, use24Hour, utcOffsetSeconds)
-                        } ?: "—",
+                        text =
+                            sunsetEpochSec?.let {
+                                if (timeZone !=
+                                    null
+                                ) {
+                                    formatClockTime(it, use24Hour, timeZone)
+                                } else {
+                                    formatClockTime(it, use24Hour, utcOffsetSeconds)
+                                }
+                            } ?: "—",
                         icon = { m, c -> IconClearNight(m, c) },
+                        label = stringResource(R.string.sunset),
                     )
                     if (daylightDurationSec != null) {
                         RiseSetTimeRow(
                             text = formatDuration(daylightDurationSec),
                             icon = { m, c -> IconSchedule(m, c) },
+                            label = stringResource(R.string.daylight),
                         )
                     }
                 }

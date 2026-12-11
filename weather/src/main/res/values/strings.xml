@@ -234,4 +234,28 @@
     <string name="settings_current_units">Current units</string>
     <!-- Settings: units action description. Short phrase -->
     <string name="settings_units_description">Device regional settings</string>
+
+    <!-- Accessibility / errors -->
+    <!-- TalkBack label for wind direction arrow. %1$s = compass direction e.g. NW -->
+    <string name="wind_from">From <xliff:g id="direction" example="NW">%1$s</xliff:g></string>
+    <!-- TalkBack action label on tappable weather metric blocks. Verb phrase -->
+    <string name="view_chart">View chart</string>
+    <!-- TalkBack long-press action label on saved location rows. Noun phrase -->
+    <string name="location_options">Location options</string>
+    <!-- TalkBack label for sunrise time row. Noun -->
+    <string name="sunrise">Sunrise</string>
+    <!-- TalkBack label for sunset time row. Noun -->
+    <string name="sunset">Sunset</string>
+    <!-- TalkBack label for daylight duration row. Noun -->
+    <string name="daylight">Daylight</string>
+    <!-- TalkBack label for moonrise time row. Noun -->
+    <string name="moonrise">Moonrise</string>
+    <!-- TalkBack label for moonset time row. Noun -->
+    <string name="moonset">Moonset</string>
+    <!-- TalkBack label for weather map time scrubber slider. Noun phrase -->
+    <string name="map_time_slider">Forecast time</string>
+    <!-- Snackbar error when place search throws an exception. Short phrase -->
+    <string name="error_search_locations">Could not search locations</string>
+    <!-- Snackbar error when no system settings activity can handle regional units. Short phrase -->
+    <string name="error_open_settings">Could not open settings</string>
 </resources>

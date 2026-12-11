@@ -70,7 +70,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/weather/data/SavedLocation.kt
 - com/vayunmathur/weather/data/WeatherPrefs.kt — the app's only preferences owner (`weather` DataStore, `SettingsDataStore`): background-refresh setting + backup format for the settings page
 ### domain/ + domain/map/ — pure formatting + map metadata (no Android)
-- com/vayunmathur/weather/domain/HomeLayout.kt — pure home width breakpoints (600/840dp): compact = modal drawer + single column, medium = full-width two-column forecast, expanded = bounded 280–360dp locations panel + two-column forecast; the home screen sizes itself from its available width, not the activity window; in expanded the panel is permanent, so the forecast's search bar renders without a drawer toggle
+- com/vayunmathur/weather/domain/HomeLayout.kt — pure home width breakpoints (600/840dp): compact = modal drawer + single column, medium = full-width two-column forecast, expanded = bounded 280–360dp locations panel + two-column forecast; the home screen sizes itself from its available width, not the activity window; in expanded the panel is permanent, so the forecast's search bar renders without a drawer toggle and the locations panel omits its close button
 - com/vayunmathur/weather/domain/WmoCode.kt
 - com/vayunmathur/weather/domain/UnitFormat.kt
 - com/vayunmathur/weather/domain/DateTimeFormat.kt

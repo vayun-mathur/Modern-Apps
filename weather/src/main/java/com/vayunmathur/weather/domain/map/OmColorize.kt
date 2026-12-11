@@ -13,20 +13,43 @@ import com.vayunmathur.weather.domain.ColorStop
  * The overall overlay translucency is applied by the `RasterLayer`, so pixels
  * here are fully opaque.
  */
-fun colorizeToBitmap(values: FloatArray, w: Int, h: Int, ramp: List<ColorStop>): ImageBitmap {
+fun colorizePixels(
+    values: FloatArray,
+    w: Int,
+    h: Int,
+    ramp: List<ColorStop>,
+): IntArray {
     require(w > 0 && h > 0) { "invalid bitmap dimensions ${w}x$h" }
     val pixels = IntArray(w * h)
     val count = minOf(values.size, pixels.size)
     for (i in 0 until count) {
         pixels[i] = rampColor(values[i], ramp)
     }
+    return pixels
+}
+
+fun pixelsToImageBitmap(
+    pixels: IntArray,
+    w: Int,
+    h: Int,
+): ImageBitmap {
     val bitmap = createBitmap(w, h)
     bitmap.setPixels(pixels, 0, w, 0, 0, w, h)
     return bitmap.asImageBitmap()
 }
 
+fun colorizeToBitmap(
+    values: FloatArray,
+    w: Int,
+    h: Int,
+    ramp: List<ColorStop>,
+): ImageBitmap = pixelsToImageBitmap(colorizePixels(values, w, h, ramp), w, h)
+
 /** ARGB color for a raw metric [value] on [ramp]; transparent when non-finite. */
-private fun rampColor(value: Float, ramp: List<ColorStop>): Int {
+private fun rampColor(
+    value: Float,
+    ramp: List<ColorStop>,
+): Int {
     if (!value.isFinite() || ramp.isEmpty()) return 0
     val v = value.toDouble()
     if (v <= ramp.first().value) return ramp.first().color.toArgb()
@@ -44,7 +67,11 @@ private fun rampColor(value: Float, ramp: List<ColorStop>): Int {
 }
 
 /** Linear blend of two opaque ARGB colors; result is opaque. */
-private fun lerpArgb(a: Int, b: Int, t: Float): Int {
+private fun lerpArgb(
+    a: Int,
+    b: Int,
+    t: Float,
+): Int {
     val ar = (a ushr 16) and 0xFF
     val ag = (a ushr 8) and 0xFF
     val ab = a and 0xFF

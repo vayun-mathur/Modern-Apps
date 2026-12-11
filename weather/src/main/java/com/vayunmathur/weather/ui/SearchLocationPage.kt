@@ -5,14 +5,19 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.Resources
 import android.provider.Settings
-import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.res.stringResource
+import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.ui.ExperimentalMaterial3Api
+import com.vayunmathur.library.ui.rememberMessenger
+import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.weather.R
 import com.vayunmathur.weather.Route
@@ -32,18 +37,24 @@ import kotlinx.coroutines.flow.flow
  * and resets the back stack to `Route.Home(newId)` so the new location is
  * the selected one.
  */
+@Suppress("TooGenericExceptionCaught")
 @OptIn(
     ExperimentalMaterial3Api::class,
     kotlinx.coroutines.ExperimentalCoroutinesApi::class,
     kotlinx.coroutines.FlowPreview::class,
 )
 @Composable
-fun SearchLocationPage(backStack: NavBackStack<Route>, viewModel: WeatherViewModel) {
-    var query by remember { mutableStateOf("") }
+fun SearchLocationPage(
+    backStack: NavBackStack<Route>,
+    viewModel: WeatherViewModel,
+) {
+    var query by rememberSaveable { mutableStateOf("") }
     var results by remember { mutableStateOf<List<GeocodingResult>>(emptyList()) }
     var searching by remember { mutableStateOf(false) }
     var temps by remember { mutableStateOf<Map<Long, Double?>>(emptyMap()) }
     val tempUnit = rememberTempUnit()
+    val messenger = rememberMessenger()
+    val searchFailedMsg = stringResource(R.string.error_search_locations)
 
     LaunchedEffect(Unit) {
         snapshotFlow { query.trim() }
@@ -55,39 +66,46 @@ fun SearchLocationPage(backStack: NavBackStack<Route>, viewModel: WeatherViewMod
                         emit(emptyList<GeocodingResult>())
                     } else {
                         searching = true
-                        val res = try {
-                            WeatherApi.geocode(q).results
-                        } catch (e: kotlinx.coroutines.CancellationException) {
-                            throw e
-                        } catch (_: Exception) {
-                            emptyList()
-                        } finally {
-                            searching = false
-                        }
+                        val res =
+                            try {
+                                WeatherApi.geocode(q).results
+                            } catch (e: kotlinx.coroutines.CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                Log.error("SearchLocation", "Place search failed", e)
+                                messenger.show(searchFailedMsg)
+                                emptyList()
+                            } finally {
+                                searching = false
+                            }
                         emit(res)
                     }
                 }
-            }
-            .collect { results = it }
+            }.collect { results = it }
     }
 
     LaunchedEffect(results) {
         temps = emptyMap()
         if (results.isEmpty()) return@LaunchedEffect
-        val batch = try {
-            WeatherApi.currentTemperatures(results.map { it.latitude to it.longitude })
-        } catch (e: kotlinx.coroutines.CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            emptyMap()
-        }
-        temps = results.associate { r ->
-            val t = batch.entries.firstOrNull { (key, _) ->
-                kotlin.math.abs(key.first - r.latitude) < 0.005 &&
-                    kotlin.math.abs(key.second - r.longitude) < 0.005
-            }?.value
-            r.id to t
-        }
+        val batch =
+            try {
+                WeatherApi.currentTemperatures(results.map { it.latitude to it.longitude })
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.dev("SearchLocation", "Current temperatures lookup failed", e)
+                emptyMap()
+            }
+        temps =
+            results.associate { r ->
+                val t =
+                    batch.entries
+                        .firstOrNull { (key, _) ->
+                            kotlin.math.abs(key.first - r.latitude) < 0.005 &&
+                                kotlin.math.abs(key.second - r.longitude) < 0.005
+                        }?.value
+                r.id to t
+            }
     }
 
     SearchLocationContent(
@@ -121,11 +139,12 @@ fun SearchLocationPage(backStack: NavBackStack<Route>, viewModel: WeatherViewMod
 internal fun openRegionalUnitsSettings(context: Context) {
     // Value of Settings.ACTION_REGIONAL_PREFERENCES_SETTINGS (API 34); used as a literal so the
     // deep link still compiles/works when built against lower compile SDKs.
-    val actions = listOf(
-        "android.settings.REGIONAL_PREFERENCES_SETTINGS",
-        Settings.ACTION_LOCALE_SETTINGS,
-        Settings.ACTION_SETTINGS,
-    )
+    val actions =
+        listOf(
+            "android.settings.REGIONAL_PREFERENCES_SETTINGS",
+            Settings.ACTION_LOCALE_SETTINGS,
+            Settings.ACTION_SETTINGS,
+        )
     for (action in actions) {
         try {
             context.startActivity(Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -134,10 +153,16 @@ internal fun openRegionalUnitsSettings(context: Context) {
             // Try the next, broader settings target.
         }
     }
+    Log.status("WeatherSettings", "No settings activity found for regional units")
+    AppMessages.show(context.getString(R.string.error_open_settings))
 }
 
 /** Format a "X ago" delta from [nowMs] to the given epoch ms. */
-internal fun formatAgo(resources: Resources, epochMs: Long, nowMs: Long = System.currentTimeMillis()): String {
+internal fun formatAgo(
+    resources: Resources,
+    epochMs: Long,
+    nowMs: Long = System.currentTimeMillis(),
+): String {
     val deltaSec = ((nowMs - epochMs) / 1000L).coerceAtLeast(0L)
     return when {
         deltaSec < 60 -> resources.getString(R.string.just_now)

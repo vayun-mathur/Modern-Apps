@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -27,6 +29,9 @@ import com.vayunmathur.weather.platform.DisplayUnits
 import com.vayunmathur.weather.platform.LocationUiState
 import com.vayunmathur.weather.platform.WeatherActions
 import kotlinx.coroutines.launch
+
+/** True when [LocationsScreen] is hosted in an always-visible expanded side panel. */
+internal val LocalLocationsPanelPermanent = compositionLocalOf { false }
 
 /**
  * The forecast page, with no dependency on the ViewModel, the back stack or the clock so it
@@ -73,11 +78,14 @@ fun HomeScreen(
         if (homeUsesPermanentLocationsPanel(layout)) {
             Row(modifier = Modifier.fillMaxSize()) {
                 Box(
-                    modifier = Modifier
-                        .width(locationsPanelWidthDp(availableWidthDp).dp)
-                        .fillMaxHeight(),
+                    modifier =
+                        Modifier
+                            .width(locationsPanelWidthDp(availableWidthDp).dp)
+                            .fillMaxHeight(),
                 ) {
-                    drawerContent()
+                    CompositionLocalProvider(LocalLocationsPanelPermanent provides true) {
+                        drawerContent()
+                    }
                 }
                 ForecastScaffold(
                     state = state,

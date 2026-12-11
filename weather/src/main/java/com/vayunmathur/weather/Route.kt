@@ -3,7 +3,8 @@ package com.vayunmathur.weather
 import com.vayunmathur.library.util.NavKey
 import kotlinx.serialization.Serializable
 
-// SCREENSHOT COVERAGE EXCEPTION: WeatherMap: the map page draws through the native vector-map surface (library:map VectorMap), which Layoutlib cannot render, so no static capture can show it
+// SCREENSHOT COVERAGE EXCEPTION: WeatherMap: renders via native VectorMap surface, which Layoutlib cannot draw
+
 /** Contract for route. */
 @Serializable
 sealed interface Route : NavKey {
@@ -19,7 +20,9 @@ sealed interface Route : NavKey {
      * exactly here in the back stack, never in remembered UI state.
      */
     @Serializable
-    data class Home(val locationId: Long? = null) : Route
+    data class Home(
+        val locationId: Long? = null,
+    ) : Route
 
     /** Singleton holding search location state and operations. */
     @Serializable

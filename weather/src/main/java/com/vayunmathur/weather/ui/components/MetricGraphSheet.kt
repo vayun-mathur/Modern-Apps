@@ -4,9 +4,9 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,20 +14,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import com.vayunmathur.library.ui.ExperimentalMaterial3Api
-import com.vayunmathur.library.ui.IconMap
-import com.vayunmathur.library.ui.IconButton
-import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.ModalBottomSheet
-import com.vayunmathur.library.ui.Surface
-import com.vayunmathur.library.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,9 +31,17 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.vayunmathur.library.ui.ExperimentalMaterial3Api
+import com.vayunmathur.library.ui.IconButton
+import com.vayunmathur.library.ui.IconMap
+import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.ModalBottomSheet
+import com.vayunmathur.library.ui.Surface
+import com.vayunmathur.library.ui.Text
 import com.vayunmathur.weather.R
 import com.vayunmathur.weather.domain.MetricPoint
 import kotlin.math.roundToInt
@@ -69,10 +69,11 @@ fun MetricGraphSheet(
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(start = 24.dp, end = 24.dp, bottom = 32.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(start = 24.dp, end = 24.dp, bottom = 32.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -81,7 +82,10 @@ fun MetricGraphSheet(
             ) {
                 Text(
                     text = title,
-                    modifier = Modifier.weight(1f),
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .semantics { heading() },
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
@@ -114,63 +118,74 @@ fun MetricGraphSheet(
             val gridColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.25f)
             val markerColor = MaterialTheme.colorScheme.primary
 
-            var selectedIndex by remember(points) { mutableStateOf<Int?>(null) }
+            var selectedIndex by rememberSaveable(
+                points.size,
+                points.firstOrNull()?.epochSec,
+                points.lastOrNull()?.epochSec,
+            ) { mutableStateOf<Int?>(null) }
+            val activeIndex = selectedIndex?.takeIf { it in points.indices }
 
             // Screen-reader summary for the canvas below, which otherwise
             // exposes nothing. Min/max and the time span are the values
             // already computed for the edge labels; a tapped/dragged point
             // becomes the "current" value when there is one.
-            val graphDescription = selectedIndex?.let { idx ->
-                stringResource(
-                    R.string.metric_graph_summary_selected,
+            val graphDescription =
+                activeIndex?.let { idx ->
+                    stringResource(
+                        R.string.metric_graph_summary_selected,
+                        title,
+                        timeLabel(points.first().epochSec),
+                        timeLabel(points.last().epochSec),
+                        valueLabel(minV),
+                        valueLabel(maxV),
+                        valueLabel(points[idx].value),
+                        timeLabel(points[idx].epochSec),
+                    )
+                } ?: stringResource(
+                    R.string.metric_graph_summary,
                     title,
                     timeLabel(points.first().epochSec),
                     timeLabel(points.last().epochSec),
                     valueLabel(minV),
                     valueLabel(maxV),
-                    valueLabel(points[idx].value),
-                    timeLabel(points[idx].epochSec),
                 )
-            } ?: stringResource(
-                R.string.metric_graph_summary,
-                title,
-                timeLabel(points.first().epochSec),
-                timeLabel(points.last().epochSec),
-                valueLabel(minV),
-                valueLabel(maxV),
-            )
 
-            fun indexAt(x: Float, widthPx: Float): Int {
+            fun indexAt(
+                x: Float,
+                widthPx: Float,
+            ): Int {
                 if (widthPx <= 0f) return 0
                 val frac = (x / widthPx).coerceIn(0f, 1f)
                 return (frac * (points.size - 1)).roundToInt().coerceIn(0, points.size - 1)
             }
 
             BoxWithConstraints(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(200.dp)
-                    .pointerInput(points) {
-                        detectTapGestures { offset ->
-                            selectedIndex = indexAt(offset.x, size.width.toFloat())
-                        }
-                    }
-                    .pointerInput(points) {
-                        detectDragGestures(
-                            onDragStart = { offset ->
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .height(200.dp)
+                        .pointerInput(points) {
+                            detectTapGestures { offset ->
                                 selectedIndex = indexAt(offset.x, size.width.toFloat())
-                            },
-                        ) { change, _ ->
-                            selectedIndex = indexAt(change.position.x, size.width.toFloat())
-                        }
-                    },
+                            }
+                        }.pointerInput(points) {
+                            detectDragGestures(
+                                onDragStart = { offset ->
+                                    selectedIndex = indexAt(offset.x, size.width.toFloat())
+                                },
+                            ) { change, _ ->
+                                selectedIndex = indexAt(change.position.x, size.width.toFloat())
+                            }
+                        },
             ) {
                 val chartWidth = maxWidth
                 Canvas(modifier = Modifier.fillMaxSize().semantics { contentDescription = graphDescription }) {
                     val n = points.size
                     val w = size.width
                     val h = size.height
+
                     fun px(i: Int): Float = if (n == 1) w / 2f else w * i / (n - 1)
+
                     fun py(v: Double): Float = (h - ((v - minV) / range).toFloat() * h)
 
                     drawLine(gridColor, Offset(0f, 0f), Offset(w, 0f), 1.dp.toPx())
@@ -200,7 +215,7 @@ fun MetricGraphSheet(
                         style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
                     )
 
-                    selectedIndex?.let { idx ->
+                    activeIndex?.let { idx ->
                         val x = px(idx)
                         val y = py(points[idx].value)
                         drawLine(
@@ -225,17 +240,18 @@ fun MetricGraphSheet(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
 
-                selectedIndex?.let { idx ->
+                activeIndex?.let { idx ->
                     val p = points[idx]
                     val frac = if (points.size == 1) 0.5f else idx.toFloat() / (points.size - 1)
                     val labelWidth = 96.dp
                     val rawX = chartWidth * frac - labelWidth / 2
                     val clampedX = rawX.coerceIn(0.dp, (chartWidth - labelWidth).coerceAtLeast(0.dp))
                     Surface(
-                        modifier = Modifier
-                            .align(Alignment.TopStart)
-                            .offset(x = clampedX)
-                            .widthIn(min = labelWidth),
+                        modifier =
+                            Modifier
+                                .align(Alignment.TopStart)
+                                .offset(x = clampedX)
+                                .widthIn(min = labelWidth),
                         color = MaterialTheme.colorScheme.surfaceContainerHighest,
                         shape = MaterialTheme.shapes.small,
                         tonalElevation = 2.dp,

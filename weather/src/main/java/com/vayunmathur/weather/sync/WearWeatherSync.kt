@@ -44,6 +44,7 @@ import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.time.Instant
 
+/** Current conduit sync status reported by [WearWeatherSync]. */
 data class WearSyncState(
     val companionPresent: Boolean = false,
     val lastPublishedAtMillis: Long? = null,
@@ -64,11 +65,15 @@ data class WearSyncState(
  * the Watch app, reported as NotInstalled/Unavailable) is a normal
  * state, never an error.
  */
-class WearWeatherSync private constructor(context: Context) {
+class WearWeatherSync private constructor(
+    context: Context,
+) {
+    /** Singleton accessor and sync timing constants for [WearWeatherSync]. */
     companion object {
         private const val TAG = "WearWeatherSync"
         internal const val DEFAULT_AWAIT_BOUND_MS = 7_000L
         internal const val CURRENT_STALE_MS = 60L * 60L * 1000L
+        internal const val MS_PER_SECOND = 1000L
 
         @Volatile
         private var instance: WearWeatherSync? = null
@@ -257,7 +262,8 @@ internal fun wallClockLocalDateTime(
     return if (zone != null) {
         Instant.fromEpochMilliseconds(nowEpochMs).toLocalDateTime(zone)
     } else {
-        Instant.fromEpochMilliseconds(nowEpochMs + forecast.utcOffsetSeconds * 1000L)
+        Instant
+            .fromEpochMilliseconds(nowEpochMs + forecast.utcOffsetSeconds * WearWeatherSync.MS_PER_SECOND)
             .toLocalDateTime(TimeZone.UTC)
     }
 }
@@ -313,55 +319,54 @@ internal fun wearHourlyForecast(
     }
 }
 
+private fun Current.toWearCurrent(): WearWeatherCurrent =
+    WearWeatherCurrent(
+        timeIso = time,
+        temperatureC = temperature,
+        apparentTemperatureC = apparentTemperature,
+        humidityPercent = relativeHumidity,
+        weatherCode = weatherCode,
+        isDay = isDay == 1,
+        windSpeedKmh = windSpeed,
+        windDirectionDegrees = windDirection,
+        pressureHpa = pressureMsl,
+    )
+
+private fun <T> List<T>.atOr(
+    idx: Int,
+    fallback: T?,
+    default: T,
+): T = getOrNull(idx) ?: fallback ?: default
+
+private fun hourlyToWearCurrent(
+    hourly: Hourly,
+    idx: Int,
+    fallback: Current?,
+): WearWeatherCurrent {
+    val temp = hourly.temperature.atOr(idx, fallback?.temperature, 0.0)
+    return WearWeatherCurrent(
+        timeIso = hourly.time[idx],
+        temperatureC = temp,
+        apparentTemperatureC = hourly.apparentTemperature.atOr(idx, fallback?.apparentTemperature, temp),
+        humidityPercent = hourly.relativeHumidity.atOr(idx, fallback?.relativeHumidity, 0),
+        weatherCode = hourly.weatherCode.atOr(idx, fallback?.weatherCode, -1),
+        isDay = hourly.isDay.atOr(idx, fallback?.isDay, 1) == 1,
+        windSpeedKmh = hourly.windSpeed.atOr(idx, fallback?.windSpeed, 0.0),
+        windDirectionDegrees = hourly.windDirection.atOr(idx, fallback?.windDirection, 0),
+        pressureHpa = hourly.pressureMsl.atOr(idx, fallback?.pressureMsl, 0.0),
+    )
+}
+
 internal fun resolveWearCurrent(
     cur: Current?,
     hourly: Hourly?,
     nowHourPrefix: String,
     cacheStale: Boolean,
 ): WearWeatherCurrent? {
-    if (!cacheStale && cur != null) {
-        return WearWeatherCurrent(
-            timeIso = cur.time,
-            temperatureC = cur.temperature,
-            apparentTemperatureC = cur.apparentTemperature,
-            humidityPercent = cur.relativeHumidity,
-            weatherCode = cur.weatherCode,
-            isDay = cur.isDay == 1,
-            windSpeedKmh = cur.windSpeed,
-            windDirectionDegrees = cur.windDirection,
-            pressureHpa = cur.pressureMsl,
-        )
-    }
-    if (hourly != null) {
-        val idx = hourly.time.indexOfFirst { it.startsWith(nowHourPrefix) }
-        if (idx >= 0) {
-            val temp = hourly.temperature.getOrNull(idx) ?: cur?.temperature ?: 0.0
-            return WearWeatherCurrent(
-                timeIso = hourly.time[idx],
-                temperatureC = temp,
-                apparentTemperatureC = hourly.apparentTemperature.getOrNull(idx) ?: cur?.apparentTemperature ?: temp,
-                humidityPercent = hourly.relativeHumidity.getOrNull(idx) ?: cur?.relativeHumidity ?: 0,
-                weatherCode = hourly.weatherCode.getOrNull(idx) ?: cur?.weatherCode ?: -1,
-                isDay = (hourly.isDay.getOrNull(idx) ?: cur?.isDay ?: 1) == 1,
-                windSpeedKmh = hourly.windSpeed.getOrNull(idx) ?: cur?.windSpeed ?: 0.0,
-                windDirectionDegrees = hourly.windDirection.getOrNull(idx) ?: cur?.windDirection ?: 0,
-                pressureHpa = hourly.pressureMsl.getOrNull(idx) ?: cur?.pressureMsl ?: 0.0,
-            )
-        }
-    }
-    return cur?.let {
-        WearWeatherCurrent(
-            timeIso = it.time,
-            temperatureC = it.temperature,
-            apparentTemperatureC = it.apparentTemperature,
-            humidityPercent = it.relativeHumidity,
-            weatherCode = it.weatherCode,
-            isDay = it.isDay == 1,
-            windSpeedKmh = it.windSpeed,
-            windDirectionDegrees = it.windDirection,
-            pressureHpa = it.pressureMsl,
-        )
-    }
+    if (!cacheStale && cur != null) return cur.toWearCurrent()
+    val idx = hourly?.time?.indexOfFirst { it.startsWith(nowHourPrefix) } ?: -1
+    if (hourly != null && idx >= 0) return hourlyToWearCurrent(hourly, idx, cur)
+    return cur?.toWearCurrent()
 }
 
 /**

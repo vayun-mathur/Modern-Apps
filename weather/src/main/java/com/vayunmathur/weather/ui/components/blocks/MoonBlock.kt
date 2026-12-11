@@ -66,13 +66,17 @@ fun MoonBlock(
         val litColor = MaterialTheme.colorScheme.primary
         val unlitColor = MaterialTheme.colorScheme.surfaceVariant
 
-        val progress: Float = if (moonriseEpochSec != null && moonsetEpochSec != null) {
-            // Unlike the sun, the moon usually sets before it rises on the same
-            // calendar date, so the span runs on into the next day.
-            val end = if (moonsetEpochSec > moonriseEpochSec) moonsetEpochSec else moonsetEpochSec + 86_400
-            ((nowEpochSec - moonriseEpochSec).toDouble() / (end - moonriseEpochSec))
-                .coerceIn(0.0, 1.0).toFloat()
-        } else 0f
+        val progress: Float =
+            if (moonriseEpochSec != null && moonsetEpochSec != null) {
+                // Unlike the sun, the moon usually sets before it rises on the same
+                // calendar date, so the span runs on into the next day.
+                val end = if (moonsetEpochSec > moonriseEpochSec) moonsetEpochSec else moonsetEpochSec + 86_400
+                ((nowEpochSec - moonriseEpochSec).toDouble() / (end - moonriseEpochSec))
+                    .coerceIn(0.0, 1.0)
+                    .toFloat()
+            } else {
+                0f
+            }
 
         val validMoonPhase = moonPhase?.takeIf { it.isFinite() }
 
@@ -90,10 +94,11 @@ fun MoonBlock(
                 useCenter = false,
                 topLeft = Offset(cx - r, cy - r),
                 size = Size(r * 2, r * 2),
-                style = Stroke(
-                    width = 3.dp.toPx(),
-                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f)),
-                ),
+                style =
+                    Stroke(
+                        width = 3.dp.toPx(),
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f)),
+                    ),
             )
             // Moon marker.
             val theta = Math.toRadians(180 + 180.0 * progress)
@@ -113,16 +118,32 @@ fun MoonBlock(
                     verticalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
                     RiseSetTimeRow(
-                        text = moonriseEpochSec?.let {
-                            if (timeZone != null) formatClockTime(it, use24Hour, timeZone) else formatClockTime(it, use24Hour, utcOffsetSeconds)
-                        } ?: stringResource(R.string.weather_no_data),
+                        text =
+                            moonriseEpochSec?.let {
+                                if (timeZone !=
+                                    null
+                                ) {
+                                    formatClockTime(it, use24Hour, timeZone)
+                                } else {
+                                    formatClockTime(it, use24Hour, utcOffsetSeconds)
+                                }
+                            } ?: stringResource(R.string.weather_no_data),
                         icon = { m, c -> IconKeyboardArrowUp(m, c) },
+                        label = stringResource(R.string.moonrise),
                     )
                     RiseSetTimeRow(
-                        text = moonsetEpochSec?.let {
-                            if (timeZone != null) formatClockTime(it, use24Hour, timeZone) else formatClockTime(it, use24Hour, utcOffsetSeconds)
-                        } ?: stringResource(R.string.weather_no_data),
+                        text =
+                            moonsetEpochSec?.let {
+                                if (timeZone !=
+                                    null
+                                ) {
+                                    formatClockTime(it, use24Hour, timeZone)
+                                } else {
+                                    formatClockTime(it, use24Hour, utcOffsetSeconds)
+                                }
+                            } ?: stringResource(R.string.weather_no_data),
                         icon = { m, c -> IconKeyboardArrowDown(m, c) },
+                        label = stringResource(R.string.moonset),
                     )
                     if (validMoonPhase != null) {
                         RiseSetTimeRow(
@@ -157,18 +178,23 @@ private fun DrawScope.drawMoonDisc(
 
     val c = cos(2 * PI * phase).toFloat()
     val terminatorRx = abs(c) * radius
-    val litPath = Path().apply {
-        moveTo(center.x, center.y - radius)
-        arcTo(
-            Rect(center.x - radius, center.y - radius, center.x + radius, center.y + radius),
-            -90f, 180f, false,
-        )
-        arcTo(
-            Rect(center.x - terminatorRx, center.y - radius, center.x + terminatorRx, center.y + radius),
-            90f, if (c < 0) 180f else -180f, false,
-        )
-        close()
-    }
+    val litPath =
+        Path().apply {
+            moveTo(center.x, center.y - radius)
+            arcTo(
+                Rect(center.x - radius, center.y - radius, center.x + radius, center.y + radius),
+                -90f,
+                180f,
+                false,
+            )
+            arcTo(
+                Rect(center.x - terminatorRx, center.y - radius, center.x + terminatorRx, center.y + radius),
+                90f,
+                if (c < 0) 180f else -180f,
+                false,
+            )
+            close()
+        }
 
     if (phase < 0.5) {
         drawPath(litPath, lit)
@@ -179,13 +205,14 @@ private fun DrawScope.drawMoonDisc(
 
 /** Buckets the moon phase fraction into the eight conventional phase names. */
 @StringRes
-private fun moonPhaseNameRes(phase: Double): Int = when {
-    phase < 0.03 || phase > 0.97 -> R.string.moon_phase_new
-    phase < 0.22 -> R.string.moon_phase_waxing_crescent
-    phase < 0.28 -> R.string.moon_phase_first_quarter
-    phase < 0.47 -> R.string.moon_phase_waxing_gibbous
-    phase < 0.53 -> R.string.moon_phase_full
-    phase < 0.72 -> R.string.moon_phase_waning_gibbous
-    phase < 0.78 -> R.string.moon_phase_last_quarter
-    else -> R.string.moon_phase_waning_crescent
-}
+private fun moonPhaseNameRes(phase: Double): Int =
+    when {
+        phase < 0.03 || phase > 0.97 -> R.string.moon_phase_new
+        phase < 0.22 -> R.string.moon_phase_waxing_crescent
+        phase < 0.28 -> R.string.moon_phase_first_quarter
+        phase < 0.47 -> R.string.moon_phase_waxing_gibbous
+        phase < 0.53 -> R.string.moon_phase_full
+        phase < 0.72 -> R.string.moon_phase_waning_gibbous
+        phase < 0.78 -> R.string.moon_phase_last_quarter
+        else -> R.string.moon_phase_waning_crescent
+    }
