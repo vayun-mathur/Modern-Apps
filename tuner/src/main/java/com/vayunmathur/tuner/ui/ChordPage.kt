@@ -9,5 +9,6 @@ fun ChordPage(viewModel: TunerViewModel) {
     ChordScreen(
         state = viewModel.state,
         onSelectInstrument = viewModel::selectInstrument,
+        onRetry = viewModel::start,
     )
 }

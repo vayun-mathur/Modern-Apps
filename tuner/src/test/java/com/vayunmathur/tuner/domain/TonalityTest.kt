@@ -24,26 +24,28 @@ class TonalityTest {
         return tonalityOf(magnitudes, salience.fit(salience.subtractBackground(magnitudes)))
     }
 
-    private val noiseCases = listOf(
-        "white (loud)" to Signals.noise(samples, sigma = 0.3),
-        "white (quiet)" to Signals.noise(samples, sigma = 0.02, seed = 3),
-        "white (very quiet)" to Signals.noise(samples, sigma = 0.002, seed = 5),
-        "pink (loud)" to Signals.pinkNoise(samples, sigma = 0.3),
-        "pink (quiet)" to Signals.pinkNoise(samples, sigma = 0.02, seed = 13),
-        "pink (very quiet)" to Signals.pinkNoise(samples, sigma = 0.002, seed = 17),
-        "silence" to DoubleArray(samples),
-    )
+    private val noiseCases =
+        listOf(
+            "white (loud)" to Signals.noise(samples, sigma = 0.3),
+            "white (quiet)" to Signals.noise(samples, sigma = 0.02, seed = 3),
+            "white (very quiet)" to Signals.noise(samples, sigma = 0.002, seed = 5),
+            "pink (loud)" to Signals.pinkNoise(samples, sigma = 0.3),
+            "pink (quiet)" to Signals.pinkNoise(samples, sigma = 0.02, seed = 13),
+            "pink (very quiet)" to Signals.pinkNoise(samples, sigma = 0.002, seed = 17),
+            "silence" to DoubleArray(samples),
+        )
 
-    private val chordCases = listOf(
-        "E major" to listOf(40, 47, 52, 56, 59, 64),
-        "C major" to listOf(48, 52, 55, 60),
-        "G major" to listOf(43, 47, 50, 55),
-        "A minor" to listOf(45, 48, 52, 57),
-        "G7" to listOf(43, 47, 50, 53),
-        "Cmaj7" to listOf(48, 52, 55, 59),
-        "Bdim" to listOf(47, 50, 53),
-        "single C4" to listOf(60),
-    )
+    private val chordCases =
+        listOf(
+            "E major" to listOf(40, 47, 52, 56, 59, 64),
+            "C major" to listOf(48, 52, 55, 60),
+            "G major" to listOf(43, 47, 50, 55),
+            "A minor" to listOf(45, 48, 52, 57),
+            "G7" to listOf(43, 47, 50, 53),
+            "Cmaj7" to listOf(48, 52, 55, 59),
+            "Bdim" to listOf(47, 50, 53),
+            "single C4" to listOf(60),
+        )
 
     @Test
     fun noiseIsRejectedAndChordsAreNotAtEveryLevelTested() {
@@ -77,8 +79,10 @@ class TonalityTest {
      */
     @Test
     fun residualEnergyDoesNotSeparateNoiseFromChords() {
-        val noise = noiseCases.filter { it.first != "silence" }
-            .map { tonalityOf(it.second).explained }
+        val noise =
+            noiseCases
+                .filter { it.first != "silence" }
+                .map { tonalityOf(it.second).explained }
         val chords = chordCases.map { tonalityOf(Signals.chord(it.second, samples)).explained }
         val bestNoise = noise.max()
         val worstChord = chords.min()
@@ -218,7 +222,10 @@ class TonalityTest {
         }
     }
 
-    private fun report(name: String, tonality: Tonality) {
+    private fun report(
+        name: String,
+        tonality: Tonality,
+    ) {
         println(
             "MEASURED %-22s %8.3f %9.3f %13.4f  %s".format(
                 name,
@@ -238,21 +245,22 @@ class TonalityTest {
         const val SEPARABLE_GAP = 0.10
 
         /** The tier-A voicings from [ChordAccuracyTest], which the gate must never reject. */
-        val TIER_A_VOICINGS = listOf(
-            listOf(40, 47, 52, 56, 59, 64),
-            listOf(48, 52, 55, 60),
-            listOf(43, 47, 50, 55),
-            listOf(50, 54, 57, 62),
-            listOf(45, 48, 52, 57),
-            listOf(40, 47, 52, 55, 59, 64),
-            listOf(50, 53, 57, 62),
-            listOf(43, 47, 50, 53),
-            listOf(48, 52, 55, 58),
-            listOf(50, 54, 57, 60),
-            listOf(48, 52, 55, 59),
-            listOf(53, 57, 60, 64),
-            listOf(47, 50, 53),
-            listOf(50, 53, 56),
-        )
+        val TIER_A_VOICINGS =
+            listOf(
+                listOf(40, 47, 52, 56, 59, 64),
+                listOf(48, 52, 55, 60),
+                listOf(43, 47, 50, 55),
+                listOf(50, 54, 57, 62),
+                listOf(45, 48, 52, 57),
+                listOf(40, 47, 52, 55, 59, 64),
+                listOf(50, 53, 57, 62),
+                listOf(43, 47, 50, 53),
+                listOf(48, 52, 55, 58),
+                listOf(50, 54, 57, 60),
+                listOf(48, 52, 55, 59),
+                listOf(53, 57, 60, 64),
+                listOf(47, 50, 53),
+                listOf(50, 53, 56),
+            )
     }
 }

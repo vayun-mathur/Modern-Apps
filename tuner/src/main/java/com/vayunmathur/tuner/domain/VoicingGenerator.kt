@@ -97,17 +97,18 @@ object VoicingGenerator {
         val topWindow = (instrument.fretCount - WINDOW + 1).coerceAtMost(MAX_FRET - WINDOW + 2)
 
         for (basePosition in 0..topWindow.coerceAtLeast(0)) {
-            val candidates = Array(stringCount) { string ->
-                val open = instrument.strings[string].openMidi
-                val options = ArrayList<Int>(3 + playable.size)
-                options += MUTED_FRET
-                if (pitchClassOf(open) in playable) options += 0
-                for (fret in basePosition..(basePosition + WINDOW - 1)) {
-                    if (fret == 0 || fret > MAX_FRET || fret > instrument.fretCount) continue
-                    if (pitchClassOf(open + fret) in playable) options += fret
+            val candidates =
+                Array(stringCount) { string ->
+                    val open = instrument.strings[string].openMidi
+                    val options = ArrayList<Int>(3 + playable.size)
+                    options += MUTED_FRET
+                    if (pitchClassOf(open) in playable) options += 0
+                    for (fret in basePosition..(basePosition + WINDOW - 1)) {
+                        if (fret == 0 || fret > MAX_FRET || fret > instrument.fretCount) continue
+                        if (pitchClassOf(open + fret) in playable) options += fret
+                    }
+                    options.toIntArray()
                 }
-                options.toIntArray()
-            }
             current.fill(MUTED_FRET)
             walk(instrument, candidates, current, 0, MAX_FRET + 1, 0, required, requiredBass, results)
         }
@@ -148,14 +149,15 @@ object VoicingGenerator {
     ): Boolean {
         val sounding = frets.indices.filter { frets[it] != MUTED_FRET }
         val produced = sounding.map { pitchClassOf(instrument.strings[it].openMidi + frets[it]) }
-        val outcome: Boolean = when {
-            sounding.size < required.size -> false
-            !produced.containsAll(required) -> false
-            !spanWithinLimit(frets) -> false
-            interiorMutes(frets, sounding) > MAX_INTERIOR_MUTES -> false
-            fingerCount(frets, barreFret(frets)) > MAX_FINGERS -> false
-            else -> bassSatisfied(instrument, frets, sounding, requiredBass)
-        }
+        val outcome: Boolean =
+            when {
+                sounding.size < required.size -> false
+                !produced.containsAll(required) -> false
+                !spanWithinLimit(frets) -> false
+                interiorMutes(frets, sounding) > MAX_INTERIOR_MUTES -> false
+                fingerCount(frets, barreFret(frets)) > MAX_FINGERS -> false
+                else -> bassSatisfied(instrument, frets, sounding, requiredBass)
+            }
         return outcome
     }
 
@@ -164,7 +166,10 @@ object VoicingGenerator {
         return fretted.isEmpty() || fretted.max() - fretted.min() < MAX_SPAN
     }
 
-    private fun interiorMutes(frets: IntArray, sounding: List<Int>): Int {
+    private fun interiorMutes(
+        frets: IntArray,
+        sounding: List<Int>,
+    ): Int {
         val first = sounding.firstOrNull() ?: return Int.MAX_VALUE
         val last = sounding.last()
         var interior = 0
@@ -203,8 +208,10 @@ object VoicingGenerator {
         return lowest
     }
 
-    private fun fingerCount(frets: IntArray, barre: Int?): Int =
-        if (barre == null) frets.count { it > 0 } else 1 + frets.count { it > barre }
+    private fun fingerCount(
+        frets: IntArray,
+        barre: Int?,
+    ): Int = if (barre == null) frets.count { it > 0 } else 1 + frets.count { it > barre }
 
     /**
      * Picks the primary plus one shape per neck-position bucket.
@@ -225,7 +232,8 @@ object VoicingGenerator {
         val limit = if (instrument.strings.size >= 5) 4 else 3
         val chosen = choosePositions(ranked, primary, limit)
 
-        return ranked.asSequence()
+        return ranked
+            .asSequence()
             .filter { it.frets in chosen }
             .distinctBy { it.frets }
             .map { it.copy(isPrimary = it.frets == primary.frets) }
@@ -274,7 +282,11 @@ object VoicingGenerator {
         return chosen
     }
 
-    private fun describe(instrument: Instrument, chord: ChordName, shape: List<Int>): Voicing {
+    private fun describe(
+        instrument: Instrument,
+        chord: ChordName,
+        shape: List<Int>,
+    ): Voicing {
         val frets = shape.toIntArray()
         val barre = barreFret(frets)
         val fingers = fingerCount(frets, barre)
@@ -295,15 +307,16 @@ object VoicingGenerator {
 
         // TUNER_SPEC I.6. The first-position term dominates deliberately: "what a chord book
         // shows first" is the ordering principle here, not a tiebreak between similar shapes.
-        val cost = -2.5 * (if (firstPosition) 1 else 0) -
-            0.7 * openCount -
-            1.0 * (if (lowestIsRoot) 1 else 0) +
-            1.2 * fingers +
-            1.0 * span +
-            0.8 * (if (barre != null) 1 else 0) +
-            0.30 * minFret +
-            3.0 * interior +
-            1.5 * (if (fifthDropped) 1 else 0)
+        val cost =
+            -2.5 * (if (firstPosition) 1 else 0) -
+                0.7 * openCount -
+                1.0 * (if (lowestIsRoot) 1 else 0) +
+                1.2 * fingers +
+                1.0 * span +
+                0.8 * (if (barre != null) 1 else 0) +
+                0.30 * minFret +
+                3.0 * interior +
+                1.5 * (if (fifthDropped) 1 else 0)
 
         return Voicing(shape, barre, fingers, midi.sorted(), cost)
     }
@@ -319,57 +332,63 @@ object VoicingGenerator {
  * decision not to use one (TUNER_SPEC E.2).
  */
 object OpenShapeOverrides {
-    private val guitar: Map<Pair<Int, ChordQuality>, List<Int>> = mapOf(
-        (4 to ChordQuality.MAJOR) to listOf(0, 2, 2, 1, 0, 0),
-        (4 to ChordQuality.MINOR) to listOf(0, 2, 2, 0, 0, 0),
-        (4 to ChordQuality.DOMINANT_SEVENTH) to listOf(0, 2, 0, 1, 0, 0),
-        (4 to ChordQuality.MINOR_SEVENTH) to listOf(0, 2, 0, 0, 0, 0),
-        (9 to ChordQuality.MAJOR) to listOf(-1, 0, 2, 2, 2, 0),
-        (9 to ChordQuality.MINOR) to listOf(-1, 0, 2, 2, 1, 0),
-        (9 to ChordQuality.DOMINANT_SEVENTH) to listOf(-1, 0, 2, 0, 2, 0),
-        (9 to ChordQuality.MINOR_SEVENTH) to listOf(-1, 0, 2, 0, 1, 0),
-        (9 to ChordQuality.MAJOR_SEVENTH) to listOf(-1, 0, 2, 1, 2, 0),
-        (2 to ChordQuality.MAJOR) to listOf(-1, -1, 0, 2, 3, 2),
-        (2 to ChordQuality.MINOR) to listOf(-1, -1, 0, 2, 3, 1),
-        (2 to ChordQuality.DOMINANT_SEVENTH) to listOf(-1, -1, 0, 2, 1, 2),
-        (2 to ChordQuality.MINOR_SEVENTH) to listOf(-1, -1, 0, 2, 1, 1),
-        (2 to ChordQuality.MAJOR_SEVENTH) to listOf(-1, -1, 0, 2, 2, 2),
-        (7 to ChordQuality.MAJOR) to listOf(3, 2, 0, 0, 0, 3),
-        (7 to ChordQuality.DOMINANT_SEVENTH) to listOf(3, 2, 0, 0, 0, 1),
-        (0 to ChordQuality.MAJOR) to listOf(-1, 3, 2, 0, 1, 0),
-        (0 to ChordQuality.DOMINANT_SEVENTH) to listOf(-1, 3, 2, 3, 1, 0),
-        (0 to ChordQuality.MAJOR_SEVENTH) to listOf(-1, 3, 2, 0, 0, 0),
-        (5 to ChordQuality.MAJOR) to listOf(1, 3, 3, 2, 1, 1),
-        (5 to ChordQuality.MAJOR_SEVENTH) to listOf(-1, -1, 3, 2, 1, 0),
-        (11 to ChordQuality.DOMINANT_SEVENTH) to listOf(-1, 2, 1, 2, 0, 2),
-        (11 to ChordQuality.MINOR) to listOf(-1, 2, 4, 4, 3, 2),
-    )
+    private val guitar: Map<Pair<Int, ChordQuality>, List<Int>> =
+        mapOf(
+            (4 to ChordQuality.MAJOR) to listOf(0, 2, 2, 1, 0, 0),
+            (4 to ChordQuality.MINOR) to listOf(0, 2, 2, 0, 0, 0),
+            (4 to ChordQuality.DOMINANT_SEVENTH) to listOf(0, 2, 0, 1, 0, 0),
+            (4 to ChordQuality.MINOR_SEVENTH) to listOf(0, 2, 0, 0, 0, 0),
+            (9 to ChordQuality.MAJOR) to listOf(-1, 0, 2, 2, 2, 0),
+            (9 to ChordQuality.MINOR) to listOf(-1, 0, 2, 2, 1, 0),
+            (9 to ChordQuality.DOMINANT_SEVENTH) to listOf(-1, 0, 2, 0, 2, 0),
+            (9 to ChordQuality.MINOR_SEVENTH) to listOf(-1, 0, 2, 0, 1, 0),
+            (9 to ChordQuality.MAJOR_SEVENTH) to listOf(-1, 0, 2, 1, 2, 0),
+            (2 to ChordQuality.MAJOR) to listOf(-1, -1, 0, 2, 3, 2),
+            (2 to ChordQuality.MINOR) to listOf(-1, -1, 0, 2, 3, 1),
+            (2 to ChordQuality.DOMINANT_SEVENTH) to listOf(-1, -1, 0, 2, 1, 2),
+            (2 to ChordQuality.MINOR_SEVENTH) to listOf(-1, -1, 0, 2, 1, 1),
+            (2 to ChordQuality.MAJOR_SEVENTH) to listOf(-1, -1, 0, 2, 2, 2),
+            (7 to ChordQuality.MAJOR) to listOf(3, 2, 0, 0, 0, 3),
+            (7 to ChordQuality.DOMINANT_SEVENTH) to listOf(3, 2, 0, 0, 0, 1),
+            (0 to ChordQuality.MAJOR) to listOf(-1, 3, 2, 0, 1, 0),
+            (0 to ChordQuality.DOMINANT_SEVENTH) to listOf(-1, 3, 2, 3, 1, 0),
+            (0 to ChordQuality.MAJOR_SEVENTH) to listOf(-1, 3, 2, 0, 0, 0),
+            (5 to ChordQuality.MAJOR) to listOf(1, 3, 3, 2, 1, 1),
+            (5 to ChordQuality.MAJOR_SEVENTH) to listOf(-1, -1, 3, 2, 1, 0),
+            (11 to ChordQuality.DOMINANT_SEVENTH) to listOf(-1, 2, 1, 2, 0, 2),
+            (11 to ChordQuality.MINOR) to listOf(-1, 2, 4, 4, 3, 2),
+        )
 
-    private val ukulele: Map<Pair<Int, ChordQuality>, List<Int>> = mapOf(
-        (0 to ChordQuality.MAJOR) to listOf(0, 0, 0, 3),
-        (0 to ChordQuality.DOMINANT_SEVENTH) to listOf(0, 0, 0, 1),
-        (0 to ChordQuality.MAJOR_SEVENTH) to listOf(0, 0, 0, 2),
-        (9 to ChordQuality.MINOR) to listOf(2, 0, 0, 0),
-        (9 to ChordQuality.MAJOR) to listOf(2, 1, 0, 0),
-        (9 to ChordQuality.DOMINANT_SEVENTH) to listOf(0, 1, 0, 0),
-        (5 to ChordQuality.MAJOR) to listOf(2, 0, 1, 0),
-        (7 to ChordQuality.MAJOR) to listOf(0, 2, 3, 2),
-        (7 to ChordQuality.DOMINANT_SEVENTH) to listOf(0, 2, 1, 2),
-        (2 to ChordQuality.MAJOR) to listOf(2, 2, 2, 0),
-        (2 to ChordQuality.MINOR) to listOf(2, 2, 1, 0),
-        (2 to ChordQuality.DOMINANT_SEVENTH) to listOf(2, 2, 2, 3),
-        (4 to ChordQuality.MINOR) to listOf(0, 4, 3, 2),
-        (10 to ChordQuality.MAJOR) to listOf(3, 2, 1, 1),
-    )
+    private val ukulele: Map<Pair<Int, ChordQuality>, List<Int>> =
+        mapOf(
+            (0 to ChordQuality.MAJOR) to listOf(0, 0, 0, 3),
+            (0 to ChordQuality.DOMINANT_SEVENTH) to listOf(0, 0, 0, 1),
+            (0 to ChordQuality.MAJOR_SEVENTH) to listOf(0, 0, 0, 2),
+            (9 to ChordQuality.MINOR) to listOf(2, 0, 0, 0),
+            (9 to ChordQuality.MAJOR) to listOf(2, 1, 0, 0),
+            (9 to ChordQuality.DOMINANT_SEVENTH) to listOf(0, 1, 0, 0),
+            (5 to ChordQuality.MAJOR) to listOf(2, 0, 1, 0),
+            (7 to ChordQuality.MAJOR) to listOf(0, 2, 3, 2),
+            (7 to ChordQuality.DOMINANT_SEVENTH) to listOf(0, 2, 1, 2),
+            (2 to ChordQuality.MAJOR) to listOf(2, 2, 2, 0),
+            (2 to ChordQuality.MINOR) to listOf(2, 2, 1, 0),
+            (2 to ChordQuality.DOMINANT_SEVENTH) to listOf(2, 2, 2, 3),
+            (4 to ChordQuality.MINOR) to listOf(0, 4, 3, 2),
+            (10 to ChordQuality.MAJOR) to listOf(3, 2, 1, 1),
+        )
 
     /** The expected shape for [chord] on [instrumentId], or `null` when there is no override. */
-    fun shapeFor(instrumentId: String, chord: ChordName): List<Int>? {
+    fun shapeFor(
+        instrumentId: String,
+        chord: ChordName,
+    ): List<Int>? {
         if (chord.bass != null) return null
-        val table = when (instrumentId) {
-            "guitar-standard" -> guitar
-            "ukulele-gcea" -> ukulele
-            else -> return null
-        }
+        val table =
+            when (instrumentId) {
+                "guitar-standard" -> guitar
+                "ukulele-gcea" -> ukulele
+                else -> return null
+            }
         return table[chord.root to chord.quality]
     }
 }

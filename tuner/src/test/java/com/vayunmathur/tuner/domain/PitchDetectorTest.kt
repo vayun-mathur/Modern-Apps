@@ -18,7 +18,6 @@ import kotlin.test.assertTrue
  * are printed so the numbers in a report are read off a run rather than estimated.
  */
 class PitchDetectorTest {
-
     private val reference = PitchReference()
 
     /**
@@ -52,10 +51,16 @@ class PitchDetectorTest {
     }
 
     /** A plucked-string-ish stack: geometric decay over eight partials. */
-    private fun pluck(hz: Double, count: Int, stiffness: Double = 0.0) =
-        Signals.harmonic(hz, count, List(8) { 0.45 * 0.78.pow(it) }, stiffness = stiffness)
+    private fun pluck(
+        hz: Double,
+        count: Int,
+        stiffness: Double = 0.0,
+    ) = Signals.harmonic(hz, count, List(8) { 0.45 * 0.78.pow(it) }, stiffness = stiffness)
 
-    private fun centsError(measured: Double, trueHz: Double) = 1200.0 * log2(measured / trueHz)
+    private fun centsError(
+        measured: Double,
+        trueHz: Double,
+    ) = 1200.0 * log2(measured / trueHz)
 
     @Test
     fun everyOpenGuitarStringIsMeasuredToWithinACent() {
@@ -156,11 +161,12 @@ class PitchDetectorTest {
         // A phone capsule rolls off the bottom, so the low E's fundamental is largely gone. The
         // classic failure is to lock onto the second partial and report E3.
         val hz = reference.referenceHz(40)
-        val signal = Signals.harmonic(
-            hz,
-            PitchBand.LOW.windowSize,
-            listOf(0.02, 0.35, 0.30, 0.25, 0.20, 0.16, 0.13, 0.10),
-        )
+        val signal =
+            Signals.harmonic(
+                hz,
+                PitchBand.LOW.windowSize,
+                listOf(0.02, 0.35, 0.30, 0.25, 0.20, 0.16, 0.13, 0.10),
+            )
         val estimate = detected(signal, 70.0, 1400.0)
         val cents = centsError(estimate.frequencyHz, hz)
         println("missing-fundamental low E error=$cents cents")
@@ -198,11 +204,12 @@ class PitchDetectorTest {
         val a4 = reference.referenceHz(69)
         val openStrings = listOf(40, 45, 50, 55, 59, 64).map { reference.referenceHz(it) }
         val hum = Signals.harmonic(60.0, samples, listOf(1.0, 0.5, 0.3))
-        val cases = listOf(
-            "low E ringing at -12 dB" to listOf(reference.referenceHz(40) to 0.25),
-            "six open strings at -12 dB" to openStrings.map { it to 0.25 },
-            "six open strings at -20 dB" to openStrings.map { it to 0.1 },
-        )
+        val cases =
+            listOf(
+                "low E ringing at -12 dB" to listOf(reference.referenceHz(40) to 0.25),
+                "six open strings at -12 dB" to openStrings.map { it to 0.25 },
+                "six open strings at -20 dB" to openStrings.map { it to 0.1 },
+            )
         for ((label, background) in cases) {
             val signal = pluck(a4, samples)
             for ((hz, level) in background) {
@@ -244,7 +251,11 @@ class PitchDetectorTest {
         }
     }
 
-    private fun assertA4(label: String, signal: DoubleArray, a4: Double) {
+    private fun assertA4(
+        label: String,
+        signal: DoubleArray,
+        a4: Double,
+    ) {
         val estimate = detected(signal, 27.5, 4186.0)
         val cents = centsError(estimate.frequencyHz, a4)
         println("mixture $label: ${spell(reference.nearestMidi(estimate.frequencyHz))} error=$cents cents")

@@ -38,7 +38,10 @@ private val FLAT_NAMES =
  * The letter is not a translatable string: pitch letters are the same in every locale this app
  * ships in, and solfege/German naming is a deliberate v1 omission (TUNER_SPEC B.4).
  */
-data class NoteSpelling(val letter: String, val octave: Int) {
+data class NoteSpelling(
+    val letter: String,
+    val octave: Int,
+) {
     /** e.g. `"E2"`. */
     override fun toString(): String = "$letter$octave"
 }
@@ -90,20 +93,29 @@ class PitchReference(
     }
 
     /** Signed deviation of [hz] from [midi]'s reference, in cents. */
-    fun centsFrom(hz: Double, midi: Int): Double = 1200.0 * log2(hz / referenceHz(midi))
+    fun centsFrom(
+        hz: Double,
+        midi: Int,
+    ): Double = 1200.0 * log2(hz / referenceHz(midi))
 }
 
 /** `midi mod 12`, correct for negative input. */
 fun pitchClassOf(midi: Int): Int = ((midi % 12) + 12) % 12
 
 /** Spells [midi] with the requested [style]. */
-fun spell(midi: Int, style: AccidentalStyle = AccidentalStyle.SHARPS): NoteSpelling {
+fun spell(
+    midi: Int,
+    style: AccidentalStyle = AccidentalStyle.SHARPS,
+): NoteSpelling {
     val names = if (style == AccidentalStyle.FLATS) FLAT_NAMES else SHARP_NAMES
     return NoteSpelling(names[pitchClassOf(midi)], Math.floorDiv(midi, 12) - 1)
 }
 
 /** Spells a bare pitch class (0 = C), for chord roots where the octave is not meaningful. */
-fun spellPitchClass(pitchClass: Int, style: AccidentalStyle = AccidentalStyle.SHARPS): String {
+fun spellPitchClass(
+    pitchClass: Int,
+    style: AccidentalStyle = AccidentalStyle.SHARPS,
+): String {
     val names = if (style == AccidentalStyle.FLATS) FLAT_NAMES else SHARP_NAMES
     return names[pitchClassOf(pitchClass)]
 }
@@ -116,8 +128,9 @@ enum class TuningBand { IN_TUNE, CLOSE, OUT }
  * cent is roughly the end-to-end accuracy of the whole system (TUNER_SPEC A.6) - a narrower
  * band would flicker on measurement noise instead of on the string.
  */
-fun bandFor(cents: Double): TuningBand = when {
-    abs(cents) <= 1.0 -> TuningBand.IN_TUNE
-    abs(cents) <= 5.0 -> TuningBand.CLOSE
-    else -> TuningBand.OUT
-}
+fun bandFor(cents: Double): TuningBand =
+    when {
+        abs(cents) <= 1.0 -> TuningBand.IN_TUNE
+        abs(cents) <= 5.0 -> TuningBand.CLOSE
+        else -> TuningBand.OUT
+    }

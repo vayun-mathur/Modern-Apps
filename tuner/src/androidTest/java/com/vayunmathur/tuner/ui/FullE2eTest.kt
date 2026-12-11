@@ -8,12 +8,12 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
-import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.IOException
 
 /**
  * Full e2e test: launches the app, grants every requested permission, and
@@ -39,7 +39,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class FullE2eTest {
-
     @Test
     fun launch_grantsPermissions_showsNote() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -53,9 +52,11 @@ class FullE2eTest {
 
         grantAllRequestedPermissions(instrumentation.uiAutomation, targetContext.packageManager, packageName)
 
-        val intent = targetContext.packageManager.getLaunchIntentForPackage(packageName)
-        assertNotNull("no launcher intent for $packageName", intent)
-        intent!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
+        val intent =
+            checkNotNull(targetContext.packageManager.getLaunchIntentForPackage(packageName)) {
+                "no launcher intent for $packageName"
+            }
+        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
         targetContext.startActivity(intent)
 
         // Past the permission screen: the gate wall never appears and the
@@ -72,16 +73,20 @@ class FullE2eTest {
         // deterministic: the Note tab settles on a listening state and the
         // Chord headline is "Play a chord" (LISTENING presentation).
         waitForAnyText(device, NOTE_STATES)
-        val chord = device.wait(Until.findObject(By.text(CHORD_TAB)), CONTENT_TIMEOUT_MS)
-        assertNotNull("Chord tab never appeared", chord)
-        chord!!.click()
+        val chord =
+            checkNotNull(device.wait(Until.findObject(By.text(CHORD_TAB)), CONTENT_TIMEOUT_MS)) {
+                "Chord tab never appeared"
+            }
+        chord.click()
         assertNotNull(
             "chord prompt never appeared",
             device.wait(Until.findObject(By.text(CHORD_PROMPT)), CONTENT_TIMEOUT_MS),
         )
-        val note = device.wait(Until.findObject(By.text(NOTE_TAB_TITLE)), CONTENT_TIMEOUT_MS)
-        assertNotNull("Note tab never reappeared", note)
-        note!!.click()
+        val note =
+            checkNotNull(device.wait(Until.findObject(By.text(NOTE_TAB_TITLE)), CONTENT_TIMEOUT_MS)) {
+                "Note tab never reappeared"
+            }
+        note.click()
         waitForAnyText(device, NOTE_STATES)
         // Still alive in front: the process did not crash after painting content.
         assertEquals(packageName, device.currentPackageName)
@@ -92,11 +97,12 @@ class FullE2eTest {
         packageManager: PackageManager,
         packageName: String,
     ) {
-        val info = try {
-            packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $packageName not installed", e)
-        }
+        val info =
+            try {
+                packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
+            } catch (e: PackageManager.NameNotFoundException) {
+                throw AssertionError("package $packageName not installed", e)
+            }
         for (permission in info.requestedPermissions.orEmpty()) {
             try {
                 uiAutomation.executeShellCommand("pm grant $packageName $permission").close()
@@ -118,7 +124,10 @@ class FullE2eTest {
         }
     }
 
-    private fun waitForAnyText(device: UiDevice, texts: List<String>) {
+    private fun waitForAnyText(
+        device: UiDevice,
+        texts: List<String>,
+    ) {
         val deadline = System.currentTimeMillis() + CONTENT_TIMEOUT_MS
         while (System.currentTimeMillis() < deadline) {
             if (texts.any { device.findObject(By.text(it)) != null }) return
@@ -141,9 +150,10 @@ class FullE2eTest {
          * have no pm-grantable permission, but the shell can flip their appops.
          * Ignored where the appop does not exist; the gate assertion reports it.
          */
-        private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-            "appops set %s SCHEDULE_EXACT_ALARM allow",
-            "appops set %s USE_FULL_SCREEN_INTENT allow",
-        )
+        private val SPECIAL_ACCESS_COMMANDS =
+            arrayOf(
+                "appops set %s SCHEDULE_EXACT_ALARM allow",
+                "appops set %s USE_FULL_SCREEN_INTENT allow",
+            )
     }
 }

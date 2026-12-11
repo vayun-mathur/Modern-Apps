@@ -69,7 +69,8 @@ class CentsTest {
         for (midi in listOf(48, 57, 60, 69, 72)) {
             val hz = reference.referenceHz(midi)
             assertEquals(
-                midi, reference.nearestMidi(hz),
+                midi,
+                reference.nearestMidi(hz),
                 "a tone exactly on ${spell(midi)}'s tempered reference was mapped elsewhere",
             )
             assertEquals(0.0, reference.centsFrom(hz, midi), 1e-9)
@@ -84,9 +85,21 @@ class CentsTest {
     @Test
     fun nearestMidiRoundTripsEveryTemperedReference() {
         // A historical-style temperament: every pitch class offset, none beyond +/-40 cents.
-        val temperament = doubleArrayOf(
-            -10.0, 5.0, -15.0, 20.0, -5.0, 10.0, -20.0, 15.0, -25.0, 30.0, -30.0, 40.0,
-        )
+        val temperament =
+            doubleArrayOf(
+                -10.0,
+                5.0,
+                -15.0,
+                20.0,
+                -5.0,
+                10.0,
+                -20.0,
+                15.0,
+                -25.0,
+                30.0,
+                -30.0,
+                40.0,
+            )
         val reference = PitchReference(DEFAULT_A4_HZ, temperament)
         for (midi in 21..108) {
             val hz = reference.referenceHz(midi)

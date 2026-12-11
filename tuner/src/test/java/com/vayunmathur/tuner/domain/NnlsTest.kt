@@ -15,7 +15,10 @@ import kotlin.test.assertTrue
 class NnlsTest {
     private val salience = NoteSalience()
 
-    private fun observationFor(midis: List<Int>, weights: List<Double> = midis.map { 1.0 }): DoubleArray {
+    private fun observationFor(
+        midis: List<Int>,
+        weights: List<Double> = midis.map { 1.0 },
+    ): DoubleArray {
         val out = DoubleArray(CQT_BINS)
         midis.forEachIndexed { index, midi ->
             val column = salience.column(midi)
@@ -34,12 +37,13 @@ class NnlsTest {
 
     @Test
     fun aThreeNoteChordIsRecoveredExactly() {
-        val chords = listOf(
-            listOf(48, 52, 55), // C3 E3 G3
-            listOf(57, 60, 64), // A3 C4 E4
-            listOf(62, 65, 69), // D4 F4 A4
-            listOf(40, 47, 52), // E2 B2 E3, an open power chord shape
-        )
+        val chords =
+            listOf(
+                listOf(48, 52, 55), // C3 E3 G3
+                listOf(57, 60, 64), // A3 C4 E4
+                listOf(62, 65, 69), // D4 F4 A4
+                listOf(40, 47, 52), // E2 B2 E3, an open power chord shape
+            )
         for (chord in chords) {
             val notes = pickNotes(salience.solve(observationFor(chord)))
             assertEquals(chord, notes.map { it.midi }, "for $chord")

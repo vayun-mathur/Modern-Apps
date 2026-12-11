@@ -13,15 +13,20 @@ import kotlin.test.assertTrue
  * being wrong half the time.
  */
 class ChordNamingTest {
-    private fun notes(vararg midis: Int, salience: Double = 1.0) =
-        midis.map { DetectedNote(it, salience) }
+    private fun notes(
+        vararg midis: Int,
+        salience: Double = 1.0,
+    ) = midis.map { DetectedNote(it, salience) }
 
-    private fun read(vararg midis: Int, bass: Int? = null, tier: ChordTier = ChordTier.CONFIRMED) =
-        ChordNaming.name(
-            notes(*midis),
-            bass?.let { DetectedNote(it, 1.0) },
-            tier,
-        )
+    private fun read(
+        vararg midis: Int,
+        bass: Int? = null,
+        tier: ChordTier = ChordTier.CONFIRMED,
+    ) = ChordNaming.name(
+        notes(*midis),
+        bass?.let { DetectedNote(it, 1.0) },
+        tier,
+    )
 
     private fun nameOf(reading: ChordReading): String? =
         (reading.label as? ChordLabel.Chord)?.let { chord ->
@@ -29,11 +34,12 @@ class ChordNamingTest {
         }
 
     /** Every name the reading puts in front of the user, whether named or ambiguous. */
-    private fun offered(reading: ChordReading): List<String> = when (val label = reading.label) {
-        is ChordLabel.Chord -> listOf(symbol(label.name))
-        is ChordLabel.Ambiguous -> listOf(symbol(label.primary), symbol(label.secondary))
-        else -> emptyList()
-    }
+    private fun offered(reading: ChordReading): List<String> =
+        when (val label = reading.label) {
+            is ChordLabel.Chord -> listOf(symbol(label.name))
+            is ChordLabel.Ambiguous -> listOf(symbol(label.primary), symbol(label.secondary))
+            else -> emptyList()
+        }
 
     private fun symbol(name: ChordName) = spellPitchClass(name.root) + name.quality.symbol
 
@@ -95,13 +101,14 @@ class ChordNamingTest {
     @Test
     fun aTierBQualityIsNeverNamedAloneWithoutAConfidentBass() {
         // Each of the nine tier-B qualities, played with no bass. None may be a bare Chord.
-        val sets = listOf(
-            listOf(48, 50, 55), // Csus2 / Gsus4
-            listOf(48, 52, 55, 57), // C6 / Am7
-            listOf(48, 51, 55, 57), // Cm6 / Am7b5
-            listOf(48, 52, 56), // Caug
-            listOf(48, 51, 54, 57), // Cdim7
-        )
+        val sets =
+            listOf(
+                listOf(48, 50, 55), // Csus2 / Gsus4
+                listOf(48, 52, 55, 57), // C6 / Am7
+                listOf(48, 51, 55, 57), // Cm6 / Am7b5
+                listOf(48, 52, 56), // Caug
+                listOf(48, 51, 54, 57), // Cdim7
+            )
         for (set in sets) {
             val reading = ChordNaming.name(set.map { DetectedNote(it, 1.0) }, null, ChordTier.CONFIRMED)
             val label = reading.label
@@ -124,12 +131,13 @@ class ChordNamingTest {
     @Test
     fun theRaisedFifthAndTheSecondMustBeGenuinelyPresent() {
         // Tier B': a whisper of a G# over a C major triad must not become Caug (TUNER_SPEC I.5).
-        val faint = listOf(
-            DetectedNote(48, 1.0),
-            DetectedNote(52, 1.0),
-            DetectedNote(55, 1.0),
-            DetectedNote(56, 0.3),
-        )
+        val faint =
+            listOf(
+                DetectedNote(48, 1.0),
+                DetectedNote(52, 1.0),
+                DetectedNote(55, 1.0),
+                DetectedNote(56, 0.3),
+            )
         val reading = ChordNaming.name(faint, DetectedNote(48, 1.0), ChordTier.CONFIRMED)
         assertEquals("C", nameOf(reading))
 
@@ -139,11 +147,12 @@ class ChordNamingTest {
 
     @Test
     fun theBassIsAFirstClassFieldWithAConfidence() {
-        val reading = ChordNaming.name(
-            listOf(DetectedNote(48, 1.0), DetectedNote(52, 0.8), DetectedNote(55, 0.7)),
-            DetectedNote(48, 0.6),
-            ChordTier.CONFIRMED,
-        )
+        val reading =
+            ChordNaming.name(
+                listOf(DetectedNote(48, 1.0), DetectedNote(52, 0.8), DetectedNote(55, 0.7)),
+                DetectedNote(48, 0.6),
+                ChordTier.CONFIRMED,
+            )
         assertEquals(0, reading.bass)
         assertEquals(0.6f, reading.bassConfidence)
     }
@@ -201,16 +210,17 @@ class ChordNamingTest {
     @Test
     fun aWeakReadingIsReportedAsUnsureRatherThanGuessed() {
         // Four notes with no chordal relationship at all.
-        val reading = ChordNaming.name(
-            listOf(
-                DetectedNote(48, 1.0),
-                DetectedNote(49, 0.9),
-                DetectedNote(50, 0.9),
-                DetectedNote(51, 0.85),
-            ),
-            null,
-            ChordTier.CONFIRMED,
-        )
+        val reading =
+            ChordNaming.name(
+                listOf(
+                    DetectedNote(48, 1.0),
+                    DetectedNote(49, 0.9),
+                    DetectedNote(50, 0.9),
+                    DetectedNote(51, 0.85),
+                ),
+                null,
+                ChordTier.CONFIRMED,
+            )
         assertTrue(
             reading.label is ChordLabel.Unnamed || reading.confidence < 0.6f,
             "a chromatic cluster was named ${nameOf(reading)} at ${reading.confidence}",
@@ -244,28 +254,47 @@ class ChordNamingTest {
         }
     }
 
-    private fun checkTriplesFrom(pool: List<Int>, a: Int, b: Int) {
+    private fun checkTriplesFrom(
+        pool: List<Int>,
+        a: Int,
+        b: Int,
+    ) {
         for (c in b + 1 until pool.size) {
             checkQuadsFrom(pool, a, b, c)
         }
     }
 
-    private fun checkQuadsFrom(pool: List<Int>, a: Int, b: Int, c: Int) {
+    private fun checkQuadsFrom(
+        pool: List<Int>,
+        a: Int,
+        b: Int,
+        c: Int,
+    ) {
         for (d in listOf(-1) + (c + 1 until pool.size)) {
             checkOneCombination(pool, a, b, c, d)
         }
     }
 
-    private fun checkOneCombination(pool: List<Int>, a: Int, b: Int, c: Int, d: Int) {
-        val midis = buildList {
-            add(pool[a]); add(pool[b]); add(pool[c])
-            if (d >= 0) add(pool[d])
-        }
-        val reading = ChordNaming.name(
-            midis.map { DetectedNote(it, 1.0) },
-            null,
-            ChordTier.CONFIRMED,
-        )
+    private fun checkOneCombination(
+        pool: List<Int>,
+        a: Int,
+        b: Int,
+        c: Int,
+        d: Int,
+    ) {
+        val midis =
+            buildList {
+                add(pool[a])
+                add(pool[b])
+                add(pool[c])
+                if (d >= 0) add(pool[d])
+            }
+        val reading =
+            ChordNaming.name(
+                midis.map { DetectedNote(it, 1.0) },
+                null,
+                ChordTier.CONFIRMED,
+            )
         val label = reading.label
         if (label !is ChordLabel.Chord) return
         assertTrue(

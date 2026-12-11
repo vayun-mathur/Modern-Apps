@@ -18,13 +18,17 @@ import kotlin.test.assertTrue
  * exactly the instrument we ship.
  */
 class VoicingTest {
-    private val catalog = InstrumentCatalog.parse(
-        File("src/main/assets/instruments.json").readText(),
-    )
+    private val catalog =
+        InstrumentCatalog.parse(
+            File("src/main/assets/instruments.json").readText(),
+        )
     private val guitar = catalog.byId("guitar-standard")
     private val ukulele = catalog.byId("ukulele-gcea")
 
-    private fun chord(root: Int, quality: ChordQuality) = ChordName(root, quality)
+    private fun chord(
+        root: Int,
+        quality: ChordQuality,
+    ) = ChordName(root, quality)
 
     @Test
     fun theBundledCatalogueIsInternallyConsistent() {
@@ -52,16 +56,17 @@ class VoicingTest {
 
     @Test
     fun theTextbookOpenGuitarShapesRankFirst() {
-        val expected = mapOf(
-            chord(4, ChordQuality.MAJOR) to listOf(0, 2, 2, 1, 0, 0),
-            chord(4, ChordQuality.MINOR) to listOf(0, 2, 2, 0, 0, 0),
-            chord(9, ChordQuality.MAJOR) to listOf(-1, 0, 2, 2, 2, 0),
-            chord(9, ChordQuality.MINOR) to listOf(-1, 0, 2, 2, 1, 0),
-            chord(2, ChordQuality.MAJOR) to listOf(-1, -1, 0, 2, 3, 2),
-            chord(7, ChordQuality.MAJOR) to listOf(3, 2, 0, 0, 0, 3),
-            chord(0, ChordQuality.MAJOR) to listOf(-1, 3, 2, 0, 1, 0),
-            chord(5, ChordQuality.MAJOR) to listOf(1, 3, 3, 2, 1, 1),
-        )
+        val expected =
+            mapOf(
+                chord(4, ChordQuality.MAJOR) to listOf(0, 2, 2, 1, 0, 0),
+                chord(4, ChordQuality.MINOR) to listOf(0, 2, 2, 0, 0, 0),
+                chord(9, ChordQuality.MAJOR) to listOf(-1, 0, 2, 2, 2, 0),
+                chord(9, ChordQuality.MINOR) to listOf(-1, 0, 2, 2, 1, 0),
+                chord(2, ChordQuality.MAJOR) to listOf(-1, -1, 0, 2, 3, 2),
+                chord(7, ChordQuality.MAJOR) to listOf(3, 2, 0, 0, 0, 3),
+                chord(0, ChordQuality.MAJOR) to listOf(-1, 3, 2, 0, 1, 0),
+                chord(5, ChordQuality.MAJOR) to listOf(1, 3, 3, 2, 1, 1),
+            )
         for ((name, shape) in expected) {
             val voicings = VoicingGenerator.generate(guitar, name)
             assertTrue(voicings.isNotEmpty(), "no shapes for ${name.root} ${name.quality}")
@@ -75,12 +80,13 @@ class VoicingTest {
 
     @Test
     fun theTextbookOpenUkuleleShapesRankFirst() {
-        val expected = mapOf(
-            chord(0, ChordQuality.MAJOR) to listOf(0, 0, 0, 3),
-            chord(9, ChordQuality.MINOR) to listOf(2, 0, 0, 0),
-            chord(5, ChordQuality.MAJOR) to listOf(2, 0, 1, 0),
-            chord(7, ChordQuality.MAJOR) to listOf(0, 2, 3, 2),
-        )
+        val expected =
+            mapOf(
+                chord(0, ChordQuality.MAJOR) to listOf(0, 0, 0, 3),
+                chord(9, ChordQuality.MINOR) to listOf(2, 0, 0, 0),
+                chord(5, ChordQuality.MAJOR) to listOf(2, 0, 1, 0),
+                chord(7, ChordQuality.MAJOR) to listOf(0, 2, 3, 2),
+            )
         for ((name, shape) in expected) {
             val voicings = VoicingGenerator.generate(ukulele, name)
             assertTrue(voicings.isNotEmpty(), "no shapes for ${name.root} ${name.quality}")
@@ -146,8 +152,10 @@ class VoicingTest {
         val order = ukulele.stringsByPitch(listOf(0, 0, 0, 3))
         assertEquals(listOf(1, 2, 0, 3), order)
 
-        val cMajor = VoicingGenerator.generate(ukulele, chord(0, ChordQuality.MAJOR))
-            .single { it.isPrimary }
+        val cMajor =
+            VoicingGenerator
+                .generate(ukulele, chord(0, ChordQuality.MAJOR))
+                .single { it.isPrimary }
         assertEquals(0, pitchClassOf(cMajor.soundingMidi.min()), "the lowest pitch is not the root")
     }
 
@@ -163,8 +171,10 @@ class VoicingTest {
 
     @Test
     fun mutedStringsAreMarkedRatherThanSilentlyDropped() {
-        val d = VoicingGenerator.generate(guitar, chord(2, ChordQuality.MAJOR))
-            .single { it.isPrimary }
+        val d =
+            VoicingGenerator
+                .generate(guitar, chord(2, ChordQuality.MAJOR))
+                .single { it.isPrimary }
         assertEquals(MUTED_FRET, d.frets[0])
         assertEquals(MUTED_FRET, d.frets[1])
         assertEquals(6, d.frets.size)
@@ -187,10 +197,11 @@ class VoicingTest {
 
     @Test
     fun anUnreachableTuningYieldsNothingRatherThanANonsenseShape() {
-        val impossible = guitar.copy(
-            strings = List(6) { StringSpec(openMidi = 40, label = "E") },
-            fretCount = 1,
-        )
+        val impossible =
+            guitar.copy(
+                strings = List(6) { StringSpec(openMidi = 40, label = "E") },
+                fretCount = 1,
+            )
         assertTrue(VoicingGenerator.generate(impossible, chord(0, ChordQuality.MAJOR_SEVENTH)).isEmpty())
     }
 }

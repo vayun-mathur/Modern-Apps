@@ -8,8 +8,14 @@ import kotlin.math.sqrt
 
 /** What one HMM state stands for. Chords first, then bare pitch classes, then silence. */
 internal sealed interface ChordState {
-    data class Named(val name: ChordName) : ChordState
-    data class Note(val pitchClass: Int) : ChordState
+    data class Named(
+        val name: ChordName,
+    ) : ChordState
+
+    data class Note(
+        val pitchClass: Int,
+    ) : ChordState
+
     data object NoChord : ChordState
 }
 
@@ -27,12 +33,16 @@ internal sealed interface ChordState {
  * Bare-note states exist so a single plucked string is not read as the major triad its own
  * overtones resemble.
  */
-internal class ChordTemplates(partials: List<Double>, instrument: Instrument?) {
-    val states: List<ChordState> = buildList {
-        for (root in 0..11) for (quality in ChordQuality.entries) add(ChordState.Named(ChordName(root, quality)))
-        for (pitchClass in 0..11) add(ChordState.Note(pitchClass))
-        add(ChordState.NoChord)
-    }
+internal class ChordTemplates(
+    partials: List<Double>,
+    instrument: Instrument?,
+) {
+    val states: List<ChordState> =
+        buildList {
+            for (root in 0..11) for (quality in ChordQuality.entries) add(ChordState.Named(ChordName(root, quality)))
+            for (pitchClass in 0..11) add(ChordState.Note(pitchClass))
+            add(ChordState.NoChord)
+        }
     val noChord: Int = states.lastIndex
 
     private val harmonics: List<Pair<Int, Double>> =
@@ -48,7 +58,12 @@ internal class ChordTemplates(partials: List<Double>, instrument: Instrument?) {
     private val useShapes = shapes.any { it.isNotEmpty() }
 
     /** Fills [out] with one log-likelihood per state. */
-    fun logLikelihoods(frame: ChromaFrame, firstNote: Int, bassPitchClass: Int?, out: DoubleArray) {
+    fun logLikelihoods(
+        frame: ChromaFrame,
+        firstNote: Int,
+        bassPitchClass: Int?,
+        out: DoubleArray,
+    ) {
         val frameNorm = norm(frame.semitones, firstNote)
         val trebleMax = frame.treble.max()
         for (s in 0 until noChord) {
@@ -63,7 +78,12 @@ internal class ChordTemplates(partials: List<Double>, instrument: Instrument?) {
     }
 
     /** Best cosine fit of the frame against this state's rendered voicing shapes. */
-    private fun shapeFit(frame: ChromaFrame, s: Int, frameNorm: Double, firstNote: Int): Double {
+    private fun shapeFit(
+        frame: ChromaFrame,
+        s: Int,
+        frameNorm: Double,
+        firstNote: Int,
+    ): Double {
         if (frameNorm <= 0.0) return 0.0
         var best = 0.0
         for (shape in shapes[s]) {
@@ -82,29 +102,31 @@ internal class ChordTemplates(partials: List<Double>, instrument: Instrument?) {
         frame: ChromaFrame,
         trebleMax: Double,
         bassPitchClass: Int?,
-    ): Double = when (state) {
-        is ChordState.Named -> {
-            // Tier B': a false Caug on a beginner's C is far worse than a missed real one.
-            val strict = state.name.quality.strictInterval
-            var adjusted = score
-            if (strict != null &&
-                frame.treble[pitchClassOf(state.name.root + strict)] <= ChordNaming.STRICT_TONE * trebleMax
-            ) {
-                adjusted = 0.0
+    ): Double =
+        when (state) {
+            is ChordState.Named -> {
+                // Tier B': a false Caug on a beginner's C is far worse than a missed real one.
+                val strict = state.name.quality.strictInterval
+                var adjusted = score
+                if (strict != null &&
+                    frame.treble[pitchClassOf(state.name.root + strict)] <= ChordNaming.STRICT_TONE * trebleMax
+                ) {
+                    adjusted = 0.0
+                }
+                adjusted -= COMPLEXITY_COST * state.name.quality.complexity
+                if (bassPitchClass == state.name.root) adjusted += BASS_BONUS
+                adjusted
             }
-            adjusted -= COMPLEXITY_COST * state.name.quality.complexity
-            if (bassPitchClass == state.name.root) adjusted += BASS_BONUS
-            adjusted
+            is ChordState.Note -> if (bassPitchClass == state.pitchClass) score + BASS_BONUS else score
+            ChordState.NoChord -> score
         }
-        is ChordState.Note -> if (bassPitchClass == state.pitchClass) score + BASS_BONUS else score
-        ChordState.NoChord -> score
-    }
 
-    private fun pitchClassesOf(state: ChordState): Set<Int> = when (state) {
-        is ChordState.Named -> state.name.pitchClasses
-        is ChordState.Note -> setOf(state.pitchClass)
-        ChordState.NoChord -> emptySet()
-    }
+    private fun pitchClassesOf(state: ChordState): Set<Int> =
+        when (state) {
+            is ChordState.Named -> state.name.pitchClasses
+            is ChordState.Note -> setOf(state.pitchClass)
+            ChordState.NoChord -> emptySet()
+        }
 
     private fun pitchChroma(pitchClasses: Set<Int>): DoubleArray {
         val out = DoubleArray(12)
@@ -113,13 +135,17 @@ internal class ChordTemplates(partials: List<Double>, instrument: Instrument?) {
         return out
     }
 
-    private fun shapesFor(state: ChordState, instrument: Instrument?): List<DoubleArray> {
+    private fun shapesFor(
+        state: ChordState,
+        instrument: Instrument?,
+    ): List<DoubleArray> {
         if (instrument == null || instrument.strings.isEmpty()) return emptyList()
         return when (state) {
             is ChordState.Named -> VoicingGenerator.generate(instrument, state.name).map { render(it.soundingMidi) }
-            is ChordState.Note -> instrument.soundingRange
-                .filter { pitchClassOf(it) == state.pitchClass }
-                .map { render(listOf(it)) }
+            is ChordState.Note ->
+                instrument.soundingRange
+                    .filter { pitchClassOf(it) == state.pitchClass }
+                    .map { render(listOf(it)) }
             ChordState.NoChord -> emptyList()
         }
     }
@@ -135,13 +161,19 @@ internal class ChordTemplates(partials: List<Double>, instrument: Instrument?) {
         return out
     }
 
-    private fun dot(a: DoubleArray, b: DoubleArray): Double {
+    private fun dot(
+        a: DoubleArray,
+        b: DoubleArray,
+    ): Double {
         var sum = 0.0
         for (i in a.indices) sum += a[i] * b[i]
         return sum
     }
 
-    private fun norm(values: DoubleArray, from: Int): Double {
+    private fun norm(
+        values: DoubleArray,
+        from: Int,
+    ): Double {
         var sum = 0.0
         for (i in from until values.size) sum += values[i] * values[i]
         return sqrt(sum)

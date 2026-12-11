@@ -26,7 +26,12 @@ internal object Chroma {
      * [firstBin] masks the bins the provisional tier has not filled yet. [tuningCents] slides the
      * semitone grid onto the instrument rather than penalising a flat one for sitting between bins.
      */
-    fun of(magnitudes: DoubleArray, tuningCents: Double, firstBin: Int, withBass: Boolean): ChromaFrame {
+    fun of(
+        magnitudes: DoubleArray,
+        tuningCents: Double,
+        firstBin: Int,
+        withBass: Boolean,
+    ): ChromaFrame {
         require(magnitudes.size == CQT_BINS) { "expected $CQT_BINS bins" }
         val semitones = semitoneSalience(whiten(magnitudes, firstBin), tuningCents, firstBin)
 
@@ -44,7 +49,10 @@ internal object Chroma {
      * Normalising by the frame's own peak first is what makes the compression actually compress:
      * a quiet decay tail at -24 dBFS has CQT magnitudes around 0.03, where `ln(1 + m)` is linear.
      */
-    private fun whiten(magnitudes: DoubleArray, firstBin: Int): DoubleArray {
+    private fun whiten(
+        magnitudes: DoubleArray,
+        firstBin: Int,
+    ): DoubleArray {
         val out = DoubleArray(CQT_BINS)
         var peak = 0.0
         for (i in firstBin until CQT_BINS) if (magnitudes[i] > peak) peak = magnitudes[i]
@@ -68,7 +76,11 @@ internal object Chroma {
      * notes can never claim the same bin, while still absorbing ±33 cents of residual mistuning and
      * string inharmonicity.
      */
-    private fun semitoneSalience(white: DoubleArray, tuningCents: Double, firstBin: Int): DoubleArray {
+    private fun semitoneSalience(
+        white: DoubleArray,
+        tuningCents: Double,
+        firstBin: Int,
+    ): DoubleArray {
         val shift = tuningCents * CQT_BINS_PER_OCTAVE / 1200.0
         return DoubleArray(NOTE_COUNT) { n ->
             val centre = n * BINS_PER_SEMITONE + shift
@@ -80,7 +92,10 @@ internal object Chroma {
         }
     }
 
-    private fun sample(values: DoubleArray, position: Double): Double {
+    private fun sample(
+        values: DoubleArray,
+        position: Double,
+    ): Double {
         if (position < 0.0 || position > values.size - 1) return 0.0
         val low = position.toInt()
         val high = minOf(low + 1, values.size - 1)

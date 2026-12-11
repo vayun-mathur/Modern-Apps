@@ -57,13 +57,20 @@ enum class ChordQuality(
 }
 
 /** A named chord: a root pitch class, a quality, and an optional bass for a slash chord. */
-data class ChordName(val root: Int, val quality: ChordQuality, val bass: Int? = null) {
+data class ChordName(
+    val root: Int,
+    val quality: ChordQuality,
+    val bass: Int? = null,
+) {
     /** The pitch classes this chord asks for. */
     val pitchClasses: Set<Int> get() = quality.intervals.map { pitchClassOf(root + it) }.toSet()
 }
 
 /** A scored chord hypothesis. */
-data class ChordCandidate(val name: ChordName, val confidence: Float)
+data class ChordCandidate(
+    val name: ChordName,
+    val confidence: Float,
+)
 
 /** How much of the analysis window was available when a reading was produced. */
 enum class ChordTier {
@@ -126,13 +133,20 @@ sealed interface ChordLabel {
     data object Silent : ChordLabel
 
     /** One note. The degenerate case, and the one the pipeline is best at. */
-    data class SingleNote(val midi: Int) : ChordLabel
+    data class SingleNote(
+        val midi: Int,
+    ) : ChordLabel
 
     /** Two notes that are not a perfect fifth: an interval, named by its size. */
-    data class Interval(val semitones: Int, val lowMidi: Int) : ChordLabel
+    data class Interval(
+        val semitones: Int,
+        val lowMidi: Int,
+    ) : ChordLabel
 
     /** A named chord. */
-    data class Chord(val name: ChordName) : ChordLabel
+    data class Chord(
+        val name: ChordName,
+    ) : ChordLabel
 
     /**
      * Two readings of the same notes, both shown.
@@ -142,7 +156,10 @@ sealed interface ChordLabel {
      * `Am7` and `C6` are the same four notes; picking one would be a coin flip presented as an
      * answer.
      */
-    data class Ambiguous(val primary: ChordName, val secondary: ChordName) : ChordLabel
+    data class Ambiguous(
+        val primary: ChordName,
+        val secondary: ChordName,
+    ) : ChordLabel
 
     /**
      * Notes are sounding but no name scored well enough. The set is still shown, so the
@@ -204,29 +221,44 @@ object ChordNaming {
         val distinct = notes.map { pitchClassOf(it.midi) }.toSet()
 
         // Cardinality shortcuts: a triad name cannot honestly be inferred from two notes.
-        val label: ChordReading = when (distinct.size) {
-            0 -> buildReading(
-                notes, bassPitchClass, bassConfidence, tier,
-                ChordLabel.Silent, emptyList(), 0f, ChordPresentation.LISTENING,
-            )
-            // One pitch class is far more often a strum whose other tones fell under the picking
-            // floor than a deliberately plucked single string, and the two are not separable from
-            // the audio. The note itself is a measurement and is still shown; what is withheld is
-            // the claim that it is the whole of what was played.
-            1 -> buildReading(
-                notes, bassPitchClass, bassConfidence, tier,
-                ChordLabel.SingleNote(notes.minOf { it.midi }),
-                emptyList(),
-                SINGLE_NOTE_CONFIDENCE,
-                ChordPresentation.UNCERTAIN,
-            )
-            2 -> twoNoteReading(notes, bassPitchClass, bassConfidence, tier)
-            else -> scoredReading(notes, bassPitchClass, bassConfidence, tier)
-        }
+        val label: ChordReading =
+            when (distinct.size) {
+                0 ->
+                    buildReading(
+                        notes,
+                        bassPitchClass,
+                        bassConfidence,
+                        tier,
+                        ChordLabel.Silent,
+                        emptyList(),
+                        0f,
+                        ChordPresentation.LISTENING,
+                    )
+                // One pitch class is far more often a strum whose other tones fell under the picking
+                // floor than a deliberately plucked single string, and the two are not separable from
+                // the audio. The note itself is a measurement and is still shown; what is withheld is
+                // the claim that it is the whole of what was played.
+                1 ->
+                    buildReading(
+                        notes,
+                        bassPitchClass,
+                        bassConfidence,
+                        tier,
+                        ChordLabel.SingleNote(notes.minOf { it.midi }),
+                        emptyList(),
+                        SINGLE_NOTE_CONFIDENCE,
+                        ChordPresentation.UNCERTAIN,
+                    )
+                2 -> twoNoteReading(notes, bassPitchClass, bassConfidence, tier)
+                else -> scoredReading(notes, bassPitchClass, bassConfidence, tier)
+            }
         return label
     }
 
-    private fun bassConfidenceOf(bass: DetectedNote?, notes: List<DetectedNote>): Float {
+    private fun bassConfidenceOf(
+        bass: DetectedNote?,
+        notes: List<DetectedNote>,
+    ): Float {
         val loudest = notes.maxOfOrNull { it.salience } ?: 0.0
         return when {
             bass == null || loudest <= 0.0 -> 0f
@@ -244,7 +276,14 @@ object ChordNaming {
         confidence: Float,
         presentation: ChordPresentation,
     ) = ChordReading(
-        notes, bassPitchClass, bassConfidence, label, alternates, confidence, tier, presentation,
+        notes,
+        bassPitchClass,
+        bassConfidence,
+        label,
+        alternates,
+        confidence,
+        tier,
+        presentation,
     )
 
     private fun buildNormalizedSalience(notes: List<DetectedNote>): DoubleArray {
@@ -293,8 +332,14 @@ object ChordNaming {
         val scored = scoreAllCandidates(salience, bassPitchClass)
         if (scored.isEmpty()) {
             return buildReading(
-                notes, bassPitchClass, bassConfidence, tier,
-                ChordLabel.Unnamed, emptyList(), 0f, ChordPresentation.NOTES_ONLY,
+                notes,
+                bassPitchClass,
+                bassConfidence,
+                tier,
+                ChordLabel.Unnamed,
+                emptyList(),
+                0f,
+                ChordPresentation.NOTES_ONLY,
             )
         }
         scored.sortByDescending { it.second }
@@ -303,8 +348,14 @@ object ChordNaming {
         val confidence = (bestScore / bestName.quality.intervals.size).coerceIn(0.0, 1.0).toFloat()
         if (confidence < NAMING_THRESHOLD) {
             return buildReading(
-                notes, bassPitchClass, bassConfidence, tier,
-                ChordLabel.Unnamed, emptyList(), confidence, ChordPresentation.NOTES_ONLY,
+                notes,
+                bassPitchClass,
+                bassConfidence,
+                tier,
+                ChordLabel.Unnamed,
+                emptyList(),
+                confidence,
+                ChordPresentation.NOTES_ONLY,
             )
         }
 
@@ -317,24 +368,29 @@ object ChordNaming {
         scored: List<Pair<ChordName, Double>>,
         bestName: ChordName,
         bestScore: Double,
-    ): List<ChordCandidate> = scored.asSequence()
-        .drop(1)
-        .filter { bestScore > 0.0 && (bestScore - it.second) / bestScore < ALTERNATE_MARGIN }
-        .filter { it.first.root != bestName.root || it.first.quality != bestName.quality }
-        .take(MAX_ALTERNATES)
-        .map { (name, value) ->
-            ChordCandidate(
-                name,
-                (value / name.quality.intervals.size).coerceIn(0.0, 1.0).toFloat(),
-            )
-        }
-        .toList()
+    ): List<ChordCandidate> =
+        scored
+            .asSequence()
+            .drop(1)
+            .filter { bestScore > 0.0 && (bestScore - it.second) / bestScore < ALTERNATE_MARGIN }
+            .filter { it.first.root != bestName.root || it.first.quality != bestName.quality }
+            .take(MAX_ALTERNATES)
+            .map { (name, value) ->
+                ChordCandidate(
+                    name,
+                    (value / name.quality.intervals.size).coerceIn(0.0, 1.0).toFloat(),
+                )
+            }.toList()
 
-    internal fun withSlash(bestName: ChordName, bassPitchClass: Int?): ChordName {
+    internal fun withSlash(
+        bestName: ChordName,
+        bassPitchClass: Int?,
+    ): ChordName {
         // A slash chord only when the bass is confident and is a chord tone other than the
         // root. When it is not confident, omit the slash rather than guess an inversion.
-        val slash = bassPitchClass
-            ?.takeIf { it != bestName.root && it in bestName.pitchClasses }
+        val slash =
+            bassPitchClass
+                ?.takeIf { it != bestName.root && it in bestName.pitchClasses }
         return if (slash != null) bestName.copy(bass = slash) else bestName
     }
 
@@ -352,14 +408,27 @@ object ChordNaming {
         val bassBacked = bassPitchClass != null && bassPitchClass == bestName.root
         val gated = bestName.quality.tier == QualityTier.B && !bassBacked
         val contested = alternates.isNotEmpty() && !bassBacked
-        val ambiguous: ChordReading? = when {
-            gated || contested -> ambiguousReading(
-                notes, bassPitchClass, bassConfidence, tier, scored, named, alternates, confidence, gated,
-            )
-            else -> null
-        }
+        val ambiguous: ChordReading? =
+            when {
+                gated || contested ->
+                    ambiguousReading(
+                        notes,
+                        bassPitchClass,
+                        bassConfidence,
+                        tier,
+                        scored,
+                        named,
+                        alternates,
+                        confidence,
+                        gated,
+                    )
+                else -> null
+            }
         return ambiguous ?: buildReading(
-            notes, bassPitchClass, bassConfidence, tier,
+            notes,
+            bassPitchClass,
+            bassConfidence,
+            tier,
             ChordLabel.Chord(named),
             alternates,
             confidence,
@@ -381,11 +450,15 @@ object ChordNaming {
         confidence: Float,
         gated: Boolean,
     ): ChordReading? {
-        val other = alternates.firstOrNull()?.name
-            ?: scored.drop(1).firstOrNull { it.first.root != scored[0].first.root }?.first
+        val other =
+            alternates.firstOrNull()?.name
+                ?: scored.drop(1).firstOrNull { it.first.root != scored[0].first.root }?.first
         if (other != null) {
             return buildReading(
-                notes, bassPitchClass, bassConfidence, tier,
+                notes,
+                bassPitchClass,
+                bassConfidence,
+                tier,
                 ChordLabel.Ambiguous(named, other),
                 alternates,
                 confidence,
@@ -394,13 +467,17 @@ object ChordNaming {
         }
         // A tier-B quality with no rival reading and no bass still cannot be named alone.
         return when {
-            gated -> buildReading(
-                notes, bassPitchClass, bassConfidence, tier,
-                ChordLabel.Unnamed,
-                emptyList(),
-                confidence,
-                ChordPresentation.NOTES_ONLY,
-            )
+            gated ->
+                buildReading(
+                    notes,
+                    bassPitchClass,
+                    bassConfidence,
+                    tier,
+                    ChordLabel.Unnamed,
+                    emptyList(),
+                    confidence,
+                    ChordPresentation.NOTES_ONLY,
+                )
             else -> null
         }
     }
@@ -426,19 +503,26 @@ object ChordNaming {
         val interval = pitchClassOf(high.midi - low.midi)
         if (interval != 7) {
             return ChordReading(
-                notes, bassPitchClass, bassConfidence, ChordLabel.Interval(interval, low.midi),
-                emptyList(), 0.9f, tier, ChordPresentation.CONFIDENT,
+                notes,
+                bassPitchClass,
+                bassConfidence,
+                ChordLabel.Interval(interval, low.midi),
+                emptyList(),
+                0.9f,
+                tier,
+                ChordPresentation.CONFIDENT,
             )
         }
         // `5` is tier B: {E, B} is an E power chord or a B one voiced with its fifth underneath.
         // Only the bass says which, so without one both readings are shown.
         val lower = ChordName(pitchClassOf(low.midi), ChordQuality.POWER)
         val upper = ChordName(pitchClassOf(high.midi), ChordQuality.POWER)
-        val label = when (bassPitchClass) {
-            lower.root -> ChordLabel.Chord(lower)
-            upper.root -> ChordLabel.Chord(upper)
-            else -> ChordLabel.Ambiguous(lower, upper)
-        }
+        val label =
+            when (bassPitchClass) {
+                lower.root -> ChordLabel.Chord(lower)
+                upper.root -> ChordLabel.Chord(upper)
+                else -> ChordLabel.Ambiguous(lower, upper)
+            }
         return ChordReading(
             notes,
             bassPitchClass,

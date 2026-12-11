@@ -41,7 +41,11 @@ class PhaseSlope(
      * Returns `null` when no harmonic survived the unwrap guard, which means stage 1 was wrong
      * rather than that the signal was bad.
      */
-    fun refine(x: DoubleArray, offset: Int, coarseHz: Double): PhaseSlopeResult? {
+    fun refine(
+        x: DoubleArray,
+        offset: Int,
+        coarseHz: Double,
+    ): PhaseSlopeResult? {
         require(offset + requiredSamples <= x.size) { "estimator runs past the end of the buffer" }
         if (coarseHz <= 0.0) return null
 
@@ -106,7 +110,12 @@ class PhaseSlope(
         return Partial(n, target + correction, magnitude)
     }
 
-    private data class Correlation(val a1r: Double, val a1i: Double, val a2r: Double, val a2i: Double)
+    private data class Correlation(
+        val a1r: Double,
+        val a1i: Double,
+        val a2r: Double,
+        val a2i: Double,
+    )
 
     private fun correlateHarmonic(
         x: DoubleArray,
@@ -201,7 +210,11 @@ class PhaseSlope(
         return PhaseSlopeResult(intercept, stiffness, partials.size, stiffnessFitted = true)
     }
 
-    private data class Partial(val index: Int, val frequencyHz: Double, val magnitude: Double)
+    private data class Partial(
+        val index: Int,
+        val frequencyHz: Double,
+        val magnitude: Double,
+    )
 
     private companion object {
         /** Capped at 8: inharmonicity grows as n^2 and high partials of a plucked string die fast. */

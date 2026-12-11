@@ -13,10 +13,10 @@ import com.vayunmathur.tuner.domain.TuningBand
 import com.vayunmathur.tuner.platform.NoteReadout
 import com.vayunmathur.tuner.platform.NoteUiState
 import com.vayunmathur.tuner.platform.TunerUiState
-import kotlin.test.Test
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import kotlin.test.Test
 
 /**
  * A held reading must not be presented as a live one.
@@ -29,27 +29,41 @@ import org.robolectric.RobolectricTestRunner
  */
 @RunWith(RobolectricTestRunner::class)
 class StaleReadoutTest {
-
     @get:Rule
     val composeRule = createComposeRule()
 
     private val context = ApplicationProvider.getApplicationContext<android.content.Context>()
-    private fun str(id: Int, vararg a: Any): String = context.getString(id, *a)
 
-    private val guitar = Instrument(
-        id = "guitar", familyId = "guitar", kind = InstrumentKind.FRETTED,
-        strings = listOf(
-            StringSpec(40, "E"), StringSpec(45, "A"), StringSpec(50, "D"),
-            StringSpec(55, "G"), StringSpec(59, "B"), StringSpec(64, "E"),
-        ),
-        fretCount = 12, analysis = AnalysisRange(80.0, 1200.0),
-    )
+    private fun str(
+        id: Int,
+        vararg a: Any,
+    ): String = context.getString(id, *a)
 
-    private fun state(readout: NoteReadout) = TunerUiState(
-        instrument = guitar, instruments = listOf(guitar),
-        listening = true,
-        note = NoteUiState(readout),
-    )
+    private val guitar =
+        Instrument(
+            id = "guitar",
+            familyId = "guitar",
+            kind = InstrumentKind.FRETTED,
+            strings =
+                listOf(
+                    StringSpec(40, "E"),
+                    StringSpec(45, "A"),
+                    StringSpec(50, "D"),
+                    StringSpec(55, "G"),
+                    StringSpec(59, "B"),
+                    StringSpec(64, "E"),
+                ),
+            fretCount = 12,
+            analysis = AnalysisRange(80.0, 1200.0),
+        )
+
+    private fun state(readout: NoteReadout) =
+        TunerUiState(
+            instrument = guitar,
+            instruments = listOf(guitar),
+            listening = true,
+            note = NoteUiState(readout),
+        )
 
     @Test
     fun liveInTuneReadoutShowsTheLiveVerdict() {

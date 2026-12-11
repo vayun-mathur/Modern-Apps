@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  Tuner. Audited state: preferences only, via TunerPrefs/DataStoreUtils into
+  filesDir/datastore_default.preferences_pb (selected instrument id). No Room
+  database, no audio recordings, no network or external storage files.
+-->
 <data-extraction-rules>
     <cloud-backup>
         <include domain="root" path="." />

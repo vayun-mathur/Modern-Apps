@@ -15,6 +15,25 @@
     <string name="permission_title">Microphone access needed</string>
     <!-- Shown when the microphone exists but could not be opened. -->
     <string name="capture_unavailable">The microphone could not be opened</string>
+    <!-- Button shown after a microphone capture error to retry opening capture. -->
+    <string name="retry">Retry</string>
+    <!-- Spoken label for the empty note placeholder when no pitch is detected. -->
+    <string name="note_none">No note detected</string>
+    <!-- Spoken descriptions of the tuning meter for TalkBack. -->
+    <string name="meter_description_idle">Tuning meter, no signal</string>
+    <string name="meter_description_in_tune">Tuning meter, in tune</string>
+    <string name="meter_description_sharp">Tuning meter, %1$s cents sharp</string>
+    <string name="meter_description_flat">Tuning meter, %1$s cents flat</string>
+    <string name="meter_description_held">Tuning meter, held at %1$s cents</string>
+    <!-- Spoken label for the instrument selector button in the top bar. %1$s is the active instrument. -->
+    <string name="instrument_selector_description">Instrument: %1$s</string>
+    <!-- Spoken page description for the chord shape pager. %1$d is 1-based page, %2$d is total. -->
+    <string name="shape_page_description">Shape %1$d of %2$d</string>
+    <!-- Spoken state descriptions for chord fret diagrams and keyboard highlights. -->
+    <string name="fret_muted">%1$s muted</string>
+    <string name="fret_open">%1$s open</string>
+    <string name="fret_number">%1$s fret %2$d</string>
+    <string name="piano_notes_none">No notes highlighted</string>
 
     <!-- A measured frequency. %1$s is a number, e.g. "329.6". -->
     <string name="frequency_value">%1$s Hz</string>

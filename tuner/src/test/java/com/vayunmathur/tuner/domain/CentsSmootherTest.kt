@@ -16,7 +16,6 @@ import kotlin.test.assertTrue
  * even though the detector had measured 0 cents on every one of those frames.
  */
 class CentsSmootherTest {
-
     /** One Note-tab hop: 512 samples at 48 kHz, as the ViewModel feeds it. */
     private val hopSeconds = 512.0 / 48_000.0
 

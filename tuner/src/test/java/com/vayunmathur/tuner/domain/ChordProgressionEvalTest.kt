@@ -20,24 +20,35 @@ class ChordProgressionEvalTest {
     private val guitar = catalog.byId("guitar-standard")
     private val ukulele = catalog.byId("ukulele-gcea")
 
-    private fun c(root: Int, quality: ChordQuality = ChordQuality.MAJOR) = ChordName(root, quality)
+    private fun c(
+        root: Int,
+        quality: ChordQuality = ChordQuality.MAJOR,
+    ) = ChordName(root, quality)
+
     private val minor = ChordQuality.MINOR
 
-    private val guitarProgressions = listOf(
-        listOf(c(7), c(2), c(4, minor), c(0)),
-        listOf(c(0), c(9, minor), c(5), c(7)),
-        listOf(c(9, minor), c(2, minor), c(4, ChordQuality.DOMINANT_SEVENTH), c(9, minor)),
-        listOf(c(2, ChordQuality.MINOR_SEVENTH), c(7, ChordQuality.DOMINANT_SEVENTH), c(0, ChordQuality.MAJOR_SEVENTH), c(9, minor)),
-        listOf(c(9), c(4), c(6, minor), c(2)),
-        listOf(c(4), c(9), c(11, ChordQuality.DOMINANT_SEVENTH), c(4)),
-    )
+    private val guitarProgressions =
+        listOf(
+            listOf(c(7), c(2), c(4, minor), c(0)),
+            listOf(c(0), c(9, minor), c(5), c(7)),
+            listOf(c(9, minor), c(2, minor), c(4, ChordQuality.DOMINANT_SEVENTH), c(9, minor)),
+            listOf(
+                c(2, ChordQuality.MINOR_SEVENTH),
+                c(7, ChordQuality.DOMINANT_SEVENTH),
+                c(0, ChordQuality.MAJOR_SEVENTH),
+                c(9, minor),
+            ),
+            listOf(c(9), c(4), c(6, minor), c(2)),
+            listOf(c(4), c(9), c(11, ChordQuality.DOMINANT_SEVENTH), c(4)),
+        )
 
-    private val ukuleleProgressions = listOf(
-        listOf(c(0), c(7), c(9, minor), c(5)),
-        listOf(c(5), c(0), c(2, minor), c(10)),
-        listOf(c(7, ChordQuality.DOMINANT_SEVENTH), c(0), c(9, minor), c(2, minor)),
-        listOf(c(9), c(2), c(4, ChordQuality.DOMINANT_SEVENTH), c(9)),
-    )
+    private val ukuleleProgressions =
+        listOf(
+            listOf(c(0), c(7), c(9, minor), c(5)),
+            listOf(c(5), c(0), c(2, minor), c(10)),
+            listOf(c(7, ChordQuality.DOMINANT_SEVENTH), c(0), c(9, minor), c(2, minor)),
+            listOf(c(9), c(2), c(4, ChordQuality.DOMINANT_SEVENTH), c(9)),
+        )
 
     private class Metrics {
         var frames = 0
@@ -65,31 +76,46 @@ class ChordProgressionEvalTest {
         }
 
         fun rate(part: Int) = if (frames == 0) 0.0 else part.toDouble() / frames
+
         val medianLatency: Double get() = latenciesMs.sorted().let { if (it.isEmpty()) Double.NaN else it[it.size / 2] }
 
-        fun row(label: String) = "  %-28s frames %4d  shown-correct %5.1f%%  shown-offered %5.1f%%  raw-correct %5.1f%%  median-latency %5.0f ms  missed %2d/%2d  label-changes %3d (chord changes %d)".format(
-            label, frames, 100 * rate(shownCorrect), 100 * rate(shownOffered), 100 * rate(rawCorrect),
-            medianLatency, missed, chordChanges, shownChanges, chordChanges,
-        )
+        fun row(label: String) =
+            "  %-28s frames %4d  shown-correct %5.1f%%  shown-offered %5.1f%%  raw-correct %5.1f%%  median-latency %5.0f ms  missed %2d/%2d  label-changes %3d (chord changes %d)"
+                .format(
+                    label,
+                    frames,
+                    100 * rate(shownCorrect),
+                    100 * rate(shownOffered),
+                    100 * rate(rawCorrect),
+                    medianLatency,
+                    missed,
+                    chordChanges,
+                    shownChanges,
+                    chordChanges,
+                )
     }
 
-    private fun namesIn(label: ChordLabel?): List<ChordName> = when (label) {
-        is ChordLabel.Chord -> listOf(label.name)
-        is ChordLabel.Ambiguous -> listOf(label.primary, label.secondary)
-        else -> emptyList()
-    }
+    private fun namesIn(label: ChordLabel?): List<ChordName> =
+        when (label) {
+            is ChordLabel.Chord -> listOf(label.name)
+            is ChordLabel.Ambiguous -> listOf(label.primary, label.secondary)
+            else -> emptyList()
+        }
 
-    private fun same(a: ChordName, b: ChordName) = a.root == b.root && a.quality == b.quality
+    private fun same(
+        a: ChordName,
+        b: ChordName,
+    ) = a.root == b.root && a.quality == b.quality
 
     private fun symbol(name: ChordName) = spellPitchClass(name.root) + name.quality.symbol
 
-    private fun describe(label: ChordLabel?): String = when (label) {
-        null -> "blank"
-        is ChordLabel.Chord -> symbol(label.name)
-        is ChordLabel.Ambiguous -> "${symbol(label.primary)}|${symbol(label.secondary)}"
-        else -> label.javaClass.simpleName
-    }
-
+    private fun describe(label: ChordLabel?): String =
+        when (label) {
+            null -> "blank"
+            is ChordLabel.Chord -> symbol(label.name)
+            is ChordLabel.Ambiguous -> "${symbol(label.primary)}|${symbol(label.secondary)}"
+            else -> label.javaClass.simpleName
+        }
 
     /** Scores one frame against the segment that contains it. */
     private fun scoreSegment(
@@ -114,7 +140,12 @@ class ChordProgressionEvalTest {
             metrics.confusions[key] = (metrics.confusions[key] ?: 0) + 1
         }
     }
-    private fun stream(instrument: Instrument, extractor: ChordExtractor, take: StrumSynth.Take): Metrics {
+
+    private fun stream(
+        instrument: Instrument,
+        extractor: ChordExtractor,
+        take: StrumSynth.Take,
+    ): Metrics {
         val detector = ChordDetector(Signals.SAMPLE_RATE, extractor = extractor)
         detector.setInstrument(instrument)
         val presenter = ChordPresenter()
@@ -150,18 +181,34 @@ class ChordProgressionEvalTest {
         for (segment in take.segments) {
             metrics.chordChanges++
             val hit = firstHit[segment]
-            if (hit == null) metrics.missed++ else metrics.latenciesMs += (hit - segment.start) / Signals.SAMPLE_RATE * 1000
+            if (hit ==
+                null
+            ) {
+                metrics.missed++
+            } else {
+                metrics.latenciesMs += (hit - segment.start) / Signals.SAMPLE_RATE * 1000
+            }
         }
         return metrics
     }
 
-    private fun evaluate(instrument: Instrument, progressions: List<List<ChordName>>, extractor: ChordExtractor): Metrics {
+    private fun evaluate(
+        instrument: Instrument,
+        progressions: List<List<ChordName>>,
+        extractor: ChordExtractor,
+    ): Metrics {
         val total = Metrics()
         for ((index, progression) in progressions.withIndex()) {
             for (seed in SEEDS) {
-                total.add(stream(instrument, extractor, takes.getOrPut(Triple(instrument.id, index, seed)) {
-                    StrumSynth.take(instrument, progression, seed = seed * 101 + index)
-                }))
+                total.add(
+                    stream(
+                        instrument,
+                        extractor,
+                        takes.getOrPut(Triple(instrument.id, index, seed)) {
+                            StrumSynth.take(instrument, progression, seed = seed * 101 + index)
+                        },
+                    ),
+                )
             }
         }
         return total
@@ -179,7 +226,10 @@ class ChordProgressionEvalTest {
                 val metrics = evaluate(instrument, progressions, extractor)
                 results[instrument.id to extractor] = metrics
                 report.appendLine(metrics.row(extractor.name))
-                val top = metrics.confusions.entries.sortedByDescending { it.value }.take(6)
+                val top =
+                    metrics.confusions.entries
+                        .sortedByDescending { it.value }
+                        .take(6)
                 report.appendLine("      misses: " + top.joinToString { "${it.key} x${it.value}" })
             }
         }

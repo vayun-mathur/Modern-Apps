@@ -24,9 +24,10 @@ class FftTest {
         val size = 512
         val fft = Fft(size)
         val bin = 37
-        val re = DoubleArray(size) {
-            kotlin.math.cos(2.0 * Math.PI * bin * it / size)
-        }
+        val re =
+            DoubleArray(size) {
+                kotlin.math.cos(2.0 * Math.PI * bin * it / size)
+            }
         val im = DoubleArray(size)
         fft.forward(re, im)
         val magnitudes = DoubleArray(size) { kotlin.math.hypot(re[it], im[it]) }

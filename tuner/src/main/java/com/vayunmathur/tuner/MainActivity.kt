@@ -27,14 +27,16 @@ class MainActivity : MaActivity() {
         // the gate still settles before Navigation composes, unchanged.
         SpatialAppHost {
             AppPermissionsGate(
-                spec = AppPermissionsSpec(
-                    title = stringResource(R.string.permission_title),
-                    requirements = listOf(
-                        PermissionRequirement.Runtime(
-                            arrayOf(Manifest.permission.RECORD_AUDIO)
-                        )
-                    )
-                )
+                spec =
+                    AppPermissionsSpec(
+                        title = stringResource(R.string.permission_title),
+                        requirements =
+                            listOf(
+                                PermissionRequirement.Runtime(
+                                    arrayOf(Manifest.permission.RECORD_AUDIO),
+                                ),
+                            ),
+                    ),
             ) {
                 Navigation(viewModel)
             }

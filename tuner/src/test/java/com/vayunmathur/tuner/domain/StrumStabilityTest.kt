@@ -71,8 +71,7 @@ class StrumStabilityTest {
     }
 
     /** Number of times a trace went from showing something to showing nothing. */
-    private fun dropouts(trace: List<ChordLabel?>): Int =
-        trace.zipWithNext().count { (a, b) -> a != null && b == null }
+    private fun dropouts(trace: List<ChordLabel?>): Int = trace.zipWithNext().count { (a, b) -> a != null && b == null }
 
     @Test
     fun aRealisticStrumDoesNotFlicker() {
@@ -138,7 +137,10 @@ class StrumStabilityTest {
     }
 
     /** Puts [value] on screen, absorbing the frames hysteresis costs a brand new name. */
-    private fun show(presenter: ChordPresenter, value: ChordReading) {
+    private fun show(
+        presenter: ChordPresenter,
+        value: ChordReading,
+    ) {
         repeat(ChordPresenter.HYSTERESIS_FRAMES) { presenter.update(value) }
         assertEquals(value.label, presenter.current?.label, "could not get a reading on screen")
     }
@@ -152,14 +154,15 @@ class StrumStabilityTest {
         assertEquals(0, dropouts(shown), "a clean sustained chord should never blank: $shown")
     }
 
-    private fun reading(label: ChordLabel) = ChordReading(
-        notes = emptyList(),
-        bass = null,
-        bassConfidence = 0f,
-        label = label,
-        alternates = emptyList(),
-        confidence = 1f,
-        tier = ChordTier.CONFIRMED,
-        presentation = ChordPresentation.CONFIDENT,
-    )
+    private fun reading(label: ChordLabel) =
+        ChordReading(
+            notes = emptyList(),
+            bass = null,
+            bassConfidence = 0f,
+            label = label,
+            alternates = emptyList(),
+            confidence = 1f,
+            tier = ChordTier.CONFIRMED,
+            presentation = ChordPresentation.CONFIDENT,
+        )
 }

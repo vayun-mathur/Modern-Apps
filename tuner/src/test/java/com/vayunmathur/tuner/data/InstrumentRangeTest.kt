@@ -3,6 +3,7 @@ package com.vayunmathur.tuner.data
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
@@ -13,9 +14,10 @@ import kotlin.test.assertTrue
  * and a note the player can actually reach becomes unreportable.
  */
 class InstrumentRangeTest {
-    private val catalog = InstrumentCatalog.parse(
-        File("src/main/assets/instruments.json").readText(),
-    )
+    private val catalog =
+        InstrumentCatalog.parse(
+            File("src/main/assets/instruments.json").readText(),
+        )
 
     @Test
     fun aFrettedRangeSpansOpenStringsToTheHighestFret() {
@@ -36,7 +38,8 @@ class InstrumentRangeTest {
     @Test
     fun aKeyboardRangeIsItsCompass() {
         val piano = catalog.byId("piano")
-        assertEquals(piano.keyboard!!.lowestMidi..piano.keyboard!!.highestMidi, piano.soundingRange)
+        val keyboard = assertNotNull(piano.keyboard)
+        assertEquals(keyboard.lowestMidi..keyboard.highestMidi, piano.soundingRange)
     }
 
     @Test

@@ -16,39 +16,53 @@ import com.vayunmathur.tuner.platform.CaptureFailure
 import com.vayunmathur.tuner.platform.NoteReadout
 import com.vayunmathur.tuner.platform.NoteUiState
 import com.vayunmathur.tuner.platform.TunerUiState
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** Note/chord screens, meter, keyboard, fret diagram and instrument menu. */
 @RunWith(RobolectricTestRunner::class)
 class TunerScreensTest {
-
     @get:Rule
     val composeRule = createComposeRule()
 
     private val context = ApplicationProvider.getApplicationContext<android.content.Context>()
-    private fun str(id: Int, vararg a: Any): String = context.getString(id, *a)
 
-    private val guitar = Instrument(
-        id = "guitar", familyId = "guitar", kind = InstrumentKind.FRETTED,
-        strings = listOf(
-            StringSpec(40, "E"), StringSpec(45, "A"), StringSpec(50, "D"),
-            StringSpec(55, "G"), StringSpec(59, "B"), StringSpec(64, "E"),
-        ),
-        fretCount = 12, analysis = AnalysisRange(80.0, 1200.0),
-    )
+    private fun str(
+        id: Int,
+        vararg a: Any,
+    ): String = context.getString(id, *a)
+
+    private val guitar =
+        Instrument(
+            id = "guitar",
+            familyId = "guitar",
+            kind = InstrumentKind.FRETTED,
+            strings =
+                listOf(
+                    StringSpec(40, "E"),
+                    StringSpec(45, "A"),
+                    StringSpec(50, "D"),
+                    StringSpec(55, "G"),
+                    StringSpec(59, "B"),
+                    StringSpec(64, "E"),
+                ),
+            fretCount = 12,
+            analysis = AnalysisRange(80.0, 1200.0),
+        )
 
     private fun state(
         readout: NoteReadout? = null,
         listening: Boolean = false,
         failure: CaptureFailure? = null,
     ) = TunerUiState(
-        instrument = guitar, instruments = listOf(guitar),
-        listening = listening, failure = failure,
+        instrument = guitar,
+        instruments = listOf(guitar),
+        listening = listening,
+        failure = failure,
         note = NoteUiState(readout),
     )
 
@@ -118,10 +132,13 @@ class TunerScreensTest {
     @Test
     fun tabSelectSwapsSiblingDestination() {
         val app = ApplicationProvider.getApplicationContext<android.app.Application>()
-        val vm = com.vayunmathur.tuner.platform.TunerViewModel(app)
-        val stack = com.vayunmathur.library.util.NavBackStack(
-            arrayOf<com.vayunmathur.tuner.Route>(com.vayunmathur.tuner.Route.Note),
-        )
+        val vm =
+            com.vayunmathur.tuner.platform
+                .TunerViewModel(app)
+        val stack =
+            com.vayunmathur.library.util.NavBackStack(
+                arrayOf<com.vayunmathur.tuner.Route>(com.vayunmathur.tuner.Route.Note),
+            )
         composeRule.setContent { TunerTabs(stack, vm) }
         composeRule.waitForIdle()
         composeRule.onNodeWithText(str(R.string.tab_chord)).performClick()

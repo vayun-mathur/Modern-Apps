@@ -16,7 +16,9 @@ import kotlin.math.sin
  * sums of squares, and the cancellation there is what sets the noise floor of the coarse
  * period estimate.
  */
-class Fft(val size: Int) {
+class Fft(
+    val size: Int,
+) {
     private val cosTable = DoubleArray(size / 2)
     private val sinTable = DoubleArray(size / 2)
     private val reversed = IntArray(size)
@@ -42,13 +44,20 @@ class Fft(val size: Int) {
     }
 
     /** Forward transform of [re]/[im], in place. Both arrays must be [size] long. */
-    fun forward(re: DoubleArray, im: DoubleArray) {
+    fun forward(
+        re: DoubleArray,
+        im: DoubleArray,
+    ) {
         require(re.size == size && im.size == size) { "arrays must be $size long" }
         for (i in 0 until size) {
             val j = reversed[i]
             if (j > i) {
-                val tr = re[i]; re[i] = re[j]; re[j] = tr
-                val ti = im[i]; im[i] = im[j]; im[j] = ti
+                val tr = re[i]
+                re[i] = re[j]
+                re[j] = tr
+                val ti = im[i]
+                im[i] = im[j]
+                im[j] = ti
             }
         }
         var len = 2
@@ -77,7 +86,10 @@ class Fft(val size: Int) {
     }
 
     /** Inverse transform of [re]/[im], in place, scaled by `1/size`. */
-    fun inverse(re: DoubleArray, im: DoubleArray) {
+    fun inverse(
+        re: DoubleArray,
+        im: DoubleArray,
+    ) {
         for (i in 0 until size) im[i] = -im[i]
         forward(re, im)
         val scale = 1.0 / size

@@ -22,7 +22,6 @@ import kotlin.test.assertTrue
  * never reopened, which is invisible to a static-buffer test and total on a real device.
  */
 class StreamingDetectionTest {
-
     private val reference = PitchReference()
 
     private fun gaussian(random: Random): Double {
@@ -31,11 +30,20 @@ class StreamingDetectionTest {
         return sqrt(-2.0 * kotlin.math.ln(u1)) * kotlin.math.cos(2.0 * PI * u2)
     }
 
-    private fun room(count: Int, rms: Double, seed: Int) =
-        DoubleArray(count) { rms * gaussian(Random(seed + it)) }
+    private fun room(
+        count: Int,
+        rms: Double,
+        seed: Int,
+    ) = DoubleArray(count) { rms * gaussian(Random(seed + it)) }
 
     /** One pluck: eight slightly inharmonic partials under an exponential decay. */
-    private fun pluck(out: DoubleArray, at: Int, hz: Double, amplitude: Double, decay: Double) {
+    private fun pluck(
+        out: DoubleArray,
+        at: Int,
+        hz: Double,
+        amplitude: Double,
+        decay: Double,
+    ) {
         val amplitudes = List(8) { 0.45 * 0.78.pow(it) }
         var i = at
         while (i < out.size) {
@@ -52,14 +60,21 @@ class StreamingDetectionTest {
         }
     }
 
-    private class Outcome(val counts: Map<String, Int>, val frames: Int) {
+    private class Outcome(
+        val counts: Map<String, Int>,
+        val frames: Int,
+    ) {
         val detected: Int get() = counts.entries.sumOf { if (it.key.startsWith("OK:")) it.value else 0 }
         val tooQuiet: Int get() = counts["TOO_QUIET"] ?: 0
+
         override fun toString() = "frames=$frames $counts"
     }
 
     /** Runs the moving 8192-sample window at the ViewModel's 512-sample hop. */
-    private fun stream(signal: DoubleArray, from: Double = 0.0): Outcome {
+    private fun stream(
+        signal: DoubleArray,
+        from: Double = 0.0,
+    ): Outcome {
         val analyzer = YinPhaseSlopeAnalyzer(RATE)
         val window = DoubleArray(PitchBand.LOW.windowSize)
         val counts = LinkedHashMap<String, Int>()
@@ -70,11 +85,12 @@ class StreamingDetectionTest {
             signal.copyInto(window, 0, start, start + window.size)
             val frame = analyzer.analyse(window, UKE_MIN_HZ, UKE_MAX_HZ)
             if (start >= reportFrom) {
-                val key = when (frame) {
-                    is PitchFrame.Detected ->
-                        "OK:" + spell(reference.nearestMidi(frame.estimate.frequencyHz))
-                    is PitchFrame.Silent -> frame.reason.name
-                }
+                val key =
+                    when (frame) {
+                        is PitchFrame.Detected ->
+                            "OK:" + spell(reference.nearestMidi(frame.estimate.frequencyHz))
+                        is PitchFrame.Silent -> frame.reason.name
+                    }
                 counts[key] = (counts[key] ?: 0) + 1
                 frames++
             }

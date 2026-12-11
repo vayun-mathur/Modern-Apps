@@ -117,7 +117,11 @@ class HarmonicSieve(
         private set
 
     /** Narrows the candidate set and re-reads the partial profile. See `Instrument.partials`. */
-    fun setInstrument(soundingRange: IntRange, partials: List<Double>, polyphony: Int = MAX_NOTES) {
+    fun setInstrument(
+        soundingRange: IntRange,
+        partials: List<Double>,
+        polyphony: Int = MAX_NOTES,
+    ) {
         val capped = polyphony.coerceIn(1, MAX_NOTES)
         if (soundingRange == range && partials == profile && capped == picks) return
         range = soundingRange
@@ -136,7 +140,10 @@ class HarmonicSieve(
      * Saliences are normalised so the strongest is 1, matching what `pickNotes` returns from the
      * NNLS path - everything downstream is written against that convention.
      */
-    fun notes(samples: DoubleArray, tuningCents: Double): List<DetectedNote> {
+    fun notes(
+        samples: DoubleArray,
+        tuningCents: Double,
+    ): List<DetectedNote> {
         val magnitudes = spectrum(samples)
         val ceiling = magnitudes.max()
         peakAmplitude = ceiling
@@ -169,8 +176,10 @@ class HarmonicSieve(
             .sortedBy { it.midi }
     }
 
-    private fun frequencyOf(midi: Int, tuningCents: Double) =
-        440.0 * 2.0.pow((midi - 69) / 12.0) * 2.0.pow(tuningCents / 1200.0)
+    private fun frequencyOf(
+        midi: Int,
+        tuningCents: Double,
+    ) = 440.0 * 2.0.pow((midi - 69) / 12.0) * 2.0.pow(tuningCents / 1200.0)
 
     private fun spectrum(samples: DoubleArray): DoubleArray {
         require(samples.size >= FFT_SIZE) { "need at least $FFT_SIZE samples" }
@@ -183,7 +192,10 @@ class HarmonicSieve(
     }
 
     /** Strongest bin within [TOLERANCE_SEMITONES] of [hz]. */
-    private fun peakNear(magnitudes: DoubleArray, hz: Double): Double {
+    private fun peakNear(
+        magnitudes: DoubleArray,
+        hz: Double,
+    ): Double {
         val (from, to) = binsAround(magnitudes.size, hz)
         if (from > to) return 0.0
         var best = 0.0
@@ -191,7 +203,10 @@ class HarmonicSieve(
         return best
     }
 
-    private fun binsAround(binCount: Int, hz: Double): Pair<Int, Int> {
+    private fun binsAround(
+        binCount: Int,
+        hz: Double,
+    ): Pair<Int, Int> {
         val spread = 2.0.pow(TOLERANCE_SEMITONES / 12.0)
         val binHz = sampleRate / FFT_SIZE
         val from = (hz / spread / binHz).toInt().coerceAtLeast(1)
@@ -199,7 +214,11 @@ class HarmonicSieve(
         return from to to
     }
 
-    private fun score(magnitudes: DoubleArray, midi: Int, tuningCents: Double): Double {
+    private fun score(
+        magnitudes: DoubleArray,
+        midi: Int,
+        tuningCents: Double,
+    ): Double {
         val fundamental = frequencyOf(midi, tuningCents)
         var total = 0.0
         for (n in profile.indices) {
@@ -211,7 +230,11 @@ class HarmonicSieve(
     }
 
     /** Removes what a picked note is claiming, at the strength it was actually measured at. */
-    private fun subtractPartials(magnitudes: DoubleArray, fundamental: Double, amplitude: Double) {
+    private fun subtractPartials(
+        magnitudes: DoubleArray,
+        fundamental: Double,
+        amplitude: Double,
+    ) {
         for (n in profile.indices) {
             val (from, to) = binsAround(magnitudes.size, fundamental * (n + 1))
             for (k in from..to) {

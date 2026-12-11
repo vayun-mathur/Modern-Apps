@@ -18,9 +18,11 @@ class YinTest {
     private val yin = Yin(window, Signals.SAMPLE_RATE)
 
     /** Thirty exact frequencies from A0 to just above B6, logarithmically spaced. */
-    private val frequencies: List<Double> = (0 until 30).map {
-        27.5 * Math.pow(2.0, it * 6.5 / 29.0 / 1.0)
-    }.filter { it <= 2000.0 }
+    private val frequencies: List<Double> =
+        (0 until 30)
+            .map {
+                27.5 * Math.pow(2.0, it * 6.5 / 29.0 / 1.0)
+            }.filter { it <= 2000.0 }
 
     @Test
     fun findsTheRightOctaveForASawtoothAcrossTheWholeRange() {

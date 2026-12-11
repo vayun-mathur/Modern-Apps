@@ -21,9 +21,16 @@ import kotlin.random.Random
  * is a regression and comparison tool, not a prediction of real accuracy - Record-3 is that.
  */
 internal object StrumSynth {
-    data class Segment(val chord: ChordName, val start: Int, val end: Int)
+    data class Segment(
+        val chord: ChordName,
+        val start: Int,
+        val end: Int,
+    )
 
-    class Take(val audio: DoubleArray, val segments: List<Segment>) {
+    class Take(
+        val audio: DoubleArray,
+        val segments: List<Segment>,
+    ) {
         /** The chord sounding at [sample], or null before the first strum. */
         fun chordAt(sample: Int): ChordName? = segments.firstOrNull { sample >= it.start && sample < it.end }?.chord
     }
@@ -65,20 +72,22 @@ internal object StrumSynth {
             val strums = if (random.nextBoolean()) listOf(start) else listOf(start, start + chordSamples / 2)
             for ((k, strumStart) in strums.withIndex()) {
                 val downward = k % 2 == 0
-                val order = instrument.strings.indices
-                    .filter { shape.frets[it] >= 0 }
-                    .sortedBy { instrument.strings[it].openMidi.let { open -> if (downward) open else -open } }
+                val order =
+                    instrument.strings.indices
+                        .filter { shape.frets[it] >= 0 }
+                        .sortedBy { instrument.strings[it].openMidi.let { open -> if (downward) open else -open } }
                 val stagger = (0.005 + 0.020 * random.nextDouble()) * rate
                 for ((position, string) in order.withIndex()) {
                     val midi = instrument.strings[string].openMidi + shape.frets[string]
                     val cents = globalCents - 4.0 + 8.0 * random.nextDouble()
-                    val note = Note(
-                        hz = 440.0 * 2.0.pow((midi - 69) / 12.0 + cents / 1200.0),
-                        onset = strumStart + (position * stagger).toInt(),
-                        level = 0.12 * (0.5 + 0.5 * random.nextDouble()),
-                        decay = 0.6 + 1.9 * random.nextDouble(),
-                        dampAt = total,
-                    )
+                    val note =
+                        Note(
+                            hz = 440.0 * 2.0.pow((midi - 69) / 12.0 + cents / 1200.0),
+                            onset = strumStart + (position * stagger).toInt(),
+                            level = 0.12 * (0.5 + 0.5 * random.nextDouble()),
+                            decay = 0.6 + 1.9 * random.nextDouble(),
+                            dampAt = total,
+                        )
                     // A restrike damps the same string's previous note.
                     lastOnString[string]?.let { it.dampAt = minOf(it.dampAt, note.onset) }
                     lastOnString[string] = note
@@ -92,9 +101,21 @@ internal object StrumSynth {
         return Take(out, segments)
     }
 
-    private class Note(val hz: Double, val onset: Int, val level: Double, val decay: Double, var dampAt: Int)
+    private class Note(
+        val hz: Double,
+        val onset: Int,
+        val level: Double,
+        val decay: Double,
+        var dampAt: Int,
+    )
 
-    private fun render(out: DoubleArray, note: Note, rolloff: Double, jitter: List<Double>, stiffness: Double) {
+    private fun render(
+        out: DoubleArray,
+        note: Note,
+        rolloff: Double,
+        jitter: List<Double>,
+        stiffness: Double,
+    ) {
         val rate = Signals.SAMPLE_RATE
         val stop = minOf(out.size, note.dampAt + (DAMP_SECONDS * 6 * rate).toInt())
         for (n in 1..PARTIALS) {
@@ -119,7 +140,11 @@ internal object StrumSynth {
         }
     }
 
-    private fun addRoom(out: DoubleArray, snrDb: Double, seed: Int) {
+    private fun addRoom(
+        out: DoubleArray,
+        snrDb: Double,
+        seed: Int,
+    ) {
         var power = 0.0
         for (v in out) power += v * v
         power /= out.size

@@ -12,7 +12,10 @@ import kotlin.math.exp
  *
  * Transitions are uniform off the diagonal, which makes each step O(states).
  */
-internal class ChordHmm(private val stateCount: Int, private val stay: Double = STAY) {
+internal class ChordHmm(
+    private val stateCount: Int,
+    private val stay: Double = STAY,
+) {
     val posterior = DoubleArray(stateCount) { 1.0 / stateCount }
 
     fun reset() {

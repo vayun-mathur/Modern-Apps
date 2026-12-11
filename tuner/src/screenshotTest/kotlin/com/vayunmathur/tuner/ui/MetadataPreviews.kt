@@ -50,33 +50,35 @@ private const val EXPANDED = "spec:width=1280dp,height=800dp,dpi=240"
  * selected tab is literal.
  */
 class MetadataPreviews {
+    private val guitar =
+        Instrument(
+            id = "guitar-standard",
+            familyId = "guitar",
+            kind = InstrumentKind.FRETTED,
+            strings =
+                listOf(
+                    StringSpec(40, "E"),
+                    StringSpec(45, "A"),
+                    StringSpec(50, "D"),
+                    StringSpec(55, "G"),
+                    StringSpec(59, "B"),
+                    StringSpec(64, "E"),
+                ),
+            fretCount = 15,
+            analysis = AnalysisRange(70.0, 1400.0),
+            isDefaultForFamily = true,
+        )
 
-    private val guitar = Instrument(
-        id = "guitar-standard",
-        familyId = "guitar",
-        kind = InstrumentKind.FRETTED,
-        strings = listOf(
-            StringSpec(40, "E"),
-            StringSpec(45, "A"),
-            StringSpec(50, "D"),
-            StringSpec(55, "G"),
-            StringSpec(59, "B"),
-            StringSpec(64, "E"),
-        ),
-        fretCount = 15,
-        analysis = AnalysisRange(70.0, 1400.0),
-        isDefaultForFamily = true,
-    )
-
-    private val piano = Instrument(
-        id = "piano",
-        familyId = "piano",
-        kind = InstrumentKind.KEYBOARD,
-        keyboard = KeyboardSpec(21, 108),
-        analysis = AnalysisRange(27.0, 4200.0),
-        capoSupported = false,
-        isDefaultForFamily = true,
-    )
+    private val piano =
+        Instrument(
+            id = "piano",
+            familyId = "piano",
+            kind = InstrumentKind.KEYBOARD,
+            keyboard = KeyboardSpec(21, 108),
+            analysis = AnalysisRange(27.0, 4200.0),
+            capoSupported = false,
+            isDefaultForFamily = true,
+        )
 
     private fun noteState(
         instrument: Instrument,
@@ -94,17 +96,18 @@ class MetadataPreviews {
     fun Preview1NoteInTune() {
         ChromePreview(selectedTab = 0) {
             NoteScreen(
-                state = noteState(
-                    guitar,
-                    NoteReadout(
-                        midi = 40,
-                        letter = "E",
-                        octave = 2,
-                        frequencyHz = 82.44,
-                        cents = 0.7,
-                        band = TuningBand.IN_TUNE,
+                state =
+                    noteState(
+                        guitar,
+                        NoteReadout(
+                            midi = 40,
+                            letter = "E",
+                            octave = 2,
+                            frequencyHz = 82.44,
+                            cents = 0.7,
+                            band = TuningBand.IN_TUNE,
+                        ),
                     ),
-                ),
             )
         }
     }
@@ -115,17 +118,18 @@ class MetadataPreviews {
     fun Preview2NoteFlat() {
         ChromePreview(selectedTab = 0) {
             NoteScreen(
-                state = noteState(
-                    guitar,
-                    NoteReadout(
-                        midi = 55,
-                        letter = "G",
-                        octave = 3,
-                        frequencyHz = 195.32,
-                        cents = -6.0,
-                        band = TuningBand.OUT,
+                state =
+                    noteState(
+                        guitar,
+                        NoteReadout(
+                            midi = 55,
+                            letter = "G",
+                            octave = 3,
+                            frequencyHz = 195.32,
+                            cents = -6.0,
+                            band = TuningBand.OUT,
+                        ),
                     ),
-                ),
             )
         }
     }
@@ -136,17 +140,18 @@ class MetadataPreviews {
     fun Preview3NotePianoReference() {
         ChromePreview(selectedTab = 0) {
             NoteScreen(
-                state = noteState(
-                    piano,
-                    NoteReadout(
-                        midi = 69,
-                        letter = "A",
-                        octave = 4,
-                        frequencyHz = 441.6,
-                        cents = 2.3,
-                        band = TuningBand.CLOSE,
+                state =
+                    noteState(
+                        piano,
+                        NoteReadout(
+                            midi = 69,
+                            letter = "A",
+                            octave = 4,
+                            frequencyHz = 441.6,
+                            cents = 2.3,
+                            band = TuningBand.CLOSE,
+                        ),
                     ),
-                ),
             )
         }
     }
@@ -157,17 +162,18 @@ class MetadataPreviews {
     fun Preview4NoteExpanded() {
         ChromePreview(selectedTab = 0) {
             NoteScreen(
-                state = noteState(
-                    guitar,
-                    NoteReadout(
-                        midi = 40,
-                        letter = "E",
-                        octave = 2,
-                        frequencyHz = 82.44,
-                        cents = 0.7,
-                        band = TuningBand.IN_TUNE,
+                state =
+                    noteState(
+                        guitar,
+                        NoteReadout(
+                            midi = 40,
+                            letter = "E",
+                            octave = 2,
+                            frequencyHz = 82.44,
+                            cents = 0.7,
+                            band = TuningBand.IN_TUNE,
+                        ),
                     ),
-                ),
             )
         }
     }
@@ -180,36 +186,55 @@ class MetadataPreviews {
         // recommended open voicing, so the diagram pager has its primary page.
         ChromePreview(selectedTab = 1) {
             ChordScreen(
-                state = noteState(guitar, NoteReadout(midi = 55, letter = "G", octave = 3, frequencyHz = 196.0, cents = 1.2, band = TuningBand.IN_TUNE)).copy(
-                    chord = ChordUiState(
-                        reading = ChordReading(
-                            notes = listOf(
-                                DetectedNote(midi = 55, salience = 0.9),
-                                DetectedNote(midi = 59, salience = 0.75),
-                                DetectedNote(midi = 62, salience = 0.7),
-                            ),
-                            bass = 55,
-                            bassConfidence = 0.85f,
-                            label = ChordLabel.Chord(ChordName(root = 55, quality = ChordQuality.MAJOR)),
-                            alternates = listOf(
-                                ChordCandidate(ChordName(root = 64, quality = ChordQuality.MAJOR), 0.31f),
-                            ),
-                            confidence = 0.92f,
-                            tier = ChordTier.CONFIRMED,
-                            presentation = ChordPresentation.CONFIDENT,
+                state =
+                    noteState(
+                        guitar,
+                        NoteReadout(
+                            midi = 55,
+                            letter = "G",
+                            octave = 3,
+                            frequencyHz = 196.0,
+                            cents = 1.2,
+                            band = TuningBand.IN_TUNE,
                         ),
-                        voicings = listOf(
-                            Voicing(
-                                frets = listOf(3, 2, 0, 0, 0, 3),
-                                barreFret = null,
-                                fingerCount = 3,
-                                soundingMidi = listOf(55, 59, 62, 67, 71, 55),
-                                cost = 0.0,
-                                isPrimary = true,
+                    ).copy(
+                        chord =
+                            ChordUiState(
+                                reading =
+                                    ChordReading(
+                                        notes =
+                                            listOf(
+                                                DetectedNote(midi = 55, salience = 0.9),
+                                                DetectedNote(midi = 59, salience = 0.75),
+                                                DetectedNote(midi = 62, salience = 0.7),
+                                            ),
+                                        bass = 55,
+                                        bassConfidence = 0.85f,
+                                        label = ChordLabel.Chord(ChordName(root = 55, quality = ChordQuality.MAJOR)),
+                                        alternates =
+                                            listOf(
+                                                ChordCandidate(
+                                                    ChordName(root = 64, quality = ChordQuality.MAJOR),
+                                                    0.31f,
+                                                ),
+                                            ),
+                                        confidence = 0.92f,
+                                        tier = ChordTier.CONFIRMED,
+                                        presentation = ChordPresentation.CONFIDENT,
+                                    ),
+                                voicings =
+                                    listOf(
+                                        Voicing(
+                                            frets = listOf(3, 2, 0, 0, 0, 3),
+                                            barreFret = null,
+                                            fingerCount = 3,
+                                            soundingMidi = listOf(55, 59, 62, 67, 71, 55),
+                                            cost = 0.0,
+                                            isPrimary = true,
+                                        ),
+                                    ),
                             ),
-                        ),
                     ),
-                ),
                 onSelectInstrument = {},
             )
         }
@@ -221,16 +246,20 @@ class MetadataPreviews {
      * Only the selected tab is literal.
      */
     @Composable
-    private fun ChromePreview(selectedTab: Int, content: @Composable () -> Unit) {
+    private fun ChromePreview(
+        selectedTab: Int,
+        content: @Composable () -> Unit,
+    ) {
         DynamicTheme(darkTheme = true) {
-            val tabs = listOf(
-                PagerTab("Note", { IconMusicNote() }) {
-                    if (selectedTab == 0) content() else Box(Modifier.fillMaxSize())
-                },
-                PagerTab("Chord", { IconGrid() }) {
-                    if (selectedTab == 1) content() else Box(Modifier.fillMaxSize())
-                },
-            )
+            val tabs =
+                listOf(
+                    PagerTab("Note", { IconMusicNote() }) {
+                        if (selectedTab == 0) content() else Box(Modifier.fillMaxSize())
+                    },
+                    PagerTab("Chord", { IconGrid() }) {
+                        if (selectedTab == 1) content() else Box(Modifier.fillMaxSize())
+                    },
+                )
             TabbedPagerScaffold(
                 tabs = tabs,
                 pagerState = rememberPagerState(initialPage = selectedTab, pageCount = { tabs.size }),

@@ -37,10 +37,14 @@ enum class PitchRejection { TOO_QUIET, NOT_PERIODIC, NO_HARMONICS, INCONSISTENT,
 /** Either an accepted [PitchEstimate] or the reason there is not one. */
 sealed interface PitchFrame {
     /** An accepted reading. */
-    data class Detected(val estimate: PitchEstimate) : PitchFrame
+    data class Detected(
+        val estimate: PitchEstimate,
+    ) : PitchFrame
 
     /** No reading this frame. */
-    data class Silent(val reason: PitchRejection) : PitchFrame
+    data class Silent(
+        val reason: PitchRejection,
+    ) : PitchFrame
 }
 
 /**
@@ -52,7 +56,11 @@ interface PitchAnalyzer {
     val requiredSamples: Int
 
     /** Analyses the most recent [requiredSamples] of [samples]. */
-    fun analyse(samples: DoubleArray, minHz: Double, maxHz: Double): PitchFrame
+    fun analyse(
+        samples: DoubleArray,
+        minHz: Double,
+        maxHz: Double,
+    ): PitchFrame
 
     /** Forgets band state and the noise floor. Call when capture restarts. */
     fun reset()
@@ -69,11 +77,14 @@ interface PitchAnalyzer {
  * Cold start is the low band, so a bass note is caught on the first frame instead of after a
  * failed fast-band attempt.
  */
-class YinPhaseSlopeAnalyzer(val sampleRate: Double) : PitchAnalyzer {
+class YinPhaseSlopeAnalyzer(
+    val sampleRate: Double,
+) : PitchAnalyzer {
     private val yin = PitchBand.entries.associateWith { Yin(it.windowSize, sampleRate) }
-    private val refiner = PitchBand.entries.associateWith {
-        PhaseSlope(sampleRate, it.subWindow, it.separation)
-    }
+    private val refiner =
+        PitchBand.entries.associateWith {
+            PhaseSlope(sampleRate, it.subWindow, it.separation)
+        }
     private val predominant = PredominantPitch(sampleRate)
 
     private var band = PitchBand.LOW
@@ -90,19 +101,25 @@ class YinPhaseSlopeAnalyzer(val sampleRate: Double) : PitchAnalyzer {
         noiseFloor = 1e-4
     }
 
-    override fun analyse(samples: DoubleArray, minHz: Double, maxHz: Double): PitchFrame {
+    override fun analyse(
+        samples: DoubleArray,
+        minHz: Double,
+        maxHz: Double,
+    ): PitchFrame {
         require(samples.size >= requiredSamples) { "need at least $requiredSamples samples" }
         val active = band
         val offset = samples.size - active.windowSize
-        val note = predominant.estimate(samples, active.salienceWindow, minHz, maxHz)
-            ?: return reject(PitchRejection.NOT_PERIODIC, 0.0)
+        val note =
+            predominant.estimate(samples, active.salienceWindow, minHz, maxHz)
+                ?: return reject(PitchRejection.NOT_PERIODIC, 0.0)
         val span = 2.0.pow(NOTE_SPAN_SEMITONES / 12.0)
-        val coarse = yin.getValue(active).analyse(
-            samples,
-            offset,
-            maxOf(minHz, note / span),
-            minOf(maxHz, note * span),
-        ) ?: return reject(PitchRejection.OUT_OF_RANGE, 0.0)
+        val coarse =
+            yin.getValue(active).analyse(
+                samples,
+                offset,
+                maxOf(minHz, note / span),
+                minOf(maxHz, note * span),
+            ) ?: return reject(PitchRejection.OUT_OF_RANGE, 0.0)
 
         gateRejection(coarse)?.let { return it }
 
@@ -110,12 +127,14 @@ class YinPhaseSlopeAnalyzer(val sampleRate: Double) : PitchAnalyzer {
 
         val estimator = refiner.getValue(active)
         val refineOffset = samples.size - estimator.requiredSamples
-        val fine = estimator.refine(samples, refineOffset, coarse.frequencyHz)
-            ?: return reject(PitchRejection.NO_HARMONICS, coarse.rms)
+        val fine =
+            estimator.refine(samples, refineOffset, coarse.frequencyHz)
+                ?: return reject(PitchRejection.NO_HARMONICS, coarse.rms)
 
         // If the refined answer is invalid or has moved more than a quarter-tone, the harmonic set
         // was misassigned: throw the frame away rather than report a confident wrong octave.
-        if (!fine.frequencyHz.isFinite() || fine.frequencyHz <= 0.0 ||
+        if (!fine.frequencyHz.isFinite() ||
+            fine.frequencyHz <= 0.0 ||
             abs(1200.0 * log2(fine.frequencyHz / coarse.frequencyHz)) > CROSS_CHECK_CENTS
         ) {
             return reject(PitchRejection.INCONSISTENT, coarse.rms)
@@ -134,26 +153,31 @@ class YinPhaseSlopeAnalyzer(val sampleRate: Double) : PitchAnalyzer {
         )
     }
 
-
     /** Level and periodicity gates on the coarse estimate; null lets the frame through. */
-    private fun gateRejection(coarse: YinResult): PitchFrame? = when {
-        coarse.rms < noiseFloor * NOISE_MARGIN -> reject(PitchRejection.TOO_QUIET, coarse.rms)
-        coarse.aperiodicity > APERIODICITY_GATE -> reject(PitchRejection.NOT_PERIODIC, coarse.rms)
-        else -> null
-    }
-    private fun reject(reason: PitchRejection, rms: Double): PitchFrame {
+    private fun gateRejection(coarse: YinResult): PitchFrame? =
+        when {
+            coarse.rms < noiseFloor * NOISE_MARGIN -> reject(PitchRejection.TOO_QUIET, coarse.rms)
+            coarse.aperiodicity > APERIODICITY_GATE -> reject(PitchRejection.NOT_PERIODIC, coarse.rms)
+            else -> null
+        }
+
+    private fun reject(
+        reason: PitchRejection,
+        rms: Double,
+    ): PitchFrame {
         // Asymmetric on purpose. Averaging rejected frames symmetrically latches the gate shut: a
         // strum or an attack transient is loud *and* aperiodic, so it is rejected at full signal
         // level and drags the floor up to that level, after which every frame fails the level
         // gate - which is itself a rejection, so it keeps feeding the floor and it never reopens.
         if (rms > 0.0) {
-            noiseFloor = if (rms < noiseFloor) {
-                FLOOR_FALL * noiseFloor + (1.0 - FLOOR_FALL) * rms
-            } else {
-                // Creep by a fixed small factor rather than towards rms, so a loud rejected
-                // frame cannot pull the floor up to its own level however long it lasts.
-                (noiseFloor * FLOOR_CREEP).coerceAtMost(rms)
-            }.coerceAtLeast(MIN_NOISE_FLOOR)
+            noiseFloor =
+                if (rms < noiseFloor) {
+                    FLOOR_FALL * noiseFloor + (1.0 - FLOOR_FALL) * rms
+                } else {
+                    // Creep by a fixed small factor rather than towards rms, so a loud rejected
+                    // frame cannot pull the floor up to its own level however long it lasts.
+                    (noiseFloor * FLOOR_CREEP).coerceAtMost(rms)
+                }.coerceAtLeast(MIN_NOISE_FLOOR)
         }
         return PitchFrame.Silent(reason)
     }
@@ -220,19 +244,26 @@ class YinPhaseSlopeAnalyzer(val sampleRate: Double) : PitchAnalyzer {
  * notes' deviations happen to be within [SNAP_CENTS] of each other - the old snap test alone
  * cannot see that case, because it only ever compares the relative numbers.
  */
-class CentsSmoother(private val timeConstantSeconds: Double = 0.080) {
+class CentsSmoother(
+    private val timeConstantSeconds: Double = 0.080,
+) {
     private var value: Double? = null
     private var midi: Int? = null
 
     /** Feeds a raw measurement of [midi] and returns the value to display. */
-    fun update(midi: Int, cents: Double, hopSeconds: Double): Double {
+    fun update(
+        midi: Int,
+        cents: Double,
+        hopSeconds: Double,
+    ): Double {
         val previous = value
-        val next = if (previous == null || this.midi != midi || abs(cents - previous) > SNAP_CENTS) {
-            cents
-        } else {
-            val alpha = 1.0 - exp(-hopSeconds / timeConstantSeconds)
-            previous + alpha * (cents - previous)
-        }
+        val next =
+            if (previous == null || this.midi != midi || abs(cents - previous) > SNAP_CENTS) {
+                cents
+            } else {
+                val alpha = 1.0 - exp(-hopSeconds / timeConstantSeconds)
+                previous + alpha * (cents - previous)
+            }
         value = next
         this.midi = midi
         return next

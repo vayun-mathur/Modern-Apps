@@ -8,9 +8,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.tuner.R
 import com.vayunmathur.tuner.domain.TuningBand
+import kotlin.math.abs
 
 /**
  * The tuning readout: a linear scale over plus or minus fifty cents with the needle on it.
@@ -31,16 +36,30 @@ fun TuningMeter(
     val tickColour = scheme.onSurfaceVariant.copy(alpha = 0.5f)
     val centreColour = scheme.outline
     val inTuneZone = scheme.primary.copy(alpha = 0.18f)
-    val bandColour = when (band) {
-        TuningBand.IN_TUNE -> scheme.primary
-        TuningBand.CLOSE -> scheme.tertiary
-        TuningBand.OUT -> scheme.error
-    }
+    val bandColour =
+        when (band) {
+            TuningBand.IN_TUNE -> scheme.primary
+            TuningBand.CLOSE -> scheme.tertiary
+            TuningBand.OUT -> scheme.error
+        }
     // A held reading keeps its last position but must not look live: fade the needle rather
     // than recolour it, which would claim a tuning band the stale value no longer measures.
     val needleColour = if (stale) bandColour.copy(alpha = 0.35f) else bandColour
+    val description =
+        when {
+            cents == null -> stringResource(R.string.meter_description_idle)
+            stale -> stringResource(R.string.meter_description_held, formatSigned(cents))
+            band == TuningBand.IN_TUNE -> stringResource(R.string.meter_description_in_tune)
+            cents >= 0.0 -> stringResource(R.string.meter_description_sharp, formatHz(abs(cents)))
+            else -> stringResource(R.string.meter_description_flat, formatHz(abs(cents)))
+        }
 
-    Canvas(modifier.fillMaxWidth().height(96.dp)) {
+    Canvas(
+        modifier
+            .fillMaxWidth()
+            .height(96.dp)
+            .semantics { contentDescription = description },
+    ) {
         val width = size.width
         val height = size.height
         val centreX = width / 2f

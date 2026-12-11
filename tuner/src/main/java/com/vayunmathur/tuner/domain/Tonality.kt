@@ -122,8 +122,10 @@ fun spectralFlatness(magnitudes: DoubleArray): Double {
 }
 
 /** Gathers the three signals for one frame. */
-fun tonalityOf(magnitudes: DoubleArray, fit: SalienceFit): Tonality =
-    Tonality(fit.explained, spectralFlatness(magnitudes), fit.peak)
+fun tonalityOf(
+    magnitudes: DoubleArray,
+    fit: SalienceFit,
+): Tonality = Tonality(fit.explained, spectralFlatness(magnitudes), fit.peak)
 
 /** Keeps a silent frame's zeros out of the logarithm without biasing a loud one. */
 private const val FLATNESS_FLOOR = 1e-9

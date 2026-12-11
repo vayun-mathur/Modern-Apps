@@ -19,7 +19,10 @@ import kotlin.math.sqrt
  *
  * with `H = W/2`, so d(0) is exactly zero and no windowing bias is introduced.
  */
-class Yin(val windowSize: Int, val sampleRate: Double) {
+class Yin(
+    val windowSize: Int,
+    val sampleRate: Double,
+) {
     private val half = windowSize / 2
     private val fft = Fft(2 * windowSize)
     private val re = DoubleArray(2 * windowSize)
@@ -42,7 +45,12 @@ class Yin(val windowSize: Int, val sampleRate: Double) {
      * [minHz]/[maxHz] clamp the lag search to the selected instrument's range, which removes a
      * whole class of octave errors for free. Returns `null` only when the search range is empty.
      */
-    fun analyse(x: DoubleArray, offset: Int, minHz: Double, maxHz: Double): YinResult? {
+    fun analyse(
+        x: DoubleArray,
+        offset: Int,
+        minHz: Double,
+        maxHz: Double,
+    ): YinResult? {
         require(offset + windowSize <= x.size) { "window runs past the end of the buffer" }
 
         val rms = measurePower(x, offset)
@@ -64,7 +72,10 @@ class Yin(val windowSize: Int, val sampleRate: Double) {
         )
     }
 
-    private fun measurePower(x: DoubleArray, offset: Int): Double {
+    private fun measurePower(
+        x: DoubleArray,
+        offset: Int,
+    ): Double {
         var energy = 0.0
         for (j in 0 until windowSize) {
             val v = x[offset + j]
@@ -75,7 +86,10 @@ class Yin(val windowSize: Int, val sampleRate: Double) {
         return sqrt(energy / windowSize)
     }
 
-    private fun correlateFrames(x: DoubleArray, offset: Int) {
+    private fun correlateFrames(
+        x: DoubleArray,
+        offset: Int,
+    ) {
         re.fill(0.0)
         im.fill(0.0)
         reB.fill(0.0)
@@ -113,14 +127,20 @@ class Yin(val windowSize: Int, val sampleRate: Double) {
         }
     }
 
-    private fun lagRange(minHz: Double, maxHz: Double): IntRange? {
+    private fun lagRange(
+        minHz: Double,
+        maxHz: Double,
+    ): IntRange? {
         val tauMin = ceil(sampleRate / maxHz).toInt().coerceAtLeast(2)
         val tauMax = floor(sampleRate / minHz).toInt().coerceAtMost(half - 2)
         if (tauMin >= tauMax) return null
         return tauMin..tauMax
     }
 
-    private fun chooseLag(tauMin: Int, tauMax: Int): Int {
+    private fun chooseLag(
+        tauMin: Int,
+        tauMax: Int,
+    ): Int {
         // YIN step 4: the *first* local minimum under the absolute threshold, not the global
         // one. This single choice is what prevents the classic octave-too-low error.
         val firstBelow = scanFirstBelowThreshold(tauMin, tauMax)
@@ -128,7 +148,10 @@ class Yin(val windowSize: Int, val sampleRate: Double) {
         return scanGlobalMinimum(tauMin, tauMax)
     }
 
-    private fun scanFirstBelowThreshold(tauMin: Int, tauMax: Int): Int {
+    private fun scanFirstBelowThreshold(
+        tauMin: Int,
+        tauMax: Int,
+    ): Int {
         var tau = tauMin
         while (tau <= tauMax) {
             if (normalised[tau] < ABSOLUTE_THRESHOLD) {
@@ -140,7 +163,10 @@ class Yin(val windowSize: Int, val sampleRate: Double) {
         return -1
     }
 
-    private fun scanGlobalMinimum(tauMin: Int, tauMax: Int): Int {
+    private fun scanGlobalMinimum(
+        tauMin: Int,
+        tauMax: Int,
+    ): Int {
         var best = tauMin
         for (t in tauMin..tauMax) if (normalised[t] < normalised[best]) best = t
         return best
@@ -163,7 +189,10 @@ data class YinResult(
 )
 
 /** Parabolic vertex of `y` around index [i], returned as a fractional index. */
-internal fun parabolicMinimum(y: DoubleArray, i: Int): Double {
+internal fun parabolicMinimum(
+    y: DoubleArray,
+    i: Int,
+): Double {
     if (i <= 0 || i >= y.size - 1) return i.toDouble()
     val a = y[i - 1]
     val b = y[i]

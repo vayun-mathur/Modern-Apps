@@ -2,7 +2,7 @@
 
 > Scoped supplement. Global rules in root `AGENTS.md` apply. Stay inside `tuner/` + allowed shared modules. Do not root-scan.
 
-_Install: ./install tuner (dev by default)._
+_Install: ./install <device> tuner (release by default)._
 - Gradle: :tuner / dir: tuner/
 - Package roots present: ui, data, domain, platform
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt
@@ -11,9 +11,9 @@ _Install: ./install tuner (dev by default)._
 - Rust: no / screenshotTest: yes
 
 ## Overview
-**Purpose:** Precise offline chromatic tuner (guitar/ukulele/piano) — sub-cent meter, 415–466 Hz reference, wrong-string warnings, honest uncertainty. No network permission.
-**Key features:** Raw-mic `AudioCapture` → `domain/` DSP chain (Klapuri harmonic-summation salience picks the note, YIN + phase-slope measure it; Constant-Q → chroma + voicing templates → HMM for chords, harmonic sieve for the displayed note set) → meter/note/chord UI with fret diagrams + piano keyboard; instrument profiles in `data/`.
-**Entry points:** `Route` → `MainActivity.kt` → `Navigation.kt` → `ui/NoteScreen.kt` → `platform/TunerViewModel.kt` → `domain/PitchDetector.kt`.
+**Purpose:** Precise offline chromatic tuner and chord detector (guitar/ukulele/piano) — sub-cent linear meter at concert pitch (A = 440 Hz), held-reading decay indicators, and honest chord uncertainty. No network permission.
+**Key features:** Raw-mic `AudioCapture` (off-main `Dispatchers.IO` capture/teardown with source fallback `UNPROCESSED` → `VOICE_RECOGNITION` → `CAMCORDER`) → `domain/` DSP chain (Klapuri harmonic-summation salience picks the note, YIN + phase-slope measure it; Constant-Q → chroma + voicing templates → HMM for chords, harmonic sieve for the displayed note set) → adaptive single-pane phone / two-pane wide-screen meter, note, and chord UI with fret diagrams + piano keyboard; instrument profiles and sole preferences owner (`TunerPrefs`, with corruption recovery and cold-start hydration) in `data/`.
+**Entry points:** `Route` → `MainActivity.kt` → `Navigation.kt` → `ui/TunerTabs.kt` → `ui/NoteScreen.kt` / `ui/ChordScreen.kt` → `platform/TunerViewModel.kt` → `domain/PitchDetector.kt` / `domain/ChordDetector.kt`.
 **Gotchas:** `ChordDetector` defaults to `ChordExtractor.CHROMA_HMM`; SIEVE/NNLS stay selectable only for `RealAudioHarnessTest` comparisons. Chord accuracy is measured by `ChordProgressionEvalTest` (synthetic, `build/chord-eval-report.txt`) and `RealAudioHarnessTest` (Record-3, `build/real-audio-report.txt`) — re-run both when touching chord constants. Mic latency varies by device, keep the capture path lean.
 
 ## Android XR (same APK on headsets)
@@ -24,8 +24,9 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/tuner/MainActivity.kt
 - com/vayunmathur/tuner/Navigation.kt
 - com/vayunmathur/tuner/Route.kt
-### data/ — instruments
+### data/ — instruments + preferences
 - com/vayunmathur/tuner/data/Instruments.kt
+- com/vayunmathur/tuner/data/TunerPrefs.kt — sole DataStore preferences owner with corruption recovery and cold-start hydration
 ### domain/ — pure DSP (no Android)
 - com/vayunmathur/tuner/domain/PitchDetector.kt
 - com/vayunmathur/tuner/domain/PredominantPitch.kt
@@ -57,6 +58,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/tuner/ui/TuningMeter.kt
 - com/vayunmathur/tuner/ui/ChordScreen.kt
 - com/vayunmathur/tuner/ui/ChordPage.kt
+- com/vayunmathur/tuner/ui/ChordShapesPager.kt
 - com/vayunmathur/tuner/ui/FretDiagram.kt
 - com/vayunmathur/tuner/ui/PianoKeyboard.kt
 - com/vayunmathur/tuner/ui/InstrumentMenu.kt
@@ -64,6 +66,8 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 ## Verify (this module only)
 ```
 ./gradlew :tuner:compileDevKotlin
-./gradlew :tuner:lint
+./gradlew :tuner:detekt
+./gradlew :tuner:lint :tuner:lintVitalRelease
+./gradlew :tuner:testDevUnitTest
 ./gradlew :tuner:checkMetadata
 ```

@@ -26,11 +26,18 @@ import kotlin.math.sqrt
  * Only the note is taken from here. The displayed frequency still comes from YIN and phase-slope,
  * restricted to this note's neighbourhood, so sub-cent precision is unchanged.
  */
-class PredominantPitch(private val sampleRate: Double) {
+class PredominantPitch(
+    private val sampleRate: Double,
+) {
     private val transforms = HashMap<Int, Workspace>()
 
     /** Predominant f0 in Hz of the last [length] samples of [x], or null for an empty spectrum. */
-    fun estimate(x: DoubleArray, length: Int, minHz: Double, maxHz: Double): Double? {
+    fun estimate(
+        x: DoubleArray,
+        length: Int,
+        minHz: Double,
+        maxHz: Double,
+    ): Double? {
         val space = transforms.getOrPut(length) { Workspace(length) }
         val spectrum = space.whitened(x, x.size - length) ?: return null
         val raw = space.magnitude
@@ -65,7 +72,11 @@ class PredominantPitch(private val sampleRate: Double) {
      * one partial, where a phone-captured low E has 33% in its strongest. Unchecked it read as
      * B1 and C2, and an octave below that as A#0.
      */
-    private fun isPureLowTone(raw: DoubleArray, binHz: Double, f0: Double): Boolean {
+    private fun isPureLowTone(
+        raw: DoubleArray,
+        binHz: Double,
+        f0: Double,
+    ): Boolean {
         if (f0 >= PURE_TONE_CEILING_HZ) return false
         var total = 0.0
         var strongest = 0.0
@@ -82,8 +93,11 @@ class PredominantPitch(private val sampleRate: Double) {
      * spectrum: whitening lifts quiet low bands, which would let room noise at a phantom root's
      * fundamental and octave count as support.
      */
-    private fun supported(raw: DoubleArray, binHz: Double, f0: Double): Boolean =
-        salience(raw, binHz, f0, null, LOW_ORDER_PARTIALS) >= LOW_ORDER_SHARE * salience(raw, binHz, f0, null)
+    private fun supported(
+        raw: DoubleArray,
+        binHz: Double,
+        f0: Double,
+    ): Boolean = salience(raw, binHz, f0, null, LOW_ORDER_PARTIALS) >= LOW_ORDER_SHARE * salience(raw, binHz, f0, null)
 
     private fun subharmonicOf(
         spectrum: DoubleArray,
@@ -104,7 +118,11 @@ class PredominantPitch(private val sampleRate: Double) {
     }
 
     /** Parabolic interpolation in log-frequency across the grid. */
-    private fun refine(candidates: List<Double>, saliences: DoubleArray, i: Int): Double {
+    private fun refine(
+        candidates: List<Double>,
+        saliences: DoubleArray,
+        i: Int,
+    ): Double {
         if (i == 0 || i == candidates.lastIndex) return candidates[i]
         val a = saliences[i - 1]
         val b = saliences[i]
@@ -140,7 +158,11 @@ class PredominantPitch(private val sampleRate: Double) {
         return total
     }
 
-    private fun partialPeak(spectrum: DoubleArray, binHz: Double, centre: Double): Double {
+    private fun partialPeak(
+        spectrum: DoubleArray,
+        binHz: Double,
+        centre: Double,
+    ): Double {
         val half = maxOf(1.0, centre * PARTIAL_TOLERANCE / binHz)
         val from = ((centre / binHz) - half).toInt().coerceAtLeast(1)
         val to = ((centre / binHz) + half + 0.5).toInt().coerceAtMost(spectrum.size - 1)
@@ -154,7 +176,9 @@ class PredominantPitch(private val sampleRate: Double) {
      * auditory band is scaled by `sigma^(NU - 1)`, which flattens the instrument's envelope so a
      * bright partial cannot outvote a whole harmonic series.
      */
-    private inner class Workspace(val length: Int) {
+    private inner class Workspace(
+        val length: Int,
+    ) {
         val fftSize = 2 * length
         private val fft = Fft(fftSize)
         private val window = DoubleArray(length) { 0.5 - 0.5 * cos(2.0 * PI * it / length) }
@@ -164,7 +188,10 @@ class PredominantPitch(private val sampleRate: Double) {
         private val binHz = sampleRate / fftSize
         private val centres = DoubleArray(BANDS + 2) { 229.0 * (10.0.pow((it + 1) / 21.4) - 1.0) }
 
-        fun whitened(x: DoubleArray, offset: Int): DoubleArray? {
+        fun whitened(
+            x: DoubleArray,
+            offset: Int,
+        ): DoubleArray? {
             re.fill(0.0)
             im.fill(0.0)
             for (i in 0 until length) re[i] = x[offset + i] * window[i]
@@ -183,14 +210,15 @@ class PredominantPitch(private val sampleRate: Double) {
             for (k in out.indices) {
                 val hz = k * binHz
                 while (band < BANDS && hz > centres[band + 1]) band++
-                val g = if (hz <= centres[0]) {
-                    gain[0]
-                } else if (band >= BANDS) {
-                    gain[BANDS]
-                } else {
-                    val t = (hz - centres[band]) / (centres[band + 1] - centres[band])
-                    gain[band] * (1 - t) + gain[band + 1] * t
-                }
+                val g =
+                    if (hz <= centres[0]) {
+                        gain[0]
+                    } else if (band >= BANDS) {
+                        gain[BANDS]
+                    } else {
+                        val t = (hz - centres[band]) / (centres[band + 1] - centres[band])
+                        gain[band] * (1 - t) + gain[band + 1] * t
+                    }
                 out[k] = g * magnitude[k]
             }
             return out
@@ -206,11 +234,12 @@ class PredominantPitch(private val sampleRate: Double) {
                 val to = (centres[b + 1] / binHz).toInt().coerceAtMost(magnitude.size - 1)
                 for (k in from..to) {
                     val hz = k * binHz
-                    val h = if (hz <= centres[b]) {
-                        (hz - centres[b - 1]) / (centres[b] - centres[b - 1])
-                    } else {
-                        (centres[b + 1] - hz) / (centres[b + 1] - centres[b])
-                    }
+                    val h =
+                        if (hz <= centres[b]) {
+                            (hz - centres[b - 1]) / (centres[b] - centres[b - 1])
+                        } else {
+                            (centres[b + 1] - hz) / (centres[b + 1] - centres[b])
+                        }
                     if (h <= 0.0) continue
                     sum += h * magnitude[k] * magnitude[k]
                     weight += h

@@ -6,19 +6,20 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.vayunmathur.library.util.DataStoreUtils
+import com.vayunmathur.library.util.AppMessages
+import com.vayunmathur.tuner.R
 import com.vayunmathur.tuner.data.AnalysisRange
 import com.vayunmathur.tuner.data.Instrument
 import com.vayunmathur.tuner.data.InstrumentCatalog
 import com.vayunmathur.tuner.data.InstrumentKind
 import com.vayunmathur.tuner.data.StringSpec
+import com.vayunmathur.tuner.data.TunerPrefs
 import com.vayunmathur.tuner.domain.CentsSmoother
 import com.vayunmathur.tuner.domain.ChordDetector
 import com.vayunmathur.tuner.domain.ChordDisplay
 import com.vayunmathur.tuner.domain.ChordLabel
 import com.vayunmathur.tuner.domain.ChordName
 import com.vayunmathur.tuner.domain.ChordPresenter
-import com.vayunmathur.tuner.domain.ChordReading
 import com.vayunmathur.tuner.domain.ChordTier
 import com.vayunmathur.tuner.domain.DEFAULT_A4_HZ
 import com.vayunmathur.tuner.domain.PitchAnalyzer
@@ -29,14 +30,20 @@ import com.vayunmathur.tuner.domain.VoicingGenerator
 import com.vayunmathur.tuner.domain.YinPhaseSlopeAnalyzer
 import com.vayunmathur.tuner.domain.bandFor
 import com.vayunmathur.tuner.domain.spell
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.io.IOException
+import java.util.concurrent.atomic.AtomicInteger
+import com.vayunmathur.library.log.Log as MaLog
 
 /**
- * Owns the microphone, the pitch analyser and the state the Note tab renders.
+ * Owns the microphone, the pitch analyser and the state the Note and Chord tabs render.
  *
  * Capture is implicit: the tuner listens whenever it is on screen, because there is nothing else
  * for it to be doing. The intent still outlives the microphone - leaving the foreground releases
@@ -47,10 +54,13 @@ import kotlinx.coroutines.withContext
  *
  * Both tabs share one microphone and one coroutine. The chord pipeline is an order of magnitude
  * more expensive than the pitch one - a five-octave CQT against a 128 ms window - so it runs
- * once every [CHORD_EVERY] pitch hops rather than on every frame.
+ * once every [CHORD_EVERY] pitch hops rather than on every frame. All DSP state is confined behind
+ * [dspMutex] on [Dispatchers.Default] so UI lifecycle hooks never block the main thread.
  */
-class TunerViewModel(application: Application) : AndroidViewModel(application) {
-    private val store = DataStoreUtils.getInstance(application)
+class TunerViewModel(
+    application: Application,
+) : AndroidViewModel(application) {
+    private val prefs = TunerPrefs(application, viewModelScope)
     private val capture = AudioCapture(application)
     private val pitch: PitchAnalyzer = YinPhaseSlopeAnalyzer(AudioCapture.SAMPLE_RATE.toDouble())
     private val smoother = CentsSmoother()
@@ -75,10 +85,18 @@ class TunerViewModel(application: Application) : AndroidViewModel(application) {
      */
     private var wantsCapture = false
 
+    /** Tracks whether the user explicitly picked an instrument before cold-start hydration finished. */
+    private var userSelectedInstrument = false
+
+    /** Monotonic epoch incremented on main-thread resets so DSP work resets lazily off-main. */
+    private val dspGeneration = AtomicInteger(0)
+
+    /** Guards all mutable DSP state exclusively on [Dispatchers.Default]. */
+    private val dspMutex = Mutex()
+    private var appliedGeneration = -1
+    private var appliedInstrument: Instrument? = null
     private var hopsSinceChord = 0
     private var chordFrames = 0
-
-    private val dspLock = Any()
 
     /** Owns the display hysteresis and the hold-and-decay. See [ChordPresenter]. */
     private val presenter = ChordPresenter()
@@ -90,26 +108,46 @@ class TunerViewModel(application: Application) : AndroidViewModel(application) {
         private set
 
     init {
-        // Not foldable into the field initialiser: `chord` is constructed before `state` exists.
-        chord.setInstrument(state.instrument)
+        viewModelScope.launch {
+            val validIds = state.instruments.map { it.id }.toSet()
+            val savedId = prefs.loadInstrumentIdAwait(validIds, state.instruments.first().id)
+            if (!userSelectedInstrument && savedId != state.instrument.id) {
+                applyInstrumentSelection(savedId)
+            }
+        }
     }
 
     private fun initialState(): TunerUiState {
-        // This runs during ViewModel construction, so a missing/corrupt
-        // bundled asset (or one decoding to an empty catalogue, whose
-        // first() below would throw) must not crash every launch. Fall
-        // back to a built-in guitar so the tuner still opens.
-        val catalog = runCatching {
-            InstrumentCatalog.parse(
-                getApplication<Application>().assets.open(ASSET).bufferedReader().use { it.readText() },
-            )
-        }.getOrNull()?.takeIf { it.instruments.isNotEmpty() } ?: FALLBACK_CATALOG
-        val savedId = store.getString(KEY_INSTRUMENT)
-        val instrument = savedId?.let { catalog.byId(it) } ?: catalog.instruments.first()
+        // This runs during ViewModel construction, so a missing/corrupt bundled asset (or one
+        // decoding to an empty catalogue, whose first() below would throw) must not crash every
+        // launch. Fall back to a built-in guitar so the tuner still opens.
+        val catalog = loadCatalog()
+        val validIds = catalog.instruments.map { it.id }.toSet()
+        val defaultId = catalog.instruments.first().id
+        val savedId = prefs.loadInstrumentIdSnapshot(validIds, defaultId)
+        val instrument = catalog.byId(savedId)
         return TunerUiState(
             instrument = instrument,
             instruments = catalog.instruments,
         )
+    }
+
+    private fun loadCatalog(): InstrumentCatalog {
+        val text =
+            try {
+                getApplication<Application>()
+                    .assets
+                    .open(ASSET)
+                    .bufferedReader()
+                    .use { it.readText() }
+            } catch (expected: IOException) {
+                MaLog.error(TAG, "Failed to read $ASSET; using built-in fallback", expected)
+                return FALLBACK_CATALOG
+            }
+        return InstrumentCatalog.parseOrNull(text) ?: run {
+            MaLog.error(TAG, "Failed to parse $ASSET; using built-in fallback")
+            FALLBACK_CATALOG
+        }
     }
 
     /**
@@ -142,84 +180,137 @@ class TunerViewModel(application: Application) : AndroidViewModel(application) {
      */
     fun onBackground() = closeCapture()
 
+    override fun onCleared() {
+        stop()
+        super.onCleared()
+    }
+
     /** Idempotent, so a tab switch or a spurious resume does not reopen the microphone. */
     private fun openCapture() {
         if (captureJob?.isActive == true) return
-        synchronized(dspLock) {
-            pitch.reset()
-            smoother.reset()
-            noteHold.reset()
-            resetChord()
-        }
+        dspGeneration.incrementAndGet()
         // Flipped before the first frame arrives so a capture that never produces audio still
         // looks different from one that was never asked for. The failure branch below puts it
         // back.
         state = state.copy(listening = true, failure = null)
-        captureJob = viewModelScope.launch {
-            capture.frames(NOTE_HOP).conflate().collect { result ->
-                val failure = result.exceptionOrNull()
-                if (failure is CaptureException) {
-                    // A failure is the user's problem to act on, so it must not be silently
-                    // retried on the next resume.
-                    wantsCapture = false
-                    state = state.copy(listening = false, failure = failure.failure)
-                    return@collect
-                }
-                val instrumentSnapshot = state.instrument
-                val (noteUpdate, chordUpdate) = withContext(Dispatchers.Default) {
-                    synchronized(dspLock) {
-                        val n = analyseNoteLocked()
-                        val c = if (++hopsSinceChord >= CHORD_EVERY) {
-                            hopsSinceChord = 0
-                            analyseChordLocked(instrumentSnapshot)
-                        } else {
-                            null
+        captureJob =
+            viewModelScope.launch {
+                try {
+                    capture.frames(NOTE_HOP).conflate().collect { result ->
+                        val failure = result.exceptionOrNull()
+                        if (failure is CaptureException) {
+                            reportCaptureFailure(failure.failure, failure)
+                            return@collect
                         }
-                        n to c
+                        val instrumentSnapshot = state.instrument
+                        val generationSnapshot = dspGeneration.get()
+                        val (noteUpdate, chordUpdate) =
+                            withContext(Dispatchers.Default) {
+                                dspMutex.withLock {
+                                    syncDspStateLocked(generationSnapshot, instrumentSnapshot)
+                                    val n = analyseNoteLocked()
+                                    val c =
+                                        if (++hopsSinceChord >= CHORD_EVERY) {
+                                            hopsSinceChord = 0
+                                            analyseChordLocked(instrumentSnapshot)
+                                        } else {
+                                            null
+                                        }
+                                    n to c
+                                }
+                            }
+                        if (dspGeneration.get() == generationSnapshot && state.instrument == instrumentSnapshot) {
+                            var next = state
+                            if (noteUpdate !=
+                                null
+                            ) {
+                                next = next.copy(note = next.note.copy(readout = noteUpdate.readout))
+                            }
+                            if (chordUpdate != null) next = next.copy(chord = chordUpdate)
+                            if (next !== state) state = next
+                        }
                     }
-                }
-                if (state.instrument == instrumentSnapshot) {
-                    var next = state
-                    if (noteUpdate != null) next = next.copy(note = next.note.copy(readout = noteUpdate.readout))
-                    if (chordUpdate != null) next = next.copy(chord = chordUpdate)
-                    if (next !== state) state = next
+                    if (state.listening && state.failure == null) {
+                        state = state.copy(listening = false)
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (expected: Exception) {
+                    reportCaptureFailure(CaptureFailure.UNAVAILABLE, expected)
                 }
             }
-        }
+    }
+
+    private fun reportCaptureFailure(
+        failure: CaptureFailure,
+        cause: Throwable,
+    ) {
+        MaLog.error(TAG, "Audio capture failed: $failure", cause)
+        // A failure is the user's problem to act on, so it must not be silently retried on the
+        // next resume.
+        wantsCapture = false
+        state = state.copy(listening = false, failure = failure)
+        val messageRes =
+            if (failure == CaptureFailure.NO_PERMISSION) {
+                R.string.permission_title
+            } else {
+                R.string.capture_unavailable
+            }
+        AppMessages.show(getApplication<Application>().getString(messageRes))
     }
 
     private fun closeCapture() {
+        dspGeneration.incrementAndGet()
         captureJob?.cancel()
         captureJob = null
-        synchronized(dspLock) {
-            noteHold.reset()
-            resetChord()
-        }
-        state = state.copy(
-            listening = false,
-            note = state.note.copy(readout = null),
-            chord = ChordUiState(),
-        )
+        state =
+            state.copy(
+                listening = false,
+                note = state.note.copy(readout = null),
+                chord = ChordUiState(),
+            )
     }
 
     /** Selects an instrument, which changes the analysis range and the diagram that is drawn. */
     fun selectInstrument(id: String) {
         val instrument = state.instruments.firstOrNull { it.id == id } ?: return
-        synchronized(dspLock) {
-            smoother.reset()
-            noteHold.reset()
-            chord.setInstrument(instrument)
-            resetChord()
-        }
-        state = state.copy(
-            instrument = instrument,
-            note = state.note.copy(readout = null),
-            chord = ChordUiState(),
-        )
-        viewModelScope.launch { store.setString(KEY_INSTRUMENT, id) }
+        userSelectedInstrument = true
+        applyInstrumentSelection(instrument.id)
+        prefs.saveInstrumentId(instrument.id)
     }
 
-    private data class NoteUpdate(val readout: NoteReadout?)
+    private fun applyInstrumentSelection(id: String) {
+        val instrument = state.instruments.firstOrNull { it.id == id } ?: return
+        dspGeneration.incrementAndGet()
+        state =
+            state.copy(
+                instrument = instrument,
+                note = state.note.copy(readout = null),
+                chord = ChordUiState(),
+            )
+    }
+
+    private fun syncDspStateLocked(
+        generation: Int,
+        instrument: Instrument,
+    ) {
+        if (appliedGeneration != generation) {
+            pitch.reset()
+            smoother.reset()
+            noteHold.reset()
+            resetChord()
+            appliedGeneration = generation
+        }
+        if (appliedInstrument != instrument) {
+            chord.setInstrument(instrument)
+            resetChord()
+            appliedInstrument = instrument
+        }
+    }
+
+    private data class NoteUpdate(
+        val readout: NoteReadout?,
+    )
 
     private fun analyseNoteLocked(): NoteUpdate? {
         if (!capture.copyLatest(noteBuffer)) return null
@@ -232,14 +323,15 @@ class TunerViewModel(application: Application) : AndroidViewModel(application) {
         val raw = reference.centsFrom(estimate.frequencyHz, midi)
         val smoothed = smoother.update(midi, raw, NOTE_HOP.toDouble() / AudioCapture.SAMPLE_RATE)
         val spelling = spell(midi)
-        val readout = NoteReadout(
-            midi = midi,
-            letter = spelling.letter,
-            octave = spelling.octave,
-            frequencyHz = estimate.frequencyHz,
-            cents = smoothed,
-            band = bandFor(smoothed),
-        )
+        val readout =
+            NoteReadout(
+                midi = midi,
+                letter = spelling.letter,
+                octave = spelling.octave,
+                frequencyHz = estimate.frequencyHz,
+                cents = smoothed,
+                band = bandFor(smoothed),
+            )
         // Straight through, with no hysteresis: a genuine new note must never wait behind the
         // hold, or the player would be tuning against a note they have stopped playing.
         noteHold.present(readout)
@@ -293,11 +385,12 @@ class TunerViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         val fretted = instrument.kind == InstrumentKind.FRETTED
-        val (primary, secondary) = when (val label = fresh.label) {
-            is ChordLabel.Chord -> label.name to null
-            is ChordLabel.Ambiguous -> label.primary to label.secondary
-            else -> null to null
-        }
+        val (primary, secondary) =
+            when (val label = fresh.label) {
+                is ChordLabel.Chord -> label.name to null
+                is ChordLabel.Ambiguous -> label.primary to label.secondary
+                else -> null to null
+            }
         return ChordUiState(
             reading = fresh,
             voicings = shapesFor(instrument, fretted, primary),
@@ -305,8 +398,11 @@ class TunerViewModel(application: Application) : AndroidViewModel(application) {
         )
     }
 
-    private fun shapesFor(instrument: Instrument, fretted: Boolean, name: ChordName?) =
-        if (fretted && name != null) VoicingGenerator.generate(instrument, name) else emptyList()
+    private fun shapesFor(
+        instrument: Instrument,
+        fretted: Boolean,
+        name: ChordName?,
+    ) = if (fretted && name != null) VoicingGenerator.generate(instrument, name) else emptyList()
 
     private fun resetChord() {
         chord.reset()
@@ -316,26 +412,33 @@ class TunerViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private companion object {
+        const val TAG = "TunerViewModel"
+
         /** Built-in guitar used only when the bundled catalogue cannot be read. */
-        val FALLBACK_CATALOG = InstrumentCatalog(
-            listOf(
-                Instrument(
-                    id = "guitar-standard",
-                    familyId = "guitar",
-                    kind = InstrumentKind.FRETTED,
-                    strings = listOf(
-                        StringSpec(40, "E"), StringSpec(45, "A"), StringSpec(50, "D"),
-                        StringSpec(55, "G"), StringSpec(59, "B"), StringSpec(64, "E"),
+        val FALLBACK_CATALOG =
+            InstrumentCatalog(
+                listOf(
+                    Instrument(
+                        id = "guitar-standard",
+                        familyId = "guitar",
+                        kind = InstrumentKind.FRETTED,
+                        strings =
+                            listOf(
+                                StringSpec(40, "E"),
+                                StringSpec(45, "A"),
+                                StringSpec(50, "D"),
+                                StringSpec(55, "G"),
+                                StringSpec(59, "B"),
+                                StringSpec(64, "E"),
+                            ),
+                        fretCount = 15,
+                        analysis = AnalysisRange(70.0, 1400.0),
+                        isDefaultForFamily = true,
                     ),
-                    fretCount = 15,
-                    analysis = AnalysisRange(70.0, 1400.0),
-                    isDefaultForFamily = true,
                 ),
-            ),
-        )
+            )
 
         const val ASSET = "instruments.json"
-        const val KEY_INSTRUMENT = "tuner_instrument"
 
         /** 512 samples at 48 kHz - the fast band's hop, ~94 updates a second. */
         const val NOTE_HOP = 512

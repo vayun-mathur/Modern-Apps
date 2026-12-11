@@ -65,10 +65,11 @@ class NoteSalience(
      * [soundingRange] are all-zero, which makes them unreachable: their gradient is identically
      * zero, so FISTA leaves them at the zero they start from.
      */
-    private val dictionary: Array<DoubleArray> = Array(NOTE_COUNT) { note ->
-        val midi = LOWEST_NOTE_MIDI + note
-        if (midi in soundingRange) buildColumn(midi) else DoubleArray(CQT_BINS)
-    }
+    private val dictionary: Array<DoubleArray> =
+        Array(NOTE_COUNT) { note ->
+            val midi = LOWEST_NOTE_MIDI + note
+            if (midi in soundingRange) buildColumn(midi) else DoubleArray(CQT_BINS)
+        }
 
     /**
      * `1 / L` where `L` is the largest eigenvalue of `E^T E` - the largest step FISTA can take
@@ -79,32 +80,33 @@ class NoteSalience(
      * times too pessimistic, and a step that small leaves visible residual on the octave above a
      * note after sixty iterations.
      */
-    private val stepSize: Double = run {
-        var v = DoubleArray(NOTE_COUNT) { 1.0 / NOTE_COUNT }
-        var eigenvalue = 1.0
-        repeat(POWER_ITERATIONS) {
-            val projected = DoubleArray(CQT_BINS)
-            for (note in 0 until NOTE_COUNT) {
-                val column = dictionary[note]
-                val weight = v[note]
-                for (bin in 0 until CQT_BINS) projected[bin] += weight * column[bin]
+    private val stepSize: Double =
+        run {
+            var v = DoubleArray(NOTE_COUNT) { 1.0 / NOTE_COUNT }
+            var eigenvalue = 1.0
+            repeat(POWER_ITERATIONS) {
+                val projected = DoubleArray(CQT_BINS)
+                for (note in 0 until NOTE_COUNT) {
+                    val column = dictionary[note]
+                    val weight = v[note]
+                    for (bin in 0 until CQT_BINS) projected[bin] += weight * column[bin]
+                }
+                val next = DoubleArray(NOTE_COUNT)
+                for (note in 0 until NOTE_COUNT) {
+                    val column = dictionary[note]
+                    var acc = 0.0
+                    for (bin in 0 until CQT_BINS) acc += column[bin] * projected[bin]
+                    next[note] = acc
+                }
+                var norm = 0.0
+                for (value in next) norm += value * value
+                norm = sqrt(norm)
+                if (norm <= 0.0) return@repeat
+                eigenvalue = norm
+                v = DoubleArray(NOTE_COUNT) { next[it] / norm }
             }
-            val next = DoubleArray(NOTE_COUNT)
-            for (note in 0 until NOTE_COUNT) {
-                val column = dictionary[note]
-                var acc = 0.0
-                for (bin in 0 until CQT_BINS) acc += column[bin] * projected[bin]
-                next[note] = acc
-            }
-            var norm = 0.0
-            for (value in next) norm += value * value
-            norm = sqrt(norm)
-            if (norm <= 0.0) return@repeat
-            eigenvalue = norm
-            v = DoubleArray(NOTE_COUNT) { next[it] / norm }
+            if (eigenvalue > 0.0) STEP_MARGIN / eigenvalue else 1.0
         }
-        if (eigenvalue > 0.0) STEP_MARGIN / eigenvalue else 1.0
-    }
 
     /** One dictionary column, exposed so tests can build an observation the solver must invert. */
     internal fun column(midi: Int): DoubleArray = dictionary[midi - LOWEST_NOTE_MIDI]
@@ -169,7 +171,11 @@ class NoteSalience(
         return y
     }
 
-    private fun formResidual(weights: DoubleArray, observation: DoubleArray, residual: DoubleArray) {
+    private fun formResidual(
+        weights: DoubleArray,
+        observation: DoubleArray,
+        residual: DoubleArray,
+    ) {
         residual.fill(0.0)
         for (note in 0 until NOTE_COUNT) {
             val weight = weights[note]
@@ -180,7 +186,10 @@ class NoteSalience(
         for (bin in 0 until CQT_BINS) residual[bin] -= observation[bin]
     }
 
-    private fun accumulateGradient(residual: DoubleArray, gradient: DoubleArray) {
+    private fun accumulateGradient(
+        residual: DoubleArray,
+        gradient: DoubleArray,
+    ) {
         for (note in 0 until NOTE_COUNT) {
             val column = dictionary[note]
             var acc = 0.0
@@ -205,7 +214,10 @@ class NoteSalience(
         return nextMomentum
     }
 
-    private fun normalizeFit(y: DoubleArray, observation: DoubleArray): SalienceFit {
+    private fun normalizeFit(
+        y: DoubleArray,
+        observation: DoubleArray,
+    ): SalienceFit {
         // The loop above leaves a residual for the extrapolated point z, which is not the
         // returned solution. Re-form it for y so the reported fit describes the answer.
         val residual = DoubleArray(CQT_BINS)
@@ -218,7 +230,10 @@ class NoteSalience(
         return SalienceFit(y, peak, explained)
     }
 
-    private fun formModelOnly(weights: DoubleArray, residual: DoubleArray) {
+    private fun formModelOnly(
+        weights: DoubleArray,
+        residual: DoubleArray,
+    ) {
         residual.fill(0.0)
         for (note in 0 until NOTE_COUNT) {
             val weight = weights[note]
@@ -228,7 +243,10 @@ class NoteSalience(
         }
     }
 
-    private fun explainedVariance(model: DoubleArray, observation: DoubleArray): Double {
+    private fun explainedVariance(
+        model: DoubleArray,
+        observation: DoubleArray,
+    ): Double {
         var residualEnergy = 0.0
         var observedEnergy = 0.0
         for (bin in 0 until CQT_BINS) {
@@ -317,7 +335,10 @@ class SalienceFit(
 )
 
 /** A note the chord pipeline believes is sounding, with its octave kept. */
-data class DetectedNote(val midi: Int, val salience: Double)
+data class DetectedNote(
+    val midi: Int,
+    val salience: Double,
+)
 
 /**
  * Picks notes out of a salience vector (TUNER_SPEC C.2 step 4).
@@ -348,9 +369,11 @@ fun pickNotes(
  * chord at all - so ambiguity here reports nothing rather than a guess.
  */
 fun bassNoteOf(notes: List<DetectedNote>): DetectedNote? {
-    val candidates = notes.filter {
-        it.midi <= BASS_CEILING_MIDI && it.salience > BASS_FLOOR
-    }.sortedBy { it.midi }
+    val candidates =
+        notes
+            .filter {
+                it.midi <= BASS_CEILING_MIDI && it.salience > BASS_FLOOR
+            }.sortedBy { it.midi }
     val lowest = candidates.firstOrNull() ?: return null
     val next = candidates.getOrNull(1) ?: return lowest
     val relative = abs(lowest.salience - next.salience) / maxOf(lowest.salience, next.salience)

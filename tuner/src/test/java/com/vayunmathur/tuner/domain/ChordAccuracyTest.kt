@@ -29,20 +29,28 @@ class ChordAccuracyTest {
         return reading
     }
 
-    private fun namesIn(reading: ChordReading): List<ChordName> = when (val label = reading.label) {
-        is ChordLabel.Chord -> listOf(label.name)
-        is ChordLabel.Ambiguous -> listOf(label.primary, label.secondary)
-        else -> emptyList()
-    }
+    private fun namesIn(reading: ChordReading): List<ChordName> =
+        when (val label = reading.label) {
+            is ChordLabel.Chord -> listOf(label.name)
+            is ChordLabel.Ambiguous -> listOf(label.primary, label.secondary)
+            else -> emptyList()
+        }
 
-    private fun matches(reading: ChordReading, root: Int, quality: ChordQuality) =
-        namesIn(reading).any { it.root == root && it.quality == quality }
+    private fun matches(
+        reading: ChordReading,
+        root: Int,
+        quality: ChordQuality,
+    ) = namesIn(reading).any { it.root == root && it.quality == quality }
 
     /**
      * Root-position voicings in the range a guitar or piano actually produces. Each entry is
      * the chord's root pitch class, its quality, and MIDI notes.
      */
-    private data class Case(val root: Int, val quality: ChordQuality, val midis: List<Int>)
+    private data class Case(
+        val root: Int,
+        val quality: ChordQuality,
+        val midis: List<Int>,
+    )
 
     /**
      * A detector told the instrument's polyphony never reports more pitch classes than that.
@@ -66,35 +74,37 @@ class ChordAccuracyTest {
         }
     }
 
-    private val tierA = listOf(
-        Case(4, ChordQuality.MAJOR, listOf(40, 47, 52, 56, 59, 64)),
-        Case(0, ChordQuality.MAJOR, listOf(48, 52, 55, 60)),
-        Case(7, ChordQuality.MAJOR, listOf(43, 47, 50, 55)),
-        Case(2, ChordQuality.MAJOR, listOf(50, 54, 57, 62)),
-        Case(9, ChordQuality.MINOR, listOf(45, 48, 52, 57)),
-        Case(4, ChordQuality.MINOR, listOf(40, 47, 52, 55, 59, 64)),
-        Case(2, ChordQuality.MINOR, listOf(50, 53, 57, 62)),
-        Case(7, ChordQuality.DOMINANT_SEVENTH, listOf(43, 47, 50, 53)),
-        Case(0, ChordQuality.DOMINANT_SEVENTH, listOf(48, 52, 55, 58)),
-        Case(2, ChordQuality.DOMINANT_SEVENTH, listOf(50, 54, 57, 60)),
-        Case(0, ChordQuality.MAJOR_SEVENTH, listOf(48, 52, 55, 59)),
-        Case(5, ChordQuality.MAJOR_SEVENTH, listOf(53, 57, 60, 64)),
-        Case(11, ChordQuality.DIMINISHED, listOf(47, 50, 53)),
-        Case(2, ChordQuality.DIMINISHED, listOf(50, 53, 56)),
-    )
+    private val tierA =
+        listOf(
+            Case(4, ChordQuality.MAJOR, listOf(40, 47, 52, 56, 59, 64)),
+            Case(0, ChordQuality.MAJOR, listOf(48, 52, 55, 60)),
+            Case(7, ChordQuality.MAJOR, listOf(43, 47, 50, 55)),
+            Case(2, ChordQuality.MAJOR, listOf(50, 54, 57, 62)),
+            Case(9, ChordQuality.MINOR, listOf(45, 48, 52, 57)),
+            Case(4, ChordQuality.MINOR, listOf(40, 47, 52, 55, 59, 64)),
+            Case(2, ChordQuality.MINOR, listOf(50, 53, 57, 62)),
+            Case(7, ChordQuality.DOMINANT_SEVENTH, listOf(43, 47, 50, 53)),
+            Case(0, ChordQuality.DOMINANT_SEVENTH, listOf(48, 52, 55, 58)),
+            Case(2, ChordQuality.DOMINANT_SEVENTH, listOf(50, 54, 57, 60)),
+            Case(0, ChordQuality.MAJOR_SEVENTH, listOf(48, 52, 55, 59)),
+            Case(5, ChordQuality.MAJOR_SEVENTH, listOf(53, 57, 60, 64)),
+            Case(11, ChordQuality.DIMINISHED, listOf(47, 50, 53)),
+            Case(2, ChordQuality.DIMINISHED, listOf(50, 53, 56)),
+        )
 
-    private val tierB = listOf(
-        Case(4, ChordQuality.POWER, listOf(40, 47, 52)),
-        Case(0, ChordQuality.SUS2, listOf(48, 50, 55)),
-        Case(2, ChordQuality.SUS4, listOf(50, 55, 57)),
-        Case(0, ChordQuality.SIXTH, listOf(48, 52, 55, 57)),
-        Case(9, ChordQuality.MINOR_SEVENTH, listOf(45, 48, 52, 55)),
-        Case(4, ChordQuality.MINOR_SEVENTH, listOf(40, 47, 50, 55, 59, 64)),
-        Case(2, ChordQuality.MINOR_SIXTH, listOf(50, 53, 57, 59)),
-        Case(11, ChordQuality.HALF_DIMINISHED, listOf(47, 50, 53, 57)),
-        Case(0, ChordQuality.AUGMENTED, listOf(48, 52, 56)),
-        Case(0, ChordQuality.DIMINISHED_SEVENTH, listOf(48, 51, 54, 57)),
-    )
+    private val tierB =
+        listOf(
+            Case(4, ChordQuality.POWER, listOf(40, 47, 52)),
+            Case(0, ChordQuality.SUS2, listOf(48, 50, 55)),
+            Case(2, ChordQuality.SUS4, listOf(50, 55, 57)),
+            Case(0, ChordQuality.SIXTH, listOf(48, 52, 55, 57)),
+            Case(9, ChordQuality.MINOR_SEVENTH, listOf(45, 48, 52, 55)),
+            Case(4, ChordQuality.MINOR_SEVENTH, listOf(40, 47, 50, 55, 59, 64)),
+            Case(2, ChordQuality.MINOR_SIXTH, listOf(50, 53, 57, 59)),
+            Case(11, ChordQuality.HALF_DIMINISHED, listOf(47, 50, 53, 57)),
+            Case(0, ChordQuality.AUGMENTED, listOf(48, 52, 56)),
+            Case(0, ChordQuality.DIMINISHED_SEVENTH, listOf(48, 51, 54, 57)),
+        )
 
     @Test
     fun tierAChordsAreNamedOutright() {
@@ -179,17 +189,18 @@ class ChordAccuracyTest {
             List(12) { 0.4 * 0.90.pow(it) },
             List(16) { 0.4 / (it + 1) },
         )) {
-            val hits = tierA.count { case ->
-                val signal = DoubleArray(samples)
-                for (midi in case.midis) {
-                    val part = Signals.harmonic(PitchReference().referenceHz(midi), samples, amplitudes)
-                    for (i in 0 until samples) signal[i] += part[i]
+            val hits =
+                tierA.count { case ->
+                    val signal = DoubleArray(samples)
+                    for (midi in case.midis) {
+                        val part = Signals.harmonic(PitchReference().referenceHz(midi), samples, amplitudes)
+                        for (i in 0 until samples) signal[i] += part[i]
+                    }
+                    detector.reset()
+                    var reading = detector.analyse(signal, ChordTier.CONFIRMED)
+                    repeat(3) { reading = detector.analyse(signal, ChordTier.CONFIRMED) }
+                    matches(reading, case.root, case.quality)
                 }
-                detector.reset()
-                var reading = detector.analyse(signal, ChordTier.CONFIRMED)
-                repeat(3) { reading = detector.analyse(signal, ChordTier.CONFIRMED) }
-                matches(reading, case.root, case.quality)
-            }
             val rate = hits.toDouble() / tierA.size
             println("MEASURED tier A on ${amplitudes.size} partials: $hits/${tierA.size} = ${percent(rate)}")
             assertTrue(rate >= 0.85, "tier A fell to ${percent(rate)} on an unmodelled partial law")

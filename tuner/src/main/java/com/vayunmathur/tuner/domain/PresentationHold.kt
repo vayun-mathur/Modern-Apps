@@ -21,7 +21,9 @@ package com.vayunmathur.tuner.domain
  * useful but it is no longer live, and presenting it identically to a live one would be
  * dishonest in exactly the way that matters most on a tuner.
  */
-class PresentationHold<T : Any>(private val holdFrames: Int) {
+class PresentationHold<T : Any>(
+    private val holdFrames: Int,
+) {
     private var value: T? = null
     private var idleFrames = 0
 

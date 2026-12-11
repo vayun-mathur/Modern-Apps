@@ -1,11 +1,12 @@
 package com.vayunmathur.tuner.data
 
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.log2
-import kotlinx.serialization.SerialName
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 
 /** What kind of thing an [Instrument] is, which decides how the Chord tab draws it. */
 @Serializable
@@ -33,16 +34,22 @@ data class StringSpec(
 
 /** The compass of a keyboard instrument. An 88-key piano is 21..108. */
 @Serializable
-data class KeyboardSpec(val lowestMidi: Int, val highestMidi: Int)
+data class KeyboardSpec(
+    val lowestMidi: Int,
+    val highestMidi: Int,
+)
 
 /** Narrows the YIN lag search, which removes a class of octave errors for free. */
 @Serializable
-data class AnalysisRange(val minHz: Double, val maxHz: Double) {
+data class AnalysisRange(
+    val minHz: Double,
+    val maxHz: Double,
+) {
     /** The same span as MIDI numbers, rounded inwards so the bounds stay sounding. */
     val midiRange: IntRange
         get() = ceil(hzToMidi(minHz)).toInt()..floor(hzToMidi(maxHz)).toInt()
-    private fun hzToMidi(hz: Double): Double =
-        MIDI_A4 + SEMITONES_PER_OCTAVE * log2(hz / A4_HZ)
+
+    private fun hzToMidi(hz: Double): Double = MIDI_A4 + SEMITONES_PER_OCTAVE * log2(hz / A4_HZ)
 
     private companion object {
         /** MIDI number of concert A (A4). */
@@ -143,18 +150,21 @@ data class Instrument(
      * span to bound the top, so it falls back to [analysis].
      */
     val soundingRange: IntRange
-        get() = keyboard?.let { it.lowestMidi..it.highestMidi }
-            ?: when {
-                strings.isEmpty() -> analysis.midiRange
-                kind == InstrumentKind.FRETTED ->
-                    strings.minOf { it.openMidi }..(strings.maxOf { it.openMidi } + fretCount)
-                else -> strings.minOf { it.openMidi }..analysis.midiRange.last
-            }
+        get() =
+            keyboard?.let { it.lowestMidi..it.highestMidi }
+                ?: when {
+                    strings.isEmpty() -> analysis.midiRange
+                    kind == InstrumentKind.FRETTED ->
+                        strings.minOf { it.openMidi }..(strings.maxOf { it.openMidi } + fretCount)
+                    else -> strings.minOf { it.openMidi }..analysis.midiRange.last
+                }
 }
 
 /** The whole bundled catalogue. */
 @Serializable
-data class InstrumentCatalog(@SerialName("instruments") val instruments: List<Instrument>) {
+data class InstrumentCatalog(
+    @SerialName("instruments") val instruments: List<Instrument>,
+) {
     /** Looks an instrument up, falling back to the first entry so the UI always has one. */
     fun byId(id: String): Instrument = instruments.firstOrNull { it.id == id } ?: instruments.first()
 
@@ -164,6 +174,16 @@ data class InstrumentCatalog(@SerialName("instruments") val instruments: List<In
 
         /** Parses the bundled JSON. Pure, so the catalogue is unit-testable off-device. */
         fun parse(text: String): InstrumentCatalog = json.decodeFromString(text)
+
+        /** Non-throwing parse helper for persisted/asset catalog decoding. */
+        fun parseOrNull(text: String): InstrumentCatalog? =
+            try {
+                json.decodeFromString<InstrumentCatalog>(text).takeIf { it.instruments.isNotEmpty() }
+            } catch (_: SerializationException) {
+                null
+            } catch (_: IllegalArgumentException) {
+                null
+            }
     }
 }
 

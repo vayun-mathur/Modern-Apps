@@ -51,11 +51,12 @@ class PhaseSlopeTest {
         // the fundamental is barely there and the harmonics are the only signal.
         val hz = 82.4068892282175
         val count = lowBand.requiredSamples
-        val signal = Signals.harmonic(
-            hz,
-            count,
-            listOf(0.02, 0.35, 0.30, 0.25, 0.20, 0.16, 0.13, 0.10),
-        )
+        val signal =
+            Signals.harmonic(
+                hz,
+                count,
+                listOf(0.02, 0.35, 0.30, 0.25, 0.20, 0.16, 0.13, 0.10),
+            )
         val result = lowBand.refine(Signals.withNoise(signal, 30.0), 0, coarse(hz))
         assertNotNull(result)
         val cents = 1200.0 * log2(result.frequencyHz / hz)
@@ -82,12 +83,13 @@ class PhaseSlopeTest {
         val hz = 110.0
         val stiffness = 5e-5
         val count = lowBand.requiredSamples
-        val signal = Signals.harmonic(
-            hz,
-            count,
-            listOf(0.4, 0.35, 0.30, 0.25, 0.20, 0.16, 0.13, 0.10),
-            stiffness = stiffness,
-        )
+        val signal =
+            Signals.harmonic(
+                hz,
+                count,
+                listOf(0.4, 0.35, 0.30, 0.25, 0.20, 0.16, 0.13, 0.10),
+                stiffness = stiffness,
+            )
         val result = lowBand.refine(signal, 0, coarse(hz))
         assertNotNull(result)
         assertTrue(result.stiffnessFitted, "the fit fell back to a plain mean")

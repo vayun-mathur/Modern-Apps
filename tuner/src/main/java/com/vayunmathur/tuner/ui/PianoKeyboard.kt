@@ -7,13 +7,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.tuner.R
 import com.vayunmathur.tuner.domain.pitchClassOf
+import com.vayunmathur.tuner.domain.spell
 
 /**
  * A piano keyboard with the sounding notes highlighted.
@@ -23,7 +26,10 @@ import com.vayunmathur.tuner.domain.pitchClassOf
  * and the two must not sit under a heading that implies otherwise.
  */
 @Composable
-fun PianoKeyboard(notes: List<Int>, modifier: Modifier = Modifier) {
+fun PianoKeyboard(
+    notes: List<Int>,
+    modifier: Modifier = Modifier,
+) {
     val scheme = MaterialTheme.colorScheme
     val whiteKey = scheme.surfaceContainerLowest
     val blackKey = scheme.onSurface
@@ -31,6 +37,12 @@ fun PianoKeyboard(notes: List<Int>, modifier: Modifier = Modifier) {
     val pressed = scheme.primary
     val pressedBlack = scheme.primaryContainer
     val description = stringResource(R.string.piano_description)
+    val notesState =
+        if (notes.isEmpty()) {
+            stringResource(R.string.piano_notes_none)
+        } else {
+            notes.distinct().sorted().joinToString(", ") { spell(it).toString() }
+        }
 
     val lowest = notes.minOrNull() ?: DEFAULT_LOW
     val highest = notes.maxOrNull() ?: (DEFAULT_LOW + 2 * SEMITONES - 1)
@@ -49,7 +61,10 @@ fun PianoKeyboard(notes: List<Int>, modifier: Modifier = Modifier) {
         modifier
             .fillMaxWidth()
             .height(112.dp)
-            .semantics { contentDescription = description },
+            .semantics {
+                contentDescription = description
+                stateDescription = notesState
+            },
     ) {
         val whiteWidth = size.width / whites.size
         val blackWidth = whiteWidth * 0.62f
@@ -66,7 +81,7 @@ fun PianoKeyboard(notes: List<Int>, modifier: Modifier = Modifier) {
                 color = outline,
                 topLeft = Offset(x, 0f),
                 size = Size(whiteWidth, size.height),
-                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5f),
+                style = Stroke(width = 1.5f),
             )
         }
 

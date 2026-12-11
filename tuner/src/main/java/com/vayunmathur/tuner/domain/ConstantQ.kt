@@ -38,7 +38,9 @@ const val NOTE_COUNT: Int = 60
  * 5.1 Hz wide against a 3.9 Hz semitone. Adjacent semitones below roughly C3 are only partly
  * separated, and NNLS deconvolves the rest imperfectly - close voicings down there smear.
  */
-class ConstantQ(val sampleRate: Double) {
+class ConstantQ(
+    val sampleRate: Double,
+) {
     /** Kernel bank shared by every octave, in that octave's own rate domain. */
     private val kernelReal: Array<DoubleArray>
     private val kernelImag: Array<DoubleArray>
@@ -118,21 +120,22 @@ class ConstantQ(val sampleRate: Double) {
          * A 31-tap windowed-sinc low-pass at a quarter of the rate, used as the anti-alias
          * filter ahead of each 2:1 decimation.
          */
-        val DECIMATION_TAPS: DoubleArray = run {
-            val n = 31
-            val centre = (n - 1) / 2
-            val taps = DoubleArray(n)
-            var sum = 0.0
-            for (i in 0 until n) {
-                val k = (i - centre).toDouble()
-                val sinc = if (k == 0.0) 0.5 else sin(PI * 0.5 * k) / (PI * k)
-                val window = 0.54 - 0.46 * cos(2.0 * PI * i / (n - 1))
-                taps[i] = sinc * window
-                sum += taps[i]
+        val DECIMATION_TAPS: DoubleArray =
+            run {
+                val n = 31
+                val centre = (n - 1) / 2
+                val taps = DoubleArray(n)
+                var sum = 0.0
+                for (i in 0 until n) {
+                    val k = (i - centre).toDouble()
+                    val sinc = if (k == 0.0) 0.5 else sin(PI * 0.5 * k) / (PI * k)
+                    val window = 0.54 - 0.46 * cos(2.0 * PI * i / (n - 1))
+                    taps[i] = sinc * window
+                    sum += taps[i]
+                }
+                for (i in 0 until n) taps[i] /= sum
+                taps
             }
-            for (i in 0 until n) taps[i] /= sum
-            taps
-        }
 
         /** Filters and keeps every other sample. Only the retained outputs are computed. */
         fun decimateByTwo(input: DoubleArray): DoubleArray {
@@ -154,5 +157,4 @@ class ConstantQ(val sampleRate: Double) {
 }
 
 /** CQT bin index (fractional) of a frequency. Bin 0 is [CQT_MIN_HZ]; may fall outside 0..179. */
-internal fun cqtBinOf(hz: Double): Double =
-    CQT_BINS_PER_OCTAVE * ln(hz / CQT_MIN_HZ) / ln(2.0)
+internal fun cqtBinOf(hz: Double): Double = CQT_BINS_PER_OCTAVE * ln(hz / CQT_MIN_HZ) / ln(2.0)

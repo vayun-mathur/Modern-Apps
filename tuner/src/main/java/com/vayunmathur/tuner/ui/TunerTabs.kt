@@ -25,17 +25,21 @@ import com.vayunmathur.tuner.platform.TunerViewModel
  * switching between the Note and Chord tabs does not restart capture.
  */
 @Composable
-fun TunerTabs(backStack: NavBackStack<Route>, viewModel: TunerViewModel) {
+fun TunerTabs(
+    backStack: NavBackStack<Route>,
+    viewModel: TunerViewModel,
+) {
     DisposableEffect(Unit) {
         viewModel.start()
         onDispose { viewModel.stop() }
     }
     TabbedPagerScaffold(
         backStack = backStack,
-        tabs = listOf<RouteTab<Route>>(
-            RouteTab(Route.Note, stringResource(R.string.tab_note)) { IconMusicNote() },
-            RouteTab(Route.Chord, stringResource(R.string.tab_chord)) { IconGrid() },
-        ),
+        tabs =
+            listOf<RouteTab<Route>>(
+                RouteTab(Route.Note, stringResource(R.string.tab_note)) { IconMusicNote() },
+                RouteTab(Route.Chord, stringResource(R.string.tab_chord)) { IconGrid() },
+            ),
     ) {
         MainNavigation(backStack) {
             entry<Route.Note>(metadata = SiblingPage()) { NotePage(viewModel) }

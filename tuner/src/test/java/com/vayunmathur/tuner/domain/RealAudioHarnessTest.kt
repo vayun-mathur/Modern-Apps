@@ -62,17 +62,30 @@ class RealAudioHarnessTest {
         val (productionScore, _) = production(pcm, ChordExtractor.CHROMA_HMM)
         assertTrue(productionScore.tonal > 0, "no tonal frames measured: ${productionScore.report()}")
         assertTrue(productionScore.named > 0, "production detector named no frames: ${productionScore.report()}")
-        assertTrue(productionScore.correct > 0, "production detector named no frame correctly: ${productionScore.report()}")
+        assertTrue(
+            productionScore.correct > 0,
+            "production detector named no frame correctly: ${productionScore.report()}",
+        )
     }
 
-    private fun appendHeader(report: StringBuilder, pcm: DoubleArray, fraction: Double) {
+    private fun appendHeader(
+        report: StringBuilder,
+        pcm: DoubleArray,
+        fraction: Double,
+    ) {
         report.appendLine("Record-3.m4a, real ukulele, C/Am/F")
-        report.appendLine("  samples            ${pcm.size} (${"%.2f".format(pcm.size / RealAudioHarness.RATE)} s @ ${RealAudioHarness.RATE.toInt()} Hz)")
+        report.appendLine(
+            "  samples            ${pcm.size} (${"%.2f".format(
+                pcm.size / RealAudioHarness.RATE,
+            )} s @ ${RealAudioHarness.RATE.toInt()} Hz)",
+        )
         report.appendLine("  AudioCapture rate  ${AudioCapture.SAMPLE_RATE}")
         report.appendLine("  sub-semitone tune  ${"%.1f".format(fraction)} cents (measured, wraps every 100)")
         report.appendLine("  uke soundingRange  ${ukulele.soundingRange}")
         report.appendLine("  uke partials       ${ukulele.partials}  (measured)")
-        report.appendLine("  fallback partials  ${DEFAULT_PARTIALS.take(3).map { "%.2f".format(it) }}...  (1/n, what shipped)")
+        report.appendLine(
+            "  fallback partials  ${DEFAULT_PARTIALS.take(3).map { "%.2f".format(it) }}...  (1/n, what shipped)",
+        )
         report.appendLine()
     }
 
@@ -85,7 +98,11 @@ class RealAudioHarnessTest {
         val cents = fraction + 100.0 * semitone
         val constantQ = RealAudioHarness.compensated(cents)
         val frames = RealAudioHarness.hops(pcm, constantQ.requiredSamples, RealAudioHarness.HOP)
-        report.appendLine("=== tuning ${"%.1f".format(cents)} cents, ${frames.size} frames of ${constantQ.requiredSamples} samples, hop ${RealAudioHarness.HOP}")
+        report.appendLine(
+            "=== tuning ${"%.1f".format(
+                cents,
+            )} cents, ${frames.size} frames of ${constantQ.requiredSamples} samples, hop ${RealAudioHarness.HOP}",
+        )
 
         val before = nnls(constantQ, frames, DEFAULT_PARTIALS, "NNLS, 1/n dictionary (before)")
         val after = nnls(constantQ, frames, ukulele.partials, "NNLS, measured dictionary (after)")
@@ -101,7 +118,10 @@ class RealAudioHarnessTest {
         return best to bestCorrect
     }
 
-    private fun appendProductionSection(report: StringBuilder, pcm: DoubleArray) {
+    private fun appendProductionSection(
+        report: StringBuilder,
+        pcm: DoubleArray,
+    ) {
         // Everything above hands the pipeline the answer: `compensated` slides the CQT grid onto
         // the recording using an offset chosen by sweeping. Nothing on the phone can do that, so
         // none of it is a number the app can be expected to reproduce. This section is - it runs
@@ -110,12 +130,13 @@ class RealAudioHarnessTest {
         report.appendLine("=== production path: no oracle, tuning self-estimated")
         // Before/after on the one thing that changed: how many picks the greedy loop is allowed.
         // Six was a global constant; four is the ukulele's string count, read off the instrument.
-        val (uncapped, _) = production(
-            pcm,
-            ChordExtractor.SIEVE,
-            polyphony = HarmonicSieve.MAX_NOTES,
-            label = "SIEVE, production path, uncapped picks (before)",
-        )
+        val (uncapped, _) =
+            production(
+                pcm,
+                ChordExtractor.SIEVE,
+                polyphony = HarmonicSieve.MAX_NOTES,
+                label = "SIEVE, production path, uncapped picks (before)",
+            )
         report.appendLine(uncapped.report())
         report.appendLine()
         for (extractor in ChordExtractor.entries) {
@@ -124,17 +145,21 @@ class RealAudioHarnessTest {
             report.appendLine("  tuning self-estimated  ${"%.1f".format(cents)} cents")
             report.appendLine()
         }
-        val (chromaOnly, _) = production(
-            pcm,
-            ChordExtractor.CHROMA_HMM,
-            withVoicings = false,
-            label = "CHROMA_HMM, production path, chroma templates only (no voicings)",
-        )
+        val (chromaOnly, _) =
+            production(
+                pcm,
+                ChordExtractor.CHROMA_HMM,
+                withVoicings = false,
+                label = "CHROMA_HMM, production path, chroma templates only (no voicings)",
+            )
         report.appendLine(chromaOnly.report())
         report.appendLine()
     }
 
-    private fun appendPolyphonySweep(report: StringBuilder, pcm: DoubleArray) {
+    private fun appendPolyphonySweep(
+        report: StringBuilder,
+        pcm: DoubleArray,
+    ) {
         // The two failures are at opposite ends of the pipeline: 21 tonal frames never reach the
         // scorer because they carry fewer than three pitch classes, and 13 carry five or six,
         // which four ukulele strings cannot produce. A single relative floor cannot move both,
@@ -148,25 +173,41 @@ class RealAudioHarnessTest {
         report.appendLine()
     }
 
-    private fun appendPolyphonyRow(report: StringBuilder, pcm: DoubleArray, picks: Int) {
+    private fun appendPolyphonyRow(
+        report: StringBuilder,
+        pcm: DoubleArray,
+        picks: Int,
+    ) {
         for (floor in FLOOR_SWEEP) {
-            val (score, _) = production(
-                pcm,
-                ChordExtractor.SIEVE,
-                polyphony = picks,
-                relativeFloor = floor,
-            )
-            val histogram = score.pitchClassHistogram.toSortedMap()
-                .entries.joinToString(" ") { "${it.key}pc x${it.value}" }
+            val (score, _) =
+                production(
+                    pcm,
+                    ChordExtractor.SIEVE,
+                    polyphony = picks,
+                    relativeFloor = floor,
+                )
+            val histogram =
+                score.pitchClassHistogram
+                    .toSortedMap()
+                    .entries
+                    .joinToString(" ") { "${it.key}pc x${it.value}" }
             report.appendLine(
                 "  %5d %6.2f %7d %6d %8d   %s".format(
-                    picks, floor, score.tonal, score.named, score.correct, histogram,
+                    picks,
+                    floor,
+                    score.tonal,
+                    score.named,
+                    score.correct,
+                    histogram,
                 ),
             )
         }
     }
 
-    private fun appendFlatnessSweep(report: StringBuilder, pcm: DoubleArray) {
+    private fun appendFlatnessSweep(
+        report: StringBuilder,
+        pcm: DoubleArray,
+    ) {
         // Priority 3: the gate, not the extractor, is now what most frames die on. It was placed
         // to protect an extractor finding 1.89 notes on a tonal frame, where passing a marginal
         // frame bought a note or two and no name. The sieve finds 3.39, so frames that were not
@@ -180,7 +221,12 @@ class RealAudioHarnessTest {
                 val perTonal = if (score.tonal == 0) 0.0 else score.notes.toDouble() / score.tonal
                 report.appendLine(
                     "  %-10s %8.2f %7d %7d %9d %13.2f".format(
-                        extractor, threshold, score.tonal, score.named, score.correct, perTonal,
+                        extractor,
+                        threshold,
+                        score.tonal,
+                        score.named,
+                        score.correct,
+                        perTonal,
                     ),
                 )
             }
@@ -208,16 +254,17 @@ class RealAudioHarnessTest {
     ): Pair<Score, Double> {
         val constantQ = ConstantQ(RealAudioHarness.RATE)
         val frames = RealAudioHarness.hops(pcm, constantQ.requiredSamples, RealAudioHarness.HOP)
-        val detector = ChordDetector(
-            RealAudioHarness.RATE,
-            ukulele.soundingRange,
-            ukulele.partials,
-            extractor,
-            maxFlatness,
-            polyphony,
-            relativeFloor,
-            if (withVoicings) ukulele else null,
-        )
+        val detector =
+            ChordDetector(
+                RealAudioHarness.RATE,
+                ukulele.soundingRange,
+                ukulele.partials,
+                extractor,
+                maxFlatness,
+                polyphony,
+                relativeFloor,
+                if (withVoicings) ukulele else null,
+            )
         detector.reset()
         val score = Score(label ?: "$extractor, production path (${frames.size} frames)")
         for (frame in frames) {
@@ -236,12 +283,13 @@ class RealAudioHarnessTest {
         label: String,
     ): Score {
         val score = Score(label)
-        val detector = ChordDetector(
-            constantQ.sampleRate,
-            ukulele.soundingRange,
-            partials,
-            ChordExtractor.NNLS,
-        )
+        val detector =
+            ChordDetector(
+                constantQ.sampleRate,
+                ukulele.soundingRange,
+                partials,
+                ChordExtractor.NNLS,
+            )
         detector.reset()
         for (frame in frames) {
             score.record(detector.analyse(frame, ChordTier.CONFIRMED, bassInformsRoot = false))
@@ -287,12 +335,21 @@ class RealAudioHarnessTest {
             if (pickNotes(after.salience).any { it.midi == 60 }) maskedHits++
         }
 
-        val report = buildString {
-            appendLine("C4 in the PROVISIONAL tier, real audio at ${"%.1f".format(cents)} cents")
-            appendLine("  frames                        ${frames.size}, of which $gated pass the tonality gate")
-            appendLine("  unmasked dictionary (before)  C4 picked in $unmaskedHits/$gated, mean salience ${"%.4f".format(unmaskedSalience / gated)}")
-            appendLine("  masked dictionary (after)     C4 picked in $maskedHits/$gated, mean salience ${"%.4f".format(maskedSalience / gated)}")
-        }
+        val report =
+            buildString {
+                appendLine("C4 in the PROVISIONAL tier, real audio at ${"%.1f".format(cents)} cents")
+                appendLine("  frames                        ${frames.size}, of which $gated pass the tonality gate")
+                appendLine(
+                    "  unmasked dictionary (before)  C4 picked in $unmaskedHits/$gated, mean salience ${"%.4f".format(
+                        unmaskedSalience / gated,
+                    )}",
+                )
+                appendLine(
+                    "  masked dictionary (after)     C4 picked in $maskedHits/$gated, mean salience ${"%.4f".format(
+                        maskedSalience / gated,
+                    )}",
+                )
+            }
         File("build").mkdirs()
         File("build/c4-boundary-report.txt").writeText(report)
         println(report)

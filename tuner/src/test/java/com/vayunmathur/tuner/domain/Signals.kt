@@ -18,8 +18,12 @@ internal object Signals {
     const val SAMPLE_RATE = 48_000.0
 
     /** A pure sine at [hz], with a fixed phase offset so no test accidentally starts at zero. */
-    fun sine(hz: Double, count: Int, amplitude: Double = 0.5, phase: Double = 0.7): DoubleArray =
-        DoubleArray(count) { amplitude * sin(2.0 * PI * hz * it / SAMPLE_RATE + phase) }
+    fun sine(
+        hz: Double,
+        count: Int,
+        amplitude: Double = 0.5,
+        phase: Double = 0.7,
+    ): DoubleArray = DoubleArray(count) { amplitude * sin(2.0 * PI * hz * it / SAMPLE_RATE + phase) }
 
     /**
      * A harmonic stack with geometric decay - the crude shape of a plucked string, and enough to
@@ -46,11 +50,18 @@ internal object Signals {
     }
 
     /** A sawtooth, which is every harmonic at `1/n` - the worst case for octave errors. */
-    fun sawtooth(hz: Double, count: Int, partials: Int = 20): DoubleArray =
-        harmonic(hz, count, List(partials) { 0.5 / (it + 1) })
+    fun sawtooth(
+        hz: Double,
+        count: Int,
+        partials: Int = 20,
+    ): DoubleArray = harmonic(hz, count, List(partials) { 0.5 / (it + 1) })
 
     /** Adds white noise at the requested signal-to-noise ratio in decibels. */
-    fun withNoise(signal: DoubleArray, snrDb: Double, seed: Int = 42): DoubleArray {
+    fun withNoise(
+        signal: DoubleArray,
+        snrDb: Double,
+        seed: Int = 42,
+    ): DoubleArray {
         var power = 0.0
         for (v in signal) power += v * v
         power /= signal.size
@@ -61,7 +72,11 @@ internal object Signals {
     }
 
     /** White noise on its own. */
-    fun noise(count: Int, sigma: Double = 0.3, seed: Int = 7): DoubleArray {
+    fun noise(
+        count: Int,
+        sigma: Double = 0.3,
+        seed: Int = 7,
+    ): DoubleArray {
         val random = Random(seed)
         return DoubleArray(count) { sigma * gaussian(random) }
     }
@@ -73,7 +88,11 @@ internal object Signals {
      * is the shape real room noise actually has, and its falling spectrum makes it look less
      * flat, and so more tonal, than white noise does.
      */
-    fun pinkNoise(count: Int, sigma: Double = 0.3, seed: Int = 11): DoubleArray {
+    fun pinkNoise(
+        count: Int,
+        sigma: Double = 0.3,
+        seed: Int = 11,
+    ): DoubleArray {
         val random = Random(seed)
         var b0 = 0.0
         var b1 = 0.0
@@ -88,14 +107,19 @@ internal object Signals {
     }
 
     /** Sums several harmonic stacks, i.e. a chord. */
-    fun chord(midis: List<Int>, count: Int, reference: PitchReference = PitchReference()): DoubleArray {
+    fun chord(
+        midis: List<Int>,
+        count: Int,
+        reference: PitchReference = PitchReference(),
+    ): DoubleArray {
         val out = DoubleArray(count)
         for (midi in midis) {
-            val partial = harmonic(
-                reference.referenceHz(midi),
-                count,
-                List(8) { 0.4 * 0.75.pow(it) },
-            )
+            val partial =
+                harmonic(
+                    reference.referenceHz(midi),
+                    count,
+                    List(8) { 0.4 * 0.75.pow(it) },
+                )
             for (i in 0 until count) out[i] += partial[i]
         }
         return out
@@ -144,7 +168,11 @@ internal object Signals {
      * each successive multiple of [hop], so frame `k` is what the detector sees `k * hop`
      * samples after the pluck.
      */
-    fun hops(signal: DoubleArray, window: Int, hop: Int): List<DoubleArray> {
+    fun hops(
+        signal: DoubleArray,
+        window: Int,
+        hop: Int,
+    ): List<DoubleArray> {
         val out = ArrayList<DoubleArray>()
         var end = window
         while (end <= signal.size) {

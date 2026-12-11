@@ -6,5 +6,8 @@ import com.vayunmathur.tuner.platform.TunerViewModel
 /** Binds [NoteScreen] to the ViewModel. */
 @Composable
 fun NotePage(viewModel: TunerViewModel) {
-    NoteScreen(state = viewModel.state)
+    NoteScreen(
+        state = viewModel.state,
+        onRetry = viewModel::start,
+    )
 }

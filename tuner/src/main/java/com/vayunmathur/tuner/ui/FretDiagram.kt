@@ -6,12 +6,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.tuner.R
@@ -39,6 +41,7 @@ fun FretDiagram(
     val dotColour = scheme.primary
     val mutedColour = scheme.error
     val description = stringResource(R.string.diagram_description)
+    val voicingSummary = buildVoicingStateDescription(instrument, voicing)
 
     val stringCount = instrument.strings.size
     if (stringCount < 2) return
@@ -51,7 +54,10 @@ fun FretDiagram(
             .widthIn(max = MAX_DIAGRAM_WIDTH)
             .fillMaxWidth()
             .height(180.dp)
-            .semantics { contentDescription = description },
+            .semantics {
+                contentDescription = description
+                stateDescription = voicingSummary
+            },
     ) {
         val marginX = size.width * 0.14f
         val topSpace = size.height * 0.16f
@@ -94,7 +100,7 @@ fun FretDiagram(
                         color = dotColour,
                         topLeft = Offset(marginX + first * stringGap - radius, y - radius),
                         size = Size((last - first) * stringGap + radius * 2, radius * 2),
-                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius, radius),
+                        cornerRadius = CornerRadius(radius, radius),
                     )
                 }
             }
@@ -119,12 +125,13 @@ fun FretDiagram(
                     )
                 }
 
-                fret == 0 -> drawCircle(
-                    color = lineColour,
-                    radius = radius * 0.7f,
-                    center = Offset(x, topSpace - radius * 1.4f),
-                    style = Stroke(width = 4f),
-                )
+                fret == 0 ->
+                    drawCircle(
+                        color = lineColour,
+                        radius = radius * 0.7f,
+                        center = Offset(x, topSpace - radius * 1.4f),
+                        style = Stroke(width = 4f),
+                    )
 
                 else -> {
                     val row = fret - startFret
@@ -139,6 +146,30 @@ fun FretDiagram(
             }
         }
     }
+}
+
+@Composable
+private fun buildVoicingStateDescription(
+    instrument: Instrument,
+    voicing: Voicing,
+): String {
+    val position =
+        if (voicing.position == 0) {
+            stringResource(R.string.position_open)
+        } else {
+            stringResource(R.string.position_fret, voicing.position)
+        }
+    val strings = instrument.strings
+    val parts =
+        voicing.frets.mapIndexed { index, fret ->
+            val label = strings.getOrNull(index)?.label ?: (index + 1).toString()
+            when (fret) {
+                MUTED_FRET -> stringResource(R.string.fret_muted, label)
+                0 -> stringResource(R.string.fret_open, label)
+                else -> stringResource(R.string.fret_number, label, fret)
+            }
+        }
+    return if (parts.isEmpty()) position else "$position, ${parts.joinToString(", ")}"
 }
 
 private const val VISIBLE_FRETS = 5

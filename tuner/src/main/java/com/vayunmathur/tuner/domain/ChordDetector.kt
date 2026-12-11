@@ -138,13 +138,14 @@ class ChordDetector(
         if (extractor == ChordExtractor.CHROMA_HMM) {
             return chromaReading(magnitudes, samples, tier, firstBin, bassInformsRoot)
         }
-        val picked = when (extractor) {
-            ChordExtractor.SIEVE, ChordExtractor.CHROMA_HMM -> sieveNotes(magnitudes, samples, firstBin)
-            ChordExtractor.NNLS -> nnlsNotes(magnitudes, tier, firstBin)
-        } ?: run {
-            history.clear()
-            return silence(tier)
-        }
+        val picked =
+            when (extractor) {
+                ChordExtractor.SIEVE, ChordExtractor.CHROMA_HMM -> sieveNotes(magnitudes, samples, firstBin)
+                ChordExtractor.NNLS -> nnlsNotes(magnitudes, tier, firstBin)
+            } ?: run {
+                history.clear()
+                return silence(tier)
+            }
 
         val stable = stabilise(picked)
         if (stable.isEmpty()) return silence(tier)
@@ -169,10 +170,11 @@ class ChordDetector(
         firstBin: Int,
         bassInformsRoot: Boolean,
     ): ChordReading {
-        val bank = templates ?: ChordTemplates(profile, voicingSource).also {
-            templates = it
-            evidence = DoubleArray(it.states.size)
-        }
+        val bank =
+            templates ?: ChordTemplates(profile, voicingSource).also {
+                templates = it
+                evidence = DoubleArray(it.states.size)
+            }
         val model = hmm ?: ChordHmm(bank.states.size).also { hmm = it }
 
         val picked = sieveNotes(magnitudes, samples, firstBin)
@@ -204,6 +206,7 @@ class ChordDetector(
         var best = 0
         for (s in posterior.indices) if (posterior[s] > posterior[best]) best = s
         val bassConfidence = frame.bassConfidence.toFloat()
+
         fun reading(
             label: ChordLabel,
             alternates: List<ChordCandidate>,
@@ -213,15 +216,16 @@ class ChordDetector(
 
         return when (val state = bank.states[best]) {
             ChordState.NoChord -> notesOnly(notes, frame, tier)
-            is ChordState.Note -> reading(
-                ChordLabel.SingleNote(
-                    notes.filter { pitchClassOf(it.midi) == state.pitchClass }.minOfOrNull { it.midi }
-                        ?: strongestMidiOf(frame, state.pitchClass),
-                ),
-                emptyList(),
-                posterior[best],
-                ChordPresentation.UNCERTAIN,
-            )
+            is ChordState.Note ->
+                reading(
+                    ChordLabel.SingleNote(
+                        notes.filter { pitchClassOf(it.midi) == state.pitchClass }.minOfOrNull { it.midi }
+                            ?: strongestMidiOf(frame, state.pitchClass),
+                    ),
+                    emptyList(),
+                    posterior[best],
+                    ChordPresentation.UNCERTAIN,
+                )
             is ChordState.Named -> namedReading(bank, posterior, best, state.name, bass, ::reading)
         }
     }
@@ -234,12 +238,13 @@ class ChordDetector(
         bass: Int?,
         reading: (ChordLabel, List<ChordCandidate>, Double, ChordPresentation) -> ChordReading,
     ): ChordReading {
-        val alternates = posterior.indices
-            .filter { it != best && bank.states[it] is ChordState.Named }
-            .filter { posterior[it] >= ALTERNATE_RATIO * posterior[best] }
-            .sortedByDescending { posterior[it] }
-            .take(MAX_ALTERNATES)
-            .map { ChordCandidate((bank.states[it] as ChordState.Named).name, posterior[it].toFloat()) }
+        val alternates =
+            posterior.indices
+                .filter { it != best && bank.states[it] is ChordState.Named }
+                .filter { posterior[it] >= ALTERNATE_RATIO * posterior[best] }
+                .sortedByDescending { posterior[it] }
+                .take(MAX_ALTERNATES)
+                .map { ChordCandidate((bank.states[it] as ChordState.Named).name, posterior[it].toFloat()) }
 
         val named = ChordNaming.withSlash(name, bass)
         val bassBacked = bass != null && bass == name.root
@@ -250,15 +255,19 @@ class ChordDetector(
         if (gated || contested) {
             // A tier-B winner's rival is its pitch-class twin - Am7 for C6 - even when the twin
             // scored below the alternate ratio, because only the bass could ever separate them.
-            val rival = (if (bassBacked) sameRoot else alternates.firstOrNull())
-                ?: twinOf(bank, posterior, name)?.let { ChordCandidate(it.first, it.second.toFloat()) }
+            val rival =
+                (if (bassBacked) sameRoot else alternates.firstOrNull())
+                    ?: twinOf(bank, posterior, name)?.let { ChordCandidate(it.first, it.second.toFloat()) }
             if (rival != null) {
                 val confidence = posterior[best] + rival.confidence
                 if (confidence < ChordNaming.NAMING_THRESHOLD) {
                     return reading(ChordLabel.Unnamed, emptyList(), confidence, ChordPresentation.NOTES_ONLY)
                 }
                 return reading(
-                    ChordLabel.Ambiguous(named, rival.name), alternates, confidence, ChordPresentation.AMBIGUOUS,
+                    ChordLabel.Ambiguous(named, rival.name),
+                    alternates,
+                    confidence,
+                    ChordPresentation.AMBIGUOUS,
                 )
             }
             if (gated) return reading(ChordLabel.Unnamed, emptyList(), posterior[best], ChordPresentation.NOTES_ONLY)
@@ -273,15 +282,20 @@ class ChordDetector(
         named: ChordName,
         alternates: List<ChordCandidate>,
         reading: (ChordLabel, List<ChordCandidate>, Double, ChordPresentation) -> ChordReading,
-    ): ChordReading = when {
-        confidence < ChordNaming.NAMING_THRESHOLD ->
-            reading(ChordLabel.Unnamed, emptyList(), confidence, ChordPresentation.NOTES_ONLY)
-        confidence >= ChordNaming.CONFIDENT_THRESHOLD ->
-            reading(ChordLabel.Chord(named), alternates, confidence, ChordPresentation.CONFIDENT)
-        else -> reading(ChordLabel.Chord(named), alternates, confidence, ChordPresentation.UNCERTAIN)
-    }
+    ): ChordReading =
+        when {
+            confidence < ChordNaming.NAMING_THRESHOLD ->
+                reading(ChordLabel.Unnamed, emptyList(), confidence, ChordPresentation.NOTES_ONLY)
+            confidence >= ChordNaming.CONFIDENT_THRESHOLD ->
+                reading(ChordLabel.Chord(named), alternates, confidence, ChordPresentation.CONFIDENT)
+            else -> reading(ChordLabel.Chord(named), alternates, confidence, ChordPresentation.UNCERTAIN)
+        }
 
-    private fun twinOf(bank: ChordTemplates, posterior: DoubleArray, name: ChordName): Pair<ChordName, Double>? {
+    private fun twinOf(
+        bank: ChordTemplates,
+        posterior: DoubleArray,
+        name: ChordName,
+    ): Pair<ChordName, Double>? {
         var twin: Pair<ChordName, Double>? = null
         for (s in posterior.indices) {
             val other = (bank.states[s] as? ChordState.Named)?.name ?: continue
@@ -292,18 +306,32 @@ class ChordDetector(
     }
 
     /** No chord fits: the note set is still the measurement, so it is shown without a name. */
-    private fun notesOnly(notes: List<DetectedNote>, frame: ChromaFrame, tier: ChordTier): ChordReading {
+    private fun notesOnly(
+        notes: List<DetectedNote>,
+        frame: ChromaFrame,
+        tier: ChordTier,
+    ): ChordReading {
         if (notes.isEmpty()) return silence(tier)
         val distinct = notes.map { pitchClassOf(it.midi) }.toSet()
         if (distinct.size <= 2) {
             return ChordNaming.name(notes, frame.bassMidi?.let { DetectedNote(it, frame.bassConfidence) }, tier)
         }
         return ChordReading(
-            notes, null, 0f, ChordLabel.Unnamed, emptyList(), 0f, tier, ChordPresentation.NOTES_ONLY,
+            notes,
+            null,
+            0f,
+            ChordLabel.Unnamed,
+            emptyList(),
+            0f,
+            tier,
+            ChordPresentation.NOTES_ONLY,
         )
     }
 
-    private fun strongestMidiOf(frame: ChromaFrame, pitchClass: Int): Int {
+    private fun strongestMidiOf(
+        frame: ChromaFrame,
+        pitchClass: Int,
+    ): Int {
         var best = LOWEST_NOTE_MIDI + pitchClass
         for (n in frame.semitones.indices) {
             val midi = LOWEST_NOTE_MIDI + n
@@ -378,16 +406,17 @@ class ChordDetector(
         return picked.filter { note -> history.count { note.midi in it } >= REQUIRED_FRAMES }
     }
 
-    private fun silence(tier: ChordTier) = ChordReading(
-        notes = emptyList(),
-        bass = null,
-        bassConfidence = 0f,
-        label = ChordLabel.Silent,
-        alternates = emptyList(),
-        confidence = 0f,
-        tier = tier,
-        presentation = ChordPresentation.LISTENING,
-    )
+    private fun silence(tier: ChordTier) =
+        ChordReading(
+            notes = emptyList(),
+            bass = null,
+            bassConfidence = 0f,
+            label = ChordLabel.Silent,
+            alternates = emptyList(),
+            confidence = 0f,
+            tier = tier,
+            presentation = ChordPresentation.LISTENING,
+        )
 
     private companion object {
         /** Bin 72 is C4: the bottom of the top three octaves. */
