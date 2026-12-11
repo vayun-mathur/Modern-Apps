@@ -1,39 +1,43 @@
 package com.vayunmathur.speech.ui
 
-import android.content.Context
-import android.content.Intent
-import android.os.Bundle
-import android.speech.RecognitionListener
-import android.speech.RecognizerIntent
-import android.speech.SpeechRecognizer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Card
+import com.vayunmathur.library.ui.DesktopContentMaxWidth
 import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedButton
+import com.vayunmathur.library.ui.SnackbarHost
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.isExpandedWidth
+import com.vayunmathur.library.util.LocalSnackbarHostState
 import com.vayunmathur.speech.R
+
+private val EXPANDED_LAYOUT_MAX_WIDTH = 1040.dp
 
 /**
  * The setup screen, with no dependency on the device so it can be rendered from a
@@ -42,32 +46,130 @@ import com.vayunmathur.speech.R
  * The two test cards below build a SpeechRecognizer / TextToSpeech only when their button is
  * pressed, never during composition, so they render unchanged under Layoutlib.
  *
- * Keeps the `Column(.padding(padding).verticalScroll)` structure without a
- * TopAppBar per fix 91ecb8f5b — titles-only cards, via AppScaffold with an empty top bar.
+ * On expanded windows (840dp+ tablets, unfolded foldables, desktop) the checklist steps and live
+ * test bench render side by side in two balanced columns; compact and medium windows use a single
+ * column constrained by [DesktopMaxWidthContainer].
  */
 @Composable
-fun SpeechSetupScreen(state: SpeechSetupUiState, actions: SpeechSetupActions) {
-    AppScaffold(topBar = {}) { padding ->
-        // Letterboxed on expanded windows so the setup cards keep a readable measure.
-        // This screen deliberately has no top bar (titles-only cards).
-        DesktopMaxWidthContainer(Modifier.padding(padding)) {
+fun SpeechSetupScreen(
+    state: SpeechSetupUiState,
+    actions: SpeechSetupActions,
+) {
+    val snackbarHostState = LocalSnackbarHostState.current
+    val expanded = isExpandedWidth()
+    val languageCodes = remember(state.ttsVoices) { state.ttsVoices.map { it.code } }
+
+    // Hoist test UI state above the width-class branch so crossing Compact <-> Expanded
+    // (folding/unfolding or rotating) preserves the selected language, transcript, and status.
+    var sttStatus by remember { mutableStateOf("") }
+    var sttIsError by remember { mutableStateOf(false) }
+    var sttResult by rememberSaveable { mutableStateOf("") }
+    var ttsStatus by remember { mutableStateOf("") }
+    var ttsIsError by remember { mutableStateOf(false) }
+    var selectedTtsCode by rememberSaveable(state.currentTestLang, languageCodes) {
+        mutableStateOf(
+            if (state.ttsVoices.any { it.code == state.currentTestLang }) {
+                state.currentTestLang
+            } else {
+                state.ttsVoices.firstOrNull()?.code ?: DEFAULT_TTS_CODE
+            },
+        )
+    }
+
+    val onSttStatus: (String, Boolean) -> Unit = { message, error ->
+        sttStatus = message
+        sttIsError = error
+    }
+    val onTtsStatus: (String, Boolean) -> Unit = { message, error ->
+        ttsStatus = message
+        ttsIsError = error
+    }
+
+    AppScaffold(
+        topBar = {},
+        snackbarHost =
+            snackbarHostState?.let { host ->
+                {
+                    SnackbarHost(
+                        hostState = host,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                }
+            },
+    ) { padding ->
+        // Letterboxed on wide windows so setup cards keep a readable measure; expanded windows
+        // arrange setup steps and live test cards side by side in two columns.
+        DesktopMaxWidthContainer(
+            modifier = Modifier.padding(padding),
+            maxWidth = if (expanded) EXPANDED_LAYOUT_MAX_WIDTH else DesktopContentMaxWidth,
+        ) {
             Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 BrokenInstallCard(state)
-                MicStep(state, actions)
-                RecognizerStep(state, actions)
-                TestSection(enabled = state.hasMic)
-                TtsStep(state, actions)
-                TtsTestSection(
-                    enabled = state.ttsModelReady,
-                    languages = state.ttsVoices,
-                    currentLang = state.currentTestLang,
-                )
+                if (expanded) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(24.dp),
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(16.dp),
+                        ) {
+                            MicStep(state, actions)
+                            RecognizerStep(state, actions)
+                            TtsStep(state, actions)
+                        }
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(16.dp),
+                        ) {
+                            SttTestSection(
+                                enabled = state.hasMic,
+                                status = sttStatus,
+                                isError = sttIsError,
+                                result = sttResult,
+                                onStatus = onSttStatus,
+                                onResult = { sttResult = it },
+                            )
+                            TtsTestSection(
+                                enabled = state.ttsModelReady,
+                                languages = state.ttsVoices,
+                                selectedCode = selectedTtsCode,
+                                onSelect = { selectedTtsCode = it },
+                                status = ttsStatus,
+                                isError = ttsIsError,
+                                onStatus = onTtsStatus,
+                            )
+                        }
+                    }
+                } else {
+                    MicStep(state, actions)
+                    RecognizerStep(state, actions)
+                    SttTestSection(
+                        enabled = state.hasMic,
+                        status = sttStatus,
+                        isError = sttIsError,
+                        result = sttResult,
+                        onStatus = onSttStatus,
+                        onResult = { sttResult = it },
+                    )
+                    TtsStep(state, actions)
+                    TtsTestSection(
+                        enabled = state.ttsModelReady,
+                        languages = state.ttsVoices,
+                        selectedCode = selectedTtsCode,
+                        onSelect = { selectedTtsCode = it },
+                        status = ttsStatus,
+                        isError = ttsIsError,
+                        onStatus = onTtsStatus,
+                    )
+                }
             }
         }
     }
@@ -75,14 +177,17 @@ fun SpeechSetupScreen(state: SpeechSetupUiState, actions: SpeechSetupActions) {
 
 @Composable
 private fun BrokenInstallCard(state: SpeechSetupUiState) {
-    // Only when something is actually wrong. Both models ship in the APK, so there is no step
-    // for the user to complete here — either the assets are readable or the install is broken.
-    // They were two permanently-ticked "steps" until the assets stopped being downloads.
     if (!state.modelReady || !state.ttsModelReady) {
-        Card(modifier = Modifier.fillMaxWidth()) {
+        Card(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .semantics { liveRegion = LiveRegionMode.Assertive },
+        ) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     stringResource(R.string.broken_install_title),
+                    modifier = Modifier.semantics { heading() },
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.error,
                     maxLines = 2,
@@ -99,7 +204,10 @@ private fun BrokenInstallCard(state: SpeechSetupUiState) {
 }
 
 @Composable
-private fun MicStep(state: SpeechSetupUiState, actions: SpeechSetupActions) {
+private fun MicStep(
+    state: SpeechSetupUiState,
+    actions: SpeechSetupActions,
+) {
     StepCard(
         index = 1,
         title = stringResource(R.string.step_microphone_access),
@@ -118,7 +226,10 @@ private fun MicStep(state: SpeechSetupUiState, actions: SpeechSetupActions) {
 }
 
 @Composable
-private fun RecognizerStep(state: SpeechSetupUiState, actions: SpeechSetupActions) {
+private fun RecognizerStep(
+    state: SpeechSetupUiState,
+    actions: SpeechSetupActions,
+) {
     StepCard(
         index = 2,
         title = stringResource(R.string.step_set_recognizer),
@@ -135,7 +246,10 @@ private fun RecognizerStep(state: SpeechSetupUiState, actions: SpeechSetupAction
 }
 
 @Composable
-private fun TtsStep(state: SpeechSetupUiState, actions: SpeechSetupActions) {
+private fun TtsStep(
+    state: SpeechSetupUiState,
+    actions: SpeechSetupActions,
+) {
     StepCard(
         index = 3,
         title = stringResource(R.string.step_set_tts),
@@ -158,10 +272,17 @@ private fun StepCard(
     done: Boolean,
     action: @Composable () -> Unit,
 ) {
+    val stepStateLabel =
+        stringResource(if (done) R.string.step_status_done else R.string.step_status_pending)
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 "$index. $title" + if (done) "  ✓" else "",
+                modifier =
+                    Modifier.semantics {
+                        heading()
+                        stateDescription = stepStateLabel
+                    },
                 fontWeight = FontWeight.Bold,
                 color = if (done) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                 maxLines = 2,
@@ -170,127 +291,4 @@ private fun StepCard(
             action()
         }
     }
-}
-
-@Composable
-private fun TestSection(enabled: Boolean) {
-    val context = LocalContext.current
-    var status by remember { mutableStateOf("") }
-    var isError by remember { mutableStateOf(false) }
-    var result by remember { mutableStateOf("") }
-    val recognizer = remember { mutableStateOf<SpeechRecognizer?>(null) }
-
-    DisposableEffect(Unit) {
-        onDispose {
-            recognizer.value?.destroy()
-            recognizer.value = null
-        }
-    }
-
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                stringResource(R.string.try_it),
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Button(
-                enabled = enabled,
-                onClick = {
-                    startRecognitionTest(
-                        context = context,
-                        recognizer = recognizer,
-                        onStatus = { message, error ->
-                            status = message
-                            isError = error
-                        },
-                        onResult = { result = it },
-                    )
-                },
-            ) {
-                Text(
-                    stringResource(R.string.test_microphone),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            if (status.isNotBlank()) {
-                Text(
-                    status,
-                    color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            if (result.isNotBlank()) Text(stringResource(R.string.heard, result))
-        }
-    }
-}
-
-private fun startRecognitionTest(
-    context: Context,
-    recognizer: MutableState<SpeechRecognizer?>,
-    onStatus: (String, Boolean) -> Unit,
-    onResult: (String) -> Unit,
-) {
-    recognizer.value?.destroy()
-    recognizer.value = null
-    if (!SpeechRecognizer.isRecognitionAvailable(context)) {
-        onStatus(context.getString(R.string.status_no_recognizer), true)
-        return
-    }
-    onResult("")
-    onStatus(context.getString(R.string.status_listening), false)
-    val sr = SpeechRecognizer.createSpeechRecognizer(context)
-    recognizer.value = sr
-    sr.setRecognitionListener(object : RecognitionListener {
-        override fun onReadyForSpeech(params: Bundle?) = Unit
-        override fun onBeginningOfSpeech() = Unit
-        override fun onRmsChanged(rmsdB: Float) = Unit
-        override fun onBufferReceived(buffer: ByteArray?) = Unit
-        override fun onEndOfSpeech() {
-            if (recognizer.value === sr) {
-                onStatus(context.getString(R.string.status_transcribing), false)
-            }
-        }
-        override fun onError(error: Int) {
-            if (recognizer.value === sr) {
-                recognizer.value = null
-                onStatus(recognitionErrorText(context, error), true)
-            }
-            sr.destroy()
-        }
-        override fun onResults(results: Bundle?) {
-            if (recognizer.value === sr) {
-                recognizer.value = null
-                val heard = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                    ?.firstOrNull().orEmpty().trim()
-                onResult(heard)
-                if (heard.isBlank()) {
-                    onStatus(context.getString(R.string.status_no_speech), true)
-                } else {
-                    onStatus("", false)
-                }
-            }
-            sr.destroy()
-        }
-        override fun onPartialResults(partialResults: Bundle?) = Unit
-        override fun onEvent(eventType: Int, params: Bundle?) = Unit
-    })
-    val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-        putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-    }
-    sr.startListening(intent)
-}
-
-private fun recognitionErrorText(context: Context, error: Int): String = when (error) {
-    SpeechRecognizer.ERROR_NO_MATCH,
-    SpeechRecognizer.ERROR_SPEECH_TIMEOUT,
-    -> context.getString(R.string.status_no_speech)
-    SpeechRecognizer.ERROR_AUDIO -> context.getString(R.string.status_audio_error)
-    SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> context.getString(R.string.status_recognizer_busy)
-    SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ->
-        context.getString(R.string.status_mic_permission_needed)
-    else -> context.getString(R.string.status_error, error)
 }

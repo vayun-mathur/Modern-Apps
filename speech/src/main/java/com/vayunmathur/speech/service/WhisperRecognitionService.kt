@@ -7,45 +7,64 @@ import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
 import android.os.Bundle
+import android.os.RemoteException
 import android.speech.RecognitionService
-import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import com.vayunmathur.library.log.Log
+import com.vayunmathur.speech.intents.RecognitionIntentContract
 import com.vayunmathur.speech.platform.WhisperEngine
 import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.log10
 import kotlin.math.sqrt
 
 /**
- * System speech-recognition service backed by offline **Whisper** (ncnn, ~99 languages,
- * auto-detect). When selected as the device's recognition service, any app using
- * [android.speech.SpeechRecognizer] (Translate, keyboards, …) transcribes fully on-device.
+ * System speech-recognition service backed by offline **Whisper** (~99 languages, auto-detect).
+ * When selected as the device's recognition service, any app using
+ * [android.speech.SpeechRecognizer] transcribes fully on-device.
  *
- * Whisper is a whole-utterance model, not a streaming one. To still deliver live results,
- * an **energy VAD** watches for pauses in speech: at each short pause (a natural phrase
- * boundary) the audio-so-far is re-transcribed and delivered via [Callback.partialResults].
- * A longer trailing silence, the client's stopListening, or a 29 s cap ends the utterance
- * and the final pass is delivered via [Callback.results]. Transcription runs on a single
- * background worker so the recording thread never stops draining the mic.
+ * Whisper is a whole-utterance model, not a streaming one. An **energy VAD** watches for pauses
+ * in speech: at each short pause the audio-so-far is re-transcribed and delivered via
+ * [Callback.partialResults]. A longer trailing silence, the client's stopListening, or a 29 s cap
+ * ends the utterance and the final pass is delivered via [Callback.results]. Transcription runs on
+ * a single background worker so the recording thread never stops draining the mic.
  */
 open class WhisperRecognitionService : RecognitionService() {
-
-    private val engine by lazy { createEngine() }
+    private val engineLazy = lazy { createEngine() }
+    private val engine: WhisperEngine
+        get() = engineLazy.value
 
     /** Factory so tests can substitute a fake engine; production uses the real one. */
     protected open fun createEngine(): WhisperEngine = WhisperEngine(applicationContext)
-    @Volatile private var session: Session? = null
+
+    private val activeSession = AtomicReference<Session?>(null)
+
+    @Volatile
+    private var destroyed = false
 
     override fun onCreate() {
         super.onCreate()
-        // Warm up the model (mmapped from APK assets) off the main thread so the first
-        // recognition doesn't stall on the initial load.
-        Thread { engine.preload() }.start()
+        // Warm up the model off the main thread so the first recognition does not stall on load.
+        Thread(
+            {
+                if (destroyed) return@Thread
+                @Suppress("TooGenericExceptionCaught")
+                try {
+                    engine.preload()
+                } catch (e: Exception) {
+                    Log.error(TAG, "Whisper preload thread failed", e)
+                }
+            },
+            "whisper-preload",
+        ).start()
     }
 
-    override fun onStartListening(recognizerIntent: Intent, callback: Callback) {
-        if (session != null) {
+    override fun onStartListening(
+        recognizerIntent: Intent,
+        callback: Callback,
+    ) {
+        if (activeSession.get() != null) {
             safe { callback.error(SpeechRecognizer.ERROR_RECOGNIZER_BUSY) }
             return
         }
@@ -53,65 +72,101 @@ open class WhisperRecognitionService : RecognitionService() {
             safe { callback.error(SpeechRecognizer.ERROR_SERVER) }
             return
         }
-        // BCP-47 (e.g. "en-US") → Whisper ISO-639-1 ("en"); null/blank ⇒ auto-detect.
-        val lang = recognizerIntent.getStringExtra(RecognizerIntent.EXTRA_LANGUAGE)
-            ?.substringBefore('-')?.lowercase()?.takeIf { it.isNotBlank() }
-        Session(callback, lang).also { session = it }.start()
+        val request = RecognitionIntentContract.parse(recognizerIntent)
+        val newSession = Session(callback, request.language)
+        if (!activeSession.compareAndSet(null, newSession)) {
+            newSession.cancel()
+            safe { callback.error(SpeechRecognizer.ERROR_RECOGNIZER_BUSY) }
+            return
+        }
+        newSession.start()
     }
 
     override fun onStopListening(callback: Callback) {
-        session?.requestStop()
+        activeSession.get()?.requestStop()
     }
 
     override fun onCancel(callback: Callback) {
-        session?.cancel()
-        session = null
+        activeSession.getAndSet(null)?.cancel()
     }
 
     override fun onDestroy() {
-        session?.cancel()
-        session = null
-        engine.close()
+        destroyed = true
+        activeSession.getAndSet(null)?.cancel()
+        if (engineLazy.isInitialized()) {
+            engine.close()
+        }
         super.onDestroy()
     }
 
     private fun clearSession(s: Session) {
-        if (session === s) session = null
+        activeSession.compareAndSet(s, null)
     }
 
     /** One recognition session: records, VADs for pauses, transcribes. */
-    private inner class Session(private val cb: Callback, private val lang: String?) {
+    private inner class Session(
+        private val cb: Callback,
+        private val lang: String?,
+    ) {
         private val chunks = ArrayList<ShortArray>()
-        @Volatile private var running = false
-        @Volatile private var userStopped = false
-        @Volatile private var cancelled = false
+
+        @Volatile
+        private var running = false
+
+        @Volatile
+        private var userStopped = false
+
+        @Volatile
+        private var cancelled = false
+
         private val recordLock = Any()
-        @Volatile private var record: AudioRecord? = null
+
+        @Volatile
+        private var record: AudioRecord? = null
+
+        @Volatile
         private var thread: Thread? = null
+
         // All Whisper calls (partials + final) run here, one at a time, so the engine
         // stays single-threaded while the recording thread keeps draining the mic.
-        private val transcribeExec = Executors.newSingleThreadExecutor()
-        @Volatile private var partialPending = false
+        private val transcribeExec =
+            Executors.newSingleThreadExecutor { runnable ->
+                Thread(runnable, "whisper-transcribe").apply { isDaemon = true }
+            }
+
+        @Volatile
+        private var partialPending = false
 
         fun start() {
             if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-                finishError(SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS); return
+                finishError(SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS)
+                return
             }
             val minBuf = AudioRecord.getMinBufferSize(SAMPLE_RATE, CHANNEL, ENCODING)
-            if (minBuf <= 0) { finishError(SpeechRecognizer.ERROR_AUDIO); return }
+            if (minBuf <= 0) {
+                finishError(SpeechRecognizer.ERROR_AUDIO)
+                return
+            }
             // Broad catch is deliberate: AudioRecord's constructor throws undocumented
             // RuntimeExceptions (not just IllegalArgumentException) on bad state.
             @Suppress("TooGenericExceptionCaught")
-            val rec = try {
-                AudioRecord(
-                    MediaRecorder.AudioSource.VOICE_RECOGNITION,
-                    SAMPLE_RATE, CHANNEL, ENCODING, maxOf(minBuf, SAMPLE_RATE * 2),
-                )
-            } catch (e: Exception) {
-                Log.error(TAG, "AudioRecord init failed", e); null
-            }
+            val rec =
+                try {
+                    AudioRecord(
+                        MediaRecorder.AudioSource.VOICE_RECOGNITION,
+                        SAMPLE_RATE,
+                        CHANNEL,
+                        ENCODING,
+                        maxOf(minBuf, SAMPLE_RATE * 2),
+                    )
+                } catch (e: Exception) {
+                    Log.error(TAG, "AudioRecord init failed", e)
+                    null
+                }
             if (rec == null || rec.state != AudioRecord.STATE_INITIALIZED) {
-                rec?.release(); finishError(SpeechRecognizer.ERROR_AUDIO); return
+                rec?.release()
+                finishError(SpeechRecognizer.ERROR_AUDIO)
+                return
             }
             record = rec
             running = true
@@ -127,15 +182,18 @@ open class WhisperRecognitionService : RecognitionService() {
                 finishError(SpeechRecognizer.ERROR_AUDIO)
                 return
             }
-            thread = Thread { loop() }.apply { start() }
+            thread = Thread({ loop() }, "whisper-record").apply { start() }
         }
 
-        fun requestStop() { userStopped = true }
+        fun requestStop() {
+            userStopped = true
+        }
 
         fun cancel() {
             cancelled = true
             running = false
             releaseRecord()
+            thread?.interrupt()
             transcribeExec.shutdownNow()
         }
 
@@ -146,9 +204,6 @@ open class WhisperRecognitionService : RecognitionService() {
         private fun loop() {
             val chunk = ShortArray(SAMPLE_RATE / 10) // 100 ms
             val state = VadState()
-            // This thread is not supervised: a throw here (a read racing cancel's
-            // release(), a transcription submit racing shutdownNow()) would kill
-            // the process. Treat an unexpected failure as a dead microphone.
             try {
                 while (running && pumpOnce(chunk, state)) {
                     // All work happens in pumpOnce; an empty body keeps the loop to one jump.
@@ -169,8 +224,8 @@ open class WhisperRecognitionService : RecognitionService() {
         private fun submitTranscription(block: () -> Unit) {
             try {
                 transcribeExec.execute(block)
-            } catch (_: RejectedExecutionException) {
-                // cancel() shut the executor down first; the session is over anyway.
+            } catch (e: RejectedExecutionException) {
+                Log.status(TAG, "transcription task skipped after executor shutdown", e)
             }
         }
 
@@ -178,7 +233,10 @@ open class WhisperRecognitionService : RecognitionService() {
          * One loop iteration: drain a chunk, fold it into the VAD and maybe emit a partial.
          * True keeps recording; false exits to the final transcription.
          */
-        private fun pumpOnce(chunk: ShortArray, state: VadState): Boolean {
+        private fun pumpOnce(
+            chunk: ShortArray,
+            state: VadState,
+        ): Boolean {
             val n = readChunk(chunk) ?: return false
             if (n <= 0) {
                 // A failed read advances no audio clock, so none of the VAD
@@ -190,7 +248,7 @@ open class WhisperRecognitionService : RecognitionService() {
                     state.errorReported = true
                     return false
                 }
-                return true // a failed read that is not a cancel: keep draining
+                return true
             }
             state.consecutiveReadErrors = 0
             appendAudio(chunk, n, state)
@@ -209,7 +267,11 @@ open class WhisperRecognitionService : RecognitionService() {
             return if (cancelled) null else n
         }
 
-        private fun appendAudio(chunk: ShortArray, n: Int, state: VadState) {
+        private fun appendAudio(
+            chunk: ShortArray,
+            n: Int,
+            state: VadState,
+        ) {
             chunks.add(chunk.copyOf(n))
             val chunkMs = n * 1000 / SAMPLE_RATE
             state.totalMs += chunkMs
@@ -227,36 +289,45 @@ open class WhisperRecognitionService : RecognitionService() {
                 }
                 state.speechStarted = true
                 state.silenceMs = 0
-                // New speech since last partial → allow the next pause to fire.
+                // New speech since last partial -> allow the next pause to fire.
                 state.partialArmed = true
             } else if (state.speechStarted) {
                 state.silenceMs += state.lastChunkMs
             }
         }
 
-        /** VAD pause → emit a partial for the audio so far (phrase boundary). */
+        /** VAD pause -> emit a partial for the audio so far (phrase boundary). */
         private fun maybeEmitPartial(state: VadState) {
             if (!isPartialDue(state)) return
             state.partialArmed = false
             partialPending = true
             val snapshot = flatten()
             submitTranscription {
-                val t = engine.transcribe(snapshot, lang)?.trim()
-                partialPending = false
-                if (!cancelled && !t.isNullOrBlank()) {
+                val text =
+                    try {
+                        engine.transcribe(snapshot, lang)?.trim()
+                    } finally {
+                        partialPending = false
+                    }
+                if (!cancelled && !text.isNullOrBlank()) {
                     safe {
-                        cb.partialResults(Bundle().apply {
-                            putStringArrayList(
-                                SpeechRecognizer.RESULTS_RECOGNITION, arrayListOf(t),
-                            )
-                        })
+                        cb.partialResults(
+                            Bundle().apply {
+                                putStringArrayList(
+                                    SpeechRecognizer.RESULTS_RECOGNITION,
+                                    arrayListOf(text),
+                                )
+                            },
+                        )
                     }
                 }
             }
         }
 
         private fun isPartialDue(state: VadState): Boolean =
-            state.speechStarted && state.partialArmed && !partialPending &&
+            state.speechStarted &&
+                state.partialArmed &&
+                !partialPending &&
                 state.silenceMs in PARTIAL_SILENCE_MS until END_SILENCE_MS
 
         /**
@@ -285,12 +356,16 @@ open class WhisperRecognitionService : RecognitionService() {
             var totalMs = 0
             var lastChunkMs = 0
             var lastRms = 0.0
+
             // Fire at most one partial per pause: armed by any speech, disarmed on fire.
             var partialArmed = false
+
             /** Set when the no-speech timeout already reported no-match for this session. */
             var noMatchReported = false
+
             /** Consecutive AudioRecord read failures; reset by every good chunk. */
             var consecutiveReadErrors = 0
+
             /** Set when a dead microphone already reported ERROR_AUDIO for this session. */
             var errorReported = false
         }
@@ -298,18 +373,25 @@ open class WhisperRecognitionService : RecognitionService() {
         private fun finishAndTranscribe(speechStarted: Boolean) {
             releaseRecord()
             safe { cb.endOfSpeech() }
-            if (!speechStarted) { finishNoMatch(); return }
+            if (!speechStarted) {
+                finishNoMatch()
+                return
+            }
             val audio = flatten()
             // Queue the final pass behind any in-flight partial so the engine is only ever
             // touched by one thread; this is the last task submitted.
             submitTranscription {
                 val text = engine.transcribe(audio, lang)?.trim()
                 if (cancelled) return@submitTranscription
-                if (text.isNullOrBlank()) { finishNoMatch(); return@submitTranscription }
-                val b = Bundle().apply {
-                    putStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION, arrayListOf(text))
-                    putFloatArray(SpeechRecognizer.CONFIDENCE_SCORES, floatArrayOf(1f))
+                if (text.isNullOrBlank()) {
+                    finishNoMatch()
+                    return@submitTranscription
                 }
+                val b =
+                    Bundle().apply {
+                        putStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION, arrayListOf(text))
+                        putFloatArray(SpeechRecognizer.CONFIDENCE_SCORES, floatArrayOf(1f))
+                    }
                 safe { cb.results(b) }
                 clearSession(this)
             }
@@ -320,7 +402,10 @@ open class WhisperRecognitionService : RecognitionService() {
             val total = chunks.sumOf { it.size }
             val out = ShortArray(total)
             var o = 0
-            for (c in chunks) { System.arraycopy(c, 0, out, o, c.size); o += c.size }
+            for (c in chunks) {
+                System.arraycopy(c, 0, out, o, c.size)
+                o += c.size
+            }
             return out
         }
 
@@ -340,21 +425,44 @@ open class WhisperRecognitionService : RecognitionService() {
 
         private fun releaseRecord() {
             running = false
-            val rec = synchronized(recordLock) {
-                record.also { record = null }
+            val rec =
+                synchronized(recordLock) {
+                    record.also { record = null }
+                } ?: return
+            try {
+                rec.stop()
+            } catch (e: IllegalStateException) {
+                Log.status(TAG, "AudioRecord stop skipped", e)
             }
-            try { rec?.stop() } catch (_: Throwable) {}
-            try { rec?.release() } catch (_: Throwable) {}
+            try {
+                rec.release()
+            } catch (e: IllegalStateException) {
+                Log.error(TAG, "AudioRecord release failed", e)
+            }
         }
     }
 
     private inline fun safe(block: () -> Unit) {
-        try { block() } catch (_: Throwable) {}
+        try {
+            block()
+        } catch (e: RemoteException) {
+            Log.status(TAG, "recognition callback IPC failed", e)
+        } catch (e: SecurityException) {
+            Log.error(TAG, "recognition callback rejected", e)
+        } catch (e: IllegalStateException) {
+            Log.status(TAG, "recognition callback in invalid state", e)
+        }
     }
 
-    private fun rms(buf: ShortArray, n: Int): Double {
+    private fun rms(
+        buf: ShortArray,
+        n: Int,
+    ): Double {
         var sum = 0.0
-        for (i in 0 until n) { val v = buf[i].toDouble(); sum += v * v }
+        for (i in 0 until n) {
+            val v = buf[i].toDouble()
+            sum += v * v
+        }
         return sqrt(sum / n)
     }
 
@@ -367,25 +475,31 @@ open class WhisperRecognitionService : RecognitionService() {
         private const val SAMPLE_RATE = 16000
         private const val CHANNEL = AudioFormat.CHANNEL_IN_MONO
         private const val ENCODING = AudioFormat.ENCODING_PCM_16BIT
-        private const val SPEECH_RMS = 500.0      // 16-bit RMS above this counts as speech
-        private const val PARTIAL_SILENCE_MS = 350 // a pause this long → emit a partial
-        private const val END_SILENCE_MS = 1000    // trailing silence that ends the utterance
-        private const val NO_SPEECH_MS = 8000      // give up if nothing is said
-        private const val MAX_MS = 29000           // Whisper handles <= 30 s
+        private const val SPEECH_RMS = 500.0 // 16-bit RMS above this counts as speech
+        private const val PARTIAL_SILENCE_MS = 350 // a pause this long -> emit a partial
+        private const val END_SILENCE_MS = 1000 // trailing silence that ends the utterance
+        private const val NO_SPEECH_MS = 8000 // give up if nothing is said
+        private const val MAX_MS = 29000 // Whisper handles <= 30 s
+
         /**
          * Consecutive failed AudioRecord reads before the session gives up
          * with ERROR_AUDIO. Failed reads advance no audio clock, so without
          * this bound a dead microphone spins the recording loop forever.
          */
         private const val MAX_CONSECUTIVE_READ_ERRORS = 50
+
         /** dB scale factor for the UI meter. */
         private const val DB_SCALE = 10.0
+
         /** Floor keeping silence at 0 dB rather than -infinity. */
         private const val RMS_FLOOR = 1.0
+
         /** Meter floor in dB. */
         private const val MIN_DB = 0f
+
         /** Meter ceiling in dB. */
         private const val MAX_DB = 30f
+
         /** Maps the 0..30 dB range onto roughly 0..10 for the UI meter. */
         private const val DB_DIVISOR = 3f
     }

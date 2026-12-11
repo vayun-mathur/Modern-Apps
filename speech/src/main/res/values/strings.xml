@@ -27,4 +27,11 @@
     <string name="status_voices_unavailable">Voices unavailable.</string>
     <string name="status_loading">Loading…</string>
     <string name="status_engine_failed">Engine failed to start.</string>
+    <string name="status_settings_unavailable">Unable to open system settings.</string>
+    <string name="status_recognizer_failed">Speech recognizer failed to start.</string>
+    <string name="status_tts_speak_failed">Unable to speak sample.</string>
+    <string name="step_status_done">Completed</string>
+    <string name="step_status_pending">Not completed</string>
+    <string name="tts_language_selector">Voice language</string>
+    <string name="tts_language_selector_expanded">Voice language, expanded</string>
 </resources>

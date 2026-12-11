@@ -1,19 +1,21 @@
 package com.vayunmathur.speech.platform
 
 import android.content.Context
+import com.vayunmathur.library.log.Log
+import kotlinx.coroutines.CancellationException
 
 /**
  * Asset location of the offline **whisper-base** (multilingual, ~99 languages) recogniser.
  *
- * These files used to be a 117 MB runtime download of an ncnn conversion, then two int8 ONNX exports
- * bundled in the APK. They are now one 70.6 MiB `whisper_base.maml`, read by [WhisperEngine] through
- * `:library:ml` — see `scripts/ml/fetch_whisper.py` for how it is rebuilt from
- * `openai/whisper-base`'s pinned checkpoint.
+ * One 70.6 MiB `whisper_base.maml` ships in assets and is read by [WhisperEngine] through
+ * `:library:ml`.
  */
 object WhisperModel {
+    private const val TAG = "WhisperModel"
+
     const val DIR = "whisper-base"
 
-    /** The graph, relative to [DIR]. The two `generation_config.json`/`vocab.json` sit beside it. */
+    /** The graph, relative to [DIR]. `generation_config.json` and `vocab.json` sit beside it. */
     const val GRAPH = "whisper_base.maml"
 
     /**
@@ -21,9 +23,14 @@ object WhisperModel {
      * exists so the setup screen can report a broken build rather than silently failing to
      * transcribe.
      */
-    fun isReady(context: Context): Boolean = try {
-        context.assets.list(DIR)?.contains(GRAPH) == true
-    } catch (_: Throwable) {
-        false
-    }
+    @Suppress("TooGenericExceptionCaught")
+    fun isReady(context: Context): Boolean =
+        try {
+            context.assets.list(DIR)?.contains(GRAPH) == true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.error(TAG, "cannot list Whisper assets", e)
+            false
+        }
 }

@@ -489,6 +489,25 @@ class SupertonicTtsServiceTest {
     }
 
     @Test
+    fun synthesizeOversizedTextAndLocaleFieldsAreRejected() {
+        val (s, fake) = fakeService { chunks = listOf(floatArrayOf(0.5f)) }
+        assertEquals(TextToSpeech.LANG_COUNTRY_AVAILABLE, s.loadLanguage("de", "DE", null))
+        val cb = RecordingCallback()
+        val tooLong = "x".repeat(com.vayunmathur.speech.intents.TtsIntentContract.MAX_TEXT_LENGTH + 1)
+        s.synthesize(SynthesisRequest(tooLong, Bundle()), cb)
+        assertEquals(1, cb.errorCalls)
+        assertEquals(0, cb.doneCalls)
+        assertTrue(fake.synthCalls.isEmpty())
+        assertEquals(arrayOf("deu", "DEU", "").toList(), s.language().toList())
+
+        val oversizedLang = "e".repeat(com.vayunmathur.speech.intents.TtsIntentContract.MAX_LOCALE_FIELD_LENGTH + 1)
+        assertEquals(
+            TextToSpeech.LANG_NOT_SUPPORTED,
+            s.isLanguageAvailable(oversizedLang, null, null),
+        )
+    }
+
+    @Test
     fun destroyShutsEngineDown() {
         val controller = Robolectric.buildService(Harness::class.java).create()
         controller.destroy()
