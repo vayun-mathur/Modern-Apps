@@ -232,28 +232,31 @@ fun Modifier.reorderGridDragHandle(
             reorderState.draggingItemOffset = Offset.Zero
             dragStarted()
 
-            scrollJob?.cancel()
-            scrollJob = scope.launch {
-                while (isActive && reorderState.draggingKey != null) {
-                    reorderState.autoScrollStep(count)
-                    delay(16)
+            try {
+                scrollJob?.cancel()
+                scrollJob =
+                    scope.launch {
+                        while (isActive && reorderState.draggingKey != null) {
+                            reorderState.autoScrollStep(count)
+                            delay(16)
+                        }
+                    }
+
+                while (true) {
+                    val event = awaitPointerEvent()
+                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                    change.consume()
+                    reorderState.draggingItemOffset += change.position - change.previousPosition
+                    if (reorderState.updateDragTarget(count)) swapped()
+                    if (!change.pressed) break
                 }
+            } finally {
+                scrollJob?.cancel()
+                scrollJob = null
+                reorderState.stopDrag()
+                reorderState.draggingItemOffset = Offset.Zero
+                dragStopped()
             }
-
-            while (true) {
-                val event = awaitPointerEvent()
-                val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                change.consume()
-                reorderState.draggingItemOffset += change.position - change.previousPosition
-                if (reorderState.updateDragTarget(count)) swapped()
-                if (!change.pressed) break
-            }
-
-            scrollJob?.cancel()
-            scrollJob = null
-            reorderState.stopDrag()
-            reorderState.draggingItemOffset = Offset.Zero
-            dragStopped()
         }
     }
 }

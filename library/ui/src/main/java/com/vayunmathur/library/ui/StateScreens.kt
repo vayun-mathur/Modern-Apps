@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LocalContentColor
@@ -63,6 +64,7 @@ fun EmptyState(
         }
         Column(
             modifier = Modifier
+                .widthIn(max = DesktopContentMaxWidth)
                 .fillMaxWidth()
                 .then(scrollModifier)
                 .padding(32.dp),
@@ -71,7 +73,7 @@ fun EmptyState(
         ) {
             if (icon != null) {
                 CompositionLocalProvider(
-                    LocalContentColor provides MaterialTheme.colorScheme.outline
+                    LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant,
                 ) {
                     Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { icon() }
                 }
@@ -85,7 +87,7 @@ fun EmptyState(
                 Text(
                     message,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.outline,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                 )
             }
@@ -173,6 +175,7 @@ fun ErrorState(
         }
         Column(
             modifier = Modifier
+                .widthIn(max = DesktopContentMaxWidth)
                 .fillMaxWidth()
                 .then(scrollModifier)
                 .padding(32.dp),
@@ -181,6 +184,7 @@ fun ErrorState(
         ) {
             Text(
                 title,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.error,
                 textAlign = TextAlign.Center,
@@ -189,7 +193,7 @@ fun ErrorState(
                 Text(
                     displayMessage,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.outline,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                 )
             }
@@ -197,7 +201,7 @@ fun ErrorState(
                 Text(
                     stringResource(R.string.error_id_format, errorId),
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.outline,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                 )
             }

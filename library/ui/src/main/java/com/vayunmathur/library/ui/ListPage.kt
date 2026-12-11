@@ -26,11 +26,14 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.util.NavBackStack
@@ -138,20 +141,25 @@ internal fun <T : DatabaseItem, Route : NavKey> ListPageContent(
     onRefresh: (() -> Unit)? = null,
     refreshEnabled: Boolean = true,
 ) {
-    var searchQuery by remember { mutableStateOf("") }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
     // Built once per data change, not once per keystroke. `searchString` concatenates several
     // fields, and doing that (plus a case-insensitive `contains`, which lowercases as it goes) for
     // every row on every keypress is a whole-list pass between two frames of typing.
-    val haystacks = remember(data, searchString) {
-        if (!searchEnabled) emptyList() else data.map { searchString(it).lowercase() }
-    }
-    val displayed = remember(data, haystacks, searchQuery, sortOrder) {
-        val query = searchQuery.trim().lowercase()
-        val filtered =
-            if (query.isEmpty()) data
-            else data.filterIndexed { index, _ -> haystacks[index].contains(query) }
-        if (sortOrder != null) filtered.sortedWith(sortOrder) else filtered
-    }
+    val haystacks =
+        remember(data, searchString, searchEnabled) {
+            if (!searchEnabled) emptyList() else data.map { searchString(it).lowercase() }
+        }
+    val displayed =
+        remember(data, haystacks, searchQuery, sortOrder, searchEnabled) {
+            val query = searchQuery.trim().lowercase()
+            val filtered =
+                if (!searchEnabled || query.isEmpty()) {
+                    data
+                } else {
+                    data.filterIndexed { index, _ -> haystacks[index].contains(query) }
+                }
+            if (sortOrder != null) filtered.sortedWith(sortOrder) else filtered
+        }
 
     BackHandler(enabled = searchEnabled && searchQuery.isNotEmpty()) {
         searchQuery = ""
@@ -178,7 +186,12 @@ internal fun <T : DatabaseItem, Route : NavKey> ListPageContent(
                             padding = PaddingValues(0.dp)
                         )
                     } else {
-                        Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            title,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.semantics { heading() },
+                        )
                     }
                 },
                 actions = {

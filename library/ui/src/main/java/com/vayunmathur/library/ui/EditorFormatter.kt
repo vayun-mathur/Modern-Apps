@@ -30,7 +30,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -191,7 +191,7 @@ fun EditorBaseButtons(formatter: EditorFormatter) {
         )
     }
     if (EditorFormat.LINK in formatter.supported) {
-        var showLink by remember { mutableStateOf(false) }
+        var showLink by rememberSaveable { mutableStateOf(false) }
         val linkCtx = formatter.linkContext()
         FormatIconButton(
             icon = Icons.Filled.Link,

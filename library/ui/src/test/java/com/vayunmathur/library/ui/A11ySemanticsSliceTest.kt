@@ -1,5 +1,6 @@
 package com.vayunmathur.library.ui
 
+import android.hardware.SensorManager
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -8,6 +9,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -16,6 +18,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasContentDescription
@@ -24,14 +27,14 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** Semantics added by the shared-component a11y batch. */
 @RunWith(RobolectricTestRunner::class)
@@ -242,5 +245,84 @@ class A11ySemanticsSliceTest {
         assertTrue("a" !in openerTexts, "chip leaked into opener node: $openerTexts")
         rule.onNodeWithText("a").performClick()
         assertEquals("a", removed)
+    }
+
+    @Test fun settingsSectionTitleIsAHeading() {
+        rule.setContent {
+            SettingsSection(title = "General") {
+                SettingsRow(title = "Row")
+            }
+        }
+        rule.onNodeWithText("General").assert(
+            SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading),
+        )
+    }
+
+    @Test fun settingsRadioRowMeetsMinimumTouchTarget() {
+        rule.setContent {
+            SettingsRadioRow(label = "Choice A", selected = true, onSelect = {})
+        }
+        rule.onNodeWithText("Choice A").assertHeightIsAtLeast(48.dp)
+    }
+
+    @Test fun settingsSliderExposesTitleContentDescription() {
+        rule.setContent {
+            SettingsSliderRow(title = "Volume", value = 0.5f, onValueChange = {})
+        }
+        rule.onNode(hasContentDescription("Volume")).assertIsDisplayed()
+    }
+
+    @Test fun settingsColorChoiceHasRadioRoleAndContentDescription() {
+        rule.setContent {
+            SettingsPage(title = "Settings") {
+                ColorChoice(
+                    title = "Accent",
+                    selected = Color.Red,
+                    options = listOf(Color.Red, Color.Blue),
+                    onSelect = {},
+                )
+            }
+        }
+        val first = rule.onNode(hasContentDescription("Accent, option 1"))
+        first.assertIsDisplayed()
+        first.assertHeightIsAtLeast(48.dp)
+        assertEquals(Role.RadioButton, first.fetchSemanticsNode().config[SemanticsProperties.Role])
+    }
+
+    @Test fun addToListDialogMergesCheckboxWithRow() {
+        rule.setContent {
+            AddToListDialog(
+                title = "Playlists",
+                options = listOf("Favorites"),
+                itemLabel = { it },
+                confirmLabel = "OK",
+                dismissLabel = "Cancel",
+                onConfirm = {},
+                onDismiss = {},
+            )
+        }
+        val row = rule.onNodeWithText("Favorites").fetchSemanticsNode()
+        assertEquals(Role.Checkbox, row.config[SemanticsProperties.Role])
+        assertTrue(SemanticsProperties.ToggleableState in row.config)
+        assertEquals(1, rule.onAllNodes(isToggleable()).fetchSemanticsNodes().size)
+    }
+
+    @Test fun errorStateTitleIsAPoliteLiveRegion() {
+        rule.setContent { ErrorState(title = "Load failed", message = "Try again") }
+        rule.onNodeWithText("Load failed").assert(
+            SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite),
+        )
+    }
+
+    @Test fun compassCalibrationBannerIsAPoliteLiveRegion() {
+        rule.setContent {
+            CompassCalibrationBanner(accuracy = SensorManager.SENSOR_STATUS_ACCURACY_LOW)
+        }
+        val liveRegions =
+            rule
+                .onAllNodes(
+                    SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite),
+                ).fetchSemanticsNodes()
+        assertTrue(liveRegions.isNotEmpty(), "expected Polite live region on CompassCalibrationBanner")
     }
 }

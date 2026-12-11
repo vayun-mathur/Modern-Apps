@@ -228,14 +228,17 @@ fun TabbedPagerScaffold(
                 topBar = {
                     Column(Modifier.fillMaxWidth()) {
                         topBar()
-                        PrimaryTabRow(selectedTabIndex = pagerState.currentPage) {
-                            tabs.forEachIndexed { index, tab ->
-                                Tab(
-                                    selected = pagerState.currentPage == index,
-                                    onClick = { select(index) },
-                                    text = { Text(tab.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                                    icon = tab.icon,
-                                )
+                        if (tabs.isNotEmpty()) {
+                            val selectedTab = pagerState.currentPage.coerceIn(0, tabs.lastIndex)
+                            PrimaryTabRow(selectedTabIndex = selectedTab) {
+                                tabs.forEachIndexed { index, tab ->
+                                    Tab(
+                                        selected = selectedTab == index,
+                                        onClick = { select(index) },
+                                        text = { Text(tab.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                        icon = tab.icon,
+                                    )
+                                }
                             }
                         }
                     }

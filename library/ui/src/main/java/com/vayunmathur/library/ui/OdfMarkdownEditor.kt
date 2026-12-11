@@ -25,6 +25,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -172,7 +173,7 @@ private fun OdfMarkdownToolbar(
     val para = (doc.content.getOrNull(focusedPara) as? OdfContentBlock.Paragraph)?.paragraph
     val isNumbered = para?.style == ParagraphStyle.LIST_ITEM && para.listType == ListType.NUMBERED
     val isCheckbox = para?.style == ParagraphStyle.LIST_ITEM && para.listType == ListType.CHECKBOX
-    var headingMenu by remember { mutableStateOf(false) }
+    var headingMenu by rememberSaveable { mutableStateOf(false) }
 
     val formatter = remember(doc, selStart, selEnd) {
         MarkdownRunFormatter(state, doc, runStart, runEnd, selStart, selEnd, focusedPara)

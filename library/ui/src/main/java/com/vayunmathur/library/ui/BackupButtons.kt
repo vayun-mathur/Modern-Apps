@@ -1,5 +1,6 @@
 package com.vayunmathur.library.ui
 
+import android.content.ActivityNotFoundException
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -16,11 +17,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.util.AppMessages
@@ -60,10 +64,10 @@ fun BackupButtons(format: BackupFormat) {
     // callbacks below read the live value, not a composition-time snapshot.
     val busyState = remember { mutableStateOf(false) }
     val busy = busyState.value
-    var showPasswordDialog by remember { mutableStateOf<PasswordDialogAction?>(null) }
+    var showPasswordDialog by rememberSaveable { mutableStateOf<PasswordDialogAction?>(null) }
     var passwordText by remember { mutableStateOf("") }
-    var pendingExportUri by remember { mutableStateOf<android.net.Uri?>(null) }
-    var pendingImportUri by remember { mutableStateOf<android.net.Uri?>(null) }
+    var pendingExportUri by rememberSaveable { mutableStateOf<android.net.Uri?>(null) }
+    var pendingImportUri by rememberSaveable { mutableStateOf<android.net.Uri?>(null) }
 
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument(format.mimeType)
@@ -100,9 +104,16 @@ fun BackupButtons(format: BackupFormat) {
     }
 
     if (showPasswordDialog != null) {
+        val dialogTitle =
+            if (showPasswordDialog == PasswordDialogAction.EXPORT) {
+                stringResource(R.string.backup_dialog_title_export)
+            } else {
+                stringResource(R.string.backup_dialog_title_import)
+            }
         AlertDialog(
             onDismissRequest = { showPasswordDialog = null },
-            title = { Text(if (showPasswordDialog == PasswordDialogAction.EXPORT) stringResource(R.string.backup_dialog_title_export) else stringResource(R.string.backup_dialog_title_import)) },
+            modifier = Modifier.semantics { paneTitle = dialogTitle },
+            title = { Text(dialogTitle) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                     Text(stringResource(R.string.backup_password_prompt))
@@ -149,13 +160,21 @@ fun BackupButtons(format: BackupFormat) {
 
     Row {
         IconButton(
-            onClick = { if (!busy) exportLauncher.launch(format.defaultFileName) },
+            onClick = {
+                if (!busy) {
+                    launchDocumentPicker(context) { exportLauncher.launch(format.defaultFileName) }
+                }
+            },
             enabled = !busy,
         ) {
             IconBackup()
         }
         IconButton(
-            onClick = { if (!busy) importLauncher.launch(arrayOf(format.mimeType)) },
+            onClick = {
+                if (!busy) {
+                    launchDocumentPicker(context) { importLauncher.launch(arrayOf(format.mimeType)) }
+                }
+            },
             enabled = !busy,
         ) {
             IconRestore()
@@ -171,13 +190,38 @@ private enum class PasswordDialogAction { EXPORT, IMPORT }
 /** Long enough for the import message to be read before the process goes away. */
 private const val RESTART_DELAY_MS = 1500L
 
+private fun launchDocumentPicker(
+    context: android.content.Context,
+    launch: () -> Unit,
+) {
+    try {
+        launch()
+    } catch (e: ActivityNotFoundException) {
+        Log.status("BackupButtons", "No document picker available", e)
+        AppMessages.show(context.getString(R.string.no_app_found))
+    } catch (e: SecurityException) {
+        Log.status("BackupButtons", "Document picker launch denied", e)
+        AppMessages.show(context.getString(R.string.no_app_found))
+    }
+}
+
 private fun relaunch(context: android.content.Context) {
     context.packageManager.getLaunchIntentForPackage(context.packageName)?.let { intent ->
         intent.addFlags(
             android.content.Intent.FLAG_ACTIVITY_NEW_TASK or
                 android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK
         )
-        context.startActivity(intent)
+        try {
+            context.startActivity(intent)
+        } catch (e: ActivityNotFoundException) {
+            Log.error("BackupButtons", "Unable to relaunch after restore", e)
+            AppMessages.show(context.getString(R.string.no_app_found))
+            return
+        } catch (e: SecurityException) {
+            Log.error("BackupButtons", "Security denial relaunching after restore", e)
+            AppMessages.show(context.getString(R.string.no_app_found))
+            return
+        }
     }
     Runtime.getRuntime().exit(0)
 }

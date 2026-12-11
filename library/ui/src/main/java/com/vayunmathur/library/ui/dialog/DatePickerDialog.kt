@@ -75,7 +75,7 @@ fun <T: NavKey> DatePickerDialog(
         onDismissRequest = { backStack.pop() },
         confirmButton = {
             TextButton(onClick = {
-                val selectedMs = state.selectedDateMillis!!
+                val selectedMs = state.selectedDateMillis ?: return@TextButton
                 val result = Instant.fromEpochMilliseconds(selectedMs)
                     .toLocalDateTime(TimeZone.UTC).date
                 deliver(if (allowClear) DateSelection(result) else result)

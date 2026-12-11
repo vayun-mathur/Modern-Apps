@@ -3,7 +3,7 @@ package com.vayunmathur.library.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 
@@ -23,14 +23,16 @@ fun <T> MultiSelectDropdown(
     onApply: (List<T>) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var expanded by remember { mutableStateOf(false) }
-    var staged by remember { mutableStateOf(emptySet<T>()) }
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    var stagedIndices by rememberSaveable { mutableStateOf(emptyList<Int>()) }
+    val staged = stagedIndices.mapNotNull { options.getOrNull(it) }.toSet()
     DropdownTrigger(
         label = label,
         expanded = expanded,
         onExpandedChange = { open ->
             if (open) {
-                staged = selected.toSet()
+                val selSet = selected.toSet()
+                stagedIndices = options.indices.filter { options[it] in selSet }
             } else if (staged.isNotEmpty() && staged != selected.toSet()) {
                 onApply(options.filter { it in staged })
             }
@@ -38,10 +40,12 @@ fun <T> MultiSelectDropdown(
         },
         modifier = modifier,
     ) {
-        for (option in options) {
+        options.forEachIndexed { index, option ->
             CheckableDropdownMenuItem(
-                checked = option in staged,
-                onCheckedChange = { checked -> staged = if (checked) staged + option else staged - option },
+                checked = index in stagedIndices,
+                onCheckedChange = { checked ->
+                    stagedIndices = if (checked) (stagedIndices + index).distinct() else stagedIndices - index
+                },
                 text = { Text(itemLabel(option)) },
                 checkedLeadingIcon = { IconCheck() },
             )

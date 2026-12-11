@@ -2,7 +2,6 @@ package com.vayunmathur.library.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,18 +13,22 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 
@@ -314,8 +317,9 @@ class SettingsScope {
         onApply: (List<T>) -> Unit,
         enabled: Boolean = true,
     ) {
-        var expanded by remember { mutableStateOf(false) }
-        var staged by remember { mutableStateOf(emptySet<T>()) }
+        var expanded by rememberSaveable { mutableStateOf(false) }
+        var stagedIndices by rememberSaveable { mutableStateOf(emptyList<Int>()) }
+        val staged = stagedIndices.mapNotNull { options.getOrNull(it) }.toSet()
         Box {
             SettingsRow(
                 title = title,
@@ -323,7 +327,8 @@ class SettingsScope {
                     ?: selected.joinToString(", ") { label(it) }.ifEmpty { null },
                 enabled = enabled,
                 onClick = {
-                    staged = selected.toSet()
+                    val selSet = selected.toSet()
+                    stagedIndices = options.indices.filter { options[it] in selSet }
                     expanded = true
                 },
                 trailingContent = { IconArrowDropDown() },
@@ -334,11 +339,11 @@ class SettingsScope {
                     onApply(options.filter { it in staged })
                 }
             }) {
-                options.forEach { option ->
+                options.forEachIndexed { index, option ->
                     CheckableDropdownMenuItem(
-                        checked = option in staged,
+                        checked = index in stagedIndices,
                         onCheckedChange = { checked ->
-                            staged = if (checked) staged + option else staged - option
+                            stagedIndices = if (checked) (stagedIndices + index).distinct() else stagedIndices - index
                         },
                         text = { Text(label(option)) },
                         checkedLeadingIcon = { IconCheck() },
@@ -455,23 +460,36 @@ class SettingsScope {
             }
             FlowRow(
                 modifier = Modifier.padding(top = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                options.forEach { color ->
+                options.forEachIndexed { index, color ->
+                    val optionDesc = stringResource(R.string.color_choice_option_description, title, index + 1)
                     val ring = if (color == selected) {
                         Modifier.border(2.dp, MaterialTheme.colorScheme.primary, CircleShape)
                     } else {
                         Modifier
                     }
                     Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .then(ring)
-                            .clip(CircleShape)
-                            .background(color)
-                            .clickable(enabled = enabled) { onSelect(color) },
-                    )
+                        modifier =
+                            Modifier
+                                .size(48.dp)
+                                .selectable(
+                                    selected = color == selected,
+                                    enabled = enabled,
+                                    role = Role.RadioButton,
+                                    onClick = { onSelect(color) },
+                                ).semantics { contentDescription = optionDesc },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(
+                            Modifier
+                                .size(36.dp)
+                                .then(ring)
+                                .clip(CircleShape)
+                                .background(color),
+                        )
+                    }
                 }
             }
         }
@@ -504,7 +522,7 @@ class SettingsScope {
         enabled: Boolean = true,
         onConfirm: () -> Unit,
     ) {
-        var showConfirm by remember { mutableStateOf(false) }
+        var showConfirm by rememberSaveable { mutableStateOf(false) }
         SettingsRow(
             title = title,
             supportingText = description,

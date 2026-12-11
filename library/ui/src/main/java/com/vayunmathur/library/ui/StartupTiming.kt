@@ -36,6 +36,7 @@ class StartupMarks(private val clock: () -> Long) {
         return marks.mapValues { it.value - origin }
     }
 
+    /** Standard cold-start mark names recorded by the shared activity shells. */
     companion object {
         const val ACTIVITY_CREATE = "activityCreate"
         const val BEFORE_CONTENT = "beforeContent"
@@ -129,7 +130,10 @@ class FirstFrameGate {
                 if (fired) return
                 fired = true
                 // removeOnDrawListener is illegal inside onDraw; detach next frame.
-                view.post { view.viewTreeObserver.removeOnDrawListener(this) }
+                view.post {
+                    val vto = view.viewTreeObserver
+                    if (vto.isAlive) vto.removeOnDrawListener(this)
+                }
                 StartupTiming.onFirstFrame(activity)
                 // No reportFullyDrawn here: first frame is TTID, not TTFD.
                 // Apps signal fully-drawn via FullyDrawnWhen/SignalFullyDrawn

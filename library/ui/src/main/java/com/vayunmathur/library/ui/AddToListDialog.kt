@@ -1,19 +1,23 @@
 package com.vayunmathur.library.ui
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 
 /**
  * "Add to …" picker: a titled dialog listing [options] with a checkbox each,
@@ -54,11 +58,11 @@ fun <T> AddToListDialog(
     val checked = remember { mutableStateMapOf<Any, Boolean>() }
     fun isChecked(item: T) = checked[itemKey(item)] ?: initiallyChecked(item)
 
-    var newName by remember { mutableStateOf("") }
+    var newName by rememberSaveable { mutableStateOf("") }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        modifier = modifier,
+        modifier = modifier.semantics { paneTitle = title },
         title = { Text(title) },
         text = {
             Column {
@@ -70,10 +74,15 @@ fun <T> AddToListDialog(
                             trailingContent = {
                                 Checkbox(
                                     checked = itemChecked,
-                                    onCheckedChange = { checked[itemKey(item)] = it },
+                                    onCheckedChange = null,
                                 )
                             },
-                            modifier = Modifier.clickable { checked[itemKey(item)] = !itemChecked },
+                            modifier =
+                                Modifier.toggleable(
+                                    value = itemChecked,
+                                    role = Role.Checkbox,
+                                    onValueChange = { checked[itemKey(item)] = it },
+                                ),
                         )
                     }
                 }

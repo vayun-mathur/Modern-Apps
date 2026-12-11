@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
@@ -63,6 +64,10 @@ fun SwipeActionsBox(
     val scope = rememberCoroutineScope()
     var offsetX by remember { mutableFloatStateOf(0f) }
     var widthPx by remember { mutableFloatStateOf(0f) }
+    val currentOnStartToEnd by rememberUpdatedState(onStartToEnd)
+    val currentOnEndToStart by rememberUpdatedState(onEndToStart)
+    val currentHorizontalBias by rememberUpdatedState(horizontalBias)
+    val currentThresholdFraction by rememberUpdatedState(thresholdFraction)
 
     Box(
         modifier
@@ -96,7 +101,7 @@ fun SwipeActionsBox(
                             // Vertical wins once past slop -> let the parent list scroll.
                             if (abs(totalDy) > touchSlop && abs(totalDy) >= abs(totalDx)) break
                             // Claim only when the drag is clearly horizontal.
-                            if (abs(totalDx) > touchSlop && abs(totalDx) > abs(totalDy) * horizontalBias) {
+                            if (abs(totalDx) > touchSlop && abs(totalDx) > abs(totalDy) * currentHorizontalBias) {
                                 claimed = true
                             }
                         }
@@ -110,14 +115,14 @@ fun SwipeActionsBox(
                         }
                     }
                     if (claimed) {
-                        val threshold = widthPx * thresholdFraction
+                        val threshold = widthPx * currentThresholdFraction
                         when {
                             offsetX <= -threshold && enableEndToStart -> {
-                                onEndToStart()
+                                currentOnEndToStart()
                                 scope.launch { animate(offsetX, -widthPx) { v, _ -> offsetX = v } }
                             }
                             offsetX >= threshold && enableStartToEnd -> {
-                                onStartToEnd()
+                                currentOnStartToEnd()
                                 scope.launch { animate(offsetX, 0f) { v, _ -> offsetX = v } }
                             }
                             else -> scope.launch { animate(offsetX, 0f) { v, _ -> offsetX = v } }

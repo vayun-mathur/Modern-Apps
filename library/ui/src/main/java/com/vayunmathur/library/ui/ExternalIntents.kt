@@ -9,6 +9,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.core.content.getSystemService
 import androidx.core.net.toUri
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.util.AppMessages
 
 /**
@@ -47,7 +48,12 @@ object ExternalIntents {
             }
             context.startActivity(toStart)
             true
-        } catch (_: ActivityNotFoundException) {
+        } catch (e: ActivityNotFoundException) {
+            Log.status("ExternalIntents", "No activity found for intent: ${intent.action}", e)
+            AppMessages.show(failureMessage ?: context.getString(R.string.no_app_found))
+            false
+        } catch (e: SecurityException) {
+            Log.status("ExternalIntents", "Security denial launching intent: ${intent.action}", e)
             AppMessages.show(failureMessage ?: context.getString(R.string.no_app_found))
             false
         }

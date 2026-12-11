@@ -4,9 +4,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.library.ui.DropdownMenu
@@ -44,9 +46,15 @@ fun <T> GameModeChooser(
     menuLabel: @Composable (T) -> String = label,
     textStyle: TextStyle = MaterialTheme.typography.titleLarge,
 ) {
-    var expanded by remember { mutableStateOf(false) }
+    var expanded by rememberSaveable { mutableStateOf(false) }
     Box(modifier) {
-        TextButton(onClick = { expanded = true }) {
+        TextButton(
+            onClick = { expanded = true },
+            modifier =
+                Modifier.semantics {
+                    stateDescription = if (expanded) "Expanded" else "Collapsed"
+                },
+        ) {
             Text(
                 text = label(selected),
                 style = textStyle,

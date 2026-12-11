@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.CardDefaults
@@ -42,7 +43,7 @@ fun DailyChallengeCard(
     modifier: Modifier = Modifier,
 ) {
     Card(
-        modifier.clickable { onOpen() },
+        modifier.clickable(role = Role.Button) { onOpen() },
         colors = CardDefaults.cardColors(MaterialTheme.colorScheme.primaryContainer),
     ) {
         Row(

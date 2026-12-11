@@ -22,8 +22,9 @@ import android.provider.Settings
  */
 object SpecialAccess {
 
-    private fun Context.launch(intent: Intent) =
-        startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    private fun Context.launch(intent: Intent) {
+        ExternalIntents.launch(this, intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
 
     private fun packageUri(context: Context) =
         Uri.fromParts("package", context.packageName, null)

@@ -1,6 +1,8 @@
 package com.vayunmathur.library.ui
 
 import android.Manifest
+import android.content.ActivityNotFoundException
+import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,7 +27,10 @@ import androidx.health.connect.client.PermissionController
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.library.ui.R as LibraryUiR
+import kotlinx.coroutines.CancellationException
 
 /**
  * The single consolidated initial-permission gate.
@@ -79,17 +84,7 @@ fun AppPermissionsGate(
     var healthProbed by remember(spec) { mutableStateOf(healthRequirements.isEmpty()) }
     LaunchedEffect(spec, resumeEpoch) {
         if (healthRequirements.isNotEmpty()) {
-            healthProbed = try {
-                val client = HealthConnectClient.getOrCreate(context)
-                HealthConnectGrantCache.granted =
-                    client.permissionController.getGrantedPermissions()
-                true
-            } catch (_: Exception) {
-                // Health Connect missing/broken: keep the last known grants (usually
-                // null, i.e. not granted) so the wall explains the state instead of
-                // crashing or silently passing.
-                true
-            }
+            healthProbed = probeHealthConnectGrants(context)
         }
     }
 
@@ -205,10 +200,21 @@ private fun RequirementRow(
                 }
                 // Refusals surface on the next resume probe; nothing cached here.
             }
+            val noAppMessage = stringResource(LibraryUiR.string.no_app_found)
             GateRow(
                 nameRes = LibraryUiR.string.permission_name_health_connect,
                 purposeRes = LibraryUiR.string.permission_purpose_health_connect,
-                onRequest = { launcher.launch(requirement.permissions) },
+                onRequest = {
+                    try {
+                        launcher.launch(requirement.permissions)
+                    } catch (e: ActivityNotFoundException) {
+                        Log.status("AppPermissionsGate", "Health Connect activity not found", e)
+                        AppMessages.show(noAppMessage)
+                    } catch (e: SecurityException) {
+                        Log.status("AppPermissionsGate", "Health Connect launch denied", e)
+                        AppMessages.show(noAppMessage)
+                    }
+                },
             )
         }
     }
@@ -408,3 +414,21 @@ private fun runtimeLabels(permissions: Array<String>): Pair<String, String> {
     }
     return names.joinToString(", ") to purposes.joinToString(", ")
 }
+
+// Broad catch is deliberate: Health Connect IPC can fail with IllegalStateException,
+// SecurityException, RemoteException, or OEM runtime errors when missing/unavailable.
+@Suppress("TooGenericExceptionCaught")
+private suspend fun probeHealthConnectGrants(context: Context): Boolean =
+    try {
+        val client = HealthConnectClient.getOrCreate(context)
+        HealthConnectGrantCache.granted = client.permissionController.getGrantedPermissions()
+        true
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        // Health Connect missing/broken: keep the last known grants (usually
+        // null, i.e. not granted) so the wall explains the state instead of
+        // crashing or silently passing.
+        Log.status("AppPermissionsGate", "Health Connect grant probe failed", e)
+        true
+    }

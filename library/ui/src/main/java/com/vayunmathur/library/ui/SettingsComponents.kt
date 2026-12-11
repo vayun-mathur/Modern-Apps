@@ -14,12 +14,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.util.sharedText
 
@@ -54,7 +56,10 @@ fun SettingsSection(
                 title,
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp),
+                modifier =
+                    Modifier
+                        .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp)
+                        .semantics { heading() },
             )
         }
         content()
@@ -173,7 +178,7 @@ fun ResetDefaultsRow(
     supportingText: String? = null,
     enabled: Boolean = true,
 ) {
-    var showConfirm by remember { mutableStateOf(false) }
+    var showConfirm by rememberSaveable { mutableStateOf(false) }
     SettingsRow(
         title = stringResource(R.string.reset),
         modifier = modifier,
@@ -228,7 +233,7 @@ fun <T> SettingsSelectRow(
     enabled: Boolean = true,
     leadingContent: @Composable (() -> Unit)? = null,
 ) {
-    var expanded by remember { mutableStateOf(false) }
+    var expanded by rememberSaveable { mutableStateOf(false) }
     Box {
         SettingsRow(
             title = title,
@@ -275,7 +280,7 @@ fun <T> SettingsExposedSelectRow(
     itemSupporting: ((T) -> String?)? = null,
     enabled: Boolean = true,
 ) {
-    var expanded by remember { mutableStateOf(false) }
+    var expanded by rememberSaveable { mutableStateOf(false) }
     ExposedDropdownMenuBox(
         expanded = expanded,
         onExpandedChange = { if (enabled) expanded = it },

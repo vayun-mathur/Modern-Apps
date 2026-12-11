@@ -5,6 +5,7 @@ import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -215,6 +216,12 @@ fun Modifier.reorderDragHandle(
 ): Modifier = composed {
     val scope = rememberCoroutineScope()
     var scrollJob by remember { mutableStateOf<Job?>(null) }
+    DisposableEffect(reorderState, key) {
+        onDispose {
+            scrollJob?.cancel()
+            scrollJob = null
+        }
+    }
     pointerInput(key) {
         detectDragGestures(
             onDragStart = {

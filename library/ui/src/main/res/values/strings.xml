@@ -365,4 +365,6 @@
     <string name="friendly_error_generic">Something went wrong.</string>
     <!-- Shared library: UI - StateScreens/ErrorState: small correlation id under a throwable-backed error, quoted in user reports to find the log line. %1$s = 8-char hex id from Log.errorWithId, e.g. 3f9a1c07 -->
     <string name="error_id_format">Error ID: <xliff:g id="error_id" example="3f9a1c07">%1$s</xliff:g></string>
+    <!-- Shared library: UI - SettingsPage/ColorChoice: TalkBack content description for a colour swatch option. %1$s = setting title, %2$d = 1-based option index -->
+    <string name="color_choice_option_description"><xliff:g id="title" example="Accent color">%1$s</xliff:g>, option <xliff:g id="index" example="1">%2$d</xliff:g></string>
 </resources>

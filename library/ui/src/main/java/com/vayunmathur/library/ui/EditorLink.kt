@@ -15,11 +15,13 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 
@@ -51,18 +53,20 @@ fun LinkDialog(
     onDismiss: () -> Unit,
     onUnlink: (() -> Unit)? = null,
 ) {
-    var text by remember(context) { mutableStateOf(context.text) }
-    var url by remember(context) { mutableStateOf(context.url) }
+    var text by rememberSaveable(context.editing, context.text, context.url) { mutableStateOf(context.text) }
+    var url by rememberSaveable(context.editing, context.text, context.url) { mutableStateOf(context.url) }
     val uriHandler = LocalUriHandler.current
+    val dialogTitle =
+        if (context.editing) {
+            stringResource(R.string.link_dialog_title_edit)
+        } else {
+            stringResource(R.string.link_dialog_title_insert)
+        }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = {
-            Text(
-                if (context.editing) stringResource(R.string.link_dialog_title_edit)
-                else stringResource(R.string.link_dialog_title_insert),
-            )
-        },
+        modifier = Modifier.semantics { paneTitle = dialogTitle },
+        title = { Text(dialogTitle) },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 OutlinedTextField(

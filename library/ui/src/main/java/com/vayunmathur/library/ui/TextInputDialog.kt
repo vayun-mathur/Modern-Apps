@@ -7,9 +7,11 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 
 /**
  * The name-something dialog: a title, one text field, and confirm/dismiss
@@ -35,10 +37,10 @@ fun TextInputDialog(
     dismissLabel: String? = null,
     confirmEnabled: (String) -> Boolean = { true },
 ) {
-    var value by remember { mutableStateOf(initialValue) }
+    var value by rememberSaveable(initialValue) { mutableStateOf(initialValue) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        modifier = modifier,
+        modifier = modifier.semantics { paneTitle = title },
         title = { Text(title) },
         text = {
             OutlinedTextField(

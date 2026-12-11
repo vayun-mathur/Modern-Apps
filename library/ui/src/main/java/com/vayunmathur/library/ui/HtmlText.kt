@@ -14,7 +14,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.viewinterop.AndroidView
+import com.vayunmathur.library.log.Log
 import java.io.File
+import java.io.IOException
 
 /**
  * Renders an HTML fragment (an email body, typically) in a [WebView].
@@ -178,7 +180,11 @@ private class HtmlTextWebViewClient : WebViewClient() {
 
         return try {
             WebResourceResponse(guessMimeType(file), "utf-8", file.inputStream())
-        } catch (_: Exception) {
+        } catch (e: IOException) {
+            Log.status("HtmlText", "Failed to open cid attachment: ${file.name}", e)
+            if (blockRemote) emptyResponse() else null
+        } catch (e: SecurityException) {
+            Log.status("HtmlText", "Security denial opening cid attachment: ${file.name}", e)
             if (blockRemote) emptyResponse() else null
         }
     }

@@ -266,16 +266,22 @@ fun tryToggleCheckbox(offset: Int, value: TextFieldValue): TextFieldValue? {
     val lineStart = text.lastIndexOf('\n', (offset - 1).coerceAtLeast(0)) + 1
     val lineEnd = text.indexOf('\n', offset).let { if (it == -1) text.length else it }
     val match = checkboxPattern.find(text.substring(lineStart, lineEnd)) ?: return null
-    val bracketOffset = lineStart + match.groups[1]!!.value.length
+    val prefixGroup = match.groups[1] ?: return null
+    val checkGroup = match.groups[2] ?: return null
+    val bracketOffset = lineStart + prefixGroup.value.length
     if (offset > bracketOffset + 3) return null
-    val newChar = if (match.groups[2]!!.value.lowercase() == "x") " " else "x"
+    val newChar = if (checkGroup.value.lowercase() == "x") " " else "x"
     val newText = text.substring(0, bracketOffset + 1) + newChar + text.substring(bracketOffset + 2)
     return value.copy(text = newText, selection = TextRange(offset))
 }
 
 fun findCheckboxPositions(text: String): List<Pair<Int, Boolean>> =
-    Regex("(?m)^(\\s*- )\\[([ xX])] ").findAll(text).map { match ->
-        val bracketOffset = match.groups[1]!!.range.last + 1
-        val isChecked = match.groups[2]!!.value.lowercase() == "x"
-        bracketOffset to isChecked
-    }.toList()
+    Regex("(?m)^(\\s*- )\\[([ xX])] ")
+        .findAll(text)
+        .mapNotNull { match ->
+            val prefixGroup = match.groups[1] ?: return@mapNotNull null
+            val checkGroup = match.groups[2] ?: return@mapNotNull null
+            val bracketOffset = prefixGroup.range.last + 1
+            val isChecked = checkGroup.value.lowercase() == "x"
+            bracketOffset to isChecked
+        }.toList()

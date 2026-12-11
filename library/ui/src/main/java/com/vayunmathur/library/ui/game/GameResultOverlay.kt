@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -123,6 +124,7 @@ fun GameResultOverlay(
                 contentAlignment = Alignment.Center,
             ) {
                 Surface(
+                    modifier = Modifier.widthIn(max = RESULT_CARD_MAX_WIDTH),
                     shape = MaterialTheme.shapes.extraLarge,
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 ) {
@@ -212,6 +214,9 @@ private const val SCRIM_ALPHA = 0.7f
 
 /** Lifts the board-view bar off a board that may be any colour under it. */
 private val BAR_ELEVATION = 6.dp
+
+/** Caps the result card width on tablets/desktops so buttons do not span the whole window. */
+private val RESULT_CARD_MAX_WIDTH = 420.dp
 
 /** The bar sits on the bottom edge, so it keeps clear of the navigation bar and any side cutout. */
 private val BarInsetSides = WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal

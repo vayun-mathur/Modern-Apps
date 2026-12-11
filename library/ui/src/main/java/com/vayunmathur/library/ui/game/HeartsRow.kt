@@ -29,13 +29,14 @@ fun HeartsRow(
     total: Int,
     modifier: Modifier = Modifier,
 ) {
-    val safe = remaining.coerceIn(0, total)
+    val safeTotal = total.coerceAtLeast(0)
+    val safe = remaining.coerceIn(0, safeTotal)
     val description = pluralStringResource(R.plurals.game_hearts_left, safe, safe)
     Row(
         modifier.clearAndSetSemantics { contentDescription = description },
         horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
     ) {
-        repeat(total) { index ->
+        repeat(safeTotal) { index ->
             IconFavorite(
                 Modifier.size(HeartSize),
                 tint = if (index >= safe) MaterialTheme.colorScheme.surfaceContainerHighest

@@ -67,11 +67,12 @@ fun PermissionWall(
 
 /** Opens this app's entry in system settings, for permanently denied permissions. */
 fun openAppSettings(context: Context) {
-    context.startActivity(
+    ExternalIntents.launch(
+        context,
         Intent(
             Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
             Uri.fromParts("package", context.packageName, null),
-        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
     )
 }
 

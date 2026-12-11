@@ -9,11 +9,13 @@ import androidx.compose.material3.TimePicker
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 
 /**
  * The opt-in daily-puzzle reminder rows: a toggle, and the time it fires.
@@ -31,7 +33,7 @@ fun DailyReminderSettingsSection(
     onEnabledChange: (Boolean) -> Unit,
     onTimeChange: (Int, Int) -> Unit,
 ) {
-    var showTimePicker by remember { mutableStateOf(false) }
+    var showTimePicker by rememberSaveable { mutableStateOf(false) }
 
     SettingsSection(title = stringResource(R.string.settings_reminders)) {
         SettingsSwitchRow(
@@ -50,9 +52,11 @@ fun DailyReminderSettingsSection(
 
     if (showTimePicker) {
         val timeState = rememberTimePickerState(initialHour = hour, initialMinute = minute)
+        val pickerTitle = stringResource(R.string.setting_daily_reminder_time)
         AlertDialog(
             onDismissRequest = { showTimePicker = false },
-            title = { Text(stringResource(R.string.setting_daily_reminder_time)) },
+            modifier = Modifier.semantics { paneTitle = pickerTitle },
+            title = { Text(pickerTitle) },
             text = {
                 Box(
                     modifier = Modifier

@@ -105,14 +105,16 @@ fun <T : NavKey> SwipeRouteHost(
             if (showChrome(current)) {
                 Column(Modifier.fillMaxWidth()) {
                     topBar()
-                    PrimaryTabRow(selectedTabIndex = selectedIndex.coerceAtLeast(0)) {
-                        tabs.forEach { tab ->
-                            Tab(
-                                selected = tab.route == effectiveSelected,
-                                onClick = { backStack.navigateToSibling(routes, tab.route) },
-                                text = { Text(tab.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                                icon = tab.icon,
-                            )
+                    if (tabs.isNotEmpty()) {
+                        PrimaryTabRow(selectedTabIndex = selectedIndex.coerceIn(0, tabs.lastIndex)) {
+                            tabs.forEach { tab ->
+                                Tab(
+                                    selected = tab.route == effectiveSelected,
+                                    onClick = { backStack.navigateToSibling(routes, tab.route) },
+                                    text = { Text(tab.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                    icon = tab.icon,
+                                )
+                            }
                         }
                     }
                 }

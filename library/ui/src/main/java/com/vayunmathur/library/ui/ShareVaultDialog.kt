@@ -16,14 +16,17 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -69,18 +72,19 @@ fun ShareVaultDialog(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var recipient by remember { mutableStateOf("") }
-    var role by remember(roles) { mutableStateOf(roles.firstOrNull().orEmpty()) }
-    var roleMenu by remember { mutableStateOf(false) }
+    var recipient by rememberSaveable { mutableStateOf("") }
+    var role by rememberSaveable(roles) { mutableStateOf(roles.firstOrNull().orEmpty()) }
+    var roleMenu by rememberSaveable { mutableStateOf(false) }
     val clipboard = LocalClipboard.current
     val messenger = rememberMessenger()
     val scope = rememberCoroutineScope()
     val copiedText = stringResource(UiR.string.share_vault_device_copied)
+    val dialogTitle = stringResource(UiR.string.share_vault_title)
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        modifier = modifier,
-        title = { Text(stringResource(UiR.string.share_vault_title)) },
+        modifier = modifier.semantics { paneTitle = dialogTitle },
+        title = { Text(dialogTitle) },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 Text(
@@ -221,7 +225,11 @@ private fun ShareLinkRow(shareLink: String, onShareLink: () -> Unit) {
 @Composable
 private fun ShareVaultMembersList(members: List<VaultMember>, deviceId: String) {
     if (members.isEmpty()) return
-    Text(stringResource(UiR.string.share_vault_members), style = MaterialTheme.typography.labelMedium)
+    Text(
+        stringResource(UiR.string.share_vault_members),
+        style = MaterialTheme.typography.labelMedium,
+        modifier = Modifier.semantics { heading() },
+    )
     members.forEach { member ->
         ListItem(
             content = {
@@ -253,7 +261,11 @@ private fun ShareVaultRequestsList(
 ) {
     if (requests.isEmpty()) return
     Spacer(Modifier.height(8.dp))
-    Text(stringResource(UiR.string.share_vault_requests), style = MaterialTheme.typography.labelMedium)
+    Text(
+        stringResource(UiR.string.share_vault_requests),
+        style = MaterialTheme.typography.labelMedium,
+        modifier = Modifier.semantics { heading() },
+    )
     requests.forEach { request ->
         Card(Modifier.fillMaxWidth()) {
             Column(

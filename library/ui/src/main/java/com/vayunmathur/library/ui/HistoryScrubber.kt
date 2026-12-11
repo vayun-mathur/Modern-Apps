@@ -12,12 +12,14 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -118,9 +120,25 @@ fun rememberHistoryScrubberState(
     initialNowMode: Boolean = true,
     timeZone: TimeZone = TimeZone.currentSystemDefault(),
     disallowFuture: Boolean = false,
-): HistoryScrubberState = remember {
-    HistoryScrubberState(timeZone, initialInstant, initialNowMode, disallowFuture)
-}
+): HistoryScrubberState =
+    rememberSaveable(
+        timeZone.id,
+        disallowFuture,
+        saver =
+            listSaver(
+                save = { listOf(it.instant.toEpochMilliseconds(), it.nowMode) },
+                restore = { saved ->
+                    HistoryScrubberState(
+                        timeZone = timeZone,
+                        initialInstant = Instant.fromEpochMilliseconds(saved[0] as Long),
+                        initialNowMode = saved[1] as Boolean,
+                        disallowFuture = disallowFuture,
+                    )
+                },
+            ),
+    ) {
+        HistoryScrubberState(timeZone, initialInstant, initialNowMode, disallowFuture)
+    }
 
 @Composable
 fun RowScope.HistoryStepButton(label: String, onClick: () -> Unit) {
@@ -163,6 +181,7 @@ fun BoxScope.HistoryScrubberCard(
 
     Card(
         modifier.align(Alignment.BottomCenter)
+            .widthIn(max = DesktopContentMaxWidth)
             .fillMaxWidth()
             .navigationBarsPadding()
             .padding(horizontal = 12.dp, vertical = 8.dp)
@@ -176,7 +195,11 @@ fun BoxScope.HistoryScrubberCard(
                     value = state.secondOfDay.toFloat(),
                     onValueChange = { state.setSecondOfDay(it.roundToInt()) },
                     valueRange = 0f..86_399f,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
+                    valueFormatter = { sec ->
+                        val clamped = sec.roundToInt().coerceIn(0, 86_399)
+                        DateString.timeSeconds(LocalTime.fromSecondOfDay(clamped), is24Hour)
+                    },
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
