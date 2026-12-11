@@ -75,7 +75,11 @@ object MimeParser {
         val root = parsePart(rfc822Bytes, "")
         val triple = collectBodyAndAttachments(root, uid, accountEmail, folderName)
         if (context != null) {
-            try { extractCidMapInternal(context, root, uid) } catch (_: Exception) {}
+            try {
+                extractCidMapInternal(context, root, uid)
+            } catch (ignored: Exception) {
+                Log.debug(TAG, "extractCidMapInternal failed UID $uid: ${ignored.message}")
+            }
         }
         return triple
     }
@@ -268,7 +272,9 @@ object MimeParser {
                     if (!out.exists()) out.writeBytes(part.decodedBytes)
                     cidMap[cid] = out
                 }
-            } catch (_: Exception) {}
+            } catch (ignored: Exception) {
+                Log.debug(TAG, "EML inline image cache failed for $cid: ${ignored.message}")
+            }
             return true
         }
 
@@ -357,7 +363,11 @@ object MimeParser {
             val dirCanonical = try { dir.canonicalFile } catch (_: Exception) { return }
             if (try { outFile.parentFile?.canonicalFile != dirCanonical } catch (_: Exception) { true }) return
             if (!outFile.exists()) {
-                try { outFile.writeBytes(part.decodedBytes) } catch (_: Exception) {}
+                try {
+                    outFile.writeBytes(part.decodedBytes)
+                } catch (ignored: Exception) {
+                    Log.debug(TAG, "CID cache write failed for $cid: ${ignored.message}")
+                }
             }
             if (outFile.exists()) {
                 map[cid] = outFile
@@ -366,7 +376,9 @@ object MimeParser {
                     if (metaFile.parentFile?.canonicalFile == dirCanonical) {
                         metaFile.writeText("$cid\n${outFile.name}")
                     }
-                } catch (_: Exception) {}
+                } catch (ignored: Exception) {
+                    Log.debug(TAG, "CID meta write failed for $cid: ${ignored.message}")
+                }
             }
         }
 
@@ -379,7 +391,9 @@ object MimeParser {
         fun reconcileMetas() {
             try {
                 dir.listFiles { f -> f.name.endsWith(".meta") }?.forEach { reconcileOne(it) }
-            } catch (_: Exception) {}
+            } catch (ignored: Exception) {
+                Log.debug(TAG, "CID meta reconciliation failed: ${ignored.message}")
+            }
         }
 
         private fun reconcileOne(meta: File) {

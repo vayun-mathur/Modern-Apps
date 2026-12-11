@@ -491,9 +491,12 @@ class RawImapConnection(
     }
 
     override fun close() {
-        try { input?.close() } catch (_: Exception) {}
-        try { output?.close() } catch (_: Exception) {}
-        try { sslSocket?.close() } catch (_: Exception) {}
-        try { socket?.close() } catch (_: Exception) {}
+        listOf<AutoCloseable?>(input, output, sslSocket, socket).forEach { resource ->
+            try {
+                resource?.close()
+            } catch (e: IOException) {
+                Log.debug(TAG, "close failed: ${e.message}")
+            }
+        }
     }
 }

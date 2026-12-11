@@ -25,8 +25,9 @@ import com.vayunmathur.library.ui.FilterChip
 import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.Text
 import android.content.Context
-import android.content.Intent
-import androidx.core.net.toUri
+import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.ui.ExternalIntents
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -56,13 +57,24 @@ internal suspend fun testAndPersistAccount(
     val loginUser = username.ifBlank { email }
     try {
         EmailManager().fetchFolders(server = imap, user = loginUser, auth = EmailManager.AuthType.Password(password), accountEmail = email)
+    } catch (cancelled: CancellationException) {
+        throw cancelled
     } catch (ignored: Exception) {
+        Log.status("AddAccount", "Connection test failed for ${imap.host}:${imap.port}: ${ignored.message}", ignored)
         val msg = ignored.message?.lowercase() ?: ""
-        val isAuth = ignored is com.vayunmathur.email.network.imap.ImapAuthException || msg.contains("auth") && (msg.contains("failed") || msg.contains("invalid") || msg.contains("no") || msg.contains("login"))
+        val isAuth = ignored is com.vayunmathur.email.network.imap.ImapAuthException ||
+            msg.contains("auth") && (msg.contains("failed") || msg.contains("invalid") || msg.contains("no") || msg.contains("login"))
         if (isAuth) return@withContext "Authentication failed — check your email and app password."
         return@withContext "Couldn't reach ${imap.host}:${imap.port} — ${ignored.javaClass.simpleName}: ${ignored.message ?: "unknown"}"
     }
-    val (cipher, iv) = try { CredentialCrypto.encrypt(password) } catch (ignored: Exception) { return@withContext "Couldn't store password: ${ignored.message}" }
+    val (cipher, iv) = try {
+        CredentialCrypto.encrypt(password)
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (ignored: Exception) {
+        Log.status("AddAccount", "CredentialCrypto.encrypt failed: ${ignored.message}", ignored)
+        return@withContext "Couldn't store password: ${ignored.message}"
+    }
     val account = EmailAccount(
         email = email,
         username = username,
@@ -86,7 +98,5 @@ internal suspend fun testAndPersistAccount(
 }
 
 internal fun openUrl(context: Context, url: String) {
-    runCatching {
-        context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
-    }
+    ExternalIntents.openUrl(context, url)
 }

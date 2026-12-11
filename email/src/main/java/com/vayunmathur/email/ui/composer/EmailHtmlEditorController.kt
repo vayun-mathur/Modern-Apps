@@ -11,6 +11,7 @@ import android.text.Spanned
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.core.graphics.drawable.toDrawable
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.HtmlEditorController
 
 /**
@@ -205,7 +206,8 @@ class EmailHtmlEditorController(
                 context.contentResolver.openInputStream(uri)?.use { input ->
                     BitmapFactory.decodeStream(input, null, opts)
                 }
-            } catch (_: Exception) {
+            } catch (ignored: Exception) {
+                Log.status("EmailHtmlEditor", "decodeSampledBitmap failed for $uri: ${ignored.message}", ignored)
                 null
             }
         }

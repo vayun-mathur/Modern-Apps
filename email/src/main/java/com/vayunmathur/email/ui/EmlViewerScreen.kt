@@ -28,16 +28,17 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.library.log.Log
-import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
-import com.vayunmathur.library.ui.HorizontalDivider
+import com.vayunmathur.library.ui.ExternalIntents
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
+import com.vayunmathur.library.util.AppMessages
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -118,43 +119,46 @@ fun EmlViewerScreen(
             }
         },
     ) { padding ->
-        when {
-            error != null -> {
-                Box(modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp), contentAlignment = Alignment.Center) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(stringResource(R.string.couldn_t_open_this_eml_file), style = MaterialTheme.typography.titleMedium)
-                        Spacer(Modifier.height(8.dp))
-                        Text(error ?: stringResource(R.string.unknown_error), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-                        Spacer(Modifier.height(16.dp))
-                        OutlinedButton(onClick = {
-                            scope.launch {
-                                loading = true; error = null; parsed = null
-                                // Same publication rule as the initial load: parse on
-                                // IO, publish all state together on Main.
-                                val result = withContext(Dispatchers.IO) {
-                                    runCatching { EmlUtils.parseEml(context, uriString.toUri()) }
+        DesktopMaxWidthContainer(Modifier.padding(padding)) {
+            val parsedEml = parsed
+            when {
+                error != null -> {
+                    Box(modifier = Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.Center) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(stringResource(R.string.couldn_t_open_this_eml_file), style = MaterialTheme.typography.titleMedium)
+                            Spacer(Modifier.height(8.dp))
+                            Text(error ?: stringResource(R.string.unknown_error), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                            Spacer(Modifier.height(16.dp))
+                            OutlinedButton(onClick = {
+                                scope.launch {
+                                    loading = true
+                                    error = null
+                                    parsed = null
+                                    // Same publication rule as the initial load: parse on
+                                    // IO, publish all state together on Main.
+                                    val result = withContext(Dispatchers.IO) {
+                                        runCatching { EmlUtils.parseEml(context, uriString.toUri()) }
+                                    }
+                                    withContext(Dispatchers.Main) {
+                                        result.onSuccess { parsed = it }
+                                        result.onFailure { error = it.message ?: it.javaClass.simpleName }
+                                        loading = false
+                                    }
                                 }
-                                withContext(Dispatchers.Main) {
-                                    result.onSuccess { parsed = it }
-                                    result.onFailure { error = it.message ?: it.javaClass.simpleName }
-                                    loading = false
-                                }
-                            }
-                        }) { Text(stringResource(R.string.retry)) }
+                            }) { Text(stringResource(R.string.retry)) }
+                        }
                     }
                 }
-            }
-            loading || parsed == null -> {
-                // Content stays composed under the scaffold's top indicator:
-                // empty placeholder until the parse lands, never parsed!!.
-                Box(modifier = Modifier.fillMaxSize().padding(padding))
-            }
-            else -> {
-                EmlViewerContent(
-                    parsed = parsed!!,
-                    onComposeForward = onComposeForward,
-                    modifier = Modifier.padding(padding),
-                )
+                loading || parsedEml == null -> {
+                    // Content stays composed under the scaffold's top indicator:
+                    // empty placeholder until the parse lands.
+                    Box(modifier = Modifier.fillMaxSize())
+                }
+                else -> {
+                    EmlViewerContent(
+                        parsed = parsedEml,
+                    )
+                }
             }
         }
     }
@@ -195,6 +199,7 @@ internal fun EmlAttachments(attachments: List<EmlAttachment>) {
 @Composable
 private fun EmlAttachmentItem(attachment: EmlAttachment) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val cannotOpenMsg = stringResource(R.string.no_app_can_open_this_file)
     var opening by remember(attachment.fileName) { mutableStateOf(false) }
 
@@ -209,9 +214,23 @@ private fun EmlAttachmentItem(attachment: EmlAttachment) {
         TextButton(
             onClick = {
                 opening = true
-                openEmlAttachment(context, attachment) { success ->
-                    opening = false
-                    if (!success) AppMessages.show(cannotOpenMsg)
+                scope.launch {
+                    val intent = withContext(Dispatchers.IO) {
+                        prepareEmlAttachmentIntent(context, attachment)
+                    }
+                    withContext(Dispatchers.Main) {
+                        opening = false
+                        if (intent == null) {
+                            AppMessages.show(cannotOpenMsg)
+                        } else {
+                            try {
+                                ExternalIntents.launch(context, Intent.createChooser(intent, null), cannotOpenMsg)
+                            } catch (e: SecurityException) {
+                                Log.status("EmlViewer", "open attachment chooser failed: ${e.message}", e)
+                                AppMessages.show(cannotOpenMsg)
+                            }
+                        }
+                    }
                 }
             },
             enabled = !opening,
@@ -221,29 +240,28 @@ private fun EmlAttachmentItem(attachment: EmlAttachment) {
     }
 }
 
-private fun openEmlAttachment(context: Context, att: EmlAttachment, onResult: (Boolean) -> Unit = {}) {
-    try {
+private fun prepareEmlAttachmentIntent(context: Context, att: EmlAttachment): Intent? {
+    return try {
         val dir = File(context.cacheDir, "eml_attachments").also { it.mkdirs() }
         val safeName = com.vayunmathur.email.network.imap.MimeParser.sanitizeFilename(att.fileName).take(80)
         val file = File(dir, safeName)
-        if (file.parentFile?.canonicalFile != dir.canonicalFile) {
-            onResult(false)
-            return
-        }
+        if (file.parentFile?.canonicalFile != dir.canonicalFile) return null
         FileOutputStream(file).use { it.write(att.bytes) }
         val contentUri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
         val mime = att.mimeType.ifBlank { "*/*" }
-        val intent = Intent(Intent.ACTION_VIEW).apply {
+        Intent(Intent.ACTION_VIEW).apply {
             setDataAndType(contentUri, mime)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        try {
-            context.startActivity(Intent.createChooser(intent, null))
-            onResult(true)
-        } catch (_: Exception) { onResult(false) }
-    } catch (ignored: Exception) {
-        Log.status("EmlViewer", "open attachment failed: ${ignored.message}")
-        onResult(false)
+    } catch (e: java.io.IOException) {
+        Log.status("EmlViewer", "open attachment failed: ${e.message}", e)
+        null
+    } catch (e: IllegalArgumentException) {
+        Log.status("EmlViewer", "open attachment failed: ${e.message}", e)
+        null
+    } catch (e: SecurityException) {
+        Log.status("EmlViewer", "open attachment failed: ${e.message}", e)
+        null
     }
 }
 

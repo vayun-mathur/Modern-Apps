@@ -4,6 +4,8 @@ import androidx.core.net.toUri
 import com.vayunmathur.email.data.DraftEntry
 import com.vayunmathur.email.data.EmailOutboxDao
 import com.vayunmathur.email.ui.composer.InlineAttachment
+import com.vayunmathur.library.log.Log
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
@@ -30,25 +32,44 @@ class EmailDraftActions(
         onSaved: (Long) -> Unit = {},
     ) {
         scope.launch {
-            val rowId = outboxDao.insertDraft(
-                DraftEntry(
-                    id = id ?: 0,
-                    accountEmail = accountEmail,
-                    to = to, cc = cc, bcc = bcc, subject = subject, body = body,
-                    inlineImageJson = encodeInlineImages(inlineImages),
-                    updatedAt = System.currentTimeMillis(),
+            try {
+                val rowId = outboxDao.insertDraft(
+                    DraftEntry(
+                        id = id ?: 0,
+                        accountEmail = accountEmail,
+                        to = to,
+                        cc = cc,
+                        bcc = bcc,
+                        subject = subject,
+                        body = body,
+                        inlineImageJson = encodeInlineImages(inlineImages),
+                        updatedAt = System.currentTimeMillis(),
+                    ),
                 )
-            )
-            onSaved(if (id != null && id != 0L) id else rowId)
+                onSaved(if (id != null && id != 0L) id else rowId)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (ignored: Exception) {
+                Log.status(TAG, "Failed to save draft: ${ignored.message}", ignored)
+            }
         }
     }
 
     fun delete(id: Long) {
-        scope.launch { outboxDao.deleteDraftById(id) }
+        scope.launch {
+            try {
+                outboxDao.deleteDraftById(id)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (ignored: Exception) {
+                Log.status(TAG, "Failed to delete draft #$id: ${ignored.message}", ignored)
+            }
+        }
     }
 
     /** Holds the draft inline-image JSON codec for [DraftEntry.inlineImageJson]. */
     companion object {
+        private const val TAG = "EmailDraftActions"
         private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
         @Serializable

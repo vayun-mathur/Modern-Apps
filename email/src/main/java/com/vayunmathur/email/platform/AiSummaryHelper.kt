@@ -7,9 +7,11 @@ import android.os.Handler
 import android.os.Looper
 import com.vayunmathur.email.data.EmailPreview
 import com.vayunmathur.email.data.senderDisplayName
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.util.SecureResultReceiver
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -54,7 +56,11 @@ class AiSummaryHelper(private val appContext: Context) {
                     try {
                         val obj = Json.parseToJsonElement(json).jsonObject
                         _summary.value = obj["summary"]?.jsonPrimitive?.content
-                    } catch (_: IllegalArgumentException) { }
+                    } catch (e: SerializationException) {
+                        Log.status(TAG, "Malformed AI summary JSON: ${e.message}", e)
+                    } catch (e: IllegalArgumentException) {
+                        Log.status(TAG, "Unexpected AI summary JSON shape: ${e.message}", e)
+                    }
                 }
             }
             _loading.value = false
@@ -69,15 +75,18 @@ class AiSummaryHelper(private val appContext: Context) {
 
         try {
             appContext.startForegroundService(intent)
-        } catch (_: SecurityException) {
+        } catch (e: SecurityException) {
+            Log.status(TAG, "OpenAssistant summary service denied: ${e.message}", e)
             _loading.value = false
-        } catch (_: IllegalStateException) {
+        } catch (e: IllegalStateException) {
+            Log.status(TAG, "OpenAssistant summary service unavailable: ${e.message}", e)
             _loading.value = false
         }
     }
 
     /** Holds the OpenAssistant inference service coordinates used for summaries. */
     companion object {
+        private const val TAG = "AiSummary"
         private const val OA_PACKAGE = "com.vayunmathur.openassistant"
         private const val OA_SERVICE = "$OA_PACKAGE.util.InferenceService"
         private const val SNIPPET_COUNT = 5

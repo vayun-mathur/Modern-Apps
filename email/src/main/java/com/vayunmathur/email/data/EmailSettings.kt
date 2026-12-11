@@ -2,6 +2,7 @@ package com.vayunmathur.email.data
 
 import android.content.Context
 import androidx.core.content.edit
+import com.vayunmathur.library.log.Log
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,7 +24,7 @@ class EmailSettings private constructor(context: Context) {
 
     private val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
-    private val _loadRemoteImages = MutableStateFlow(prefs.getBoolean(KEY_LOAD_REMOTE_IMAGES, false))
+    private val _loadRemoteImages = MutableStateFlow(readBoolean(KEY_LOAD_REMOTE_IMAGES, false))
 
     /**
      * Whether to fetch remote images without asking.
@@ -36,23 +37,41 @@ class EmailSettings private constructor(context: Context) {
     val loadRemoteImages: StateFlow<Boolean> = _loadRemoteImages.asStateFlow()
 
     fun setLoadRemoteImages(enabled: Boolean) {
-        prefs.edit { putBoolean(KEY_LOAD_REMOTE_IMAGES, enabled) }
+        writeBoolean(KEY_LOAD_REMOTE_IMAGES, enabled)
         _loadRemoteImages.value = enabled
     }
 
     private val _hasAskedNotifications =
-        MutableStateFlow(prefs.getBoolean(KEY_HAS_ASKED_NOTIFICATIONS, false))
+        MutableStateFlow(readBoolean(KEY_HAS_ASKED_NOTIFICATIONS, false))
 
     /** Whether the one-time contextual notification ask has already fired. */
     val hasAskedNotifications: StateFlow<Boolean> = _hasAskedNotifications.asStateFlow()
 
     fun setHasAskedNotifications() {
-        prefs.edit { putBoolean(KEY_HAS_ASKED_NOTIFICATIONS, true) }
+        writeBoolean(KEY_HAS_ASKED_NOTIFICATIONS, true)
         _hasAskedNotifications.value = true
+    }
+
+    private fun readBoolean(key: String, default: Boolean): Boolean =
+        try {
+            prefs.getBoolean(key, default)
+        } catch (e: ClassCastException) {
+            Log.status(TAG, "Corrupted preference '$key'; resetting to default ($default)", e)
+            writeBoolean(key, default)
+            default
+        }
+
+    private fun writeBoolean(key: String, value: Boolean) {
+        try {
+            prefs.edit { putBoolean(key, value) }
+        } catch (ignored: Exception) {
+            Log.status(TAG, "Failed to persist preference '$key': ${ignored.message}", ignored)
+        }
     }
 
     /** Holds preference keys and defaults for email settings. */
     companion object {
+        private const val TAG = "EmailSettings"
         /** SharedPreferences file name; also the key/value backup pref name. */
         const val PREFS_NAME = "email_settings"
         private const val KEY_LOAD_REMOTE_IMAGES = "load_remote_images"

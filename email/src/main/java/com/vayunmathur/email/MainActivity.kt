@@ -12,16 +12,19 @@ import com.vayunmathur.email.data.PeekContentBackfill
 import com.vayunmathur.email.data.EmailSyncWorker
 import com.vayunmathur.email.data.ImapIdleService
 import com.vayunmathur.email.data.OutboxSendWorker
+import com.vayunmathur.email.intents.EmailIntentContract
+import com.vayunmathur.email.intents.ParsedExternalIntent
 import com.vayunmathur.email.platform.AppLifecycleTracker
 import com.vayunmathur.email.platform.EmailViewModel
-import com.vayunmathur.email.platform.StartupGuard
-import com.vayunmathur.email.platform.IntentState
-import com.vayunmathur.email.platform.parseWearOpenId
-import com.vayunmathur.email.ui.MainContent
-import com.vayunmathur.email.widget.EmailWidgetReceiver
 import com.vayunmathur.email.platform.FormFactor
+import com.vayunmathur.email.platform.IntentState
+import com.vayunmathur.email.platform.StartupGuard
+import com.vayunmathur.email.platform.WearOpenTarget
 import com.vayunmathur.email.sync.WearEmailSync
+import com.vayunmathur.email.ui.MainContent
 import com.vayunmathur.email.ui.WearMainActivity
+import com.vayunmathur.email.widget.EmailWidgetReceiver
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.network.NetworkClient
 import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.ui.MaActivity
@@ -120,59 +123,25 @@ class MainActivity : MaActivity() {
 
     private fun handleIntent(intent: Intent?) {
         if (intent == null) return
-        if (tryHandleEmlView(intent)) return
-        handleDeepLinkOrShare(intent)
-    }
-
-    private fun tryHandleEmlView(intent: Intent): Boolean {
-        if (intent.action != Intent.ACTION_VIEW) return false
-        val dataUri = intent.data ?: return false
-        if (!looksLikeEml(intent, dataUri)) return false
-        IntentState.navigationRoute = Route.EmlViewer(dataUri.toString())
-        return true
-    }
-
-    private fun looksLikeEml(intent: Intent, dataUri: android.net.Uri): Boolean {
-        val lowerMime = intent.type?.lowercase() ?: ""
-        if (lowerMime.contains("rfc822") || lowerMime.contains("mbox")) return true
-        val lastSeg = dataUri.lastPathSegment ?: ""
-        if (lastSeg.endsWith(".eml", ignoreCase = true)) return true
-        if (dataUri.scheme != "content") return false
-        return queryDisplayName(dataUri)?.endsWith(".eml", ignoreCase = true) == true
-    }
-
-    private fun queryDisplayName(dataUri: android.net.Uri): String? {
-        return try {
-            contentResolver.query(
-                dataUri,
-                arrayOf(android.provider.OpenableColumns.DISPLAY_NAME),
-                null,
-                null,
-                null,
-            )?.use { c ->
-                if (c.moveToFirst()) c.getString(0) else null
-            }
-        } catch (_: Exception) { /* best-effort */ null }
-    }
-
-    private fun handleDeepLinkOrShare(intent: Intent) {
-        val accountEmail = intent.getStringExtra("accountEmail")
-        val threadId = intent.getStringExtra("threadId")
-        val wearOpenId = intent.getStringExtra(OpenOnPhoneContract.EXTRA_ENTITY_ID)
-        when {
-            accountEmail != null && threadId != null ->
-                IntentState.navigationRoute = Route.MessageThread(accountEmail, threadId)
-            !wearOpenId.isNullOrBlank() ->
-                handleWearOpenIntent(wearOpenId)
-            intent.getBooleanExtra("compose", false) ->
+        val emlUri = EmailIntentContract.parseEmlView(this, intent)
+        if (emlUri != null) {
+            IntentState.navigationRoute = Route.EmlViewer(emlUri)
+            return
+        }
+        when (val parsed = EmailIntentContract.parseDeepLinkOrShare(intent)) {
+            is ParsedExternalIntent.OpenThread ->
+                IntentState.navigationRoute = Route.MessageThread(parsed.accountEmail, parsed.threadId)
+            is ParsedExternalIntent.WearOpen ->
+                handleWearOpenIntent(parsed.target)
+            ParsedExternalIntent.OpenComposer ->
                 IntentState.navigationRoute = Route.Composer()
-            intent.action == Intent.ACTION_SEND || intent.action == Intent.ACTION_SENDTO ->
-                handleShareIntent(intent)
+            is ParsedExternalIntent.ShareCompose ->
+                handleShareCompose(parsed)
+            null -> Unit
         }
     }
 
-    private fun handleWearOpenIntent(entityId: String) {
-        val target = parseWearOpenId(entityId) ?: return
+    private fun handleWearOpenIntent(target: WearOpenTarget) {
         lifecycleScope.launch(Dispatchers.IO) {
             val resolvedThreadId =
                 try {
@@ -184,35 +153,15 @@ class MainActivity : MaActivity() {
                         ?.takeIf { it.isNotBlank() }
                 } catch (cancelled: kotlinx.coroutines.CancellationException) {
                     throw cancelled
-                } catch (_: Throwable) {
+                } catch (ignored: Exception) {
+                    Log.status(TAG, "Wear open thread lookup failed: ${ignored.message}", ignored)
                     null
                 } ?: target.uid.toString()
             IntentState.navigationRoute = Route.MessageThread(target.accountEmail, resolvedThreadId)
         }
     }
 
-    private fun handleShareIntent(intent: Intent) {
-        val mailTo = if (intent.action == Intent.ACTION_SENDTO) {
-            intent.data?.toString()?.takeIf { android.net.MailTo.isMailTo(it) }?.let {
-                runCatching { android.net.MailTo.parse(it) }.getOrNull()
-            }
-        } else {
-            null
-        }
-        val to = mailTo?.to ?: if (intent.action == Intent.ACTION_SENDTO) {
-            intent.data?.schemeSpecificPart?.substringBefore('?') ?: ""
-        } else {
-            ""
-        }
-        val subject = intent.getStringExtra(Intent.EXTRA_SUBJECT)?.takeIf { it.isNotBlank() }
-            ?: mailTo?.subject ?: ""
-        val body = intent.getStringExtra(Intent.EXTRA_TEXT)?.takeIf { it.isNotBlank() }
-            ?: mailTo?.body ?: ""
-        val cc = mailTo?.cc ?: ""
-        if (to.isBlank() && cc.isBlank() && subject.isBlank() && body.isBlank()) {
-            IntentState.navigationRoute = Route.Composer()
-            return
-        }
+    private fun handleShareCompose(share: ParsedExternalIntent.ShareCompose) {
         // Persist the shared text as a draft first, so the nav route carries
         // only its id: large EXTRA_TEXT is no longer retained in the back
         // stack (and lost/stale on process death), and the composer resumes
@@ -228,27 +177,40 @@ class MainActivity : MaActivity() {
                 EmailRepository.get(this@MainActivity).getAccounts().firstOrNull()
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
-            } catch (_: Throwable) {
-                IntentState.navigationRoute = Route.Composer(to = to, subject = subject, body = body)
+            } catch (ignored: Exception) {
+                Log.status(TAG, "Share draft lookup failed; falling back to inline route", ignored)
+                IntentState.navigationRoute = Route.Composer(
+                    to = share.to,
+                    subject = share.subject,
+                    body = share.body,
+                )
                 return@launch
             }
             val repository = EmailRepository.get(this@MainActivity)
             if (account == null) {
                 // No account to own a draft yet: keep the pre-existing flow
                 // (the add-account gate runs first, then this route is read).
-                IntentState.navigationRoute = Route.Composer(to = to, subject = subject, body = body)
+                IntentState.navigationRoute = Route.Composer(
+                    to = share.to,
+                    subject = share.subject,
+                    body = share.body,
+                )
                 return@launch
             }
             val draftId = repository.outboxDao().insertDraft(
                 DraftEntry(
                     accountEmail = account.email,
-                    to = to,
-                    cc = cc,
-                    subject = subject,
-                    body = body + com.vayunmathur.email.ui.signatureBlockHtml(account),
+                    to = share.to,
+                    cc = share.cc,
+                    subject = share.subject,
+                    body = share.body + com.vayunmathur.email.ui.signatureBlockHtml(account),
                 ),
             )
             IntentState.navigationRoute = Route.Composer(draftId = draftId)
         }
+    }
+
+    private companion object {
+        const val TAG = "EmailMainActivity"
     }
 }

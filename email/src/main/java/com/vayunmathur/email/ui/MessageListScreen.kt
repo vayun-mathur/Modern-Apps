@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -27,6 +26,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,15 +35,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.email.R
 import com.vayunmathur.email.data.EmailPreview
 import com.vayunmathur.email.data.accountColor
 import com.vayunmathur.email.data.senderDisplayName
-import com.vayunmathur.email.platform.EmailViewModel
 import com.vayunmathur.email.platform.MessageListActions
 import com.vayunmathur.email.platform.MessageListUiState
 import com.vayunmathur.library.ui.AppScaffold
@@ -84,7 +85,7 @@ fun MessageListScreen(
     onOpenDrawer: () -> Unit = {},
     initialSearching: Boolean = false,
 ) {
-    var isSearching by remember { mutableStateOf(initialSearching) }
+    var isSearching by rememberSaveable { mutableStateOf(initialSearching || state.searchQuery.isNotEmpty()) }
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     var pendingDelete by remember { mutableStateOf<EmailPreview?>(null) }
@@ -190,7 +191,7 @@ fun MessageListScreen(
                     LinearProgressIndicator(progress = { state.syncProgress }, modifier = Modifier.fillMaxWidth().height(2.dp))
                 }
             }
-            var msgFilter by remember { mutableIntStateOf(0) }
+            var msgFilter by rememberSaveable { mutableIntStateOf(0) }
             Row(
                 modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -289,8 +290,10 @@ fun MessageListScreen(
                                         }
                                     },
                                 ) {
+                                    val unreadStateLabel = stringResource(R.string.unread)
                                     Row(
                                         modifier = Modifier
+                                            .semantics(mergeDescendants = true) { selected = isSelected; if (!message.isRead) stateDescription = unreadStateLabel }
                                             .combinedClickable(onClick = { if (state.selectedUids.isNotEmpty()) actions.toggleMessageSelection(message.id) else onMessageClick(message) }, onLongClick = { actions.toggleMessageSelection(message.id) })
                                             .background(if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f) else Color.Transparent)
                                             .height(IntrinsicSize.Min)

@@ -1,13 +1,11 @@
 package com.vayunmathur.email.ui
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
@@ -41,6 +39,7 @@ import com.vayunmathur.email.platform.ServerConfig
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Checkbox
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.HorizontalDivider
 import com.vayunmathur.library.ui.IconNavigation
@@ -75,7 +74,7 @@ fun AddAccountFormScreen(
             if (onBack != null) { IconNavigation(onBack) }
         },
     ) { padding ->
-        Box(Modifier.padding(padding).fillMaxSize()) {
+        DesktopMaxWidthContainer(Modifier.padding(padding)) {
             if (selectedProvider.id == PROVIDER_OUTLOOK) {
                 OutlookOAuthForm(
                     preset = selectedProvider,
@@ -105,7 +104,7 @@ private fun OutlookOAuthForm(
     var appPassword by rememberSaveable { mutableStateOf("") }
     var appPasswordVisible by rememberSaveable { mutableStateOf(false) }
     var working by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
+    var error by rememberSaveable { mutableStateOf<String?>(null) }
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -140,7 +139,10 @@ private fun OutlookOAuthForm(
 
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.toggleable(value = useAppPassword, role = Role.Checkbox) { useAppPassword = it },
+            modifier = Modifier
+                .fillMaxWidth()
+                .defaultMinSize(minHeight = 48.dp)
+                .toggleable(value = useAppPassword, role = Role.Checkbox) { useAppPassword = it },
         ) {
             Checkbox(checked = useAppPassword, onCheckedChange = null)
             Text(stringResource(R.string.use_app_password_instead), style = MaterialTheme.typography.bodyMedium)
@@ -162,8 +164,8 @@ private fun OutlookOAuthForm(
                 modifier = Modifier.fillMaxWidth(),
             )
 
-            if (error != null) {
-                Text(error!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            error?.let { err ->
+                Text(err, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
 
             Button(
@@ -226,7 +228,7 @@ private fun PasswordForm(
     var allowInsecureCerts by rememberSaveable { mutableStateOf(false) }
 
     var working by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
+    var error by rememberSaveable { mutableStateOf<String?>(null) }
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -236,7 +238,10 @@ private fun PasswordForm(
         if (preset.id == PROVIDER_CUSTOM) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.toggleable(value = useDifferentUsername, role = Role.Checkbox) { useDifferentUsername = it },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .defaultMinSize(minHeight = 48.dp)
+                    .toggleable(value = useDifferentUsername, role = Role.Checkbox) { useDifferentUsername = it },
             ) {
                 Checkbox(checked = useDifferentUsername, onCheckedChange = null)
                 Text(stringResource(R.string.username_is_not_my_email), style = MaterialTheme.typography.bodyMedium)
@@ -274,7 +279,10 @@ private fun PasswordForm(
             AddAccountSection(host = smtpHost, onHostChange = { smtpHost = it.trim() }, port = smtpPort, onPortChange = { smtpPort = it.filter(Char::isDigit) }, useSsl = smtpUseSsl, onSslChange = { smtpUseSsl = it }, portImeAction = ImeAction.Done)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.toggleable(value = allowInsecureCerts, role = Role.Checkbox) { allowInsecureCerts = it },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .defaultMinSize(minHeight = 48.dp)
+                    .toggleable(value = allowInsecureCerts, role = Role.Checkbox) { allowInsecureCerts = it },
             ) {
                 Checkbox(checked = allowInsecureCerts, onCheckedChange = null)
                 Text(stringResource(R.string.allow_insecure_certificates), style = MaterialTheme.typography.bodyMedium)
@@ -284,8 +292,8 @@ private fun PasswordForm(
             }
         }
 
-        if (error != null) {
-            Text(error!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+        error?.let { err ->
+            Text(err, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         }
 
         val customValid = preset.id != PROVIDER_CUSTOM || (

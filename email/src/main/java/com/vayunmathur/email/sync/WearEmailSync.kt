@@ -213,7 +213,8 @@ class WearEmailSync private constructor(
                     .toSet()
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (_: Throwable) {
+            } catch (ignored: Exception) {
+                Log.status(TAG, "blocked senders query failed: ${ignored.message}", ignored)
                 emptySet()
             }
         val filtered = filterWearInboxMessages(rows, blocked, now)
@@ -280,11 +281,15 @@ class WearEmailSync private constructor(
     /** Mirror the local read-state flip to IMAP without blocking snapshot publication. */
     private suspend fun syncSeenFlagToImap(op: WearEmailOp) {
         val repo = EmailRepository.get(appContext)
-        val account =
-            runCatching { repo.accounts.getAccounts().firstOrNull { it.email == op.accountEmail } }
-                .getOrNull()
-                ?: return
-        runCatching {
+        val account = try {
+            repo.accounts.getAccounts().firstOrNull { it.email == op.accountEmail }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (ignored: Exception) {
+            Log.status(TAG, "account lookup for IMAP seen sync failed: ${ignored.message}", ignored)
+            null
+        } ?: return
+        try {
             EmailManager().setSeenFlag(
                 account.imapServer(),
                 account.loginUser(),
@@ -293,7 +298,11 @@ class WearEmailSync private constructor(
                 op.uid,
                 op.read,
             )
-        }.onFailure { Log.status(TAG, "IMAP seen sync failed: ${it.message}") }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (ignored: Exception) {
+            Log.status(TAG, "IMAP seen sync failed: ${ignored.message}", ignored)
+        }
     }
 
     /** Apply one watch mark-read op: local DB first, then the IMAP seen flag. */

@@ -253,7 +253,12 @@ object MimeBuilder {
                 ?: File(uri.path ?: "").readBytes()
         } catch (ignored: Exception) {
             Log.status(TAG, "readBytes failed for $uri: ${ignored.message}")
-            try { File(uri.path ?: "").readBytes() } catch (_: Exception) { ByteArray(0) }
+            try {
+                File(uri.path ?: "").readBytes()
+            } catch (ignoredFallback: Exception) {
+                Log.status(TAG, "readBytes file fallback failed for $uri: ${ignoredFallback.message}", ignoredFallback)
+                ByteArray(0)
+            }
         }
     }
 
@@ -269,7 +274,10 @@ object MimeBuilder {
             context.contentResolver.query(uri, null, null, null, null)?.use { c ->
                 readDisplayName(c)
             }
-        } catch (_: Exception) { null }
+        } catch (ignored: Exception) {
+            Log.debug(TAG, "queryContentFilename failed for $uri: ${ignored.message}")
+            null
+        }
     }
 
     private fun readDisplayName(c: android.database.Cursor): String? {

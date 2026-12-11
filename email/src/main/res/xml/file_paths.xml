@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
-    <files-path name="internal_files" path="." />
-    <cache-path name="cache" path="." />
-    <external-cache-path name="external_cache" path="." />
+    <cache-path name="eml_attachments" path="eml_attachments/" />
+    <cache-path name="inline_images" path="inline/" />
 </paths>

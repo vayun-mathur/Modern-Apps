@@ -322,7 +322,6 @@ class MessageThreadScreenTest {
             MessageThreadScreen(
                 messages = listOf(msg(1L, listUnsubscribe = "<mailto:bye@list.com>")),
                 actions = actions2,
-                onCompose = { address, subject -> composed = address to subject },
                 onShowUnsubscribe = { pending.value = it },
             )
         }

@@ -25,16 +25,36 @@ object EmlUtils {
 
     private const val EML_EXTENSION_LEN = 4
     private const val MAX_BASENAME_LEN = 60
+    private const val MAX_EML_MB = 25
+    private const val BYTES_PER_MB = 1024 * 1024
+    private const val MAX_EML_BYTES = MAX_EML_MB * BYTES_PER_MB
+    private const val READ_BUFFER_BYTES = 8 * 1024
 
     /**
      * Parse EML file via raw [MimeParser] (no Jakarta dependency).
      * Returns [ParsedEml] expected by EmlViewerScreen.
      */
     fun parseEml(context: Context, uri: Uri): ParsedEml {
-        val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+        val bytes = context.contentResolver.openInputStream(uri)?.use { readBounded(it, MAX_EML_BYTES) }
             ?: throw IllegalArgumentException("Cannot open InputStream for $uri")
         val syntheticId = uri.toString().hashCode().toLong()
         return MimeParser.parseEmlToParsedMessage(bytes, syntheticId, context)
+    }
+
+    private fun readBounded(input: java.io.InputStream, maxBytes: Int): ByteArray {
+        val out = java.io.ByteArrayOutputStream()
+        val buf = ByteArray(READ_BUFFER_BYTES)
+        var total = 0
+        while (true) {
+            val read = input.read(buf)
+            if (read == -1) break
+            total += read
+            if (total > maxBytes) {
+                throw IllegalArgumentException("EML file exceeds $MAX_EML_MB MB limit")
+            }
+            out.write(buf, 0, read)
+        }
+        return out.toByteArray()
     }
 
     fun sanitizeFileName(input: String, fallback: String = "email"): String {

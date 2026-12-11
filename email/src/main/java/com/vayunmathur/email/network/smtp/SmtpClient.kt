@@ -45,7 +45,11 @@ object SmtpClient {
             submitMessage(conn, fromAddress, request.to, request.cc, request.bcc, mimeString)
             conn.quit()
         } finally {
-            try { conn.close() } catch (_: Exception) {}
+            try {
+                conn.close()
+            } catch (ignored: Exception) {
+                Log.debug(TAG, "SMTP close failed: ${ignored.message}")
+            }
         }
     }
 

@@ -9,6 +9,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import com.vayunmathur.library.ui.AppScaffold
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.ElevatedCard
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.IconNavigation
@@ -41,7 +42,7 @@ fun AddAccountScreen(
             if (onBack != null) { IconNavigation(onBack) }
         },
     ) { padding ->
-        Box(Modifier.padding(padding).fillMaxSize()) {
+        DesktopMaxWidthContainer(Modifier.padding(padding)) {
             ProviderPicker(onPick = { onPickProvider(it.id) })
         }
     }

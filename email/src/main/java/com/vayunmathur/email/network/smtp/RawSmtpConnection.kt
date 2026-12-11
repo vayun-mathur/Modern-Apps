@@ -181,7 +181,9 @@ class RawSmtpConnection(
         try {
             sendCommand("QUIT")
             readResponse()
-        } catch (_: Exception) {}
+        } catch (e: IOException) {
+            Log.debug(TAG, "SMTP QUIT failed: ${e.message}")
+        }
     }
 
     fun hasCap(token: String): Boolean {
@@ -253,9 +255,12 @@ class RawSmtpConnection(
     }
 
     override fun close() {
-        try { reader?.close() } catch (_: Exception) {}
-        try { writer?.close() } catch (_: Exception) {}
-        try { sslSocket?.close() } catch (_: Exception) {}
-        try { socket?.close() } catch (_: Exception) {}
+        listOf<AutoCloseable?>(reader, writer, sslSocket, socket).forEach { resource ->
+            try {
+                resource?.close()
+            } catch (e: IOException) {
+                Log.debug(TAG, "SMTP close failed: ${e.message}")
+            }
+        }
     }
 }

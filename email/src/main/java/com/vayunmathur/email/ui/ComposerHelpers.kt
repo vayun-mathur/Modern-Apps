@@ -19,16 +19,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.toColorInt
 import com.vayunmathur.email.R
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.email.ui.composer.EmailHtmlEditorController
 import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.DropdownMenu
@@ -64,7 +67,7 @@ internal fun EmailComposerFormatToolbar(
 ) {
     var headingMenu by remember { mutableStateOf(false) }
     var alignMenu by remember { mutableStateOf(false) }
-    var colorDialog by remember { mutableIntStateOf(0) } // 0 none, 1 fg, 2 bg
+    var colorDialog by rememberSaveable { mutableIntStateOf(0) } // 0 none, 1 fg, 2 bg
     var sizeMenu by remember { mutableStateOf(false) }
     var fontMenu by remember { mutableStateOf(false) }
 
@@ -272,7 +275,7 @@ private fun EmailColorPickerDialog(
                                         shape = androidx.compose.foundation.shape.CircleShape,
                                     )
                                     .semantics { contentDescription = label }
-                                    .clickable { onColorSelected(colorInt) },
+                                    .clickable(role = Role.Button) { onColorSelected(colorInt) },
                                 contentAlignment = Alignment.Center,
                             ) {
                                 if (colorInt == null) {
@@ -300,7 +303,10 @@ internal fun copyInlineToCache(context: android.content.Context, uri: Uri, name:
             outFile.outputStream().use { out -> input.copyTo(out) }
         } ?: return null
         androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", outFile)
-    } catch (_: Exception) { null }
+    } catch (ignored: Exception) {
+        Log.status("Composer", "copyInlineToCache failed for $uri: ${ignored.message}", ignored)
+        null
+    }
 }
 
 

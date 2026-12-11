@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,7 +36,6 @@ import com.vayunmathur.library.ui.TextButton
 @Composable
 fun EmlViewerContent(
     parsed: ParsedEml,
-    onComposeForward: (subject: String, body: String) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -49,7 +49,7 @@ fun EmlViewerContent(
             if (msg.isHtml && msg.body != null) {
                 val settings = remember(context) { com.vayunmathur.email.data.EmailSettings.get(context) }
                 val loadRemoteByDefault by settings.loadRemoteImages.collectAsStateWithLifecycle()
-                var loadImages by remember(msg.id, loadRemoteByDefault) { mutableStateOf(loadRemoteByDefault) }
+                var loadImages by rememberSaveable(msg.id, loadRemoteByDefault) { mutableStateOf(loadRemoteByDefault) }
                 val hasRemoteRef = remember(msg.body) { REMOTE_CONTENT_REF.containsMatchIn(msg.body) }
                 val remoteBlocked = !loadImages
                 val showRemoteBanner = remoteBlocked && (hasRemoteRef || cidMap.isEmpty())

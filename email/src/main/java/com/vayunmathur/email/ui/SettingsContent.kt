@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,7 +58,7 @@ fun SettingsContent(
             Text(stringResource(R.string.select_account))
         }
         accounts.forEach { acc ->
-            var sig by remember(acc.email, acc.signature) { mutableStateOf(acc.signature) }
+            var sig by rememberSaveable(acc.email, acc.signature) { mutableStateOf(acc.signature) }
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     acc.email,

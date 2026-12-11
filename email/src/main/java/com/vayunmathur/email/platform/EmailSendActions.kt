@@ -8,6 +8,9 @@ import com.vayunmathur.email.data.OutboxManager
 import com.vayunmathur.email.data.OutboxSendWorker
 import com.vayunmathur.email.network.smtp.MimeBuilder
 import com.vayunmathur.email.ui.composer.InlineAttachment
+import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.util.AppMessages
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -59,10 +62,11 @@ class EmailSendActions(
                     ),
                 )
                 onSuccess()
-            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (ignored: Exception) {
                 val msg = ignored.message ?: ignored.javaClass.simpleName ?: "Unknown error"
+                Log.status(TAG, "Direct send failed; queueing in outbox: $msg", ignored)
                 try {
                     OutboxManager.enqueue(
                         context = appContext,
@@ -80,9 +84,10 @@ class EmailSendActions(
                         isHtml = asHtml,
                         messageId = messageId,
                     )
-                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                } catch (cancelled: CancellationException) {
                     throw cancelled
-                } catch (_: Exception) {
+                } catch (ignoredOutbox: Exception) {
+                    Log.error(TAG, "Outbox enqueue failed after send error: ${ignoredOutbox.message}", ignoredOutbox)
                     onError("$msg (and outbox save failed)")
                     return@launch
                 }
@@ -108,27 +113,54 @@ class EmailSendActions(
         onDone: () -> Unit = {},
     ) {
         scope.launch {
-            OutboxManager.enqueue(
-                context = appContext,
-                accountEmail = account.email,
-                to = to, subject = subject, body = body,
-                cc = cc, bcc = bcc, attachments = attachments,
-                inlineImages = inlineImages,
-                inReplyTo = inReplyTo, references = references,
-                scheduledAt = scheduledAt,
-                isHtml = asHtml,
-            )
-            onDone()
+            try {
+                OutboxManager.enqueue(
+                    context = appContext,
+                    accountEmail = account.email,
+                    to = to,
+                    subject = subject,
+                    body = body,
+                    cc = cc,
+                    bcc = bcc,
+                    attachments = attachments,
+                    inlineImages = inlineImages,
+                    inReplyTo = inReplyTo,
+                    references = references,
+                    scheduledAt = scheduledAt,
+                    isHtml = asHtml,
+                )
+                onDone()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (ignored: Exception) {
+                Log.error(TAG, "Failed to schedule message: ${ignored.message}", ignored)
+                AppMessages.show(
+                    appContext.getString(
+                        com.vayunmathur.email.R.string.failed,
+                        ignored.message ?: ignored.javaClass.simpleName,
+                    ),
+                )
+            }
         }
     }
 
     fun deleteOutboxEntry(entry: OutboxEntry) {
         scope.launch {
-            OutboxManager.delete(appContext, entry)
+            try {
+                OutboxManager.delete(appContext, entry)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (ignored: Exception) {
+                Log.status(TAG, "Failed to delete outbox entry #${entry.id}: ${ignored.message}", ignored)
+            }
         }
     }
 
     fun sendOutboxNow(context: Context) {
         OutboxSendWorker.runNow(context)
+    }
+
+    private companion object {
+        const val TAG = "EmailSendActions"
     }
 }

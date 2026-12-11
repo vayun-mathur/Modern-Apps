@@ -3,15 +3,18 @@ package com.vayunmathur.email.platform
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import com.vayunmathur.library.log.Log
 import androidx.core.content.edit
 import com.vayunmathur.email.data.EmailSyncWorker
-import com.vayunmathur.email.data.ImapIdleService
 import com.vayunmathur.email.data.OutboxSendWorker
+import com.vayunmathur.email.intents.EmailIntentContract
+import com.vayunmathur.library.log.Log
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
 
 /**
  * After reboot or app update:
@@ -30,36 +33,33 @@ class BootReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
         if (FormFactor.isWatch(context)) return
-        when (intent.action) {
-            Intent.ACTION_BOOT_COMPLETED,
-            Intent.ACTION_MY_PACKAGE_REPLACED,
-            "android.intent.action.QUICKBOOT_POWERON" -> {
-                val pending = goAsync()
-                val appContext = context.applicationContext
-                CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-                    try {
-                        Log.debug(TAG, "Boot (${intent.action}): restarting hourly + one-off + outbox")
-                        EmailSyncWorker.scheduleHourlyNonInboxSync(appContext)
-                        EmailSyncWorker.runOneOffSync(appContext)
-                        OutboxSendWorker.runNow(appContext)
+        if (!EmailIntentContract.isValidBootAction(intent.action)) return
+        val pending = goAsync()
+        val appContext = context.applicationContext
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        scope.launch {
+            try {
+                withTimeout(BROADCAST_TIMEOUT_MS) {
+                    Log.debug(TAG, "Boot (${intent.action}): restarting hourly + one-off + outbox")
+                    EmailSyncWorker.scheduleHourlyNonInboxSync(appContext)
+                    EmailSyncWorker.runOneOffSync(appContext)
+                    OutboxSendWorker.runNow(appContext)
 
-                        // Do NOT start the FGS from boot — it would crash with
-                        // ForegroundServiceStartNotAllowedException for dataSync.
-                        appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                            .edit { putBoolean(KEY_PENDING, true) }
-                        Log.debug(TAG, "Boot: deferred IDLE start, set $KEY_PENDING=true")
-                    } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                        throw cancelled
-                    } catch (t: Throwable) {
-                        // WorkManager scheduling / deferred-start writes are
-                        // best-effort at boot; none may crash the process
-                        // (#939: Security/IllegalState were only the known
-                        // foreground-service cases).
-                        Log.status(TAG, "BootReceiver failed: ${t.message}", t)
-                    } finally {
-                        pending.finish()
-                    }
+                    // Do NOT start the FGS from boot — it would crash with
+                    // ForegroundServiceStartNotAllowedException for dataSync.
+                    appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                        .edit { putBoolean(KEY_PENDING, true) }
+                    Log.debug(TAG, "Boot: deferred IDLE start, set $KEY_PENDING=true")
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (ignored: Exception) {
+                // WorkManager scheduling / deferred-start writes are
+                // best-effort at boot; none may crash the process.
+                Log.status(TAG, "BootReceiver failed: ${ignored.message}", ignored)
+            } finally {
+                pending.finish()
+                scope.cancel()
             }
         }
     }
@@ -67,6 +67,7 @@ class BootReceiver : BroadcastReceiver() {
     /** Holds preference keys used to restart IMAP IDLE after boot. */
     companion object {
         private const val TAG = "EmailBoot"
+        private const val BROADCAST_TIMEOUT_MS = 9_000L
         const val PREFS = "email_idle_state"
         const val KEY_PENDING = "idle_restart_pending"
     }

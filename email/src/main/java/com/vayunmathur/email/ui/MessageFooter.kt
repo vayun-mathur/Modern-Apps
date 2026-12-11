@@ -12,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.email.R
 import com.vayunmathur.email.data.Attachment
@@ -39,7 +40,6 @@ fun MessageFooter(
     onBack: () -> Unit,
     onReply: (String, String, String?) -> Unit,
     onForward: (String, String?) -> Unit,
-    onCompose: (String, String) -> Unit,
     onShowUnsubscribe: (UnsubscribeMethod) -> Unit = {},
 ) {
     val resources = LocalResources.current
@@ -51,10 +51,14 @@ fun MessageFooter(
     }
     Row(modifier = Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedButton(onClick = { onReply(msg.from, msg.subject, msg.serverId) }, modifier = Modifier.weight(1f)) {
-            IconUndo(modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.reply))
+            IconUndo(modifier = Modifier.size(18.dp).clearAndSetSemantics {})
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.reply))
         }
         OutlinedButton(onClick = { onForward(msg.subject, msg.body) }, modifier = Modifier.weight(1f)) {
-            IconForward(modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.forward))
+            IconForward(modifier = Modifier.size(18.dp).clearAndSetSemantics {})
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.forward))
         }
     }
     Row(modifier = Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

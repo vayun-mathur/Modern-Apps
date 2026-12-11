@@ -133,9 +133,9 @@ class EmlViewerSuccessTest {
         }
         awaitText("Open", unmerged = true)
         composeRule.onNodeWithText("Open", useUnmergedTree = true).performClick()
-        composeRule.waitForIdle()
         val context = ApplicationProvider.getApplicationContext<Application>()
         val written = File(context.cacheDir, "eml_attachments/report.pdf")
+        composeRule.awaitSemantics("eml attachment written to cache") { written.exists() && written.length() > 0L }
         assertTrue(written.exists(), "attachment bytes were not written to the cache")
         assertEquals("%PDF-1.4\n", written.readText())
     }

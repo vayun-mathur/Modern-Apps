@@ -23,6 +23,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,6 +32,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -90,7 +93,6 @@ fun MessageItem(
     onBack: () -> Unit,
     onReply: (String, String, String?) -> Unit,
     onForward: (String, String?) -> Unit,
-    onCompose: (String, String) -> Unit,
     modifier: Modifier = Modifier,
     onExportEml: (EmailMessage) -> Unit = {},
     onShowUnsubscribe: (com.vayunmathur.email.data.UnsubscribeMethod) -> Unit = {},
@@ -105,7 +107,7 @@ fun MessageItem(
     val senderEmail = msg.from.substringAfter("<").substringBefore(">").trim()
     val avatarColor = Color(accountColor(msg.accountEmail))
     val footer: @Composable ColumnScope.() -> Unit = {
-        MessageFooter(msg = msg, attachments = attachments, actions = actions, onBack = onBack, onReply = onReply, onForward = onForward, onCompose = onCompose, onShowUnsubscribe = onShowUnsubscribe)
+        MessageFooter(msg = msg, attachments = attachments, actions = actions, onBack = onBack, onReply = onReply, onForward = onForward, onShowUnsubscribe = onShowUnsubscribe)
     }
     BoxWithConstraints(modifier.fillMaxSize()) {
         val footerMaxHeight = maxHeight * FOOTER_MAX_FRACTION
@@ -166,7 +168,10 @@ private fun MessageHeader(
                     DropdownMenuItem(text = { Text(stringResource(R.string.in_1_week)) }, onClick = { snooze(System.currentTimeMillis() + 7L * 24 * 3600_000) })
                 }
             }
-            IconButton(onClick = { onReply(msg.from, msg.subject, msg.serverId) }) { IconUndo() }
+            val replyLabel = stringResource(R.string.reply)
+            IconButton(onClick = { onReply(msg.from, msg.subject, msg.serverId) }) {
+                IconUndo(modifier = Modifier.clearAndSetSemantics { contentDescription = replyLabel })
+            }
             IconButton(onClick = { actions.markAsRead(msg.accountEmail, msg.folderName, msg.id, !msg.isRead); if (msg.isRead) onBack() }) {
                 if (msg.isRead) IconMarkUnread() else IconMarkRead()
             }
@@ -197,8 +202,8 @@ private fun ColumnScope.HtmlMessageBody(
     val settings = remember(context) { EmailSettings.get(context) }
     val loadRemoteByDefault by settings.loadRemoteImages.collectAsStateWithLifecycle()
     val msgKey = Triple(msg.accountEmail, msg.folderName, msg.id)
-    var loadImages by remember(msgKey, loadRemoteByDefault) { mutableStateOf(loadRemoteByDefault) }
-    var showQuotes by remember(msgKey) { mutableStateOf(false) }
+    var loadImages by rememberSaveable(msgKey, loadRemoteByDefault) { mutableStateOf(loadRemoteByDefault) }
+    var showQuotes by rememberSaveable(msgKey) { mutableStateOf(false) }
     var cidMap by remember(msgKey) { mutableStateOf<Map<String, java.io.File>>(emptyMap()) }
     val bodyHasCid = remember(body) { body.contains("cid:", ignoreCase = true) }
     LaunchedEffect(msgKey, body) { if (bodyHasCid) { val map = actions.loadCidMap(context, msg); if (map.isNotEmpty()) cidMap = map } }
@@ -253,7 +258,7 @@ private fun ColumnScope.HtmlMessageBody(
 /** Plain text is ordinary Compose text: it and the footer scroll together below the header. */
 @Composable
 private fun ColumnScope.PlainMessageBody(msg: EmailMessage, footer: @Composable ColumnScope.() -> Unit) {
-    var showQuotes by remember(msg.id) { mutableStateOf(false) }
+    var showQuotes by rememberSaveable(msg.accountEmail, msg.folderName, msg.id) { mutableStateOf(false) }
     val (mainText, quotedText) = remember(msg.body) { splitQuotedText(msg.body.orEmpty()) }
     Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
         Text(

@@ -3,20 +3,22 @@ package com.vayunmathur.email.platform
 import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import com.vayunmathur.email.data.Attachment
 import com.vayunmathur.email.data.EmailAccount
 import com.vayunmathur.email.data.EmailMessage
 import com.vayunmathur.email.data.EmailPreview
-import com.vayunmathur.email.data.Attachment
 import com.vayunmathur.email.data.EmailRepository
 import com.vayunmathur.email.data.EmailSyncState
 import com.vayunmathur.email.data.EmailSyncWorker
 import com.vayunmathur.email.data.OutboxEntry
-import com.vayunmathur.email.platform.MessageListActions
-import com.vayunmathur.email.platform.MessageThreadActions
+import com.vayunmathur.email.intents.EmailIntentContract
 import com.vayunmathur.library.log.Log
-import kotlinx.coroutines.ExperimentalCoroutinesApi
+import com.vayunmathur.library.util.AppMessages
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,8 +39,10 @@ import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalCoroutinesApi::class)
 /** ViewModel backing the email screens with list, thread and composer state. */
-class EmailViewModel(application: Application) :
-    AndroidViewModel(application), MessageListActions, MessageThreadActions {
+class EmailViewModel(
+    application: Application,
+    private val savedStateHandle: SavedStateHandle = SavedStateHandle(),
+) : AndroidViewModel(application), MessageListActions, MessageThreadActions {
     private val repository = EmailRepository.get(application)
     private val accountsDao: com.vayunmathur.email.data.EmailAccountDao
         get() = repository.getDatabase().accountDao()
@@ -168,7 +172,7 @@ class EmailViewModel(application: Application) :
     val aiSummary: StateFlow<String?> = aiSummaryHelper.summary
     val aiSummaryLoading: StateFlow<Boolean> = aiSummaryHelper.loading
     
-    private val _selectedAccountEmail = MutableStateFlow<String?>(null)
+    private val _selectedAccountEmail = MutableStateFlow<String?>(savedStateHandle[KEY_SELECTED_ACCOUNT])
     val selectedAccountEmail: StateFlow<String?> = _selectedAccountEmail
 
     val selectedAccount = _selectedAccountEmail.flatMapLatest { email ->
@@ -180,11 +184,11 @@ class EmailViewModel(application: Application) :
         if (email == null) flowOf(emptyList())
         else accountsDao.getFoldersFlow(email)
     }
-    
-    private val _selectedFolderName = MutableStateFlow("INBOX")
+
+    private val _selectedFolderName = MutableStateFlow(savedStateHandle[KEY_SELECTED_FOLDER] ?: "INBOX")
     val selectedFolderName: StateFlow<String> = _selectedFolderName
 
-    private val _searchQuery = MutableStateFlow("")
+    private val _searchQuery = MutableStateFlow(savedStateHandle[KEY_SEARCH_QUERY] ?: "")
     val searchQuery: StateFlow<String> = _searchQuery
 
     private val _selectedMessageUids = MutableStateFlow<Set<Long>>(emptySet())
@@ -248,11 +252,17 @@ class EmailViewModel(application: Application) :
             // Same #939 guard as the accounts flow: a database-open failure
             // leaves no selected account (Add Account gate) rather than an
             // uncaught exception that exits the app after the first frame.
+            // If process death restored an explicit selection (including null
+            // for Unified Inbox), keep it rather than clobbering it.
+            val hasRestoredSelection = savedStateHandle.contains(KEY_SELECTED_ACCOUNT)
             try {
-                accountsDao.getAccounts().firstOrNull()?.let {
-                    _selectedAccountEmail.value = it.email
+                if (!hasRestoredSelection) {
+                    accountsDao.getAccounts().firstOrNull()?.let {
+                        _selectedAccountEmail.value = it.email
+                        savedStateHandle[KEY_SELECTED_ACCOUNT] = it.email
+                    }
                 }
-            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Throwable) {
                 Log.status("EmailViewModel", "Initial account load failed; database unavailable", failure)
@@ -264,9 +274,13 @@ class EmailViewModel(application: Application) :
 
     fun selectAccount(email: String) {
         _hasInitializedAccount.value = true
-        _selectedAccountEmail.value = if (email.isEmpty()) null else email
+        val resolved = if (email.isEmpty()) null else email
+        _selectedAccountEmail.value = resolved
         _selectedFolderName.value = "INBOX"
         _searchQuery.value = ""
+        savedStateHandle[KEY_SELECTED_ACCOUNT] = resolved
+        savedStateHandle[KEY_SELECTED_FOLDER] = "INBOX"
+        savedStateHandle[KEY_SEARCH_QUERY] = ""
     }
 
     /** Persist the per-account signature appended to outgoing messages. */
@@ -288,35 +302,47 @@ class EmailViewModel(application: Application) :
      * existing account row (server config, folders and signature are
      * preserved), then restarts sync and IDLE for it.
      */
-    fun reauthAccount(email: String, password: String) {
-        if (password.isBlank()) return
+    fun reauthAccount(email: String, password: String, onResult: (Boolean) -> Unit = {}) {
+        if (password.isBlank()) {
+            onResult(false)
+            return
+        }
         viewModelScope.launch {
-            val account = accountsDao.getAccountByEmail(email) ?: return@launch
-            val (cipher, iv) = try {
-                com.vayunmathur.email.data.CredentialCrypto.encrypt(password)
-            } catch (failure: Throwable) {
-                Log.status("EmailViewModel", "Could not store password for $email", failure)
-                return@launch
+            val saved = withContext(Dispatchers.IO) {
+                try {
+                    val account = accountsDao.getAccountByEmail(email) ?: return@withContext false
+                    val (cipher, iv) = com.vayunmathur.email.data.CredentialCrypto.encrypt(password)
+                    accountsDao.insertAccount(
+                        account.copy(
+                            authType = "password",
+                            passwordEncrypted = cipher,
+                            passwordIv = iv,
+                        ),
+                    )
+                    EmailSyncWorker.runOneOffSync(appContext)
+                    com.vayunmathur.email.data.ImapIdleService.start(appContext)
+                    true
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (ignored: Exception) {
+                    Log.status("EmailViewModel", "Could not store password for $email", ignored)
+                    false
+                }
             }
-            accountsDao.insertAccount(
-                account.copy(
-                    authType = "password",
-                    passwordEncrypted = cipher,
-                    passwordIv = iv,
-                ),
-            )
-            EmailSyncWorker.runOneOffSync(appContext)
-            com.vayunmathur.email.data.ImapIdleService.start(appContext)
+            onResult(saved)
         }
     }
 
     fun selectFolder(folderName: String) {
         _selectedFolderName.value = folderName
         _searchQuery.value = ""
+        savedStateHandle[KEY_SELECTED_FOLDER] = folderName
+        savedStateHandle[KEY_SEARCH_QUERY] = ""
     }
 
     override fun setSearchQuery(query: String) {
         _searchQuery.value = query
+        savedStateHandle[KEY_SEARCH_QUERY] = query
         if (query.isEmpty()) {
             aiSummaryHelper.clear()
         }
@@ -350,10 +376,10 @@ class EmailViewModel(application: Application) :
                     folderName = folderName,
                     uid = uid,
                 )
-            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (_: Exception) {
-                Log.status("EmailViewModel", "Failed to delete message on server")
+            } catch (ignored: Exception) {
+                Log.status("EmailViewModel", "Failed to delete message on server: ${ignored.message}", ignored)
             }
         }
     }
@@ -380,10 +406,10 @@ class EmailViewModel(application: Application) :
                     uid = uid,
                     seen = isRead,
                 )
-            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (_: Exception) {
-                Log.status("EmailViewModel", "Failed to sync read status to server")
+            } catch (ignored: Exception) {
+                Log.status("EmailViewModel", "Failed to sync read status to server: ${ignored.message}", ignored)
             }
         }
     }
@@ -411,10 +437,10 @@ class EmailViewModel(application: Application) :
                     uids = uids,
                     seen = isRead,
                 )
-            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (_: Exception) {
-                Log.status("EmailViewModel", "Failed to sync bulk read status to server")
+            } catch (ignored: Exception) {
+                Log.status("EmailViewModel", "Failed to sync bulk read status to server: ${ignored.message}", ignored)
             }
         }
     }
@@ -444,7 +470,9 @@ class EmailViewModel(application: Application) :
                 messagesDao.clearMessages(currentEmail)
             }
             val remaining = accountsDao.getAccounts()
-            _selectedAccountEmail.value = remaining.firstOrNull()?.email
+            val nextEmail = remaining.firstOrNull()?.email
+            _selectedAccountEmail.value = nextEmail
+            savedStateHandle[KEY_SELECTED_ACCOUNT] = nextEmail
             if (remaining.isEmpty()) {
                 EmailSyncWorker.cancelSync(context)
                 com.vayunmathur.email.data.ImapIdleService.stop(context)
@@ -489,10 +517,16 @@ class EmailViewModel(application: Application) :
                     messagesDao.insertMessages(listOf(updated))
                     if (attachments.isNotEmpty()) messagesDao.insertAttachments(attachments)
                 }
-            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (_: Exception) {
-                Log.status("EmailViewModel", "fetchBodyIfNeeded for ${message.id} failed")
+            } catch (ignored: Exception) {
+                Log.status("EmailViewModel", "fetchBodyIfNeeded for ${message.id} failed: ${ignored.message}", ignored)
+                AppMessages.show(
+                    appContext.getString(
+                        com.vayunmathur.email.R.string.failed,
+                        ignored.message ?: ignored.javaClass.simpleName,
+                    ),
+                )
             }
         }
     }
@@ -513,10 +547,10 @@ class EmailViewModel(application: Application) :
                 folderName = message.folderName,
                 uid = message.id,
             )
-        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+        } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (_: Exception) {
-            Log.status("EmailViewModel", "loadCidMap failed")
+        } catch (ignored: Exception) {
+            Log.status("EmailViewModel", "loadCidMap failed: ${ignored.message}", ignored)
             emptyMap()
         }
     }
@@ -527,6 +561,11 @@ class EmailViewModel(application: Application) :
      * success (a 2xx response) via [onResult] on the main thread.
      */
     override fun oneClickUnsubscribe(url: String, onResult: (Boolean) -> Unit) {
+        if (!EmailIntentContract.isSafeHttpUrl(url, requireHttps = true, allowLoopbackHttp = true)) {
+            Log.status("EmailViewModel", "Rejected non-HTTPS one-click unsubscribe URL")
+            onResult(false)
+            return
+        }
         viewModelScope.launch {
             val ok = withContext(Dispatchers.IO) {
                 try {
@@ -543,10 +582,10 @@ class EmailViewModel(application: Application) :
                     } finally {
                         connection.disconnect()
                     }
-                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                } catch (cancelled: CancellationException) {
                     throw cancelled
-                } catch (_: Exception) {
-                    Log.status("EmailViewModel", "one-click unsubscribe failed")
+                } catch (ignored: Exception) {
+                    Log.status("EmailViewModel", "one-click unsubscribe failed: ${ignored.message}", ignored)
                     false
                 }
             }
@@ -628,6 +667,9 @@ class EmailViewModel(application: Application) :
 }
 
 private const val SEARCH_DEBOUNCE_MS = 200L
+private const val KEY_SELECTED_ACCOUNT = "selected_account_email"
+private const val KEY_SELECTED_FOLDER = "selected_folder_name"
+private const val KEY_SEARCH_QUERY = "search_query"
 
 /** Extract the bare email address from a "Name <addr@x>" header, or "" if none. */
 private fun extractEmailAddress(from: String): String {

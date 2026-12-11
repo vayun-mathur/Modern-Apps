@@ -82,7 +82,6 @@ class MessageItemBranchesW5Test {
                 onBack = { backs += Unit },
                 onReply = { from, subject, _ -> replies += "$from|$subject" },
                 onForward = { subject, _ -> forwards += subject },
-                onCompose = { to, subject -> composed += to to subject },
                 onExportEml = { exported += it },
                 onShowUnsubscribe = { pending.value = it },
             )

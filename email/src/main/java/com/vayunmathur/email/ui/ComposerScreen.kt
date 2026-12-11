@@ -4,48 +4,41 @@ import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.email.R
+import com.vayunmathur.email.platform.EmailDraftActions
 import com.vayunmathur.email.platform.EmailViewModel
-import com.vayunmathur.email.ui.composer.EmailHtmlEditor
 import com.vayunmathur.email.ui.composer.EmailHtmlEditorController
-import com.vayunmathur.email.ui.composer.InlineAttachment
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.DropdownMenu
 import com.vayunmathur.library.ui.DropdownMenuItem
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.IconAttachment
 import com.vayunmathur.library.ui.IconButton
-import com.vayunmathur.library.ui.IconImage
 import com.vayunmathur.library.ui.IconSend
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.util.AppMessages
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class, kotlinx.coroutines.FlowPreview::class)
 @Composable
@@ -63,63 +56,86 @@ fun ComposerScreen(
     val selectedAccount by viewModel.selectedAccount.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val resources = LocalResources.current
+    val scope = rememberCoroutineScope()
 
-    var fromAccount by remember(selectedAccount, accounts) {
-        mutableStateOf(selectedAccount ?: accounts.firstOrNull())
+    var fromAccountEmail by rememberSaveable { mutableStateOf<String?>(null) }
+    val fromAccount = remember(fromAccountEmail, selectedAccount, accounts) {
+        accounts.firstOrNull { it.email == fromAccountEmail } ?: selectedAccount ?: accounts.firstOrNull()
     }
 
-    var to by remember { mutableStateOf(initialTo) }
-    var cc by remember { mutableStateOf("") }
-    var bcc by remember { mutableStateOf("") }
-    var showCcBcc by remember { mutableStateOf(false) }
-    var subject by remember { mutableStateOf(initialSubject) }
-    val bodyController = remember { com.vayunmathur.email.ui.composer.EmailHtmlEditorController(initialBody) }
+    var to by rememberSaveable { mutableStateOf(initialTo) }
+    var cc by rememberSaveable { mutableStateOf("") }
+    var bcc by rememberSaveable { mutableStateOf("") }
+    var showCcBcc by rememberSaveable { mutableStateOf(false) }
+    var subject by rememberSaveable { mutableStateOf(initialSubject) }
+    var savedBodyHtml by rememberSaveable { mutableStateOf(initialBody) }
+    var savedInlineJson by rememberSaveable { mutableStateOf("[]") }
+    val bodyController = remember {
+        EmailHtmlEditorController(savedBodyHtml).apply {
+            val restored = EmailDraftActions.decodeInlineImages(
+                com.vayunmathur.email.data.DraftEntry(accountEmail = "", inlineImageJson = savedInlineJson),
+            )
+            if (restored.isNotEmpty()) restoreInlineImages(restored)
+        }
+    }
     var sending by remember { mutableStateOf(false) }
-    var attachments by remember { mutableStateOf<List<Uri>>(emptyList()) }
+    var attachmentUriStrings by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
+    val attachments = remember(attachmentUriStrings) { attachmentUriStrings.map { it.toUri() } }
 
-    var showAccountPicker by remember { mutableStateOf(false) }
-    var showSchedule by remember { mutableStateOf(false) }
+    var showAccountPicker by rememberSaveable { mutableStateOf(false) }
+    var showSchedule by rememberSaveable { mutableStateOf(false) }
 
-    var pickTarget by remember { mutableIntStateOf(0) }
+    var pickTarget by rememberSaveable { mutableIntStateOf(0) }
     val contactPicker = rememberLauncherForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
+        ActivityResultContracts.StartActivityForResult(),
     ) { result ->
         if (result.resultCode == android.app.Activity.RESULT_OK) {
-            val email = result.data?.data?.let { contactEmail(context, it) }
-            if (!email.isNullOrBlank()) {
-                when (pickTarget) {
-                    0 -> to = appendRecipient(to, email)
-                    1 -> cc = appendRecipient(cc, email)
-                    2 -> bcc = appendRecipient(bcc, email)
+            val contactUri = result.data?.data ?: return@rememberLauncherForActivityResult
+            scope.launch {
+                val email = withContext(Dispatchers.IO) { contactEmail(context, contactUri) }
+                if (!email.isNullOrBlank()) {
+                    when (pickTarget) {
+                        0 -> to = appendRecipient(to, email)
+                        1 -> cc = appendRecipient(cc, email)
+                        2 -> bcc = appendRecipient(bcc, email)
+                    }
                 }
             }
         }
     }
     val pickContact: (Int) -> Unit = { target ->
         pickTarget = target
-        contactPicker.launch(
-            Intent(Intent.ACTION_PICK, android.provider.ContactsContract.CommonDataKinds.Email.CONTENT_URI)
-        )
+        runCatching {
+            contactPicker.launch(
+                Intent(Intent.ACTION_PICK, android.provider.ContactsContract.CommonDataKinds.Email.CONTENT_URI),
+            )
+        }.onFailure { e ->
+            Log.status("Composer", "Contact picker unavailable: ${e.message}", e)
+            AppMessages.show(resources.getString(R.string.no_app_can_open_this_file))
+        }
     }
 
-    var currentDraftId by remember { mutableStateOf(draftId) }
-    var draftLoaded by remember { mutableStateOf(draftId == null) }
-    LaunchedEffect(draftId) {
-        if (draftId != null) {
+    var currentDraftId by rememberSaveable { mutableStateOf(draftId) }
+    var draftLoaded by rememberSaveable { mutableStateOf(draftId == null) }
+    LaunchedEffect(draftId, draftLoaded) {
+        if (draftId != null && !draftLoaded) {
             viewModel.draftsActions.load(draftId)?.let { d ->
-                to = d.to; cc = d.cc; bcc = d.bcc
+                to = d.to
+                cc = d.cc
+                bcc = d.bcc
                 if (d.cc.isNotBlank() || d.bcc.isNotBlank()) showCcBcc = true
-                subject = d.subject; bodyController.setHtml(d.body)
-                bodyController.restoreInlineImages(
-                    com.vayunmathur.email.platform.EmailDraftActions.decodeInlineImages(d),
-                )
-                accounts.firstOrNull { it.email == d.accountEmail }?.let { fromAccount = it }
+                subject = d.subject
+                savedBodyHtml = d.body
+                bodyController.setHtml(d.body)
+                savedInlineJson = d.inlineImageJson
+                bodyController.restoreInlineImages(EmailDraftActions.decodeInlineImages(d))
+                fromAccountEmail = d.accountEmail
             }
             draftLoaded = true
         }
     }
 
-    var appliedSignature by remember { mutableStateOf("") }
+    var appliedSignature by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(fromAccount) {
         if (draftId != null) return@LaunchedEffect
         val block = signatureBlockHtml(fromAccount)
@@ -130,6 +146,7 @@ fun ComposerScreen(
                 t.endsWith(appliedSignature) -> t.removeSuffix(appliedSignature) + block
                 else -> t + block
             }
+            savedBodyHtml = newText
             bodyController.setHtml(newText)
             appliedSignature = block
         }
@@ -157,35 +174,45 @@ fun ComposerScreen(
             }
     }
 
-    // Clean up orphan inline images on text change
-    LaunchedEffect(bodyController.html) {
+    // Keep saveable body/inline snapshots in sync and clean up orphan inline images.
+    LaunchedEffect(bodyController.html, bodyController.inlineImages.size) {
+        savedBodyHtml = bodyController.html
         bodyController.inlineCleanupOrphans()
+        savedInlineJson = EmailDraftActions.encodeInlineImages(bodyController.toInlineAttachments())
+    }
+
+    val handleInlineUri: (Uri?) -> Unit = { uri ->
+        if (uri != null) {
+            scope.launch {
+                val (finalUri, mime, name) = withContext(Dispatchers.IO) {
+                    val resolvedMime = context.contentResolver.getType(uri) ?: "image/jpeg"
+                    val resolvedName = uriName(context, uri)
+                    val cached = copyInlineToCache(context, uri, resolvedName)
+                    Triple(cached ?: uri, resolvedMime, resolvedName)
+                }
+                bodyController.insertInlineImage(context, finalUri, mime, name)
+            }
+        }
     }
 
     // Attachment launchers
     val attachmentLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
-        if (uris.isNotEmpty()) attachments = attachments + uris
+        if (uris.isNotEmpty()) attachmentUriStrings = attachmentUriStrings + uris.map { it.toString() }
     }
 
     // Inline image pickers: use PickVisualMedia + fallback GetContent image/*
-    val inlineFallbackLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) {
-            val mime = context.contentResolver.getType(uri) ?: "image/jpeg"
-            val name = uriName(context, uri)
-            // Copy to cache/inline for stable uri
-            val cached = copyInlineToCache(context, uri, name)
-            val finalUri = cached ?: uri
-            bodyController.insertInlineImage(context, finalUri, mime, name)
-        }
-    }
-
-    val pickVisualLauncher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) {
-            val mime = context.contentResolver.getType(uri) ?: "image/jpeg"
-            val name = uriName(context, uri)
-            val cached = copyInlineToCache(context, uri, name)
-            val finalUri = cached ?: uri
-            bodyController.insertInlineImage(context, finalUri, mime, name)
+    val inlineFallbackLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent(), handleInlineUri)
+    val pickVisualLauncher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia(), handleInlineUri)
+    val launchInlinePicker: () -> Unit = {
+        runCatching {
+            pickVisualLauncher.launch(
+                androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+            )
+        }.onFailure {
+            runCatching { inlineFallbackLauncher.launch("image/*") }.onFailure { fallbackErr ->
+                Log.status("Composer", "Image picker unavailable: ${fallbackErr.message}", fallbackErr)
+                AppMessages.show(resources.getString(R.string.no_app_can_open_this_file))
+            }
         }
     }
 
@@ -193,17 +220,15 @@ fun ComposerScreen(
         title = stringResource(R.string.compose),
         onNavigateBack = onBack,
         actions = {
-            IconButton(onClick = { attachmentLauncher.launch("*/*") }) {
-                IconAttachment()
-            }
             IconButton(onClick = {
-                // Prefer new photo picker
-                try {
-                    pickVisualLauncher.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                } catch (_: Exception) {
-                    inlineFallbackLauncher.launch("image/*")
+                runCatching { attachmentLauncher.launch("*/*") }.onFailure { e ->
+                    Log.status("Composer", "Attachment picker unavailable: ${e.message}", e)
+                    AppMessages.show(resources.getString(R.string.no_app_can_open_this_file))
                 }
             }) {
+                IconAttachment()
+            }
+            IconButton(onClick = launchInlinePicker) {
                 com.vayunmathur.library.ui.IconImage()
             }
             // Mirror securemail's ComposeScreen gate: Send needs at least
@@ -275,16 +300,11 @@ fun ComposerScreen(
             }
         },
         bottomBar = {
-            // Always show formatting toolbar? Per plan, only when focused, but now scrollable and more buttons
             if (bodyController.focused) {
-                EmailComposerFormatToolbar(controller = bodyController,
-                    onInsertImage = {
-                        try {
-                            pickVisualLauncher.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                        } catch (_: Exception) {
-                            inlineFallbackLauncher.launch("image/*")
-                        }
-                    })
+                EmailComposerFormatToolbar(
+                    controller = bodyController,
+                    onInsertImage = launchInlinePicker,
+                )
             }
         },
     ) { padding ->
@@ -295,7 +315,7 @@ fun ComposerScreen(
             showAccountPicker = showAccountPicker,
             onOpenAccountPicker = { showAccountPicker = true },
             onDismissAccountPicker = { showAccountPicker = false },
-            onSelectAccount = { fromAccount = it; showAccountPicker = false },
+            onSelectAccount = { fromAccountEmail = it.email; showAccountPicker = false },
             to = to,
             onToChange = { to = it },
             cc = cc,
@@ -311,7 +331,7 @@ fun ComposerScreen(
             bodyController = bodyController,
             context = context,
             attachments = attachments,
-            onRemoveAttachment = { uri -> attachments = attachments - uri },
+            onRemoveAttachment = { uri -> attachmentUriStrings = attachmentUriStrings - uri.toString() },
         )
     }
 }

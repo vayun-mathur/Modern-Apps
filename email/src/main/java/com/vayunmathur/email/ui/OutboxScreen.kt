@@ -28,7 +28,7 @@ import com.vayunmathur.email.data.EmailAccount
 import com.vayunmathur.email.data.OutboxEntry
 import com.vayunmathur.email.platform.EmailViewModel
 import com.vayunmathur.library.ui.AppScaffold
-import com.vayunmathur.library.ui.EmptyState
+import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.HorizontalDivider
 import com.vayunmathur.library.ui.IconButton
@@ -62,15 +62,16 @@ fun OutboxScreen(
             }
         },
     ) { padding ->
-        OutboxContent(
-            outbox = outbox,
-            hasLoaded = hasLoaded,
-            onDelete = { entry ->
-                viewModel.send.deleteOutboxEntry(entry)
-                AppMessages.show(resources.getString(R.string.deleted_from_outbox))
-            },
-            modifier = Modifier.padding(padding),
-        )
+        DesktopMaxWidthContainer(Modifier.padding(padding)) {
+            OutboxContent(
+                outbox = outbox,
+                hasLoaded = hasLoaded,
+                onDelete = { entry ->
+                    viewModel.send.deleteOutboxEntry(entry)
+                    AppMessages.show(resources.getString(R.string.deleted_from_outbox))
+                },
+            )
+        }
     }
 }
 @Composable

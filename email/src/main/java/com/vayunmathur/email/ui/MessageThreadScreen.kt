@@ -26,6 +26,7 @@ import com.vayunmathur.email.data.EmailMessage
 import com.vayunmathur.email.platform.EmailViewModel
 import com.vayunmathur.email.platform.EmlUtils
 import com.vayunmathur.email.platform.MessageThreadActions
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
@@ -43,7 +44,6 @@ fun MessageThreadScreen(
     onBack: () -> Unit = {},
     onReply: (String, String, String?) -> Unit = { _, _, _ -> },
     onForward: (String, String?) -> Unit = { _, _ -> },
-    onCompose: (String, String) -> Unit = { _, _ -> },
     onShowUnsubscribe: (com.vayunmathur.email.data.UnsubscribeMethod) -> Unit = {},
     onShowMessageDetails: (EmailMessage) -> Unit = {},
 ) {
@@ -117,13 +117,32 @@ fun MessageThreadScreen(
                                 onBack = onBack,
                                 onReply = onReply,
                                 onForward = onForward,
-                                onCompose = onCompose,
                                 onShowUnsubscribe = onShowUnsubscribe,
                                 onShowMessageDetails = onShowMessageDetails,
                                 onExportEml = { toExport ->
                                     pendingExport = toExport
                                     val fileName = EmlUtils.sanitizeFileName(toExport.subject.ifBlank { "email_${toExport.id}" })
-                                    exportLauncher.launch(fileName)
+                                    try {
+                                        exportLauncher.launch(fileName)
+                                    } catch (e: android.content.ActivityNotFoundException) {
+                                        pendingExport = null
+                                        Log.status("MessageThread", "Could not open EML save picker: ${e.message}", e)
+                                        AppMessages.show(
+                                            resources.getString(
+                                                R.string.save_failed,
+                                                e.message ?: resources.getString(R.string.unknown_error),
+                                            ),
+                                        )
+                                    } catch (e: SecurityException) {
+                                        pendingExport = null
+                                        Log.status("MessageThread", "Could not open EML save picker: ${e.message}", e)
+                                        AppMessages.show(
+                                            resources.getString(
+                                                R.string.save_failed,
+                                                e.message ?: resources.getString(R.string.unknown_error),
+                                            ),
+                                        )
+                                    }
                                 },
                                 modifier = Modifier.weight(1f),
                             )

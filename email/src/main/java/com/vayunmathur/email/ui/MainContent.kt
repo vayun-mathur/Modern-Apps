@@ -10,6 +10,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
@@ -63,25 +64,26 @@ fun MainContent(viewModel: EmailViewModel) {
         }
     }
     val navigationRoute = IntentState.navigationRoute
-    // Hold an EML viewer route locally while no accounts exist so clearing
-    // IntentState does not immediately drop the viewer back to AddAccount.
-    var standaloneEmlRoute by remember { mutableStateOf<Route.EmlViewer?>(null) }
+    // Hold an EML viewer URI locally while no accounts exist so clearing
+    // IntentState (or rotation/process death) does not drop back to AddAccount.
+    var standaloneEmlUri by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(navigationRoute, hasLoaded, accounts.isEmpty()) {
+        val pendingEml = standaloneEmlUri
         if (hasLoaded && accounts.isEmpty() && navigationRoute is Route.EmlViewer) {
-            standaloneEmlRoute = navigationRoute
+            standaloneEmlUri = navigationRoute.uriString
             IntentState.navigationRoute = null
-        } else if (accounts.isNotEmpty() && standaloneEmlRoute != null) {
-            IntentState.navigationRoute = standaloneEmlRoute
-            standaloneEmlRoute = null
+        } else if (accounts.isNotEmpty() && pendingEml != null) {
+            IntentState.navigationRoute = Route.EmlViewer(pendingEml)
+            standaloneEmlUri = null
         }
     }
 
     if (hasLoaded && accounts.isEmpty()) {
-        val eml = standaloneEmlRoute
-        if (eml != null) {
+        val emlUri = standaloneEmlUri
+        if (emlUri != null) {
             EmlViewerScreen(
-                uriString = eml.uriString,
-                onBack = { standaloneEmlRoute = null },
+                uriString = emlUri,
+                onBack = { standaloneEmlUri = null },
                 onComposeForward = { _, _ -> },
             )
         } else {

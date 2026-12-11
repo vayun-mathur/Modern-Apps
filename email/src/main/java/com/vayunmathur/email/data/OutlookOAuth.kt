@@ -8,13 +8,15 @@ import androidx.browser.customtabs.CustomTabsIntent
 import androidx.core.content.edit
 import androidx.core.net.toUri
 import com.vayunmathur.email.BuildConfig
-import com.vayunmathur.email.data.EmailAccount
+import com.vayunmathur.email.R
+import com.vayunmathur.library.ui.ExternalIntents
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -122,13 +124,13 @@ object OutlookOAuth {
             }.launchUrl(context, url)
         } catch (e: android.content.ActivityNotFoundException) {
             Log.status(TAG, "CustomTabs failed, fallback to VIEW: ${e.message}")
-            runCatching {
-                context.startActivity(
-                    android.content.Intent(android.content.Intent.ACTION_VIEW, url).apply {
-                        addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-                    }
-                )
-            }
+            ExternalIntents.launch(
+                context,
+                android.content.Intent(android.content.Intent.ACTION_VIEW, url).apply {
+                    addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                },
+                failureMessage = context.getString(R.string.oauth_sign_in_failed),
+            )
         }
     }
 
@@ -152,15 +154,15 @@ object OutlookOAuth {
         )
 
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val verifier = prefs.getString("verifier", null)
+        val verifier = readPrefString(prefs, "verifier")
         if (verifier == null) {
             Log.error(TAG, "No verifier — prefs $PREFS missing; wrong flow or cleared?")
             return OAuthResult.Failure("Sign-in expired — try again")
         }
         val session = OAuthSession(
             verifier = verifier,
-            expectedState = prefs.getString("state", null),
-            emailHint = prefs.getString("emailHint", "") ?: "",
+            expectedState = readPrefString(prefs, "state"),
+            emailHint = readPrefString(prefs, "emailHint") ?: "",
         )
 
         val code = redirect.getQueryParameter("code") ?: extractQueryParam(rawStr, "code")
@@ -178,7 +180,7 @@ object OutlookOAuth {
             return OAuthResult.Failure(
                 "Sign-in state mismatch — try again",
                 "state_mismatch",
-                "expected=${session.expectedState} got=$returnedState",
+                null,
             )
         }
 
@@ -274,9 +276,18 @@ object OutlookOAuth {
             // concurrent callers (IDLE, sync, outbox) and long-lived loops holding
             // a stale EmailAccount snapshot must see a token already refreshed by
             // another caller instead of racing against rotating refresh tokens.
-            val latest = runCatching {
+            val latest = try {
                 EmailRepository.get(context).getDatabase().accountDao().getAccountByEmail(account.email)
-            }.getOrNull() ?: account
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (ignored: Exception) {
+                Log.status(
+                    TAG,
+                    "Failed to re-read account ${account.email} before refresh: ${ignored.message}",
+                    ignored,
+                )
+                null
+            } ?: account
 
             val tokenFresh = latest.expiresAt > System.currentTimeMillis() + TOKEN_REFRESH_SKEW_MS
             if (tokenFresh && latest.accessToken.isNotBlank()) {
@@ -377,7 +388,11 @@ object OutlookOAuth {
             val root = json.parseToJsonElement(text) as? JsonObject
             err = root?.get("error")?.jsonPrimitive?.contentOrNull()
             errDesc = root?.get("error_description")?.jsonPrimitive?.contentOrNull()
-        } catch (_: Exception) {}
+        } catch (e: SerializationException) {
+            Log.debug(TAG, "Non-JSON OAuth error body: ${e.message}")
+        } catch (e: IllegalArgumentException) {
+            Log.debug(TAG, "Unexpected OAuth error body shape: ${e.message}")
+        }
         return ExchangeResult(null, err, errDesc, text)
     }
 
@@ -439,7 +454,19 @@ object OutlookOAuth {
             }
         }
         null
-    } catch (_: Exception) { null }
+    } catch (ignored: Exception) {
+        Log.debug(TAG, "extractQueryParam failed for $key: ${ignored.message}")
+        null
+    }
+
+    private fun readPrefString(prefs: android.content.SharedPreferences, key: String): String? =
+        try {
+            prefs.getString(key, null)
+        } catch (e: ClassCastException) {
+            Log.status(TAG, "Corrupted OAuth pref '$key'; clearing", e)
+            prefs.edit { remove(key) }
+            null
+        }
 
     private fun randomUrlSafe(bytes: Int): String {
         val buf = ByteArray(bytes)

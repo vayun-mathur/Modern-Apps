@@ -44,9 +44,12 @@ fun ComposerAttachmentSection(
     attachments: List<Uri>,
     onRemoveAttachment: (Uri) -> Unit,
 ) {
+    val inlineUris = bodyController.inlineImages.map { it.localUri }
+    val inlineTotal = remember(inlineUris) { inlineUris.sumOf { uriSize(context, it) } }
+    val attachmentsTotal = remember(attachments) { attachments.sumOf { uriSize(context, it) } }
+
     // Inline images thumbnail row (text-based to avoid heavy deps; WYSIWYG preview already in editor)
     ExpandVisibility(visible = bodyController.inlineImages.isNotEmpty()) {
-        val inlineTotal = bodyController.inlineImages.sumOf { uriSize(context, it.localUri) }
         Text(stringResource(R.string.inline_images, bodyController.inlineImages.size, android.text.format.Formatter.formatShortFileSize(context, inlineTotal)), style = MaterialTheme.typography.labelSmall)
         androidx.compose.foundation.lazy.LazyRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -64,8 +67,11 @@ fun ComposerAttachmentSection(
                             com.vayunmathur.library.ui.IconImage(modifier = Modifier.size(24.dp))
                             Text(img.fileName, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         }
-                        IconButton(onClick = { bodyController.removeInlineImage(img.cid) }, modifier = Modifier.align(Alignment.TopEnd).size(20.dp)) {
-                            com.vayunmathur.library.ui.IconClose(modifier = Modifier.size(12.dp))
+                        IconButton(
+                            onClick = { bodyController.removeInlineImage(img.cid) },
+                            modifier = Modifier.align(Alignment.TopEnd),
+                        ) {
+                            com.vayunmathur.library.ui.IconClose(modifier = Modifier.size(16.dp))
                         }
                     }
                 }
@@ -74,7 +80,7 @@ fun ComposerAttachmentSection(
     }
 
     if (attachments.isNotEmpty() || bodyController.inlineImages.isNotEmpty()) {
-        val totalBytes = attachments.sumOf { uriSize(context, it) } + bodyController.inlineImages.sumOf { uriSize(context, it.localUri) }
+        val totalBytes = attachmentsTotal + inlineTotal
         Text(stringResource(R.string.attachments_1, android.text.format.Formatter.formatShortFileSize(context, totalBytes)), style = MaterialTheme.typography.labelLarge)
         if (totalBytes > 25L * 1024 * 1024) {
             Text(

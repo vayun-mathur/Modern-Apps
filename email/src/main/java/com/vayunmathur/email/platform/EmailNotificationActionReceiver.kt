@@ -10,9 +10,13 @@ import com.vayunmathur.email.platform.resolveAuth
 import com.vayunmathur.email.data.EmailRepository
 import com.vayunmathur.email.platform.imapServer
 import com.vayunmathur.email.platform.loginUser
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
 
 /**
  * Handles "Mark read" / "Delete" action buttons on new-mail notifications.
@@ -28,59 +32,64 @@ class EmailNotificationActionReceiver : BroadcastReceiver() {
         if (uid < 0) return
 
         val pending: PendingResult? = goAsync()
-        CoroutineScope(Dispatchers.IO).launch {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        scope.launch {
             try {
-                val db = EmailRepository.get(context).getDatabase()
-                val accountDao = db.accountDao()
-                val messageDao = db.messageDao()
-                val account = accountDao.getAccountByEmail(accountEmail)
-                val manager = EmailManager()
-                when (action) {
-                    ACTION_MARK_READ -> {
-                        messageDao.updateReadStatus(accountEmail, folderName, uid, true)
-                        NotificationManagerCompat.from(context).cancel(notifId)
-                        EmailNotifications.cancelSummaryIfNoChildren(context, accountEmail)
-                        account?.let {
-                            manager.setSeenFlag(
-                                it.imapServer(),
-                                it.loginUser(),
-                                it.resolveAuth(context),
-                                folderName,
-                                uid,
-                                true,
-                            )
+                withTimeout(BROADCAST_TIMEOUT_MS) {
+                    val db = EmailRepository.get(context).getDatabase()
+                    val accountDao = db.accountDao()
+                    val messageDao = db.messageDao()
+                    val account = accountDao.getAccountByEmail(accountEmail)
+                    val manager = EmailManager()
+                    when (action) {
+                        ACTION_MARK_READ -> {
+                            messageDao.updateReadStatus(accountEmail, folderName, uid, true)
+                            NotificationManagerCompat.from(context).cancel(notifId)
+                            EmailNotifications.cancelSummaryIfNoChildren(context, accountEmail)
+                            account?.let {
+                                manager.setSeenFlag(
+                                    it.imapServer(),
+                                    it.loginUser(),
+                                    it.resolveAuth(context),
+                                    folderName,
+                                    uid,
+                                    true,
+                                )
+                            }
                         }
-                    }
-                    ACTION_DELETE -> {
-                        // Tombstone like EmailViewModel.deleteMessage: without
-                        // it, a failed/lagging server expunge lets the next
-                        // sync re-insert the message the user just deleted.
-                        messageDao.deleteMessageRow(accountEmail, folderName, uid, tombstone = true)
-                        NotificationManagerCompat.from(context).cancel(notifId)
-                        EmailNotifications.cancelSummaryIfNoChildren(context, accountEmail)
-                        account?.let {
-                            manager.deleteMessage(
-                                it.imapServer(),
-                                it.loginUser(),
-                                it.resolveAuth(context),
-                                folderName,
-                                uid,
-                            )
+                        ACTION_DELETE -> {
+                            // Tombstone like EmailViewModel.deleteMessage: without
+                            // it, a failed/lagging server expunge lets the next
+                            // sync re-insert the message the user just deleted.
+                            messageDao.deleteMessageRow(accountEmail, folderName, uid, tombstone = true)
+                            NotificationManagerCompat.from(context).cancel(notifId)
+                            EmailNotifications.cancelSummaryIfNoChildren(context, accountEmail)
+                            account?.let {
+                                manager.deleteMessage(
+                                    it.imapServer(),
+                                    it.loginUser(),
+                                    it.resolveAuth(context),
+                                    folderName,
+                                    uid,
+                                )
+                            }
                         }
                     }
                 }
-            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (_: Exception) {
-                Log.status("EmailNotifAction", "Action $action failed")
+            } catch (ignored: Exception) {
+                Log.status("EmailNotifAction", "Action $action failed: ${ignored.message}", ignored)
             } finally {
                 pending?.finish()
+                scope.cancel()
             }
         }
     }
 
     /** Holds broadcast action and extra keys for notification actions. */
     companion object {
+        private const val BROADCAST_TIMEOUT_MS = 9_000L
         const val ACTION_MARK_READ = "com.vayunmathur.email.MARK_READ"
         const val ACTION_DELETE = "com.vayunmathur.email.DELETE"
         const val EXTRA_ACTION = "action"

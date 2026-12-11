@@ -50,7 +50,6 @@ internal fun EntryProviderScope<Route>.emailEntries(
                 val quote = "\n\n---------- Forwarded message ----------\n$body"
                 backStack.add(Route.Composer(subject = subject, body = quote))
             },
-            onCompose = { to, sub -> backStack.add(Route.Composer(to = to, subject = sub)) },
             onShowUnsubscribe = { method -> backStack.add(unsubscribeRoute(method)) },
             onShowMessageDetails = { msg ->
                 backStack.add(

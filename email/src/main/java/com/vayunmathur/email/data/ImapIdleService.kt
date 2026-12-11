@@ -93,7 +93,9 @@ class ImapIdleService : Service() {
                 EmailSyncWorker.scheduleHourlyNonInboxSync(applicationContext)
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (_: Exception) {}
+            } catch (ignored: Exception) {
+                Log.status(TAG, "scheduleHourlyNonInboxSync failed: ${ignored.message}", ignored)
+            }
             // Restored accounts have no credential to log in with; do not
             // spin an IDLE reconnect loop for them (see EmailBackup).
             val current = accounts.map { it.email }.toSet()
@@ -130,8 +132,8 @@ class ImapIdleService : Service() {
                 Log.status(TAG, "IDLE err ${account.email}: ${e.javaClass.simpleName}: ${e.message}")
                 delay(backoffMs)
                 backoffMs = (backoffMs * 2).coerceAtMost(MAX_BACKOFF_MS)
-            } catch (_: Exception) {
-                Log.status(TAG, "IDLE non-IO err ${account.email}; backing off")
+            } catch (ignored: Exception) {
+                Log.status(TAG, "IDLE non-IO err ${account.email}: ${ignored.message}; backing off", ignored)
                 delay(backoffMs)
                 backoffMs = (backoffMs * 2).coerceAtMost(MAX_BACKOFF_MS)
             }
@@ -149,7 +151,8 @@ class ImapIdleService : Service() {
             db.accountDao().getAccountByEmail(staleAccount.email) ?: staleAccount
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (_: Exception) {
+        } catch (ignored: Exception) {
+            Log.debug(TAG, "Could not refresh account snapshot for ${staleAccount.email}: ${ignored.message}")
             staleAccount
         }
         val server = account.imapServer()
@@ -188,7 +191,11 @@ class ImapIdleService : Service() {
 
             runIdleLoops(rawConn, db, account)
         } finally {
-            try { rawConn.close() } catch (_: IOException) {}
+            try {
+                rawConn.close()
+            } catch (closeErr: IOException) {
+                Log.debug(TAG, "IDLE connection close failed: ${closeErr.message}")
+            }
         }
     }
 
@@ -215,7 +222,9 @@ class ImapIdleService : Service() {
             syncReadStatusPullRaw(applicationContext, account, known)
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (_: Exception) { Log.status(TAG, "Raw poll fail for ${account.email}") }
+        } catch (ignored: Exception) {
+            Log.status(TAG, "Raw poll fail for ${account.email}: ${ignored.message}", ignored)
+        }
     }
 
     private suspend fun fetchNewMail(rawConn: RawImapConnection, dao: EmailMessageDao, account: EmailAccount) {
@@ -241,7 +250,9 @@ class ImapIdleService : Service() {
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (_: Exception) { Log.status(TAG, "quick fetch fail for ${account.email}") }
+        } catch (ignored: Exception) {
+            Log.status(TAG, "quick fetch fail for ${account.email}: ${ignored.message}", ignored)
+        }
     }
 
     private suspend fun runIdleLoops(
@@ -293,7 +304,9 @@ class ImapIdleService : Service() {
             accountDao.insertFolders(folders)
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (_: Exception) { Log.status(TAG, "folder discovery fail for ${account.email}") }
+        } catch (ignored: Exception) {
+            Log.status(TAG, "folder discovery fail for ${account.email}: ${ignored.message}", ignored)
+        }
     }
 
     private class IdleWatchState {
@@ -319,15 +332,27 @@ class ImapIdleService : Service() {
             if (isActive) {
                 Log.dev(TAG, "proactive refresh ${account.email}")
                 state.isProactiveRefresh = true
-                try { rawConn.sendIdleDone() } catch (_: Exception) {}
+                try {
+                    rawConn.sendIdleDone()
+                } catch (e: IOException) {
+                    Log.debug(TAG, "proactive sendIdleDone failed: ${e.message}")
+                }
             }
         }
 
         val idleEnded = drainIdleLines(rawConn, account, idleTag, state)
 
         if (!idleEnded) {
-            try { rawConn.sendIdleDone() } catch (_: Exception) {}
-            try { rawConn.readIdleResponseForTag(idleTag) } catch (_: Exception) {}
+            try {
+                rawConn.sendIdleDone()
+            } catch (e: IOException) {
+                Log.debug(TAG, "cleanup sendIdleDone failed: ${e.message}")
+            }
+            try {
+                rawConn.readIdleResponseForTag(idleTag)
+            } catch (e: IOException) {
+                Log.debug(TAG, "cleanup readIdleResponseForTag failed: ${e.message}")
+            }
         }
 
         watchdog.cancel()
@@ -373,7 +398,11 @@ class ImapIdleService : Service() {
         if (line.startsWith(idleTag)) return true
         classifyIdleLine(line, state)
         if (state.sawNewMail || state.sawExpunge || state.sawFlags) {
-            try { rawConn.sendIdleDone() } catch (_: Exception) {}
+            try {
+                rawConn.sendIdleDone()
+            } catch (e: IOException) {
+                Log.debug(TAG, "signal sendIdleDone failed: ${e.message}")
+            }
         }
         return false
     }
@@ -414,7 +443,9 @@ class ImapIdleService : Service() {
                 EmailWidget().updateAll(applicationContext)
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (_: Exception) {}
+            } catch (ignored: Exception) {
+                Log.status(TAG, "widget update on expunge failed: ${ignored.message}", ignored)
+            }
         }
 
         if (state.sawFlags && !state.needReopen) {
@@ -424,7 +455,9 @@ class ImapIdleService : Service() {
                 syncReadStatusPullRaw(applicationContext, account, known)
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (_: Exception) { Log.status(TAG, "flag sync fail for ${account.email}") }
+            } catch (ignored: Exception) {
+                Log.status(TAG, "flag sync fail for ${account.email}: ${ignored.message}", ignored)
+            }
         }
     }
 
@@ -435,7 +468,14 @@ class ImapIdleService : Service() {
         if (messages.isEmpty()) return
         val ctx = applicationContext ?: return
         val prefs = ctx.getSharedPreferences("email_notif_last_seen", Context.MODE_PRIVATE)
-        val lastSeen = prefs.getLong("$accountEmail::INBOX", NO_LAST_SEEN_UID)
+        val lastSeenKey = "$accountEmail::INBOX"
+        val lastSeen = try {
+            prefs.getLong(lastSeenKey, NO_LAST_SEEN_UID)
+        } catch (e: ClassCastException) {
+            Log.status(TAG, "Corrupted lastSeen pref for $lastSeenKey; resetting", e)
+            prefs.edit { remove(lastSeenKey) }
+            NO_LAST_SEEN_UID
+        }
         // Mirror EmailSyncWorker baseline: on first sync (no lastSeen yet),
         // record the high-water UID without flooding notifications for old mail.
         if (lastSeen >= 0L && !AppLifecycleTracker.isAppInForeground) {
@@ -445,12 +485,14 @@ class ImapIdleService : Service() {
             }
         }
         val maxUid = messages.maxOfOrNull { it.id } ?: lastSeen
-        if (maxUid > lastSeen) prefs.edit { putLong("$accountEmail::INBOX", maxUid) }
+        if (maxUid > lastSeen) prefs.edit { putLong(lastSeenKey, maxUid) }
         try {
             EmailWidget().updateAll(ctx)
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (_: Exception) { Log.status(TAG, "widget fail $accountEmail") }
+        } catch (ignored: Exception) {
+            Log.status(TAG, "widget fail $accountEmail: ${ignored.message}", ignored)
+        }
     }
 
     private suspend fun syncReadStatusPullRaw(context: Context, account: EmailAccount, knownUids: Set<Long>) {
@@ -468,12 +510,16 @@ class ImapIdleService : Service() {
                         dao.updateReadStatus(account.email, "INBOX", r.uid, isRead)
                     } catch (cancelled: CancellationException) {
                         throw cancelled
-                    } catch (_: Exception) {}
+                    } catch (ignored: Exception) {
+                        Log.debug(TAG, "updateReadStatus failed for UID ${r.uid}: ${ignored.message}")
+                    }
                 }
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (_: Exception) {}
+        } catch (ignored: Exception) {
+            Log.status(TAG, "syncReadStatusPullRaw failed for ${account.email}: ${ignored.message}", ignored)
+        }
     }
 
     private fun buildOngoingNotification(): Notification {

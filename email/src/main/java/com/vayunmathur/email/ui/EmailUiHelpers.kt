@@ -1,13 +1,13 @@
 package com.vayunmathur.email.ui
 
 import android.content.Context
-import android.content.Intent
 import android.net.Uri
 import com.vayunmathur.email.R
 import com.vayunmathur.email.data.UnsubscribeMethod
+import com.vayunmathur.email.intents.EmailIntentContract
 import com.vayunmathur.email.platform.MessageThreadActions
+import com.vayunmathur.library.ui.ExternalIntents
 import com.vayunmathur.library.util.AppMessages
-import androidx.core.net.toUri
 
 internal fun uriName(context: android.content.Context, uri: android.net.Uri): String =
     runCatching {
@@ -69,11 +69,11 @@ internal fun performUnsubscribe(
             }
         }
         is UnsubscribeMethod.OpenWeb -> {
-            val opened = runCatching {
-                context.startActivity(Intent(Intent.ACTION_VIEW, method.url.toUri()))
-            }.isSuccess
-            if (!opened) {
-                AppMessages.show(context.getString(R.string.couldn_t_open_unsubscribe_page))
+            val failMsg = context.getString(R.string.couldn_t_open_unsubscribe_page)
+            if (!EmailIntentContract.isSafeHttpUrl(method.url)) {
+                AppMessages.show(failMsg)
+            } else {
+                ExternalIntents.openUrl(context, method.url, failMsg)
             }
         }
         is UnsubscribeMethod.SendMail -> onCompose(method.address, context.getString(R.string.unsubscribe))

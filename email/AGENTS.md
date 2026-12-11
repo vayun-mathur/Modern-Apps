@@ -123,7 +123,8 @@ _Install: ./install email (dev by default)._
 - com/vayunmathur/email/ui/OAuthActivity.kt
 - com/vayunmathur/email/ui/SettingsScreen.kt
 - com/vayunmathur/email/ui/EmailUiHelpers.kt
-### intents/ — assistant IPC
+### intents/ — assistant IPC & external intent validation
+- com/vayunmathur/email/intents/EmailIntentContract.kt — validated contract for `MainActivity` (`VIEW` `.eml`, `SEND`/`SENDTO`/`mailto:`, deep links), `OAuthActivity`, `BootReceiver`, `SearchIntent`, and unsubscribe URLs
 - com/vayunmathur/email/intents/GetRecentIntent.kt
 - com/vayunmathur/email/intents/SearchIntent.kt
 - com/vayunmathur/email/intents/EmailDataMapper.kt

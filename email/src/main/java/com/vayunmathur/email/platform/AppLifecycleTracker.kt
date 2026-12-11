@@ -1,6 +1,7 @@
 package com.vayunmathur.email.platform
 
 import androidx.core.content.edit
+import com.vayunmathur.library.log.Log
 
 /**
  * Simple process-wide flag indicating whether the email app is currently in
@@ -24,7 +25,14 @@ object AppLifecycleTracker {
     fun tryStartIdleIfForeground(context: android.content.Context): Boolean {
         if (!isAppInForeground) return false
         val prefs = context.getSharedPreferences(BootReceiver.PREFS, android.content.Context.MODE_PRIVATE)
-        if (!prefs.getBoolean(BootReceiver.KEY_PENDING, false)) return false
+        val pending = try {
+            prefs.getBoolean(BootReceiver.KEY_PENDING, false)
+        } catch (e: ClassCastException) {
+            Log.status(TAG, "Corrupted idle pending flag; resetting", e)
+            prefs.edit { remove(BootReceiver.KEY_PENDING) }
+            false
+        }
+        if (!pending) return false
 
         // Clear pending first to avoid loops, attempt start
         val started = com.vayunmathur.email.data.ImapIdleService.start(context)
@@ -34,8 +42,12 @@ object AppLifecycleTracker {
             // Schedule retry worker if direct start failed
             try {
                 com.vayunmathur.email.data.ImapIdleRetryWorker.schedule(context)
-            } catch (_: Throwable) {}
+            } catch (ignored: Exception) {
+                Log.status(TAG, "Failed to schedule ImapIdleRetryWorker: ${ignored.message}", ignored)
+            }
         }
         return true
     }
+
+    private const val TAG = "AppLifecycleTracker"
 }

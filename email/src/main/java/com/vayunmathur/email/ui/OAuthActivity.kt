@@ -8,7 +8,9 @@ import androidx.lifecycle.lifecycleScope
 import com.vayunmathur.email.MainActivity
 import com.vayunmathur.email.R
 import com.vayunmathur.email.data.OutlookOAuth
+import com.vayunmathur.email.intents.EmailIntentContract
 import com.vayunmathur.library.util.AppMessages
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /**
@@ -33,9 +35,9 @@ class OAuthActivity : ComponentActivity() {
     }
 
     private fun handleIntent(intent: Intent?) {
-        val raw = intent?.data
+        val raw = EmailIntentContract.parseOAuthRedirect(intent)
         if (raw == null) {
-            Log.status(TAG, "OAuthActivity no data")
+            Log.status(TAG, "OAuthActivity invalid or missing redirect URI")
             AppMessages.show(getString(R.string.oauth_sign_in_failed), duration = AppMessages.Duration.Long)
             finish()
             return
@@ -45,6 +47,8 @@ class OAuthActivity : ComponentActivity() {
         lifecycleScope.launch {
             val result: OutlookOAuth.OAuthResult = try {
                 OutlookOAuth.complete(applicationContext, raw)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (ignored: Exception) {
                 Log.error(TAG, "complete threw", ignored)
                 OutlookOAuth.OAuthResult.Failure(

@@ -30,4 +30,17 @@ class EmailSettingsTest {
         settings.setLoadRemoteImages(false)
         assertEquals(false, settings.loadRemoteImages.value)
     }
+
+    @Test
+    fun `corrupted preference type recovers to safe default`() {
+        val prefs = context.getSharedPreferences(EmailSettings.PREFS_NAME, android.content.Context.MODE_PRIVATE)
+        prefs.edit().putString("load_remote_images", "not-a-boolean").commit()
+        val field = EmailSettings::class.java.getDeclaredField("instance")
+        field.isAccessible = true
+        field.set(null, null)
+
+        val settings = EmailSettings.get(context)
+        assertFalse(settings.loadRemoteImages.value)
+        assertFalse(prefs.getBoolean("load_remote_images", true))
+    }
 }

@@ -107,7 +107,11 @@ object ImapClient {
 
             block(conn)
         } finally {
-            try { conn.close() } catch (_: Exception) {}
+            try {
+                conn.close()
+            } catch (ignored: Exception) {
+                Log.debug(TAG, "IMAP close failed: ${ignored.message}")
+            }
         }
     }
 
@@ -277,7 +281,8 @@ object ImapClient {
             if (!fetchBodies || fr.bodyBytes == null) return Triple(null, false, false)
             val triple = try {
                 MimeParser.parseMessage(fr.bodyBytes, fr.uid, user, storedFolderName, context)
-            } catch (_: Exception) {
+            } catch (ignored: Exception) {
+                Log.status(TAG, "parse body failed UID ${fr.uid}: ${ignored.message}", ignored)
                 Triple<String?, Boolean, List<Attachment>>(null, false, emptyList())
             }
             attachments.addAll(triple.third)
@@ -308,8 +313,8 @@ object ImapClient {
         val bytes = res.bodyBytes ?: return@withConnection Triple(null, false, emptyList())
         try {
             MimeParser.parseMessage(bytes, uid, accountEmail, canonicalizeMailbox(folderName), context)
-        } catch (_: Exception) {
-            Log.status(TAG, "parse failed UID $uid")
+        } catch (ignored: Exception) {
+            Log.status(TAG, "parse failed UID $uid: ${ignored.message}", ignored)
             Triple(null, false, emptyList())
         }
     }
@@ -336,8 +341,8 @@ object ImapClient {
                 canonicalizeMailbox(folderName),
                 context.applicationContext,
             )
-        } catch (_: Exception) {
-            Log.status(TAG, "full parse fail UID $uid")
+        } catch (ignored: Exception) {
+            Log.status(TAG, "full parse fail UID $uid: ${ignored.message}", ignored)
             Triple<String?, Boolean, List<Attachment>>(null, false, emptyList())
         }
         EmailManager.FullFetchResult(triple)
@@ -354,7 +359,12 @@ object ImapClient {
         conn.select(folderName)
         val res = conn.fetch.uidFetchFullSet(uid.toString()).firstOrNull() ?: return@withConnection emptyMap()
         val bytes = res.bodyBytes ?: return@withConnection emptyMap()
-        try { MimeParser.extractCidMap(context, bytes, uid) } catch (_: Exception) { emptyMap() }
+        try {
+            MimeParser.extractCidMap(context, bytes, uid)
+        } catch (ignored: Exception) {
+            Log.status(TAG, "extractCidMap failed UID $uid: ${ignored.message}", ignored)
+            emptyMap()
+        }
     }
 
     suspend fun setSeenFlag(

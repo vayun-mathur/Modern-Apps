@@ -16,7 +16,6 @@ fun MessageThreadPage(
     onBack: () -> Unit,
     onReply: (String, String, String?) -> Unit,
     onForward: (String, String?) -> Unit,
-    onCompose: (String, String) -> Unit,
     onShowUnsubscribe: (com.vayunmathur.email.data.UnsubscribeMethod) -> Unit = {},
     onShowMessageDetails: (com.vayunmathur.email.data.EmailMessage) -> Unit = {},
 ) {
@@ -26,5 +25,5 @@ fun MessageThreadPage(
     LaunchedEffect(messages) {
         if (messages.isNotEmpty()) EmailNotifications.cancelForMessages(context, messages)
     }
-    MessageThreadScreen(messages = messages, actions = viewModel, threadId = threadId, onBack = onBack, onReply = onReply, onForward = onForward, onCompose = onCompose, onShowUnsubscribe = onShowUnsubscribe, onShowMessageDetails = onShowMessageDetails)
+    MessageThreadScreen(messages = messages, actions = viewModel, threadId = threadId, onBack = onBack, onReply = onReply, onForward = onForward, onShowUnsubscribe = onShowUnsubscribe, onShowMessageDetails = onShowMessageDetails)
 }

@@ -58,8 +58,8 @@ class EmailSyncWorker(appContext: Context, workerParams: WorkerParameters) :
                     true
                 } catch (cancelled: kotlinx.coroutines.CancellationException) {
                     throw cancelled
-                } catch (_: Exception) {
-                    Log.error("EmailSync", "Failed to sync account ${account.email}")
+                } catch (ignored: Exception) {
+                    Log.error("EmailSync", "Failed to sync account ${account.email}: ${ignored.message}", ignored)
                     false
                 }
                 if (!ok) hasErrors = true
@@ -71,8 +71,8 @@ class EmailSyncWorker(appContext: Context, workerParams: WorkerParameters) :
                     EmailWidget().updateAll(applicationContext)
                 } catch (cancelled: kotlinx.coroutines.CancellationException) {
                     throw cancelled
-                } catch (_: Exception) {
-                    Log.status("EmailSync", "Widget update failed")
+                } catch (ignored: Exception) {
+                    Log.status("EmailSync", "Widget update failed: ${ignored.message}", ignored)
                 }
             }
         } finally {
@@ -154,8 +154,8 @@ class EmailSyncWorker(appContext: Context, workerParams: WorkerParameters) :
             )
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
-        } catch (_: Exception) {
-            Log.error("EmailSync", "   x Failed folder ${folder.fullName}")
+        } catch (ignored: Exception) {
+            Log.error("EmailSync", "   x Failed folder ${folder.fullName}: ${ignored.message}", ignored)
         }
     }
 
@@ -170,8 +170,15 @@ class EmailSyncWorker(appContext: Context, workerParams: WorkerParameters) :
         }
 
         if (folder.fullName == ImapClient.INBOX && messages.isNotEmpty()) {
-            val lastSeen = lastSeenPrefs(applicationContext)
-                .getLong(lastSeenKey(account.email, folder.fullName), NO_LAST_SEEN_UID)
+            val prefs = lastSeenPrefs(applicationContext)
+            val key = lastSeenKey(account.email, folder.fullName)
+            val lastSeen = try {
+                prefs.getLong(key, NO_LAST_SEEN_UID)
+            } catch (e: ClassCastException) {
+                Log.status("EmailSync", "Corrupted lastSeen pref for $key; resetting", e)
+                prefs.edit { remove(key) }
+                NO_LAST_SEEN_UID
+            }
             if (lastSeen >= 0L && !com.vayunmathur.email.platform.AppLifecycleTracker.isAppInForeground) {
                 val notifiable = messages.filter { it.id > lastSeen }
                 com.vayunmathur.email.platform.EmailNotifications.postForNewMessages(
@@ -180,8 +187,8 @@ class EmailSyncWorker(appContext: Context, workerParams: WorkerParameters) :
             }
             val maxUid = messages.maxOf { it.id }
             if (maxUid > lastSeen) {
-                lastSeenPrefs(applicationContext).edit {
-                    putLong(lastSeenKey(account.email, folder.fullName), maxUid)
+                prefs.edit {
+                    putLong(key, maxUid)
                 }
             }
         }
@@ -243,8 +250,8 @@ class EmailSyncWorker(appContext: Context, workerParams: WorkerParameters) :
             }
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
-        } catch (_: Exception) {
-            Log.status("EmailSync", "   x Backfill failed for UID ${msg.id}")
+        } catch (ignored: Exception) {
+            Log.status("EmailSync", "   x Backfill failed for UID ${msg.id}: ${ignored.message}", ignored)
         }
     }
 
@@ -282,12 +289,16 @@ class EmailSyncWorker(appContext: Context, workerParams: WorkerParameters) :
                             dao.updateReadStatus(account.email, folderName, r.uid, isRead)
                         } catch (cancelled: kotlinx.coroutines.CancellationException) {
                             throw cancelled
-                        } catch (_: Exception) {}
+                        } catch (ignored: Exception) {
+                            Log.debug("EmailSync", "updateReadStatus failed for UID ${r.uid}: ${ignored.message}")
+                        }
                     }
                 }
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
-            } catch (_: Exception) {}
+            } catch (ignored: Exception) {
+                Log.status("EmailSync", "syncReadStatusRaw failed for ${account.email}: ${ignored.message}", ignored)
+            }
         }
 
         private val GMAIL_VIRTUAL_FOLDERS = setOf(
